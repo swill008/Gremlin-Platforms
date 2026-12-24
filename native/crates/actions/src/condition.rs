@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Condition: runs its true or false actions by tests on other inputs' state (a stick
-//! input, keys, a vJoy output, a Logical Device control, or the binding's own input),
-//! joined by All or Any. The release goes to the list the press picked (05 S145).
+//! Condition: sends what arrives along its true or its false point (16 S18, 05 S80a) by tests on
+//! other inputs' state (a stick input, keys, a vJoy output, a Logical Device control, or the
+//! binding's own input) and on the current mode (16 S41), joined by All or Any. The release goes
+//! to the point the press took (05 S145, 16 S43).
 
 use std::sync::Arc;
 
@@ -14,12 +15,16 @@ use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::output::OscRuntime;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
-    action_ids, note_list, note_reason, property_text, Action, ActionContext, ActionFactory,
-    ActionProperty, Activation, ActivationMode, BuildContext, ControlId, InputState, LogicalDevice,
-    Reason, Request,
+    note_reason, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
+    ActivationMode, BuildContext, ControlId, Explain, InputState, LogicalDevice, Reason, Request,
 };
 
 use crate::props::{read_bool, read_float, read_int, read_named, read_string, truthy};
+
+pub(crate) mod mode_rule;
+pub mod mode_test;
+
+use mode_test::ModeTest;
 
 // ---- Comparators --------------------------------
 
@@ -194,6 +199,8 @@ struct Reads<'a> {
     logical: &'a LogicalDevice,
     /// OSC's rows (`osc_persist.osc_rows()`); None before the app sets them.
     osc: Option<&'a dyn OscRuntime>,
+    /// The mode the program is in now (16 S42), for the mode test.
+    mode: &'a str,
 }
 
 /// The Joystick state's device is OSC's (`ids.OSC`).
@@ -477,6 +484,34 @@ impl Check {
     }
 }
 
+/// One test of the list: on an input's or an output's state, or on the current mode (16 S41).
+#[derive(Clone, Debug, PartialEq)]
+enum Test {
+    State(Check),
+    Mode(ModeTest),
+}
+
+impl Test {
+    fn evaluate(&self, value: &Value, reads: &Reads<'_>) -> std::result::Result<bool, Failure> {
+        match self {
+            Self::State(check) => check.evaluate(value, reads),
+            // The running mode, never an input: no input module is asked (06 S46).
+            Self::Mode(test) => Ok(test.holds(reads.mode)),
+        }
+    }
+
+    fn from_element(
+        node: &Element,
+        logical: &LogicalDevice,
+        osc: Option<&dyn OscRuntime>,
+    ) -> Result<Self> {
+        if mode_test::is_mode_test(node) {
+            return Ok(Self::Mode(ModeTest::from_element(node)));
+        }
+        Check::from_element(node, logical, osc).map(Self::State)
+    }
+}
+
 // ---- The action ---------------------------------------------------------------------------
 
 /// `LogicalOperator`.
@@ -486,7 +521,7 @@ enum Operator {
     All,
 }
 
-/// Which list a value goes to; Neither after an error (no list runs).
+/// Which point a value goes along; Neither after an error (no point).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Branch {
     True,
@@ -494,16 +529,16 @@ enum Branch {
     Neither,
 }
 
-/// The lists' tags in the profile.
-const TRUE_ACTIONS: &str = "true-actions";
-const FALSE_ACTIONS: &str = "false-actions";
+/// The Condition's two points (16 S18, 05 S80a): each passes the value as it came in.
+const TRUE: &str = "true";
+const FALSE: &str = "false";
 
 impl Branch {
-    /// Its list's tag; none for Neither.
-    fn tag(self) -> Option<&'static str> {
+    /// Its point; none for Neither.
+    fn point(self) -> Option<&'static str> {
         match self {
-            Self::True => Some(TRUE_ACTIONS),
-            Self::False => Some(FALSE_ACTIONS),
+            Self::True => Some(TRUE),
+            Self::False => Some(FALSE),
             Self::Neither => None,
         }
     }
@@ -511,42 +546,43 @@ impl Branch {
 
 /// The action's functor.
 struct Condition {
-    /// The profile's id of the action: the Path row names the list it ran (06 S196).
-    id: String,
     activation: Activation,
-    /// The binding's input type (05 S164), from `BuildContext::behavior`.
+    /// The input type that reaches the box (05 S164, 16 S6), from `BuildContext::behavior`.
     behavior: InputType,
     operator: Operator,
-    checks: Vec<Check>,
-    /// Each check's References words, in the same order, taken with the program's device
+    tests: Vec<Test>,
+    /// Each test's References words, in the same order, taken with the program's device
     /// names when the Run was built ([`BuildContext::condition_words`]): the input thread
     /// never looks a name up.
     words: Vec<String>,
     logical: LogicalDevice,
     /// OSC's rows (`osc_rows()`), for a test on an OSC input.
     osc: Option<Arc<dyn OscRuntime>>,
-    true_actions: Vec<Box<dyn Action>>,
-    false_actions: Vec<Box<dyn Action>>,
-    /// The list the last press (hat push, axis move) went to: the release goes there.
+    /// A connection leaves the false point. With none, a false test is where the press stops,
+    /// and the record says why (06 S196).
+    false_connected: bool,
+    /// The point the last press (hat push, axis move) took: the release goes there.
     cache: Option<Branch>,
 }
 
 impl Condition {
     /// Each test's answer in order, outputs untouched (a missing OSC input is traced where
-    /// it is found); `Err`: why a test gave none.
+    /// it is found); `Err`: why a test gave none. `mode` is the mode the program is in.
     fn outcomes(
         &self,
         value: &Value,
         inputs: &dyn InputState,
+        mode: &str,
     ) -> std::result::Result<Vec<bool>, Failure> {
         let reads = Reads {
             inputs,
             logical: &self.logical,
             osc: self.osc.as_deref(),
+            mode,
         };
-        self.checks
+        self.tests
             .iter()
-            .map(|c| c.evaluate(value, &reads))
+            .map(|t| t.evaluate(value, &reads))
             .collect()
     }
 
@@ -572,21 +608,22 @@ impl Condition {
         Reason::ConditionFalse { condition }
     }
 
-    /// Every test runs, then All / Any; a `GremlinError` runs no list. Any other error
+    /// Every test runs, then All / Any; a `GremlinError` takes no point. Any other error
     /// is raised: the call ends (the core catches the panic and logs
-    /// it), no list runs and the Condition's memory of the last list stays as it was.
-    /// A false test with no false actions is the binding's reason while the wiring builds a
-    /// record (06 S196); with false actions, they run.
+    /// it), no point is taken and the Condition's memory of the last point stays as it was.
+    /// A false test with nothing connected to the false point is the binding's reason while
+    /// the wiring builds a record (06 S196); with a connection there, the press goes along it.
     /// `Err`: a vJoy output's driver fails (the reason).
     fn select(
         &self,
         value: &Value,
         inputs: &dyn InputState,
+        mode: &str,
     ) -> std::result::Result<Branch, String> {
-        Ok(match self.outcomes(value, inputs) {
+        Ok(match self.outcomes(value, inputs, mode) {
             Ok(outcomes) if self.truth(&outcomes) => Branch::True,
             Ok(outcomes) => {
-                if self.false_actions.is_empty() {
+                if !self.false_connected {
                     // Made only while a record is built: one check otherwise.
                     note_reason(|| self.condition_false(&outcomes));
                 }
@@ -603,94 +640,70 @@ impl Condition {
         })
     }
 
-    /// [`select`](Self::select) for a running binding: a failing vJoy driver pauses the
-    /// profile and runs no list.
+    /// [`select`](Self::select) for a running binding, in the mode the program is in now
+    /// (16 S42): a failing vJoy driver pauses the profile and takes no point.
     fn pick(&self, value: &Value, ctx: &ActionContext<'_>) -> Branch {
-        self.select(value, ctx.inputs()).unwrap_or_else(|reason| {
-            ctx.request(Request::VJoyFailed(reason));
-            Branch::Neither
-        })
+        self.select(value, ctx.inputs(), ctx.current_mode())
+            .unwrap_or_else(|reason| {
+                ctx.request(Request::VJoyFailed(reason));
+                Branch::Neither
+            })
     }
 
-    fn list(&mut self, branch: Branch) -> &mut [Box<dyn Action>] {
-        match branch {
-            Branch::True => &mut self.true_actions,
-            Branch::False => &mut self.false_actions,
-            Branch::Neither => &mut [],
-        }
-    }
-
-    /// The record being built (06 S196) lists the actions of `branch`'s list below the Condition.
-    fn note_ran(&self, branch: Branch) {
-        if let Some(tag) = branch.tag() {
-            note_list(&self.id, tag);
-        }
-    }
-
-    /// Every action of the list runs with the same value.
-    fn run(
-        &mut self,
-        branch: Branch,
-        event: &Event,
-        value: &mut Value,
-        ctx: &mut ActionContext<'_>,
-    ) {
-        self.note_ran(branch);
-        let one_end = self.activation.mode != ActivationMode::Both;
-        let list = self.list(branch);
-        let run = |ctx: &mut ActionContext<'_>| {
-            for action in list {
-                action.process(event, value, ctx);
-            }
+    /// The connections of `branch`'s point run, each with its own copy of the value (16 S17,
+    /// S19); acting on one end only, the boxes they reach see the Condition as one-end.
+    fn send(&self, branch: Branch, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
+        let Some(point) = branch.point() else {
+            return;
         };
-        if one_end {
-            ctx.with_property(ActionProperty::OneEnd, run);
+        if self.activation.mode == ActivationMode::Both {
+            ctx.emit(point, event, value);
         } else {
-            run(ctx);
+            ctx.with_property(ActionProperty::OneEnd, |ctx| ctx.emit(point, event, value));
         }
     }
 
-    /// A button: the press picks the list; the release goes to it, or is
+    /// A button: the press picks the point; the release goes along it, or is
     /// evaluated when no press was seen.
-    fn process_button(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
+    fn process_button(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         // Truthiness: a hat, centred too, is true.
         if truthy(value.current) {
             let branch = self.pick(value, ctx);
             self.cache = Some(branch);
-            self.run(branch, event, value, ctx);
+            self.send(branch, event, value, ctx);
         } else {
             let branch = match self.cache.take() {
                 Some(b) => b,
                 None => self.pick(value, ctx),
             };
-            self.run(branch, event, value, ctx);
+            self.send(branch, event, value, ctx);
         }
     }
 
-    /// An axis: every move is evaluated; a change of list resets the old one
-    /// so what it left running stops.
-    fn process_axis(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
+    /// An axis: every move is evaluated; a change of point resets the boxes after the old
+    /// one so what they left running stops (05 S145).
+    fn process_axis(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         let branch = self.pick(value, ctx);
         if let Some(old) = self.cache {
             if old != branch {
-                for action in self.list(old) {
-                    action.reset();
+                if let Some(point) = old.point() {
+                    ctx.reset_point(point);
                 }
             }
         }
         self.cache = Some(branch);
-        self.run(branch, event, value, ctx);
+        self.send(branch, event, value, ctx);
     }
 
-    /// A hat: centre goes to the list of the last push; a push that
-    /// changes list first centres the old one.
-    fn process_hat(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
+    /// A hat: centre goes along the point of the last push; a push that
+    /// changes point first centres the old one.
+    fn process_hat(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         if value.current == InputValue::Hat(HatDirection::Center) {
             let branch = match self.cache.take() {
                 Some(b) => b,
                 None => self.pick(value, ctx),
             };
-            self.run(branch, event, value, ctx);
+            self.send(branch, event, value, ctx);
             return;
         }
         let branch = self.pick(value, ctx);
@@ -698,27 +711,27 @@ impl Condition {
             if old != branch {
                 let mut centre = event.clone();
                 centre.value = InputValue::Hat(HatDirection::Center);
-                let mut centre_value =
+                let centre_value =
                     Value::new(InputValue::Hat(HatDirection::Center), ModeType::Native);
-                self.run(old, &centre, &mut centre_value, ctx);
+                self.send(old, &centre, &centre_value, ctx);
             }
         }
         self.cache = Some(branch);
-        self.run(branch, event, value, ctx);
+        self.send(branch, event, value, ctx);
     }
 }
 
 impl Action for Condition {
-    /// Runs the action for one event.
+    /// Runs the action for one arrival (16 S10).
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if !self.activation.should_execute(value, false) {
             return false;
         }
         if value.mode_type() == ModeType::Foreign {
-            // The press happened in another mode (06 S38): the release goes only to the
-            // list that ran the press, never to a newly picked one.
+            // The press happened in another mode (06 S38, 16 S43): the release goes only
+            // along the point that took the press, never a newly picked one.
             if let Some(branch) = self.cache.take() {
-                self.run(branch, event, value, ctx);
+                self.send(branch, event, value, ctx);
             }
             return true;
         }
@@ -730,57 +743,22 @@ impl Action for Condition {
         true
     }
 
-    /// Only a Condition acting on press and release passes the end of an activation on
-    /// (06 S38).
+    /// Only a Condition acting on press and release waits for the end of an activation
+    /// (06 S38); the boxes after it answer for themselves.
     fn waits_for_end(&self) -> bool {
-        if self.activation.mode != ActivationMode::Both {
-            return false;
-        }
-        self.activation.awaiting_end()
-            || self
-                .true_actions
-                .iter()
-                .chain(&self.false_actions)
-                .any(|a| a.waits_for_end())
-    }
-
-    /// `reset_functor_tree` reaches both lists.
-    fn reset(&mut self) {
-        for action in self.true_actions.iter_mut().chain(&mut self.false_actions) {
-            action.reset();
-        }
-    }
-
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        self.true_actions
-            .iter()
-            .chain(&self.false_actions)
-            .any(|a| a.reads_axes_of(device_guid))
-    }
-
-    /// Only the readers of the list the test picks now; the Condition's own memory of the
-    /// last list is left as it is.
-    fn work_out_centred(
-        &mut self,
-        device_guid: &str,
-        event: &Event,
-        value: &mut Value,
-        ctx: &mut ActionContext<'_>,
-    ) {
-        let branch = self.pick(value, ctx);
-        gremlin_core::wiring::work_out_readers(self.list(branch), device_guid, event, value, ctx);
+        self.activation.mode == ActivationMode::Both && self.activation.awaiting_end()
     }
 
     /// `binding.explain` (13 S147), the record `process` would make (06 S196), running
-    /// nothing: a false test with no false actions is "condition false" with the false
-    /// conditions' words; otherwise the list the test picks (or, for a release, the list its
-    /// press picked) is noted and asked. As at Run, an error that runs neither list gives no
+    /// nothing, in `mode`: a false test with nothing connected to the false point is "condition
+    /// false" with the false conditions' words; otherwise the point the test picks (or, for a
+    /// release, the point its press took). As at Run, an error that takes no point gives no
     /// reason and a raised one ends the binding.
-    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
+    fn explain(&self, value: &Value, inputs: &dyn InputState, mode: &str) -> Explain {
         // A copy: asking changes nothing.
         let mut activation = self.activation;
         if !activation.should_execute(value, false) {
-            return None;
+            return Explain::Points(Vec::new());
         }
         let release = match self.behavior {
             InputType::JoystickAxis => false,
@@ -789,23 +767,17 @@ impl Action for Condition {
         };
         let branch = match (release, self.cache) {
             (true, Some(branch)) => branch,
-            _ => match self.outcomes(value, inputs) {
+            _ => match self.outcomes(value, inputs, mode) {
                 Ok(outcomes) if self.truth(&outcomes) => Branch::True,
-                Ok(outcomes) if self.false_actions.is_empty() => {
-                    return Some(self.condition_false(&outcomes))
+                Ok(outcomes) if !self.false_connected => {
+                    return Explain::Stop(self.condition_false(&outcomes))
                 }
                 Ok(_) => Branch::False,
-                Err(Failure::Raised(text)) => return Some(Reason::Other { text }),
+                Err(Failure::Raised(text)) => return Explain::Stop(Reason::Other { text }),
                 Err(Failure::Gremlin(_) | Failure::VJoy(_)) => Branch::Neither,
             },
         };
-        self.note_ran(branch);
-        let list: &[Box<dyn Action>] = match branch {
-            Branch::True => &self.true_actions,
-            Branch::False => &self.false_actions,
-            Branch::Neither => &[],
-        };
-        list.iter().find_map(|a| a.explain(value, inputs))
+        Explain::Points(branch.point().map(str::to_owned).into_iter().collect())
     }
 }
 
@@ -819,11 +791,12 @@ fn conditions<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
-/// The data read from XML: the true and false action ids,
-/// "logical-operator", every `condition`, and the base class's "activation-mode".
+/// The data read from XML: "logical-operator", every `condition`, the base class's
+/// "activation-mode", and whether a connection leaves the false point.
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
-    // An unfinished condition (no test, no key or input) leaves the whole Condition out of
-    // the Run and the rest runs (05 S45, S99), as a save leaves it out.
+    // An unfinished condition (no test, no key or input, a mode test with no mode) leaves the
+    // whole Condition out of the Run and the rest runs (05 S45, S99; 16 S44), as a save leaves
+    // it out.
     if !crate::validity::condition_rule(element).is_empty() {
         return Ok(None);
     }
@@ -832,19 +805,6 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
 
 fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) -> Result<Condition> {
     let activation = Activation::from_element(element)?;
-    let list = |tag: &str| -> Result<Vec<Box<dyn Action>>> {
-        let node = element.child(tag).ok_or_else(|| {
-            // A missing list node is a plain error.
-            // UNLOGGED: not a GremlinError.
-            GremlinError::Profile(ErrorText::unlogged(format!(
-                "Condition {}: no <{tag}>",
-                element.attribute("id").unwrap_or("?")
-            )))
-        })?;
-        ctx.build_ids(&action_ids(node))
-    };
-    let true_actions = list(TRUE_ACTIONS)?;
-    let false_actions = list(FALSE_ACTIONS)?;
     let operator = match read_string(element, "logical-operator")?.as_str() {
         "any" => Operator::Any,
         "all" => Operator::All,
@@ -858,22 +818,23 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
     let osc = ctx.osc_runtime();
     let mut nodes = Vec::new();
     conditions(element, &mut nodes);
-    let checks = nodes
+    let tests = nodes
         .into_iter()
-        .map(|n| Check::from_element(n, &logical, osc.as_deref()))
+        .map(|n| Test::from_element(n, &logical, osc.as_deref()))
         .collect::<Result<Vec<_>>>()?;
     let words = ctx.condition_words(element);
+    let false_connected = gremlin_core::flow::connections_of(element)
+        .iter()
+        .any(|c| c.point == FALSE);
     Ok(Condition {
-        id: element.attribute("id").unwrap_or_default().to_owned(),
         activation,
         behavior,
         operator,
-        checks,
+        tests,
         words,
         logical,
         osc,
-        true_actions,
-        false_actions,
+        false_connected,
         cache: None,
     })
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Condition's tests: the Condition behaviour, the condition part of
-//! the tempo behaviour, branch memory,
-//! unplugged inputs, and reading a Condition.
+//! the tempo behaviour, the memory of the point a press took,
+//! unplugged inputs, and reading a Condition. The mode test's are in `mode_test/tests.rs`.
 
 use std::cell::RefCell;
 
@@ -93,6 +93,8 @@ fn stick_check(kind: &str, id: u32, comp: &str) -> String {
     )
 }
 
+/// A Condition box: its settings, then the connections of its true point (to `t`) and of its
+/// false point (to `f`), as format 17 writes them (3.1).
 fn condition(id: &str, tag: &str, op: &str, checks: &[String], t: &[&str], f: &[&str]) -> String {
     action(
         id,
@@ -101,9 +103,9 @@ fn condition(id: &str, tag: &str, op: &str, checks: &[String], t: &[&str], f: &[
             "{}{}{}{}{}",
             prop("string", "logical-operator", op),
             checks.concat(),
-            ids("true-actions", t),
-            ids("false-actions", f),
-            prop("activation-mode", "activation-mode", "both")
+            prop("activation-mode", "activation-mode", "both"),
+            connects(id, "true", t),
+            connects(id, "false", f)
         ),
     )
 }
@@ -143,7 +145,7 @@ fn send(w: &mut Wiring, table: &InputStateTable, event: Event) {
 
 /// test/behaviour/profiles/condition_untimed.xml: button 1's Condition (button 2
 /// pressed) maps vJoy 1 when true, vJoy 2 when false; button 3's Condition on its own
-/// input runs a press-only map when true, a release-only one when false.
+/// input sends to a press-only map when true, a release-only one when false.
 fn untimed() -> Profile {
     profile(
         &[(STICK, "button", "1", "r1"), (STICK, "button", "3", "r3")],
@@ -178,12 +180,12 @@ fn untimed() -> Profile {
 fn basic() {
     let table = InputStateTable::new();
     let (mut w, rec) = setup(&untimed(), &table);
-    // Button 2 is up: the false list maps to vJoy 2.
+    // Button 2 is up: the false point's map writes vJoy 2.
     send(&mut w, &table, button(STICK, 1, true));
     assert_eq!(writes(&rec), [VJoyWrite::Button(2, true)]);
     send(&mut w, &table, button(STICK, 1, false));
     rec.take();
-    // Button 2 is down: the true list maps to vJoy 1.
+    // Button 2 is down: the true point's map writes vJoy 1.
     send(&mut w, &table, button(STICK, 2, true));
     send(&mut w, &table, button(STICK, 1, true));
     assert_eq!(writes(&rec), [VJoyWrite::Button(1, true)]);
@@ -191,7 +193,7 @@ fn basic() {
 
 #[test]
 fn release_during() {
-    // The release follows the press into the true list (05 S145).
+    // The release follows the press along the true point (05 S145).
     let table = InputStateTable::new();
     let (mut w, rec) = setup(&untimed(), &table);
     send(&mut w, &table, button(STICK, 2, true));
@@ -213,7 +215,7 @@ fn release_during() {
 
 #[test]
 fn current_input() {
-    // The release follows the press into the true list, whose map is press-only: the
+    // The release follows the press along the true point, whose map is press-only: the
     // output stays on.
     let table = InputStateTable::new();
     let (mut w, rec) = setup(&untimed(), &table);
@@ -223,9 +225,9 @@ fn current_input() {
 }
 
 #[test]
-fn condition_in_front_of_a_timed_action_keeps_the_press_list() {
+fn condition_in_front_of_a_timed_action_keeps_the_press_point() {
     // The tempo behaviour, the condition part: button 2's Condition (button 4
-    // pressed); button 4 let go before button 2 still sends the release to the true list.
+    // pressed); button 4 let go before button 2 still sends the release along the true point.
     // The Tempo itself is P-TIMED's.
     let p = profile(
         &[(STICK, "button", "2", "r")],
@@ -361,7 +363,7 @@ fn hat_branch_change_centres_old_branch() {
 }
 
 #[test]
-fn axis_evaluates_every_event_and_a_branch_change_resets_the_old_list() {
+fn axis_evaluates_every_event_and_a_point_change_resets_the_boxes_after_the_old_point() {
     let (mut w, table) = memory("axis", "condition-axis");
     truth(&table, true);
     w.process_event(axis(STICK, 1, 0.5));
@@ -374,12 +376,12 @@ fn axis_evaluates_every_event_and_a_branch_change_resets_the_old_list() {
 // A Condition read from a profile works as its binding's input type (05 S164), as
 // the axis and hat Condition checks, as the old program ran them.
 #[test]
-fn a_loaded_condition_on_an_axis_switches_lists_mid_move() {
+fn a_loaded_condition_on_an_axis_switches_points_mid_move() {
     let (mut w, table) = memory("axis", "condition");
     truth(&table, true);
     w.process_event(axis(STICK, 1, 0.5));
     truth(&table, false);
-    // Back to the centre goes to the list the test now picks, not the last one.
+    // Back to the centre goes along the point the test now picks, not the last one.
     w.process_event(axis(STICK, 1, 0.0));
     w.process_event(axis(STICK, 1, -0.4));
     truth(&table, true);
@@ -419,8 +421,8 @@ fn a_loaded_condition_on_a_hat_rechecks_on_every_push() {
 }
 
 #[test]
-fn an_error_runs_neither_list() {
-    // A vJoy test on a key: "Invalid InputType", logged, no list.
+fn an_error_takes_neither_point() {
+    // A vJoy test on a key: "Invalid InputType", logged, no point.
     let bad = check(
         "vjoy",
         &format!(
@@ -642,9 +644,9 @@ fn vjoy_and_logical_device_tests_read_the_outputs() {
 }
 
 #[test]
-fn the_release_after_a_mode_change_goes_to_the_press_list() {
-    // 06 S38: the Condition waits for the end, and the Foreign release goes to the list
-    // that ran the press, never to a newly picked one.
+fn the_release_after_a_mode_change_goes_to_the_press_point() {
+    // 06 S38: the Condition waits for the end, and the Foreign release goes along the point
+    // that took the press, never a newly picked one.
     let (mut w, table) = memory("button", "condition");
     truth(&table, true);
     w.process_event(button(STICK, 1, true));
@@ -688,7 +690,7 @@ fn range_comparator() -> String {
 
 /// `RangeComparator` on a hat input raises a TypeError in the old program, which
 /// the Condition does not catch (it catches `GremlinError` only, select functors): the
-/// call ends with the error and no list runs. Not the same as a `GremlinError` (below),
+/// call ends with the error and no point is taken. Not the same as a `GremlinError` (below),
 /// which is caught and logged by the Condition itself.
 #[test]
 fn a_range_test_on_a_hat_is_raised_as_python_does() {
@@ -712,6 +714,7 @@ fn a_range_test_on_a_hat_is_raised_as_python_does() {
         inputs: &table,
         logical: &logical,
         osc: None,
+        mode: "Default",
     };
     let value = Value::new(InputValue::Button(true), ModeType::Native);
     assert_eq!(
@@ -758,10 +761,10 @@ fn a_range_test_on_a_hat_is_raised_as_python_does() {
     ));
 }
 
-/// `select` panics with the old program's text for a raised error, and picks no list and keeps the
-/// last list for a `GremlinError`; through the wiring the binding ends and nothing runs.
+/// `select` panics with the old program's text for a raised error, and takes no point and keeps
+/// the last point for a `GremlinError`; through the wiring the binding ends and nothing runs.
 #[test]
-fn a_raised_test_ends_the_binding_and_runs_neither_list() {
+fn a_raised_test_ends_the_binding_and_takes_neither_point() {
     let bad = stick_check("hat", 1, &range_comparator());
     let p = profile(
         &[(STICK, "button", "1", "r")],
@@ -781,26 +784,25 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
     assert!(seen().is_empty());
 
     let cond = Condition {
-        id: String::new(),
         activation: Activation::new(ActivationMode::Both),
         behavior: InputType::JoystickButton,
         operator: Operator::All,
-        checks: vec![Check {
+        tests: vec![Test::State(Check {
             kind: ConditionType::CurrentInput,
             comparator: Comparator::Direction(Vec::new()),
             states: Vec::new(),
-        }],
+        })],
         words: vec![String::new()],
         logical: LogicalDevice::new(Vec::new()),
         osc: None,
-        true_actions: Vec::new(),
-        false_actions: Vec::new(),
+        false_connected: false,
         cache: None,
     };
     let value = Value::new(InputValue::Button(true), ModeType::Native);
-    let caught =
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cond.select(&value, &table)))
-            .expect_err("the condition raises");
+    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        cond.select(&value, &table, "Default")
+    }))
+    .expect_err("the condition raises");
     assert_eq!(
         gremlin_core::log::panic_text(caught.as_ref()),
         "index out of range"
@@ -840,7 +842,7 @@ impl InputState for FailedVJoy {
     }
 }
 
-/// 114 (06 Q10): a Condition on a vJoy output whose driver fails runs neither list, pauses
+/// 114 (06 Q10): a Condition on a vJoy output whose driver fails takes neither point, pauses
 /// the profile and shows one error box; an output that is only missing reads neutral (S48).
 #[test]
 fn a_condition_on_a_failing_vjoy_pauses_the_profile_once() {
@@ -881,7 +883,7 @@ fn a_condition_on_a_failing_vjoy_pauses_the_profile_once() {
         assert_eq!(w.is_active(), !pauses);
         let shown = gremlin_core::sync::lock(&shown).clone();
         if pauses {
-            assert!(seen().is_empty(), "neither list runs");
+            assert!(seen().is_empty(), "neither point is taken");
             assert_eq!(
                 shown,
                 [(
@@ -890,7 +892,7 @@ fn a_condition_on_a_failing_vjoy_pauses_the_profile_once() {
                 )]
             );
         } else {
-            assert_eq!(seen().len(), 6, "the true list, as before");
+            assert_eq!(seen().len(), 6, "the true point, as before");
             assert!(shown.is_empty());
         }
     }
@@ -979,9 +981,9 @@ fn an_osc_condition_with_no_uid_binds_to_the_input_of_its_number() {
 }
 
 #[test]
-fn an_osc_condition_whose_input_is_gone_runs_neither_list() {
+fn an_osc_condition_whose_input_is_gone_takes_neither_point() {
     // The uid is not in OSC's file: never re-targeted by number (D-09-OSC-FILE 2), the
-    // host is told (trace), and neither list runs (MissingOscInput is a GremlinError).
+    // host is told (trace), and neither point is taken (MissingOscInput is a GremlinError).
     let osc = FakeOsc::with_rows(&[("other", InputType::JoystickButton, 5)]);
     let table = InputStateTable::new();
     let (mut w, _) = osc_setup(
@@ -1046,7 +1048,7 @@ fn a_current_input_condition_with_no_test_is_left_out_and_the_rest_runs() {
 
 /// The bound stick of the reason tests, apart from the other tests' Test Stick.
 const WATCHED: &str = "7e570002-0002-7e57-7e57-000000000002";
-/// The bound stick of the list test, so that the reason tests running beside it see none of
+/// The bound stick of the point test, so that the reason tests running beside it see none of
 /// its records.
 const BRANCHED: &str = "7e570003-0003-7e57-7e57-000000000003";
 
@@ -1068,7 +1070,7 @@ impl gremlin_core::wiring::RunObserver for Records {
     }
 }
 
-/// Button 1 of `device` runs the root "r" of `library`, with Map to vJoy too; the Run's build
+/// Button 1 of `device` runs the start "r" of `library`, with Map to vJoy too; the Run's build
 /// names the Test Stick "Throttle" (the program's names).
 fn watched_wiring(device: &str, library: &[String]) -> (Wiring, Recorder, InputStateTable) {
     let p = profile(&[(device, "button", "1", "r")], library);
@@ -1088,7 +1090,7 @@ fn watched_wiring(device: &str, library: &[String]) -> (Wiring, Recorder, InputS
     (w, rec, table)
 }
 
-/// The watched stick's button 1 runs a Condition of `checks` (All) with a true list only.
+/// The watched stick's button 1 runs a Condition of `checks` (All) with a true connection only.
 fn reasons_wiring(checks: &[String]) -> (Wiring, InputStateTable) {
     let (w, _, table) = watched_wiring(
         WATCHED,
@@ -1128,15 +1130,26 @@ fn recorded(device: &'static str, run: impl FnOnce()) -> Vec<gremlin_core::wirin
     kept.clone()
 }
 
-/// 06 S196, 13 S147 (to-do 244): a false Condition with false actions runs them, so its binding
-/// ran: the record names the list that ran ("Condition (false actions)") and lists the actions
-/// and outputs inside it, live and in `binding.explain`; a true test lists the true actions'.
-/// As in test/behaviour/profiles/condition_untimed.xml: button 1's Condition on button 2, true
-/// actions to vJoy 1 button 1, false actions to vJoy 1 button 2. Fails on the old code: the
-/// record said "not run: condition false" with no action or output while button 2 was up (and
-/// vJoy 1 button 2 was written), and listed only "Condition" with no output while it was down.
+/// The point and connection the Condition box "c" took in `record`, in run order (16 S108).
+fn taken(record: &gremlin_core::wiring::PathRecord) -> Vec<(String, String)> {
+    record
+        .steps
+        .iter()
+        .filter(|step| step.box_id == "c")
+        .flat_map(|step| &step.took)
+        .map(|t| (t.point.clone(), t.connection.clone()))
+        .collect()
+}
+
+/// 06 S196, 13 S147 (to-do 244): a false Condition with a connection on its false point sends the
+/// press along it, so its binding ran: the record names each box that ran, the Condition with the
+/// point and connection it took, and the outputs, live and in `binding.explain`; a true test names
+/// the true point's. As in test/behaviour/profiles/condition_untimed.xml: button 1's Condition on
+/// button 2, true to vJoy 1 button 1, false to vJoy 1 button 2. Fails on today's code: the
+/// Condition keeps lists of actions (`true-actions`, `false-actions`) and never emits along a
+/// point, so nothing runs from a format 17 box and no step is recorded.
 #[test]
-fn the_record_lists_the_list_a_condition_ran_with_its_actions_and_outputs() {
+fn the_record_names_the_point_a_condition_took_with_its_boxes_and_outputs() {
     let (mut w, rec, table) = watched_wiring(
         BRANCHED,
         &[
@@ -1156,10 +1169,7 @@ fn the_record_lists_the_list_a_condition_ran_with_its_actions_and_outputs() {
     let explained = w.explain(BRANCHED, "button 1", Some(1.0)).unwrap();
     assert!(explained.bindings[0].ran, "{explained:?}");
     assert_eq!(explained.bindings[0].why, Reason::Ran);
-    assert_eq!(
-        explained.actions,
-        ["Condition (false actions)", "Map to vJoy"]
-    );
+    assert_eq!(explained.actions, ["Condition", "Map to vJoy"]);
     assert_eq!(explained.outputs, ["vJoy 1 button 2"]);
     assert!(writes(&rec).is_empty(), "explain wrote an output");
 
@@ -1169,30 +1179,27 @@ fn the_record_lists_the_list_a_condition_ran_with_its_actions_and_outputs() {
     assert!(records[0].bindings[0].ran);
     assert_eq!(records[0].actions, explained.actions);
     assert_eq!(records[0].outputs, explained.outputs);
-    let line = records[0].line_text();
-    assert!(
-        line.contains(
-            "binding 1 (Default) ran · Condition (false actions), Map to vJoy · vJoy 1 button 2"
-        ),
-        "{line}"
-    );
-    // The release goes to the list the press picked: the same record.
+    let false_point = [("false".to_owned(), "c-c-false-1".to_owned())];
+    assert_eq!(taken(&records[0]), false_point, "{records:?}");
+    // The release goes along the point the press took: the same record.
     let records = recorded(BRANCHED, || w.process_event(button(BRANCHED, 1, false)));
     assert_eq!(writes(&rec), [VJoyWrite::Button(2, false)]);
     assert_eq!(records[0].actions, explained.actions);
+    assert_eq!(taken(&records[0]), false_point);
 
     table.set(&button(STICK, 2, true));
     let explained = w.explain(BRANCHED, "button 1", Some(1.0)).unwrap();
     assert!(explained.bindings[0].ran);
-    assert_eq!(
-        explained.actions,
-        ["Condition (true actions)", "Map to vJoy"]
-    );
+    assert_eq!(explained.actions, ["Condition", "Map to vJoy"]);
     assert_eq!(explained.outputs, ["vJoy 1 button 1"]);
     let records = recorded(BRANCHED, || w.process_event(button(BRANCHED, 1, true)));
     assert_eq!(writes(&rec), [VJoyWrite::Button(1, true)]);
     assert_eq!(records[0].actions, explained.actions);
     assert_eq!(records[0].outputs, ["vJoy 1 button 1"]);
+    assert_eq!(
+        taken(&records[0]),
+        [("true".to_owned(), "c-c-true-1".to_owned())]
+    );
 }
 
 fn throttle_button_2() -> Reason {
