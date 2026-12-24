@@ -434,6 +434,37 @@ fn a_version_17_entry_is_described_by_its_boxes_each_once() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// 08 S30, 16 S79: the loop arrow is on the connection that runs back, the one the chart draws
+/// dashed. Entered at its Wait box (wait -> tempo, tempo's long point back to the Wait box), the
+/// arrow is on tempo's "long" and the Wait box's own connection reads "\u{2192}". Fails on the
+/// old code: the arrow followed `loop_returns`, the Wait box's connection round the loop
+/// ("wait: \u{21ba} tempo", "long \u{2192} wait").
+#[test]
+fn a_loop_entered_at_its_wait_box_has_the_arrow_on_the_connection_back() {
+    let (h, _, dir, _) = setup(FakeHost::default());
+    let input = boxed_input(r#"<connect id="c0" to="w"/>"#);
+    let actions = [
+        box_text("w", "wait", r#"<connect id="c1" point="out" to="t"/>"#),
+        box_text(
+            "t",
+            "tempo",
+            r#"<connect id="c2" point="short" to="a"/><connect id="c3" point="long" to="w"/>"#,
+        ),
+        box_text("a", "map-to-keyboard", ""),
+    ];
+    let e = entry(
+        json!({"id": "i", "at": 0, "area": "profile", "kind": "input", "title": "Added",
+        "subject": {"profileName": "P"}, "before": null, "after": {"input": input, "actions": actions}}),
+    );
+    assert_eq!(
+        h.describe(&e).after,
+        "wait: \u{2192} tempo\n\
+         tempo: short \u{2192} map-to-keyboard, long \u{21ba} wait\n\
+         map-to-keyboard"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// 08 S30, S145, 16 S302: an entry saved before the Binding Flow Editor is shown as if it had been
 /// saved in the new layout, and what is on disk is not changed. Fails today: no converter.
 #[test]

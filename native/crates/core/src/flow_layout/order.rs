@@ -11,13 +11,15 @@
 //! bindings of the lane their `<lane mode>` names (the first lane when it names none), and last
 //! any box still not drawn (one on a loop no binding enters, or one nothing holds).
 //!
-//! The walk follows every connection, a Wait loop's return (16 S79) included, so a loop entered
+//! The walk follows every connection, a Wait loop's return (16 S31) included, so a loop entered
 //! at its Wait box draws the boxes after the Wait box too. A box's depth is its longest way from
 //! its control (a start is 0, a box nothing drawn reaches is 1) over the connections that go
 //! forward: every one but the connection the walk meets that leads back into the way it came,
 //! on any loop, with a Wait box (16 S24) or without (16 S25). So every connection that counts
-//! runs left to right, and a loop never makes the walk go round. Which connection is a Wait
-//! loop's return (`FlowGraph::loop_returns`) is only the chart's dashed mark.
+//! runs left to right, and a loop never makes the walk go round. The chart's dashed mark (16 S79)
+//! is `FlowGraph::loop_backs`, which walks the same way (starts, then the lane boxes, then the
+//! rest) and marks the connections this walk finds leading back, on a loop with a Wait box; its
+//! test `loop_backs_are_the_connections_the_chart_draws_right_to_left` holds the two together.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 

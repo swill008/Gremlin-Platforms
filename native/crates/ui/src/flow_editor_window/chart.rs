@@ -384,7 +384,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         None => &NothingKnown,
     };
     let saved = flow_layout::places_of(doc);
-    let loop_returns = graph.loop_returns();
+    let loop_returns = graph.loop_backs();
     let looped: HashSet<String> = graph.loops_without_wait().into_iter().flatten().collect();
     let start_ids: HashSet<&str> = graph.starts().iter().map(|s| s.start.as_str()).collect();
     let drawn: HashSet<String> = laid.members.keys().cloned().collect();

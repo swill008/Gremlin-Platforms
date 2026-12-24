@@ -101,7 +101,7 @@ impl Dispatch {
 
     /// [`ActionContext::emit_from`]: a timer's emit. A Wait box's send is a record of its own
     /// while one is wanted (06 S196), so a held loop never builds one record without end. Only a
-    /// Wait box in a loop (a connection leaving it is a loop return, 16 S79) numbers its sends,
+    /// Wait box in a loop (a connection leaving it is a loop return, 16 S31) numbers its sends,
     /// and only the presses: each is the next round of its loop (16 S108). A plain delay's send
     /// and a loop's closing release are not rounds. `live` is false for a timer fired at Stop:
     /// the boxes it reaches write their outputs, and their Logical Device sends are dropped.
