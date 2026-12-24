@@ -207,7 +207,7 @@ impl History {
             }
         }
         let graph = crate::history_profile::reached::graph_of(&input_element, &library);
-        let returns = graph.loop_returns();
+        let backs = graph.loop_backs();
         let nodes: HashMap<String, roxmltree::Node> = docs
             .iter()
             .map(|d| {
@@ -231,7 +231,7 @@ impl History {
                 .into_iter()
                 .filter(|c| nodes.contains_key(c.to.as_str()))
                 .map(|c| {
-                    let arrow = if returns.contains(&c.id) {
+                    let arrow = if backs.contains(&c.id) {
                         "\u{21ba}"
                     } else {
                         "\u{2192}"

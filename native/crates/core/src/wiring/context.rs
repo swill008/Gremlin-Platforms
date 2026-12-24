@@ -32,7 +32,7 @@ pub struct Arrival {
     /// The connection it came in on; None from a start.
     pub connection: Option<ConnectionId>,
     /// That connection leaves a Wait box and its target can reach that Wait box again: the
-    /// loop's return (16 S79).
+    /// loop's return (16 S108).
     pub around_loop: bool,
     /// The round of a Wait loop it belongs to; None outside a round (16 S108, 06 S196).
     pub round: Option<WaitRound>,

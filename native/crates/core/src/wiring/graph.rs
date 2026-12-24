@@ -30,7 +30,7 @@ pub(super) struct Link {
     pub(super) connection: ConnectionId,
     pub(super) to: Option<BoxIndex>,
     /// It leaves a Wait box and its target can reach that Wait box again: the loop's return
-    /// (16 S79; `FlowGraph::loop_returns`).
+    /// (16 S31, S108; `FlowGraph::loop_returns`).
     pub(super) around_loop: bool,
 }
 
@@ -78,7 +78,7 @@ impl RunBox {
         self.left_out || self.unknown
     }
 
-    /// A connection leaving it is a loop's return (16 S79): a Wait box with a loop through it,
+    /// A connection leaving it is a loop's return (16 S108): a Wait box with a loop through it,
     /// whose sends are rounds; without one it is a plain delay (16 S31).
     pub(super) fn loops_back(&self) -> bool {
         self.points
