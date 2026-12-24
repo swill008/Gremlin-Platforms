@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::{CopiedFlow, InsertChoices};
-use crate::action_library::flow::rewrite_element;
+use crate::action_library::flow::{rewrite_element, stick_id};
 use crate::action_library::{OpenEnd, SavedFlow};
 use crate::flow::{place_of, remap_ids, set_place, settings_of};
 use crate::library_copy::output_number;
@@ -19,12 +19,17 @@ use crate::profile_xml::{Element, Node};
 /// The flow's boxes made ready for this profile, in these steps (contract D 3.3):
 /// 1. a new id from `new_id` for every box, then for every connection in file order (3.2: A's
 ///    local ids `b1`/`c1` never reach a profile);
-/// 2. the outputs `choices.outputs` moves, and each OSC target the boxes name that this profile
-///    holds under another id by its name (`osc_target_moves`: the boxes' id -> the id here, D-PLAN's
-///    `FlowPlan::osc_target_moves`, 09 S200; empty when none), ("vJoy 4" -> "vJoy 1", "Xbox 2" -> "Xbox 1"; one sent
-///    to itself stays) rewritten in every box by `pack_refs::rewrite` (through A's
-///    `rewrite_element`), the same rewrite Copy and Restore use (S195), so the step's Undo of the
-///    boxes takes the choice back (S198);
+/// 2. in every box, through `pack_refs::rewrite` (A's `rewrite_element`), the same rewrite Copy,
+///    Restore and the Device Pack use, so the step's Undo of the boxes takes each back (S198):
+///    - the outputs `choices.outputs` moves ("vJoy 4" -> "vJoy 1", "Xbox 2" -> "Xbox 1"; one sent
+///      to itself stays, S195);
+///    - each OSC target the boxes name that this profile holds under another id by its name
+///      (`osc_target_moves`: the boxes' id -> the id here, D-PLAN's `FlowPlan::osc_target_moves`,
+///      09 S200; empty when none);
+///    - open end 1's stick (`SavedFlow::stick`) -> `drop_stick`, the stick of the control the
+///      flow is dropped on (the user's Q3 a, 08 S120's rule): a box that tests open end 1's stick
+///      tests the drop's stick; any other stick keeps its id. No change when the flow names no
+///      stick or the drop is on no control (`drop_stick` None);
 /// 3. each box rebuilt from `flow::settings_of`, then its saved place (if any) and its
 ///    `<connect>`s to boxes of the flow, in their order (so each keeps its number on its point,
 ///    S191), and no `<lane>`: nothing else of the saved box comes along;
@@ -36,6 +41,7 @@ pub fn copy_flow(
     new_id: &mut dyn FnMut() -> String,
     choices: &InsertChoices,
     osc_target_moves: &BTreeMap<String, String>,
+    drop_stick: Option<&str>,
 ) -> CopiedFlow {
     // 1. The id map: boxes first, then connections in file order.
     let mut map: HashMap<String, String> = HashMap::new();
@@ -58,8 +64,15 @@ pub fn copy_flow(
             }
         }
     }
-    // 2. The outputs the Before box moved.
+    // 2. The outputs the Before box moved, the same-name OSC targets, open end 1's stick.
+    let sticks = match (&flow.stick, drop_stick) {
+        (Some(from), Some(to)) if stick_id(from) != stick_id(to) => {
+            BTreeMap::from([(stick_id(from), stick_id(to))])
+        }
+        _ => BTreeMap::new(),
+    };
     let moves = RefMoves {
+        sticks,
         osc_targets: osc_target_moves
             .iter()
             .filter(|(from, to)| from != to)

@@ -40,7 +40,7 @@ fn uuids() -> (
 
 fn copy(flow: &SavedFlow, choices: &InsertChoices) -> (CopiedFlow, Vec<String>) {
     let (mut source, given) = uuids();
-    let copied = copy_flow(flow, &mut source, choices, &BTreeMap::new());
+    let copied = copy_flow(flow, &mut source, choices, &BTreeMap::new(), None);
     let given = given.borrow().clone();
     (copied, given)
 }
@@ -228,7 +228,7 @@ fn a_same_name_osc_target_here_takes_the_profiles_id() {
     };
     let moves = BTreeMap::from([("a1b2c3".to_owned(), "here-7".to_owned())]);
     let (mut source, _) = uuids();
-    let copied = copy_flow(&flow, &mut source, &InsertChoices::default(), &moves);
+    let copied = copy_flow(&flow, &mut source, &InsertChoices::default(), &moves, None);
     assert_eq!(
         setting(&copied.boxes[0], "target").as_deref(),
         Some("here-7")
@@ -247,4 +247,78 @@ fn a_same_name_osc_target_here_takes_the_profiles_id() {
         setting(&copied.boxes[0], "target").as_deref(),
         Some("a1b2c3")
     );
+}
+
+/// Open end 1's stick in the flow file (the user's Q3 a) and two others.
+const OWN: &str = "97b77b40-07d8-11f0-8028-444553540000";
+const OTHER: &str = "22222222-2222-4222-8222-2222222222ee";
+const DROP: &str = "33333333-3333-4333-8333-333333333333";
+
+/// A Condition box `id` that tests Button 3 of `stick`.
+fn tests_stick(id: &str, stick: &str) -> Element {
+    parse_element(&format!(
+        r#"<action id="{id}" type="condition"><condition><property type="string"><name>condition-type</name><value>joystick</value></property><input><property type="uuid"><name>device-guid</name><value>{stick}</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>3</value></property></input></condition></action>"#
+    ))
+    .unwrap()
+}
+
+/// The stick a copied Condition box tests.
+fn tested_stick(b: &Element) -> String {
+    let input = b.child("condition").and_then(|c| c.child("input")).unwrap();
+    setting(input, "device-guid").unwrap()
+}
+
+/// A flow whose open end 1 is on `stick`, with one box testing OWN and one testing OTHER.
+fn stick_flow(stick: Option<&str>) -> SavedFlow {
+    SavedFlow {
+        boxes: vec![tests_stick("b1", OWN), tests_stick("b2", OTHER)],
+        open_ends: vec![crate::action_library::OpenEnd {
+            n: 1,
+            to: "b1".to_owned(),
+        }],
+        stick: stick.map(str::to_owned),
+        ..golden()
+    }
+}
+
+fn copy_onto(flow: &SavedFlow, drop_stick: Option<&str>) -> CopiedFlow {
+    let (mut source, _) = uuids();
+    copy_flow(
+        flow,
+        &mut source,
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        drop_stick,
+    )
+}
+
+#[test]
+fn a_box_testing_open_end_1s_stick_tests_the_stick_it_is_dropped_on() {
+    // The user's Q3 a (08 S120's rule): dropped on a control of DROP, the box that tested open
+    // end 1's stick tests DROP.
+    let copied = copy_onto(&stick_flow(Some(OWN)), Some(DROP));
+    assert_eq!(tested_stick(&copied.boxes[0]), DROP);
+    // Spelled as the flow names it (upper case, braces): the same stick.
+    let loud = format!("{{{}}}", OWN.to_uppercase());
+    let copied = copy_onto(&stick_flow(Some(&loud)), Some(DROP));
+    assert_eq!(tested_stick(&copied.boxes[0]), DROP);
+}
+
+#[test]
+fn a_box_testing_another_stick_keeps_its_id() {
+    let copied = copy_onto(&stick_flow(Some(OWN)), Some(DROP));
+    assert_eq!(tested_stick(&copied.boxes[1]), OTHER);
+}
+
+#[test]
+fn a_flow_with_no_stick_or_a_drop_on_no_control_changes_no_stick() {
+    let copied = copy_onto(&stick_flow(None), Some(DROP));
+    assert_eq!(tested_stick(&copied.boxes[0]), OWN);
+    assert_eq!(tested_stick(&copied.boxes[1]), OTHER);
+    // Dropped on empty chart or a lane: no control, so no stick to test instead.
+    let copied = copy_onto(&stick_flow(Some(OWN)), None);
+    assert_eq!(tested_stick(&copied.boxes[0]), OWN);
+    // Dropped on a control of open end 1's own stick: nothing to change.
+    let copied = copy_onto(&stick_flow(Some(OWN)), Some(OWN));
+    assert_eq!(tested_stick(&copied.boxes[0]), OWN);
 }

@@ -59,6 +59,7 @@ fn a_flow(name: &str, boxes: &[&str], open_ends: &[(u32, &str)]) -> SavedFlow {
             })
             .collect(),
         osc_targets: Vec::new(),
+        stick: None,
         texts: None,
     }
 }
@@ -184,13 +185,13 @@ fn insert_step(
     let label = format!("Insert {}", flow.name);
     m.record_step(StepPlace::FlowEditor, StepKind::Wiring, &label, |m| {
         m.make_modes_for_insert(&choices.make_modes)?;
-        let copied = m.copy_for_insert(flow, choices, &BTreeMap::new());
+        let copied = m.copy_for_insert(flow, choices, &BTreeMap::new(), at);
         m.insert_flow(copied, at)
     })
 }
 
 fn insert(m: &mut ProfileModel, flow: &SavedFlow, at: &InsertAt) -> Vec<String> {
-    let copied = m.copy_for_insert(flow, &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(flow, &InsertChoices::default(), &BTreeMap::new(), at);
     m.insert_flow(copied, at).unwrap().boxes
 }
 
@@ -375,7 +376,14 @@ fn inserting_replaces_and_removes_nothing() {
 #[test]
 fn open_end_1_connects_from_the_controls_first_binding_numbered_last() {
     let mut m = model();
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &two_ends(),
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &InsertAt::Control {
+            key: key(4, DEFAULT),
+        },
+    );
     let done = m
         .insert_flow(
             copied,
@@ -428,7 +436,14 @@ fn a_control_with_no_binding_gets_one_in_the_step() {
 #[test]
 fn open_ends_nobody_connects_stay_and_are_saved() {
     let mut m = model();
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &two_ends(),
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &InsertAt::Control {
+            key: key(4, DEFAULT),
+        },
+    );
     let done = m
         .insert_flow(
             copied,
@@ -461,7 +476,12 @@ fn dropped_on_empty_chart_nothing_is_connected() {
     let mut m = model();
     m.sync();
     let inputs = m.doc.inputs.clone();
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &two_ends(),
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &on_chart(DEFAULT, 0, 0),
+    );
     let done = m.insert_flow(copied, &on_chart(DEFAULT, 0, 0)).unwrap();
     assert_eq!(done.connected_from, None);
     m.sync();
@@ -470,7 +490,14 @@ fn dropped_on_empty_chart_nothing_is_connected() {
         assert!(m.flow_graph().starts_reaching(id).is_empty());
     }
     // Use in Flow Editor with everything shown (InsertAt::Lane) connects nothing either.
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &two_ends(),
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &InsertAt::Lane {
+            lane: lane(DEFAULT),
+        },
+    );
     let done = m
         .insert_flow(
             copied,
@@ -501,7 +528,14 @@ fn a_flow_that_doesnt_fit_is_refused_and_changes_nothing() {
     let modes = mode_names(&m);
     // An axis flow on Button 4: refused with the check's own words (the S190 sentence is the
     // editor's, the lead's D-2), nothing changed, no step.
-    let copied = m.copy_for_insert(&axis_curve(), &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &axis_curve(),
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &InsertAt::Control {
+            key: key(4, DEFAULT),
+        },
+    );
     let refused = m
         .insert_flow(
             copied,
@@ -545,7 +579,14 @@ fn a_flow_that_doesnt_fit_is_refused_and_changes_nothing() {
         ],
         &[(1, "b1"), (2, "b2")],
     );
-    let copied = m.copy_for_insert(&mixed, &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &mixed,
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &InsertAt::Control {
+            key: key(4, DEFAULT),
+        },
+    );
     let refused = m
         .insert_flow(
             copied,
@@ -580,7 +621,12 @@ fn insert_is_refused_while_the_profile_is_running() {
     let running = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let lock = Arc::clone(&running);
     m.set_edit_lock(Some(Box::new(move || lock.load(Ordering::SeqCst))));
-    let copied = m.copy_for_insert(&press(1), &InsertChoices::default(), &BTreeMap::new());
+    let copied = m.copy_for_insert(
+        &press(1),
+        &InsertChoices::default(),
+        &BTreeMap::new(),
+        &on_chart(DEFAULT, 0, 0),
+    );
     for at in [
         on_chart(DEFAULT, 0, 0),
         InsertAt::Control {
@@ -916,7 +962,14 @@ fn a_captured_insert_carries_its_made_modes() {
     let before = m.xml_text();
     let (done, mut change) = m.capture_change(|m| {
         m.make_modes_for_insert(&["Landing".to_owned()])?;
-        let copied = m.copy_for_insert(&landing(1), &InsertChoices::default(), &BTreeMap::new());
+        let copied = m.copy_for_insert(
+            &landing(1),
+            &InsertChoices::default(),
+            &BTreeMap::new(),
+            &InsertAt::Control {
+                key: key(4, DEFAULT),
+            },
+        );
         m.insert_flow(
             copied,
             &InsertAt::Control {
@@ -953,4 +1006,29 @@ fn other_steps_still_leave_their_modes_on_undo() {
     assert_eq!(m.binding_undo(), MODEL);
     assert!(m.action("extra").is_none());
     assert!(m.mode_exists("Landing"));
+}
+
+#[test]
+fn an_insert_on_a_control_tests_that_controls_stick_where_open_end_1s_did() {
+    // The user's Q3 a through the model: `copy_for_insert` takes the stick from the drop's
+    // control; a drop on the chart changes no stick.
+    let own = "97b77b40-07d8-11f0-8028-444553540000";
+    let mut flow = a_flow(
+        "Stick test",
+        &[&format!(
+            r#"<action id="b1" type="condition"><condition><property type="string"><name>condition-type</name><value>joystick</value></property><input><property type="uuid"><name>device-guid</name><value>{own}</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>3</value></property></input></condition></action>"#
+        )],
+        &[(1, "b1")],
+    );
+    flow.stick = Some(own.to_owned());
+    let mut m = model();
+    let on_button = InsertAt::Control {
+        key: key(4, DEFAULT),
+    };
+    let ids = insert(&mut m, &flow, &on_button);
+    let text = crate::profile_model::actions::et_tostring(m.action(&ids[0]).unwrap());
+    assert!(text.contains(STICK) && !text.contains(own), "{text}");
+    let ids = insert(&mut m, &flow, &on_chart(DEFAULT, 0, 300));
+    let text = crate::profile_model::actions::et_tostring(m.action(&ids[0]).unwrap());
+    assert!(text.contains(own) && !text.contains(STICK), "{text}");
 }

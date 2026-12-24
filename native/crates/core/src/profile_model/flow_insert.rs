@@ -59,13 +59,26 @@ impl ProfileModel {
     /// 16 S191, contract D 3.2: [`copy_flow`] with the model's one id source (random UUIDs;
     /// tests: [`set_id_source`](Self::set_id_source)), so a library item's local ids never reach
     /// the profile. `osc_target_moves` is the plan's (`FlowPlan::osc_target_moves`, 09 S200).
+    /// `at` is where it will be inserted: dropped on a control ([`InsertAt::Control`]), a box
+    /// that tests open end 1's stick tests that control's stick (the user's Q3 a, 08 S120).
     pub fn copy_for_insert(
         &mut self,
         flow: &SavedFlow,
         choices: &InsertChoices,
         osc_target_moves: &BTreeMap<String, String>,
+        at: &InsertAt,
     ) -> CopiedFlow {
-        copy_flow(flow, &mut *self.new_id, choices, osc_target_moves)
+        let drop_stick = match at {
+            InsertAt::Control { key } => Some(key.device_id.as_str()),
+            InsertAt::Chart { .. } | InsertAt::Lane { .. } => None,
+        };
+        copy_flow(
+            flow,
+            &mut *self.new_id,
+            choices,
+            osc_target_moves,
+            drop_stick,
+        )
     }
 
     /// 16 S196: each of `modes` the profile lacks made at the top (`add_mode`), then put under
@@ -153,6 +166,7 @@ impl ProfileModel {
                 boxes: boxes.clone(),
                 open_ends: open_ends.clone(),
                 osc_targets: Vec::new(),
+                stick: None,
                 texts: None,
             };
             if !flow.fits(passes) {
