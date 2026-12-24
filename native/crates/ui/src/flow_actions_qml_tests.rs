@@ -348,6 +348,74 @@ fn zoom_to_selection_reads_the_menus_rule() {
     assert_eq!(got, want);
 }
 
+/// Add a Connection with no arguments: the answer names every required argument it lacks.
+fn missing_qml() -> String {
+    let tpl = r#"
+import QtQuick
+import Gremlin.Menus
+import "FLOW_ACTIONS" as FlowActions
+
+Item {
+    id: host
+    property string result: ""
+
+    QtObject {
+        id: _editor
+        property bool running: false
+        property string selectionJson: '{"boxes":[],"connections":[]}'
+    }
+    QtObject {
+        id: _w
+        property string title: "Binding Flow Editor"
+        property bool visible: true
+        property var editor: _editor
+    }
+
+    Component.onCompleted: result = run()
+
+    function run() {
+        var token = Commands.openWindow(_w, "flowEditor")
+        Commands.defineActions(token, FlowActions.list(_w))
+        var lines = []
+        lines.push(JSON.stringify(Commands.runAction("Binding Flow Editor",
+                                                     "flowEditor.connection.add", {})))
+        lines.push(JSON.stringify(Commands.runAction("Binding Flow Editor",
+                                                     "flowEditor.connection.add", { from: "b1" })))
+        Commands.closeWindow(token)
+        return lines.join("\n")
+    }
+}
+"#;
+    tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
+}
+
+/// Fails on the old code (FIX-LIST 8, L-11): `action.run` with no arguments for Add a
+/// Connection named only 'from'; it names every missing required argument, `from` and `to`.
+#[test]
+fn a_run_names_every_missing_required_argument() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(MISSING);
+        return;
+    }
+    if app_shim::app_platform_name().is_empty() {
+        let args = vec!["gremlin_ui_flow_actions_test.exe".to_owned()];
+        assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    }
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let got = qml_check(&missing_qml(), &[]);
+    let lines: Vec<&str> = got.lines().collect();
+    assert_eq!(lines.len(), 2, "{got}");
+    assert!(
+        lines[0].contains("needs 'from' and 'to'.") && lines[0].contains("bad_args"),
+        "{got}"
+    );
+    assert!(
+        lines[1].contains("needs 'to'.") && !lines[1].contains("'from' and"),
+        "{got}"
+    );
+}
+
 /// The menu rows read the same rule: each row's `enabled` is the `flow_actions.js` function.
 #[test]
 fn the_menu_rows_bind_to_the_declared_rule() {
