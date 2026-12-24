@@ -18,6 +18,7 @@ use gremlin_core::wiring::{BindingId, ObserverId, Observers, RunObserver};
 use serde_json::{json, Map, Value};
 
 use super::*;
+use crate::action_editor_backend::box_values::ValueFacts;
 use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource,
 };
@@ -137,6 +138,8 @@ pub(super) struct Fake {
     panels: Mutex<Map<String, Value>>,
     observers: Observers,
     paused: AtomicBool,
+    /// What the in-place editors read; a test sets the facts it needs.
+    pub(super) value_facts: Mutex<ValueFacts>,
 }
 
 /// A Run observer that hears nothing (the rules are handed news directly).
@@ -199,6 +202,9 @@ impl FlowEditorEnv for Fake {
     fn unwatch(&self, id: ObserverId) {
         self.observers.remove(id);
     }
+    fn value_facts(&self) -> ValueFacts {
+        self.value_facts.lock().unwrap().clone()
+    }
 }
 
 /// The address the tests give the control box dialog's model (no Qt object is made).
@@ -243,6 +249,7 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
         },
         announced: AtomicU32::new(0),
         panels: Mutex::new(Map::new()),
+        value_facts: Mutex::default(),
         observers: Observers::new(),
         paused: AtomicBool::new(false),
     })
@@ -935,7 +942,7 @@ fn the_chart_names_lanes_boxes_and_points() {
         .clone();
     assert_eq!(tempo["name"], "Tempo");
     // 16 S67: the settings line is the settings, never the box's name again.
-    assert_eq!(tempo["line"], "750 ms");
+    assert_eq!(box_lines::joined_text(&tempo), "750 ms");
     assert_eq!(
         tempo["points"],
         json!([
@@ -1036,7 +1043,8 @@ fn one_name_for_a_control_everywhere() {
         setup::control_label(
             chart::Known {
                 facts: None,
-                run: FlowRunState::default()
+                run: FlowRunState::default(),
+                values: Default::default(),
             }
             .facts(),
             logical,

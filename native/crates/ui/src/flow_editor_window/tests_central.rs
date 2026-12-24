@@ -22,6 +22,7 @@ use gremlin_core::wiring::{BindingId, ObserverId, Observers, RunObserver};
 use serde_json::{json, Map, Value};
 
 use super::FlowEditor;
+use crate::action_editor_backend::box_values::ValueFacts;
 use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupSource};
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
@@ -168,6 +169,9 @@ impl FlowEditorEnv for Env {
     }
     fn unwatch(&self, id: ObserverId) {
         self.observers.remove(id);
+    }
+    fn value_facts(&self) -> ValueFacts {
+        ValueFacts::default()
     }
 }
 

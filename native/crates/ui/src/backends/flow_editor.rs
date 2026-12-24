@@ -17,6 +17,9 @@ use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::observe::ObserverId;
 use gremlin_core::wiring::path_record::PathRecord;
 
+use crate::action_editor_backend::box_values::ValueFacts;
+use crate::action_editor_backend::RustEditorBackend;
+
 /// The program's side of the Binding Flow Editor (installed by `app/flow_editor_host.rs`).
 /// No env call while `with_profile` runs (the profile's lock is held).
 pub trait FlowEditorEnv: Send + Sync {
@@ -65,6 +68,14 @@ pub trait FlowEditorEnv: Send + Sync {
     /// is held.
     fn osc_inputs(&self) -> Vec<OscInputRow> {
         Vec::new()
+    }
+    /// What the in-place value editors read (16 S83-S92, S324; contract edit-on-the-chart 3.3),
+    /// asked before the profile's lock (R7). Required: a default would let a side forget it.
+    fn value_facts(&self) -> ValueFacts;
+    /// The action editors' backend the in-place writes go through: the program's one. A test
+    /// gives its own, so it never installs the global one.
+    fn editor_backend(&self) -> Option<Arc<RustEditorBackend>> {
+        crate::action_editor_backend::installed()
     }
 }
 

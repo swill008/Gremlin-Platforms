@@ -16,6 +16,7 @@ use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
 use gremlin_core::config::Config;
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
+use gremlin_core::health::{self, used_twice};
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::osc_files::DEFAULT_TARGET_PORT;
@@ -26,6 +27,7 @@ use gremlin_core::wiring::observe::ObserverId;
 use gremlin_ui::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveSink, SetupControl, SetupDevice, SetupOutput, SetupSource,
 };
+use gremlin_ui::action_editor_backend::box_values::{self, ValueFacts};
 use gremlin_ui::device_map::options;
 use gremlin_ui::flow_editor_window::{control_label, Known};
 use serde_json::{Map, Value};
@@ -72,6 +74,7 @@ fn label(
     let known = Known {
         facts: facts.cloned(),
         run: FlowRunState::default(),
+        values: Default::default(),
     };
     control_label(known.facts(), guid, kind, i64::from(n))
 }
@@ -307,7 +310,55 @@ impl FlowEditorEnv for ProgramFlowEnv {
             Vec::new()
         })
     }
+
+    /// The in-place editors' facts (contract edit-on-the-chart 3.3): the usage facts; the vJoy
+    /// devices a vJoy output module claims; OSC's targets as every reader sees them (the list
+    /// waiting in memory when there is one, else the file's; D-OWNERS 7.1); the Logical Device's
+    /// rows; the open profile's Health rows and the outputs in use over them (6.2).
+    fn value_facts(&self) -> ValueFacts {
+        let facts = self.host.facts();
+        let usage: &dyn UsageFacts = match &facts {
+            Some(facts) => &**facts,
+            None => &box_values::NO_FACTS,
+        };
+        let vjoy_devices = (1..=VJOY_DEVICES)
+            .filter(|&id| {
+                let claim = usage.vjoy_claim(id);
+                !(claim.buttons.is_empty() && claim.axes.is_empty() && claim.hats.is_empty())
+            })
+            .collect();
+        let owners = crate::program_owners::program();
+        let osc_targets = owners
+            .as_ref()
+            .and_then(|owners| owners.osc.targets_unsaved())
+            .or_else(|| {
+                let files = self.osc_files.as_ref()?;
+                Some(files.read_targets().unwrap_or_else(|error| {
+                    ::log::error!(target: "system", "OSC's targets could not be read: {error}");
+                    Vec::new()
+                }))
+            })
+            .unwrap_or_default();
+        let logical = owners.map(|owners| owners.logical.ordered()).unwrap_or_default();
+        let stem = self.profile_file();
+        let mut rows = Vec::new();
+        self.with_profile(&mut |model| {
+            rows = health::rows_of(model.document(), "open", &stem, "", usage);
+        });
+        let in_use = Arc::new(used_twice::outputs_in_use(&rows));
+        ValueFacts {
+            facts,
+            vjoy_devices,
+            osc_targets,
+            logical,
+            rows,
+            in_use,
+        }
+    }
 }
+
+/// The vJoy driver's most devices (vJoy 2.x: 1 to 16).
+const VJOY_DEVICES: u32 = 16;
 
 #[cfg(test)]
 mod tests;

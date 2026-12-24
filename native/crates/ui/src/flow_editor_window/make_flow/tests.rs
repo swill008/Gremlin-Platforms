@@ -221,6 +221,9 @@ impl FlowEditorEnv for World {
     fn osc_inputs(&self) -> Vec<OscInputRow> {
         self.osc_rows.lock().unwrap().clone()
     }
+    fn value_facts(&self) -> crate::action_editor_backend::box_values::ValueFacts {
+        crate::action_editor_backend::box_values::ValueFacts::default()
+    }
 }
 
 fn world_of(text: &str) -> Arc<World> {
