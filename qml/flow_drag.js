@@ -247,6 +247,9 @@ function doubleClick(hit) {
         return { id: "box.edit", args: { box: hit.node.id } }
     if (hit.kind === "gate" && hit.gate.gate === "claim")
         return { id: "gate.open", args: { start: hit.gate.start, gate: "claim" } }
+    // A central Claim box: its first path's device (16 S72; one stick per Claim box).
+    if (hit.kind === "central" && hit.gate.kind === "claim")
+        return { id: "gate.open", args: { start: hit.gate.rows[0].start, gate: "claim" } }
     return null
 }
 

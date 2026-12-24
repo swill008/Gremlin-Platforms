@@ -76,7 +76,19 @@ function gateText(lights, start, gate) {
     return lights ? (lights.gates[start + "/" + gate] || "") : ""
 }
 
-// A gate is lit when its path is lit and the record left it no words.
+// The gates in the order a press meets them (16 S70-S75).
+var GATES = ["mode", "claim", "pause"]
+
+// A gate is lit when its path is lit and neither it nor a gate before it (Mode, Claim, Pause)
+// holds words for the press: a binding held at a gate lights up to that gate and no further
+// (16 S109, question 4 a; lights_json gives the held binding's start as a lit box).
 function gateLit(lights, start, gate) {
-    return boxState(lights, start) !== "" && gateText(lights, start, gate) === ""
+    if (boxState(lights, start) === "")
+        return false
+    var at = GATES.indexOf(gate)
+    for (var i = 0; i < at; i++) {
+        if (gateText(lights, start, GATES[i]) !== "")
+            return false
+    }
+    return gateText(lights, start, gate) === ""
 }

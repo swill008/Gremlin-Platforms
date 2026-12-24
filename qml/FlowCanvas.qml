@@ -258,8 +258,33 @@ Item {
     function gateNote(start, gate) {
         if (gate === "folded")
             return Lights.gateText(shownLights, start, "mode") || Lights.gateText(shownLights, start, "claim")
+                   || Lights.gateText(shownLights, start, "pause")
         return Lights.gateText(shownLights, start, gate)
     }
+    // The path under the pointer (16 S102, S109): its start lights in the selection colour.
+    property string hoverStart: ""
+    // A hit's path and tip: a central gate's point or a path's piece names its start (and the
+    // row's tip), a control's box whose path runs through central gates names its own, a central
+    // gate its tip only.
+    function pathHit(hit) {
+        if (hit.kind === "centralPoint") {
+            var rows = hit.gate.rows || []
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].start === hit.start)
+                    return { start: hit.start, tip: String(rows[i].tip || "") }
+            }
+            return { start: hit.start, tip: "" }
+        }
+        if (hit.kind === "row")
+            return { start: String(hit.start), tip: "" }
+        if (hit.kind === "start" && hit.node && hit.node.binding && hit.node.binding.through)
+            return { start: hit.node.id, tip: "" }
+        if (hit.kind === "central")
+            return { start: "", tip: String(hit.gate.tip || "") }
+        return { start: "", tip: "" }
+    }
+    function centralLit(start, kind) { return Lights.gateLit(shownLights, start, kind) }
+    function centralNote(start, kind) { return Lights.gateText(shownLights, start, kind) }
     function isFound(id) { return !!_live.foundIds[id] }
 
     // The order number on a connection whose point has two or more (16 S81).
@@ -549,10 +574,15 @@ Item {
                     return
                 }
                 var hit = _canvas.hitAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
-                _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : "",
+                var path = _canvas.pathHit(hit)
+                _canvas.hoverStart = path.start
+                _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : path.tip,
                             mouse.x, mouse.y)
             }
-            onExited: _tips.leave()
+            onExited: {
+                _canvas.hoverStart = ""
+                _tips.leave()
+            }
             onReleased: function(mouse) {
                 if (mouse.button === Qt.LeftButton)
                     _canvas.release()
@@ -580,7 +610,7 @@ Item {
                     frame: _canvas.frames[index]
                     lane: _canvas.chart.lanes[index]
                     scroll: _canvas.scrollOf(index)
-                    made: _canvas.made[index] || ({ nodes: [], gates: [], connections: [] })
+                    made: _canvas.made[index] || ({ nodes: [], gates: [], connections: [], central: [], pieces: [] })
                     title: _canvas.laneTitle(index)
                     layout: _canvas.layout
                     chips: _canvas.chips

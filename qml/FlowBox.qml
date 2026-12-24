@@ -46,6 +46,9 @@ Item {
     property bool editable: false
     // The value open in place now, "<box id>:<key>" (the lane gives the canvas's), or "".
     property string valueOpen: ""
+    // The pointer is over this control's path (a central gate's point or piece, 16 S102): its
+    // out point is drawn in the selection colour.
+    property bool pathHover: false
 
     readonly property bool isBox: !!node && node.kind === "box"
     readonly property var control: node && !isBox ? node.binding.control : null
@@ -219,7 +222,7 @@ Item {
                 objectName: "flowPoint:" + _pt.modelData.name
                 width: 8; height: 8; radius: 4
                 x: -4; y: -4
-                color: Style.fgMuted
+                color: _box.pathHover && !_box.isBox ? Style.accent : Style.fgMuted
                 border.color: Style.lineStrong
             }
             // Named beside the point only on a box with two or more (16 S68).
