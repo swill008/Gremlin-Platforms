@@ -115,6 +115,7 @@ const QT_FILES: &[&str] = &[
     "src/action_editor_models.rs",
     "src/action_registry_model.rs",
     "src/box_form_model.rs",
+    "src/flow_editor_model.rs",
     // one bridge for each editor family (split out of it 2026-12-21)
     "src/action_editor_response_curve_bridge.rs",
     "src/action_editor_condition_model_bridge.rs",

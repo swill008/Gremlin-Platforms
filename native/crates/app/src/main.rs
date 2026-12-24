@@ -65,6 +65,11 @@ mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program
 mod env_wiring; // 01 S238: the start environment kept at each start (env.changes)
 #[cfg_attr(
     not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
+mod flow_editor_host; // 16 S54-S114: the Binding Flow Editor's program side
+#[cfg_attr(
+    not(feature = "qt"),
     allow(dead_code, reason = "the Qt program's start wires it (feature qt)")
 )]
 mod frames_wiring; // 01 S226: the Redraws row's frame signals
