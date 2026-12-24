@@ -9,7 +9,11 @@ use std::cmp::Ordering;
 use crate::error::{GremlinError, Result};
 use crate::profile_xml::{parse_element, Element, Mode, Node};
 
-use super::{actions, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE};
+use crate::flow::xml::lane_of;
+
+use super::{
+    actions, flow_edit, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE,
+};
 
 /// What [`ProfileModel::restore_mode`] needs to put a deleted mode back (GL-027, 04 Q6).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +26,12 @@ pub struct DeletedMode {
     pub inputs: Vec<(InputKey, InputSnapshot)>,
     /// Every mode in saved order before the delete.
     pub order: Vec<String>,
+    /// The boxes the mode's lane held when it went (04 S46): the ones no start of the mode's
+    /// inputs took with it, put back with the mode.
+    pub lane_boxes: Vec<Element>,
+    /// The boxes whose mode tests named the mode, as (before, after) the delete (16 S44): the
+    /// mode is put back in the test with the mode.
+    pub tests: Vec<(Element, Element)>,
 }
 
 /// What [`ProfileModel::undo_rename`] needs to put a rename back exactly: what named the new
@@ -117,14 +127,24 @@ pub fn list_order(a: &str, b: &str) -> Ordering {
     fold(a).cmp(&fold(b)).then_with(|| a.cmp(b))
 }
 
-/// An action's XML with its Change Mode targets renamed; None when it doesn't name `old`.
-/// For copies kept outside the library (the binding pages' Undo steps).
+/// A box with the mode renamed wherever it names it: a Change Mode target, a Condition's mode
+/// test, its lane (04 S44, 16 S44). True when it named `old`.
+fn rename_mode_in_box(element: &mut Element, old: &str, new: &str) -> bool {
+    let target = actions::rename_target_modes(element, old, new);
+    flow_edit::rename_mode_in_box(element, old, new) | target
+}
+
+/// A box's XML with the mode renamed (see the box rename above); None when it doesn't name
+/// `old`. For copies kept outside the library (the API journal's steps, the pages' Undo steps).
 pub fn rename_mode_in_copy(action: &str, old: &str, new: &str) -> Option<String> {
-    if !action.contains("change-mode") {
+    if !["change-mode", "current_mode", "<lane"]
+        .iter()
+        .any(|word| action.contains(word))
+    {
         return None;
     }
     let mut element = parse_element(action).ok()?;
-    actions::rename_target_modes(&mut element, old, new).then(|| actions::et_tostring(&element))
+    rename_mode_in_box(&mut element, old, new).then(|| actions::et_tostring(&element))
 }
 
 /// Renames the mode in a script's mode settings.
@@ -354,8 +374,9 @@ impl ProfileModel {
             .sum()
     }
 
-    /// Deletes a mode: its children move to its parent, its inputs and the actions only
-    /// they used go, a Startup Mode naming it becomes Last Active.
+    /// Deletes a mode: its children move to its parent, its inputs and the boxes only they
+    /// reach go with the boxes of its lane, it leaves the Conditions' mode tests, and the Undo
+    /// steps that name it go (04 S46); a Startup Mode naming it becomes Last Active.
     pub fn delete_mode(&mut self, name: &str) -> Result<DeletedMode> {
         self.refuse_while_running()?;
         self.note_edit();
@@ -379,7 +400,7 @@ impl ProfileModel {
             .filter(|i| i.mode == name)
             .map(InputKey::of)
             .collect();
-        let memo = DeletedMode {
+        let mut memo = DeletedMode {
             name: name.to_owned(),
             parent: parent.clone().unwrap_or_default(),
             children: children.clone(),
@@ -389,7 +410,23 @@ impl ProfileModel {
                 .filter_map(|k| self.input_snapshot(k).map(|s| (k.clone(), s)))
                 .collect(),
             order: self.saved_order(),
+            lane_boxes: self
+                .doc
+                .library
+                .iter()
+                .filter(|a| lane_of(a).is_some_and(|lane| lane.mode == name))
+                .cloned()
+                .collect(),
+            tests: Vec::new(),
         };
+        let tests_before = self.doc.library.clone();
+        self.forget_mode_in_mode_tests(name);
+        memo.tests = tests_before
+            .into_iter()
+            .zip(&self.doc.library)
+            .filter(|(before, after)| before != *after)
+            .map(|(before, after)| (before, after.clone()))
+            .collect();
         self.doc.modes.retain(|m| m.name != name);
         for child in &children {
             self.move_to_end(child, parent.clone());
@@ -404,6 +441,11 @@ impl ProfileModel {
                 .collect();
             self.drop_inputs(&device, &doomed);
         }
+        // The boxes of the mode's lane that no start of its inputs took along (04 S46).
+        self.doc
+            .library
+            .retain(|a| !lane_of(a).is_some_and(|lane| lane.mode == name));
+        self.forget_mode_in_binding_steps(name);
         if self.settings.startup_mode == name {
             self.settings.startup_mode = LAST_ACTIVE.to_owned();
         }
@@ -447,6 +489,23 @@ impl ProfileModel {
                 ..key.clone()
             };
             self.put_input(&key, Some(snapshot), false)?;
+        }
+        for (before, after) in &memo.tests {
+            let id = after.attribute("id");
+            if let Some(slot) = self
+                .doc
+                .library
+                .iter_mut()
+                .find(|a| a.attribute("id") == id && **a == *after)
+            {
+                *slot = before.clone();
+            }
+        }
+        for lane_box in &memo.lane_boxes {
+            let id = lane_box.attribute("id");
+            if !self.doc.library.iter().any(|a| a.attribute("id") == id) {
+                self.doc.library.push(lane_box.clone());
+            }
         }
         if memo.startup && self.settings.startup_mode == LAST_ACTIVE {
             self.settings.startup_mode = name.clone();
@@ -502,20 +561,23 @@ impl ProfileModel {
                 input.mode = new.to_owned();
             }
         }
-        // In an open pane's copy too (its OK still goes through).
-        // `keeping_drafts_current`.
-        let current = self.drafts_current();
-        for action in &mut self.doc.library {
+        // Every box that names the mode follows it: Change Mode targets, mode tests and lanes
+        // (04 S44, 16 S44), and the steps of the one Undo list (their boxes too).
+        let originals = self.doc.library.clone();
+        self.rename_mode_in_mode_tests(old, new);
+        for (action, before) in self.doc.library.iter_mut().zip(originals) {
             if action.attribute("type") != Some("change-mode") {
                 continue;
             }
-            let before = action.clone();
             actions::rename_target_modes(action, old, new);
             if actions::rename_target_modes(&mut before.clone(), new, old) {
                 memo.actions.push((before, action.clone()));
             }
         }
-        self.keep_drafts_current(&current);
+        let (from, to) = (old.to_owned(), new.to_owned());
+        self.rename_mode_in_binding_steps(old, new, &move |element: &mut Element| {
+            rename_mode_in_box(element, &from, &to);
+        });
         for node in &mut self.doc.scripts.children {
             let Node::Element(script) = node else {
                 continue;
@@ -565,12 +627,10 @@ impl ProfileModel {
             }
         }
         let startup_stays = memo.startup && self.settings.startup_mode == memo.new;
-        let current = self.drafts_current();
         self.rename_mode(&memo.new, &memo.old)?;
         for (at, before) in library {
             self.doc.library[at] = before;
         }
-        self.keep_drafts_current(&current);
         for (at, before) in scripts {
             self.doc.scripts.children[at] = Node::Element(before);
         }

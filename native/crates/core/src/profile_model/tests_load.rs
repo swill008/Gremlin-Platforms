@@ -1,0 +1,436 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Opening a version 17 profile (BINDING-FLOW stage 1, LOAD): starts, boxes and connections come
+//! in as written, a connection to a missing box is left out and told once, a loop with no Wait box
+//! opens, the old layout is refused, and a mode rename or delete reaches the mode tests and lanes.
+//! Every test fails on the code before stage 1: it reads no `<binding>` and no `<connect>`.
+
+use super::*;
+use crate::flow::xml::lane_of;
+use crate::flow::FlowGraph;
+
+const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+const SETTINGS: &str = "<settings><startup-mode>Last Active</startup-mode>\
+                        <macro-default-delay>0.05</macro-default-delay></settings>";
+
+/// A version 17 profile with the modes Default and Combat.
+fn profile(inputs: &str, library: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs>{SETTINGS}\
+         <library>{library}</library><modes><mode>Default</mode><mode>Combat</mode></modes>\
+         <scripts/><devices/></profile>"
+    )
+}
+
+/// A button input in `mode` with one start, `s<n>`, holding these connections.
+fn button(n: u32, mode: &str, connects: &str) -> String {
+    format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>{mode}</mode>\
+         <input-id>{n}</input-id><binding id=\"s{n}\"><behavior>button</behavior>{connects}\
+         </binding></input>"
+    )
+}
+
+fn a_box(id: &str, kind: &str, children: &str) -> String {
+    format!("<action id=\"{id}\" type=\"{kind}\">{children}</action>")
+}
+
+fn load(text: &str) -> ProfileModel {
+    ProfileModel::load(text, None, &LoadContext::default()).unwrap()
+}
+
+/// The modes of a Condition's mode test, as the saved text holds them.
+fn test_modes(model: &ProfileModel, id: &str) -> Vec<String> {
+    let root = parse_element(&model.xml_text()).unwrap();
+    let action = root
+        .child("library")
+        .unwrap()
+        .elements()
+        .find(|a| a.attribute("id") == Some(id))
+        .unwrap();
+    action
+        .child("condition")
+        .and_then(|c| c.child("modes"))
+        .map(|m| m.elements().filter_map(Element::text).collect())
+        .unwrap_or_default()
+}
+
+fn mode_test(modes: &[&str]) -> String {
+    let modes: String = modes.iter().map(|m| format!("<mode>{m}</mode>")).collect();
+    format!(
+        "<condition><property type=\"string\"><name>condition-type</name>\
+         <value>current_mode</value></property><modes>{modes}</modes></condition>"
+    )
+}
+
+/// 16 S3, S27: starts, connections, boxes, places and lanes arrive as written, and the saved text
+/// is the same text again.
+#[test]
+fn a_version_17_profile_opens_with_its_starts_and_boxes() {
+    let library = [
+        a_box(
+            "b1",
+            "test-holder",
+            "<place x=\"40\" y=\"120\"/><connect id=\"c3\" point=\"out\" to=\"b2\"/>",
+        ),
+        a_box("b2", "test-holder", ""),
+        a_box("b3", "test-holder", "<lane mode=\"Combat\"/>"),
+    ]
+    .concat();
+    let text = profile(
+        &button(3, "Default", "<connect id=\"c1\" to=\"b1\"/>"),
+        &library,
+    );
+    let mut model = load(&text);
+    let start = &model.document().inputs[0].bindings[0];
+    assert_eq!(start.id, "s3");
+    assert_eq!(start.connections.len(), 1);
+    assert_eq!(start.connections[0].to, "b1");
+    assert_eq!(model.document().library.len(), 3);
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.reach(&["s3"]), ["b1", "b2"]);
+    assert_eq!(graph.unreached(), ["b3"]);
+    assert_eq!(
+        lane_of(&model.document().library[2]).map(|l| l.mode),
+        Some("Combat".to_owned())
+    );
+    let again = model.xml_text();
+    assert_eq!(load(&again).xml_text(), again);
+    assert!(!model.has_unsaved_changes());
+}
+
+/// 16 S27, 04 S105: a loop with no Wait box opens and never hangs; the graph lists it, so Health
+/// can name its boxes and a Run leaves them out. Before stage 1 a loop failed the whole build.
+#[test]
+fn a_loop_without_a_wait_box_opens_and_the_graph_lists_it() {
+    let library = [
+        a_box(
+            "a",
+            "test-holder",
+            "<connect id=\"c2\" point=\"out\" to=\"b\"/>",
+        ),
+        a_box(
+            "b",
+            "test-holder",
+            "<connect id=\"c3\" point=\"out\" to=\"a\"/>",
+        ),
+        a_box("tail", "test-holder", ""),
+    ]
+    .concat();
+    let text = profile(
+        &button(1, "Default", "<connect id=\"c1\" to=\"a\"/>"),
+        &library,
+    );
+    let model = load(&text);
+    assert!(
+        model.load_warnings().is_empty(),
+        "{:?}",
+        model.load_warnings()
+    );
+    let graph = FlowGraph::of(model.document());
+    let loops = graph.loops_without_wait();
+    assert_eq!(loops.len(), 1);
+    let mut boxes = loops[0].clone();
+    boxes.sort();
+    assert_eq!(boxes, ["a", "b"]);
+}
+
+/// 05 S67, 04 S26: a connection to a box the file doesn't have is left out in memory and told
+/// once, naming the control; the profile counts as saved (the file changes only at Save).
+#[test]
+fn a_connection_to_a_missing_box_is_left_out_and_told_once() {
+    let library = a_box("b1", "test-holder", "");
+    let text = profile(
+        &button(
+            3,
+            "Default",
+            "<connect id=\"c1\" to=\"b1\"/><connect id=\"c2\" to=\"gone\"/>",
+        ),
+        &library,
+    );
+    let mut model = load(&text);
+    assert_eq!(
+        model.load_warnings(),
+        ["1 connection to a box this profile doesn't have was left out: Button 3 (Default)."]
+    );
+    let connections = &model.document().inputs[0].bindings[0].connections;
+    assert_eq!(connections.len(), 1);
+    assert_eq!(
+        (connections[0].to.as_str(), connections[0].order),
+        ("b1", 1)
+    );
+    assert!(!model.xml_text().contains("gone"));
+    assert!(!model.has_unsaved_changes());
+}
+
+/// The same for a box's own connections, and the plural; the box is named by the control that
+/// reaches it.
+#[test]
+fn several_missing_connections_are_counted_in_the_plural() {
+    let library = a_box(
+        "b1",
+        "test-holder",
+        "<connect id=\"c2\" point=\"out\" to=\"gone1\"/><connect id=\"c3\" point=\"out\" to=\"gone2\"/>",
+    );
+    let text = profile(
+        &button(3, "Default", "<connect id=\"c1\" to=\"b1\"/>"),
+        &library,
+    );
+    let model = load(&text);
+    assert_eq!(
+        model.load_warnings(),
+        ["2 connections to boxes this profile doesn't have were left out: Button 3 (Default)."]
+    );
+    let graph = FlowGraph::of(model.document());
+    assert!(graph.outs("b1").is_empty());
+}
+
+/// 16 S5: a box of a kind this program doesn't know is read and written back with every child, its
+/// connections and place included, and the load says so once.
+#[test]
+fn an_unknown_box_is_kept_as_read() {
+    let library = [
+        a_box(
+            "g",
+            "gizmo",
+            "<property type=\"int\"><name>x</name><value>1</value></property>\
+             <place x=\"5\" y=\"6\"/><connect id=\"c2\" point=\"left\" to=\"b1\"/>",
+        ),
+        a_box("b1", "test-holder", ""),
+    ]
+    .concat();
+    let text = profile(
+        &button(3, "Default", "<connect id=\"c1\" to=\"g\"/>"),
+        &library,
+    );
+    let ctx = LoadContext {
+        known_action_types: Some(vec!["test-holder".into()]),
+        ..LoadContext::default()
+    };
+    let model = ProfileModel::load(&text, None, &ctx).unwrap();
+    assert_eq!(model.unknown_types(), ["gizmo"]);
+    let saved = model.xml_text();
+    assert_eq!(load(&saved).xml_text(), saved);
+    let root = parse_element(&saved).unwrap();
+    let gizmo = root
+        .child("library")
+        .unwrap()
+        .elements()
+        .find(|a| a.attribute("id") == Some("g"))
+        .unwrap();
+    assert!(gizmo.child("place").is_some());
+    assert_eq!(
+        gizmo.child("connect").and_then(|c| c.attribute("point")),
+        Some("left")
+    );
+}
+
+/// 04 S14, S68: Save writes the boxes a start or a lane reaches; a box nothing reaches and no lane
+/// holds stays out.
+#[test]
+fn the_file_gets_the_boxes_a_start_or_a_lane_reaches() {
+    let library = [
+        a_box("b1", "test-holder", ""),
+        a_box("held", "test-holder", "<lane mode=\"Default\"/>"),
+        a_box("loose", "test-holder", ""),
+    ]
+    .concat();
+    let text = profile(
+        &button(3, "Default", "<connect id=\"c1\" to=\"b1\"/>"),
+        &library,
+    );
+    let model = load(&text);
+    let saved = model.xml_text();
+    assert!(saved.contains("id=\"b1\"") && saved.contains("id=\"held\""));
+    assert!(!saved.contains("loose"));
+}
+
+/// 04 S25, 16 S303: the old layout is refused with its own error, by number and by shape, and
+/// what is open stays as it was.
+#[test]
+fn an_old_layout_file_is_refused_and_the_open_profile_stays() {
+    let open = load(&profile(&button(3, "Default", ""), ""));
+    let before = open.xml_text();
+    let old_16 = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+                  <macro-default-delay>0.05</macro-default-delay></settings><modes>\
+                  <mode>Default</mode></modes></profile>";
+    // A version 17 file that still holds an old list is the old layout too (by shape).
+    let shaped = profile(
+        "<input><device-id>d</device-id><input-type>button</input-type><mode>Default</mode>\
+         <input-id>1</input-id><action-configuration><root-action>r</root-action>\
+         <behavior>button</behavior></action-configuration></input>",
+        "",
+    );
+    for text in [old_16.to_owned(), shaped] {
+        let error = ProfileModel::load(&text, None, &LoadContext::default()).unwrap_err();
+        assert!(error.is_old_layout(), "{error:?}");
+        assert_eq!(
+            error.to_string(),
+            "This file uses the old layout. Update it to open it."
+        );
+        let failed = ProfileModel::load_python(&text, None, &LoadContext::default()).unwrap_err();
+        assert!(failed.is_old_layout(), "{failed:?}");
+    }
+    let other = old_16.replace("version=\"16\"", "version=\"18\"");
+    let error = ProfileModel::load(&other, None, &LoadContext::default()).unwrap_err();
+    assert!(!error.is_old_layout());
+    assert_eq!(
+        error.to_string(),
+        "This profile is of version 18; only version 17 can be read."
+    );
+    assert_eq!(open.xml_text(), before);
+}
+
+/// A kept copy (an Undo step's snapshot) in the old layout is named by its shape, never read as a
+/// copy with no bindings; one that names a box it doesn't hold can't be read.
+#[test]
+fn a_kept_copy_in_the_old_layout_or_with_a_missing_box_is_refused() {
+    let old = InputSnapshot {
+        input: format!(
+            "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>1</input-id><action-configuration><root-action>r</root-action>\
+             <behavior>button</behavior></action-configuration></input>"
+        ),
+        actions: vec!["<action id=\"r\" type=\"root\"/>".into()],
+    };
+    assert!(check_snapshot(&old).unwrap_err().is_old_layout());
+    let dangling = InputSnapshot {
+        input: button(1, "Default", "<connect id=\"c1\" to=\"nobody\"/>"),
+        actions: Vec::new(),
+    };
+    let message = check_snapshot(&dangling).unwrap_err().to_string();
+    assert!(
+        message.contains("links to an invalid library item nobody"),
+        "{message}"
+    );
+    let whole = InputSnapshot {
+        input: button(1, "Default", "<connect id=\"c1\" to=\"b1\"/>"),
+        actions: vec![a_box("b1", "test-holder", "")],
+    };
+    let (library, input) = check_snapshot(&whole).unwrap();
+    assert_eq!(library.len(), 1);
+    assert_eq!(input.bindings[0].connections[0].to, "b1");
+}
+
+/// 16 S293, 04 S25: opening a version 17 profile doesn't mark it changed, not even one that holds
+/// places and a lane.
+#[test]
+fn opening_a_version_17_profile_does_not_mark_it_changed() {
+    let library = [
+        a_box("b1", "test-holder", "<place x=\"1\" y=\"2\"/>"),
+        a_box("held", "test-holder", "<lane mode=\"Default\"/>"),
+    ]
+    .concat();
+    let text = profile(
+        &button(3, "Default", "<connect id=\"c1\" to=\"b1\"/>"),
+        &library,
+    );
+    let mut model = load(&text);
+    assert_eq!(model.own_edit_count(), 0);
+    assert!(!model.has_unsaved_changes());
+    assert!(!model.looks_unsaved());
+}
+
+/// 04 S44, 16 S44: a mode rename reaches the Condition's mode test and the lane, and a delete
+/// takes the mode out of the test, takes the boxes of its lane, and Undo Delete brings them back.
+#[test]
+fn a_mode_rename_and_delete_reach_the_mode_tests_and_lanes() {
+    let library = [
+        a_box("cond", "condition", &mode_test(&["Default", "Combat"])),
+        a_box("held", "test-holder", "<lane mode=\"Combat\"/>"),
+    ]
+    .concat();
+    let text = profile(
+        &button(3, "Default", "<connect id=\"c1\" to=\"cond\"/>"),
+        &library,
+    );
+    let mut model = load(&text);
+    model.rename_mode("Combat", "Air").unwrap();
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Air"]);
+    let held = model.document().action("held").unwrap();
+    assert_eq!(lane_of(held).map(|l| l.mode), Some("Air".to_owned()));
+
+    let memo = model.delete_mode("Air").unwrap();
+    assert_eq!(test_modes(&model, "cond"), ["Default"]);
+    assert!(
+        model.document().action("held").is_none(),
+        "the lane's box goes with its mode"
+    );
+    model.restore_mode(&memo).unwrap();
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Air"]);
+    assert!(model.document().action("held").is_some());
+}
+
+/// 16 S91, 04 S44: the steps of the one Undo list follow a renamed mode and go with a deleted one.
+#[test]
+fn the_binding_steps_follow_a_mode_rename_and_go_with_a_delete() {
+    let library = a_box("b1", "test-holder", "<lane mode=\"Combat\"/>");
+    let mut model = load(&profile(&button(3, "Combat", ""), &library));
+    model
+        .record_step(StepPlace::FlowEditor, StepKind::Wiring, "Edit", |m| {
+            m.doc.library[0].set_attribute("gain", "2");
+            Ok(())
+        })
+        .unwrap();
+    assert!(model.can_binding_undo());
+    model.rename_mode("Combat", "Air").unwrap();
+    assert!(model.can_binding_undo());
+    model.delete_mode("Air").unwrap();
+    assert!(!model.can_binding_undo(), "the step named the deleted mode");
+}
+
+/// 16 S16: the shown name of a kind comes from the registry, not from a rule's own registration.
+#[test]
+fn a_kind_s_name_comes_from_the_registry() {
+    let rules = ActionRules::new();
+    assert_eq!(rules.name_of("tempo"), Some("Tempo"));
+    assert_eq!(rules.name_of("not-a-kind"), None);
+}
+
+/// 16 S3, 05 S64: connections with their numbered order, places and settings survive a save and a
+/// load for every input type, and the order of the connections on one point stays the file's.
+#[test]
+fn connections_places_and_order_survive_save_and_load_for_every_input_type() {
+    let input = |kind: &str, n: u32, behavior: &str, extra: &str| {
+        format!(
+            "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
+             <mode>Default</mode><input-id>{n}</input-id><binding id=\"s{n}\">\
+             <behavior>{behavior}</behavior>{extra}<place x=\"{n}\" y=\"{n}\"/>\
+             <connect id=\"k{n}a\" to=\"b3\"/><connect id=\"k{n}b\" to=\"b1\"/>\
+             <connect id=\"k{n}c\" to=\"b2\"/></binding></input>"
+        )
+    };
+    let inputs = [
+        input("button", 1, "button", ""),
+        input("key", 2, "button", ""),
+        input(
+            "axis",
+            3,
+            "button",
+            "<virtual-button><lower-limit>-0.1</lower-limit><upper-limit>0.1</upper-limit>\
+             <axis-button-direction>anywhere</axis-button-direction></virtual-button>",
+        ),
+        input("hat", 4, "button", "<virtual-button/>"),
+    ]
+    .concat();
+    let library = [
+        a_box("b1", "test-holder", "<place x=\"220\" y=\"120\"/>"),
+        a_box("b2", "test-holder", ""),
+        a_box("b3", "test-holder", ""),
+    ]
+    .concat();
+    let first = load(&profile(&inputs, &library));
+    let again = load(&first.xml_text());
+    assert_eq!(again.document().inputs, first.document().inputs);
+    assert_eq!(again.document().library, first.document().library);
+    for input in &first.document().inputs {
+        let order: Vec<&str> = input.bindings[0]
+            .connections
+            .iter()
+            .map(|c| c.to.as_str())
+            .collect();
+        assert_eq!(order, ["b3", "b1", "b2"], "{}", input.input_type);
+        assert!(input.bindings[0].place.is_some());
+    }
+}
