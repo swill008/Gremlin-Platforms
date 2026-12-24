@@ -2,7 +2,7 @@
 
 //! The engine's side of the control API's live calls (13 S66-S71, `shell::live_calls`): what
 //! the vJoy devices hold, what the input table holds of a device, the recent outputs, the
-//! keys and mouse buttons a Run holds down, a simulated input and the Run's Pause.
+//! keys, mouse buttons and vJoy buttons a Run holds down, a simulated input and the Run's Pause.
 //!
 //! Layer rule: every read is of a state the owner already keeps (the vJoy driver's
 //! read-back, the input table every driver event fills, the output ring, the Run's `Outputs`);
@@ -320,7 +320,9 @@ impl Engine {
         answer
     }
 
-    /// `outputs.held`: the keys and mouse buttons the Run holds down, from the input thread.
+    /// `outputs.held` (13 S77): the keys, mouse buttons and vJoy buttons the Run holds down.
+    /// Keys and mouse from the input thread; vJoy buttons from the vJoy read-back `vjoy.read`
+    /// gives, of the devices the Run owns, by device number (only devices with a button down).
     /// No Run: nothing.
     pub(crate) fn live_held(&self) -> Result<Value, CallError> {
         let held = self.on_input(
@@ -331,8 +333,22 @@ impl Engine {
             },
             INPUT_WAIT,
         )?;
+        let vjoy: Map<String, Value> = if held.is_some() {
+            self.vjoy
+                .ids()
+                .into_iter()
+                .filter_map(|id| {
+                    let state = self.vjoy.state(id).filter(|s| s.owned)?;
+                    let buttons: Vec<u32> = state.buttons.iter().copied().collect();
+                    (!buttons.is_empty()).then(|| (id.to_string(), json!(buttons)))
+                })
+                .collect()
+        } else {
+            Map::new()
+        };
         let (keys, mouse) = held.unwrap_or_default();
         Ok(json!({
+            "vjoy": vjoy,
             "keys": keys.iter().map(|k| json!({
                 "scan_code": k.scan_code, "extended": k.extended, "virtual_key": k.virtual_code,
             })).collect::<Vec<_>>(),
@@ -636,6 +652,30 @@ mod tests {
         let sent = sent.as_array().unwrap();
         assert_eq!(sent.len(), before + 1, "the key-up went out");
         assert_eq!(sent.last().unwrap()["pressed"], json!(false));
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 13 S77: `outputs.held` answers the keys, mouse buttons AND vJoy buttons the Run holds
+    /// down. Button 1 holds key 37, whose loopback holds vJoy 1 Button 2: both are listed
+    /// (vJoy by device, as `vjoy.read` numbers them); with no Run, and once the key is let go,
+    /// no vJoy button is. Fails on the old code: the answer had only `keys` and `mouse`.
+    #[test]
+    fn held_lists_the_vjoy_buttons_the_run_holds_down() {
+        let (engine, dir) = behaviour_engine("live-held-vjoy", KEY_LOOPBACK);
+        assert_eq!(engine.live_held().unwrap()["vjoy"], json!({}), "no Run");
+        start(&engine);
+        assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
+        engine.settle_keys();
+        let held = engine.live_held().unwrap();
+        assert_eq!(held["keys"].as_array().map(Vec::len), Some(1), "{held}");
+        assert_eq!(held["vjoy"], json!({"1": [2]}), "{held}");
+        assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 0));
+        engine.settle_keys();
+        let after = engine.live_held().unwrap();
+        assert_eq!(after["keys"], json!([]), "{after}");
+        assert_eq!(after["vjoy"], json!({}), "{after}");
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
