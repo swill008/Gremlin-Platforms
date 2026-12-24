@@ -176,6 +176,10 @@ pub mod qobject {
         fn insert_menu(self: &FlowEditor, from: &QString, point: &QString) -> QString;
         #[qinvokable]
         fn library_filter(self: Pin<&mut FlowEditor>, find: &QString) -> QString;
+        /// The panel's Show and Level (16 S152, S158); an empty word leaves a part as it is.
+        /// Answers the panel's list, or `{error, code}` for a word that is not a choice.
+        #[qinvokable]
+        fn library_view(self: Pin<&mut FlowEditor>, show: &QString, level: &QString) -> QString;
         #[qinvokable]
         fn fits_toggle(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
@@ -640,6 +644,11 @@ impl qobject::FlowEditor {
     fn library_filter(self: Pin<&mut Self>, find: &QString) -> QString {
         let find = find.to_string();
         self.step(|r| r.library_filter(&find))
+    }
+
+    fn library_view(self: Pin<&mut Self>, show: &QString, level: &QString) -> QString {
+        let (show, level) = (show.to_string(), level.to_string());
+        self.step(|r| r.library_view(&show, &level))
     }
 
     fn fits_toggle(self: Pin<&mut Self>) -> QString {
