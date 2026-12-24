@@ -5,6 +5,7 @@
 //! `*` and the next File › Save Profile writes their files (D-Q10 a). They ride along as the page part of the insert's
 //! one Undo step (place `StepPlace::FlowEditor`, D-Q2 a): Undo takes them out, Redo puts them back.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Map, Value};
@@ -23,11 +24,66 @@ use crate::sync::lock;
 use super::plan::{logical_name, FlowPlan};
 use super::plan_facts::PlanFacts;
 
-/// The state's keys (one shape for both sides of the page part, so the restore needs no direction).
-pub(crate) const MADE: &str = "made";
-pub(crate) const LOGICAL: &str = "logical";
-pub(crate) const OSC_INPUTS: &str = "oscInputs";
-pub(crate) const OSC_TARGETS: &str = "oscTargets";
+/// The state's keys.
+const LOGICAL: &str = "logical";
+const OSC_INPUTS: &str = "oscInputs";
+const OSC_TARGETS: &str = "oscTargets";
+
+/// One side of a FlowEditor page part (the lead's general shape, shared with an in-place edit of a shared item):
+/// each item as it should be, or `None` when it shouldn't be there, by its key. The restore sets each item to its
+/// value, so one restore serves every FlowEditor step. As JSON: `{"logical": {uid: row|null}, "oscInputs":
+/// {uid: row|null}, "oscTargets": {id: target|null}}`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OutsideState {
+    /// Logical Device inputs by uid: `LogicalRow::to_json()`, or None.
+    pub logical: BTreeMap<String, Option<Value>>,
+    /// OSC inputs by uid: `OscRow::to_json()`, or None.
+    pub osc_inputs: BTreeMap<String, Option<Value>>,
+    /// Send OSC targets by id: {id, name, host, port}, or None.
+    pub osc_targets: BTreeMap<String, Option<Doc>>,
+}
+
+impl OutsideState {
+    pub fn to_json(&self) -> Value {
+        fn side<T: serde::Serialize>(items: &BTreeMap<String, Option<T>>) -> Value {
+            Value::Object(
+                items
+                    .iter()
+                    .map(|(key, item)| (key.clone(), json!(item)))
+                    .collect(),
+            )
+        }
+        let mut state = Map::new();
+        state.insert(LOGICAL.into(), side(&self.logical));
+        state.insert(OSC_INPUTS.into(), side(&self.osc_inputs));
+        state.insert(OSC_TARGETS.into(), side(&self.osc_targets));
+        Value::Object(state)
+    }
+
+    /// A page part's side read back (a key that isn't an object reads as nothing).
+    pub fn from_json(state: &Value) -> Self {
+        let side = |key: &str| -> BTreeMap<String, Option<Value>> {
+            state
+                .get(key)
+                .and_then(Value::as_object)
+                .map(|items| {
+                    items
+                        .iter()
+                        .map(|(k, item)| (k.clone(), (!item.is_null()).then(|| item.clone())))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Self {
+            logical: side(LOGICAL),
+            osc_inputs: side(OSC_INPUTS),
+            osc_targets: side(OSC_TARGETS)
+                .into_iter()
+                .map(|(k, item)| (k, item.and_then(|t| t.as_object().cloned())))
+                .collect(),
+        }
+    }
+}
 
 /// What an insert's Create made outside the profile, as its owners hold it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -46,9 +102,9 @@ impl MadeOutside {
         self.logical.is_empty() && self.osc_inputs.is_empty() && self.osc_targets.is_empty()
     }
 
-    /// The insert step's page part (place `StepPlace::FlowEditor`): `before` is the state with "made": false (what
-    /// Undo hands the restore), `after` the same with "made": true (Redo). No device, no modes (the modes an insert
-    /// made are the model part's). None when nothing was made: the step is then a plain `record_step`.
+    /// The insert step's page part (place `StepPlace::FlowEditor`): `before` names every made item as not there
+    /// (what Undo hands the restore), `after` names each as it was made (Redo). No device, no modes (the modes an
+    /// insert made are the model part's). None when nothing was made: the step is then a plain `record_step`.
     pub fn page_part(&self) -> Option<PagePart> {
         if self.is_empty() {
             return None;
@@ -56,42 +112,40 @@ impl MadeOutside {
         Some(PagePart {
             device: None,
             modes: Vec::new(),
-            before: self.state(false),
-            after: self.state(true),
+            before: self.state(false).to_json(),
+            after: self.state(true).to_json(),
         })
     }
 
-    /// The page part's state: these lists, and whether they are made (true) or taken out (false).
-    pub(crate) fn state(&self, made: bool) -> Value {
-        let mut state = Map::new();
-        state.insert(MADE.into(), json!(made));
-        state.insert(LOGICAL.into(), json!(self.logical));
-        state.insert(OSC_INPUTS.into(), json!(self.osc_inputs));
-        state.insert(OSC_TARGETS.into(), json!(self.osc_targets));
-        Value::Object(state)
+    /// Every made item, each as made (`there`) or as not there.
+    fn state(&self, there: bool) -> OutsideState {
+        let row = |item: &Value| there.then(|| item.clone());
+        OutsideState {
+            logical: self.logical.iter().map(|r| (uid_of(r), row(r))).collect(),
+            osc_inputs: self
+                .osc_inputs
+                .iter()
+                .map(|r| (uid_of(r), row(r)))
+                .collect(),
+            osc_targets: self
+                .osc_targets
+                .iter()
+                .map(|t| (plan_lines::row_text(t, "id"), there.then(|| t.clone())))
+                .collect(),
+        }
     }
 }
 
-impl MadeOutside {
-    /// A page part's state read back: whether it is the made side, and the lists.
-    fn from_state(state: &Value) -> (bool, MadeOutside) {
-        let list = |key: &str| {
-            state
-                .get(key)
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default()
-        };
-        let made = MadeOutside {
-            logical: list(LOGICAL),
-            osc_inputs: list(OSC_INPUTS),
-            osc_targets: list(OSC_TARGETS)
-                .into_iter()
-                .filter_map(|t| t.as_object().cloned())
-                .collect(),
-        };
-        (state.get(MADE).and_then(Value::as_bool) == Some(true), made)
-    }
+/// A row's uid, as text ("" when it has none).
+fn uid_of(row: &Value) -> String {
+    row.get("uid").map(value_str).unwrap_or_default()
+}
+
+/// Which owners a set changed, so only those are told.
+#[derive(Clone, Copy, Default)]
+struct Told {
+    osc_inputs: bool,
+    osc_targets: bool,
 }
 
 /// The program's owners an insert creates in: its one Logical Device rows, its OSC rows (with OSC's file, the
@@ -129,11 +183,13 @@ impl OutsideOwners {
     pub fn make(&self, plan: &FlowPlan) -> Result<MadeOutside, String> {
         let mut made = MadeOutside::default();
         if let Err(why) = self.make_into(plan, &mut made) {
-            self.apply(&made, false);
-            self.tell(&made);
+            self.take_back(&made);
             return Err(why);
         }
-        self.tell(&made);
+        self.tell(Told {
+            osc_inputs: !made.osc_inputs.is_empty(),
+            osc_targets: !made.osc_targets.is_empty(),
+        });
         Ok(made)
     }
 
@@ -177,19 +233,19 @@ impl OutsideOwners {
     /// The insert's step was refused after [`make`](Self::make) (running, doesn't fit, a connection refused):
     /// takes `made` out again, at once.
     pub fn take_back(&self, made: &MadeOutside) {
-        self.apply(made, false);
-        self.tell(made);
+        let told = self.set(&made.state(false));
+        self.tell(told);
     }
 
-    /// The FlowEditor page restore's body: "made": false takes out (targets, OSC inputs, Logical Device inputs),
-    /// "made": true puts back (the other way round), with the same uids and ids. Never refuses: a failure is one log
-    /// line. It runs while the profile is held, so it calls no model and takes no profile lock; it writes the owners
-    /// under their own locks (as B1's OSC restore does) and says their notices on the next main-thread turn.
+    /// The FlowEditor page restore's body: sets each item `state` names to its value (None: taken out; a row: put
+    /// in, or put in place of a different one), with the same uids and ids; takes out first (targets, OSC inputs,
+    /// Logical Device inputs), then puts in the other way round. Never refuses: a failure is one log line. It runs
+    /// while the profile is held, so it calls no model and takes no profile lock; it writes the owners under their
+    /// own locks (as B1's OSC restore does) and says their notices on the next main-thread turn.
     pub fn restore(&self, state: &Value) {
-        let (present, made) = MadeOutside::from_state(state);
-        self.apply(&made, present);
+        let told = self.set(&OutsideState::from_json(state));
         let owners = self.clone();
-        self.turns.to_main(Box::new(move || owners.tell(&made)));
+        self.turns.to_main(Box::new(move || owners.tell(told)));
     }
 
     /// The FlowEditor page restore (16 S198, D-Q2 a): registered on the model before the insert's step
@@ -205,24 +261,41 @@ impl OutsideOwners {
         lock(&self.note).take()
     }
 
-    /// Takes `made` out (`present` false) or puts it back (true), in memory.
-    fn apply(&self, made: &MadeOutside, present: bool) {
-        let uid = |row: &Value| row.get("uid").map(value_str).unwrap_or_default();
-        if !present {
-            for target in &made.osc_targets {
-                self.osc
-                    .take_out_target_unsaved(&plan_lines::row_text(target, "id"));
+    /// Sets each item of `state` to its value, in memory; answers which owners changed.
+    fn set(&self, state: &OutsideState) -> Told {
+        let mut told = Told::default();
+        for (id, target) in &state.osc_targets {
+            if target.is_none() && self.osc.take_out_target_unsaved(id) {
+                told.osc_targets = true;
             }
-            for row in &made.osc_inputs {
-                self.osc.take_out_input_unsaved(&uid(row));
+        }
+        for (uid, row) in &state.osc_inputs {
+            if row.is_none() && self.osc.take_out_input_unsaved(uid) {
+                told.osc_inputs = true;
             }
-            for row in &made.logical {
-                self.logical.take_out_unsaved(&uid(row));
+        }
+        for (uid, row) in &state.logical {
+            if row.is_none() {
+                self.logical.take_out_unsaved(uid);
             }
-            return;
         }
         let mut notes: Vec<String> = Vec::new();
-        for row in &made.logical {
+        for (uid, row) in &state.logical {
+            let Some(row) = row else { continue };
+            match self.logical.replace_unsaved(row) {
+                // There: set where it is (an in-place edit's Undo gives the list back exactly).
+                Ok(true) => continue,
+                Ok(false) => {}
+                Err(error) => {
+                    log::error!(
+                        target: "system",
+                        "The Logical Device input {uid} couldn't be put back: {}",
+                        error.value()
+                    );
+                    continue;
+                }
+            }
+            // Not there: it comes back at the end, as the insert first made it.
             match self.logical.put_back_unsaved(row) {
                 Ok(Some(label)) => {
                     let wanted = row.get("label").map(value_str).unwrap_or_default();
@@ -233,35 +306,42 @@ impl OutsideOwners {
                 Ok(None) => {}
                 Err(error) => log::error!(
                     target: "system",
-                    "Redo: the Logical Device input {} couldn't be put back: {}",
-                    uid(row),
+                    "The Logical Device input {uid} couldn't be put back: {}",
                     error.value()
                 ),
             }
         }
-        for row in &made.osc_inputs {
-            let Some(doc) = row.as_object() else {
+        for (uid, row) in &state.osc_inputs {
+            let Some(doc) = row.as_ref().and_then(Value::as_object) else {
                 continue;
             };
-            if self.osc.by_uid(&uid(row)).is_some() {
-                continue;
-            }
-            if let Err(error) = self.osc.create_from_row(doc) {
+            let put = match self.osc.replace_input_unsaved(doc) {
+                Ok(true) => Ok(()),
+                Ok(false) => self.osc.create_from_row(doc).map(|_| ()),
+                Err(error) => Err(error),
+            };
+            told.osc_inputs = true;
+            if let Err(error) = put {
                 log::error!(
                     target: "system",
-                    "Redo: the OSC input {} couldn't be put back: {}",
-                    uid(row),
+                    "The OSC input {uid} couldn't be put back: {}",
                     error.value
                 );
             }
         }
-        for target in &made.osc_targets {
-            if let Err(error) = self.osc.add_target_unsaved(target) {
-                log::error!(
+        for (id, target) in &state.osc_targets {
+            let Some(target) = target else { continue };
+            let put = match self.osc.replace_target_unsaved(target) {
+                Ok(true) => Ok(true),
+                Ok(false) => self.osc.add_target_unsaved(target),
+                Err(error) => Err(error),
+            };
+            match put {
+                Ok(changed) => told.osc_targets |= changed,
+                Err(error) => log::error!(
                     target: "system",
-                    "Redo: the OSC target {} couldn't be put back: {error}",
-                    plan_lines::row_text(target, "id")
-                );
+                    "The OSC target {id} couldn't be put back: {error}"
+                ),
             }
         }
         if !notes.is_empty() {
@@ -269,14 +349,15 @@ impl OutsideOwners {
             log::info!(target: "system", "{note}");
             *lock(&self.note) = Some(note);
         }
+        told
     }
 
     /// OSC's page and the readers of its targets are told (the Logical page hears the rows' own notice).
-    fn tell(&self, made: &MadeOutside) {
-        if !made.osc_inputs.is_empty() {
+    fn tell(&self, told: Told) {
+        if told.osc_inputs {
             self.osc.emit_modified();
         }
-        if !made.osc_targets.is_empty() {
+        if told.osc_targets {
             self.osc.say(Topic::OscServerSettingsChanged);
         }
     }

@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::{json, Value};
 
 use crate::burst::tests::FakeTurns;
-use crate::flow_insert::outside::{MadeOutside, OutsideOwners};
+use crate::flow_insert::outside::{MadeOutside, OutsideOwners, OutsideState};
 use crate::flow_insert::plan::FlowPlan;
 use crate::flow_insert::InsertChoices;
 use crate::logical_device::LogicalDeviceRows;
@@ -289,16 +289,121 @@ fn a_redo_whose_label_was_taken_leaves_a_note_for_the_status_bar() {
     assert_eq!(fx.owners.take_note(), None, "said once");
 }
 
-/// MadeOutside's page part: no device, no modes, the same lists on both sides, "made" false then true.
+/// The lead's general shape: `before` names each made item as not there (null), `after` as it was made, by uid
+/// (inputs) and id (targets); no device, no modes.
 #[test]
-fn the_page_part_is_the_same_lists_made_false_then_true() {
+fn the_page_part_names_each_made_item_null_then_as_made() {
+    let row = json!({"uid": LD_UID, "type": "button", "id": 3, "label": "Button 3"});
+    let target = doc(json!({"id": "t1", "name": "Mixer", "host": "h", "port": 9000}));
     let made = MadeOutside {
-        logical: vec![json!({"uid": LD_UID})],
+        logical: vec![row.clone()],
+        osc_targets: vec![target.clone()],
         ..MadeOutside::default()
     };
     let part = made.page_part().expect("a part");
     assert_eq!((part.device, part.modes.len()), (None, 0));
-    assert_eq!(part.before["made"], json!(false));
-    assert_eq!(part.after["made"], json!(true));
-    assert_eq!(part.before["logical"], part.after["logical"]);
+    assert_eq!(
+        part.before,
+        json!({"logical": {LD_UID: null}, "oscInputs": {}, "oscTargets": {"t1": null}})
+    );
+    assert_eq!(
+        part.after,
+        json!({"logical": {LD_UID: row}, "oscInputs": {}, "oscTargets": {"t1": target}})
+    );
+    assert_eq!(OutsideState::from_json(&part.after).to_json(), part.after);
+}
+
+fn ld_labels(fx: &Fixture) -> Vec<String> {
+    fx.owners
+        .logical
+        .ordered()
+        .into_iter()
+        .map(|r| r.label)
+        .collect()
+}
+
+/// The lead's in-place rule: an in-place edit of a present item (Logical Device input 2 of 3 renamed from its box)
+/// is undone where it is, so the list reads 1, 2, 3 again; the restore never takes it out and puts it back at the end.
+#[test]
+fn an_in_place_edit_of_logical_input_2_of_3_is_undone_where_it_is() {
+    let fx = fixture();
+    for n in 1..=3 {
+        fx.owners
+            .logical
+            .add_unsaved(crate::event::InputType::JoystickButton, n, &format!("u{n}"))
+            .expect("made");
+    }
+    let old = fx.owners.logical.by_uid("u2").expect("2").to_json();
+    let mut renamed = old.clone();
+    renamed["label"] = json!("Gear");
+    let state = |row: &Value| json!({"logical": {"u2": row}, "oscInputs": {}, "oscTargets": {}});
+    fx.owners.restore(&state(&renamed));
+    assert_eq!(ld_labels(&fx), ["Button 1", "Gear", "Button 3"]);
+    fx.owners.restore(&state(&old));
+    assert_eq!(ld_labels(&fx), ["Button 1", "Button 2", "Button 3"]);
+    assert_eq!(fx.owners.take_note(), None);
+}
+
+fn osc_uids(fx: &Fixture) -> Vec<String> {
+    fx.osc
+        .device
+        .rows()
+        .iter()
+        .map(|r| r.uid_text().unwrap_or_default().to_owned())
+        .collect()
+}
+
+/// The same for an OSC input's address edited from its box: Undo puts the address back where the input is.
+#[test]
+fn an_in_place_edit_of_an_osc_inputs_address_is_undone_where_it_is() {
+    let fx = fixture();
+    for n in 1..=3 {
+        let row = doc(
+            json!({"uid": format!("o{n}"), "type": "button", "id": n, "label": format!("/fader/{n}")}),
+        );
+        fx.osc.device.create_from_row(&row).expect("made");
+    }
+    let old = fx.osc.device.by_uid("o2").expect("2").to_json();
+    let mut edited = old.clone();
+    edited["label"] = json!("/gear");
+    let state = |row: &Value| json!({"logical": {}, "oscInputs": {"o2": row}, "oscTargets": {}});
+    fx.owners.restore(&state(&edited));
+    assert_eq!(osc_uids(&fx), ["o1", "o2", "o3"]);
+    assert_eq!(fx.osc.device.by_uid("o2").expect("2").label, "/gear");
+    fx.owners.restore(&state(&old));
+    assert_eq!(osc_uids(&fx), ["o1", "o2", "o3"]);
+    assert_eq!(fx.osc.device.by_uid("o2").expect("2").to_json(), old);
+}
+
+/// A present target is set in place by its id (the list keeps its order), in memory; `targets_unsaved` is the
+/// waiting list.
+#[test]
+fn a_present_target_is_replaced_in_place_and_targets_unsaved_is_the_waiting_list() {
+    let fx = fixture();
+    assert_eq!(fx.osc.device.targets_unsaved(), None);
+    for (id, name) in [("t1", "A"), ("t2", "B"), ("t3", "C")] {
+        let target = doc(json!({"id": id, "name": name, "host": "h", "port": 9000}));
+        assert_eq!(fx.osc.device.add_target_unsaved(&target), Ok(true));
+    }
+    let renamed = doc(json!({"id": "t2", "name": "Mixer", "host": "10.0.0.9", "port": 9001}));
+    fx.owners
+        .restore(&json!({"logical": {}, "oscInputs": {}, "oscTargets": {"t2": renamed}}));
+    let ids = target_ids(&fx);
+    assert_eq!(&ids[ids.len() - 3..], ["t1", "t2", "t3"]);
+    let waiting = fx.osc.device.targets_unsaved().expect("waiting");
+    let t2 = waiting.iter().find(|t| t["id"] == json!("t2")).expect("t2");
+    assert_eq!((&t2["name"], &t2["port"]), (&json!("Mixer"), &json!(9001)));
+    assert_eq!(
+        fx.osc.device.replace_target_unsaved(&renamed),
+        Ok(false),
+        "the same: nothing"
+    );
+    assert_eq!(
+        fx.osc
+            .device
+            .replace_target_unsaved(&doc(json!({"id": "nope", "name": "X"}))),
+        Ok(false),
+        "not there: nothing"
+    );
+    assert!(!saved_anything(&fx));
 }
