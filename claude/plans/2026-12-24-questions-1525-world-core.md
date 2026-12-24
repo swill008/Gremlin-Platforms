@@ -40,3 +40,13 @@ Asked in the chat by pc-lead. Answers in the user's words, with the clock.
 APPROVED ~15:48: "approved as recommended" = the no-bands plan above as written, question 8 (chat 7) a) top left,
 new rows go down below the lowest item from the left edge; question 9 (chat 8) a) a mode-name tag on each control box
 when the profile has more than one mode. Questions 4, 5 and item 59's wording stay open (approval scope).
+10. (asked ~15:52, chat question 9) Which extras go into the no-bands build? ANSWERED ~15:55: "lets add them all, so
+    how do you suggest we do that?" = all four: new items land on the grid, View > Show Only a Mode, ruler guides
+    (copied from the Mapping Editor), labelled frames. The lead's plan (asked, NOT approved yet): step 1 no bands (PC,
+    Opus); step 2 grid + snap + guides + land on grid in NEW files (the box); step 3 labelled frames (PC) after pictures
+    and answer 11; step 4 Show Only a Mode after step 1; step 5 wiring, merge, compile, check. Rough guess 1.5-2.5 h
+    wall. Pictures first for frames and the mode tag (5-10 min).
+11. (chat 10) When do frames go in? a) (recommended) trial 9 if ready before its build, else trial 10; b) trial 9
+    waits for them. OPEN.
+12. (chat 11) Moving a frame: a) (recommended) boxes fully inside at drag start move with it; Ctrl moves the frame
+    alone; b) the frame moves alone. OPEN.
