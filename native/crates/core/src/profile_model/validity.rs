@@ -273,12 +273,16 @@ impl ActionRules {
         self.errors(action).is_empty()
     }
 
-    /// "<name>: <first error>" for an unfinished action.
+    /// "<name>: <first error>" for an unfinished action; the name is the box's own ([`super::box_name_or`]; the rules' name when no registry is installed).
     pub fn unfinished_text(&self, action: &Element) -> Option<String> {
         let errors = self.errors(action);
         let first = errors.first()?;
-        let tag = action.attribute("type").unwrap_or_default();
-        let name = self.name_of(tag).unwrap_or(tag);
-        Some(format!("{name}: {first}"))
+        Some(format!(
+            "{}: {first}",
+            super::box_name_or(action, |tag| {
+                self.name_of(tag)
+                    .map_or_else(|| tag.to_owned(), str::to_owned)
+            })
+        ))
     }
 }

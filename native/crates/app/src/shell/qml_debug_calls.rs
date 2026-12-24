@@ -23,6 +23,7 @@ use std::time::UNIX_EPOCH;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use serde_json::{json, Map, Value};
 
+use super::ctl_calls::MainWindowCalls;
 use crate::qml_debug::{self, QmlDebugStatus};
 use crate::start_flags::{NextStart, QmlDebugAsk, Services, Transport};
 
@@ -54,7 +55,7 @@ pub(crate) struct Now {
 
 impl Now {
     /// The program's own: `qml_debug`'s flag, state and start, its time from the API's clock.
-    fn program(api: &ControlApi, backend: usize) -> Self {
+    fn program(api: &ControlApi, window: Arc<dyn MainWindowCalls>) -> Self {
         let clock = api.clock();
         Self {
             ready: Arc::new(qml_debug::ready),
@@ -67,19 +68,21 @@ impl Now {
                 qml_debug::start_now(services, NOW_ASKED_BY, super::ctl_calls::iso_utc(since))
             }),
             changed: Arc::new(move || {
-                // No window yet (0): it reads the state when it is made.
-                if backend != 0 {
-                    let _ =
-                        super::ctl_calls::backend_call_at(backend, "qml_debug_changed", &json!([]));
-                }
+                // No window yet: it reads the state when it is made.
+                let _ = window.call("qml_debug_changed", &json!([]));
             }),
         }
     }
 }
 
 /// Registers both calls; `restart` is `program.restart`'s own path (ctl_calls).
-pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart, backend: usize) {
-    register_with(api, test_mode, restart, Now::program(api, backend));
+pub(crate) fn register(
+    api: &ControlApi,
+    test_mode: bool,
+    restart: Restart,
+    window: Arc<dyn MainWindowCalls>,
+) {
+    register_with(api, test_mode, restart, Now::program(api, window));
 }
 
 /// [`register`] with the running copy's start given (the tests' fakes).
@@ -97,13 +100,14 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
         "qml.debug.start",
         CallSpec::new(
             "Restarts the program with the QML debug server on {services?, transport?, save?, \
-             discard?, confirm}: services all (the default) or a comma list of debugger, \
+             discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, \
              inspector, profiler, native, preview, messages, eventreplay; transport tcp (the \
              default: 127.0.0.1 at a port picked at start), local:<name> or native. The same \
              checks for unsaved work as program.restart; refused in test mode and without \
              confirm: true. With now: true it starts the server in this running copy instead \
              (13 S157): only in a copy started with --qml-debug-ready, still with confirm: \
-             true, allowed in a test copy, tcp on 127.0.0.1 only; it answers as \
+             true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard \
+             or without_unfinished (bad_args); it answers as \
              qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what \
              was made before the start.",
         )
@@ -130,6 +134,10 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
         .arg(
             "discard",
             Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
+        )
+        .arg(
+            super::ctl_calls::WITHOUT_UNFINISHED,
+            super::ctl_calls::without_unfinished_arg(),
         )
         .arg(
             "confirm",
@@ -173,6 +181,19 @@ fn start(
     now: &Now,
 ) -> Result<Value, CallError> {
     if args.get("now") == Some(&Value::Bool(true)) {
+        // A start in this copy ends nothing, saves nothing and asks no save question: say so
+        // before any other refusal.
+        for key in ["save", "discard", super::ctl_calls::WITHOUT_UNFINISHED] {
+            if args.get(key).is_some_and(|v| v != &Value::Bool(false)) {
+                return Err(CallError::new(
+                    format!(
+                        "qml.debug.start {{now: true}} starts the server in this copy and ends \
+                         nothing, so it takes no {key}."
+                    ),
+                    Code::BadArgs,
+                ));
+            }
+        }
         return start_now(args, now);
     }
     if test_mode {

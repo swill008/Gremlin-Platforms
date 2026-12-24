@@ -103,6 +103,9 @@ impl Code {
 pub struct CallError {
     pub text: String,
     pub code: Code,
+    /// More fields of the error answer beside `error` and `code` (a save that failed still says
+    /// what it left out).
+    pub extra: Map<String, Value>,
 }
 
 impl CallError {
@@ -110,7 +113,15 @@ impl CallError {
         Self {
             text: text.into(),
             code,
+            extra: Map::new(),
         }
+    }
+
+    /// The same error with one more field in its answer.
+    #[must_use]
+    pub fn with(mut self, key: &str, value: Value) -> Self {
+        self.extra.insert(key.to_owned(), value);
+        self
     }
 
     pub fn failed(text: impl Into<String>) -> Self {
@@ -773,7 +784,7 @@ impl ControlApi {
         let deadline = outer.map_or(own, |o| own.min(o));
         let checked = match checked_args(name, &entry.args, args) {
             Ok(checked) => checked,
-            Err(error) => return error_answer(&error.text, error.code),
+            Err(error) => return error_answer_for(&error),
         };
         let held = HOLDING.with(Cell::get);
         let take = !entry.waits && !held;
@@ -807,7 +818,7 @@ impl ControlApi {
         }
         match outcome {
             Ok(Ok(result)) => ok_answer(result),
-            Ok(Err(error)) => error_answer(&error.text, error.code),
+            Ok(Err(error)) => error_answer_for(&error),
             Err(panic) => {
                 let text = panic_text(panic.as_ref());
                 ::log::error!(target: "system", "API: {name} failed: {text}");
@@ -1077,6 +1088,17 @@ pub fn ok_answer(result: Value) -> Value {
     map.insert("ok".into(), true.into());
     map.insert("result".into(), result);
     Value::Object(map)
+}
+
+/// A call error's answer: `error`, `code` and its extra fields.
+pub fn error_answer_for(error: &CallError) -> Value {
+    let mut answer = error_answer(&error.text, error.code);
+    if let Some(map) = answer.as_object_mut() {
+        for (key, value) in &error.extra {
+            map.entry(key.clone()).or_insert_with(|| value.clone());
+        }
+    }
+    answer
 }
 
 pub fn error_answer(text: &str, code: Code) -> Value {

@@ -10,7 +10,8 @@
 //! batch's answer. Unsaved profile changes are never lost
 //! silently: the call answers `busy`, naming the profile and every window with unsaved edits,
 //! unless it is given `discard: true`; `save: true` saves the open profile first (the "(by
-//! API)" save) but never other windows' edits. A window that can't let the program end now
+//! API)" save) but never other windows' edits, and while that save would leave unfinished boxes
+//! out it is `busy` naming them, as `profile.save` is, unless `without_unfinished: true`. A window that can't let the program end now
 //! (the update window while it converts) makes it `busy` with its own words even with
 //! `discard: true`. The quit doesn't ask the windows to close (the
 //! API has asked its own question), so the main window's close question never shows; the main
@@ -52,15 +53,18 @@ pub(crate) struct Unsaved {
 
 /// [`ProgramParts::unsaved`] in the program: the profile through the `Backend`, the windows
 /// through their own `hasUnsavedWork()` and `busyReason()` questions.
-pub(crate) fn real_unsaved(backend: usize) -> Result<Unsaved, CallError> {
-    let profile =
-        super::backend_call_at(backend, "contains_unsaved", &json!([]))?.as_bool() == Some(true);
+pub(crate) fn real_unsaved(window: &dyn super::MainWindowCalls) -> Result<Unsaved, CallError> {
+    let profile = window.call("contains_unsaved", &json!([]))?.as_bool() == Some(true);
     Ok(Unsaved {
         profile,
         windows: gremlin_ui::window_plumbing::tools::qt::unsaved_windows(),
         busy: gremlin_ui::window_plumbing::tools::qt::busy_reasons(),
     })
 }
+
+/// Asks the main window what has unsaved edits.
+pub(crate) type UnsavedFn =
+    Arc<dyn Fn(&dyn super::MainWindowCalls) -> Result<Unsaved, CallError> + Send + Sync>;
 
 /// What the program calls give: the program's facts and its quit.
 pub(crate) struct ProgramParts {
@@ -79,8 +83,8 @@ pub(crate) struct ProgramParts {
     /// Ends the event loop without asking the windows to close (`app_exit_later`); the
     /// ordered quit follows.
     pub quit: Arc<dyn Fn() + Send + Sync>,
-    /// What has unsaved edits, given the main window's `Backend` address (main thread).
-    pub unsaved: Arc<dyn Fn(usize) -> Result<Unsaved, CallError> + Send + Sync>,
+    /// What has unsaved edits, given the main window's `Backend` (main thread).
+    pub unsaved: UnsavedFn,
     /// Set once an exit was asked for (a second ask answers the same, nothing more).
     pub exiting: AtomicBool,
     /// Keeps what the next start gets (`start_flags::set_next_start`), with the restart flag.
@@ -231,18 +235,29 @@ fn end_program(
     let restart = next.is_some();
     let prog = program(p)?;
     let (save, discard) = (flag(args, "save"), flag(args, "discard"));
+    let without_unfinished = flag(args, super::WITHOUT_UNFINISHED);
     if save && discard {
         return Err(CallError::new(
             format!("{name} takes save or discard, not both."),
             Code::BadArgs,
         ));
     }
-    if prog.exiting.load(Ordering::SeqCst) {
-        return Ok(
-            json!({"exiting": true, "restart": restart, "saved": false, "discarded": false}),
-        );
+    if without_unfinished && (!save || discard) {
+        // It only changes how a save goes; with nothing saved it would mislead.
+        return Err(CallError::new(
+            format!(
+                "{name} takes without_unfinished only with save: true, not with discard: true."
+            ),
+            Code::BadArgs,
+        ));
     }
-    let found = (prog.unsaved)(p.backend)?;
+    if prog.exiting.load(Ordering::SeqCst) {
+        return Ok(json!({
+            "exiting": true, "restart": restart, "saved": false, "discarded": false,
+            "left_out": [],
+        }));
+    }
+    let found = (prog.unsaved)(&*p.window)?;
     if !found.busy.is_empty() {
         // A window that can't let the program end now (13 S61): busy whatever the flags,
         // with its own words, and nothing is saved or closed.
@@ -250,6 +265,7 @@ fn end_program(
     }
     let unsaved = found.profile || !found.windows.is_empty();
     let mut saved = false;
+    let mut left_out = json!([]);
     if !discard {
         // Everything is checked before anything is saved: a refused call changes nothing.
         let mut names = Vec::new();
@@ -268,14 +284,23 @@ fn end_program(
             ));
         }
         if found.profile {
-            super::profile_save(p, &Map::new())?;
+            // The save's own question first (04 S11): busy naming the unfinished boxes, and
+            // nothing saved or ended, unless without_unfinished.
+            let answer = super::save_checked(
+                p,
+                without_unfinished,
+                "The program is not ended and the profile wasn't saved",
+                ", or discard: true to end without saving",
+            )?;
+            left_out = answer["left_out"].clone();
             saved = true;
         }
     }
     if prog.exiting.swap(true, Ordering::SeqCst) {
-        return Ok(
-            json!({"exiting": true, "restart": restart, "saved": saved, "discarded": false}),
-        );
+        return Ok(json!({
+            "exiting": true, "restart": restart, "saved": saved, "discarded": false,
+            "left_out": left_out,
+        }));
     }
     ::log::warn!(target: "system", "API: {name}: the program ends now");
     if let Some(line) = next.as_ref().and_then(|n| next_start_line(name, n)) {
@@ -298,6 +323,7 @@ fn end_program(
         "restart": restart,
         "saved": saved,
         "discarded": unsaved && discard,
+        "left_out": left_out,
     }))
 }
 

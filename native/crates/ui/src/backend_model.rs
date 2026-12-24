@@ -222,6 +222,7 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList, QVariant};
 use serde_json::{json, Value};
 
+use crate::main_window::backend::api_save::{api_save, BackendSave};
 use crate::main_window::backend::{
     is_old_layout_file, ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult,
 };
@@ -822,6 +823,19 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                     }
                     "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
                     "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
+                    // 13 S20, S61: the control API's one save: the unfinished-box question, the
+                    // save and what it left out.
+                    "api_save" => {
+                        let mut host = inner.link.host(inner);
+                        return api_save(
+                            &mut BackendSave {
+                                rules: &inner.rules,
+                                host: &mut *host,
+                                unfinished: &|| inner.link.unfinished_boxes(),
+                            },
+                            args.get(0),
+                        );
+                    }
                     "current_mode" => return Ok(Value::String(inner.rules.window_mode())),
                     // 13 S118: the action list, over the two functions this object keeps.
                     "action_list" | "action_run" | "action_bridge" => {
@@ -985,11 +999,10 @@ fn dispatch(
             .api_command_run(host, args.get(0))
             .map(|ran| json!({ "ran": ran })),
         "run_profile" => rules.run_profile(host, &text(0)).map(Value::Bool),
-        // CTL-CALLS: profile.save (the control API) reads the path and saves by it.
+        // CTL-CALLS: the open profile's file, for `state`, `profile.load` and the snapshots.
         "profile_path" => Ok(Value::String(rules.profile_path(host))),
         // The control API's `state`: `backend.windowTitle` (the file's name, or "Untitled").
         "window_title" => Ok(Value::String(rules.window_title(host))),
-        "save_profile" => Ok(Value::Bool(rules.save_profile(host, Some(&text(0))))),
         "open_last_profile" => rules.open_last_profile(host, &text(0)).map(|()| Value::Null),
         "load_profile_file" => rules
             .load_profile_file(host, &text(0), args.get(1).and_then(Value::as_bool).unwrap_or(true))

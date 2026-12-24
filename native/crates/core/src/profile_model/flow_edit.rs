@@ -981,6 +981,17 @@ fn renumber(binding: &mut Binding) {
 
 /// A box as a refusal or a label names it: its label, else its kind's shown name.
 pub fn box_name(action: &Element) -> String {
+    box_name_or(action, action_registry::shown_name)
+}
+
+/// [`box_name`] with the kind's name from `kind_name` (given the type tag), for a caller that knows a
+/// name the registry may not (the rules' own registered name).
+pub fn box_name_or(action: &Element, kind_name: impl FnOnce(&str) -> String) -> String {
+    own_label(action).unwrap_or_else(|| kind_name(action.attribute("type").unwrap_or_default()))
+}
+
+/// A box's own label (its `action-label`), when it has one that isn't blank.
+fn own_label(action: &Element) -> Option<String> {
     action
         .elements()
         .find(|p| {
@@ -990,9 +1001,6 @@ pub fn box_name(action: &Element) -> String {
         .and_then(|p| p.child("value"))
         .and_then(Element::text)
         .filter(|t| !t.trim().is_empty())
-        .unwrap_or_else(|| {
-            action_registry::shown_name(action.attribute("type").unwrap_or_default())
-        })
 }
 
 /// A key counts as a button for the rule of one input type per box: 16 S6 names three types,

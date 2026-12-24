@@ -1,10 +1,13 @@
-usage: gremlin-ctl profile [-h] {load,save} [file]
+usage: gremlin-ctl profile [-h] [--without-unfinished]
+                           {load,save,export} [file]
 
-loads or saves the profile
+loads, saves or exports the profile
 
 positional arguments:
-  {load,save}
-  file         profile file (load)
+  {load,save,export}
+  file                  profile file (load) or the copy's full path (export)
 
 options:
-  -h, --help   show this help message and exit
+  -h, --help            show this help message and exit
+  --without-unfinished  save or export without the unfinished boxes (the answer
+                        names them); otherwise they make the call busy

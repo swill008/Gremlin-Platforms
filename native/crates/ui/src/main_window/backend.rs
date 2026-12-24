@@ -49,6 +49,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 mod action_list;
+pub mod api_save;
 mod autoload;
 mod commands;
 mod devices;
@@ -144,5 +145,7 @@ impl BackendRules {
     }
 }
 
+#[cfg(test)]
+mod api_save_tests;
 #[cfg(test)]
 mod tests;

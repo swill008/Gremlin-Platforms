@@ -519,6 +519,9 @@ impl ProfilePort for Profile {
     fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         Ok(self.0.unfinished_actions())
     }
+    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
+        Ok(self.0.unfinished_boxes())
+    }
 }
 
 /// The program facts the rules ask for; the engine follows the open profile as the program's
