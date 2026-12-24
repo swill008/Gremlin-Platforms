@@ -20,7 +20,7 @@ pub(crate) struct KFake {
     sc: Value,
     /// The held layout and names (shared with the fake backend's restore, B1).
     pub(crate) pending: Rc<RefCell<Option<KeyLayout>>>,
-    pending_names: Rc<RefCell<Option<Vec<(String, String)>>>>,
+    pending_names: PendingNames,
     pub(crate) follow: Cell<FollowState>,
     log: Log,
     /// Called inside `set_pending` (a write the page is making).
@@ -85,7 +85,7 @@ impl KFake {
         fake_sc["inputs"] = Value::Array(inputs);
         let base = FakePage::new(&fake_sc, log.clone());
         let pending: Rc<RefCell<Option<KeyLayout>>> = Rc::default();
-        let pending_names: Rc<RefCell<Option<Vec<(String, String)>>>> = Rc::default();
+        let pending_names: PendingNames = Rc::default();
         // The backend's once-registered restore (B1): the Keyboard's held layout.
         let (layout, names, lines, file) = (
             pending.clone(),

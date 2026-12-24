@@ -29,6 +29,9 @@ pub(crate) type EmitHook = Rc<RefCell<Option<Box<dyn FnMut()>>>>;
 
 pub(crate) type Log = Rc<RefCell<Vec<String>>>;
 
+/// A test backend's held names, shared with its once-registered restore (B1).
+pub(crate) type PendingNames = Rc<RefCell<Option<Vec<(String, String)>>>>;
+
 pub(crate) const GUID: &str = "G-1";
 
 pub(crate) fn word(kind: InputType) -> Option<&'static str> {
