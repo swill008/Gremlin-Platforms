@@ -340,9 +340,9 @@ mod gripes_batch4e_tests; // GG4-E: gripes 94, 99, 101 wording pinned in the QML
 #[cfg(test)]
 mod gripes_batch4x2_tests; // GG4-X2: gripe 93 style / template failures name the file in the QML sources
 #[cfg(test)]
-mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 113, 84, 85, 80, 35) pinned in the sources
+mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 113, 85, 80, 35) pinned in the sources
 #[cfg(test)]
-mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 84, 85 as their QML sources ship
+mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 85 as their QML sources ship
 #[cfg(test)]
 mod imported_setup_qml_tests; // 03 S153: the question's words and when it may open
 #[cfg(all(test, feature = "qt_base"))]
