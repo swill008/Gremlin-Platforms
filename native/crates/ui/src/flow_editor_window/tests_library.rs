@@ -54,3 +54,13 @@ fn the_order_inside_a_heading_is_the_same_with_fits_on_or_off() {
         }
     }
 }
+
+/// 16 S154: Plain actions is closed at first. Fails on the old code, which sent `"open": true`
+/// so the docked panel's group was open at the editor's first open.
+#[test]
+fn plain_actions_is_closed_at_first() {
+    let env = fake();
+    let ed = editor(&env);
+    let library = parsed(&ed.library_json());
+    assert_eq!(library["groups"][0]["open"], false);
+}
