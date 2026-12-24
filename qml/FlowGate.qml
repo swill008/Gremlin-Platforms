@@ -11,16 +11,19 @@ import "flow_cull.js" as Cull
 // fold into one dashed "Mode · Claim" chip. Each gate is titled like a box:
 // "Mode: <name>" (the path's mode) or "Claim" on top, and its line under it,
 // chart_json's (`gates`: "active", "claimed: T.16000M"; contract 3.14). The
-// note is lights_json's ("not run: …", 16 S109). While the profile is paused
-// (chart_json's `gates.pause`) a Pause gate is drawn under the last gate of the
-// path (16 S75). The Pause gate and the note are one line in the band under
-// the row that flow_cull.js keeps for live words (NOTE_TOP, NOTE_H), the note
-// after the Pause gate, as long as its words (never cut).
+// note is lights_json's ("not run: …", 16 S109), on the gate flow_cull.js
+// gatesOf() gives it to (`words`). While the profile is paused (chart_json's
+// `gates.pause`) a Pause gate is drawn under the last gate of the path (16
+// S75), and that gate carries the note. The Pause gate and the note are one
+// line in the band under the row that flow_cull.js keeps for live words
+// (NOTE_TOP, NOTE_H), the note after the Pause gate, as long as its words
+// (never cut).
 Item {
     id: _gate
     objectName: "flowGate:" + (gate ? gate.start + "/" + gate.gate : "")
 
-    // flow_cull.js gatesOf(): {start, gate, mode, text, state, x, y, w, claim?}.
+    // flow_cull.js gatesOf(): {start, gate, mode, text, state, pause, words, x,
+    // y, w, claim?}.
     property var gate: null
     property var layout: null
     property bool lit: false

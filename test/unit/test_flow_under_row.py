@@ -5,10 +5,11 @@
 """The gap between two rows of the Binding Flow Editor's chart (16 S79, S105,
 S109): `qml/flow_cull.js` sizes the band the canvas draws under a row's boxes
 (a box's or a gate's live words, a found frame's edges, a Wait box's loop
-line and its caption) as UNDER_ROW, and the layout (`native/crates/core/src/flow_layout.rs`)
-leaves ROW = BOX.h + UNDER_ROW between rows. The two numbers live in two
-languages; this test holds them together, and checks that the band's parts
-fit it in order. Pure file reading; no Qt.
+line and its caption) as UNDER_ROW, and the layout
+(`native/crates/core/src/flow_layout.rs`) leaves ROW = BOX.h + UNDER_ROW
+between rows. The two numbers live in two languages; this test holds them
+together, and checks that the band's parts fit it in order. Pure file
+reading; no Qt.
 
 Spec: 16 S79, S105, S109."""
 
