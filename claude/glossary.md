@@ -4,6 +4,8 @@ One word for each idea in everything the user reads: menus, buttons, window
 titles, messages, Options and help. Status: **approved 2026-10-02**; new text follows it. Sentences follow `claude/writing-guide.md`; this file gives the words.
 Tracker refs in brackets.
 
+Where the built program's word differs from a word in this file, this file wins: the program text or the Help is changed to the glossary's word in the end-of-stage fix round, and every difference is listed for the user in the stage report, so the user can ask for a glossary change where the built word is better. [new 2026-12-23, user: "all approved as recommended" (Stage 1 question 8), D-BINDING-FLOW-STAGE1-ANSWERS2]
+
 | Idea | Use | Instead of (today) |
 |---|---|---|
 | Starting / stopping the profile [D1] | **Run** / **Stop**; status **Running** / **Stopped**; toolbar button "Run" (shows "Stop" while running); tray "Run Profile" / "Stop Profile"; the Binding Flow Editor's menu bar says **Running** / **Stopped** too, with **Preview** after it while Preview is on, "Stopped · Preview" (16 S57, 16 S212) [changed 2026-12-23, D-BINDING-FLOW (K; question 81 a)] (not built yet: BINDING-FLOW stage 1) | Toggle, Toggle Active, Active, Not Running (in the Binding Flow Editor's menu bar; **Not running** stays only as the mode header, below), Activate, Deactivate, "Activate Gremlin" |
