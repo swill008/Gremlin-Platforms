@@ -8,8 +8,7 @@
 //! - `DevicePackModel` (the Rust backend) answers from a script of JSON texts and records its
 //!   calls (`_hw.calls`),
 //! - `Style`, `FilePicker`, `MessageLine`, `DismissibleDialog`, `ToolWindowMemory` and
-//!   `DisabledReason` are small stand-ins, `Helpers.closeActionPanes` runs its callback at once
-//!   or holds it until the test lets it go, and `RunningNote` is the real file's own text rules
+//!   `DisabledReason` are small stand-ins, and `RunningNote` is the real file's own text rules
 //!   with a `running` switch the window sets from `backend.gremlinActive`.
 //!
 //! The root's own `Component.onCompleted` is renamed `_realCompleted` and called first, so the
@@ -196,24 +195,6 @@ const STUBS: &str = r##"
         function dp(x) { return x }
         function fitWidth(w, screen) { return w }
         function fitHeight(h, screen) { return h }
-    }
-    // Helpers.closeActionPanes: at once, or held until release() (a pane asking first).
-    QtObject {
-        id: _helpers
-        property bool hold: false
-        property var pending: []
-        function closeActionPanes(f) {
-            if (hold)
-                pending.push(f)
-            else
-                f()
-        }
-        function release() {
-            var p = pending
-            pending = []
-            for (var i = 0; i < p.length; ++i)
-                p[i]()
-        }
     }
     component ToolWindowMemory: QtObject {
         property var host
@@ -416,7 +397,6 @@ fn window_qml(overrides: &str, script: &str) -> String {
     }
     let mut kept = kept
         .replace("Style.", "_st.")
-        .replace("Helpers.", "_helpers.")
         .replace("property DevicePackModel ", "property var ")
         .replace("property DeviceNames ", "property var ")
         .replace("ModelFactory.", "_factory.")
@@ -623,9 +603,8 @@ fn the_mode_list_follows_another_profile_opened_meanwhile() {
 // ---- one click, one import -------------------------------------------------------------------
 
 /// Fails on the old code: `runImport` has no busy flag, so a second click on Replace while the
-/// first import is still starting (a pane asking about unsaved changes, or the dialog's closing
-/// transition) imports again, and Restore Import then goes back to the first import only. The
-/// stand-in holds the panes' callback, so both clicks happen before the import runs.
+/// first import is still starting (the dialog's closing transition) imports again, and Restore
+/// Import then goes back to the first import only.
 #[test]
 fn a_second_click_on_replace_does_not_import_again() {
     let Some(got) = scenario(
@@ -633,7 +612,6 @@ fn a_second_click_on_replace_does_not_import_again() {
         "({})",
         r#"
         openFile("file:///C:/files/stick.gmap")
-        _helpers.hold = true
         askImport()
         var replace = xNamed("packReplace")
         for (var i = 0; i < 2; ++i) {
@@ -641,7 +619,6 @@ fn a_second_click_on_replace_does_not_import_again() {
             if (replace.enabled)
                 replace.clicked()
         }
-        _helpers.release()
         var imports = 0
         for (var c = 0; c < _hw.calls.length; ++c) {
             if (_hw.calls[c] === "importPack")
