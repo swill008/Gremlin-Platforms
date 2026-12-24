@@ -183,7 +183,15 @@ pub enum GremlinError {
     /// The process already has a logger.
     #[error("A logger is already installed")]
     LoggerInstalled,
+    /// ONE-TIME (OT-8): a file in the layout before the Binding Flow Editor (16 S303-S305): its
+    /// text is always [`OLD_LAYOUT_SENTENCE`]. Making one never logs: the caller says it, once
+    /// or every time as 16 S305 asks.
+    #[error("{0}")]
+    OldLayout(String),
 }
+
+/// ONE-TIME (OT-8): what an old-layout file says (04 S25, 16 S304, S305).
+pub const OLD_LAYOUT_SENTENCE: &str = "This file uses the old layout. Update it to open it.";
 
 impl GremlinError {
     /// `GremlinError(value)`: logs when made (unless [`Quiet`]).
@@ -224,6 +232,16 @@ impl GremlinError {
     /// `PluginError(value)`.
     pub fn plugin(value: impl Into<String>) -> Self {
         Self::Plugin(ErrorText::made(value))
+    }
+
+    /// ONE-TIME (OT-8): a file in the old layout ([`OLD_LAYOUT_SENTENCE`]).
+    pub fn old_layout() -> Self {
+        Self::OldLayout(OLD_LAYOUT_SENTENCE.to_owned())
+    }
+
+    /// ONE-TIME (OT-8): true for [`GremlinError::OldLayout`].
+    pub fn is_old_layout(&self) -> bool {
+        matches!(self, Self::OldLayout(_))
     }
 
     /// True for the vJoy errors (`VJoyError` and its subclasses).
@@ -278,6 +296,19 @@ mod tests {
         };
         assert_eq!(error.to_string(), "can't start new thread");
         assert!(error.source().is_some());
+    }
+
+    /// 16 S304, S305: an old-layout file always says the one sentence. Old code: no such error.
+    #[test]
+    fn the_old_layout_error_says_the_sentence() {
+        let error = GremlinError::old_layout();
+        assert_eq!(
+            error.to_string(),
+            "This file uses the old layout. Update it to open it."
+        );
+        assert!(error.is_old_layout());
+        assert!(!error.is_vjoy());
+        assert!(!GremlinError::profile("bad profile").is_old_layout());
     }
 
     #[test]
@@ -388,6 +419,7 @@ mod logging_tests {
         let _ = GremlinError::Timeout("slow".into());
         let _ = GremlinError::NotRunning("stopped".into());
         let _ = GremlinError::LoggerInstalled;
+        let _ = GremlinError::old_layout();
         let _ = GremlinError::Io {
             context: "c".into(),
             source: io::Error::new(io::ErrorKind::NotFound, "missing"),

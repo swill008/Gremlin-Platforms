@@ -1,0 +1,347 @@
+﻿<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="9f36fc0b-e362-5169-bd56-084a6cf1db8e">
+                <behavior>button</behavior>
+                <note>Fire &amp; &lt;1&gt;</note>
+                <place x="40" y="120"/>
+                <connect id="0c000000-0000-4000-8000-000000000001" to="1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112"/>
+            </binding>
+            <action-name>Trigger</action-name>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="2b7d0c55-1d0e-4c51-9a35-6f1f3c0e8a10">
+                <behavior>axis</behavior>
+                <connect id="0c000000-0000-4000-8000-000000000002" to="912b1dda-1db7-55fb-a0d5-3b6ebb800b5d"/>
+            </binding>
+            <binding id="3c8e1d66-2e1f-4d62-8b46-7a2a4d1f9b21">
+                <behavior>button</behavior>
+                <virtual-button>
+                    <lower-limit>-0.30000000000000004</lower-limit>
+                    <upper-limit>1e-05</upper-limit>
+                    <axis-button-direction>below</axis-button-direction>
+                </virtual-button>
+                <place x="-40" y="300"/>
+                <connect id="0c000000-0000-4000-8000-000000000003" to="761ed7cd-4b40-5bb5-bc9d-9595177b86a1"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Combat</mode>
+            <input-id>3</input-id>
+            <binding id="4d9f2e77-3f20-4e73-9c57-8b3b5e2fac32">
+                <behavior>button</behavior>
+                <note>Lane only</note>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Landing</mode>
+            <input-id>4</input-id>
+            <binding id="5ea03f88-4031-4f84-ad68-9c4c6f3fbd43">
+                <behavior>button</behavior>
+                <connect id="0c000000-0000-4000-8000-000000000004" to="deadafcf-604e-5ac8-a959-180fa914fda1"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library>
+        <action id="1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112" type="tempo">
+            <property type="float">
+                <name>threshold</name>
+                <value>0.75</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>press</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label tempo &amp; &lt;27&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="220" y="120"/>
+            <connect id="0c000000-0000-4000-8000-000000000012" point="short" to="0ed00319-e5c7-5786-8c32-3f44efefd830"/>
+            <connect id="0c000000-0000-4000-8000-000000000011" point="short" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
+            <connect id="0c000000-0000-4000-8000-000000000013" point="long" to="30b0b50b-7349-5a0e-ad2d-d8b926a78168"/>
+        </action>
+        <action id="f5380bc0-e5c4-525a-a2af-657080a53ac5" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>12</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>True</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Shared output</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="420" y="80"/>
+        </action>
+        <action id="0ed00319-e5c7-5786-8c32-3f44efefd830" type="map-to-keyboard">
+            <input>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>30</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+            </input>
+            <property type="string">
+                <name>action-label</name>
+                <value>Key A</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
+            </property>
+        </action>
+        <action id="30b0b50b-7349-5a0e-ad2d-d8b926a78168" type="chain">
+            <property type="int">
+                <name>steps</name>
+                <value>2</value>
+            </property>
+            <property type="float">
+                <name>timeout</name>
+                <value>2.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label chain</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="0c000000-0000-4000-8000-000000000021" point="1" to="6b1f0a2c-5142-4a95-be79-0d5d703fce54"/>
+            <connect id="0c000000-0000-4000-8000-000000000022" point="2" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
+        </action>
+        <action id="6b1f0a2c-5142-4a95-be79-0d5d703fce54" type="wait">
+            <property type="int">
+                <name>wait-ms</name>
+                <value>200</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>hold</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>2</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="620" y="200"/>
+            <connect id="0c000000-0000-4000-8000-000000000031" point="out" to="30b0b50b-7349-5a0e-ad2d-d8b926a78168"/>
+        </action>
+        <action id="912b1dda-1db7-55fb-a0d5-3b6ebb800b5d" type="response-curve">
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,-1.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,1.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>CubicSpline</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>True</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Curve</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="0c000000-0000-4000-8000-000000000041" point="out" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
+        </action>
+        <action id="7073f0f2-99f8-5a73-9d3d-6369514a9ea7" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="string">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>X out</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="761ed7cd-4b40-5bb5-bc9d-9595177b86a1" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>current_mode</value>
+                </property>
+                <modes>
+                    <mode>Default</mode>
+                    <mode>Combat</mode>
+                </modes>
+            </condition>
+            <property type="string">
+                <name>action-label</name>
+                <value>In Default or Combat</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="160" y="300"/>
+            <connect id="0c000000-0000-4000-8000-000000000051" point="true" to="0ed00319-e5c7-5786-8c32-3f44efefd830"/>
+        </action>
+        <action id="8e2a4b33-6a54-4b2f-9f1d-1e7e2c3d4b65" type="map-to-keyboard">
+            <input>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>48</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+            </input>
+            <property type="string">
+                <name>action-label</name>
+                <value>Key B (left after a delete)</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="60" y="400"/>
+            <lane mode="Combat" binding="4d9f2e77-3f20-4e73-9c57-8b3b5e2fac32"/>
+        </action>
+        <action id="a3c6b0d4-8d7e-4c1a-b2f3-4e5d6c7b8a99" type="description">
+            <property type="string">
+                <name>description</name>
+                <value>Placed on the chart, no binding yet</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <lane mode="Default"/>
+        </action>
+        <action id="deadafcf-604e-5ac8-a959-180fa914fda1" type="future-gizmo">
+            <property type="string">
+                <name>mood</name>
+                <value>a &amp; b &lt; c "d"</value>
+            </property>
+            <settings zeta="1" alpha="2" mid="3"/>
+            <place x="300" y="500"/>
+            <connect id="0c000000-0000-4000-8000-000000000061" point="zap" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+        </action>
+        <action id="2551dee1-af6d-5f4d-86b3-14753aa8574b" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>4</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Behind the unknown box</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+        <mode parent="Default">Combat</mode>
+        <mode parent="Combat">Landing</mode>
+    </modes>
+    <scripts/>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+    </devices>
+</profile>

@@ -1,25 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Profile files: reading and writing the XML of a profile.
+//! Profile files: reading and writing the XML of a profile, format version 17 (16 S3): each
+//! input's binding starts (`<binding>`, the control's box) with their connections, and the
+//! library's boxes (`<action>`) with their settings, places, connections and lanes. The older
+//! layouts are the one-time converter's (16 S279).
 //!
 //! User decision 3a (`claude/plans/rust-port.md`): the saved file keeps its
 //! MEANING, not its layout. Values are kept as the text they were read as, so
 //! The old number spellings (`1e-05`, `inf`, `True`) survive a save; a value
 //! the program changes is written with [`crate::py_repr::float_repr`] / [`py_bool`].
 //!
-//! Every action is an [`Element`] tree kept as read until the actions are
-//! ported, so known and unknown action types
-//! both round-trip. Raw XML with mixed content is written without added
-//! indentation, so repeated saves do not grow it (to-do 168, quirk Q1).
+//! Every box is an [`Element`] tree kept as read, so known and unknown kinds both
+//! round-trip with their connections and places (16 S5). Raw XML with mixed content is
+//! written without added indentation, so repeated saves do not grow it (to-do 168, quirk Q1).
 
 mod read;
 mod write;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_v17;
 
-pub(crate) use read::{action_ids, read_input};
-pub use read::{mode_warnings, parse_element, read, read_with_warnings};
+pub(crate) use read::read_input;
+pub use read::{is_old_layout, mode_warnings, parse_element, read, read_with_warnings};
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]
 pub use write::to_file_bytes;
@@ -28,9 +32,9 @@ pub use write::{input_element, write, write_filtered};
 use crate::error::{GremlinError, Result};
 
 /// The version a new profile is written with.
-pub const CURRENT_VERSION: u32 = 16;
-/// The versions that can be read.
-pub const READABLE_VERSIONS: [u32; 3] = [14, 15, 16];
+pub const CURRENT_VERSION: u32 = 17;
+/// The versions that can be read (04 S25).
+pub const READABLE_VERSIONS: [u32; 1] = [17];
 
 const BOM: char = '\u{feff}';
 
@@ -146,13 +150,20 @@ pub struct Mode {
     pub parent: Option<String>,
 }
 
-/// One binding of an input (`<action-configuration>`).
+/// One binding start of an input (`<binding>`): the control's box (16 S70, S85; 04 S69). Its
+/// place among its input's starts, from 1, is its `BindingId.n`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Binding {
-    pub root_action: String,
+    pub id: String,
+    /// Treat as.
     pub behavior: String,
     /// Axis- or hat-as-button settings, kept as read.
     pub virtual_button: Option<Element>,
+    /// The Note ("" when there is none).
+    pub note: String,
+    pub place: Option<crate::flow::Place>,
+    /// Its connections, from its one point `out`, in order; `from` is `id`.
+    pub connections: Vec<crate::flow::BoxConnection>,
 }
 
 /// One bound input (`<input>`); values are the text as read.
@@ -182,7 +193,8 @@ pub struct Profile {
     pub inputs: Vec<Input>,
     /// `<settings>` kept as read.
     pub settings: Element,
-    /// The `<action>` elements of `<library>`, kept as read.
+    /// The boxes: the `<action>` elements of `<library>`, kept as read (settings, `<place>`,
+    /// `<connect>`s and `<lane>`).
     pub library: Vec<Element>,
     /// Modes in the saved order (each parent before its children).
     pub modes: Vec<Mode>,
@@ -192,7 +204,7 @@ pub struct Profile {
 }
 
 impl Default for Profile {
-    /// A new profile, as the old program wrote it (`test/golden_files/profile/empty.xml`).
+    /// A new profile (`test/golden_files/profile/empty.xml`).
     fn default() -> Self {
         Self {
             version: CURRENT_VERSION,
@@ -210,7 +222,7 @@ impl Default for Profile {
 }
 
 impl Profile {
-    /// The library action with this id.
+    /// The box with this id.
     pub fn action(&self, id: &str) -> Option<&Element> {
         self.library.iter().find(|a| a.attribute("id") == Some(id))
     }
