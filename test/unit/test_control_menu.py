@@ -145,6 +145,7 @@ def _smoke(capture: bool) -> None:
 def _run(tmp_path: pathlib.Path) -> dict:
     import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
     import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
+
     result = proc_tree.run(
         [sys.executable, str(pathlib.Path(__file__).resolve()), "--smoke"],
         cwd=str(_ROOT),
@@ -260,7 +261,10 @@ def test_rows_run_declared_ids(tmp_path: pathlib.Path) -> None:
     out = _run(tmp_path)
     for page in _FILES:
         ids = out[page]["row"]["ids"]
-        assert ids.get("Edit in Flow Editor", "").endswith(".row.editInFlow"), (page, ids)
+        assert ids.get("Edit in Flow Editor", "").endswith(".row.editInFlow"), (
+            page,
+            ids,
+        )
         assert not any(v.endswith(".row.addAction") for v in ids.values()), page
         for kind in ("Tempo", "Wait"):
             got = ids.get(f"Insert > {kind}", "")
@@ -277,9 +281,7 @@ def test_insert_submenu_holds_the_offered_kinds(tmp_path: pathlib.Path) -> None:
             rows = _flat(out[page][name]["new"])[0]
             assert "Insert" in rows, (page, name)
             lines = [
-                r
-                for section in out[page][name]["new"]["sections"]
-                for r in section[1:]
+                r for section in out[page][name]["new"]["sections"] for r in section[1:]
             ] + out[page][name]["new"]["quick"]
             insert = next(r for r in lines if r.startswith("submenu|Insert|"))
             assert insert.endswith("|sub:Tempo/Other:Wait"), (page, name, insert)
