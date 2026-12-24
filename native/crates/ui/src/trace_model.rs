@@ -273,6 +273,7 @@ pub mod qobject {
     }
 
     impl cxx_qt::Initialize for TraceView {}
+    impl cxx_qt::Threading for TraceView {}
     impl cxx_qt::Initialize for TraceSwitch {}
 }
 
