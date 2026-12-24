@@ -23,7 +23,7 @@ use super::{ids_from, ConvertPlan, ConvertPorts, KeptByHand, PlanItem, Unused, O
 use crate::device_zip::{GMAP_JSON, WIRES_ENTRY};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::{settings, LoadContext, ProfileModel, Settings};
-use crate::profile_xml::{self, Node};
+use crate::profile_xml::{self, Element, Node};
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
 /// ONE-TIME (OT-8): the file being done, "n of m" (16 S294).
@@ -176,13 +176,18 @@ fn check(carrier: Carrier, old: &[u8], new: &[u8]) -> Result<(), String> {
 /// copy's profile as Restore does, a pack with the device-file reader
 /// ([`readable_pack`](crate::library_build::readable_pack)) and then the profile inside it with
 /// the profile reader (the lead, 2026-12-24). OSC's file is read by its own reader in [`check`]
-/// already. `Err` is the reader's reason.
+/// already. A load that gives any load warning (a file the reader has to repair) fails too, so
+/// nothing changes silently (the lead, post-C review N2). `Err` is the reader's reason, or its
+/// warnings.
 fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
     let refused = |e: &dyn std::fmt::Display| format!("The converted file can't be read: {e}");
     let profile = |text: &str| {
-        ProfileModel::load_python(text, None, &LoadContext::default())
-            .map(|_| ())
-            .map_err(|e| refused(&e))
+        let model = ProfileModel::load_python(text, None, &LoadContext::default())
+            .map_err(|e| refused(&e))?;
+        match model.load_warnings() {
+            [] => Ok(()),
+            warnings => Err(refused(&warnings.join(" "))),
+        }
     };
     match carrier {
         Carrier::Profile => profile(&text_of(new)?),
@@ -198,8 +203,9 @@ fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
     }
 }
 
-/// The profile inside a pack: its wires' inputs and boxes (the root the check reads) as a
-/// version 17 profile, with the settings a new profile has, as a pack carries none.
+/// The profile inside a pack: its wires' inputs and boxes (the root the check reads) and its
+/// modes (a mode with no name is Default, as Import reads it) as a version 17 profile, with the
+/// settings a new profile has, as a pack carries none.
 fn pack_profile(pack: &[u8]) -> Result<String, String> {
     let (wires, _) = wires_of(pack)?;
     let mut root = wires_root(&wires).map_err(|e| e.to_string())?;
@@ -209,6 +215,15 @@ fn pack_profile(pack: &[u8]) -> Result<String, String> {
     ));
     let settings = Settings::default().to_element(settings::FALLBACK_MACRO_DELAY);
     root.children.push(Node::Element(settings));
+    let mut modes = Element::new("modes");
+    for mode in wires["modes"].as_array().into_iter().flatten() {
+        let name = mode["name"].as_str().map_or("", str::trim);
+        let name = if name.is_empty() { "Default" } else { name };
+        modes
+            .children
+            .push(Node::Element(Element::with_text("mode", name)));
+    }
+    root.children.push(Node::Element(modes));
     Ok(et_tostring(&root))
 }
 
