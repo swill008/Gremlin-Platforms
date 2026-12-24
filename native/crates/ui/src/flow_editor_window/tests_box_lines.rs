@@ -11,6 +11,7 @@ use serde_json::Value;
 use super::box_lines::{height_of, joined_text, LINE_H};
 use super::tests::parsed;
 use super::tests_values::{editor, env};
+use super::FlowEditor;
 
 fn chart_box<'a>(chart: &'a Value, id: &str) -> &'a Value {
     chart["boxes"]
@@ -134,4 +135,102 @@ fn tidy_everything_lays_out_with_the_drawn_heights() {
             assert!(!meets, "{a:?} meets {b:?}");
         }
     }
+}
+
+/// The drawn place of `id`, by the chart last made.
+fn drawn_at(ed: &FlowEditor, id: &str) -> gremlin_core::flow::Place {
+    ed.with_chart(|c| c.items.iter().find(|(i, _, _)| i == id).map(|(_, p, _)| *p))
+        .flatten()
+        .unwrap_or_else(|| panic!("{id} is not drawn"))
+}
+
+/// 16 S63, S99, S324 (D-16-NO-BANDS; LEAD ADDENDUM 2, the missing test for e4e99e4dc): a free
+/// control box dropped below a Send OSC box that shows two more value lines (88 tall), then
+/// connected, makes its binding where the free box was drawn, its first box straight on. A guard
+/// on d30865f7a: since the world merge (c6fbdef69) the free box's point is saved as it is, so it
+/// passes there too; before that, the place was turned through the band's top with `BOX.h`
+/// heights.
+#[test]
+fn a_free_control_boxs_binding_keeps_its_drawn_place_below_a_tall_box() {
+    use super::tests_values::STICK;
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.move_box("osc1", 624, 1000), "");
+    let tall = chart_box(&parsed(&ed.chart_json()), "osc1")["h"].clone();
+    assert_eq!(tall, 88, "the case: a box with two more value lines");
+    let below = 1000 + 88 + 10;
+    assert_eq!(ed.place_control(STICK, "button 9", 24, below), "");
+    let free = format!("free/{}/button/9/Default", STICK.to_lowercase());
+    assert_eq!(
+        drawn_at(&ed, &free),
+        gremlin_core::flow::Place { x: 24, y: below }
+    );
+    let made = parsed(&ed.add_binding(STICK, "button 9", "Default", "", "map-to-keyboard"));
+    let start = made["binding"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    assert_eq!(
+        drawn_at(&ed, &start),
+        gremlin_core::flow::Place { x: 24, y: below }
+    );
+}
+
+/// 16 S63, S99, S324 (D-16-NO-BANDS): a picked control with no binding waits on the next free row
+/// below the lowest item of the whole chart (where its binding will be laid out), counted with the
+/// drawn heights: Button 1's Send OSC box (88 tall, not in this view) moved far down is the lowest,
+/// so the pending control box (Button 3 in Combat, which has none of its own) is
+/// `UNDER_ROW` below its bottom, from the left edge.
+/// Fails on d30865f7a: it waited on its mode's band's rest row (`lane.rest_top`).
+#[test]
+fn a_picked_control_with_no_binding_waits_on_the_next_free_row_below_a_tall_box() {
+    use super::tests_values::STICK;
+    use gremlin_core::flow_layout::{LEFT, UNDER_ROW};
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.move_box("osc1", 624, 3000), "");
+    assert_eq!(ed.show_control(STICK, "button 3", "Combat"), "");
+    let chart = parsed(&ed.chart_json());
+    assert!(
+        chart_box(&chart, "osc1").is_null(),
+        "the case: not in this view"
+    );
+    let pending: Vec<&Value> = chart["bindings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|b| b["pending"] == true && b.get("free").is_none())
+        .collect();
+    assert_eq!(pending.len(), 1, "{chart}");
+    assert_eq!(
+        pending[0]["place"],
+        serde_json::json!({"x": LEFT, "y": 3000 + 88 + UNDER_ROW})
+    );
+}
+
+/// 16 S340 (LEAD ADDENDUM 1, Q1 a): while Snap to Grid is on (the profile's `new_item_grid`), the
+/// pending control box's next free row is rounded up to the grid's next line. Fails to build on
+/// d30865f7a: there is no `new_item_grid`.
+#[test]
+fn the_next_free_row_lands_on_the_grid_while_snap_to_grid_is_on() {
+    use super::tests_values::STICK;
+    use gremlin_core::flow_layout::UNDER_ROW;
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.move_box("osc1", 624, 3000), "");
+    env.with(|m| m.set_new_item_grid(Some(16)));
+    assert_eq!(ed.show_control(STICK, "button 3", "Combat"), "");
+    let chart = parsed(&ed.chart_json());
+    let pending = chart["bindings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|b| b["pending"] == true)
+        .cloned()
+        .unwrap_or_else(|| panic!("{chart}"));
+    let up = |v: i32| (v + 15).div_euclid(16) * 16;
+    assert_eq!(
+        pending["place"],
+        serde_json::json!({"x": up(24), "y": up(3000 + 88 + UNDER_ROW)})
+    );
 }

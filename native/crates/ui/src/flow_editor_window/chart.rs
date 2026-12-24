@@ -600,6 +600,16 @@ pub fn build_with(
         }
     }
 
+    // 16 S63, S99 (D-16-NO-BANDS): where a picked control with no binding waits, the next free
+    // row below everything (the view of everything's, as its binding will be laid out), made only
+    // when one is drawn (the view of one control).
+    let next_row_once = std::cell::OnceCell::new();
+    let next_row = || {
+        *next_row_once.get_or_init(|| {
+            lay_out_graph(model, &View::Everything, &graph, &heights)
+                .next_row(model.new_item_grid())
+        })
+    };
     // 16 S69, D-16-NO-BANDS: a control box shows its mode's name when the profile has 2+ modes.
     let tagged = model.mode_list().len() > 1;
     let tag_of = |mode: &str| {
@@ -670,7 +680,7 @@ pub fn build_with(
             }
         }
         if let Some(mut pending) =
-            pending_json(model, &graph, &laid, &group.mode, &names, view, picked)
+            pending_json(model, &graph, &next_row, &group.mode, &names, view, picked)
         {
             pending["mode"] = json!(index);
             pending["tag"] = json!(tag);
@@ -914,12 +924,13 @@ fn binding_json(
 }
 
 /// A picked control with no binding in the picked mode (16 S63): its box with an empty out
-/// point, in that mode, on the next free row below the lowest item (`Laid::next_row`, on the
-/// grid while Snap to Grid is on). `mode` is the mode whose entries are being made.
+/// point, in that mode, on the next free row below the lowest item of the view of everything
+/// (`next_row`: `Laid::next_row`, on the grid while Snap to Grid is on). `mode` is the mode whose
+/// entries are being made.
 fn pending_json(
     model: &ProfileModel,
     graph: &FlowGraph,
-    laid: &Laid,
+    next_row: &dyn Fn() -> Place,
     mode: &str,
     names: &Names,
     view: &View,
@@ -954,7 +965,7 @@ fn pending_json(
         "n": 0,
         "pending": true,
         "control": control_json(names, &input, None),
-        "place": place_json(laid.next_row(model.new_item_grid())),
+        "place": place_json(next_row()),
         "placed": false,
     }))
 }

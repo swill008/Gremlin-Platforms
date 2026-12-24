@@ -410,3 +410,22 @@ fn tidy_everything_lays_nothing_over_a_free_control_box() {
         "Button 1 is laid over the free box at {s1:?}"
     );
 }
+
+/// 16 S340 (LEAD ADDENDUM 1, Q1 a): a first place on the grid is each coordinate rounded UP to
+/// the grid's next line (a point on a line stays; a negative one too), so a new row never lands
+/// over the one above; no grid (Snap to Grid off) or a size under 1 changes nothing; and
+/// `next_row` takes the grid. Fails to build on d30865f7a: there is no `snap_up` or `next_row`.
+#[test]
+fn a_first_place_rounds_up_to_the_grid() {
+    let at = |x: i32, y: i32| Place { x, y };
+    assert_eq!(snap_up(at(24, 132), Some(16)), at(32, 144));
+    assert_eq!(snap_up(at(32, 144), Some(16)), at(32, 144));
+    assert_eq!(snap_up(at(-5, -17), Some(8)), at(0, -16));
+    assert_eq!(snap_up(at(24, 133), Some(1)), at(24, 133));
+    assert_eq!(snap_up(at(24, 133), None), at(24, 133));
+    assert_eq!(snap_up(at(24, 133), Some(0)), at(24, 133));
+    let laid = laid(&profile_of(false));
+    let row = laid.next_row(None);
+    assert_eq!(row, at(LEFT, TOP + 2 * ROW + BOX.h + UNDER_ROW));
+    assert_eq!(laid.next_row(Some(48)), snap_up(row, Some(48)));
+}

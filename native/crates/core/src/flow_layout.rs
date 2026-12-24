@@ -144,6 +144,9 @@ pub struct Laid {
     pub pause_gates: HashMap<BoxId /* start */, Place>,
     /// A box's drawn x less its laid-out x (COLUMN while paused, else absent).
     pub shift_x: HashMap<BoxId, i32>,
+    /// The central boxes the person placed that the layout kept off ([`LayoutInput::central`]):
+    /// [`Laid::next_row`] counts them before the gates drawn once are gathered.
+    pub joined: Vec<(Place, Size)>,
 }
 
 /// One mode of the chart (16 S69, S73, S74): its name and, for a child mode, the bindings of its
@@ -244,8 +247,8 @@ impl Laid {
     }
 
     /// The lowest bottom of everything drawn (boxes and starts at their heights, gates, the
-    /// Pause gates, the gates drawn once, free control boxes, the inherited chips); None when
-    /// nothing is drawn.
+    /// Pause gates, the gates drawn once and the placed central boxes, free control boxes, the
+    /// inherited chips); None when nothing is drawn.
     pub fn lowest(&self) -> Option<i32> {
         let tall = |id: &str| self.heights.get(id).copied().unwrap_or(BOX.h).max(BOX.h);
         let boxes = self
@@ -262,7 +265,9 @@ impl Laid {
         let central = self
             .central
             .iter()
-            .map(|g| g.place.y.saturating_add(g.size.h));
+            .map(|g| (g.place, g.size))
+            .chain(self.joined.iter().copied())
+            .map(|(place, size)| place.y.saturating_add(size.h));
         let chips = self
             .modes
             .iter()

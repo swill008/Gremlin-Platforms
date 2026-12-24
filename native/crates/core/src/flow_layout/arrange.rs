@@ -64,7 +64,10 @@ pub(super) fn place(
         .map(|mode| mode.mode.clone())
         .collect();
     let mut sheet = Sheet {
-        laid: Laid::default(),
+        laid: Laid {
+            joined: input.central.iter().map(|(p, s)| (near(*p), *s)).collect(),
+            ..Laid::default()
+        },
         order: Vec::new(),
         taken: Taken::of(input, &chips),
     };
