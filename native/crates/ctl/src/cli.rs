@@ -165,7 +165,8 @@ pub struct Args {
     /// The command's positionals, in order (`rest` flattened at the end).
     pub values: Vec<String>,
     pub lines: i64,
-    /// `action ... --confirm`: answers a destructive action's question Yes.
+    /// `action ... --confirm`: answers a destructive action's question Yes; `profile save|export
+    /// --confirm`: writes although the file had replaced characters (04 S110).
     pub confirm: bool,
     /// `profile save|export` and `program exit|restart save` with `--without-unfinished`: the
     /// write leaves the unfinished boxes out instead of being refused (13 S20, S61, S69).
@@ -372,7 +373,9 @@ fn parse_sub(
         &["--help", "--lines"]
     } else if command == "action" {
         &["--help", "--confirm"]
-    } else if command == "profile" || command == "program" {
+    } else if command == "profile" {
+        &["--help", "--without-unfinished", "--confirm"]
+    } else if command == "program" {
         &["--help", "--without-unfinished"]
     } else {
         &["--help"]
@@ -669,6 +672,14 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
             let mut call_args = Map::new();
             if args.without_unfinished {
                 call_args.insert("without_unfinished".into(), Value::Bool(true));
+            }
+            if args.confirm {
+                if action == "load" {
+                    return Err(UsageError(
+                        "--confirm goes with profile save or export".into(),
+                    ));
+                }
+                call_args.insert("confirm".into(), Value::Bool(true));
             }
             if action == "save" {
                 ("profile.save".into(), call_args)

@@ -53,9 +53,9 @@ _CASES: dict[str, tuple[dict[str, Any], str, dict[str, Any]]] = {
         {"path": "C:/p/x.xml"},
     ),
     "gremlin_profile_save": (
-        {"without_unfinished": True},
+        {"without_unfinished": True, "confirm": True},
         "profile.save",
-        {"without_unfinished": True},
+        {"without_unfinished": True, "confirm": True},
     ),
     "gremlin_commands": ({}, "commands", {}),
     "gremlin_run_command": (
@@ -221,6 +221,7 @@ _CASES.update(
                 "path": "C:/p/copy.xml",
                 "overwrite": True,
                 "without_unfinished": True,
+                "confirm": True,
             },
         ),
         "gremlin_profile_import": (

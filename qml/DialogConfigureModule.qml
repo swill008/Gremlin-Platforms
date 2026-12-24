@@ -307,6 +307,17 @@ ApplicationWindow {
             backend.noteSave("Saved the module file to " + _driver.lastSavedPath() + ". The profile wasn't saved, because some actions aren't finished.")
             return true
         }
+        if (direction === "dest" && profilePath !== "" && backend.charactersReplaced()) {
+            // The profile would be written with placeholders (04 S110): the main window's
+            // Save asks; keep the profile unsaved and say so.
+            if (moduleModel && moduleModel.notifyClaims)
+                moduleModel.notifyClaims()
+            claimDirty = false
+            refreshModuleFileLabel()
+            _saveGate.announce(true, "Saved to the module file. The profile wasn't saved, because it was opened with characters that couldn't be read. Save the profile from the main window to choose what to do.")
+            backend.noteSave("Saved the module file to " + _driver.lastSavedPath() + ". The profile wasn't saved, because it holds replaced characters.")
+            return true
+        }
         if (direction === "dest" && profilePath !== "") {
             if (!backend.saveProfile(profilePath)) {
                 // The profile may be written with another of its files not

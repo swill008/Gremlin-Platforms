@@ -68,6 +68,9 @@ impl ProfilePort for Profile {
     fn looks_unsaved(&self) -> bool {
         lock(&self.unsaved).1
     }
+    fn characters_replaced(&self) -> bool {
+        false
+    }
     fn save(&self, _: &str) -> Result<(), SaveIssue> {
         Ok(())
     }

@@ -41,7 +41,7 @@ pub const SAFE: &[(&str, &[&str])] = &[
     ("perf.response", &["after", "limit"]),
     ("plugins.dismiss", &["id"]),
     ("profile.get", &["keep_unfinished", "part"]),
-    ("profile.save", &["wait"]),
+    ("profile.save", &["confirm", "wait"]),
     ("program.dump", &["confirm"]),
     ("program.exit", &["discard", "save"]),
     ("program.ping", &["timeout_s"]),

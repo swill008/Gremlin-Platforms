@@ -44,14 +44,28 @@ QtObject {
     // then(ok) runs after the save; onCancel when the user goes back to
     // finish them instead.
     function saveProfileChecked(path, then, onCancel) {
-        var doSave = function() { then(backend.saveProfile(path)) }
-        var unfinished = backend.unfinishedActions()
-        if (!unfinished.length) {
-            doSave()
+        // A profile opened with replaced characters asks first (04 S110); the one yes
+        // writes it and the question is not asked again.
+        var replaced = backend.charactersReplaced()
+        var doSave = function() {
+            then(replaced ? backend.saveProfileConfirmed(path) : backend.saveProfile(path))
+        }
+        var askUnfinished = function() {
+            var unfinished = backend.unfinishedActions()
+            if (!unfinished.length) {
+                doSave()
+                return
+            }
+            _dialogs.unfinishedGate.confirmThen("Unfinished Actions", _mainProfile.unfinishedMessage(unfinished),
+                                        "Save without them", doSave, onCancel || null, true)
+        }
+        if (!replaced) {
+            askUnfinished()
             return
         }
-        _dialogs.unfinishedGate.confirmThen("Unfinished Actions", _mainProfile.unfinishedMessage(unfinished),
-                                    "Save without them", doSave, onCancel || null, true)
+        _dialogs.replacedGate.confirmThen("Characters Replaced",
+                                          "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?",
+                                          "Save Anyway", askUnfinished, onCancel || null, true)
     }
 
     // A quit (or restart, or update install) that waited on a save is

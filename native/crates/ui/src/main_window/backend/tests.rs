@@ -253,6 +253,9 @@ impl BackendHost for Host {
             }
         })
     }
+    fn profile_characters_replaced(&mut self) -> bool {
+        self.flag("characters_replaced")
+    }
     fn has_unsaved_changes(&mut self) -> bool {
         self.note("has_unsaved_changes".to_owned());
         self.flag("unsaved")
@@ -1518,3 +1521,22 @@ fn after_the_queued_answers_a_single_run_shows_its_answer() {
 mod api_save_backend;
 mod commands_run;
 mod run_queue;
+
+/// 04 S110: the one save every path comes through writes a profile read with replaced characters
+/// only once confirmed: the plain save says the question and writes nothing; the confirmed one
+/// writes. Fails on the old code: the plain save wrote it (and there was no confirmed save).
+#[test]
+fn a_profile_read_with_replaced_characters_is_saved_only_when_confirmed() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    host.env = json!({"characters_replaced": true, "files": ["a.xml"]});
+    host.path = Some("a.xml".to_owned());
+    assert!(!rules.save_profile(&mut host, Some("a.xml")));
+    assert_eq!(
+        rules.last_save_problem(),
+        "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?"
+    );
+    assert!(!host.log.iter().any(|l| l.starts_with("to_xml:")), "{:?}", host.log);
+    assert!(rules.save_profile_confirmed(&mut host, Some("a.xml")));
+    assert!(host.log.iter().any(|l| l == "to_xml:a.xml"));
+}

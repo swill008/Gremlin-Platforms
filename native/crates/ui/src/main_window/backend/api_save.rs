@@ -29,6 +29,8 @@ pub trait SaveSteps {
     fn path(&mut self) -> String;
     /// The boxes a save leaves out, "<box name> in <control> (<mode>): <first error>".
     fn unfinished(&mut self) -> Result<Vec<String>, MainError>;
+    /// The open profile was read with replaced characters and not saved since (04 S110).
+    fn characters_replaced(&mut self) -> bool;
     /// The window's save to `path`.
     fn write(&mut self, path: &str) -> Written;
 }
@@ -51,8 +53,16 @@ impl SaveSteps for BackendSave<'_> {
         (self.unfinished)()
     }
 
+    fn characters_replaced(&mut self) -> bool {
+        self.host.profile_characters_replaced()
+    }
+
     fn write(&mut self, path: &str) -> Written {
-        if self.rules.save_profile(&mut *self.host, Some(path)) {
+        // `api_save` asked the replaced-characters question (04 S110) before this.
+        if self
+            .rules
+            .save_profile_confirmed(&mut *self.host, Some(path))
+        {
             Written::Whole
         } else if !self.rules.save_problem().is_empty() {
             Written::Partial(self.rules.save_problem())
@@ -66,10 +76,11 @@ fn refusal(text: String, code: &str, key: &str, boxes: &[String]) -> Value {
     json!({"error": text, "code": code, key: boxes})
 }
 
-/// The call `api_save` `[{without_unfinished?, refused?, other?}]`: `{profile, saved: true,
+/// The call `api_save` `[{without_unfinished?, confirm?, refused?, other?}]`: `{profile, saved: true,
 /// left_out}`, or `{error, code, left_out | unfinished}` for any outcome that isn't a whole save:
 /// `busy` naming the unfinished boxes (nothing saved or changed) unless `without_unfinished`;
-/// `not_ready` for a profile with no file; `failed` with the boxes the save already took out of
+/// `not_ready` for a profile with no file; `refused` (the replaced-characters question, nothing
+/// saved) for a profile read with replaced characters unless `confirm`; `failed` with the boxes the save already took out of
 /// the open profile in `left_out` (the save prunes before it writes), whether nothing was
 /// written or only the profile was (the text says which).
 pub fn api_save(steps: &mut dyn SaveSteps, args: Option<&Value>) -> Result<Value, MainError> {
@@ -89,6 +100,19 @@ pub fn api_save(steps: &mut dyn SaveSteps, args: Option<&Value>) -> Result<Value
             "The open profile has no file yet, so save it in the program first (File \u{203a} Save As)."
                 .to_owned(),
             "not_ready",
+            "left_out",
+            &[],
+        ));
+    }
+    // 04 S110: a profile read with replaced characters is written only on `confirm: true`.
+    let confirm = args
+        .and_then(|a| a.get("confirm"))
+        .and_then(Value::as_bool)
+        == Some(true);
+    if !confirm && steps.characters_replaced() {
+        return Ok(refusal(
+            gremlin_core::error::CHARACTERS_REPLACED_SAVE_QUESTION.to_owned(),
+            "refused",
             "left_out",
             &[],
         ));

@@ -66,6 +66,9 @@ pub trait BackendHost: DeviceFacts {
     fn log_system(&mut self, level: &str, text: &str);
     /// `display_error(message, details)`.
     fn display_error(&mut self, message: &str, details: &str);
+    /// The open profile was read with replaced characters and not saved since: its Save asks
+    /// first (04 S110).
+    fn profile_characters_replaced(&mut self) -> bool;
     /// `self.profile.to_xml(path)`.
     fn profile_to_xml(&mut self, path: &str) -> Result<(), SaveIssue>;
     /// `self.profile.fpath = path`.

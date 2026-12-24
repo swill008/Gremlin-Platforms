@@ -233,11 +233,14 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     add(
         "profile.save",
         main_spec(
-            "Saves the open profile to its file {without_unfinished?}; busy, naming them, while \
+            "Saves the open profile to its file {without_unfinished?, confirm?}; busy, naming them, while \
              the profile has unfinished boxes (the save would leave them out), unless \
-             without_unfinished. The answer lists what was left out (left_out).",
+             without_unfinished. The answer lists what was left out (left_out). A profile read \
+             from a file with replaced characters is refused with the question until confirm: true \
+             (04 S110).",
         )
         .arg(WITHOUT_UNFINISHED, without_unfinished_arg())
+        .arg(CONFIRM, confirm_arg())
         .timeout(gremlin_core::control::LONG_TIMEOUT)
         .wait_flag(),
         profile_save,
@@ -1339,7 +1342,9 @@ mod waits;
 pub(crate) use events::{send_event, DeviceWatch, WindowWatch};
 pub(crate) use program_calls::{iso_utc, real_unsaved, ProgramParts};
 use save_calls::profile_save;
-pub(crate) use save_calls::{save_checked, without_unfinished_arg, WITHOUT_UNFINISHED};
+pub(crate) use save_calls::{
+    confirm_arg, save_checked, without_unfinished_arg, CONFIRM, WITHOUT_UNFINISHED,
+};
 
 #[cfg(test)]
 mod tests;

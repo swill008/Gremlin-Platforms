@@ -1,0 +1,11 @@
+page: 04
+section: 2
+- REPLACED-SAVE (2026-12-24, `pf9/data`; Spec: 04 S110a; D-04-ENCODING-SAVE; no other behaviour change): the one save asks about replaced characters. `core/src/profile_model/saved.rs` `save_with` clears `characters_replaced` after a write; `core/src/error.rs` `CHARACTERS_REPLACED_SAVE_QUESTION` is the one sentence; `app/src/profile_host.rs` `characters_replaced()`; `ui/src/backends/main_backend.rs` `ProfilePort::characters_replaced` and `BackendHost::profile_characters_replaced`; `ui/src/main_window/backend/profile_files.rs` `save_profile_steps(confirmed)` refuses (`save_profile`) or writes (`save_profile_confirmed`); `api_save.rs` asks first (`confirm`, code `refused`); `ui/src/backend_model.rs` slots `charactersReplaced` and `saveProfileConfirmed`; `qml/MainProfileSave.qml` `saveProfileChecked` asks (dialog `replacedGate` in `qml/MainDialogs.qml`), `qml/DialogConfigureModule.qml` leaves the profile unsaved instead of writing it; the API: `app/src/shell/ctl_calls/save_calls.rs` (`CONFIRM`, `confirm_arg`), `data_calls/profile.rs` `profile_export`, `core/src/control_safe.rs` (`profile.save` shows `confirm`); gremlin-ctl `profile save|export --confirm`; `tools/gremlin_mcp/profile_tools.py` `confirm`.
+
+page: 04
+section: 11
+- REPLACED-SAVE tests (2026-12-24, `pf9/data`; S110a): `rs:app::shell::ctl_calls::tests::save_tests::profile_save_of_a_file_with_replaced_characters_asks_until_confirmed`, `rs:app::shell::data_calls::tests::export_of_replaced_characters_is_refused_unless_confirmed`, `rs:ui::main_window::backend::tests::a_profile_read_with_replaced_characters_is_saved_only_when_confirmed`, `rs:ui::main_window::backend::api_save_tests::replaced_characters_make_the_save_refused_until_confirmed`, `rs:ui::main_window::backend::api_save_tests::the_window_asks_the_replaced_characters_question_before_its_save`; gremlin-ctl `--confirm` case added to `rs:ctl::e2e::the_without_unfinished_flag_goes_with_the_save_export_and_exit_words`.
+
+page: 13
+section: 4
+- `profile.save {without_unfinished?, confirm?}` and `profile.export {path, overwrite?, without_unfinished?, confirm?}` (2026-12-24, S110a): refused with the replaced-characters question unless `confirm: true`; `program.exit`/`restart` and `qml.debug.start` with `save: true` are refused the same way (no `confirm` of their own).

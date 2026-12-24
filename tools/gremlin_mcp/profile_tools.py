@@ -48,15 +48,21 @@ def gremlin_profile_load(
 
 
 @_tool(_DESTRUCTIVE)
-def gremlin_profile_save(without_unfinished: _WithoutUnfinished = None) -> str:
+def gremlin_profile_save(
+    without_unfinished: _WithoutUnfinished = None, confirm: _Confirm = None
+) -> str:
     """Save the open profile to its file, overwriting it. Its History entries
     are marked as made by the API. Refused for an Untitled profile (one that
     has never been saved to a file: save it once in the program). While the
     profile has unfinished boxes (the save would leave them out) it answers
     busy, naming each with its control, mode and first error, and saves
     nothing, unless without_unfinished is true; the answer's left_out lists
-    what was left out."""
-    return _call("profile.save", without_unfinished=without_unfinished)
+    what was left out. A profile opened from a file with characters that
+    couldn't be read (replaced by a placeholder) is refused with that
+    question unless confirm is true; one confirmed save clears it."""
+    return _call(
+        "profile.save", without_unfinished=without_unfinished, confirm=confirm
+    )
 
 
 @_tool(_READ)
@@ -92,16 +98,20 @@ def gremlin_profile_export(
         bool | None, Field(description="Replace a file that already exists.")
     ] = None,
     without_unfinished: _WithoutUnfinished = None,
+    confirm: _Confirm = None,
 ) -> str:
     """Write a copy of the open profile to a file. An existing file is
     refused unless overwrite is true. A profile with unfinished boxes is
     busy, naming them, and nothing is written, unless without_unfinished is
-    true: then the copy leaves them out and the answer's left_out names them."""
+    true: then the copy leaves them out and the answer's left_out names them.
+    A profile opened from a file with replaced characters is refused with the
+    question unless confirm is true."""
     return _call(
         "profile.export",
         path=path,
         overwrite=overwrite,
         without_unfinished=without_unfinished,
+        confirm=confirm,
     )
 
 

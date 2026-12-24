@@ -182,6 +182,10 @@ pub mod qobject {
         #[qinvokable]
         fn save_profile(self: &Backend, qml_url: &QString) -> bool;
         #[qinvokable]
+        fn save_profile_confirmed(self: &Backend, qml_url: &QString) -> bool;
+        #[qinvokable]
+        fn characters_replaced(self: &Backend) -> bool;
+        #[qinvokable]
         fn save_problem(self: &Backend) -> QString;
         #[qinvokable]
         fn last_write_failure(self: &Backend) -> QString;
@@ -711,6 +715,17 @@ impl qobject::Backend {
             .with_link(|l, _| l.unfinished_actions())
             .unwrap_or_else(|| "[]".to_owned());
         qobject::json_variant(&QString::from(text.as_str()))
+    }
+
+    fn characters_replaced(&self) -> bool {
+        self.with(|_, h| h.profile_characters_replaced())
+            .unwrap_or(false)
+    }
+
+    fn save_profile_confirmed(&self, qml_url: &QString) -> bool {
+        let url = qml_url.to_string();
+        self.with(|r, h| r.save_profile_confirmed(h, Some(&url)))
+            .unwrap_or(false)
     }
 
     fn save_profile(&self, qml_url: &QString) -> bool {
