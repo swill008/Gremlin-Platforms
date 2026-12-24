@@ -989,6 +989,7 @@ impl ProfileAccess for FakePage {
             undo_label: list.undo.last().map(|s| s.label_in(shown_in)),
             redo_label: list.redo.last().map(|s| s.label_in(shown_in)),
             last_change,
+            settings_open: list.settings_open,
         }
     }
     fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>) {

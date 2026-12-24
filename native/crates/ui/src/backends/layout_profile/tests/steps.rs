@@ -180,6 +180,45 @@ fn insert_item_makes_a_start_then_the_box_in_one_step() {
     assert_eq!(count(&world), (1, 1));
 }
 
+/// 05 S36, 16 S84: while a box's settings dialog is OPEN (a draft with nothing changed in it
+/// yet) the page's Undo is greyed and its state says a settings dialog is open (the bar's
+/// reason); the dialog closed, Undo works again and says nothing. Fails on the old code: the
+/// page's state had no `settings_open` (the bar could not say why Undo was greyed).
+#[test]
+fn a_settings_dialog_open_with_no_edits_greys_undo_and_says_so() {
+    let (world, mut layout) = open(&[(1, "Default", 1), (2, "Default", 1)]);
+    layout
+        .edit_step(
+            StepPlace::DeviceBindings,
+            StepKind::Wiring,
+            "Delete",
+            None,
+            &mut |edits| edits.remove_starts(&button(1, "Default")).map(|_| ()),
+        )
+        .unwrap();
+    let state = layout.undo_state(StepPlace::DeviceBindings);
+    assert!(state.can_undo && !state.settings_open);
+    let draft = world
+        .run_model(|m| {
+            let id = m
+                .library()
+                .last()
+                .unwrap()
+                .attribute("id")
+                .unwrap()
+                .to_owned();
+            m.open_box_draft(&id).unwrap()
+        })
+        .unwrap();
+    assert_eq!(world.run_model(|m| m.settings_have_edits()), Some(false));
+    let state = layout.undo_state(StepPlace::DeviceBindings);
+    assert!(!state.can_undo, "Undo waits while a dialog is open");
+    assert!(state.settings_open, "the reason: a settings dialog is open");
+    world.run_model(|m| m.discard_box_draft(draft));
+    let state = layout.undo_state(StepPlace::DeviceBindings);
+    assert!(state.can_undo && !state.settings_open);
+}
+
 #[test]
 fn a_step_announces_once_and_a_refused_one_not_at_all() {
     let (world, mut layout) = open(&[(1, "Default", 1)]);

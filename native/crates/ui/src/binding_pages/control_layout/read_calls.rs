@@ -26,6 +26,11 @@ impl<P: Page> ControlLayout<P> {
     pub fn can_redo(&self) -> bool {
         self.undo_now().can_redo
     }
+    /// A settings dialog is open (05 S36): the bar's reason for a greyed Undo or Redo while
+    /// the profile isn't running.
+    pub fn settings_open(&self) -> bool {
+        self.undo_now().settings_open
+    }
     pub fn parent_count(&self) -> usize {
         self.rows.iter().filter(|r| r.row_kind == "parent").count()
     }

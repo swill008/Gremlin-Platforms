@@ -76,6 +76,7 @@ pub mod qobject {
         #[qml_uncreatable]
         #[qproperty(bool, can_undo, READ = get_can_undo, NOTIFY = revision_changed)]
         #[qproperty(bool, can_redo, READ = get_can_redo, NOTIFY = revision_changed)]
+        #[qproperty(bool, settings_open, READ = get_settings_open, NOTIFY = revision_changed)]
         #[qproperty(i32, parent_count, READ = get_parent_count, NOTIFY = revision_changed)]
         #[qproperty(QList_QVariant, parent_titles, READ = get_parent_titles, NOTIFY = revision_changed)]
         #[qproperty(QString, last_change, READ = get_last_change, NOTIFY = revision_changed)]
@@ -92,15 +93,16 @@ pub mod qobject {
         fn groups_changed(self: Pin<&mut ControlLayoutModel>);
         #[qsignal]
         fn selection_changed(self: Pin<&mut ControlLayoutModel>);
-        /// The open profile's "a box's settings dialog has edits not applied" turned
-        /// (`ProfileModel::settings_have_edits`; the hub's `settingsHaveEditsChanged`, passed on
-        /// as it comes: the page holds no fact of its own). The Sensitivity window, whose one
-        /// handle is its page, asks its waiting Save again.
+        /// The open profile's settings dialogs turned: "has edits not applied"
+        /// (`ProfileModel::settings_have_edits`) or "is open" (`settings_open`); the hub's
+        /// `settingsHaveEditsChanged`, passed on as it comes: the page holds no fact of its own.
+        /// The Sensitivity window, whose one handle is its page, asks its waiting Save again.
         #[qsignal]
         fn settings_have_edits_changed(self: Pin<&mut ControlLayoutModel>);
 
         fn get_can_undo(self: &ControlLayoutModel) -> bool;
         fn get_can_redo(self: &ControlLayoutModel) -> bool;
+        fn get_settings_open(self: &ControlLayoutModel) -> bool;
         fn get_parent_count(self: &ControlLayoutModel) -> i32;
         fn get_parent_titles(self: &ControlLayoutModel) -> QList_QVariant;
         fn get_last_change(self: &ControlLayoutModel) -> QString;
@@ -419,6 +421,12 @@ impl qobject::ControlLayoutModel {
             .as_bool()
             .unwrap_or(false)
     }
+    /// A settings dialog is open (05 S36; the open profile's `settings_open`).
+    fn get_settings_open(&self) -> bool {
+        self.property(BaseProperty::SettingsOpen)
+            .as_bool()
+            .unwrap_or(false)
+    }
     fn get_parent_count(&self) -> i32 {
         self.property(BaseProperty::ParentCount)
             .as_i64()
@@ -608,7 +616,11 @@ impl qobject::ControlLayoutModel {
             "_on_mode_deleted" => BaseCall::OnModeDeleted(a),
             "_on_cant_send" => BaseCall::OnCantSend,
             "_on_settings_edits" => {
-                self.settings_have_edits_changed();
+                // A dialog opened or closed, or its edits turned: Undo and Redo (05 S36) and
+                // the open dialog are read again, and the page passes the notice on.
+                let mut me = self;
+                me.as_mut().revision_changed();
+                me.settings_have_edits_changed();
                 return;
             }
             other => {

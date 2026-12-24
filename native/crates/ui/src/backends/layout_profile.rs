@@ -466,6 +466,7 @@ impl ProfileAccess for RustLayoutProfile {
             undo_label: model.binding_undo_label_in(shown_in),
             redo_label: model.binding_redo_label_in(shown_in),
             last_change: model.last_change_in(shown_in),
+            settings_open: model.settings_open(),
         })
         .unwrap_or(UndoState {
             can_undo: false,
@@ -473,6 +474,7 @@ impl ProfileAccess for RustLayoutProfile {
             undo_label: None,
             redo_label: None,
             last_change: None,
+            settings_open: false,
         })
     }
 

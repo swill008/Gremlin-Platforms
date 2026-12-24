@@ -196,6 +196,14 @@ impl ProfileModel {
         !self.box_drafts.held.is_empty() || self.box_drafts_have_edits()
     }
 
+    /// A box's or the control box's settings dialog is open, with edits or not (05 S36: Undo and
+    /// Redo wait while one is open; 16 S84). Not [`Self::settings_have_edits`]: a dialog open
+    /// with nothing changed yet holds Undo too, and refuses no write. The pages' Undo bar says
+    /// why Undo is greyed from it; the profile's owner tells both turns with one notice.
+    pub fn settings_open(&self) -> bool {
+        self.settings_open
+    }
+
     /// The control box dialog `holder` (16 S85: it keeps its changes until OK; USER 1 a)) holds
     /// edits not applied (`held`), or holds none (its edits were dropped, or it closed).
     pub fn set_held_edits(&mut self, holder: u64, held: bool) {

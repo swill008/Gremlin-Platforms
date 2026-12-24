@@ -415,12 +415,16 @@ impl Drop for Lent<'_> {
             *devices = now;
         }
         drop(devices);
-        // The one fact "a box's settings dialog has edits not applied" (13 S58 (4), 16 S85):
-        // every lend that turned it (a draft edited, applied or dropped; a control box dialog's
-        // held edits set or cleared; a box deleted under a draft; another profile opened) is
-        // told once, after the lock is let go (the hub holds it back until then).
+        // The settings dialogs' two facts, "has edits not applied" (13 S58 (4), 16 S85) and "is
+        // open" (05 S36, 16 S84): every lend that turned either (a dialog opened or closed; a
+        // draft edited, applied or dropped; a control box dialog's held edits set or cleared; a
+        // box deleted under a draft; another profile opened) is told once, after the lock is
+        // let go (the hub holds it back until then).
         let edits = self.slots.open.settings_have_edits();
-        if self.host.edits_told.swap(edits, Ordering::SeqCst) != edits {
+        let open = self.slots.open.settings_open();
+        let edits_turned = self.host.edits_told.swap(edits, Ordering::SeqCst) != edits;
+        let open_turned = self.host.open_told.swap(open, Ordering::SeqCst) != open;
+        if edits_turned || open_turned {
             self.host
                 .notices
                 .send(Notice::Plain(Topic::SettingsHaveEditsChanged), Origin::Rust);
@@ -453,6 +457,8 @@ pub struct ProfileHost {
     said: Arc<AtomicBool>,
     /// The open profile's `settings_have_edits` as last told (`settingsHaveEditsChanged`).
     edits_told: AtomicBool,
+    /// The open profile's `settings_open` as last told (the same notice).
+    open_told: AtomicBool,
     /// Counts the profiles that have been the open one: another is open when it changes
     /// (Search's Undo lasts for one profile).
     serial: AtomicU64,
@@ -497,6 +503,7 @@ impl ProfileHost {
             timer: Mutex::new(None),
             said: Arc::new(AtomicBool::new(false)),
             edits_told: AtomicBool::new(false),
+            open_told: AtomicBool::new(false),
             serial: AtomicU64::new(1),
             renamed: Mutex::new(None),
         };

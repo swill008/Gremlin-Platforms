@@ -83,9 +83,10 @@ pub enum Topic {
     /// `goToBindingAt(str json)`: a plugin's window asks the main window to show one binding
     /// (15 S19). Not an old signal: added for the program plugins.
     GoToBinding,
-    /// `settingsHaveEditsChanged()`: the open profile's "a box's settings dialog has edits not
-    /// applied" (`ProfileModel::settings_have_edits`; 13 S58 (4), 05 S21, 15 S9, 16 S85) turned
-    /// true or false. Sent only by the open profile's owner, once the lend that flipped it ends.
+    /// `settingsHaveEditsChanged()`: the open profile's settings dialogs turned: "a box's settings
+    /// dialog has edits not applied" (`ProfileModel::settings_have_edits`; 13 S58 (4), 05 S21,
+    /// 15 S9, 16 S85) or "a settings dialog is open" (`ProfileModel::settings_open`; 05 S36, 16
+    /// S84). Sent only by the open profile's owner, once the lend that turned either ends.
     /// Not an old signal and not a program event: in neither [`Topic::ALL`] nor
     /// [`Topic::EVENTS`] (the pages pass it on as their own Qt signal).
     SettingsHaveEditsChanged,
