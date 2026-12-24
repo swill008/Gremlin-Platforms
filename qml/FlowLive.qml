@@ -11,9 +11,11 @@ import "flow_find.js" as Find
 // newest record (16 S107-S113: shown while the profile runs, out 2 s after the
 // record arrived by `_fade`, gone when the profile stops) and press to find
 // (16 S105: one PairLiveThrottle per joystick device of the Setup tree, read
-// every 50 ms while the window is shown, contract decision 14; a new press calls
-// `editor.pressFound(device, control)`, and the editor's `found` outlines the
-// control's boxes and brings them into view). Nothing here changes the profile.
+// every 50 ms while the window is shown, contract decision 14, and at once when
+// a button or hat event moves a reader's stamp, so a tap shorter than one read
+// is still seen pressed; a new press calls `editor.pressFound(device, control)`,
+// and the editor's `found` outlines the control's boxes and brings them into
+// view). Nothing here changes the profile.
 Item {
     id: _live
 
@@ -69,6 +71,17 @@ Item {
         return reader.buttonValue(index)
     }
 
+    // The window is shown: the readers are read.
+    readonly property bool _reading: !!canvas && canvas.visible && !!editor
+                                     && !!Window.window && Window.window.visible
+
+    // A reader's button or hat stamp moved: that event is read now, not at the
+    // next 50 ms read, which a quick tap's release would beat (16 S105).
+    function _stamped() {
+        if (_reading)
+            tick()
+    }
+
     function tick() {
         var t = Find.tick(controls, read, _prev)
         _prev = t.prev
@@ -108,14 +121,17 @@ Item {
     Instantiator {
         id: _reads
         model: _live.devices
-        delegate: PairLiveThrottle { guid: modelData }
+        delegate: PairLiveThrottle {
+            guid: modelData
+            onButtonStampChanged: _live._stamped()
+            onHatStampChanged: _live._stamped()
+        }
     }
 
     Timer {
         interval: 50
         repeat: true
-        running: !!_live.canvas && _live.canvas.visible && !!_live.editor
-                 && !!_live.Window.window && _live.Window.window.visible
+        running: _live._reading
         onTriggered: _live.tick()
     }
 

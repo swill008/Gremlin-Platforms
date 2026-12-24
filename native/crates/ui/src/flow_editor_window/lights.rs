@@ -6,14 +6,15 @@
 //! profile clears them. Every word is made here: "×3", "round 3", "stopped here: <words>"
 //! (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a lit
 //! connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
-//! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", 16 S112).
+//! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", 16 S112). The times are the
+//! record's own words (`time_text`, the Path row's too).
 
 use std::collections::HashMap;
 
 use gremlin_core::action_registry::WAIT;
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::profile_model::normalize_uuid;
-use gremlin_core::wiring::path_record::{PathRecord, Reason};
+use gremlin_core::wiring::path_record::{PathRecord, PathStep, Reason};
 use serde_json::{json, Value};
 
 use super::chart::{start_control, Names};
@@ -29,21 +30,6 @@ pub fn event_word(record: &PathRecord) -> &'static str {
         Some(gremlin_core::event::InputType::JoystickAxis) => "move",
         _ if record.raw.abs() > 0.5 => "press",
         _ => "release",
-    }
-}
-
-/// Milliseconds with two decimals ("0.06"); under 0.01 ms, three ("0.004"), so a quick event
-/// never reads "0.00".
-fn ms(us: u64) -> String {
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "a step's microseconds, shown to 0.001 ms"
-    )]
-    let ms = us as f64 / 1000.0;
-    if us > 0 && us < 10 {
-        format!("{ms:.3}")
-    } else {
-        format!("{ms:.2}")
     }
 }
 
@@ -77,20 +63,47 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
         Some((kind, id)) => control_label(names.facts, &record.device, kind, id),
         None => record.control.clone(),
     };
-    // The whole input's time the record measured (16 S112); the boxes' own times only when a
-    // record carries no total (they nest, so their sum is not the whole).
-    let total: u64 = record
-        .steps_us
-        .iter()
-        .find(|(step, _)| step == "total")
-        .map_or_else(|| record.steps.iter().map(|s| s.us).sum(), |(_, us)| *us);
     let to = if record.outputs.is_empty() {
         String::new()
     } else {
         let shown: Vec<String> = record.outputs.iter().map(|o| output_text(o)).collect();
         format!(" → {}", shown.join(", "))
     };
-    format!("{word}: {control}{to} in {} ms end to end", ms(total))
+    // The whole input's measured time (16 S112), in the Path row's words.
+    format!(
+        "{word}: {control}{to} in {} ms end to end",
+        record.time_text()
+    )
+}
+
+/// The start a binding of this record ran from (or ran up to a box that stopped it), with its
+/// number: two modes' bindings can share a number, so a step finds its start by the
+/// connection it came in on, not by the number alone.
+struct RanStart {
+    n: u32,
+    start: String,
+}
+
+/// The connection that brought `step` its value: the record's, or, for a box reached straight
+/// from the start (the record's form gives that step none, 06 S196), the start's own
+/// connection to it (16 S107: the line through the gates), from a start of its binding.
+fn came_in_on(step: &PathStep, graph: &FlowGraph, ran: &[RanStart]) -> Option<String> {
+    if let Some(came) = &step.came_in_on {
+        return Some(came.clone());
+    }
+    let to = normalize_uuid(&step.box_id);
+    ran.iter()
+        .filter(|r| r.n == step.binding)
+        .flat_map(|r| graph.outs(&r.start))
+        .find(|c| normalize_uuid(&c.to) == to)
+        .map(|c| c.id.clone())
+}
+
+/// The start that sends on `connection`, among the starts that ran.
+fn start_sending<'a>(connection: &str, graph: &FlowGraph, ran: &'a [RanStart]) -> Option<&'a str> {
+    ran.iter()
+        .find(|r| graph.outs(&r.start).iter().any(|c| c.id == connection))
+        .map(|r| r.start.as_str())
 }
 
 /// `lights_json` (2.1) of one record. `graph` is the open profile's (the records name the
@@ -111,14 +124,25 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
     };
     let mut boxes = Vec::new();
     let mut gates = Vec::new();
-    let mut by_binding: HashMap<u32, String> = HashMap::new();
+    let mut ran: Vec<RanStart> = Vec::new();
     for reason in &record.bindings {
         let Some(start) = start_of(&reason.binding.mode, reason.binding.n) else {
             continue;
         };
-        by_binding.insert(reason.binding.n, start.clone());
-        if reason.ran {
+        // 16 S109: a binding that ran up to a box that stopped it did run: its control and
+        // gates light and only that box says why (its record's reason is that box's stop, the
+        // Path row's "not run"). A binding no box of which ran has its reason on its gate.
+        let stopped_at_a_box = !reason.ran
+            && record
+                .steps
+                .iter()
+                .any(|s| s.binding == reason.binding.n && s.stop.as_ref() == Some(&reason.why));
+        if reason.ran || stopped_at_a_box {
             boxes.push(json!({"id": start}));
+            ran.push(RanStart {
+                n: reason.binding.n,
+                start,
+            });
         } else {
             gates.push(json!({
                 "start": start,
@@ -152,11 +176,10 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             entry["stop"] = json!(format!("stopped here: {}", stop.stop_words()));
         }
         boxes.push(entry);
-        if let Some(came) = &step.came_in_on {
+        if let Some(came) = came_in_on(step, graph, &ran) {
             let from = match sent_by.get(came.as_str()) {
                 Some(id) => names.name(id),
-                None => by_binding
-                    .get(&step.binding)
+                None => start_sending(&came, graph, &ran)
                     .map(|start| names.name(start))
                     .unwrap_or_default(),
             };
@@ -165,7 +188,8 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             } else {
                 step.name.clone()
             };
-            let mut c = json!({"id": came, "tip": format!("{from} → {to} · {} ms", ms(step.us))});
+            let tip = format!("{from} → {to} · {} ms", step.time_text());
+            let mut c = json!({"id": came, "tip": tip});
             if let Some(v) = step.value_in {
                 c["value"] = json!(value_text(v));
             }
@@ -190,3 +214,6 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
 pub fn found_json(device: &str, control: &str) -> Value {
     json!({"device": device, "control": control, "text": FOUND_TEXT})
 }
+
+#[cfg(test)]
+mod tests;
