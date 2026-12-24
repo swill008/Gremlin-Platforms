@@ -3553,3 +3553,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Compile check fd95f1665 + TRIAL BUILD 7 (release, warm j3) + deploy | compile check + release build | 4-8 + 4-8 min | 3 + 2 min + deploy 2 min | 10:59-11:04 |
 | 2026-12-24 | Trial 7 installer (package_native --skip-cargo from j3/release, manifest 46/46, build_installer.ps1) | installer build | 2-5 min | 2 min | 11:13-11:15 |
 | 2026-12-24 | T7-CHECKS (window audit, open-all 37, picture compare 84 shots, dry run 7, unit/behaviour/parity, control API refresh) | agent checks | 40-50 min | 27 min | 11:05-11:32 |
+| 2026-12-24 | S2-BATCH (11 branches onto v3b, 110 commits, build + tests) + CHECK | Opus batch merge + check | rough guess 60-90 min | 67 min + 4 min | 11:01-12:12 |
