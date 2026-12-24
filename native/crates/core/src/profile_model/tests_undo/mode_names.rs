@@ -551,3 +551,53 @@ fn an_older_step_plays_after_a_newer_undo_leaves_its_box() {
         .collect();
     assert_eq!(to, ["c"]);
 }
+
+/// S1 (review-undo-four F1), 04 S46: a box the let-go took names its modes in the step, so a
+/// later delete of one of them judges that part, and Redo never puts back a target naming a
+/// deleted mode. L is a Change Mode box targeting Land, held by Fight's I2. Step "Add c" adds
+/// a Change Mode box c (targeting Fight) after Default's d, connected on to L. Delete Fight
+/// takes c's target out (c's part is pruned); Undo takes d's connection away and lets c go,
+/// and L, which only c held. Delete Land: the step's part on L names Land, so it goes, then the
+/// parts that connect to it, and the step. Fails on the commit before: the step named only
+/// Default, so Redo put L back targeting Land.
+#[test]
+fn redo_never_puts_back_a_let_go_target_naming_a_deleted_mode() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        m.add_mode("Land").unwrap();
+        let mut l = change_mode("Land");
+        l.set_attribute("id", "l");
+        m.doc.library.extend([a_box("d"), l]);
+        let one = Input {
+            bindings: vec![a_start("s1", &["d"])],
+            ..an_input(1, "Default", "one")
+        };
+        let two = Input {
+            bindings: vec![a_start("s2", &["l"])],
+            ..an_input(2, "Fight", "two")
+        };
+        m.group_mut(STICK).extend([one, two]);
+        m.sync();
+        m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Add c", |m| {
+            let mut c = change_mode("Fight");
+            c.set_attribute("id", "c");
+            add_connection(&mut c, "c-l", OUT, "l", None);
+            m.doc.library.push(c);
+            add_connection(&mut m.doc.library[0], "d-c", OUT, "c", None);
+            Ok(())
+        })
+        .unwrap();
+        m.delete_mode("Fight").unwrap();
+        assert_eq!(m.binding_undo(), MODEL);
+        assert!(
+            m.doc.action("c").is_none() && m.doc.action("l").is_none(),
+            "let go"
+        );
+        assert!(m.can_binding_redo());
+        m.delete_mode("Land").unwrap();
+        assert!(!m.can_binding_redo(), "the step went with Land");
+        assert_eq!(m.binding_redo(), Ok(None));
+        assert!(m.doc.action("l").is_none());
+    });
+}

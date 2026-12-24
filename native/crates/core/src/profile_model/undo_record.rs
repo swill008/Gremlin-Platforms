@@ -989,7 +989,8 @@ impl ProfileModel {
     /// out of the change (one this play would have taken away), or one only such a box holds, goes
     /// too when the play let go of it (held in `held_before`, held by nothing now, not one of the
     /// change's own boxes). The change keeps it as a part (`back`, an Undo: its `before` is none,
-    /// its `after` the box as it was), so the other play puts it back with its side tables.
+    /// its `after` the box as it was), so the other play puts it back with its side tables, and
+    /// names the modes its settings name (S1, so a later mode delete judges it).
     /// Nothing else is taken (the lead, B1): a box that was there before the step, or that
     /// another list's step reconnects, stays.
     pub(super) fn let_go_of_unheld(
@@ -1056,6 +1057,17 @@ impl ProfileModel {
                 after,
             });
         }
+        // S1: the change names what each box it now holds names (04 S46), so a later mode delete
+        // judges that part too.
+        let named = gone
+            .iter()
+            .flat_map(|(_, held)| action_registry::modes_named(&held.item));
+        change.modes = each_once(
+            std::mem::take(&mut change.modes)
+                .into_iter()
+                .chain(named)
+                .collect(),
+        );
         let ids: HashSet<String> = gone.into_iter().map(|(key, _)| key).collect();
         self.remove_boxes(&ids);
         self.note_edit();
