@@ -281,13 +281,13 @@ def test_a_click_selects_the_central_box(ui: Ui, rig: Rig) -> None:
     mode_box_drawn(ui, title)
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
-    assert picked(ui, title) == [MODE_BOX]
+    assert picked(ui, title) == {MODE_BOX}
     box = action_boxes(ui, title)[1]
     run(ui, title, "select.box", box=box, add=True)
     assert picked(ui, title) == {MODE_BOX, box}
     # Another box, without add, takes the selection from it (as for any box).
     run(ui, title, "select.box", box=CLAIM_BOX)
-    assert picked(ui, title) == [CLAIM_BOX]
+    assert picked(ui, title) == {CLAIM_BOX}
 
 
 def test_area_select_takes_the_central_box(ui: Ui, rig: Rig) -> None:
@@ -328,9 +328,11 @@ def test_align_lines_the_central_box_up_with_a_box(ui: Ui, rig: Rig) -> None:
     `select.box` is refused (`run` fails), and no align would move it."""
     title = open_editor(ui)
     mx, my, _, _ = mode_box_drawn(ui, title)
-    start = action_boxes(ui, title)[2]
+    # A box whose left differs from the Mode box's, so Align left is a real change.
+    others = [b for b in action_boxes(ui, title) if box_place(ui, title, b)[0] != mx]
+    assert others, "every action box has the Mode box's left: Align changes nothing"
+    start = others[0]
     bx, by = box_place(ui, title, start)
-    assert mx != bx, "the fixture must start with two different lefts"
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
     run(ui, title, "select.box", box=start, add=True)
@@ -387,8 +389,12 @@ def test_delete_splits_the_central_box_as_split_into_gates_does(
     assert "j-claim" in central_rects(ui, title), "Delete took the Claim box too"
     by_delete_gates = gates_of(ui, title)
     by_delete_central = sorted(central_rects(ui, title))
-    for start in gates_of(ui, title):
+    assert by_delete_gates, "no path in the chart"
+    assert set(by_delete_gates) == set(before_gates)
+    for start in by_delete_gates:
         assert "mode" in by_delete_gates[start], (start, by_delete_gates[start])
+        # `gate_places` leaves out a gate joined into a central gate
+        # (nobands-json.md), so before Delete no path has a "mode" key.
         assert "mode" not in before_gates[start], "the box was already split"
 
     need(program, "profile.save")
@@ -422,6 +428,7 @@ def test_delete_with_a_box_splits_and_deletes_in_one_undo_step(
     assert boxes, "the fixture's paths draw no action box"
     box = boxes[0]
     gates = gates_of(ui, title)
+    assert gates, "no path in the chart"
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
     run(ui, title, "select.box", box=box, add=True)
@@ -432,7 +439,9 @@ def test_delete_with_a_box_splits_and_deletes_in_one_undo_step(
     )
     left = [str(b["id"]) for b in chart(ui, title).get("boxes", [])]
     assert box not in left, "Delete kept the selected box"
-    assert all("mode" in g for g in gates_of(ui, title).values())
+    after = gates_of(ui, title)
+    assert after, "no path in the chart"
+    assert all("mode" in g for g in after.values()), after
     run(ui, title, "undo")
     wait_for(
         "Undo did not bring the Mode box back",
@@ -447,14 +456,15 @@ def test_delete_with_a_box_splits_and_deletes_in_one_undo_step(
 def test_undo_brings_the_central_box_back_and_redo_splits_again(
     ui: Ui, program: Program, rig: Rig
 ) -> None:
-    """16 S72 (37 a: "Undo brings it back"): after Delete of the Mode box alone
-    one Undo draws it again at the same place with the same paths, Redo splits it
-    again (the saved file loses `<central-box id="j-mode">`), and a second Undo
-    puts it in the file again. Fails on a build without 37 a: the box cannot be
+    """16 S72 (37 a, design row 8: Undo brings it back): after Delete of the Mode
+    box alone one Undo draws it again at the same place with the same paths, Redo
+    splits it again (the saved file loses `<central-box id="j-mode">`), and a
+    second Undo puts it in the file again. Fails on a build without 37 a: the box cannot be
     selected (`run` fails)."""
     title = open_editor(ui)
     where = mode_box_drawn(ui, title)
     gates = gates_of(ui, title)
+    assert gates, "no path in the chart"
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
     run(ui, title, "delete")
