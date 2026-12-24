@@ -10,8 +10,9 @@ use super::{not_run_reason, BindingReason, ClaimStep, PathRecord, PathStep, Reas
 use crate::action_registry;
 use crate::event::{Event, InputType};
 use crate::flow::BoxId;
-use crate::profile_xml::Profile;
-use crate::wiring::callbacks::{monitor_action, CallbackKind};
+use crate::keys::KeyTables;
+use crate::profile_xml::{Element, Profile};
+use crate::wiring::callbacks::{action_property, monitor_action, CallbackKind};
 use crate::wiring::graph::LeftOut;
 use crate::wiring::observe::EventSeen;
 use crate::wiring::runtime::Dispatch;
@@ -21,8 +22,52 @@ use crate::wiring::runtime::Dispatch;
 struct RecordBox {
     kind: String,
     name: String,
-    /// Where it sends ("vJoy 1 button 3", "Xbox 1 a"), and whether that is an Xbox output.
-    output: Option<(String, bool)>,
+    /// Where it sends ("vJoy 1 button 3", "Xbox 1 a", "Keyboard F24", "Mouse Left") and what
+    /// kind of output that is.
+    output: Option<(String, OutputKind)>,
+}
+
+/// What an output is, for the claim step: only vJoy outputs have claims.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OutputKind {
+    VJoy,
+    Xbox,
+    /// Keys and the mouse: they have no claim of their own.
+    Other,
+}
+
+/// Where a Map to Keyboard or Map to Mouse box sends: "Keyboard F24" (several keys joined by
+/// "+"; a key only the layout knows is "key <scan code>") or "Mouse Left" / "Mouse motion".
+/// Every other box sends nowhere the record names.
+fn other_output(element: &Element, tag: &str, keys: &KeyTables) -> Option<(String, OutputKind)> {
+    match tag {
+        "map-to-keyboard" => {
+            let names: Vec<String> = element
+                .elements()
+                .filter(|e| e.tag == "input")
+                .map(|input| {
+                    let scan = action_property(input, "scan-code")
+                        .and_then(|t| t.trim().parse().ok())
+                        .unwrap_or(0);
+                    let extended = action_property(input, "is-extended")
+                        .is_some_and(|t| t.trim().eq_ignore_ascii_case("true"));
+                    keys.static_name(scan, extended)
+                        .map_or_else(|| format!("key {scan}"), str::to_owned)
+                })
+                .collect();
+            (!names.is_empty())
+                .then(|| (format!("Keyboard {}", names.join("+")), OutputKind::Other))
+        }
+        "map-to-mouse" => {
+            let what = if action_property(element, "mode").as_deref() == Some("Motion") {
+                "motion".to_owned()
+            } else {
+                action_property(element, "button").unwrap_or_default()
+            };
+            Some((format!("Mouse {what}").trim_end().to_owned(), OutputKind::Other))
+        }
+        _ => None,
+    }
 }
 
 /// The profile's boxes as the record reads them, built with the Run ([`RecordBoxes::of`]): each
@@ -41,17 +86,21 @@ impl RecordBoxes {
     /// (`left_out`, the build's).
     pub(in crate::wiring) fn of(profile: &Profile, left_out: &[LeftOut]) -> Self {
         let mut boxes = HashMap::new();
+        let keys = KeyTables::new();
         for element in &profile.library {
             let Some(id) = element.attribute("id") else {
                 continue;
             };
             let action = monitor_action(element);
             let output = match (&action.vjoy, &action.xbox) {
-                (Some((device, kind, input)), _) => {
-                    Some((format!("vJoy {device} {} {input}", vjoy_kind(*kind)), false))
+                (Some((device, kind, input)), _) => Some((
+                    format!("vJoy {device} {} {input}", vjoy_kind(*kind)),
+                    OutputKind::VJoy,
+                )),
+                (None, Some((pad, target))) => {
+                    Some((format!("Xbox {pad} {target}"), OutputKind::Xbox))
                 }
-                (None, Some((pad, target))) => Some((format!("Xbox {pad} {target}"), true)),
-                (None, None) => None,
+                (None, None) => other_output(element, &action.tag, &keys),
             };
             boxes.entry(id.to_owned()).or_insert_with(|| RecordBox {
                 name: action_registry::shown_name(&action.tag),
@@ -196,7 +245,7 @@ impl Dispatch {
         let mut outputs: Vec<String> = Vec::new();
         let (mut vjoy, mut xbox) = (false, false);
         for step in steps.iter().filter(|s| s.stop.is_none()) {
-            let Some((output, is_xbox)) = self
+            let Some((output, kind)) = self
                 .record_boxes
                 .boxes
                 .get(&step.box_id)
@@ -204,10 +253,10 @@ impl Dispatch {
             else {
                 continue;
             };
-            if *is_xbox {
-                xbox = true;
-            } else {
-                vjoy = true;
+            match kind {
+                OutputKind::Xbox => xbox = true,
+                OutputKind::VJoy => vjoy = true,
+                OutputKind::Other => {}
             }
             if !outputs.contains(output) {
                 outputs.push(output.clone());

@@ -387,6 +387,18 @@ fn the_control_view_of_a_missing_tray_shows_no_icon_and_takes_no_request() {
     assert!(!none.request(false));
 }
 
+// 13 S153, 16 S281, 01 S264: a real icon records no tip in the glue, so `tray.state` answered
+// the program's name while the update window waited. Fails on the old code: the answer was
+// always the name (the update tip could not be read back).
+#[cfg(feature = "qt")]
+#[test]
+fn the_icon_tip_is_the_one_the_program_set() {
+    assert_eq!(icon_tip(None, true), "Your files need updating.");
+    assert_eq!(icon_tip(None, false), "Gremlin-Platforms");
+    assert_eq!(icon_tip(Some(String::new()), true), "Your files need updating.");
+    assert_eq!(icon_tip(Some("recorded".into()), true), "recorded");
+}
+
 #[cfg(feature = "qt")]
 const RELEASED_NAME: &str = "tray_host::tests::the_tray_readers_never_read_a_released_tray";
 #[cfg(feature = "qt")]

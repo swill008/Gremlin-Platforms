@@ -70,7 +70,7 @@ pub const SAFE: &[(&str, &[&str])] = &[
     ("test.step_clock", &["ms"]),
     ("trace.off", &["category"]),
     ("trace.on", &["category"]),
-    ("tray.set", &["state"]),
+    ("tray.set", &["confirm", "state"]),
     ("vjoy.read", &["vjoy"]),
     ("wait.idle", &["timeout_s"]),
     ("whatsnew.get", &["html", "version"]),

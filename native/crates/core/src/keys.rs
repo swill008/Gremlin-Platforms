@@ -247,6 +247,15 @@ impl KeyTables {
             .map(|&(table_name, ..)| (table_name, &self.by_name[table_name]))
     }
 
+    /// The shown name of the built-in key on this scan code (none for a key only the layout
+    /// knows, which needs `key_from_code`).
+    pub fn static_name(&self, scan_code: u32, is_extended: bool) -> Option<&str> {
+        STATIC_KEYS
+            .iter()
+            .find(|&&(_, _, scan, ext, _)| (scan, ext) == (scan_code, is_extended))
+            .map(|&(_, name, ..)| name)
+    }
+
     /// The nine modifier keys.
     pub fn modifier_keys(&self) -> Vec<Key> {
         MODIFIER_NAMES

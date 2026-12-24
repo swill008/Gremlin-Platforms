@@ -111,6 +111,16 @@ pub(crate) struct TrayBusy;
 #[cfg(feature = "qt")]
 static UPDATE_WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The tip `tray.state` answers (01 S264, 16 S281): the tip a tray without a Windows icon
+/// recorded, else the one the program last set for the icon (`tip(waiting)`: "Your files need
+/// updating." while the update window waits, the program's name otherwise).
+#[cfg(feature = "qt")]
+fn icon_tip(recorded: Option<String>, waiting: bool) -> String {
+    recorded
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| gremlin_ui::window_plumbing::tray::tip(waiting).to_owned())
+}
+
 /// The update window starts or stops waiting (01 S264): remembered, and the icon's tip follows
 /// now (a tray made later takes it when it is made).
 #[cfg(feature = "qt")]
@@ -185,14 +195,13 @@ impl TrayControl for QtTrayControl {
             return Ok(String::new());
         }
         // A tray made without its Windows icon (test mode) recorded the tip it was given; the
-        // real icon's tip is the program's name.
+        // real icon keeps what the program last set, which `UPDATE_WAITING` holds.
         let recorded = serde_json::from_str::<serde_json::Value>(
             &gremlin_ui::system_tray::system_tray_read(tray),
         )
         .ok()
-        .and_then(|v| v["tooltip"].as_str().map(str::to_owned))
-        .filter(|t| !t.is_empty());
-        Ok(recorded.unwrap_or_else(|| gremlin_ui::window_plumbing::tray::PROGRAM.to_owned()))
+        .and_then(|v| v["tooltip"].as_str().map(str::to_owned));
+        Ok(icon_tip(recorded, UPDATE_WAITING.load(Ordering::SeqCst)))
     }
 
     fn set_tooltip(&self, tip: &str) {

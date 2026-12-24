@@ -638,14 +638,22 @@ function _checkArgs(a, args) {
         if (names.indexOf(k) < 0)
             return "'" + a.id + "' has no argument '" + k + "'." + takes
     }
+    // Every missing required argument is named at once, not only the first.
+    var missing = []
+    for (var m = 0; m < declared.length; m++) {
+        if (declared[m].required && (args[declared[m].name] === undefined || args[declared[m].name] === null))
+            missing.push("'" + declared[m].name + "'")
+    }
+    if (missing.length) {
+        var list = missing.length === 1 ? missing[0]
+            : missing.slice(0, -1).join(", ") + " and " + missing[missing.length - 1]
+        return "'" + a.id + "' needs " + list + "." + takes
+    }
     for (var i = 0; i < declared.length; i++) {
         var d = declared[i]
         var has = args[d.name] !== undefined && args[d.name] !== null
-        if (!has) {
-            if (d.required)
-                return "'" + a.id + "' needs '" + d.name + "'." + takes
+        if (!has)
             continue
-        }
         var type = String(d.type || "string")
         var choices = _choicesOf(d)
         if (!_typeOk(type, args[d.name], choices)) {
