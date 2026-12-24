@@ -32,7 +32,8 @@ each proof uses its own folder or touches the changed files after.
 14. A second box folder: not now (the box's agreed capacity is one heavy VM job).
 15. A cheaper model for checks: no, for speed.
 
-## For the user (each changes a rule the user set)
+## For the user (each changes a rule the user set): both ANSWERED 05:23, "approved as recommended"
+3 = a) try once in Stage 2 (the end build and full run stay); 11 = a) fragment files, one map owner applies after the merge.
 3. A trial build and picture compare on the first tree that compiles, not after the box's last chain (touches process rule 6,
    "one build and one full run at the end"). Review: about 40-50 min earlier.
 11. Map lines as a fragment file each agent commits on its branch; one map owner applies them after the merge and recounts with
