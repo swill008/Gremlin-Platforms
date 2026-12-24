@@ -20,3 +20,4 @@ FIX-LIST item 46; writer LIGHTS2 after GATES-MOVE.
 4. The user (~14:50, with a picture of the Setup tree): "when I press a button the list should go to the button here". The
    Setup tree scrolls the found control's row into view; 16 S105 adds "and scroll the tree to show it". Joins LIGHTS2
    (FIX-LIST item 51).
+5. The user (~15:00): "the lit row should also stay highlighted while held": a lit Setup row stays lit while its control is held; the fade starts at the release (FIX-LIST item 52, LIGHTS2).
