@@ -41,3 +41,7 @@ section: 4
 page: 16
 section: 11
 - Q1FIX-SAVE (2026-12-24; 01 S242, 16 S291): `rs:app::converter_host::tests::an_original_held_for_a_moment_is_waited_out_and_converted` (Windows; red on 81274781b: the file failed with "The converted file couldn't be saved"), `test/unit/test_one_safe_save.py::test_the_converter_writes_through_the_shared_save`.
+
+page: 14
+section: 11
+- Q1FIX-SAVE (2026-12-24, SAFETY-REAL-MODE): `test/unit/test_real_mode_guard.py` `_GUARDED` follows c54ab7bb1 (the Recycle Bin's one owner): `app/src/log_files_host.rs` 2 (File Explorer, open a folder) and `app/src/recycle_bin.rs` 1 (the Recycle Bin). Proof by mutation on 81274781b: with recycle_bin.rs's guard removed the scan fails `{'app/src/recycle_bin.rs': (0, 1)}`.
