@@ -257,6 +257,9 @@ impl<P: ProfileAccess> ProfileAccess for RustLogicalBackend<P> {
 }
 
 impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
+    fn step_place(&self) -> StepPlace {
+        StepPlace::LogicalDevice
+    }
     fn event(&self, event: &Event) {
         self.queue.event(event);
     }

@@ -312,26 +312,6 @@ pub(crate) fn follow_source(
 pub(crate) struct AppOscRefs(pub(crate) Arc<OscDevice>);
 
 impl OscRefs for AppOscRefs {
-    /// `resolve_osc_reference`: a uid wins (one the file lacks is missing, never re-targeted
-    /// by number); with none, the input with that number.
-    fn resolve(
-        &self,
-        uid: Option<&str>,
-        kind: InputType,
-        id: i64,
-    ) -> Option<(InputType, i64, String)> {
-        match uid.filter(|u| !u.is_empty()) {
-            Some(uid) => self
-                .0
-                .identifier_of_uid(uid)
-                .map(|(k, i)| (k, i, uid.to_owned())),
-            None => {
-                let row = self.0.by_number(kind, id)?;
-                Some((row.input_type, row.input_id, row.uid_text()?.to_owned()))
-            }
-        }
-    }
-
     fn uid_of(&self, kind: InputType, id: i64) -> Option<String> {
         self.0.uid_of(kind, id)
     }

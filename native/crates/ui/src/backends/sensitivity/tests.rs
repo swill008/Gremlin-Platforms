@@ -905,6 +905,7 @@ fn stick_button_without_a_name_shows_its_id() {
         inner: rig.world.inner.clone(),
         lines: Arc::default(),
         traces: Arc::default(),
+        announced: AtomicUsize::new(0),
         unnamed: true,
     });
     let button = Button::Stick {
