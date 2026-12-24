@@ -176,4 +176,23 @@ TestCase {
         compare(line.pts[0].y, 40 + layout.box.h / 2)
         compare(line.pts[line.pts.length - 1].x, 624)
     }
+
+    // 16 S20, S68 (FIX-LIST 62): a point's name sits clear of every connection line, which leaves
+    // each point level. Fails on the old code: the name was centred on its own point, so the
+    // line ran through the word (the word looked struck through).
+    function test_the_point_names_sit_clear_of_the_lines() {
+        var box = find("flowBox:b1")
+        var lines = ["short", "long"].map(function(n) {
+            var dot = rectOf(find("flowPoint:" + n, box))
+            return dot.y + dot.h / 2
+        });
+        ["short", "long"].forEach(function(n) {
+            var label = find("flowPointLabel:" + n, box)
+            verify(label.visible)
+            var r = rectOf(label)
+            for (var i = 0; i < lines.length; i++)
+                verify(!(r.y < lines[i] + 1 && r.y + r.h > lines[i] - 1),
+                       n + " spans " + r.y + ".." + (r.y + r.h) + ", a line runs at " + lines[i])
+        })
+    }
 }
