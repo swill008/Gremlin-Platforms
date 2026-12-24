@@ -329,7 +329,9 @@ fn logical_event_json(event: &gremlin_core::event::Event) -> Option<String> {
     )
 }
 
-/// The pages' world over the open profile, naming inputs as Options > Input names ask.
+/// The pages' world over the open profile, naming inputs as Options > Input names ask (the
+/// program builds it with the Logical Device's rows, `page_world_over`).
+#[cfg(test)]
 pub(crate) fn page_world(
     profile: Arc<ProfileHost>,
     names: Option<Arc<crate::device_names::AppInputNames>>,
