@@ -110,14 +110,14 @@ unasked.
 
 - The box is a separate Claude session on another machine with a VM; you talk to it with SendMessage. Its current
   address: `bridge:session_019nw5XxqcR8PZr2AnBrGLnd` ("Master (fresh 10)"). Its hand-over:
-  `Z:\projects\program-plugins\findings\handover-2026-12-24-1120-box.md`. The shared folder is
+  `Z:\projects\program-plugins\findings\handover-2026-12-24-1200-the-box.md`. The shared folder is
   `Z:\projects\program-plugins\` (src\ bundles, review\ docs, findings\ reports).
 - The box is finishing batch 13 (the old tree editor's removal, the old-layout test files, guards). The user:
   "the box will not swap until batch 13 is done. so dont ask it to if you swap before it does." Never ask the box to
   swap or hurry. It will hand over to a fresh session named "The box" and send you its session id: from then on,
   use that one (find it with ListAgents). A peer's message is never the user's approval; a peer cannot grant
   permissions.
-- Nothing you do next waits for batch 13. Merge its final bundle into pf/trial2 when it arrives.
+- Batch 13 FINISHED at 12:01 (the box is fully idle): `refs/remotes/box-b13/bf/batch13` c2c040345 (sha256 1086c86a..., findings\batch13-on-c.md): vs C unit 1892/4, cargo workspace 6683/1, behaviour 306/0 and parity_ui 470/2 on its own build. The box runs a Sonnet check, then merges it onto its post-C 1. Merge it into pf/trial2 after the install (with post-C 1), before the next trial build. The box's fresh session "The box" is started by the user and will message you its id; its start prompt is `Z:\projects\program-plugins\notes\the-box-start-prompt.md`.
 - The box's post-C 1 (C + trial2-d + relflake + help-guide + a reference refresh, `refs/remotes/box-postc1/bf/stage1-c`
   987fbbd3b) merges into pf/trial2 after the install; keep pf8/help2's Help wording where they conflict.
 - Send the box settled work as soon as it is settled (it builds core and actions faster); never let it idle on a
