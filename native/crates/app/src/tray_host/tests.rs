@@ -670,11 +670,17 @@ fn a_hung_tool_tip_call_holds_no_reader() {
     });
 }
 
+/// `release_with` and the dump test both change `CURRENT_TRAY` and the window state's reader,
+/// which are process globals: they take this so they never overlap.
+#[cfg(feature = "qt")]
+static GLOBAL_READER: Mutex<()> = Mutex::new(());
+
 // XTHREAD-2: the same for `release_tray`: the Windows release runs outside the gate, after the
 // address is cleared.
 #[cfg(feature = "qt")]
 #[test]
 fn a_hung_tray_release_holds_no_reader() {
+    let _globals = lock(&GLOBAL_READER);
     static GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let before = CURRENT_TRAY.load(Ordering::SeqCst);
     reader_answers_while_call_hangs(&GATE, |entered, release| {
@@ -700,6 +706,7 @@ fn a_hung_tray_release_holds_no_reader() {
 fn the_dump_reads_the_tray_as_unknown_when_the_gate_stays_held() {
     use gremlin_ui::window_plumbing::trace::RememberValue;
 
+    let _globals = lock(&GLOBAL_READER);
     let gate = TRAY_GATE.lock().unwrap();
     assert_eq!(tray_trayed(7), None);
     window_state::global().set_tray_state_reader(Some(Arc::new(|| tray_trayed(7))));

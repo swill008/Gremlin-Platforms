@@ -382,7 +382,7 @@ fn known_text(known: &std::collections::BTreeMap<String, RememberValue>) -> Stri
             let shown = match value {
                 RememberValue::Bool(Some(true)) => "True".to_owned(),
                 RememberValue::Bool(Some(false)) => "False".to_owned(),
-                RememberValue::Bool(None) => "None".to_owned(),
+                RememberValue::Bool(None) => "unknown".to_owned(),
                 RememberValue::Text(text) => text.clone(),
             };
             format!("  {key}: {shown}")

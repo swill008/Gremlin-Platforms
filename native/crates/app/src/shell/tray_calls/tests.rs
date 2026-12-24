@@ -154,10 +154,10 @@ impl TrayControl for Stuck {
     }
 }
 
-// XTHREAD-2: a busy tray answers `not_ready` from both calls, never a hang. Fails on the old
+// XTHREAD-2: a busy tray answers `busy` from both calls, never a hang. Fails on the old
 // code: the trait had no busy answer (these do not compile there).
 #[test]
-fn a_busy_tray_answers_not_ready_from_state_and_set() {
+fn a_busy_tray_answers_busy_from_state_and_set() {
     let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
     register_with(&api, true, Arc::new(Stuck), Duration::from_millis(100));
     for reply in [
@@ -165,7 +165,46 @@ fn a_busy_tray_answers_not_ready_from_state_and_set() {
         api.dispatch("tray.set", Some(&json!({"state": "in"}))),
         api.dispatch("tray.set", Some(&json!({"state": "out"}))),
     ] {
-        assert_eq!(reply["code"], "not_ready", "{reply}");
+        assert_eq!(reply["code"], "busy", "{reply}");
         assert_eq!(reply["error"], "The tray is busy; try again.");
     }
+}
+
+/// A tray that reads fine until the request, then answers busy to every read.
+struct BusyAfterRequest {
+    asked: AtomicBool,
+}
+
+impl TrayControl for BusyAfterRequest {
+    fn shown(&self) -> Result<bool, TrayBusy> {
+        Ok(true)
+    }
+    fn trayed(&self) -> Result<bool, TrayBusy> {
+        if self.asked.load(Ordering::SeqCst) {
+            Err(TrayBusy)
+        } else {
+            Ok(false)
+        }
+    }
+    fn tooltip(&self) -> Result<String, TrayBusy> {
+        Ok(String::new())
+    }
+    fn request(&self, _in_tray: bool) -> bool {
+        self.asked.store(true, Ordering::SeqCst);
+        true
+    }
+}
+
+// XTHREAD-3 (CHECK-XTHREAD-2 nit): a busy read after the request is "not settled yet", so the
+// poll runs to its limit and answers the limit's failure, not an early busy while the request
+// is still on its way. Fails on 81f5de73e: the first busy read ended the call at once.
+#[test]
+fn a_busy_read_after_the_request_waits_for_the_settle_limit() {
+    let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+    let tray = Arc::new(BusyAfterRequest {
+        asked: AtomicBool::new(false),
+    });
+    register_with(&api, true, tray, Duration::from_millis(100));
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "in"})));
+    assert_eq!(reply["code"], "failed", "{reply}");
 }

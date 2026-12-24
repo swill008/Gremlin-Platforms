@@ -30,7 +30,7 @@ would have no way back; tray.set in is refused.";
 
 /// The tray's lock stayed held (a stuck tray call): every tray read answers this, not a hang.
 fn busy(_: TrayBusy) -> CallError {
-    CallError::new("The tray is busy; try again.", Code::NotReady)
+    CallError::new("The tray is busy; try again.", Code::Busy)
 }
 
 /// `confirm: true` was given.
@@ -73,7 +73,9 @@ fn set(
         }
         let clock = SystemClock;
         let began = clock.monotonic();
-        while control.trayed().map_err(busy)? != in_tray {
+        // A busy read is "not settled yet": the request is already with Qt's thread, so the
+        // poll goes on until the limit, then answers the limit's own failure.
+        while control.trayed().ok() != Some(in_tray) {
             if clock.monotonic().saturating_sub(began) >= settle {
                 return Err(CallError::new(
                     format!(
