@@ -299,3 +299,7 @@ line: leave the constants (recommended) or set `UNDER_ROW` 56 (with `flow_cull.j
 - Write the missing fail-first test for e4e99e4dc: a free control box's new binding, with a 2+ value-line box placed before it, keeps its drawn place (Laid::next_row and the free-box connect use the drawn box heights).
 - test/unit/test_flow_editor_ids.py x3 (pin `_place` while flow_actions.js passes `_boxPoint`): base reds; fix them with the canvas's final names.
 - At the ctl (central box) merge: a gate joined into a chosen central box has no per-path item; the central box is the one item.
+
+## LEAD ADDENDUM 3 (central box x no bands; the box's notes in nobands-ctl-notes.md, decided by the lead as follows from the user's approved answers, recorded + reported)
+- The central box code follows no bands exactly as nobands-ctl-notes.md lists (origin turn goes; lane -> mode; one flat central list with a mode on each gate; the QML Repeater moves to FlowItems).
+- 1 a) saved central boxes are not shifted by migration code (unreleased program, no legacy compatibility); 2 a) the joined (saved) central boxes go into LayoutInput so new items, Tidy and imports keep off them; 3 a) an unsaved gate keeps the first-path clamp, a saved one goes anywhere; 4 a) 16 S70's "every path in that lane" becomes "every drawn path of that mode" (tag D-16-NO-BANDS); 5 a) a tall central gate across far-apart paths is accepted (it can be moved; Tidy lines paths up).
