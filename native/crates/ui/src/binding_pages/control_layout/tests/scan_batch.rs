@@ -71,6 +71,26 @@ fn a_build_asks_every_row_s_scan_and_leaves_in_one_call() {
     );
 }
 
+/// Fails on 3077d2ab6: the "Build the Device Bindings rows" step (Response Times) began after the
+/// build's snapshot of the program, so the figure left out what it costs. Now the step runs
+/// around the snapshot (the Device Bindings page's `leaves_of`: its own test).
+#[test]
+fn the_rows_step_covers_the_snapshot() {
+    let mut m = page_with_rows();
+    let facts = std::sync::Arc::new(CountingFacts::new());
+    m.page.facts = Some(facts.clone());
+    m.rebuild();
+    assert_eq!(
+        facts.snapshots_in_rows_step(),
+        vec![true],
+        "the snapshot is taken inside the step"
+    );
+    assert!(
+        !gremlin_core::trace_response::is_open("list.bindings_rows"),
+        "the step ends with the build"
+    );
+}
+
 /// A page that asks no facts scans as before (no `scan_in`).
 #[test]
 fn a_page_without_facts_scans_each_row_alone() {

@@ -24,6 +24,8 @@ pub(crate) struct CountingFacts {
     vjoy_is_off: AtomicBool,
     /// How many times an `AskOnce` asked these facts for its snapshot of the program.
     snapshots: AtomicUsize,
+    /// For each snapshot, whether the Device Bindings rows' step was running when it was taken.
+    snapshot_in_rows_step: Mutex<Vec<bool>>,
 }
 
 impl CountingFacts {
@@ -42,6 +44,12 @@ impl CountingFacts {
     pub(crate) fn reset(&self) {
         lock(&self.asked).clear();
         self.snapshots.store(0, Ordering::SeqCst);
+        lock(&self.snapshot_in_rows_step).clear();
+    }
+
+    /// For each snapshot taken, whether the "Build the Device Bindings rows" step was running.
+    pub(crate) fn snapshots_in_rows_step(&self) -> Vec<bool> {
+        lock(&self.snapshot_in_rows_step).clone()
     }
 
     /// How many snapshots of the program were taken from these facts (one per
@@ -136,6 +144,8 @@ impl Facts for CountingFacts {
 impl UsageFacts for CountingFacts {
     fn snapshot_for_build(&self) -> Option<Box<dyn UsageFacts + '_>> {
         self.snapshots.fetch_add(1, Ordering::SeqCst);
+        lock(&self.snapshot_in_rows_step)
+            .push(gremlin_core::trace_response::is_open("list.bindings_rows"));
         None
     }
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {

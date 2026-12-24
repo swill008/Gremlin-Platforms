@@ -116,6 +116,8 @@ pub(crate) struct FakePage {
     pub(crate) details_of_calls: std::cell::Cell<usize>,
     /// How many times a build asked for its rows' leaves in one call (`leaves_of`).
     pub(crate) leaves_of_calls: std::cell::Cell<usize>,
+    /// For each `leaves_of`, whether the rows' step ("list.bindings_rows") was running.
+    pub(crate) leaves_of_in_rows_step: RefCell<Vec<bool>>,
     pub(crate) scan_in_facts: RefCell<Vec<usize>>,
 }
 
@@ -197,6 +199,7 @@ impl FakePage {
             build_facts_calls: std::cell::Cell::new(0),
             details_of_calls: std::cell::Cell::new(0),
             leaves_of_calls: std::cell::Cell::new(0),
+            leaves_of_in_rows_step: RefCell::new(Vec::new()),
             scan_in_facts: RefCell::new(Vec::new()),
         }
     }
@@ -862,6 +865,9 @@ impl ProfileAccess for FakePage {
         _facts: Option<&dyn gremlin_core::usages::UsageFacts>,
     ) -> Vec<Vec<Leaf>> {
         self.leaves_of_calls.set(self.leaves_of_calls.get() + 1);
+        self.leaves_of_in_rows_step
+            .borrow_mut()
+            .push(gremlin_core::trace_response::is_open("list.bindings_rows"));
         reals
             .iter()
             .map(|real| self.leaves(real.as_ref()))

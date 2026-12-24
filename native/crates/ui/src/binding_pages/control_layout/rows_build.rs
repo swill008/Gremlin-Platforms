@@ -137,14 +137,17 @@ impl<P: Page> ControlLayout<P> {
     /// `_rebuild`.
     pub fn rebuild(&mut self) {
         let mode = self.mode.clone();
-        // One set of the program's answers for the whole build, one snapshot of the program, passed
-        // to the page's own asks and to every parent's scan: a question is asked once for the
-        // page, not once per row or per ask.
-        let source = self.page.build_facts();
-        let once = source.as_deref().map(|facts| AskOnce::new(facts));
-        let facts = once.as_ref().map(|o| o as &dyn UsageFacts);
-        self.page.before_rebuild(&mode, facts);
-        gremlin_core::trace_response::timed("list.bindings_rows", || self.rebuild_rows(facts));
+        // The step covers the whole build, the snapshot too: Response Times says what it costs.
+        gremlin_core::trace_response::timed("list.bindings_rows", || {
+            // One set of the program's answers for the whole build, one snapshot of the program,
+            // passed to the page's own asks and to every parent's scan: a question is asked once
+            // for the page, not once per row or per ask.
+            let source = self.page.build_facts();
+            let once = source.as_deref().map(|facts| AskOnce::new(facts));
+            let facts = once.as_ref().map(|o| o as &dyn UsageFacts);
+            self.page.before_rebuild(&mode, facts);
+            self.rebuild_rows(facts);
+        });
         self.page.after_rebuild();
     }
 

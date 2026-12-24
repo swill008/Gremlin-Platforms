@@ -605,6 +605,20 @@ fn the_control_api_s_page_calls_are_refused_with_the_same_sentence() {
     assert_eq!(m.layout_off_reason(), "");
 }
 
+/// Fails on 3077d2ab6: `before_rebuild` (the Output choices' `leaves_of`) ran before the "Build the
+/// Device Bindings rows" step began, so the figure left out what it costs. Now the step runs
+/// around it.
+#[test]
+fn the_rows_step_covers_the_output_choices_leaves() {
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&edits_setup(), log)));
+    m.set_device(DEV, "Stick A");
+    m.page.b.base.leaves_of_in_rows_step.borrow_mut().clear();
+    m.rebuild();
+    let inside = m.page.b.base.leaves_of_in_rows_step.borrow().clone();
+    assert_eq!(inside, vec![true], "the one leaves_of runs inside the step");
+}
+
 /// Does not compile on the old code (the fake has no `leaves_of` counter there; before ROWS-PERF
 /// `before_rebuild` asked `leaves` once per row): the Output choices of a build come from ONE
 /// `leaves_of` call for every row, so the real profile walks its connections once, not once

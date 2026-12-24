@@ -779,8 +779,9 @@ mod over_the_real_profile {
         world_over(&xml, 8, Arc::new(NoFacts))
     }
 
-    /// The page over the profile `xml` of the device with `buttons` buttons (no axes or hats),
-    /// answered by `facts`.
+    /// The page over the profile `xml` of the device with `buttons` buttons, answered by `facts`.
+    /// The device has 4 axes and 1 hat when `buttons` is 8 (the golden profile's stick), else no
+    /// axes or hats.
     fn world_over(
         xml: &str,
         buttons: i64,
