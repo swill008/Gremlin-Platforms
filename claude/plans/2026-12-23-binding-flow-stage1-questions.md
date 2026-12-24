@@ -151,3 +151,4 @@ Later overnight decisions (21:45):
 - The Trace line for an OSC feedback row that names several copies of a box reads "action <its first id> (+n copies)" (OSC group). Taken overnight.
 - Sensitivity Save on several selected axes now makes its pieces per axis (the old program shared one set across them);
   this follows answer 2 a) (one Undo step per axis). Taken overnight; the replay test now checks counts and wiring.
+- Undo after a mode is deleted (16 S91, 04 S46; job 61 item 2, 00:00): only the parts of a step that name the mode go; a step whose boxes still exist keeps the rest, like a page Discard. My choice: the writer recommended dropping a combined step whole when its page part names the mode; the box and I chose the split, so a profile change you can still undo is not lost. Easy to reverse if you prefer the whole step to go.
