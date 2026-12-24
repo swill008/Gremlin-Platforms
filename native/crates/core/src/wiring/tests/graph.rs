@@ -164,13 +164,6 @@ impl Action for PointSwitch {
 /// no `reset_point`, so a Condition could not reset what its old point left running.
 #[test]
 fn reset_point_resets_each_box_after_the_point_once() {
-    fn probe(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
-        let id = e.attribute("id").unwrap_or_default().to_owned();
-        Ok(Some(Box::new(ResetProbe(id))))
-    }
-    fn switch(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
-        Ok(Some(Box::new(PointSwitch)))
-    }
     let p = profile(
         &[("axis", "Default", "1", "r1", "")],
         &[
@@ -198,4 +191,54 @@ fn reset_point_resets_each_box_after_the_point_once() {
     w.start("Default");
     w.process_event(axis(1, 0.5));
     assert_eq!(seen(), ["reset p1", "reset p3", "reset p2"]);
+}
+
+/// A [`ResetProbe`] for every box but the switch.
+fn probe(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    let id = e.attribute("id").unwrap_or_default().to_owned();
+    Ok(Some(Box::new(ResetProbe(id))))
+}
+
+fn switch(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(PointSwitch)))
+}
+
+/// 05 S145 (E3-5): a Condition inside a Wait loop (`sw`, then `x` on its point `a`, the Wait
+/// box `w` and back to `sw`) resets what its point left running, but not the loop it sits in:
+/// `x` and `w` lead back to it and are not reset, so the Wait loop goes on; `y`, and `z`, which
+/// leads back only through an unknown box, are reset once. The Condition runs while `w` is
+/// not running, as in a round of its loop (its timer sends, the box itself is at rest). Fails
+/// on 6fe5cab42: the walk followed `x` back to `w` and reset both, and a Wait box's reset ends
+/// its loop.
+#[test]
+fn reset_point_leaves_the_loop_its_condition_sits_in() {
+    let p = profile(
+        &[("axis", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["sw"]),
+            linked(action("w", "wait", &[]), &connects("w", "out", &["sw"])),
+            linked(
+                action("sw", "switch", &[]),
+                &(connects("sw", "a", &["x", "y", "z"]) + &connects("sw", "b", &["q"])),
+            ),
+            linked(action("x", "probe", &[]), &connects("x", "out", &["w"])),
+            action("y", "probe", &[]),
+            linked(action("z", "probe", &[]), &connects("z", "out", &["u"])),
+            linked(
+                action("u", "from-the-future", &[]),
+                &connects("u", "out", &["w"]),
+            ),
+            action("q", "probe", &[]),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("wait", probe);
+    f.register("probe", probe);
+    f.register("switch", switch);
+    let mut w = Wiring::build(&p, &f).unwrap();
+    assert!(w.left_out().is_empty(), "{:?}", w.left_out());
+    w.start("Default");
+    w.process_event(axis(1, 0.5));
+    assert_eq!(seen(), ["reset y", "reset z"]);
 }

@@ -24,7 +24,7 @@ use crate::log::panic_text;
 use crate::mode_notice::{self, ModeCause};
 use crate::output::Outputs;
 use crate::profile_xml::Profile;
-use crate::run_scope::{ActionTimerFn, AtStop};
+use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop};
 use crate::sync::lock;
 use crate::trace;
 
@@ -331,9 +331,9 @@ impl Dispatch {
         }
         let mut skip = Vec::new();
         let mut any = false;
-        // The time left in a window that now holds its first pending event: its end gets a Run
-        // timer, so the last value is sent even if nothing else runs (06 S203).
-        let mut arm: Option<Duration> = None;
+        // Each window that now holds its first pending event, and the time left in it: its end
+        // gets one Run timer, so the last value is sent even if nothing else runs (06 S203).
+        let mut arm: Vec<(WindowKey, Duration)> = Vec::new();
         if wanted {
             match (event.event_type, event.identifier) {
                 (InputType::JoystickAxis, InputId::Index(axis)) => {
@@ -348,21 +348,28 @@ impl Dispatch {
                             return;
                         };
                         let key = (observer_key(o), event.device_guid.clone(), axis);
-                        let window = windows.entry(key).or_insert(AxisWindow {
+                        let window = windows.entry(key.clone()).or_insert(AxisWindow {
                             last: None,
                             every: interval(rate),
                             pending: None,
+                            end: None,
                         });
                         window.every = interval(rate);
                         match window.last {
                             Some(last) if now.saturating_sub(last) < window.every => {
+                                // Its end is armed already when a value was pending: this
+                                // value replaces that one.
                                 if window.pending.replace(event.clone()).is_none() {
-                                    let left = window.every - now.saturating_sub(last);
-                                    arm = Some(arm.map_or(left, |a| a.min(left)));
+                                    arm.push((key, window.every - now.saturating_sub(last)));
                                 }
                                 skip.push(observer_key(o));
                             }
                             _ => {
+                                // A new window. The last one's end goes with it: its timer may
+                                // be due and not run yet, as this event was handled first.
+                                if let Some(end) = window.end.take() {
+                                    end.cancel();
+                                }
                                 window.last = Some(now);
                                 window.pending = None;
                                 any = true;
@@ -373,8 +380,8 @@ impl Dispatch {
                 _ => any = true,
             }
         }
-        if let Some(left) = arm {
-            self.arm_axis_windows(left);
+        for (key, left) in arm {
+            self.arm_axis_window(key, left);
         }
         if !line && !any {
             return None;
@@ -435,55 +442,47 @@ impl Dispatch {
         });
     }
 
-    /// A Run timer for the end of an axis rate window `left` from now (06 S203).
-    fn arm_axis_windows(&self, left: Duration) {
-        let _ = self
+    /// The one Run timer for the end of the axis rate window `key`, `left` from now (06 S203).
+    fn arm_axis_window(&mut self, key: WindowKey, left: Duration) {
+        let fired = key.clone();
+        let end = self
             .run_scope
-            .timer("axis window", left, AtStop::Cancel, |ctx| {
-                ctx.dispatch.flush_axis_windows();
+            .timer("axis window", left, AtStop::Cancel, move |ctx| {
+                ctx.dispatch.flush_axis_window(&fired);
             });
+        if let Some(window) = self.axis_windows.get_mut(&key) {
+            window.end = Some(end);
+        }
     }
 
-    /// The end of each path observer's axis rate window (06 S203): an axis that moved inside
-    /// it, and not since, gets one record of its last value, made running nothing. From the
-    /// window's Run timer on the input thread; a window that has not ended yet gets its own.
-    fn flush_axis_windows(&mut self) {
+    /// The end of a path observer's axis rate window (06 S203), from its Run timer on the
+    /// input thread: an axis that moved inside it, and not since, gets one record of its last
+    /// value, made running nothing, and the next window starts now.
+    fn flush_axis_window(&mut self, key: &WindowKey) {
         let now = self.run_scope.clock().monotonic();
-        let mut due: Vec<(usize, Event)> = Vec::new();
-        let mut arm: Option<Duration> = None;
-        for ((observer, _, _), window) in &mut self.axis_windows {
-            if window.pending.is_none() {
-                continue;
+        let Some(window) = self.axis_windows.get_mut(key) else {
+            return;
+        };
+        // A timer taken due before an event started a new window (a Logical Device send of an
+        // earlier timer of the same round): that window's own timer, still set, ends it.
+        if window.end.as_ref().is_some_and(ActionTimer::is_alive) {
+            return;
+        }
+        window.end = None;
+        let Some(event) = window.pending.take() else {
+            return;
+        };
+        window.last = Some(now);
+        let control = control_text(event.event_type, event.identifier);
+        let Ok(record) = self.explain(&event.device_guid, &control, Some(raw_of(event.value)))
+        else {
+            return;
+        };
+        self.observers.get().each(|o| {
+            if observer_key(o) == key.0 {
+                o.path(&record);
             }
-            let gone = window.last.map(|last| now.saturating_sub(last));
-            match gone {
-                Some(gone) if gone < window.every => {
-                    let left = window.every - gone;
-                    arm = Some(arm.map_or(left, |a| a.min(left)));
-                }
-                _ => {
-                    if let Some(event) = window.pending.take() {
-                        window.last = Some(now);
-                        due.push((*observer, event));
-                    }
-                }
-            }
-        }
-        if let Some(left) = arm {
-            self.arm_axis_windows(left);
-        }
-        for (observer, event) in due {
-            let control = control_text(event.event_type, event.identifier);
-            let Ok(record) = self.explain(&event.device_guid, &control, Some(raw_of(event.value)))
-            else {
-                continue;
-            };
-            self.observers.get().each(|o| {
-                if observer_key(o) == observer {
-                    o.path(&record);
-                }
-            });
-        }
+        });
     }
 
     /// `trace_ticked`: the stick input's (device, kind, index) when tracing is on and it is
@@ -692,10 +691,15 @@ pub(super) struct AxisWindow {
     every: Duration,
     /// The last event inside the window, not yet given.
     pending: Option<Event>,
+    /// The Run timer for the window's end, set while an event is pending: one for each window,
+    /// however many events come inside it.
+    end: Option<ActionTimer>,
 }
 
 /// (observer, device, axis).
-pub(super) type AxisWindows = HashMap<(usize, String, u32), AxisWindow>;
+type WindowKey = (usize, String, u32);
+
+pub(super) type AxisWindows = HashMap<WindowKey, AxisWindow>;
 
 /// An observer as the rate windows know it: where it lives (it is shared, so it stays put).
 fn observer_key(observer: &dyn RunObserver) -> usize {

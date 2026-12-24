@@ -37,7 +37,9 @@ pub use actions::{
     UnknownAction,
 };
 pub use callbacks::{MonitorAction, MonitorBinding, MonitorTap, NoticeFn};
-pub use context::{ActionContext, ActionProperty, Arrival, BoxIndex, ModeChange, ModeWatchKey};
+pub use context::{
+    ActionContext, ActionProperty, Arrival, BoxIndex, ModeChange, ModeWatchKey, WaitRound,
+};
 pub use factory::{ActionBuilder, ActionFactory, BuildContext, BuildHook, DeviceNamer, KeyService};
 pub use graph::{LeftOut, LeftOutWhy};
 // The one input-type rule of the Run, for the load's warning (16 S6; 05 S164).

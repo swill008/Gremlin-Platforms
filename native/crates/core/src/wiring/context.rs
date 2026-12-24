@@ -34,8 +34,16 @@ pub struct Arrival {
     /// That connection leaves a Wait box and its target can reach that Wait box again: the
     /// loop's return (16 S79).
     pub around_loop: bool,
-    /// The round of a Wait loop it belongs to, from 1; 0 outside a round (16 S108, 06 S196).
-    pub round: u32,
+    /// The round of a Wait loop it belongs to; None outside a round (16 S108, 06 S196).
+    pub round: Option<WaitRound>,
+}
+
+/// A round of a Wait loop: the Wait box whose timer numbered it, and its number from 1
+/// (16 S108). Another Wait box it reaches counts it as a fresh arrival: the round is not its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WaitRound {
+    pub of: BoxIndex,
+    pub n: u32,
 }
 
 /// What an action writes through while it runs: outputs, Run timers, requests and Logical
@@ -123,7 +131,8 @@ impl<'a> ActionContext<'a> {
     /// Resets ([`Action::reset`](super::Action::reset)) each box the connections leaving `point`
     /// of the box running now reach, and the boxes after them, each once: what they left running
     /// stops (05 S145, a Condition on an axis whose point changed). A box left out or of an
-    /// unknown kind is skipped, with what lies only past it.
+    /// unknown kind is skipped, with what lies only past it, and so is a box that leads back to
+    /// the box running now: a loop it sits in (a Wait loop through the Condition) goes on.
     pub fn reset_point(&mut self, point: &str) {
         let from = self.current;
         self.dispatch.reset_from(from, point);
