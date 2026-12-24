@@ -98,6 +98,10 @@ pub(super) fn load_row(
     {
         match entry.get(key) {
             None | Some(J::Null) => {}
+            // C3: a uid in the one canonical case, as the actions hold it.
+            Some(J::String(text)) if key == "uid" => {
+                *slot = crate::pack_refs::canonical_logical_uid(text);
+            }
             Some(J::String(text)) => slot.clone_from(text),
             Some(_) => return Err(LoadRefusal::Text(format!("{key} isn't text"))),
         }

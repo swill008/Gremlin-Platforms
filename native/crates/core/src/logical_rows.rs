@@ -1053,6 +1053,10 @@ impl LogicalRows {
         {
             match entry.get(key) {
                 None | Some(Value::Null) => {}
+                // C3: a uid in the one canonical case, as the actions hold it.
+                Some(Value::String(text)) if key == "uid" => {
+                    *slot = crate::pack_refs::canonical_logical_uid(text);
+                }
                 Some(Value::String(text)) => slot.clone_from(text),
                 Some(_) => return Err(LoadFail::Value(format!("{key} isn't text"))),
             }

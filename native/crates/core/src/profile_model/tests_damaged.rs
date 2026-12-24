@@ -630,27 +630,23 @@ fn one_load_line_names_a_box_one_way() {
     assert!(all.contains("was kept: Map to vJoy."), "{all}");
 }
 
-/// C3 (Q3c, the lead: the one id owner of every way in): a profile whose Condition and Macro
-/// step name a Logical Device uid in capitals opens with the uid in the one canonical (lower)
-/// case, so the editor's lookup and the Run's find the input the Logical Device file has. Old
-/// code: the boxes kept the capitals, and both exact lookups found nothing. A uid's text changes
-/// only when its case differs; that is not a fresh id, so nothing is said.
-#[test]
-fn a_logical_uid_in_capitals_opens_in_the_canonical_case_and_finds_its_input() {
-    const UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
-    let capitals = UID.to_uppercase();
+const LOGICAL_UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+/// A profile whose Condition (on Button 1) and Macro step (on Button 2) name Logical Device
+/// Button 7 by the uid `uid`, written as given.
+fn logical_uid_profile(uid: &str) -> String {
     let on_button_7 = "<property type=\"input_type\"><name>input-type</name><value>button\
                        </value></property><property type=\"int\"><name>input-id</name><value>7\
                        </value></property>";
     let condition = format!(
         "<action id=\"33333333-3333-4333-8333-000000000000\" type=\"condition\"><condition>\
          <property type=\"string\"><name>condition-type</name><value>logical_device</value>\
-         </property>{on_button_7}<property type=\"string\"><name>uid</name><value>{capitals}\
+         </property>{on_button_7}<property type=\"string\"><name>uid</name><value>{uid}\
          </value></property></condition></action>"
     );
     let step = format!(
         "<action id=\"33333333-3333-4333-8333-000000000001\" type=\"macro\"><macro-action \
-         type=\"logical-device\" uid=\"{capitals}\">{on_button_7}</macro-action></action>"
+         type=\"logical-device\" uid=\"{uid}\">{on_button_7}</macro-action></action>"
     );
     let input = |number: u32, to: &str| {
         format!(
@@ -661,22 +657,17 @@ fn a_logical_uid_in_capitals_opens_in_the_canonical_case_and_finds_its_input() {
              </input>"
         )
     };
-    let text = format!(
+    format!(
         "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode>\
          <macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default\
          </mode></modes><library>{condition}{step}</library><inputs>{}{}</inputs></profile>",
         input(1, "33333333-3333-4333-8333-000000000000"),
         input(2, "33333333-3333-4333-8333-000000000001"),
-    );
-    let model = load(&text);
-    assert!(
-        model
-            .load_warnings()
-            .iter()
-            .all(|w| !w.contains("given a new id")),
-        "{:?}",
-        model.load_warnings()
-    );
+    )
+}
+
+/// The Logical uids the profile's Condition and Macro step hold, as the Run reads them.
+fn logical_uids_held(model: &ProfileModel) -> [String; 2] {
     let condition = model
         .library()
         .iter()
@@ -694,24 +685,75 @@ fn a_logical_uid_in_capitals_opens_in_the_canonical_case_and_finds_its_input() {
         .and_then(|s| s.attribute("uid"))
         .unwrap()
         .to_owned();
+    [condition, step]
+}
+
+/// Whether the editor's lookup (`LogicalRows::resolve_reference`) and the Run's
+/// (`wiring::LogicalDevice::resolve`) both find Button 7 by `uid`, over rows loaded from a
+/// Logical Device file whose Button 7 has the uid `row_uid`, as written.
+#[track_caller]
+fn assert_both_find(uid: &str, row_uid: &str) {
     let button = InputType::JoystickButton;
+    let row = serde_json::json!({"type": "button", "id": 7, "label": "", "uid": row_uid});
     let mut rows = crate::logical_rows::LogicalRows::new(
         std::sync::Arc::new(|| "fresh".to_owned()),
         Default::default(),
     );
-    rows.create(button, Some(7), None, "", "", Some(UID))
-        .unwrap();
-    let row = serde_json::json!({"type": "button", "id": 7, "label": "", "uid": UID});
+    rows.load_dict(
+        &serde_json::json!({"controls": [row.clone()], "groups": []}),
+        true,
+    );
     let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
-    for written in [condition, step] {
-        assert_eq!(
-            rows.resolve_reference(Some(&written), Some(button), Some(7))
-                .0,
-            Some(crate::logical_rows::Ident::new(button, 7))
-        );
-        assert_eq!(run.resolve(&written, button, 7), Some((button, 7)));
-        assert_eq!(written, UID);
+    assert_eq!(
+        rows.resolve_reference(Some(uid), Some(button), Some(7)).0,
+        Some(crate::logical_rows::Ident::new(button, 7)),
+        "the editor, {uid} against {row_uid}"
+    );
+    assert_eq!(
+        run.resolve(uid, button, 7),
+        Some((button, 7)),
+        "the Run, {uid} against {row_uid}"
+    );
+}
+
+/// C3 (Q3c, the lead: the one id owner of every way in): a profile whose Condition and Macro
+/// step name a Logical Device uid in capitals opens with the uid in the one canonical (lower)
+/// case, so the editor's lookup and the Run's find the input the Logical Device file has. Old
+/// code: the boxes kept the capitals, and both exact lookups found nothing. A uid's text changes
+/// only when its case differs; that is not a fresh id, so nothing is said.
+#[test]
+fn a_logical_uid_in_capitals_opens_in_the_canonical_case_and_finds_its_input() {
+    let capitals = LOGICAL_UID.to_uppercase();
+    let model = load(&logical_uid_profile(&capitals));
+    assert!(
+        model
+            .load_warnings()
+            .iter()
+            .all(|w| !w.contains("given a new id")),
+        "{:?}",
+        model.load_warnings()
+    );
+    for written in logical_uids_held(&model) {
+        assert_both_find(&written, LOGICAL_UID);
+        assert_eq!(written, LOGICAL_UID);
     }
     let saved = model.xml_text();
     assert!(!saved.contains(&capitals), "{saved}");
+}
+
+/// C3 follow-up (the lead: "the Logical Device file's two loads lower their row uids too,
+/// through the same one owner"): an action and its row match whatever case the Logical Device
+/// file and the profile used. Fails on 2ed10b224: a row written in capitals (a hand edit) no
+/// longer matched the action the load had lowered, nor a lower-case one.
+#[test]
+fn an_action_and_its_logical_row_match_whatever_case_either_file_used() {
+    let mixed = "AaAaAaAa-0000-4000-8000-000000000001";
+    for profile_uid in [LOGICAL_UID.to_uppercase(), LOGICAL_UID.to_owned()] {
+        let model = load(&logical_uid_profile(&profile_uid));
+        for written in logical_uids_held(&model) {
+            for row_uid in [LOGICAL_UID.to_uppercase().as_str(), LOGICAL_UID, mixed] {
+                assert_both_find(&written, row_uid);
+            }
+        }
+    }
 }

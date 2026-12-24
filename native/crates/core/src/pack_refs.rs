@@ -112,6 +112,14 @@ pub fn rewrite(block: &str, moves: &RefMoves) -> String {
 /// program writes them in, so every exact lookup (the editor's, the Run's, a script's) finds the
 /// input they name. A uid's text changes only when its case differs. True when one did. Called
 /// by the one duplicate-id owner of every way in ([`crate::flow::fresh_duplicate_ids`]).
+/// THE one canonical case of a Logical Device uid (C3): lower case, the way the program writes
+/// them. The actions' uids ([`lower_logical_uids`]) and the Logical Device file's two loads
+/// (`LogicalRows`, `wiring::LogicalDevice`) all take it from here, so an action and its row match
+/// whatever case the file used. The text is the same when its case already is.
+pub fn canonical_logical_uid(uid: &str) -> String {
+    uid.to_lowercase()
+}
+
 pub fn lower_logical_uids(action: &mut Element) -> bool {
     let moves = RefMoves::default();
     let mut walk = Walk::new(&moves);
@@ -202,7 +210,7 @@ impl<'a> Walk<'a> {
         let Some(text) = value(node, name).filter(|_| self.lower_logical) else {
             return;
         };
-        let lower = text.to_lowercase();
+        let lower = canonical_logical_uid(&text);
         if lower != text {
             self.set(node, name, &lower);
         }
@@ -213,7 +221,7 @@ impl<'a> Walk<'a> {
         let Some(text) = node.attribute(name).filter(|_| self.lower_logical) else {
             return;
         };
-        let lower = text.to_lowercase();
+        let lower = canonical_logical_uid(text);
         if lower != text {
             node.set_attribute(name, &lower);
             self.changed = true;
