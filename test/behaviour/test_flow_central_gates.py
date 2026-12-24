@@ -24,9 +24,10 @@ box is drawn only for a gate the person made one of (16 S70; the user,
 Default's Mode gate and the stick's Claim gate (`<flow-layout>`, placed by the
 rules); `test_split_into_gates_and_make_a_central_box_again` drives the choice.
 
-Reads are of the window's flat item list: a gate's own items follow its
-`flowCentralGate:` item up to the next gate's. Texts that change with the Run
-(the live words, the state line) are waited for, bounded (`WAIT_S`).
+Reads are of the window's named items in tree order (`window.read` with
+details): a gate's own items follow its `flowCentralGate:` item up to the next
+gate's. Texts that change with the Run (the live words, the state line) are
+waited for, bounded (`WAIT_S`).
 
 Every test fails on a build from before the central box (Stage 2 group
 GATES, T2): no `flowCentralGate` object exists there, the Mode, Claim and
@@ -57,6 +58,7 @@ BASE = """<?xml version="1.0" ?>
     <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library/>
     <modes>
@@ -180,7 +182,10 @@ def _add(program: Program, device: str, number: int, action: dict[str, Any]) -> 
 
 
 def open_editor(ui: Ui) -> str:
-    """The editor, opened on the stick's Button 1 as `window.open` does; its title."""
+    """The editor, opened on the stick's Button 1 as `window.open` does, then Show
+    Everything; its title. Opened on one control the editor shows only that
+    control's one path (16 S63), and a central box is drawn only while two or more
+    of its paths are drawn (16 S70), so every test here needs the whole lane."""
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
@@ -190,9 +195,19 @@ def open_editor(ui: Ui) -> str:
     while True:
         found = [t for t in ui.shown_titles() if EDITOR in t]
         if found:
-            return found[0]
+            title = found[0]
+            break
         assert time.monotonic() < deadline, f"no shown window titled '{EDITOR}'"
         time.sleep(POLL_S)
+    ui.act(title, "flowEditor.show.everything")
+    return title
+
+
+def read(ui: Ui, title: str) -> list[Item]:
+    """Every named item of the window, in tree order (`window.read` with
+    details): a gate's own box (`flowCentralGate:...`, `flowGate:<start>/<gate>`)
+    is an item without text, which the plain read leaves out."""
+    return list(ui.call("window.read", window=title, details=True)["items"])
 
 
 def gate_items(items: list[Item], gate: str) -> list[Item] | None:
@@ -232,7 +247,7 @@ def wait_for_text(
     deadline = time.monotonic() + WAIT_S
     shown: str | None = None
     while True:
-        shown = text_of(gate_items(ui.read(title), gate), name)
+        shown = text_of(gate_items(read(ui, title), gate), name)
         if (shown or "") == "" if drop else shown == expected:
             return
         assert time.monotonic() < deadline, (
@@ -267,7 +282,7 @@ def test_the_mode_gate_and_one_claim_gate_are_drawn_once(ui: Ui, rig: Rig) -> No
     device's path has its own gate of one path. Fails on the old build: no
     `flowCentralGate` object exists, each path draws its own `flowGate`."""
     title = open_editor(ui)
-    items = ui.read(title)
+    items = read(ui, title)
     mode = gate_items(items, MODE_GATE)
     assert mode is not None, f"no {MODE_GATE} among {names_of(items)[:40]}"
     assert text_of(mode, "flowCentralTitle") == "Mode: Default"
@@ -300,11 +315,11 @@ def test_a_press_in_this_mode_shows_no_reason(
     """16 S107, S109: a path that runs has no words. Fails on the old build: no
     `flowCentralWords` object (nothing to read) and no central Mode gate."""
     title = open_editor(ui)
-    assert gate_items(ui.read(title), MODE_GATE) is not None
+    assert gate_items(read(ui, title), MODE_GATE) is not None
     need(program, "run.start")
     press(program, rig, 3)
     time.sleep(POLL_S)
-    mode = gate_items(ui.read(title), MODE_GATE)
+    mode = gate_items(read(ui, title), MODE_GATE)
     assert mode is not None
     assert (text_of(mode, f"flowCentralWords:{rig.stick(3)}:mode") or "") == ""
     assert all("not run" not in t for t in texts(mode)), texts(mode)
@@ -322,7 +337,7 @@ def test_another_mode_makes_the_paths_not_run_and_says_why(
     need(program, "modes.switch", mode="Combat", wait=True)
     wait_for_text(ui, title, MODE_GATE, "flowCentralState", "not active")
     assert (
-        text_of(gate_items(ui.read(title), MODE_GATE), "flowCentralCount") == "8 paths"
+        text_of(gate_items(read(ui, title), MODE_GATE), "flowCentralCount") == "8 paths"
     )
     press(program, rig, 3)
     wait_for_text(
@@ -342,18 +357,23 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     user, 2026-12-24: "yes, add the Pause central box after the Claim box"); the
     Xbox path (in no Claim box) and the second device's path have their own
     `flowGate:<start>/pause`, a press of Button 3 says "3 · not run: paused",
-    and Resume takes the gates away. Fails on the old build: no
-    `flowCentralGate:0:pause:` object."""
+    and Resume takes the gates away. The chart takes a Pause or a Resume during a
+    Run in with the next press it hears (`FlowEditor::live`: no notice reports
+    them, flow_editor_window.rs `with_chart`), so a press follows each. Fails on
+    the old build: no `flowCentralGate:0:pause:` object."""
     title = open_editor(ui)
     need(program, "run.start")
     need(program, "modes.switch", mode="Default", wait=True)
     need(program, "run.pause")
+    press(program, rig, 3)
     pause = f"flowCentralGate:0:pause:{STICK_ID}"
     deadline = time.monotonic() + WAIT_S
-    while gate_items(ui.read(title), pause) is None:
-        assert time.monotonic() < deadline, "no Pause gate while paused"
+    while gate_items(read(ui, title), pause) is None:
+        gates = ("flowCentralGate", "flowGate:")
+        shown = [n for n in names_of(read(ui, title)) if n.startswith(gates)]
+        assert time.monotonic() < deadline, f"no Pause gate while paused: {shown}"
         time.sleep(POLL_S)
-    items = ui.read(title)
+    items = read(ui, title)
     names = names_of(items)
     assert names.index(pause) > names.index(f"flowCentralGate:0:claim:{STICK_ID}")
     gate = gate_items(items, pause)
@@ -364,7 +384,6 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     assert f"flowGate:{rig.stick(7)}/pause" in names
     assert f"flowGate:{rig.other}/pause" in names
 
-    press(program, rig, 3)
     wait_for_text(
         ui,
         title,
@@ -374,9 +393,10 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     )
 
     need(program, "run.resume")
+    press(program, rig, 3)
     deadline = time.monotonic() + WAIT_S
     while True:
-        names = names_of(ui.read(title))
+        names = names_of(read(ui, title))
         own = [f"flowGate:{rig.other}/pause", f"flowGate:{rig.stick(7)}/pause"]
         if pause not in names and not any(n in names for n in own):
             break
@@ -391,7 +411,7 @@ def test_double_click_gesture_opens_the_sticks_module_setup(ui: Ui, rig: Rig) ->
     six paths is not drawn, so there is no gate to open it from; the QML test
     covers the gesture, this the open."""
     title = open_editor(ui)
-    assert gate_items(ui.read(title), f"flowCentralGate:0:claim:{STICK_ID}") is not None
+    assert gate_items(read(ui, title), f"flowCentralGate:0:claim:{STICK_ID}") is not None
     answer = ui.act(title, "flowEditor.gate.open", start=rig.stick(1), gate="claim")
     assert isinstance(answer, dict) and answer.get("ran") is True, answer
     deadline = time.monotonic() + WAIT_S
@@ -408,13 +428,13 @@ def test_split_into_gates_and_make_a_central_box_again(
     `flowEditor.gate.joinCentral` on a path's Mode gate makes the box again,
     for all eight paths. Fails on the old build: neither id exists."""
     title = open_editor(ui)
-    assert gate_items(ui.read(title), MODE_GATE) is not None
+    assert gate_items(read(ui, title), MODE_GATE) is not None
     ui.act(title, "flowEditor.central.split", central="j-mode")
     deadline = time.monotonic() + WAIT_S
-    while gate_items(ui.read(title), MODE_GATE) is not None:
+    while gate_items(read(ui, title), MODE_GATE) is not None:
         assert time.monotonic() < deadline, "the Mode box stays after Split into Gates"
         time.sleep(POLL_S)
-    names = names_of(ui.read(title))
+    names = names_of(read(ui, title))
     for start in rig.starts:
         assert f"flowGate:{start}/mode" in names, start
     need(program, "profile.save")
@@ -422,10 +442,10 @@ def test_split_into_gates_and_make_a_central_box_again(
 
     ui.act(title, "flowEditor.gate.joinCentral", start=rig.stick(2), gate="mode")
     deadline = time.monotonic() + WAIT_S
-    while gate_items(ui.read(title), MODE_GATE) is None:
+    while gate_items(read(ui, title), MODE_GATE) is None:
         assert time.monotonic() < deadline, "no Mode box after Make a Central Box"
         time.sleep(POLL_S)
-    gate = gate_items(ui.read(title), MODE_GATE)
+    gate = gate_items(read(ui, title), MODE_GATE)
     for start in rig.starts:
         assert f"flowCentralPoint:{start}:mode:left" in names_of(gate), start
     need(program, "profile.save")
@@ -447,7 +467,7 @@ def test_nothing_of_the_box_is_saved_diffed_or_put_in_history(
     entries = history_count(program)
 
     title = open_editor(ui)
-    assert gate_items(ui.read(title), MODE_GATE) is not None, "the box is not drawn"
+    assert gate_items(read(ui, title), MODE_GATE) is not None, "the box is not drawn"
     need(program, "run.start")
     need(program, "modes.switch", mode="Combat", wait=True)
     press(program, rig, 3)
@@ -456,7 +476,7 @@ def test_nothing_of_the_box_is_saved_diffed_or_put_in_history(
     press(program, rig, 3)
     need(program, "run.resume")
     need(program, "run.stop")
-    assert gate_items(ui.read(title), MODE_GATE) is not None
+    assert gate_items(read(ui, title), MODE_GATE) is not None
 
     need(program, "profile.save")
     assert rig.path.read_bytes() == before, "saving wrote something the box drew"

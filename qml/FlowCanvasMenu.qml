@@ -52,6 +52,12 @@ ContextMenu {
         return String(_menu.canvas.editor.connectionMoveReason(c, earlier) || "")
     }
 
+    // Why a control box's binding can't move earlier (or later) among its control's: "" when it
+    // can (16 S21).
+    function _bindingMoveWhy(s, earlier) {
+        return String(_menu.canvas.editor.bindingMoveReason(s, earlier) || "")
+    }
+
     function _editing() {
         return !(_menu.canvas && _menu.canvas.editor && _menu.canvas.editor.running)
     }
@@ -113,10 +119,12 @@ ContextMenu {
             return MenuModel.menu("flow-connection", "", [
                 MenuModel.action(qsTr("Move Earlier"), _run("connection.moveEarlier", { connection: c }),
                                  on && !_moveWhy(c, true),
-                                 { actionId: "flowEditor.connection.moveEarlier" }),
+                                 { shownOff: on, tip: _moveWhy(c, true),
+                                   actionId: "flowEditor.connection.moveEarlier" }),
                 MenuModel.action(qsTr("Move Later"), _run("connection.moveLater", { connection: c }),
                                  on && !_moveWhy(c, false),
-                                 { actionId: "flowEditor.connection.moveLater" }),
+                                 { shownOff: on, tip: _moveWhy(c, false),
+                                   actionId: "flowEditor.connection.moveLater" }),
                 MenuModel.action(qsTr("Delete"), _run("connection.delete", { connection: c }), on,
                                  { danger: true, hint: "Delete", actionId: "flowEditor.connection.delete" })
             ], [])
@@ -155,10 +163,14 @@ ContextMenu {
             return MenuModel.menu("flow-start", title, [
                 MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: s.start }), true,
                                  { hint: "Enter", actionId: "flowEditor.box.edit" }),
-                MenuModel.action(qsTr("Move Earlier"), _run("binding.moveEarlier", { binding: s.start }), on,
-                                 { actionId: "flowEditor.binding.moveEarlier" }),
-                MenuModel.action(qsTr("Move Later"), _run("binding.moveLater", { binding: s.start }), on,
-                                 { actionId: "flowEditor.binding.moveLater" }),
+                MenuModel.action(qsTr("Move Earlier"), _run("binding.moveEarlier", { binding: s.start }),
+                                 on && !_bindingMoveWhy(s.start, true),
+                                 { shownOff: true, tip: _bindingMoveWhy(s.start, true),
+                                   actionId: "flowEditor.binding.moveEarlier" }),
+                MenuModel.action(qsTr("Move Later"), _run("binding.moveLater", { binding: s.start }),
+                                 on && !_bindingMoveWhy(s.start, false),
+                                 { shownOff: true, tip: _bindingMoveWhy(s.start, false),
+                                   actionId: "flowEditor.binding.moveLater" }),
                 insertRows(s.start, "", function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: s.start } } }
                 })
