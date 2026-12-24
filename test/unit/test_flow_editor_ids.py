@@ -134,17 +134,24 @@ def _prop(block: str, name: str) -> str | None:
 
 
 def _declared() -> list[str]:
-    src = _code(_text("flow_actions.js"))
-    assert 'id: "flowEditor." + id' in src, "the helper a(id, ...) declares the window's ids"
-    return ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    """Every id declared in qml/flow_actions.js and in each qml/flow_*actions.js beside it."""
+    out: list[str] = []
+    files = sorted(p.name for p in QML.glob("flow_*actions.js"))
+    assert "flow_actions.js" in files and "flow_library_actions.js" in files
+    for name in files:
+        src = _code(_text(name))
+        assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"
+        out += ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    return out
 
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
+    wanted = STAGE1_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
-    assert set(declared) == STAGE1_IDS, (
-        f"missing: {sorted(STAGE1_IDS - set(declared))}, not in 3.11: "
-        f"{sorted(set(declared) - STAGE1_IDS)}"
+    assert set(declared) == wanted, (
+        f"missing: {sorted(wanted - set(declared))}, not in 3.11: "
+        f"{sorted(set(declared) - wanted)}"
     )
     assert not set(declared) & STAGE2_IDS
 

@@ -308,25 +308,6 @@ function list(w) {
         a("box.cancel", "Cancel", function() { w.boxDialog.cancel() },
           { enabled: dialogOpen, reason: function() { return "No box's settings are open." } }),
 
-        // ---- The docked Action Library (13 S176, S177; 16 S157-S160, S189) ------------------
-        a("library.select", "Select a Plain Action",
-          function(args) { w.libraryPanel.selectRow(String(args.row)) },
-          { args: [ arg("row", "string", true, "The row's shown name.") ] }),
-        a("library.filter", "Filter the Action Library",
-          function(args) {
-              var r
-              if (args.find !== undefined)
-                  r = answer(w.editor.libraryFilter(String(args.find)))
-              if (args.fits !== undefined) {
-                  var now = _json(w.editor.libraryJson) || {}
-                  var on = !!(now.fits && now.fits.on)
-                  if (on !== (String(args.fits) !== "any"))
-                      r = answer(w.editor.fitsToggle())
-              }
-              return r
-          },
-          { args: [ arg("find", "string", false, "The text in Find."),
-                    arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] }),
         a("flow.insert", "Insert",
           function(args) {
               function put(onto) {

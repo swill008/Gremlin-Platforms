@@ -12,6 +12,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import "helpers.js" as Helpers
 import "flow_actions.js" as FlowActions
+import "flow_library_actions.js" as FlowLibraryActions
 
 // The Binding Flow Editor (16 S54-S66, S83-S86, S92, S94; 01 S57, S261): one window for the
 // whole program, with the Device Mapping Editor's frame: the menu bar (FlowMenuBar) with
@@ -317,7 +318,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, _win.windowKey)
-        Commands.defineActions(_actions, FlowActions.list(_win))
+        Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win)))
         _panels.restore()
         _restoreView()
     }
