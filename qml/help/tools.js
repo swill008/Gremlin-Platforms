@@ -805,7 +805,7 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<table><tr><th>Check</th><th>What it means</th></tr>"
                 + "<tr><td><b>Binding output not found</b></td><td>The output isn't there: the device is missing or off, or doesn't have that button or axis.</td></tr>"
-                + "<tr><td><b>Used twice</b></td><td>Two or more inputs send to the same output in the same mode of the same profile.</td></tr>"
+                + "<tr><td><b>Used twice</b></td><td>Two or more inputs send to the same vJoy, Logical Device or Xbox output in the same mode of the same profile. Keys, mouse buttons and motion, OSC messages and a Macro's joystick steps aren't counted.</td></tr>"
                 + "<tr><td><b>No bindings</b></td><td>Nothing is bound to the input in that mode.</td></tr>"
                 + "<tr><td><b>Not plugged in</b></td><td>That device isn't connected now.</td></tr>"
                 + "<tr><td><b>Not linked</b></td><td>A Run Command or Load Profile that came in a device file and waits for you to link it. It isn't a fault.</td></tr>"
