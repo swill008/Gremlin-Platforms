@@ -5,7 +5,9 @@
 //! (`src/system_tray.cpp`). The rules are [`crate::window_plumbing::tray`]. What stays behind the
 //! backend (Configuration, the Backend, start-up entry, Screen Saver Mode, the window trace and
 //! system log, window placement, tray memory) is reached through the backend object [`TrayBackend`]
-//! (the program's `tray_host`). Main (Qt) thread only.
+//! (the program's `tray_host`). Main (Qt) thread only, except [`system_tray_get`] and
+//! [`system_tray_read`]: any thread may read the tray (the control API's `tray.set` polls it from
+//! its own thread), so what they answer is never behind the `RefCell` Qt's thread borrows.
 //!
 //! Errors go to [`TrayBackend::report`] with where they happened: an uncaught one in a Qt callback
 //! (a visibility change, a queued step), in the tray window's procedure, or in the native filter (a
@@ -16,7 +18,7 @@
 #![allow(unsafe_code)]
 
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cxx_qt::CxxQtType;
@@ -236,17 +238,13 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// What a tray keeps between messages (SystemTrayIcon's attributes).
+/// What a tray keeps between messages that only Qt's thread reads (SystemTrayIcon's
+/// attributes).
 struct Tray {
     glue: u64,
     address: u64,
     backend: Arc<dyn TrayBackend>,
-    icon_present: bool,
-    last_mode: i32,
-    trayed: bool,
     cause: String,
-    hide_asked: bool,
-    adopt_queued: bool,
 }
 
 impl Default for Tray {
@@ -255,21 +253,50 @@ impl Default for Tray {
             glue: 0,
             address: 0,
             backend: Arc::new(Absent),
-            icon_present: false,
-            last_mode: rules::WINDOWED,
-            trayed: false,
             cause: String::new(),
-            hide_asked: false,
-            adopt_queued: false,
         }
     }
 }
 
-/// Rust state behind `SystemTray`. Every borrow is short: the window's signals and the
-/// backend can call back into the tray while a step runs.
+/// The flags [`system_tray_get`] answers. Qt's thread writes them; any thread reads them (the
+/// control API's `tray.set` and `tray.state`, the Not responding dump's tray reader). Behind the
+/// `RefCell` a read from the API thread borrowed it while Qt's thread did, and the program
+/// aborted ("RefCell already borrowed" in `expose`, the trial build, 2026-12-24).
+struct Flags {
+    icon_present: AtomicBool,
+    trayed: AtomicBool,
+    last_mode: AtomicI32,
+    hide_asked: AtomicBool,
+    adopt_queued: AtomicBool,
+}
+
+impl Default for Flags {
+    fn default() -> Self {
+        Self {
+            icon_present: AtomicBool::new(false),
+            trayed: AtomicBool::new(false),
+            last_mode: AtomicI32::new(rules::WINDOWED),
+            hide_asked: AtomicBool::new(false),
+            adopt_queued: AtomicBool::new(false),
+        }
+    }
+}
+
+/// Rust state behind `SystemTray`. `tray` is Qt's thread's only and every borrow of it is short:
+/// the window's signals and the backend can call back into the tray while a step runs. `flags`
+/// are read from any thread.
 #[derive(Default)]
 pub struct SystemTrayRust {
     tray: RefCell<Tray>,
+    flags: Flags,
+}
+
+fn on(flag: &AtomicBool) -> bool {
+    flag.load(Ordering::SeqCst)
+}
+
+fn set(flag: &AtomicBool, value: bool) {
+    flag.store(value, Ordering::SeqCst);
 }
 
 /// Why a step stopped.
@@ -291,8 +318,14 @@ type Step<T = ()> = Result<T, Fail>;
 type Context = ErrorContext;
 
 impl ffi::SystemTray {
+    /// Qt's thread only.
     fn st(&self) -> std::cell::RefMut<'_, Tray> {
         self.rust().tray.borrow_mut()
+    }
+
+    /// Any thread.
+    fn flags(&self) -> &Flags {
+        &self.rust().flags
     }
 
     fn glue(&self) -> u64 {
@@ -392,7 +425,7 @@ impl ffi::SystemTray {
     }
 
     fn minimize_to_tray(&self) -> Result<bool, BackendError> {
-        if !self.st().icon_present {
+        if !on(&self.flags().icon_present) {
             return Ok(false);
         }
         self.be().minimize_to_tray()
@@ -426,19 +459,19 @@ impl ffi::SystemTray {
         let active = self.gremlin_active()?;
         let failed = String::from(&ffi::st_add_icon(self.glue(), active));
         if let Some((function, code)) = failed.split_once('\t') {
-            self.st().icon_present = false;
+            set(&self.flags().icon_present, false);
             let code: u32 = code.parse().unwrap_or(0);
             let error = self.be().win_error(function, code);
             self.log("warning", rules::ADD_FAILED_WARNING, Some(&error));
         } else {
-            self.st().icon_present = true;
+            set(&self.flags().icon_present, true);
         }
         Ok(())
     }
 
     fn delete_icon(&self) {
         ffi::st_delete_icon(self.glue());
-        self.st().icon_present = false;
+        set(&self.flags().icon_present, false);
     }
 
     fn show_balloon(&self, title: &str, text: &str) -> Step {
@@ -463,7 +496,7 @@ impl ffi::SystemTray {
 
     fn window_mode_changed(&self, mode: i32) -> Step {
         if rules::remembered(mode) {
-            self.st().last_mode = mode;
+            self.flags().last_mode.store(mode, Ordering::SeqCst);
         }
         // Qt emits this before Windows applies the change: decide once the current show or
         // hide has finished (D-01-TRAY-TRUTH).
@@ -483,21 +516,15 @@ impl ffi::SystemTray {
     }
 
     fn ask_hide(&self, cause: &str) -> Step {
-        {
-            let mut st = self.st();
-            st.cause = cause.to_owned();
-            st.hide_asked = true;
-        }
+        self.st().cause = cause.to_owned();
+        set(&self.flags().hide_asked, true);
         Self::ok_or_gone(ffi::st_hide(self.glue()))
     }
 
     fn restore(&self, cause: &str) -> Step {
-        let mode = {
-            let mut st = self.st();
-            st.cause = cause.to_owned();
-            st.hide_asked = false;
-            st.last_mode
-        };
+        self.st().cause = cause.to_owned();
+        set(&self.flags().hide_asked, false);
+        let mode = self.flags().last_mode.load(Ordering::SeqCst);
         let glue = self.glue();
         Self::ok_or_gone(ffi::st_set_visibility(glue, mode))?;
         Self::ok_or_gone(ffi::st_raise(glue))?;
@@ -505,58 +532,50 @@ impl ffi::SystemTray {
     }
 
     fn native_shown(&self) -> Step {
-        let queued = self.st().adopt_queued;
-        if queued || self.qt_shown()? {
+        if on(&self.flags().adopt_queued) || self.qt_shown()? {
             return Ok(());
         }
-        self.st().adopt_queued = true;
+        set(&self.flags().adopt_queued, true);
         self.later_call(2, "");
         Ok(())
     }
 
     fn adopt_native_show(&self) -> Step {
-        self.st().adopt_queued = false;
+        set(&self.flags().adopt_queued, false);
         let (shown, minimized) = self.native_state()?;
         if !shown || self.qt_shown()? {
             return Ok(());
         }
         self.warn(rules::ADOPT_WARNING);
-        let mode = {
-            let mut st = self.st();
-            st.cause = rules::ADOPT_CAUSE.to_owned();
-            rules::adopt_visibility(minimized, st.last_mode)
-        };
+        self.st().cause = rules::ADOPT_CAUSE.to_owned();
+        let mode =
+            rules::adopt_visibility(minimized, self.flags().last_mode.load(Ordering::SeqCst));
         Self::ok_or_gone(ffi::st_set_visibility(self.glue(), mode))
     }
 
     fn sync_tray(&self, reason: &str) -> Step {
         let (shown, _minimized) = self.native_state()?;
         let qt_shown = if shown { self.qt_shown()? } else { true };
-        let state = {
-            let st = self.st();
-            rules::SyncState {
-                shown,
-                qt_shown,
-                icon_present: st.icon_present,
-                trayed: st.trayed,
-                hide_asked: st.hide_asked,
-                cause: st.cause.clone(),
-                reason: reason.to_owned(),
-            }
+        let flags = self.flags();
+        let state = rules::SyncState {
+            shown,
+            qt_shown,
+            icon_present: on(&flags.icon_present),
+            trayed: on(&flags.trayed),
+            hide_asked: on(&flags.hide_asked),
+            cause: self.st().cause.clone(),
+            reason: reason.to_owned(),
         };
         let step = rules::sync(&state);
         if step == SyncStep::NativeShown {
             return self.native_shown();
         }
-        {
-            let mut st = self.st();
-            st.cause.clear();
-            st.hide_asked = false;
-        }
+        self.st().cause.clear();
+        set(&flags.hide_asked, false);
         match step {
             SyncStep::Enter(cause) => {
                 if self.be().enter_tray()? {
-                    self.st().trayed = true;
+                    set(&flags.trayed, true);
                     self.note(&rules::entered_note(&cause));
                 } else {
                     self.warn(&rules::enter_failed_warning(&cause));
@@ -564,7 +583,7 @@ impl ffi::SystemTray {
             }
             SyncStep::Leave(cause) => {
                 if self.be().leave_tray()? {
-                    self.st().trayed = false;
+                    set(&flags.trayed, false);
                     self.note(&rules::left_note(&cause));
                 } else {
                     self.warn(&rules::leave_failed_warning(&cause));
@@ -739,7 +758,9 @@ impl ffi::SystemTray {
                 // Made hidden and placed (01 S79): shown again from the tray, it takes the state
                 // it was placed in, not Windowed.
                 let maximized = self.win_placed_maximized()?;
-                self.st().last_mode = rules::placed_mode(maximized);
+                self.flags()
+                    .last_mode
+                    .store(rules::placed_mode(maximized), Ordering::SeqCst);
             }
             self.window_mode_changed(mode)
         })();
@@ -757,7 +778,7 @@ impl ffi::SystemTray {
     }
 
     fn close_hides(&self, spontaneous: bool) -> bool {
-        if !spontaneous || !self.st().icon_present {
+        if !spontaneous || !on(&self.flags().icon_present) {
             return false;
         }
         match self.be().minimize_to_tray() {
@@ -780,7 +801,7 @@ impl ffi::SystemTray {
 
     fn expose(&self) {
         // Backstop for a show Windows made without Qt (01 S174).
-        if self.st().trayed {
+        if on(&self.flags().trayed) {
             self.later_call(0, rules::REASON_EXPOSE);
         }
     }
@@ -816,7 +837,7 @@ impl ffi::SystemTray {
                     Ok(())
                 }
                 m if m == taskbar_created => {
-                    if self.st().icon_present {
+                    if on(&self.flags().icon_present) {
                         self.delete_icon();
                     }
                     self.add_icon()
@@ -869,23 +890,24 @@ impl ffi::SystemTray {
         self.run(Context::Qt, || self.show_balloon(&title, &text));
     }
 
+    /// Any thread: the flags only, never the `RefCell`.
     fn get(&self, key: &QString) -> i64 {
-        let st = self.st();
+        let flags = self.flags();
         match String::from(key).as_str() {
-            "trayed" => i64::from(st.trayed),
-            "icon_present" => i64::from(st.icon_present),
-            "last_mode" => i64::from(st.last_mode),
-            "adopt_queued" => i64::from(st.adopt_queued),
-            "hide_asked" => i64::from(st.hide_asked),
+            "trayed" => i64::from(on(&flags.trayed)),
+            "icon_present" => i64::from(on(&flags.icon_present)),
+            "last_mode" => i64::from(flags.last_mode.load(Ordering::SeqCst)),
+            "adopt_queued" => i64::from(on(&flags.adopt_queued)),
+            "hide_asked" => i64::from(on(&flags.hide_asked)),
             _ => -1,
         }
     }
 
     fn poke(&self, key: &QString, value: i64) {
-        let mut st = self.st();
+        let flags = self.flags();
         match String::from(key).as_str() {
-            "icon_present" => st.icon_present = value != 0,
-            "trayed" => st.trayed = value != 0,
+            "icon_present" => set(&flags.icon_present, value != 0),
+            "trayed" => set(&flags.trayed, value != 0),
             _ => {}
         }
     }
@@ -960,7 +982,8 @@ pub fn system_tray_show_balloon(tray: u64, title: &str, text: &str) {
 }
 
 /// A state value: "trayed", "icon_present", "last_mode", "adopt_queued", "hide_asked",
-/// "main_hwnd", "hwnd", "display", "filter_installed"; -1 when unknown or gone.
+/// "main_hwnd", "hwnd", "display", "filter_installed"; -1 when unknown or gone. Any thread for
+/// the first five (the tray's [`Flags`]).
 pub fn system_tray_get(tray: u64, key: &str) -> i64 {
     ffi::st_get(tray, &QString::from(key))
 }
@@ -971,6 +994,7 @@ pub fn system_tray_calls(tray: u64) -> String {
 }
 
 /// `test.read_tray` (13 S46): the tray's state as JSON (`window_plumbing::tray::read_state`).
+/// Any thread (`tray.state`'s tool tip): the recorded calls are behind the glue's lock.
 pub fn system_tray_read(tray: u64) -> String {
     let calls: serde_json::Value =
         serde_json::from_str(&String::from(&ffi::st_calls(tray))).unwrap_or_default();
