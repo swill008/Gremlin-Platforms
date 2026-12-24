@@ -66,3 +66,12 @@ Pictures first: the labelled frame and the mode tag, on a real screenshot of the
        with the profile's layout like box places (a move is an Undo step; History skips it);
     17 Tidy leaves one empty row between modes.
 CLOCK NOTE: the times in this file's ANSWERED/APPROVED lines ('~15:25' to '~16:28') ran ~70 min ahead of the PC clock (real: ~14:15-15:20).
+RESTATED (~15:31 PC clock, the user: "restate the open questions"), chat numbers:
+ 4 (FIX-LIST 61) loop fix text: a) API = the Why panel's two sentences, 13 S74 quote changes (rec) / b) keep one, fix the quote. OPEN.
+ 5 (FIX-LIST 65) capital F: a) no change, glossary wording (rec) / b) lower-case everywhere. OPEN.
+ 18 (FIX-LIST 59) Move Earlier/Later at the ends: a) (rec, changed from the box's a because of 07 S135 "items that can't
+    be used turn grey and stay in the menu; they no longer come and go") control box AND connection rows stay, greyed, reason
+    as the tip, "It is already the first binding." / "...last binding."; b) the same words, hidden at the ends as connections
+    do today; c) "...this control's first binding.". OPEN.
+ 19 (57B) one press reaching an on-press Tempo twice leaves its long button set: a) (rec) every reset's press holds until
+    that control's next release; changes 06 S191's lost-release clause; b) keep. OPEN.
