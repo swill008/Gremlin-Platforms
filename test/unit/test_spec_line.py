@@ -58,6 +58,15 @@ _EXEMPT = {
         "merge-big compile fixes and pack_owners/qt_base comment indent: "
         "no behaviour change"
     ),
+    "f2d3c36b8c6956c71d4747758c387e4df1230b71": (
+        "ui tests only: the flow() helper's SavedFlow literal gets STORE "
+        "a957f1d41's stick: None (one-line diff); it follows a957f1d41's rows, "
+        "Spec: 16 S180, S184; 08 S120"
+    ),
+    "788ddbbbd38900fb0e4ebbbabf5d40298f8912c9": (
+        "its body records Spec: 16 S180, S184; 08 S120, but not at the start "
+        "of a line (the cut fills SavedFlow.stick, the user's Q3 a)"
+    ),
 }
 
 

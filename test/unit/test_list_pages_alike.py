@@ -133,3 +133,29 @@ def test_a_planted_pane_is_found() -> None:
     assert _pane_words("if (paneUnits.length) return")
     assert _pane_words("// the pane: paneHasChanges")
     assert not _pane_words("ListAppearancePanel { id: _appearance }")
+
+
+# --- the row drop: an Action Library item on a row runs the page's Insert ------
+
+
+_PAGE_KEYS = {
+    "DeviceBindingsPage.qml": "bindings",
+    "LogicalPage.qml": "logical",
+    "KeyboardPage.qml": "keyboard",
+    "OscPage.qml": "osc",
+}
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_a_library_item_dropped_on_a_row_runs_the_pages_insert(page: str) -> None:
+    """16 S145, S207 (contract D 3.8): the tree's libraryItemDropped (RowLibraryDrop) runs
+    the page's own declared <page>.row.insertItem {row, item}, through the path its menu
+    rows use (ControlMenu.dropItem -> Commands.runOwn). Fails on the base: no page answers
+    the signal."""
+    key = _PAGE_KEYS[page]
+    line = (
+        f'onLibraryItemDropped: (key, item) => ControlMenu.dropItem(_root, "{key}", key, item)'
+    )
+    assert _source(page).count(line) == 1, line
+    body = _function_body(_source("control_menu.js"), "dropItem")
+    assert '_C().runOwn(page._actionOwner, key + ".row.insertItem"' in body

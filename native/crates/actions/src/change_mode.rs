@@ -211,7 +211,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, SharedItem, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "change-mode",
@@ -229,6 +231,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/change_mode/ChangeModeAction.qml",
         icon: "\u{f544}",
         modes: Some(target_modes),
+        box_values: &[
+            BoxValue {
+                key: "change_type",
+                label: "Change type",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+            BoxValue {
+                key: "target",
+                label: "Mode",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: Some(SharedItem::Mode),
+            },
+        ],
     }
 }
 

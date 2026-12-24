@@ -242,6 +242,7 @@ fn known(sendable: bool) -> Known {
     Known {
         facts: sendable.then(|| Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
+        values: Default::default(),
     }
 }
 
@@ -250,6 +251,7 @@ fn vjoy_not_found() -> Known {
     Known {
         facts: Some(Arc::new(Sendable(false)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
+        values: Default::default(),
     }
 }
 
@@ -550,9 +552,9 @@ fn a_wait_boxs_later_send_lights_no_start_box() {
 
 /// 16 S109 (fault 8): a binding that ran up to a box that stopped it (its record's reason is
 /// that box's stop, the Path row's "not run") lights its control and gates, and only that box
-/// is red with the reason; a binding no box of which ran has the reason on its Mode gate and
-/// an unlit control. Fails on the old code: the binding stopped at the Condition had "not run:
-/// condition false" on its Mode gate and its control unlit.
+/// is red with the reason; a binding no box of which ran has the reason on the gate that held
+/// it and lights up to that gate. Fails on the old code: the binding stopped at the Condition
+/// had "not run: condition false" on its Mode gate and its control unlit.
 #[test]
 fn a_binding_stopped_at_a_box_lights_its_gates_and_only_the_box_is_red() {
     let stop = Reason::ConditionFalse {
@@ -571,15 +573,17 @@ fn a_binding_stopped_at_a_box_lights_its_gates_and_only_the_box_is_red() {
     );
     assert_eq!(lit["connections"][0]["id"], "c1");
 
-    // No box ran: the reason is on the gate, and nothing else lights.
+    // No box ran: the reason is on the gate that held it (the Pause gate for paused, 16 S109),
+    // and the path lights up to that gate (question 4 a): its start is in `boxes` with `held`;
+    // its connections stay grey.
     let mut not_run = press(Vec::new());
     not_run.bindings = vec![binding("Default", false, Reason::Paused)];
     let lit = lights(&not_run);
     assert_eq!(
         lit["gates"],
-        json!([{"start": "s1", "gate": "mode", "text": "not run: paused"}])
+        json!([{"start": "s1", "gate": "pause", "text": "not run: paused"}])
     );
-    assert_eq!(lit["boxes"], json!([]));
+    assert_eq!(lit["boxes"], json!([{"id": "s1", "held": "pause"}]));
     assert_eq!(lit["connections"], json!([]));
 }
 

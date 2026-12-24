@@ -129,7 +129,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "chain",
@@ -150,6 +152,36 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/chain/ChainAction.qml",
         icon: "\u{f813}",
         modes: None,
+        box_values: &[
+            BoxValue {
+                key: "steps",
+                label: "Steps",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 1.0,
+                    min: 1.0,
+                    max: 99.0,
+                    decimals: 0,
+                    scale: 1.0,
+                    unit: "",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "timeout",
+                label: "Timeout",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 0.1,
+                    min: 0.0,
+                    max: 3600.0,
+                    decimals: 2,
+                    scale: 1.0,
+                    unit: " s",
+                },
+                shared: None,
+            },
+        ],
     }
 }
 

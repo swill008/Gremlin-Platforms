@@ -175,6 +175,7 @@ fn chain_declaration() -> ActionDeclaration {
         form: "",
         icon: "",
         modes: None,
+        box_values: &[],
     }
 }
 

@@ -193,6 +193,10 @@ pub mod qobject {
         /// else the refusal sentence (16 S134, S149).
         #[qinvokable]
         fn insert_item(self: Pin<&mut ControlLayoutModel>, row: i32, tag: &QString) -> QString;
+        /// What the row's control passes ("button", "axis", "hat"; "" for a group row): the
+        /// Action Library row drop's Fits check (16 S146).
+        #[qinvokable]
+        fn row_input(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;
 
         /// The engine's state as JSON text, for the test helper.
         #[qinvokable]
@@ -597,6 +601,9 @@ impl qobject::ControlLayoutModel {
     }
     fn insert_item(self: Pin<&mut Self>, row: i32, tag: &QString) -> QString {
         text_of(&self.call(BaseCall::InsertItem(i64::from(row), tag.to_string())))
+    }
+    fn row_input(self: Pin<&mut Self>, row: i32) -> QString {
+        text_of(&self.call(BaseCall::RowInput(i64::from(row))))
     }
 
     fn layout_state(&self) -> QString {

@@ -527,3 +527,88 @@ fn a_picker_build_reads_the_osc_file_once_for_all_its_labels() {
         "the next build reads again"
     );
 }
+
+// ---- the one claim cut, for the Binding Flow Editor's vJoy list (edit-on-chart contract 3.6) ----
+
+/// The ids of each kind the card offers for vJoy `vjoy_id` after a build, as the picker holds
+/// them.
+fn offered(devices: &OutputDevices, vjoy_id: i64, input_type: InputType) -> BTreeSet<u32> {
+    devices.choices[&vjoy_id]
+        .iter()
+        .filter(|o| o.input_type == input_type)
+        .map(|o| u32::try_from(o.input_id).unwrap())
+        .collect()
+}
+
+fn picker_over(module: Value) -> OutputDevices {
+    let port = Arc::new(World {
+        modules: Mutex::new(vec![module]),
+        osc: Map::new(),
+    });
+    let mut devices = OutputDevices::new(port);
+    devices
+        .set_valid_types(&["axis".to_owned(), "button".to_owned(), "hat".to_owned()])
+        .unwrap();
+    devices
+}
+
+const KINDS: [(Kind, InputType); 3] = [
+    (Kind::Axis, InputType::JoystickAxis),
+    (Kind::Button, InputType::JoystickButton),
+    (Kind::Hat, InputType::JoystickHat),
+];
+
+/// 05 S118, 16 S328: a claim wider than the driver is cut to the driver's ids, and `claimed_ids`
+/// gives exactly the ids the card offers. Fails on the old code: no `claimed_ids`.
+#[test]
+fn claimed_ids_is_the_cut_the_card_uses() {
+    let claim = json!({"axes": [1, 2, 3], "buttons": [1, 2, 3, 4, 5, 6, 7, 8], "hats": [1]});
+    let devices = picker_over(json!({
+        "vjoy_id": 1, "name": "vJoy 1", "claim": claim,
+        "driver": {"axes": [1, 2], "buttons": [2, 3, 4, 9], "hats": []},
+    }));
+    let mut doc = Map::new();
+    doc.insert("claim".into(), claim);
+    let claim = Claim::read(&doc);
+    let driver = DriverIds {
+        axes: BTreeSet::from([1, 2]),
+        buttons: BTreeSet::from([2, 3, 4, 9]),
+        hats: BTreeSet::new(),
+    };
+    for (kind, input_type) in KINDS {
+        assert_eq!(
+            claimed_ids(&claim, Some(&driver), kind),
+            offered(&devices, 1, input_type),
+            "{kind:?}"
+        );
+    }
+    assert_eq!(
+        claimed_ids(&claim, Some(&driver), Kind::Button),
+        BTreeSet::from([2, 3, 4])
+    );
+}
+
+/// A vJoy the driver doesn't list ("available: False"): the module's own claim stands uncut,
+/// as the card keeps it, whether the driver's answer is missing or lists no ids. Fails on the
+/// old code: no `claimed_ids`.
+#[test]
+fn claimed_ids_keeps_the_claim_when_the_driver_lacks_the_device() {
+    let claim = json!({"axes": [1], "buttons": [1, 2, 9], "hats": [1]});
+    let devices = picker_over(json!({"vjoy_id": 2, "name": "vJoy 2", "claim": claim}));
+    let mut doc = Map::new();
+    doc.insert("claim".into(), claim);
+    let claim = Claim::read(&doc);
+    for (kind, input_type) in KINDS {
+        assert_eq!(claimed_ids(&claim, None, kind), claim.ids(kind), "{kind:?}");
+        assert_eq!(
+            claimed_ids(&claim, Some(&DriverIds::default()), kind),
+            claim.ids(kind),
+            "{kind:?}"
+        );
+        assert_eq!(
+            claimed_ids(&claim, None, kind),
+            offered(&devices, 2, input_type),
+            "{kind:?}"
+        );
+    }
+}

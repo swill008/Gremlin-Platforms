@@ -182,6 +182,7 @@ mod lookups;
 mod merge;
 mod new_device;
 mod plan;
+pub(crate) mod plan_lines;
 mod port;
 mod read;
 mod refs;

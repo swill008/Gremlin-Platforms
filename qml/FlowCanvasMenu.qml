@@ -13,7 +13,10 @@ import "control_menu_insert.js" as InsertMenu
 // Insert on empty chart. Insert lists `editor.insertMenu(box, point)` (the
 // kinds that point passes, in the Add Action Menu's order) through the one
 // converter the row menu uses too (control_menu_insert.js `submenu`, 2.3).
-// Rows that change the profile are greyed while it runs (16 S92).
+// Rows that change the profile are greyed while it runs (16 S92). Save as Flow… (16 S177)
+// is on a selected box's menu and on empty chart while boxes are selected; greyed with
+// "Select boxes first." when only controls are, and never greyed for the Run (it changes
+// nothing in the profile).
 ContextMenu {
     id: _menu
 
@@ -59,6 +62,26 @@ ContextMenu {
         return sub.quick.length || sub.sections.length ? sub : null
     }
 
+    // The editor's selection: {boxes: [ids], connections: [ids]}.
+    function _selection() {
+        var editor = canvas ? canvas.editor : null
+        try {
+            return JSON.parse(String(editor ? editor.selectionJson : "{}")) || {}
+        } catch (e) {
+            return {}
+        }
+    }
+
+    // Save as Flow… (16 S177): the row, or null when no box is selected at all; greyed with the
+    // editor's reason when only controls are.
+    function _saveFlowRow() {
+        if ((_selection().boxes || []).length === 0)
+            return null
+        var why = String(canvas.editor.saveFlowReason || "")
+        return MenuModel.action(qsTr("Save as Flow…"), _run("flow.save", {}), why.length === 0,
+                                { shownOff: true, tip: why, actionId: "flowEditor.flow.save" })
+    }
+
     function modelFor(ctx) {
         if (!ctx)
             return null
@@ -81,14 +104,23 @@ ContextMenu {
             var pts = b.points || []
             var point = ctx.point !== undefined && ctx.point !== null ? ctx.point
                       : (pts.length === 1 ? pts[0].name : null)
+            var picked = _selection().boxes || []
+            // With 2 or more boxes selected, their one settings window first (16 S83; 3.9).
+            var several = picked.length >= 2 && picked.indexOf(b.id) >= 0
             var rows = [
-                MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
-                                 { hint: "Enter", actionId: "flowEditor.box.edit" }),
+                several ? MenuModel.action(qsTr("Edit Settings of %1 Boxes…").arg(picked.length),
+                                           _run("boxes.edit", {}), on,
+                                           { actionId: "flowEditor.boxes.edit" })
+                        : MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
+                                           { hint: "Enter", actionId: "flowEditor.box.edit" }),
                 MenuModel.action(qsTr("Duplicate"), _run("box.duplicate", { box: b.id }), on,
                                  { hint: "Ctrl+D", actionId: "flowEditor.box.duplicate" }),
                 MenuModel.action(qsTr("Delete"), _run("box.delete", { box: b.id }), on,
                                  { danger: true, hint: "Delete", actionId: "flowEditor.box.delete" })
             ]
+            // On a selected box only (16 S177).
+            if ((_selection().boxes || []).indexOf(b.id) >= 0)
+                rows.splice(2, 0, _saveFlowRow())
             if (point !== null)
                 rows.push(insertRows(b.id, point, function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: b.id, point: point } } }
@@ -123,7 +155,8 @@ ContextMenu {
             var at = insertRows("", "", function(tag) {
                 return { id: "box.add", args: { kind: tag, x: Math.round(ctx.x), y: Math.round(ctx.y) } }
             })
-            return at ? MenuModel.menu("flow-chart", "", [at], []) : null
+            var chartRows = [at, _saveFlowRow()].filter(function(r) { return r !== null })
+            return chartRows.length ? MenuModel.menu("flow-chart", "", chartRows, []) : null
         }
         return null
     }

@@ -806,6 +806,9 @@ pub struct SaveRows {
     pub names: Doc,
     /// `rows.names_loaded`.
     pub loaded: Doc,
+    /// OSC's whole targets list, when it was changed in memory (an insert's Create, 16 S197, 09 S200; D-Q10 a):
+    /// written with the inputs, in the same write. None: the file's targets stay as they are.
+    pub targets: Option<Json>,
 }
 
 /// The OSC page's rows, for `save_if_dirty` (the program's `OscDevice().rows`).
@@ -814,6 +817,15 @@ pub trait RowsSource: Send + Sync {
     fn dirty_rows(&self) -> Option<SaveRows>;
     /// A save went through: the rows are clean and `names` are what the file holds.
     fn rows_saved(&self, names: &Doc);
+    /// OSC's targets list as changed in memory and not saved yet; None: the file's list stands. Every reader of the
+    /// targets sees it ([`OscFilesOwner::read_targets`]).
+    fn pending_targets(&self) -> Option<Vec<Doc>> {
+        None
+    }
+    /// The file's targets were written another way (Module Setup, a Device Pack import, the companion target). That
+    /// writer read the list through `read_targets`, the pending one included, so the file holds it now: the pending
+    /// list is dropped.
+    fn targets_written(&self) {}
 }
 
 /// OSC's file owner.
@@ -882,8 +894,12 @@ impl OscFiles {
         clean_server(self.read()?.get(SERVER_KEY))
     }
 
-    /// `read_targets()`: a file without "targets" gives the one "Default" target.
+    /// `read_targets()`: a file without "targets" gives the one "Default" target. A list changed in memory and not
+    /// saved yet is the one read (D-Q10 a).
     fn read_targets_inner(&self) -> OscResult<Vec<Doc>> {
+        if let Some(pending) = self.rows.get().and_then(|rows| rows.pending_targets()) {
+            return Ok(pending);
+        }
         let doc = self.read()?;
         if !doc.contains_key(TARGETS_KEY) {
             return Ok(vec![default_target()]);
@@ -947,12 +963,18 @@ impl OscFiles {
     /// file was refused. Says `oscServerSettingsChanged`.
     pub fn write_targets_json(&self, targets: &Json, who: &str) -> OscResult<bool> {
         let clean = clean_targets(Some(targets), &mut self.id())?;
-        self.write_key(
+        let written = self.write_key(
             TARGETS_KEY,
             Json::Array(clean.into_iter().map(Json::Object).collect()),
             who,
             Topic::OscServerSettingsChanged,
-        )
+        )?;
+        if written {
+            if let Some(rows) = self.rows.get() {
+                rows.targets_written();
+            }
+        }
+        Ok(written)
     }
 
     /// `write_feedback(rows, who)`: says `oscFeedbackChanged`.
@@ -1018,11 +1040,23 @@ impl OscFiles {
         }
         let count = inputs.len();
         let inputs = Json::Array(inputs);
+        let targets = match &rows.targets {
+            Some(list) => Some(Json::Array(
+                clean_targets(Some(list), &mut self.id())?
+                    .into_iter()
+                    .map(Json::Object)
+                    .collect(),
+            )),
+            None => None,
+        };
         let path = self.hooks.write_path()?;
         let mut change = |doc: &mut Doc| -> bool {
             put_identity(doc);
             doc.insert(KEY.to_owned(), inputs.clone());
             put_layout(doc, &rows.layout, &rows.names, &rows.loaded);
+            if let Some(targets) = &targets {
+                doc.insert(TARGETS_KEY.to_owned(), targets.clone());
+            }
             true
         };
         let written = self
@@ -1036,8 +1070,12 @@ impl OscFiles {
             )?;
             return Ok(false);
         }
+        let what = match targets.as_ref().and_then(Json::as_array) {
+            Some(list) => format!("{count} inputs, {} targets", list.len()),
+            None => format!("{count} inputs"),
+        };
         self.hooks
-            .trace(&format!("OSC/module.json saved ({count} inputs)"), None)?;
+            .trace(&format!("OSC/module.json saved ({what})"), None)?;
         self.hooks.file_changed();
         Ok(true)
     }

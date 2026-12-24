@@ -20,7 +20,7 @@ use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::xml::{connections_of, lane_of};
 use crate::flow::{BoxConnection, FlowGraph};
-use crate::profile_xml::{input_element, Element, Input, Profile};
+use crate::profile_xml::{input_element, Element, Input, Mode, Profile};
 
 use super::refusal::Refusal;
 use super::undo_list::{Change, PagePart, Step, StepKind, StepPlace, CANT_PUT_BACK};
@@ -71,6 +71,18 @@ pub struct ModelChange {
     /// with the play that would (true: its Undo): the one scope of the let-go (16 S91, "a box
     /// nothing holds after the play goes", sits in its mode-delete sentence; the lead, B1).
     pruned: Vec<(String, bool)>,
+    /// 16 S196, S198 (D-Q2 a): the modes an insert made itself, each with the parent it was put
+    /// under (`make_modes_for_insert`, inside the capture); empty for every other change, so a
+    /// mode made any other way inside a step stays after its Undo, as in Stage 1. Every play of
+    /// the change goes through [`ProfileModel::put_back_change`]: Undo takes them out after the
+    /// boxes (when nothing names them then), Redo puts them back first.
+    made_modes: Vec<Mode>,
+    /// 16 S198, 09 S200 (the lead's Q4 b): an insert's outside part (place FlowEditor: the Logical Device inputs,
+    /// OSC inputs and targets its Create made), when the insert ran inside a capture (the control API's journal,
+    /// the plugin Applier). None for every other change, and for the person's own steps, whose page part is the
+    /// step's. [`ProfileModel::put_back_change`] hands its side to the FlowEditor restore: Redo first, Undo or a
+    /// rollback last.
+    outside: Option<Box<PagePart>>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -445,6 +457,8 @@ impl ModelChange {
             marked: each_once(marked),
             tables,
             pruned: Vec::new(),
+            made_modes: Vec::new(),
+            outside: None,
         }
     }
 
@@ -456,7 +470,10 @@ impl ModelChange {
 
     /// Nothing changed.
     pub fn is_empty(&self) -> bool {
-        self.inputs.is_empty() && self.boxes.is_empty()
+        self.inputs.is_empty()
+            && self.boxes.is_empty()
+            && self.made_modes.is_empty()
+            && self.outside.is_none()
     }
 
     /// The modes the change names, each once: those of the inputs it changed, and those whose
@@ -482,6 +499,8 @@ impl ModelChange {
             _ => false,
         });
         inputs
+            && self.made_modes.is_empty()
+            && self.outside.is_none()
             && self.boxes.iter().all(|c| match (&c.before, &c.after) {
                 (Some(a), Some(b)) => same(&a.item, &b.item),
                 _ => false,
@@ -559,6 +578,8 @@ impl ModelChange {
         }
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
+        // A made mode deleted since is no longer the change's to take out or put back.
+        self.made_modes.retain(|m| m.name != mode);
         !self.is_empty()
     }
 
@@ -693,6 +714,15 @@ impl ModelChange {
             }
         }
         rename_in(&mut self.modes, old, new);
+        // A made mode renamed since still goes with the Undo (16 S198).
+        for made in &mut self.made_modes {
+            if made.name == old {
+                new.clone_into(&mut made.name);
+            }
+            if made.parent.as_deref() == Some(old) {
+                made.parent = Some(new.to_owned());
+            }
+        }
         for key in self.marked.iter_mut().filter(|k| k.mode == old) {
             new.clone_into(&mut key.mode);
         }
@@ -710,10 +740,21 @@ impl ProfileModel {
         f: impl FnOnce(&mut ProfileModel) -> R,
     ) -> (R, ModelChange) {
         let capturing = Capturing::start(&self.binding_undo.capturing);
+        // The modes an insert makes are the outermost capture's (16 S198, the lead's D-3).
+        let outermost = !capturing.was;
+        if outermost {
+            self.insert_made_modes.clear();
+            self.insert_outside = None;
+        }
         let before = Capture::of(self);
         let result = f(self);
         drop(capturing);
-        let change = ModelChange::between(before, self);
+        let mut change = ModelChange::between(before, self);
+        if outermost {
+            change.made_modes = std::mem::take(&mut self.insert_made_modes);
+            // ... and so is an insert's outside part (the lead's Q4 b).
+            change.outside = self.insert_outside.take().map(Box::new);
+        }
         (result, change)
     }
 
@@ -851,6 +892,13 @@ impl ProfileModel {
             }
         };
         if inside {
+            // Inside a capture the change is the caller's; an insert's outside part goes with it (the lead's Q4 b).
+            // Only the insert's (place FlowEditor): a binding page's layout part keeps Stage 1's rule.
+            if place == StepPlace::FlowEditor {
+                if let Some(part) = page.filter(|p| p.before != p.after) {
+                    self.insert_outside = Some(part);
+                }
+            }
             return Ok(value);
         }
         let kind = if moving && !change.places_only() {
@@ -881,12 +929,19 @@ impl ProfileModel {
     /// is as it left them, each one it puts back is in a mode the profile has, and no connection
     /// is left to a box or start that isn't there.
     pub(super) fn can_put_back(&self, change: &ModelChange, back: bool) -> Result<(), NotPlayed> {
+        // A mode the change made itself is there for its Redo: the Redo puts it back first.
+        let there = |mode: &str| {
+            self.mode_exists(mode)
+                || (!back
+                    && change.made_modes.iter().any(|m| m.name == mode)
+                    && !self.name_taken(mode, ""))
+        };
         for c in &change.inputs {
             if self.input(&c.key) != c.side(!back).map(|h| &h.item) {
                 let why = format!("{} was changed since", c.key.descriptor());
                 return Err(NotPlayed::changed(why));
             }
-            if let Some(held) = c.side(back).filter(|h| !self.mode_exists(&h.item.mode)) {
+            if let Some(held) = c.side(back).filter(|h| !there(&h.item.mode)) {
                 return Err(NotPlayed::mode_gone(&held.item.mode));
             }
         }
@@ -898,7 +953,7 @@ impl ProfileModel {
                 )));
             }
             let lane = c.side(back).and_then(|h| lane_of(&h.item));
-            if let Some(lane) = lane.filter(|l| !self.mode_exists(&l.mode)) {
+            if let Some(lane) = lane.filter(|l| !there(&l.mode)) {
                 return Err(NotPlayed::mode_gone(&lane.mode));
             }
         }
@@ -1091,8 +1146,15 @@ impl ProfileModel {
     /// changed box's side tables (U-12: the input type it was made with, the one its binding
     /// gave it) are that side's again. Its object generation: a [`Play::Rollback`] gives back the
     /// one it had (the refused edit never happened, U2-1); on an Undo or Redo a box put back where
-    /// none is now, or over one of another type, is a new object, as `put_input` makes it.
+    /// none is now, or over one of another type, is a new object, as `put_input` makes it. The
+    /// modes the change made itself (an insert's, 16 S196, S198) are the one rule every list
+    /// shares (the lead's D-4): a Redo puts them back first, an Undo or a rollback takes them out
+    /// after the boxes, each only when nothing names it then (`take_made_modes_out`).
     pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool, play: Play) {
+        if !back {
+            self.put_made_modes_back(&change.made_modes);
+            self.play_outside(change, back);
+        }
         let fresh: Vec<&str> = change
             .boxes
             .iter()
@@ -1144,7 +1206,27 @@ impl ProfileModel {
             let at = held.at.min(self.doc.library.len());
             self.doc.library.insert(at, held.item.clone());
         }
+        if back {
+            self.take_made_modes_out(&change.made_modes);
+            self.play_outside(change, back);
+        }
         self.sync();
         self.note_edit();
+    }
+
+    /// A captured insert's outside part (the lead's Q4 b): its side handed to the FlowEditor restore, which the
+    /// insert registered on this model. None registered: one log line, and the profile part stands (it played).
+    fn play_outside(&mut self, change: &ModelChange, back: bool) {
+        let Some(part) = &change.outside else {
+            return;
+        };
+        let state = if back { &part.before } else { &part.after };
+        match self.binding_undo.restores.get_mut(&StepPlace::FlowEditor) {
+            Some(restore) => restore(state),
+            None => log::warn!(
+                target: "system",
+                "An insert's Logical Device and OSC part was not played: the Binding Flow Editor can't put it back"
+            ),
+        }
     }
 }

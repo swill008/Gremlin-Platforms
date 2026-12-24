@@ -321,6 +321,7 @@ fn rows_are_saved_with_the_unreadable_entries_in_their_places() {
         layout: json!({"groups": ["G"], "order": [], "group_of": {}}),
         names: serde_json::from_str(r#"{"osc:a": "Fire"}"#).unwrap(),
         loaded: serde_json::from_str(r#"{"osc:old": "Old"}"#).unwrap(),
+        targets: None,
     };
     assert!(files.save_rows(&rows, "S").unwrap());
     let doc = store.doc.lock().unwrap().clone().unwrap();
@@ -412,6 +413,7 @@ fn a_write_the_store_refuses_reads_in_plain_words() {
         layout: json!({"groups": [], "order": [], "group_of": {}}),
         names: Doc::new(),
         loaded: Doc::new(),
+        targets: None,
     };
     let saves = [
         files.save_rows(&rows, "S").unwrap_err(),

@@ -85,7 +85,9 @@ Item {
                     continue
                 for (var r = 0; r < rows.length; r++)
                     out.push({ kind: "control", id: String(rows[r].id), text: String(rows[r].label), depth: 2,
-                               bound: !!rows[r].bound })
+                               bound: !!rows[r].bound,
+                               device: rows[r].control !== undefined ? String(rows[r].device) : "",
+                               control: rows[r].control !== undefined ? String(rows[r].control) : "" })
             }
         }
         var lists = [["Modes", data_.modes || [], "label"], ["Outputs", data_.outputs || [], "name"]]
@@ -208,12 +210,37 @@ Item {
                     color: _row.modelData.muted ? Style.fgMuted
                            : (_row.modelData.kind === "group" ? Style.fgSoft : Style.fg)
                 }
+                // The control's drag (16 S204, D-Q7 a): an in-window drag, the Setup tree and the chart
+                // being one window. The source carries {device, control}; the chart's drop runs
+                // flowEditor.connection.fromSetup with it. Only a control row drags, and not while
+                // the profile is running (S147).
+                Item {
+                    id: _payload
+                    objectName: "flowSetupDrag"
+                    readonly property bool can: _row.modelData.kind === "control" && !!_row.modelData.control
+                                                && !_win.editor.running
+                    property var setupControl: ({ device: String(_row.modelData.device || ""),
+                                                  control: String(_row.modelData.control || "") })
+                    width: 1
+                    height: 1
+                    Drag.active: _rowArea.drag.active
+                    Drag.dragType: Drag.Internal
+                    Drag.keys: ["application/x-gremlin-setup-control"]
+                    Drag.supportedActions: Qt.CopyAction
+                    Drag.proposedAction: Qt.CopyAction
+                }
                 MouseArea {
                     id: _rowArea
                     property string actionId: "flowEditor.setup.select"
                     anchors.fill: parent
                     anchors.leftMargin: _arrow.x + Style.dp(14)
                     hoverEnabled: true
+                    drag.target: _payload.can ? _payload : null
+                    onPressed: (mouse) => {
+                        // The drag item starts under the pointer.
+                        _payload.x = _rowArea.x + mouse.x
+                        _payload.y = _rowArea.y + mouse.y
+                    }
                     cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
                         if (_row.modelData.id.length)
@@ -223,6 +250,16 @@ Item {
                     }
                 }
             }
+        }
+
+        // The foot line (picture 09; contract D24's words, S204).
+        Label {
+            objectName: "flowSetupFoot"
+            Layout.fillWidth: true
+            text: "Drag a control onto an open end or a box's connection point."
+            wrapMode: Text.WordWrap
+            font.pixelSize: Style.dp(11)
+            color: Style.fgMuted
         }
     }
 }

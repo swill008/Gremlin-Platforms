@@ -3,6 +3,7 @@
 
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
+.import "flow_insert_actions.js" as InsertActions
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -156,7 +157,11 @@ function list(w) {
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
     var panelArg = arg("panel", "choice", true, "The side panel.", ["setup", "library"])
+    // The several-box window (FlowBoxesSettings, contract edit-on-the-chart 3.9) is a settings
+    // window too: OK and Cancel go to it while it is open.
+    function boxesOpen() { return !!w.boxesDialog && w.boxesDialog.isOpen }
     function dialogOpen() { return w.boxDialog.isOpen }
+    function settingsOpen() { return dialogOpen() || boxesOpen() }
     function dialogWhy() {
         return w.editor.running ? RUNNING : "No box's settings are open."
     }
@@ -377,41 +382,14 @@ function list(w) {
           },
           { args: [ boxArg, arg("on", "bool", true, "On or off.") ],
             enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
-        a("box.ok", "OK", function() { var r = w.boxDialog.ok(); return r === "" ? undefined : r },
-          { enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
-        a("box.cancel", "Cancel", function() { w.boxDialog.cancel() },
-          { enabled: dialogOpen, reason: function() { return "No box's settings are open." } }),
+        a("box.ok", "OK", function() {
+              if (boxesOpen())
+                  return answer(w.boxesDialog.ok())
+              var r = w.boxDialog.ok(); return r === "" ? undefined : r
+          },
+          { enabled: function() { return settingsOpen() && stopped() }, reason: dialogWhy }),
+        a("box.cancel", "Cancel", function() { if (boxesOpen()) w.boxesDialog.cancel(); else w.boxDialog.cancel() },
+          { enabled: settingsOpen, reason: function() { return "No box's settings are open." } }),
 
-        // ---- The docked Action Library (13 S176, S177; 16 S157-S160, S189) ------------------
-        a("library.select", "Select a Plain Action",
-          function(args) { w.libraryPanel.selectRow(String(args.row)) },
-          { args: [ arg("row", "string", true, "The row's shown name.") ] }),
-        a("library.filter", "Filter the Action Library",
-          function(args) {
-              var r
-              if (args.find !== undefined)
-                  r = answer(w.editor.libraryFilter(String(args.find)))
-              if (args.fits !== undefined) {
-                  var now = _json(w.editor.libraryJson) || {}
-                  var on = !!(now.fits && now.fits.on)
-                  if (on !== (String(args.fits) !== "any"))
-                      r = answer(w.editor.fitsToggle())
-              }
-              return r
-          },
-          { args: [ arg("find", "string", false, "The text in Find."),
-                    arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] }),
-        a("flow.insert", "Insert",
-          function(args) {
-              function put(onto) {
-                  var at = _boxPoint(args)
-                  return answer(w.editor.insertItem(String(args.item), at[0], at[1], onto))
-              }
-              return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
-          },
-          edit({ args: [ arg("item", "string", true, "A Plain action's shown name."),
-                         arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
-                         arg("y", "number", false, "Where it is dropped."),
-                         arg("onto", "string", false, "The box it is dropped on.") ] }))
-    ]
+    ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint))
 }

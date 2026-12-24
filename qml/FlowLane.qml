@@ -27,7 +27,7 @@ Item {
     // The lane's place in chart_json's `lanes` (the Repeater's index).
     required property int index
     property real scroll: 0
-    property var made: ({ nodes: [], gates: [], connections: [] })
+    property var made: ({ nodes: [], gates: [], connections: [], central: [], pieces: [] })
     property string title: ""
     property var layout: null
     property bool chips: false
@@ -96,6 +96,35 @@ Item {
             }
 
             Repeater {
+                model: _lane.made.pieces
+                delegate: FlowConnection {
+                    required property var modelData
+                    objectName: "flowRowLine:" + modelData.start + ":" + modelData.index
+                    pts: modelData.pts
+                    selected: _lane.canvas.hoverStart === modelData.start
+                    lit: modelData.prev === "" ? _lane.canvas.boxLight(modelData.start) !== ""
+                                               : _lane.canvas.centralLit(modelData.start, modelData.prev)
+                    shown: Cull.meets(_lane.window, Cull.lineBounds(modelData.pts))
+                    chip: _lane.chips
+                }
+            }
+
+            Repeater {
+                model: _lane.made.central
+                delegate: FlowCentralGate {
+                    required property var modelData
+                    gate: modelData
+                    laneIndex: _lane.index
+                    chip: _lane.chips
+                    zoom: _lane.canvas.zoom
+                    window: _lane.window
+                    hoverStart: _lane.canvas.hoverStart
+                    lit: function(start) { return _lane.canvas.centralLit(start, modelData.kind) }
+                    note: function(start) { return _lane.canvas.centralNote(start, modelData.kind) }
+                }
+            }
+
+            Repeater {
                 model: _lane.made.gates
                 delegate: FlowGate {
                     required property var modelData
@@ -106,8 +135,7 @@ Item {
                     x: modelData.x
                     y: modelData.y + rowOffset
                     lit: _lane.canvas.gateLit(modelData.start, modelData.gate)
-                    note: _lane.canvas.gateNote(modelData)
-                    paused: !!modelData.pause
+                    note: _lane.canvas.gateNote(modelData.start, modelData.gate)
                     onWordsWidthChanged: _lane.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
                     Component.onCompleted: _lane.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
                 }
@@ -134,6 +162,10 @@ Item {
                     ownLine: _lane.ownLine
                     onWordsWidthChanged: _lane.canvas.setWords(modelData.id, wordsWidth)
                     Component.onCompleted: _lane.canvas.setWords(modelData.id, wordsWidth)
+                    pathHover: _lane.canvas.hoverStart === modelData.id
+                    // Edit on the chart (16 S83): the values take a click while stopped.
+                    editable: !!_lane.canvas.editor && !_lane.canvas.editor.running
+                    valueOpen: _lane.canvas.valueOpen
                 }
             }
 

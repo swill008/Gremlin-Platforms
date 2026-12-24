@@ -1041,7 +1041,7 @@ fn every_command_that_opens_a_window_goes_through_the_timed_owner() {
     assert!(setup.contains("responseBegin(\"window.open\""));
 
     // What a command may call to open its window, and the owner each reaches.
-    let openers: [(&str, &str); 9] = [
+    let openers: [(&str, &str); 10] = [
         ("openTool", "Helpers.createComponent("),
         ("openToolWith", "Helpers.createComponent("),
         ("openDeviceLibrary", "DeviceLibraryOpen.openDeviceLibrary("),
@@ -1051,6 +1051,7 @@ fn every_command_that_opens_a_window_goes_through_the_timed_owner() {
         ("openSearch", "Helpers.createComponent("),
         ("openBlankDeviceMappingEditor", "Helpers.createComponent("),
         ("openBindingFlowEditor", "Helpers.createHere("),
+        ("openActionLibrary", "Helpers.createHere("),
     ];
     for (name, owner) in openers {
         assert!(

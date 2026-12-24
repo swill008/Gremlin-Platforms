@@ -163,13 +163,15 @@ function finishBand(state, top, bottom) {
 }
 
 // A library row over the chart (16 S200, S202, S203): a target only on empty
-// chart (`onto` "") or a control's box (`onto` its start), and only where
-// checkInsert answers "" (16 S190).
+// chart (`onto` ""), on an in-point of a box, which counts as empty chart there
+// (16 S192: onto an open end of another flow nothing is connected; detail 3.10 b),
+// or on a control's box (`onto` its start), and only where checkInsert answers ""
+// (16 S190).
 function dropTarget(name, hit, running, checkInsert) {
     if (running || !name || !hit)
         return { ok: false, onto: "" }
     var onto
-    if (hit.kind === "chart")
+    if (hit.kind === "chart" || hit.kind === "inpoint")
         onto = ""
     else if (hit.kind === "start")
         onto = hit.node.id
@@ -186,6 +188,31 @@ function finishDrop(name, target, x, y) {
     if (target.onto)
         return { id: "flow.insert", args: { item: name, x: -1, y: -1, onto: target.onto } }
     return { id: "flow.insert", args: { item: name, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), onto: "" } }
+}
+
+// A Setup control over the chart (16 S200, S204; D-Q7 a): a target only on a box's way in (an
+// in-point), and only where checkFromSetup answers "" (S190). On empty chart, a gate, a box's
+// body or a control's box nothing is taken (S63). `control` is {device, control}; answers
+// {ok, target} (`target` the box whose way in it is).
+function setupTarget(control, hit, running, checkFromSetup) {
+    if (running || !control || !hit || hit.kind !== "inpoint")
+        return { ok: false, target: "" }
+    return { ok: checkFromSetup(control.device, control.control, hit.node.id) === "", target: hit.node.id }
+}
+
+// The id a Setup control's drop runs: `connection.fromSetup` on a target, nothing elsewhere.
+function finishSetupDrop(control, target) {
+    if (!control || !target || !target.ok)
+        return null
+    return { id: "connection.fromSetup", args: { device: control.device, control: control.control,
+                                                 target: target.target } }
+}
+
+// Whether a box move hands over to the selection's system drag (16 S205): the move has started,
+// something is selected and the pointer has left the chart (outside), so the drop can land on
+// Mine. Inside the chart a drag keeps moving the boxes (16 S96).
+function handsOver(state, selected, outside) {
+    return state.kind === "move" && state.started && selected > 0 && !!outside
 }
 
 // What a left press on `hit` (flow_cull.js hitAt) starts: {drag, call}, the
@@ -245,6 +272,9 @@ function doubleClick(hit) {
         return { id: "box.edit", args: { box: hit.node.id } }
     if (hit.kind === "gate" && hit.gate.gate === "claim")
         return { id: "gate.open", args: { start: hit.gate.start, gate: "claim" } }
+    // A central Claim box: its first path's device (16 S72; one stick per Claim box).
+    if (hit.kind === "central" && hit.gate.kind === "claim")
+        return { id: "gate.open", args: { start: hit.gate.rows[0].start, gate: "claim" } }
     return null
 }
 

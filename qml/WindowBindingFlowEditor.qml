@@ -12,6 +12,9 @@ import Gremlin.Menus
 import Gremlin.Style
 import "helpers.js" as Helpers
 import "flow_actions.js" as FlowActions
+import "flow_library_actions.js" as FlowLibraryActions
+import "flow_make_actions.js" as FlowMakeActions
+import "flow_value_actions.js" as FlowValueActions
 
 // The Binding Flow Editor (16 S54-S66, S83-S86, S92, S94; 01 S57, S261): one window for the
 // whole program, with the Device Mapping Editor's frame: the menu bar (FlowMenuBar) with
@@ -45,13 +48,22 @@ ApplicationWindow {
     readonly property alias canvas: _canvas
     readonly property alias panels: _panels
     readonly property alias boxDialog: _boxDialog
+    readonly property alias valueEditor: _valueEditor
+    readonly property alias valueList: _valueList
+    readonly property alias boxesDialog: _boxesDialog
+    readonly property alias insertBefore: _insertBefore
     readonly property alias libraryPanel: _libraryPanel
+    readonly property alias makeFlows: _makeFlows
     readonly property alias setupSide: _setupSide
     readonly property alias librarySide: _librarySide
     readonly property alias menuBarItem: _menuBar
     readonly property alias shortcutsWindow: _shortcutsWin
 
     FlowEditor { id: _editor }
+
+    // Save as Flow, Import Flow… and Export Flow… (16 S177-S187): the box, its name question and the
+    // file boxes; its ids are flow_make_actions.js's.
+    FlowMakeFlows { id: _makeFlows; editor: _editor }
 
     // The forms' icons (bsi.icons in Condition, Macro, Send OSC, Change Mode, Chain): this
     // window's own copy, as the Script Manager's.
@@ -108,6 +120,13 @@ ApplicationWindow {
     function showEverything() {
         _raise()
         return ""
+    }
+
+    // Inserts an Action Library item as Use in Flow Editor does (16 S189; contract D 3.7): the
+    // declared flowEditor.flow.insert, so the gesture and the API take one path (13 S119, S180).
+    function insertLibraryItem(item) {
+        _raise()
+        return act("flow.insert", { item: String(item) })
     }
 
     // Runs one of the window's declared actions (R2); kind is what the user used (01 S227).
@@ -187,12 +206,12 @@ ApplicationWindow {
     function undoWhy() {
         if (_editor.running)
             return FlowActions.RUNNING
-        return _editor.settingsOpen ? Style.closeSettingsToUndo : "There is nothing to undo."
+        return _editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToUndo : "There is nothing to undo."
     }
     function redoWhy() {
         if (_editor.running)
             return FlowActions.RUNNING
-        return _editor.settingsOpen ? Style.closeSettingsToRedo : "There is nothing to redo."
+        return _editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToRedo : "There is nothing to redo."
     }
 
     // box.edit (16 S83, S85): the editor's openSettings opens the dialog, or raises the one
@@ -294,10 +313,21 @@ ApplicationWindow {
         target: _editor
         function onOpenSettings(json) {
             var j = _win._parse(json)
-            if (j)
+            if (!j)
+                return
+            // The settings window of several boxes (3.9) has its own form.
+            if (String(j.form || "") === "qml/FlowBoxesSettings.qml")
+                _boxesDialog.openWith(j)
+            else
                 _boxDialog.openWith(j)
         }
-        function onCloseSettings() { _boxDialog.closeNow() }
+        function onCloseSettings() {
+            _boxDialog.closeNow()
+            _boxesDialog.closeNow()
+        }
+        // The box Before you insert "<name>" (16 S194): opened, shown again or closed by Rust.
+        function onOpenInsertBefore(json) { _insertBefore.show(json) }
+        function onCloseInsertBefore() { _insertBefore.hide() }
         // With Follow Presses on, a press shows its control (16 S106): kept as shown.
         function onFound() {
             var f = _win._parse(_editor.foundJson)
@@ -318,7 +348,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, _win.windowKey)
-        Commands.defineActions(_actions, FlowActions.list(_win))
+        Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win), FlowValueActions.list(_win)))
         _panels.restore()
         _restoreView()
     }
@@ -447,6 +477,22 @@ ApplicationWindow {
                     coveredLeft: _setupSide.overlay ? Math.max(0, _setupSide.shownWidth - _setupSide.takenWidth) : 0
                     coveredRight: _librarySide.overlay ? Math.max(0, _librarySide.shownWidth - _librarySide.takenWidth) : 0
                     act: function(id, args) { return _win.act(id, args) }
+                    valueOpen: _valueEditor.isOpen ? _valueEditor.boxId + ":" + _valueEditor.key
+                             : _valueList.isOpen ? _valueList.boxId + ":" + _valueList.key : ""
+                }
+                // Edit on the chart (16 S83-S92): one value open in place, over the canvas in its
+                // pixels (valueRect follows scroll and zoom).
+                FlowValueEditor {
+                    id: _valueEditor
+                    parent: _canvas
+                    z: 150
+                    editor: _editor
+                }
+                FlowValueList {
+                    id: _valueList
+                    parent: _canvas
+                    z: 150
+                    editor: _editor
                 }
                 PointHandler {
                     onActiveChanged: {
@@ -492,5 +538,19 @@ ApplicationWindow {
         id: _boxDialog
         parent: _win.contentItem
         z: 200
+    }
+
+    // The settings window of several boxes of one kind (16 S83; 3.9), floating as the box's.
+    FlowBoxesSettings {
+        id: _boxesDialog
+        parent: _win.contentItem
+        z: 200
+        editor: _editor
+    }
+
+    // Before you insert "<name>" (16 S194-S197): modal on the chart.
+    FlowInsertBefore {
+        id: _insertBefore
+        parent: _win.contentItem
     }
 }

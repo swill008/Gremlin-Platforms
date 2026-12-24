@@ -8,7 +8,9 @@ import "flow_cull.js" as Cull
 import "flow_select.js" as Select
 import "flow_zoom.js" as Zoom
 import "flow_drag.js" as FlowDrag
+import "library_drag.js" as LibraryDrag
 import "flow_lights.js" as Lights
+import "flow_values.js" as Values
 
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203):
 // the rulers, the mode lanes, the boxes, gates and connections, the right-click
@@ -33,9 +35,14 @@ Item {
     // The right-click menu (FlowCanvasMenu.qml): its rows' model by context.
     readonly property alias menu: _menu
 
-    // The drag key the Action Library rows carry (EDFRAME): the DropArea's filter.
-    // Their drag is Drag.Internal (no mime data); the name is the item's `flowItem`.
-    readonly property string dragKey: "application/x-gremlin-flow-item"
+    // The data type the Action Library rows carry (16 S202, D-Q3 a): one system drag,
+    // read from its payload only (library_drag.js), never from the dragged item.
+    readonly property string dragKey: LibraryDrag.MIME
+    // A Setup control row's drag (16 S204, D-Q7 a): an in-window drag whose source carries
+    // `setupControl` = {device, control} (FlowSetupPanel.qml); the data type is only a key.
+    readonly property string setupKey: "application/x-gremlin-setup-control"
+    // The selected boxes' system drag (16 S205), started when a box move leaves the chart.
+    readonly property alias selectionDrag: _selectionDrag
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
     readonly property var layout: Cull.layoutOf(chart)
@@ -297,8 +304,73 @@ Item {
     function boxNote(id) { return Lights.boxNote(shownLights, id) }
     function connectionLight(id) { return Lights.connection(shownLights, id) }
     function gateLit(start, gate) { return Lights.gateLit(shownLights, start, gate === "folded" ? "mode" : gate) }
-    // The "not run: ..." words drawn gate `g` (flow_cull.js gatesOf()) shows.
-    function gateNote(g) { return Lights.gateWords(shownLights, g.start, g.words) }
+    function gateNote(start, gate) {
+        if (gate === "folded")
+            return Lights.gateText(shownLights, start, "mode") || Lights.gateText(shownLights, start, "claim")
+                   || Lights.gateText(shownLights, start, "pause")
+        return Lights.gateText(shownLights, start, gate)
+    }
+    // ---- Edit on the chart (16 S83-S92; contract edit-on-the-chart 2.3) ----------------------
+    // The value open in place now, "<box id>:<key>" (the window gives it), or "".
+    property string valueOpen: ""
+    FontMetrics {
+        id: _valueFont
+        font.pixelSize: Values.FONT
+    }
+    function _measureValue(text) {
+        return Math.ceil(_valueFont.advanceWidth(text)) + 1
+    }
+    // The value part under a world point (wx, wy), or null: {box, key, rect}.
+    function valueHit(hit, wx, wy) {
+        if (!hit || !hit.node || (hit.kind !== "box" && hit.kind !== "start") || !layout || chips)
+            return null
+        var d = Cull.toDrawn(frames, _scrolls(), wx, wy)
+        return Values.valueAt(hit.node, d.x, d.y, layout, _measureValue)
+    }
+    // A value's place in this item's pixels (the in-place editor sits there, in screen pixels,
+    // so it follows scroll and zoom); the box's own place for a value it doesn't draw (an empty
+    // text); null when the box isn't drawn.
+    function valueRect(box, key) {
+        var n = nodes[box]
+        if (!n || !layout || n.lane === undefined || !frames[n.lane])
+            return null
+        var parts = Values.partRects(n, layout, _measureValue)
+        var r = { x: 0, y: 0, w: layout.box.w, h: layout.box.h }
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i].key === key) {
+                r = parts[i]
+                break
+            }
+        }
+        var wy = Cull.screenY(frames[n.lane], scrollOf(n.lane), n.y + r.y)
+        return Qt.rect(_view.x + (n.x + r.x) * zoom - _view.contentX, _view.y + wy * zoom - _view.contentY,
+                       r.w * zoom, r.h * zoom)
+    }
+
+    // The path under the pointer (16 S102, S109): its start lights in the selection colour.
+    property string hoverStart: ""
+    // A hit's path and tip: a central gate's point or a path's piece names its start (and the
+    // row's tip), a control's box whose path runs through central gates names its own, a central
+    // gate its tip only.
+    function pathHit(hit) {
+        if (hit.kind === "centralPoint") {
+            var rows = hit.gate.rows || []
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].start === hit.start)
+                    return { start: hit.start, tip: String(rows[i].tip || "") }
+            }
+            return { start: hit.start, tip: "" }
+        }
+        if (hit.kind === "row")
+            return { start: String(hit.start), tip: "" }
+        if (hit.kind === "start" && hit.node && hit.node.binding && hit.node.binding.through)
+            return { start: hit.node.id, tip: "" }
+        if (hit.kind === "central")
+            return { start: "", tip: String(hit.gate.tip || "") }
+        return { start: "", tip: "" }
+    }
+    function centralLit(start, kind) { return Lights.gateLit(shownLights, start, kind) }
+    function centralNote(start, kind) { return Lights.gateText(shownLights, start, kind) }
     function isFound(id) { return !!_live.foundIds[id] }
     // A box's or gate's live words are `w` wide now (0: none).
     function setWords(key, w) {
@@ -339,6 +411,10 @@ Item {
         var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.lanes, add, wx, wy, zoom)
         _setDrag = p.drag
         _runCall(p.call)
+        // A press on a value while stopped edits it in place, after the select (16 S83).
+        var v = add || !editor || editor.running ? null : valueHit(hit, wx, wy)
+        if (v)
+            run("box.value.edit", { box: v.box, value: v.key })
     }
 
     function dragTo(wx, wy) {
@@ -355,7 +431,15 @@ Item {
             }
             _setDrag = s
         } else if (drag.kind === "move") {
-            _setDrag = FlowDrag.moveTo(drag, wx, wy)
+            var moved = FlowDrag.moveTo(drag, wx, wy)
+            // Off the chart the selected boxes become a system drag for Mine's headings (16 S205):
+            // no box.move runs, the canvas lets go of its own drag.
+            if (FlowDrag.handsOver(moved, selection.boxIds.length, _outside(wx, wy))) {
+                _setDrag = FlowDrag.idle()
+                _selectionDrag.start(selection.boxIds)
+                return
+            }
+            _setDrag = moved
         } else if (drag.kind === "band") {
             _setDrag = FlowDrag.bandTo(drag, wx, wy)
         }
@@ -381,7 +465,12 @@ Item {
 
     function doubleAt(wx, wy) {
         _setDrag = FlowDrag.idle()
-        _runCall(FlowDrag.doubleClick(hitAt(wx, wy)))
+        var hit = hitAt(wx, wy)
+        // A double-click on a value edits it in place (the press did); away from the values it
+        // opens the settings window (16 S83).
+        if (valueHit(hit, wx, wy))
+            return
+        _runCall(FlowDrag.doubleClick(hit))
     }
 
     function menuAt(wx, wy, item, ix, iy) {
@@ -389,12 +478,12 @@ Item {
         return ctx ? _menu.openFor(ctx, item, ix, iy) : false
     }
 
-    // ---- drops from the Action Library panel (16 S200, S202, S203) ----------
+    // ---- drops from the Action Library (16 S200, S202, S203) ------------------
 
-    // The shown name of the row a drag or drop event carries ("" for anything else).
+    // The key of the row a drag or drop event carries ("" for anything else): read from
+    // the payload, so a row from the panel and from the Action Library window are one drag.
     function dragName(event) {
-        var source = event ? event.source : null
-        return source && source.flowItem !== undefined ? String(source.flowItem) : ""
+        return LibraryDrag.item(event)
     }
 
     // The target under view point (vx, vy) for a row named `name`; kept for the
@@ -402,7 +491,8 @@ Item {
     function dropCheck(name, vx, vy) {
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        _dropTarget = FlowDrag.dropTarget(name, hit, editor && editor.running,
+        // While the box Before you insert is open the chart takes no other insert (3.10 g).
+        _dropTarget = FlowDrag.dropTarget(name, hit, editor && (editor.running || editor.insertOpen),
                                           function(n, onto) { return editor ? editor.checkInsert(n, onto) : "x" })
         _dropAt = hit
         return _dropTarget
@@ -420,6 +510,35 @@ Item {
     function dropLeave() {
         _dropTarget = null
         _dropAt = null
+    }
+
+    // ---- drops from the Setup tree (16 S200, S204; D-Q7 a) ---------------------------
+
+    // The {device, control} a drag or drop event's source carries (FlowSetupPanel.qml), or null.
+    function setupControlOf(event) {
+        var c = event && event.source ? event.source.setupControl : null
+        return c && c.device !== undefined && c.control !== undefined ? c : null
+    }
+
+    // The target under view point (vx, vy) for the control: a box's way in, where the editor
+    // would connect it (checkFromSetup, S190). Kept for the highlight. Answers {ok, target}.
+    function setupCheck(control, vx, vy) {
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        var t = FlowDrag.setupTarget(control, hit, editor && (editor.running || editor.insertOpen),
+                                     function(d, c, to) { return editor ? editor.checkFromSetup(d, c, to) : "x" })
+        // The box lights as a library drop's target does (targetOf).
+        _dropTarget = { ok: t.ok, onto: t.target }
+        _dropAt = null
+        return t
+    }
+
+    function setupDropAt(control, vx, vy) {
+        var t = setupCheck(control, vx, vy)
+        dropLeave()
+        var call = FlowDrag.finishSetupDrop(control, t)
+        _runCall(call)
+        return call !== null
     }
 
     // ---- inside ------------------------------------------------------------------
@@ -461,6 +580,13 @@ Item {
 
     function _toWorld(vx, vy) {
         return { x: (vx + _view.contentX) / zoom, y: (vy + _view.contentY) / zoom }
+    }
+
+    // Whether a chart place (wx, wy) is outside the chart's view.
+    function _outside(wx, wy) {
+        var vx = wx * zoom - _view.contentX
+        var vy = wy * zoom - _view.contentY
+        return vx < 0 || vy < 0 || vx > _view.width || vy > _view.height
     }
 
     function _recull(force) {
@@ -518,6 +644,11 @@ Item {
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             if (selection.boxIds.length === 1)
                 run("box.edit", { box: selection.boxIds[0] })
+            event.accepted = true
+        } else if (event.key === Qt.Key_F2) {
+            // F2 edits the one selected box's first value in place (16 S83).
+            if (selection.boxIds.length === 1)
+                run("box.value.edit", { box: selection.boxIds[0] })
             event.accepted = true
         }
     }
@@ -601,10 +732,15 @@ Item {
                     return
                 }
                 var hit = _canvas.hitAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
-                _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : "",
+                var path = _canvas.pathHit(hit)
+                _canvas.hoverStart = path.start
+                _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : path.tip,
                             mouse.x, mouse.y)
             }
-            onExited: _tips.leave()
+            onExited: {
+                _canvas.hoverStart = ""
+                _tips.leave()
+            }
             onReleased: function(mouse) {
                 if (mouse.button === Qt.LeftButton)
                     _canvas.release()
@@ -632,7 +768,7 @@ Item {
                     frame: _canvas.frames[index]
                     lane: _canvas.chart.lanes[index]
                     scroll: _canvas.scrollOf(index)
-                    made: _canvas.made[index] || ({ nodes: [], gates: [], connections: [] })
+                    made: _canvas.made[index] || ({ nodes: [], gates: [], connections: [], central: [], pieces: [] })
                     title: _canvas.laneTitle(index)
                     layout: _canvas.layout
                     chips: _canvas.chips
@@ -715,6 +851,29 @@ Item {
             if (_canvas.dropAt(_canvas.dragName(drop), drop.x, drop.y))
                 drop.accept()
         }
+    }
+
+    // A Setup control onto a box's way in (S204); on empty chart it takes nothing (S63).
+    DropArea {
+        objectName: "flowSetupDrop"
+        anchors.fill: _view
+        keys: [_canvas.setupKey]
+        onEntered: function(drag) {
+            drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
+        }
+        onPositionChanged: function(drag) {
+            drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
+        }
+        onExited: _canvas.dropLeave()
+        onDropped: function(drop) {
+            if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y))
+                drop.accept()
+        }
+    }
+
+    // The selected boxes' drag off the chart (S205); started by dragTo.
+    FlowSelectionDrag {
+        id: _selectionDrag
     }
 
     FlowCanvasTips {

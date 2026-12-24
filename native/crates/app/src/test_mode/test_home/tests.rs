@@ -120,6 +120,39 @@ fn test_paths_answers_the_folders_in_use_and_the_fenced_ones() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// 10 S84: `test.paths` names the Action Library's folder (`actionLibrary`, test mode only),
+/// beside the Device Library's and inside the home, so a Python end-to-end test can check its
+/// files. Fails on the old code: the answer had no such key.
+#[test]
+fn test_paths_names_the_action_library() {
+    let root = temp("paths-al");
+    let home = root.join("home");
+    let data = home.join("Gremlin Platforms");
+    fs::create_dir_all(&data).unwrap();
+    let engine = super::super::Engine::new(&data).unwrap();
+    let api = super::super::calls::control_api(&engine, "test");
+    let reply = api.dispatch("test.paths", Some(&serde_json::json!({})));
+    let r = &reply["result"];
+    let action = PathBuf::from(
+        r["actionLibrary"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{reply}")),
+    );
+    let library = PathBuf::from(r["library"].as_str().unwrap());
+    assert_eq!(action.file_name().unwrap(), "action library", "{reply}");
+    assert_eq!(action.parent(), library.parent(), "{reply}");
+    assert!(
+        action.starts_with(&home)
+            || action
+                .to_string_lossy()
+                .starts_with(&*home.to_string_lossy()),
+        "{reply}"
+    );
+    assert!(!action.exists(), "asking for it makes nothing");
+    engine.shutdown();
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// 13 S136: every variable of the copy goes through the one setter that reaches the C runtime
 /// (where Qt reads QT_QPA_PLATFORM), and a refused one ends the start. Fails on the old code
 /// (plain `set_var`, which Qt never saw); does not compile on it (`prepare_with` is new).

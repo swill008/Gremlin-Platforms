@@ -23,6 +23,11 @@ const NOT_ACTIVE: &str = "not active";
 /// The Mode gate of a parent's path the current mode inherits (16 S73).
 const INHERITED: &str = "inherited";
 
+/// The Pause gate of a path while the profile is paused (16 S75; draft words).
+const PAUSED: &str = "paused";
+/// The Pause gate of a path that reaches a box running while paused (draft words).
+const RUNS_WHILE_PAUSED: &str = "runs while paused";
+
 /// The Map to Xbox kind: Xbox outputs have no claims (03 S36; 16 S71).
 const XBOX: &str = "map-to-xbox";
 /// The Map to vJoy kind: its output module's claim decides what it may send (03 S158).
@@ -52,8 +57,11 @@ pub struct Gates {
     /// None: every output on the path is an Xbox output, and no Claim gate is drawn (16 S71).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub claim: Option<GateText>,
-    /// The profile is paused: a Pause gate is drawn after Claim (16 S75).
-    pub pause: bool,
+    /// Some while the profile is paused (16 S75): "paused" (state "not active"), or "runs while
+    /// paused" (state "active") when the path reaches a box whose declaration runs while paused.
+    /// A Pause gate is drawn after Claim. Was `pause: bool`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pause: Option<GateText>,
 }
 
 /// The gates of the path of `start` while `active_mode` is the profile's current mode.
@@ -86,8 +94,26 @@ pub fn gates_in(
     Gates {
         mode: mode_gate(profile, start, active_mode),
         claim: claim_gate(graph, profile, start, facts),
-        pause: paused,
+        pause: pause_gate(graph, start, paused),
     }
+}
+
+/// 16 S75: None while the profile runs; while it is paused, "runs while paused" (active) on a
+/// path that reaches a box whose declaration runs while paused, else "paused" (not active).
+fn pause_gate(graph: &FlowGraph, start: &StartRef, paused: bool) -> Option<GateText> {
+    if !paused {
+        return None;
+    }
+    let runs = graph
+        .reach(&[start.start.as_str()])
+        .iter()
+        .filter_map(|id| graph.kind(id).and_then(action_registry::get))
+        .any(|declaration| declaration.runs_while_paused);
+    Some(if runs {
+        GateText::new(RUNS_WHILE_PAUSED, ACTIVE)
+    } else {
+        GateText::new(PAUSED, NOT_ACTIVE)
+    })
 }
 
 /// 16 S70, S73: "active" in the path's own mode; "active (inherited by <child>)" when the

@@ -4,14 +4,18 @@
 """The Binding Flow Editor's frame and its declared actions, read from the source (16 S56-S61,
 S101; 13 S161, S168-S177; Stage 1 contract 3.11 and the wave 2 addendum 2.2).
 
-* `qml/flow_actions.js` declares exactly the editor's stage 1 ids of 3.11 (plus Keyboard
-  Shortcuts…, wave 2 question 13 a), once each.
+* `qml/flow_actions.js`, `qml/flow_library_actions.js` and `qml/flow_make_actions.js` declare
+  exactly the editor's stage 1 ids of 3.11 (plus Keyboard Shortcuts…, wave 2 question 13 a), the
+  docked Action Library's ids (13 S176) and Save as Flow…, Import Flow… and Export Flow… (stage 2,
+  13 S178), once each.
 * Every menu row, button, check, link and key in the frame's files runs one of them.
 * The menus hold their rows in the spec's order with the spec's keys beside them, every key
-  shown in a menu is bound to the same action, and the stage 2 rows are not shown (01 S66).
+  shown in a menu is bound to the same action, and Insert › Flow… is not shown yet (01 S66).
 * No on-screen word says "Flow window" (16 S56).
-* The Action Library's row drag is Drag.Internal and carries the row's name as the dragged
-  item's `flowItem`, the drop made on release (no system drag, no mime data).
+* The Action Library's row drag is one system drag (16 S202, Stage 2 D-Q3 a): LibraryRowDrag.qml
+  carries the row under the program's own data type, and the chart reads only that payload.
+* Stage 2's insert ids (`qml/flow_insert_actions.js`, contract D 4): the box Before you insert's four
+  answers and `flowEditor.connection.fromSetup`, with `flowEditor.flow.insert` moved there.
 * The Keyboard Shortcuts window keeps the glossary's title and is found by its key
   `flowShortcuts` (action.list and action.run match a window's key).
 
@@ -58,18 +62,36 @@ STAGE1_IDS = {
         "binding.add binding.moveEarlier binding.moveLater shortcuts.open"
     ).split()
 }
-# Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
-STAGE2_IDS = {
-    "flowEditor.connection.fromSetup",
+# Stage 2's insert ids (contract D 4; 13 S172, S177): declared with the library insert.
+INSERT_IDS = {
+    "flowEditor." + i
+    for i in "insert.sendTo insert.create insert.ok insert.cancel connection.fromSetup".split()
+}
+# Making flows (13 S178; C-UI's `flow_make_actions.js`): Save as Flow…, Import Flow…, Export Flow….
+MAKE_IDS = {"flowEditor.flow.save", "flowEditor.flow.import", "flowEditor.flow.export"}
+# Edit on the chart (13 S190; contract edit-on-the-chart 4, `qml/flow_value_actions.js`).
+VALUE_IDS = {
+    "flowEditor." + i
+    for i in "box.value.edit box.value.choices box.value.check box.value.set box.value.cancel boxes.edit boxes.set".split()
+}
+
+# The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
+# qml/flow_library_actions.js beside the two Stage 1 ids it holds.
+LIBRARY_IDS = {
     "flowEditor.library.open",
-    "flowEditor.flow.save",
-    "flowEditor.flow.import",
-    "flowEditor.flow.export",
+    "flowEditor.library.duplicateToMine",
+    "flowEditor.library.rename",
+    "flowEditor.library.describe",
+    "flowEditor.library.delete",
+    "flowEditor.library.showInFolder",
 }
 
 # The menus (16 S58-S60, S101): (action id, text or None when the text is the editor's, key).
 MENUS: dict[str, list[tuple[str, str | None, str]]] = {
-    "flowMenuFile": [("flowEditor.window.close", "Close", "Ctrl+W")],
+    "flowMenuFile": [
+        ("flowEditor.flow.save", "Save as Flow…", ""),
+        ("flowEditor.window.close", "Close", "Ctrl+W"),
+    ],
     "flowMenuEdit": [
         ("flowEditor.undo", None, "Ctrl+Z"),
         ("flowEditor.redo", None, "Ctrl+Y"),
@@ -133,20 +155,35 @@ def _prop(block: str, name: str) -> str | None:
     return m.group(1) if m else None
 
 
-def _declared() -> list[str]:
+def _actions_src() -> str:
+    """flow_actions.js and the insert actions it adds (`.concat(InsertActions.actions(...))`)."""
     src = _code(_text("flow_actions.js"))
-    assert 'id: "flowEditor." + id' in src, "the helper a(id, ...) declares the window's ids"
-    return ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in src
+    return src + "\n" + _code(_text("flow_insert_actions.js"))
+
+
+def _declared() -> list[str]:
+    """Every id declared in qml/flow_actions.js (with the insert actions it adds) and in each
+    qml/flow_*actions.js beside it."""
+    out: list[str] = []
+    files = sorted(p.name for p in QML.glob("flow_*actions.js"))
+    assert {"flow_actions.js", "flow_insert_actions.js", "flow_library_actions.js", "flow_make_actions.js"} <= set(files)
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in _code(_text("flow_actions.js"))
+    for name in files:
+        src = _code(_text(name))
+        assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"
+        out += ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    return out
 
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
+    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
-    assert set(declared) == STAGE1_IDS, (
-        f"missing: {sorted(STAGE1_IDS - set(declared))}, not in 3.11: "
-        f"{sorted(set(declared) - STAGE1_IDS)}"
+    assert set(declared) == wanted, (
+        f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
+        f"{sorted(set(declared) - wanted)}"
     )
-    assert not set(declared) & STAGE2_IDS
 
 
 def test_every_control_of_the_frame_runs_a_declared_action() -> None:
@@ -177,10 +214,11 @@ def test_the_menus_hold_the_spec_rows_in_order_with_their_keys() -> None:
         assert got == want and len(rows) == len(want), f"{menu}: {rows}"
     arrange = menus["flowMenuArrange"]
     assert re.findall(r'\["(Align [A-Za-z]+)", "[a-z]+"\]', arrange) == ALIGN
-    # Insert (16 S60, question 12 a): Action… lists the kinds that fit; Flow… is stage 2.
+    # Insert (16 S60, question 12 a): Action… lists the kinds that fit; Flow… is the Insert
+    # group's row, not here yet. Save as Flow… is the File menu's (16 S58).
     insert = menus["flowMenuInsert"]
     assert 'title: "Action…"' in insert and 'actionId: "flowEditor.box.add"' in insert
-    assert "Flow…" not in src and "Save as Flow" not in src
+    assert 'text: "Flow…"' not in src
     order = [m.group(1) for m in re.finditer(r'title:\s*"(File|Edit|View|Insert|Arrange|Help)"', src)]
     assert order == ["File", "Edit", "View", "Insert", "Arrange", "Help"]
 
@@ -208,17 +246,19 @@ def test_no_word_says_flow_window() -> None:
 
 # The arguments that name a box (13 S170, S172; addendum 2.1 `box_named`, 2.2).
 _BOX_ARGS = re.compile(r'\bboxArg\b|arg\("(?:box|from|to|onto|after)"')
+# Runs whose `to` names an output, not a box: the Before box's Send them to (contract D 4, D-Q8 a).
+_NOT_A_BOX = {"insert.sendTo"}
 
 
 def test_every_run_naming_a_box_asks_box_named_first() -> None:
     """A run whose argument names a box resolves it through the editor's boxNamed (a label one
     box has, or not_found / bad_args as is), and a box move is Rust's move_box (16 S96)."""
-    src = _code(_text("flow_actions.js"))
+    src = _actions_src()
     starts = [m.start() for m in re.finditer(r'\ba\("', src)]
     naming = []
     for start, end in zip(starts, starts[1:] + [len(src)]):
         part = src[start:end]
-        if _BOX_ARGS.search(part):
+        if _BOX_ARGS.search(part) and re.match(r'a\("([^"]+)"', part).group(1) not in _NOT_A_BOX:
             naming.append(re.match(r'a\("([^"]+)"', part).group(1))
             assert "_withBox(w, " in part, f"{naming[-1]}: names a box but does not ask boxNamed"
     assert {"select.box", "box.move", "connection.add", "box.add", "box.edit", "flow.insert"} <= set(naming)
@@ -229,18 +269,27 @@ def test_every_run_naming_a_box_asks_box_named_first() -> None:
             assert gone not in code, f"{name}: {gone} is gone (addendum 2.1, 2.2)"
 
 
-def test_the_library_drag_is_internal_and_carries_flow_item() -> None:
-    """W2-SYNC 22:35 (option c): the chart's dragName reads the dragged item's `flowItem`, and
-    its DropArea filters on the drag key; an internal drag has no mime data to read."""
-    src = _code(_text("FlowLibraryPanel.qml"))
-    ghost = next(b for b in _blocks(src, "Item") if "id: _ghost" in b)
-    assert "property string flowItem: _row.modelData.name" in ghost
-    assert "Drag.dragType: Drag.Internal" in ghost and "Drag.keys: [_library.dragKey]" in ghost
-    assert "Drag.active: _rowArea.drag.active" in ghost
-    for gone in ("Drag.mimeData", "Drag.Automatic", "Drag.imageSource", "grabToImage"):
-        assert gone not in src, f"FlowLibraryPanel.qml: {gone} belongs to the system drag"
-    release = next(b for b in _blocks(src, "onReleased:"))
-    assert "_ghost.Drag.drop()" in release
+def test_the_library_drag_is_a_system_drag_with_the_item_payload() -> None:
+    """16 S202, Stage 2 D-Q3 a (reverses W2-SYNC 22:35's internal drag): every library row's drag
+    is LibraryRowDrag.qml's one system drag carrying the row under the program's own data type,
+    and the chart's drop reads that payload, never the dragged item."""
+    drag = _code(_text("LibraryRowDrag.qml"))
+    assert "Drag.dragType: Drag.Automatic" in drag and "Drag.mimeData: LibraryDrag.mime(row)" in drag
+    assert "Drag.keys: [LibraryDrag.MIME]" in drag
+    js = _code(_text("library_drag.js"))
+    assert 'var MIME = "application/x-gremlin-library-item"' in js
+    # The one row of the window and the panel (contract B 2.1) owns the drag, from its handle.
+    item = _code(_text("LibraryItemRow.qml"))
+    row = next(b for b in _blocks(item, "LibraryRowDrag") if "id: _rowDrag" in b)
+    assert "active: _handleArea.drag.active" in row and "row: _row.dragRow" in row
+    panel = _code(_text("FlowLibraryPanel.qml"))
+    assert "dragRow: _row.modelData.source" in next(_blocks(panel, "LibraryItemRow"))
+    for name, src in (("FlowLibraryPanel.qml", panel), ("LibraryItemRow.qml", item)):
+        for gone in ("_ghost", "flowItem", "Drag.Internal", "application/x-gremlin-flow-item"):
+            assert gone not in src, f"{name}: {gone} was the stage 1 internal drag"
+    canvas = _code(_text("FlowCanvas.qml"))
+    assert "readonly property string dragKey: LibraryDrag.MIME" in canvas
+    assert "LibraryDrag.item(event)" in canvas and "flowItem" not in canvas
 
 
 def test_the_shortcuts_window_is_found_by_its_key() -> None:

@@ -18,8 +18,11 @@
 //! Distribute.
 
 mod arrange;
+pub mod central;
 mod lanes;
 mod order;
+
+pub use central::{CentralGate, CentralRow, GateKind, GateRow};
 
 use std::collections::{HashMap, HashSet};
 
@@ -67,6 +70,12 @@ pub struct LayoutInput<'a> {
     /// lane box (one with a `<lane>`, reached by a connection or not) is drawn in (16 S69) and
     /// the binding it belongs to.
     pub lanes: &'a HashMap<BoxId, Lane>,
+    /// The height a box is drawn at when it is taller than [`BOX`] (16 S324: a box shows up to
+    /// three value lines; the control box its own value lines), by box or start id. A box it
+    /// doesn't name is `BOX.h`. A band's row step is its tallest box plus the gap between rows
+    /// (`ROW - BOX.h`), so a taller box moves the rows below it down; every box keeps the top of
+    /// its row, so its way in stays at `BOX.h / 2` from its top.
+    pub heights: &'a HashMap<BoxId, i32>,
 }
 
 /// What the chart shows.
@@ -101,6 +110,12 @@ pub struct Laid {
     /// right to left, whichever box the shown bindings enter a loop at; a loop without a Wait
     /// box has none (Health and the Run name it).
     pub loop_backs: HashSet<ConnectionId>,
+    /// The gates drawn once, lane by lane: Mode, then Claim and Pause by device.
+    pub central: Vec<CentralGate>,
+    /// The Pause gate of a device's one path while paused.
+    pub pause_gates: HashMap<BoxId /* start */, Place>,
+    /// A box's drawn x less its laid-out x (COLUMN while paused, else absent).
+    pub shift_x: HashMap<BoxId, i32>,
 }
 
 /// One mode's lane.
@@ -139,14 +154,15 @@ impl Laid {
     pub fn saved_place(&self, id: &str, drawn: Place) -> Option<Place> {
         let member = self.members.get(id)?;
         Some(Place {
-            x: drawn.x,
+            x: drawn.x - self.shift_x.get(id).copied().unwrap_or(0),
             y: drawn.y.saturating_sub(member.band_top),
         })
     }
 }
 
-/// Every box, start and gate is drawn this size (a long name is elided, and a chip drawn below
-/// [`CHIP_BELOW_ZOOM`] sits inside the same footprint), so the layout needs no text sizes.
+/// Every box, start and gate is drawn this size or, when [`LayoutInput::heights`] names it,
+/// that height (a long name is elided, and a chip drawn below [`CHIP_BELOW_ZOOM`] sits inside
+/// the same footprint), so the layout needs no text sizes.
 pub const BOX: Size = Size { w: 160, h: 56 };
 /// Below this zoom a box is drawn as a chip with its title only (16 S102).
 pub const CHIP_BELOW_ZOOM: f64 = 0.6;
@@ -159,7 +175,8 @@ pub const COLUMN: i32 = 200;
 /// a found frame's edges and a Wait box's loop line with its caption (16 S79, S105, S109), sized
 /// by `qml/flow_cull.js` (`UNDER_ROW`; `test/unit/test_flow_under_row.py` holds the two together).
 pub const UNDER_ROW: i32 = 52;
-/// From one row's top to the next.
+/// From one row's top to the next in a band of boxes of [`BOX`]'s size (a taller box makes its
+/// band's rows taller by the difference, [`LayoutInput::heights`]).
 pub const ROW: i32 = BOX.h + UNDER_ROW;
 /// The left edge of the first column (the controls).
 pub const LEFT: i32 = 24;
@@ -198,6 +215,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         shown: input.shown.clone(),
         placed: &kept,
         lanes: input.lanes,
+        heights: input.heights,
     };
     let (laid, order) = lay_out_in_order(&fresh);
     order
@@ -244,12 +262,14 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         .filter_map(|id| Some((id.clone(), graph.lane(id)?.clone())))
         .collect();
     let placed = HashMap::new();
+    let heights = HashMap::new();
     let input = LayoutInput {
         graph,
         modes: &[],
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &heights,
     };
     let lane = lanes::ShownLane {
         mode: String::new(),
@@ -270,5 +290,7 @@ fn lay_out_in_order(input: &LayoutInput) -> (Laid, Vec<BoxId>) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_central;
 #[cfg(test)]
 mod tests_loop_backs;

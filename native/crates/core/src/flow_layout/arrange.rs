@@ -9,6 +9,10 @@
 //! of a box goes straight on and every other starts a row of its own, and the connections of a
 //! tree never cross. A box with a saved place keeps it and takes the cells it covers, so no box
 //! is laid over it.
+//!
+//! A band's rows are as tall as its tallest box plus the gap between rows (`row_step`): a box
+//! that shows more value lines (16 S324) moves the rows below it down. Every box sits at the top
+//! of its row, so its way in and a control's way out stay at `BOX.h / 2` from its top.
 
 use std::collections::{HashMap, HashSet};
 
@@ -18,6 +22,7 @@ use super::{
     Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, COLUMN, GATES, LANE_FOOT,
     LANE_GAP, LANE_HEAD, LEFT, ROW,
 };
+
 use crate::flow::{BoxId, Place};
 
 /// A saved place is kept within this many chart units of the origin, so a damaged file's
@@ -76,12 +81,18 @@ impl Sheet {
         band_top: i32,
     ) -> i32 {
         let saved_of = |id: &str| input.placed.get(id).map(|place| near(*place));
+        let step = row_step(input, band);
         let mut cells: HashSet<(i32, i32)> = HashSet::new();
         let mut bottom = 0;
         for visit in &band.visits {
             if let Some(saved) = saved_of(visit.id.as_str()) {
-                take(&mut cells, saved, span(visit.is_start));
-                bottom = bottom.max(saved.y + ROW);
+                let cover = Cover {
+                    width: span(visit.is_start),
+                    height: height_of(input, &visit.id),
+                    step,
+                };
+                take(&mut cells, saved, cover);
+                bottom = bottom.max(saved.y + step);
             }
         }
         // Each member's row and last column; the last column used on each row.
@@ -92,7 +103,7 @@ impl Sheet {
             let width = span(visit.is_start);
             let (row, col, drawn) = match saved_of(visit.id.as_str()) {
                 Some(saved) => (
-                    (saved.y + ROW / 2).div_euclid(ROW),
+                    (saved.y + step / 2).div_euclid(step),
                     (saved.x - LEFT + COLUMN / 2).div_euclid(COLUMN),
                     Place {
                         x: saved.x,
@@ -122,7 +133,7 @@ impl Sheet {
                     next_row = next_row.max(row + 1);
                     let drawn = Place {
                         x: LEFT + col * COLUMN,
-                        y: band_top.saturating_add(row * ROW),
+                        y: band_top.saturating_add(row.saturating_mul(step)),
                     };
                     (row, col, drawn)
                 }
@@ -133,7 +144,7 @@ impl Sheet {
             at.insert(&visit.id, (row, end));
             self.put(&visit.id, visit.is_start, drawn, lane, band, band_top);
         }
-        (next_row * ROW).max(bottom)
+        next_row.saturating_mul(step).max(bottom)
     }
 
     fn put(
@@ -165,6 +176,37 @@ impl Sheet {
     }
 }
 
+/// A band's row step: its tallest box (a box `heights` doesn't name is `BOX.h`) plus the gap
+/// between rows (`ROW - BOX.h`). A band of boxes of today's size steps by [`ROW`].
+fn row_step(input: &LayoutInput, band: &Band) -> i32 {
+    let tallest = band
+        .visits
+        .iter()
+        .map(|visit| height_of(input, &visit.id))
+        .max()
+        .unwrap_or(BOX.h);
+    tallest + (ROW - BOX.h)
+}
+
+/// A box's height on the chart: `heights`' value, at least `BOX.h` (and kept within [`FAR`]).
+fn height_of(input: &LayoutInput, id: &str) -> i32 {
+    input
+        .heights
+        .get(id)
+        .copied()
+        .unwrap_or(BOX.h)
+        .clamp(BOX.h, FAR)
+}
+
+/// The cells a member drawn at a saved place covers: its columns (a start's gates come with it),
+/// its height and the band's row step.
+#[derive(Clone, Copy)]
+struct Cover {
+    width: i32,
+    height: i32,
+    step: i32,
+}
+
 /// The columns a member covers: a start's gates come with it.
 fn span(is_start: bool) -> i32 {
     if is_start {
@@ -182,11 +224,11 @@ fn near(place: Place) -> Place {
 }
 
 /// Marks the cells a member drawn at the saved place `saved` covers.
-fn take(cells: &mut HashSet<(i32, i32)>, saved: Place, width: i32) {
+fn take(cells: &mut HashSet<(i32, i32)>, saved: Place, cover: Cover) {
     let left = (saved.x - LEFT).div_euclid(COLUMN);
-    let right = (saved.x - LEFT + (width - 1) * COLUMN + BOX.w - 1).div_euclid(COLUMN);
-    let top = saved.y.div_euclid(ROW);
-    let bottom = (saved.y + BOX.h - 1).div_euclid(ROW);
+    let right = (saved.x - LEFT + (cover.width - 1) * COLUMN + BOX.w - 1).div_euclid(COLUMN);
+    let top = saved.y.div_euclid(cover.step);
+    let bottom = (saved.y + cover.height - 1).div_euclid(cover.step);
     for row in top..=bottom {
         for col in left..=right {
             cells.insert((row, col));

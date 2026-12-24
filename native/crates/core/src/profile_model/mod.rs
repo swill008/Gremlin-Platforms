@@ -12,8 +12,10 @@
 //! The saved text has the old program's form: only the actions an input uses are written.
 
 mod box_drafts;
+mod box_mode;
 mod devices;
 mod flow_edit;
+mod flow_insert;
 mod inputs;
 mod library;
 mod load;
@@ -37,9 +39,13 @@ pub mod validity;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_box_mode;
+#[cfg(test)]
 mod tests_damaged;
 #[cfg(test)]
 mod tests_flow_edit;
+#[cfg(test)]
+mod tests_flow_insert;
 #[cfg(test)]
 mod tests_load;
 #[cfg(test)]
@@ -454,6 +460,12 @@ pub struct ProfileModel {
     doc: Profile,
     /// The one binding Undo list both windows and the pages share (16 S88-S93).
     binding_undo: undo_list::BindingUndo,
+    /// The modes `make_modes_for_insert` made in the step being captured (16 S196, S198): the
+    /// outermost capture takes them into its change (the lead's D-3).
+    insert_made_modes: Vec<crate::profile_xml::Mode>,
+    /// An insert's outside part (place FlowEditor) made in the step being captured (16 S198; the lead's Q4 b): the
+    /// outermost capture takes it into its change.
+    insert_outside: Option<PagePart>,
     /// A box's or control's settings dialog has edits open: Undo and Redo wait (16 S84).
     settings_open: bool,
     /// Inputs per device in the order the profile keeps them; `doc.inputs` is these, flattened.

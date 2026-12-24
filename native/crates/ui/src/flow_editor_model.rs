@@ -43,6 +43,9 @@ pub mod qobject {
         #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
+        #[qproperty(bool, insert_open, READ = get_insert_open, NOTIFY = changed)]
+        #[qproperty(QString, save_flow_reason, READ = get_save_flow_reason, NOTIFY = changed)]
+        #[qproperty(bool, value_editing, READ = get_value_editing, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -63,6 +66,9 @@ pub mod qobject {
         fn get_undo_text(self: &FlowEditor) -> QString;
         fn get_redo_text(self: &FlowEditor) -> QString;
         fn get_zoom_percent(self: &FlowEditor) -> i32;
+        fn get_insert_open(self: &FlowEditor) -> bool;
+        fn get_save_flow_reason(self: &FlowEditor) -> QString;
+        fn get_value_editing(self: &FlowEditor) -> bool;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -79,6 +85,12 @@ pub mod qobject {
         /// The open settings dialog closed (OK, Cancel, a deleted mode).
         #[qsignal]
         fn close_settings(self: Pin<&mut FlowEditor>);
+        /// The box Before you insert "<name>" opens or shows its new model (16 S194).
+        #[qsignal]
+        fn open_insert_before(self: Pin<&mut FlowEditor>, json: QString);
+        /// The box Before you insert "<name>" closed.
+        #[qsignal]
+        fn close_insert_before(self: Pin<&mut FlowEditor>);
 
         #[qinvokable]
         fn show_control(
@@ -172,6 +184,33 @@ pub mod qobject {
         fn box_ok(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
         #[qinvokable]
         fn box_cancel(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
+        /// Edit on the chart (16 S83-S92, S324-S328; contract edit-on-the-chart 4): one value of a
+        /// box opened in place, its list, the check as it is typed, the change (`to` is JSON:
+        /// the typed text, a number, a list row's value or `{new: name}`; `confirm` answers
+        /// 05 S46's question) and Esc. Answers as the rules' (R3).
+        #[qinvokable]
+        fn value_edit(self: Pin<&mut FlowEditor>, id: &QString, value: &QString) -> QString;
+        #[qinvokable]
+        fn value_choices(self: &FlowEditor, id: &QString, value: &QString) -> QString;
+        #[qinvokable]
+        fn value_check(self: &FlowEditor, id: &QString, value: &QString, text: &QString)
+            -> QString;
+        #[qinvokable]
+        fn value_set(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            value: &QString,
+            to: &QString,
+            confirm: bool,
+        ) -> QString;
+        #[qinvokable]
+        fn value_cancel(self: Pin<&mut FlowEditor>) -> QString;
+        /// The settings window of several boxes (3.9): `boxes` is the JSON list of their names;
+        /// `boxes_set` changes the window's copy of one value (`to` is JSON) until OK.
+        #[qinvokable]
+        fn boxes_edit(self: Pin<&mut FlowEditor>, boxes: &QString) -> QString;
+        #[qinvokable]
+        fn boxes_set(self: Pin<&mut FlowEditor>, value: &QString, to: &QString) -> QString;
         /// The control box dialog's binding model (CONTROLBOX's `new_binding`); null when the
         /// open dialog is not the control box's.
         #[qinvokable]
@@ -183,6 +222,10 @@ pub mod qobject {
         fn insert_menu(self: &FlowEditor, from: &QString, point: &QString) -> QString;
         #[qinvokable]
         fn library_filter(self: Pin<&mut FlowEditor>, find: &QString) -> QString;
+        /// The panel's Show and Level (16 S152, S158); an empty word leaves a part as it is.
+        /// Answers the panel's list, or `{error, code}` for a word that is not a choice.
+        #[qinvokable]
+        fn library_view(self: Pin<&mut FlowEditor>, show: &QString, level: &QString) -> QString;
         #[qinvokable]
         fn fits_toggle(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
@@ -195,6 +238,43 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn check_insert(self: &FlowEditor, name: &QString, onto: &QString) -> QString;
+        /// `flowEditor.flow.insert` with the API's answers to the box (D-Q8 a): `send_to` ""
+        /// when not given; `create` -1 not given, 0 every Create cleared, 1 every one selected.
+        #[qinvokable]
+        fn insert_with(
+            self: Pin<&mut FlowEditor>,
+            item: &QString,
+            x: i32,
+            y: i32,
+            onto: &QString,
+            send_to: &QString,
+            create: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn insert_before_json(self: &FlowEditor) -> QString;
+        #[qinvokable]
+        fn insert_set_output(self: Pin<&mut FlowEditor>, output: &QString, to: &QString)
+            -> QString;
+        #[qinvokable]
+        fn insert_set_create(self: Pin<&mut FlowEditor>, what: &QString, on: bool) -> QString;
+        #[qinvokable]
+        fn insert_ok(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn insert_cancel(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn from_setup(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+            target: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn check_from_setup(
+            self: &FlowEditor,
+            device: &QString,
+            control: &QString,
+            target: &QString,
+        ) -> QString;
         #[qinvokable]
         fn press_found(self: Pin<&mut FlowEditor>, device: &QString, control: &QString) -> QString;
         #[qinvokable]
@@ -222,6 +302,27 @@ pub mod qobject {
         fn lane_title(self: &FlowEditor, mode: &QString, shown: i32) -> QString;
         #[qinvokable]
         fn gate_device(self: &FlowEditor, start: &QString) -> QString;
+        /// What the Save as Flow box shows when it opens (16 S178, S181).
+        #[qinvokable]
+        fn save_flow_form(self: &FlowEditor) -> QString;
+        /// Save as Flow's Save (16 S178, S183): `{saved}`, `{asked}` or `{refused}`.
+        #[qinvokable]
+        fn save_flow(
+            self: Pin<&mut FlowEditor>,
+            name: &QString,
+            description: &QString,
+            level: &QString,
+            clash: &QString,
+        ) -> QString;
+        /// Import Flow… (16 S185): a JSON list of local paths.
+        #[qinvokable]
+        fn import_flows(self: Pin<&mut FlowEditor>, paths_json: &QString) -> QString;
+        /// Export Flow… (16 S184).
+        #[qinvokable]
+        fn export_flow(self: &FlowEditor, key: &QString, path: &QString) -> QString;
+        /// The Save box's suggested file name (16 S184).
+        #[qinvokable]
+        fn export_name(self: &FlowEditor, key: &QString) -> QString;
     }
 
     impl cxx_qt::Initialize for FlowEditor {}
@@ -241,8 +342,10 @@ use crate::backends::flow_editor::{self as env_mod, LiveNews, Stamp};
 use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
+mod make_flow; // Save as Flow, Import Flow… and Export Flow…: the bodies of their invokables
+
 /// The notices the window follows (2.1's env).
-pub(crate) const TOPICS: [Topic; 12] = [
+pub(crate) const TOPICS: [Topic; 13] = [
     Topic::ProfileChanged,
     Topic::BindingsChanged,
     Topic::ActionsChanged,
@@ -257,6 +360,9 @@ pub(crate) const TOPICS: [Topic; 12] = [
     Topic::RunStopped,
     Topic::DevicePlugged,
     Topic::DeviceUnplugged,
+    // The Action Library's list changed (the window, a file in its folder): the open panel
+    // shows the same items (16 S157).
+    Topic::ActionLibraryChanged,
 ];
 
 /// Rust state behind `FlowEditor`: no rules without an installed env.
@@ -324,6 +430,12 @@ impl cxx_qt::Initialize for qobject::FlowEditor {
     }
 }
 
+/// A value QML sends as JSON (`JSON.stringify`); text that isn't JSON is taken as typed text.
+fn json_of(text: &QString) -> serde_json::Value {
+    let text = text.to_string();
+    serde_json::from_str(&text).unwrap_or(serde_json::Value::String(text))
+}
+
 fn qs(text: &str) -> QString {
     QString::from(text)
 }
@@ -364,6 +476,8 @@ impl qobject::FlowEditor {
                 Out::FreeModel(address) => crate::action_editor_models::delete_later(address),
                 Out::Lights => self.as_mut().lights_changed(),
                 Out::Found => self.as_mut().found(),
+                Out::InsertBefore(json) => self.as_mut().open_insert_before(qs(&json)),
+                Out::CloseInsertBefore => self.as_mut().close_insert_before(),
             }
         }
     }
@@ -484,6 +598,54 @@ impl qobject::FlowEditor {
 
     fn get_zoom_percent(&self) -> i32 {
         self.read(Rules::zoom_percent)
+    }
+
+    fn get_insert_open(&self) -> bool {
+        self.read(Rules::insert_open)
+    }
+
+    fn get_value_editing(&self) -> bool {
+        self.read(|r| r.open_value().is_some())
+    }
+
+    fn value_edit(self: Pin<&mut Self>, id: &QString, value: &QString) -> QString {
+        let (id, value) = (id.to_string(), value.to_string());
+        self.step(|r| r.value_edit(&id, &value))
+    }
+
+    fn value_choices(&self, id: &QString, value: &QString) -> QString {
+        let (id, value) = (id.to_string(), value.to_string());
+        qs(&self.read(|r| r.value_choices(&id, &value)))
+    }
+
+    fn value_check(&self, id: &QString, value: &QString, text: &QString) -> QString {
+        let (id, value, text) = (id.to_string(), value.to_string(), text.to_string());
+        qs(&self.read(|r| r.value_check(&id, &value, &text)))
+    }
+
+    fn value_set(
+        self: Pin<&mut Self>,
+        id: &QString,
+        value: &QString,
+        to: &QString,
+        confirm: bool,
+    ) -> QString {
+        let (id, value, to) = (id.to_string(), value.to_string(), json_of(to));
+        self.step(|r| r.value_set(&id, &value, &to, confirm))
+    }
+
+    fn value_cancel(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::value_cancel)
+    }
+
+    fn boxes_edit(self: Pin<&mut Self>, boxes: &QString) -> QString {
+        let ids: Vec<String> = serde_json::from_str(&boxes.to_string()).unwrap_or_default();
+        self.step(|r| r.boxes_edit(&ids))
+    }
+
+    fn boxes_set(self: Pin<&mut Self>, value: &QString, to: &QString) -> QString {
+        let (value, to) = (value.to_string(), json_of(to));
+        self.step(|r| r.boxes_set(&value, &to))
     }
 
     fn show_control(
@@ -626,7 +788,8 @@ impl qobject::FlowEditor {
     /// OK: a box's draft, or (`draft` 0) the control box model's held edits (USER 1 a).
     fn box_ok(self: Pin<&mut Self>, draft: i64) -> QString {
         let draft = u64::try_from(draft).unwrap_or(u64::MAX);
-        if draft != 0 {
+        // The several-box window's OK is draft 0 too (3.9): its held drafts, not a model's.
+        if draft != 0 || self.read(Rules::boxes_open) {
             return self.step(|r| r.box_ok(draft));
         }
         let model = self.read(Rules::control_box_model);
@@ -659,6 +822,11 @@ impl qobject::FlowEditor {
         self.step(|r| r.library_filter(&find))
     }
 
+    fn library_view(self: Pin<&mut Self>, show: &QString, level: &QString) -> QString {
+        let (show, level) = (show.to_string(), level.to_string());
+        self.step(|r| r.library_view(&show, &level))
+    }
+
     fn fits_toggle(self: Pin<&mut Self>) -> QString {
         self.step(Rules::fits_toggle)
     }
@@ -677,6 +845,64 @@ impl qobject::FlowEditor {
     fn check_insert(&self, name: &QString, onto: &QString) -> QString {
         let (name, onto) = (name.to_string(), onto.to_string());
         qs(&self.read(|r| r.check_insert(&name, &onto)))
+    }
+
+    fn insert_with(
+        self: Pin<&mut Self>,
+        item: &QString,
+        x: i32,
+        y: i32,
+        onto: &QString,
+        send_to: &QString,
+        create: i32,
+    ) -> QString {
+        let (item, onto, send_to) = (item.to_string(), onto.to_string(), send_to.to_string());
+        let send_to = (!send_to.is_empty()).then_some(send_to);
+        let create = match create {
+            0 => Some(false),
+            1 => Some(true),
+            _ => None,
+        };
+        self.step(|r| r.insert_library_item(&item, x, y, &onto, send_to.as_deref(), create))
+    }
+
+    fn insert_before_json(&self) -> QString {
+        qs(&self.read(Rules::insert_before_json))
+    }
+
+    fn insert_set_output(self: Pin<&mut Self>, output: &QString, to: &QString) -> QString {
+        let (output, to) = (output.to_string(), to.to_string());
+        self.step(|r| r.insert_set_output(&output, &to))
+    }
+
+    fn insert_set_create(self: Pin<&mut Self>, what: &QString, on: bool) -> QString {
+        let what = what.to_string();
+        self.step(|r| r.insert_set_create(&what, on))
+    }
+
+    fn insert_ok(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::insert_ok)
+    }
+
+    fn insert_cancel(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::insert_cancel)
+    }
+
+    fn from_setup(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+        target: &QString,
+    ) -> QString {
+        let (device, control, target) =
+            (device.to_string(), control.to_string(), target.to_string());
+        self.step(|r| r.from_setup(&device, &control, &target))
+    }
+
+    fn check_from_setup(&self, device: &QString, control: &QString, target: &QString) -> QString {
+        let (device, control, target) =
+            (device.to_string(), control.to_string(), target.to_string());
+        qs(&self.read(|r| r.check_from_setup(&device, &control, &target)))
     }
 
     fn press_found(self: Pin<&mut Self>, device: &QString, control: &QString) -> QString {
@@ -750,5 +976,12 @@ mod tests {
     #[test]
     fn the_window_follows_the_options() {
         assert!(super::TOPICS.contains(&Topic::ConfigChanged));
+    }
+
+    /// S157 (S2-B-PANEL-CHANGES-LIST): a change made in the Action Library window shows in
+    /// the open panel at once. Fails on the old code: the topic is not followed.
+    #[test]
+    fn the_panel_follows_the_action_librarys_changes() {
+        assert!(super::TOPICS.contains(&Topic::ActionLibraryChanged));
     }
 }

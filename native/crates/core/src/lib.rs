@@ -6,6 +6,7 @@
 pub const NAME: &str = "gremlin_core";
 
 pub mod action_analysis; // ACT-HOSTS part 3: a binding's sequence warnings (gremlin/action_analysis.py)
+pub mod action_library; // 16 S151-S210, 10 S84: the Action Library store and the .gflow file (S2 group A)
 pub mod action_registry; // 16 S47-S50: the one list of action kinds and their facts (BINDING-FLOW REG)
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
@@ -42,6 +43,7 @@ pub mod file_text; // 04 (new encoding statement, answer 13 a): a profile file's
 pub mod file_trace; // 01 S242: the Files row
 pub mod fingerprint;
 pub mod flow; // 16 S1-S27, S97: boxes, connections and places, the one walker (BINDING-FLOW FLOW)
+pub mod flow_insert; // 16 S188-S199: putting a saved flow into the profile (S2 group D-CORE)
 pub mod flow_layout; // 16 S99-S104, S121: the Binding Flow Editor's layout (BINDING-FLOW LAYOUT)
 pub mod health;
 pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)

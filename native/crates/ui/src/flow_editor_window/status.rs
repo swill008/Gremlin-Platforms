@@ -73,6 +73,11 @@ pub struct StatusParts<'a> {
     pub last_event: Option<&'a str>,
     /// The open settings dialog's action.
     pub editing: Option<&'a str>,
+    /// The words while a value is open in place (`values::editing_words`, C-5); they stand in
+    /// for the settings dialog's.
+    pub editing_value: Option<String>,
+    /// The words with 2 or more boxes selected (`boxes_card::selected_words`, C-8).
+    pub selected: Option<String>,
     /// With Follow Presses clear, a pressed control that isn't shown (16 S106).
     pub pressed: Option<&'a str>,
 }
@@ -92,8 +97,13 @@ pub fn status_json(model: &ProfileModel, parts: &StatusParts) -> Value {
         "last": last,
         "run_word": if parts.running { "Running" } else { "Stopped" },
     });
-    if let Some(action) = parts.editing {
+    if let Some(words) = &parts.editing_value {
+        out["editing"] = json!(words);
+    } else if let Some(action) = parts.editing {
         out["editing"] = json!(format!("Editing: {action} (OK is one Undo step)"));
+    }
+    if let Some(words) = &parts.selected {
+        out["selected"] = json!(words);
     }
     if parts.running {
         out["running_note"] = json!(PROFILE_RUNNING);

@@ -76,8 +76,27 @@ TestCase {
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
                  place: { x: 24, y: top }, origin: { x: 0, y: 0 },
                  gates: { mode: { text: "active", state: "active" },
-                          claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                          claim: { text: "claimed: T.16000M", state: "active" } },
                  gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
+    }
+
+    // The same binding while the profile is paused (16 S75; D-8): its own Pause
+    // gate in a third column, which chart_json gives as a place and as
+    // `gates.pause` (words "paused", the state of a gate that stops the path).
+    function pausedBinding(start, control, top) {
+        var b = binding(start, control, top)
+        b.gates.pause = { text: "paused", state: "not active" }
+        b.gate_places.pause = { x: 624, y: top }
+        return b
+    }
+
+    function pausedChart() {
+        return JSON.stringify({
+            layout: layout, size: { w: 1000, h: 200 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 160,
+                      rest_top: 140, bindings: [pausedBinding("sP", "button 5", 40)] }],
+            boxes: [], connections: []
+        })
     }
 
     function box(id, kind, name, start, x, y, points) {
@@ -550,70 +569,6 @@ TestCase {
         compare(loop.pts[1].x, 824 + layout.box.w + Cull.loopSide(layout))
     }
 
-    // While paused (16 S75, S109), Button 3's binding didn't run: lights_json
-    // gives "not run: paused" to its Mode gate (lights.rs), the Pause gate is
-    // under its Claim gate (gatesOf()), and the words follow the Pause gate,
-    // one line in the band, as long as the words; Button 3 found. Fails on
-    // 9087b1275: the Pause gate hangs 16 to 34 below the row, across the found
-    // frame's bottom edge; on 2d399b35d the words stay on the Mode gate.
-    function test_the_gate_words_and_the_pause_gate_keep_to_the_band() {
-        win.ed.chartJson = conditionRow(true)
-        win.ed.running = true
-        win.ed.paused = true
-        var words = "not run: paused"
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
-                                             gates: [{ start: "sA", gate: "mode", text: words }] })
-        showFound("button 3")
-        verify(find("flowGatePause", find("flowGate:sA/claim")).visible)
-        compare(find("flowGateNote", find("flowGate:sA/claim")).text, words)
-        verify(!find("flowGateNote", find("flowGate:sA/mode")).visible, "the Mode gate keeps the words too")
-        atEveryZoomAndFont(function(where) {
-            var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
-            var gate = win.canvas.chips ? find("flowGate:sA/folded") : find("flowGate:sA/claim")
-            var note = find("flowGateNote", gate)
-            verify(note.visible, where)
-            var pause = paintedOf(find("flowGatePauseText", gate))
-            verify(paintedOf(note).x > pause.x + pause.w, where + ": the words do not follow the Pause gate")
-            verify(within(paintedOf(note), insideOf(outline)), where + ": the gate's words "
-                   + JSON.stringify(paintedOf(note)) + " are not inside the found frame " + JSON.stringify(insideOf(outline)))
-            insideTheChart(where)
-            noLabelOnTheEdges(outline, where)
-            noOverlappingLabels(where, 2)
-        })
-    }
-
-    // Long gate words while paused (CHECK-LIVEFIX-3 should-fix 1): words longer
-    // than the Mode gate's room before the Claim gate, where the Pause gate is.
-    // They follow the Pause gate, so the two never meet. Fails on 2d399b35d: at
-    // 100% and 60% the Mode gate's words run under the Pause gate.
-    readonly property string longNotRun: "not run: left out (Map to Keyboard, Wait, Map to vJoy, Response Curve)"
-
-    function test_long_mode_gate_words_keep_clear_of_the_pause_gate() {
-        win.ed.chartJson = conditionRow(true)
-        win.ed.running = true
-        win.ed.paused = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
-                                             gates: [{ start: "sA", gate: "mode", text: longNotRun }] })
-        wait(50)
-        atEveryZoomAndFont(function(where) {
-            var note = null
-            walkAll(win.contentItem, function(item) {
-                if (item.objectName === "flowGateNote" && item.visible && item.text !== "")
-                    note = item
-            })
-            verify(note !== null, where + ": no gate words drawn")
-            compare(note.text, longNotRun)
-            // The case is the check's: the words are longer than the Mode gate's
-            // room before the Claim gate.
-            verify(note.contentWidth > 200, where + ": the words are " + note.contentWidth + " across")
-            var gate = win.canvas.chips ? find("flowGate:sA/folded") : find("flowGate:sA/claim")
-            verify(find("flowGatePause", gate).visible, where + ": no Pause gate")
-            noOverlappingLabels(where, 2)
-            verify(note.parent === gate, where + ": the words are not on the gate that carries the Pause gate")
-            insideTheChart(where)
-        })
-    }
-
     // Nothing is cut at the chart's right edge (16 S105, S109; CHECK-LIVEFIX-3
     // should-fix 2), in a view narrower than the chart: the check's case, the
     // Condition's long stop words, the found frame grown round them, past Map to vJoy, the chart's last box (984
@@ -769,5 +724,44 @@ TestCase {
         compare(chip.width, layout.box.w * 3)
         verify(find("flowInheritedSub", chip).visible)
         compare(find("flowInheritedSub", chip).text, "they run Default's paths above")
+    }
+
+    // ---- the Pause gate (16 S75, S109; D-8) ------------------------------------
+
+    // A one-path lane while paused draws its Pause gate as a gate of its own in
+    // the column after Claim, titled "Pause", and no small chip under the last
+    // gate; the reason "not run: paused" is the Pause gate's note, not the Mode
+    // gate's (16 S109). Fails on the old code: `gates.pause` was a truth value
+    // drawn as a chip (`flowGatePause`), and the reason sat on the Mode gate.
+    function test_the_pause_gate_stands_in_its_own_column_and_holds_its_reason() {
+        win.ed.paused = true
+        win.ed.chartJson = pausedChart()
+        var pause = find("flowGate:sP/pause")
+        verify(pause !== null)
+        compare(pause.x, 624)
+        compare(pause.y, 40)
+        compare(find("flowGateTitle", pause).text, "Pause")
+        compare(find("flowGateText", pause).text, "paused")
+        verify(find("flowGatePause") === null, "no chip under the last gate")
+        verify(find("flowGate:sP/claim").x + find("flowGate:sP/claim").width <= pause.x)
+        win.ed.running = true
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "sP" }],
+                                             gates: [{ start: "sP", gate: "pause", text: "not run: paused" }] })
+        compare(find("flowGateNote", find("flowGate:sP/pause")).text, "not run: paused")
+        compare(find("flowGateNote", find("flowGate:sP/mode")).text, "")
+        verify(find("flowGateNote", find("flowGate:sP/pause")).visible)
+        win.ed.lightsJson = ""
+    }
+
+    // At 35% the lane's gates fold into one chip over the three columns.
+    function test_the_folded_chip_names_the_pause_gate_while_paused() {
+        win.ed.paused = true
+        win.ed.chartJson = pausedChart()
+        win.ed.zoomPercent = 35
+        var chip = find("flowGate:sP/folded")
+        verify(chip !== null)
+        compare(find("flowGateText", chip).text, "Mode · Claim · Pause")
+        compare(chip.x, 224)
+        compare(chip.width, 624 + 160 - 224)
     }
 }

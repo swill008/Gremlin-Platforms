@@ -23,6 +23,7 @@ use gremlin_core::wiring::{BindingId, ObserverId, Observers, RunObserver};
 use serde_json::{json, Map, Value};
 
 use super::*;
+use crate::action_editor_backend::box_values::ValueFacts;
 use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource, Stamp,
 };
@@ -145,6 +146,8 @@ pub(super) struct Fake {
     facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
     /// The live view's clock (16 S107's quick tap): moved only by `step`.
     clock: VirtualClock,
+    /// What the in-place editors read; a test sets the facts it needs.
+    pub(super) value_facts: Mutex<ValueFacts>,
 }
 
 impl Fake {
@@ -226,6 +229,9 @@ impl FlowEditorEnv for Fake {
     }
     fn clock(&self) -> Arc<dyn Clock> {
         Arc::new(self.clock.clone())
+    }
+    fn value_facts(&self) -> ValueFacts {
+        self.value_facts.lock().unwrap().clone()
     }
 }
 
@@ -315,6 +321,7 @@ pub(super) fn fake_from(
         source,
         announced: AtomicU32::new(0),
         panels: Mutex::new(Map::new()),
+        value_facts: Mutex::default(),
         observers: Observers::new(),
         paused: AtomicBool::new(false),
         facts,
@@ -337,6 +344,11 @@ pub(super) fn editor(env: &Arc<Fake>) -> FlowEditor {
 
 pub(super) fn parsed(text: &str) -> Value {
     serde_json::from_str(text).expect("JSON")
+}
+
+/// The fake profile starts or stops running (the insert tests switch it).
+pub(super) fn set_running(env: &Fake, on: bool) {
+    env.running.store(on, Ordering::SeqCst);
 }
 
 fn undo_label(env: &Fake) -> Option<String> {
@@ -1133,7 +1145,7 @@ fn the_chart_names_lanes_boxes_and_points() {
         .clone();
     assert_eq!(tempo["name"], "Tempo");
     // 16 S67: the settings line is the settings, never the box's name again.
-    assert_eq!(tempo["line"], "750 ms");
+    assert_eq!(box_lines::joined_text(&tempo), "750 ms · press");
     assert_eq!(
         tempo["points"],
         json!([
@@ -1191,7 +1203,11 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     *env.mode.lock().unwrap() = "Default".to_owned();
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["active"], true);
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    // 16 S75: no Pause gate while the profile runs (the key is left out).
+    assert!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"].is_null(),
+        "{chart}"
+    );
 
     *env.mode.lock().unwrap() = "Combat".to_owned();
     env.paused.store(true, Ordering::SeqCst);
@@ -1202,7 +1218,10 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["active"], false);
     assert_eq!(chart["lanes"][1]["active"], true);
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        json!({"text": "paused", "state": "not active"})
+    );
     assert!(
         !ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp()),
         "same state: lights only"
@@ -1261,7 +1280,8 @@ fn one_name_for_a_control_everywhere() {
         setup::control_label(
             chart::Known {
                 facts: None,
-                run: FlowRunState::default()
+                run: FlowRunState::default(),
+                values: Default::default(),
             }
             .facts(),
             logical,

@@ -57,6 +57,8 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
+                // The box Before you insert is open (the chart takes no insert meanwhile).
+                property bool insertOpen: false
                 // What checkConnection and checkInsert answer.
                 property string refuse: ""
                 property string insertRefuse: ""
@@ -68,6 +70,9 @@ TestCase {
                     return refuse
                 }
                 function checkInsert(name, onto) { return insertRefuse }
+                // What checkFromSetup answers (a Setup control onto a box's way in).
+                property string setupRefuse: ""
+                function checkFromSetup(device, control, target) { return setupRefuse }
                 function laneTitle(mode, shown) {
                     titles.push([mode, shown])
                     return "Mode " + mode + " · " + shown + " shown"
@@ -543,21 +548,131 @@ TestCase {
         compare(callsOf("flow.insert").length, 0)
     }
 
-    // The library row's drag stays inside the window (Drag.Internal), which
-    // carries no mime data: the drop reads the row's name from the dragged
-    // item's `flowItem` (EDFRAME's FlowLibraryPanel.qml).
-    function test_a_dragged_library_row_drops_by_its_name() {
-        var row = createTemporaryQmlObject("import QtQuick\nItem { property string flowItem: \"Map to vJoy\";"
-                                           + " width: 10; height: 10;"
-                                           + " Drag.keys: [\"application/x-gremlin-flow-item\"] }",
-                                           win.contentItem)
-        var at = find("flowCanvasView").mapToItem(win.contentItem, 500, 300)
-        row.x = at.x
-        row.y = at.y
-        row.Drag.active = true
-        row.Drag.drop()
-        compare(callsOf("flow.insert").length, 1)
-        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    // A library row's drag is one system drag (16 S202, D-Q3 a): the drop reads the row's key
+    // from the payload under the program's own data type, never from the dragged item, so a
+    // row from the panel and from the Action Library window are one drag. A system drag can't
+    // be driven offscreen (contract D risk 1): the event is a stand-in with the DragEvent
+    // calls the DropArea makes. Fails on f8c8078d3: dragName read `source.flowItem` ("").
+    function test_a_dragged_library_row_drops_by_its_payload() {
+        var mime = "application/x-gremlin-library-item"
+        compare(win.canvas.dragKey, mime)
+        var payload = JSON.stringify({ key: "builtIn:3", name: "Short / long press", kind: "flow",
+                                       fits: ["button"] })
+        var event = { source: null,
+                      hasFormat: function(f) { return f === mime },
+                      getDataAsString: function(f) { return f === mime ? payload : "" } }
+        compare(win.canvas.dragName(event), "builtIn:3")
+        // Anything else carries no row: no name, no drop.
+        compare(win.canvas.dragName({ source: { flowItem: "Map to vJoy" },
+                                      hasFormat: function(f) { return false },
+                                      getDataAsString: function(f) { return "" } }), "")
+        verify(win.canvas.dropAt(win.canvas.dragName(event), 500, 300))
+        compare(callsOf("flow.insert")[0].args, { item: "builtIn:3", x: 420, y: 272, onto: "" })
+    }
+
+    // 16 S192, detail 3.10 b: a library row dropped on a box's way in counts as empty chart
+    // there: inserted at that point, nothing connected. Fails on f8c8078d3: an in-point took
+    // no drop.
+    function test_a_library_drop_on_an_in_point_connects_nothing() {
+        verify(win.canvas.dropAt("builtIn:3", 824, 168))
+        var ins = callsOf("flow.insert")
+        compare(ins.length, 1)
+        compare(ins[0].args.onto, "")
+        verify(ins[0].args.x >= 0 && ins[0].args.y >= 0)
+    }
+
+    // Detail 3.10 g: while the box Before you insert is open the chart takes no other insert.
+    function test_no_drop_while_the_before_box_is_open() {
+        win.ed.insertOpen = true
+        verify(!win.canvas.dropAt("builtIn:3", 500, 300))
+        verify(!win.canvas.dropAt("builtIn:3", 104, 68))
+        compare(callsOf("flow.insert").length, 0)
+    }
+
+    // 16 S204, D-Q7 a: a control dragged from the Setup tree and dropped on a box's way in runs
+    // flowEditor.connection.fromSetup {device, control, target}. The source carries
+    // `setupControl` (FlowSetupPanel.qml); an in-window drag, so the DropArea's event has that
+    // source. Fails on f8c8078d3: the canvas took no Setup drop.
+    function test_a_setup_control_on_an_in_point_runs_from_setup() {
+        var control = { device: "dev", control: "button 3" }
+        compare(win.canvas.setupKey, "application/x-gremlin-setup-control")
+        compare(win.canvas.setupControlOf({ source: { setupControl: control } }), control)
+        compare(win.canvas.setupControlOf({ source: { flowItem: "x" } }), null)
+        verify(win.canvas.setupCheck(control, 824, 168).ok)          // Map to vJoy's way in
+        verify(win.canvas.setupDropAt(control, 824, 168))
+        var ins = callsOf("connection.fromSetup")
+        compare(ins.length, 1)
+        compare(ins[0].args, { device: "dev", control: "button 3", target: "b3" })
+        // The box lights as a library drop's target does while the drag is over it.
+        win.canvas.setupCheck(control, 824, 168)
+        compare(win.canvas.targetOf("b3"), "ok")
+        win.canvas.dropLeave()
+        compare(win.canvas.targetOf("b3"), "")
+        // A control the box doesn't take (S190) or a running profile is refused: no call.
+        win.ed.setupRefuse = "Not connected: Button 3 can't go into Map to vJoy."
+        verify(!win.canvas.setupCheck(control, 824, 168).ok)
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        win.ed.setupRefuse = ""
+        win.ed.running = true
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        compare(callsOf("connection.fromSetup").length, 1)
+    }
+
+    // 16 S204 / 16 S63: a Setup control on empty chart, a gate, a box's body or a control's box does
+    // nothing (pin).
+    function test_a_setup_control_on_empty_chart_does_nothing() {
+        var control = { device: "dev", control: "button 3" }
+        verify(!win.canvas.setupDropAt(control, 500, 300))    // empty chart
+        verify(!win.canvas.setupDropAt(control, 300, 68))     // a gate
+        verify(!win.canvas.setupDropAt(control, 704, 68))     // an action box
+        verify(!win.canvas.setupDropAt(control, 104, 68))     // a control's box
+        verify(!win.canvas.setupDropAt(null, 824, 168))       // no control carried
+        compare(callsOf("connection.fromSetup").length, 0)
+        compare(win.calls.length, 0)
+    }
+
+    // 16 S205 (source): with boxes selected, pressing one and moving it off the chart starts
+    // FlowSelectionDrag (one system drag, MIME application/x-gremlin-flow-selection, the selected
+    // ids); the boxes are not moved. Inside the chart the same move still moves the boxes (S96),
+    // and with nothing selected no drag starts. The drag runs as Qt's own in this window
+    // (`system` false): a system drag can't be driven offscreen (contract D risk 1).
+    // Fails on f8c8078d3: no FlowSelectionDrag.
+    function test_selected_boxes_start_a_selection_drag() {
+        var mime = "application/x-gremlin-flow-selection"
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        var m = mouse()
+        mousePress(m, 704, 68)                     // Tempo, selected with Smart Toggle
+        mouseMove(m, 720, 80, 0, Qt.LeftButton)
+        mouseMove(m, 760, 90, 0, Qt.LeftButton)
+        verify(!sd.active)                         // still on the chart: it moves the boxes
+        mouseMove(m, 760, -10, 0, Qt.LeftButton)   // off the chart
+        verify(sd.active)
+        compare(sd.Drag.keys, [mime])
+        compare(JSON.parse(sd.Drag.mimeData[mime]), { boxes: ["b1", "b2"] })
+        compare(sd.payload, { boxes: ["b1", "b2"] })
+        mouseRelease(m, 760, -10)
+        sd.stop()
+        compare(callsOf("box.move").length, 0)
+        verify(!win.canvas.drag.kind)
+    }
+
+    function test_no_selection_drag_without_a_selection_or_inside_the_chart() {
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        // Nothing selected: a press on empty chart is a band, which never becomes a drag.
+        dragPath(500, 300, 600, -10, false)
+        verify(!sd.active)
+        mouseRelease(mouse(), 600, -10)
+        // A box moved inside the chart is a move, not a drag.
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        dragPath(704, 68, 740, 100, true)
+        verify(!sd.active)
+        compare(callsOf("box.move").length, 1)
+        // A start with nothing to carry starts none.
+        verify(!sd.start([]))
+        verify(!sd.active)
     }
 
     // ---- the live layer (16 S105, S107-S113) ----------------------------------

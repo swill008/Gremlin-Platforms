@@ -77,18 +77,19 @@ function gateText(lights, start, gate) {
     return lights ? (lights.gates[start + "/" + gate] || "") : ""
 }
 
-// The words a drawn gate shows: the first of the gates `names` (flow_cull.js
-// gatesOf()'s `words`) that has some, or "".
-function gateWords(lights, start, names) {
-    for (var i = 0; names && i < names.length; i++) {
-        var t = gateText(lights, start, names[i])
-        if (t !== "")
-            return t
-    }
-    return ""
-}
+// The gates in the order a press meets them (16 S70-S75).
+var GATES = ["mode", "claim", "pause"]
 
-// A gate is lit when its path is lit and the record left it no words.
+// A gate is lit when its path is lit and neither it nor a gate before it (Mode, Claim, Pause)
+// holds words for the press: a binding held at a gate lights up to that gate and no further
+// (16 S109, question 4 a; lights_json gives the held binding's start as a lit box).
 function gateLit(lights, start, gate) {
-    return boxState(lights, start) !== "" && gateText(lights, start, gate) === ""
+    if (boxState(lights, start) === "")
+        return false
+    var at = GATES.indexOf(gate)
+    for (var i = 0; i < at; i++) {
+        if (gateText(lights, start, GATES[i]) !== "")
+            return false
+    }
+    return gateText(lights, start, gate) === ""
 }

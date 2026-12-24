@@ -30,7 +30,7 @@ pub use read::{
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]
 pub use write::to_file_bytes;
-pub use write::{input_element, write, write_filtered};
+pub use write::{document_text, input_element, write, write_filtered};
 
 use crate::error::{GremlinError, Result};
 

@@ -1,0 +1,213 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Throttle detents</name>
+    <description>Your axis goes on to vJoy 1's Z Axis unchanged. While it's in the zone at the bottom of its travel, vJoy 1 Button 1 is held. This flow has one zone.</description>
+    <level>advanced</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="response-curve">
+            <deadzone>
+                <property type="float">
+                    <name>low</name>
+                    <value>-1.0</value>
+                </property>
+                <property type="float">
+                    <name>center-low</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>center-high</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>high</name>
+                    <value>1.0</value>
+                </property>
+            </deadzone>
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,-1.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,1.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>PiecewiseLinear</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Response Curve</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <place x="0" y="0"/>
+            <connect id="c1" point="out" to="b2"/>
+            <connect id="c2" point="out" to="b3"/>
+        </action>
+        <action id="b2" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>3</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="260" y="0"/>
+        </action>
+        <action id="b3" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>current_input</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>range</value>
+                    </property>
+                    <property type="float">
+                        <name>lower-limit</name>
+                        <value>-1.0</value>
+                    </property>
+                    <property type="float">
+                        <name>upper-limit</name>
+                        <value>-0.9</value>
+                    </property>
+                </comparator>
+            </condition>
+            <property type="string">
+                <name>action-label</name>
+                <value>Condition</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="260" y="120"/>
+            <connect id="c3" point="true" to="b4"/>
+            <connect id="c4" point="false" to="b5"/>
+        </action>
+        <action id="b4" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="780" y="120"/>
+        </action>
+        <action id="b5" type="response-curve">
+            <deadzone>
+                <property type="float">
+                    <name>low</name>
+                    <value>-1.0</value>
+                </property>
+                <property type="float">
+                    <name>center-low</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>center-high</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>high</name>
+                    <value>1.0</value>
+                </property>
+            </deadzone>
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,0.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,0.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>PiecewiseLinear</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Response Curve</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <place x="520" y="240"/>
+            <connect id="c5" point="out" to="b4"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>A throttle with an idle or cut-off detent that a game wants as a button. Not for a button or a hat.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">hands the axis on unchanged</note>
+            <note box="b2">sends to vJoy 1's Z Axis (change it)</note>
+            <note box="b3">tests whether the axis is in the zone (change the zone)</note>
+            <note box="b4">held in the zone: vJoy 1 Button 1 (change it)</note>
+            <note box="b5">outside the zone: lets the button go</note>
+        </how-it-flows>
+        <settings-to-change>The zone (-1.0 to -0.9) in Condition. The axis (vJoy 1, Z Axis) and the button (vJoy 1, Button 1) in the Map to vJoy boxes.</settings-to-change>
+    </texts>
+</gremlin-flow>

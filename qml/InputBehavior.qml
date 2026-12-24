@@ -10,6 +10,7 @@ import Gremlin.Style
 
 import "confirm.js" as Confirm
 import "action_kinds.js" as ActionKinds
+import "treat_as.js" as TreatAs
 
 Item {
     id: _root
@@ -34,18 +35,13 @@ Item {
             return
         }
         // 01 S140: the shared question (Enter and Esc cancel).
-        Confirm.ask(_root, {
-            title: "Treat as " + kind[0].toUpperCase() + kind.slice(1) + "?",
-            text: "Changing how this input is treated removes the "
-                + (n === 1 ? "connection it has now." : n + " connections it has now."),
-            undoable: true,
-            note: "It is applied when you press OK, and Undo takes it back.",
-            action: "Change and Remove",
-            onAccept: function() {
-                if (_root.inputBinding === b)
-                    b.behavior = kind
-            }
-        })
+        // The words are treat_as.js's, the one owner (the box's in-place Treat as asks the same).
+        var q = TreatAs.question(kind, n, false)
+        q.onAccept = function() {
+            if (_root.inputBinding === b)
+                b.behavior = kind
+        }
+        Confirm.ask(_root, q)
     }
 
     Component.onCompleted: ActionKinds.attach(_root, "behavior", [

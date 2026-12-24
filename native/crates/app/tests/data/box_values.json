@@ -1,0 +1,148 @@
+{
+  "values": [
+    {
+      "kind": "axis-delta",
+      "key": "threshold",
+      "step": 0.05,
+      "min": 0.0001,
+      "max": 2.0,
+      "decimals": 4,
+      "scale": 1.0
+    },
+    {
+      "kind": "axis-sensitivity",
+      "key": "curvature",
+      "step": 1.0,
+      "min": -100.0,
+      "max": 100.0,
+      "decimals": 0,
+      "scale": 1.0
+    },
+    {
+      "kind": "chain",
+      "key": "steps",
+      "step": 1.0,
+      "min": 1.0,
+      "max": 99.0,
+      "decimals": 0,
+      "scale": 1.0
+    },
+    {
+      "kind": "chain",
+      "key": "timeout",
+      "step": 0.1,
+      "min": 0.0,
+      "max": 3600.0,
+      "decimals": 2,
+      "scale": 1.0
+    },
+    {
+      "kind": "double-tap",
+      "key": "threshold",
+      "step": 0.05,
+      "min": 0.0,
+      "max": 100.0,
+      "decimals": 0,
+      "scale": 1000.0
+    },
+    {
+      "kind": "dual-axis-deadzone",
+      "key": "inner_deadzone",
+      "step": 0.1,
+      "min": 0.0,
+      "max": 1.0,
+      "decimals": 4,
+      "scale": 1.0
+    },
+    {
+      "kind": "dual-axis-deadzone",
+      "key": "outer_deadzone",
+      "step": 0.1,
+      "min": 0.0,
+      "max": 1.0,
+      "decimals": 4,
+      "scale": 1.0
+    },
+    {
+      "kind": "map-to-mouse",
+      "key": "direction",
+      "step": 15.0,
+      "min": 0.0,
+      "max": 360.0,
+      "decimals": 0,
+      "scale": 1.0
+    },
+    {
+      "kind": "play-sound",
+      "key": "volume",
+      "step": 1.0,
+      "min": 0.0,
+      "max": 100.0,
+      "decimals": 0,
+      "scale": 1.0
+    },
+    {
+      "kind": "send-osc",
+      "key": "min",
+      "step": 0.1,
+      "min": -100000.0,
+      "max": 100000.0,
+      "decimals": 2,
+      "scale": 1.0
+    },
+    {
+      "kind": "send-osc",
+      "key": "max",
+      "step": 0.1,
+      "min": -100000.0,
+      "max": 100000.0,
+      "decimals": 2,
+      "scale": 1.0
+    },
+    {
+      "kind": "smart-toggle",
+      "key": "delay",
+      "step": 0.05,
+      "min": 0.0,
+      "max": 10.0,
+      "decimals": 2,
+      "scale": 1.0
+    },
+    {
+      "kind": "split-axis",
+      "key": "split_value",
+      "step": 0.05,
+      "min": -1.0,
+      "max": 1.0,
+      "decimals": 4,
+      "scale": 1.0
+    },
+    {
+      "kind": "tempo",
+      "key": "threshold",
+      "step": 0.05,
+      "min": 0.0,
+      "max": 100.0,
+      "decimals": 0,
+      "scale": 1000.0
+    },
+    {
+      "kind": "wait",
+      "key": "wait_ms",
+      "step": 10.0,
+      "min": 10.0,
+      "max": 3600000.0,
+      "decimals": 0,
+      "scale": 1.0
+    },
+    {
+      "kind": "wait",
+      "key": "repeat_count",
+      "step": 1.0,
+      "min": 1.0,
+      "max": 1000.0,
+      "decimals": 0,
+      "scale": 1.0
+    }
+  ]
+}

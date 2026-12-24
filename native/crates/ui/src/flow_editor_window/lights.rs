@@ -23,6 +23,7 @@ use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::wiring::path_record::{PathRecord, Reason};
 use serde_json::{json, Value};
 
+use super::central_json;
 use super::chart::{start_control, Names};
 use super::setup::{control_label, parse_control};
 
@@ -219,9 +220,13 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             boxes.push(json!({"id": start}));
             ran.push(start);
         } else {
+            // 16 S109 (new text): the reason is on the gate that holds it, and the path lights
+            // up to that gate (question 4 a, D-8); its connections stay grey.
+            let held = central_json::held_by(&reason.why);
+            boxes.push(json!({"id": start, "held": held}));
             gates.push(json!({
                 "start": start,
-                "gate": "mode",
+                "gate": held,
                 "text": format!("not run: {}", reason.why.words()),
             }));
         }

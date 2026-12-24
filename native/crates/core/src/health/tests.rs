@@ -124,7 +124,7 @@ fn numbers(value: &Value) -> BTreeSet<u32> {
         .unwrap_or_default()
 }
 
-fn fake_from(spec: &Value) -> Fake {
+pub(in crate::health) fn fake_from(spec: &Value) -> Fake {
     let mut fake = Fake {
         xbox_count: u32::try_from(spec["xbox"]["count"].as_u64().unwrap()).unwrap(),
         xbox_available: spec["xbox"]["available"].as_bool().unwrap(),
@@ -560,9 +560,10 @@ fn a_map_to_xbox_says_xbox_output_is_off() {
 
 // ---- The real profile against the old program ----------------------------------------------------
 
-const PROFILE: &str = include_str!("../../../../../test/golden_files/profile/actions_all.xml");
-const MACRO_OSC_PROFILE: &str = include_str!("testdata/macro_osc.xml");
-const EXPECTED: &str = include_str!("testdata/expected.json");
+pub(in crate::health) const PROFILE: &str =
+    include_str!("../../../../../test/golden_files/profile/actions_all.xml");
+pub(in crate::health) const MACRO_OSC_PROFILE: &str = include_str!("testdata/macro_osc.xml");
+pub(in crate::health) const EXPECTED: &str = include_str!("testdata/expected.json");
 
 /// Every row of `actions_all.xml` (actions, macro steps, conditions, inherited copies) in
 /// three situations: its findings and texts, and the Health count, are what the old program

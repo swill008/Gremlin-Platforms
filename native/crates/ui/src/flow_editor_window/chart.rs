@@ -13,6 +13,8 @@ use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{self, gates_in};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{FlowGraph, Lane, Place, StartRef};
+use gremlin_core::flow_insert::lacks::lacks;
+use gremlin_core::flow_insert::plan_facts::PlanFacts;
 use gremlin_core::flow_layout::{
     self, Laid, LayoutInput, Shown, BOX, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX, ZOOM_MIN,
 };
@@ -24,8 +26,11 @@ use gremlin_core::usages::{self, UsageFacts};
 use gremlin_core::wiring::LogicalDevice;
 use serde_json::{json, Map, Value};
 
+use super::box_lines::{self, UsedBy};
+use super::central_json;
 use super::setup::{control_label, device_name};
 use super::View;
+use crate::action_editor_backend::box_values::{self, ValueFacts};
 use crate::action_editors::curve;
 use crate::backends::flow_editor::FlowRunState;
 
@@ -38,6 +43,8 @@ pub const SHARED_TEXT: &str = "shared";
 pub struct Known {
     pub facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
     pub run: FlowRunState,
+    /// What a box's value lines read (16 S67, S324; `box_values`): asked once per chart.
+    pub values: ValueFacts,
 }
 
 impl Known {
@@ -168,20 +175,70 @@ pub fn shown_of(profile: &Profile, view: &View) -> Shown {
     }
 }
 
-/// The layout of what the window shows.
+/// The layout of what the window shows, every box `BOX.h` high (the tests' plain layout).
+#[cfg(test)]
 pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
+    let graph = FlowGraph::of(model.document());
+    let laid = lay_out_graph(model, view, &graph, &HashMap::new());
+    (graph, laid)
+}
+
+/// The layout of `graph`, each box as tall as `heights` says (16 S324; a box not named is
+/// `BOX.h`): a band's row step is its tallest box plus the gap.
+fn lay_out_graph(
+    model: &ProfileModel,
+    view: &View,
+    graph: &FlowGraph,
+    heights: &HashMap<String, i32>,
+) -> Laid {
     let doc = model.document();
-    let graph = FlowGraph::of(doc);
     let placed = flow_layout::places_of(doc);
     let lanes = flow_layout::lanes_of(doc);
-    let laid = flow_layout::lay_out(&LayoutInput {
-        graph: &graph,
+    flow_layout::lay_out(&LayoutInput {
+        graph,
         modes: model.mode_list(),
         shown: shown_of(doc, view),
         placed: &placed,
         lanes: &lanes,
-    });
-    (graph, laid)
+        heights,
+    })
+}
+
+/// Each drawn box's lines, values and height (16 S67, S324; contract edit-on-the-chart 3.5) and
+/// each control box's (3.11), made once per chart before the layout, which takes the heights.
+fn lines_of_boxes(
+    graph: &FlowGraph,
+    names: &Names,
+    known: &Known,
+) -> HashMap<String, (Value, i32)> {
+    let doc = names.profile;
+    let mut used_by = UsedBy::new(doc, known.facts());
+    let mut out = HashMap::new();
+    for id in graph.boxes() {
+        let Some(action) = doc.action(id) else {
+            continue;
+        };
+        let device = graph
+            .starts_reaching(id)
+            .into_iter()
+            .next()
+            .map(|s| s.device);
+        let own = box_values::Own {
+            profile: doc,
+            device: device.as_deref(),
+        };
+        let made = box_lines::box_lines_json(&known.values, action, own, &mut used_by);
+        out.insert(id.clone(), made);
+    }
+    for start in graph.starts() {
+        if let Some((input, binding)) = names.start(&start.start) {
+            out.insert(
+                start.start.clone(),
+                box_lines::control_lines_json(input, binding),
+            );
+        }
+    }
+    out
 }
 
 /// A `<property>`'s value by its name.
@@ -218,6 +275,19 @@ fn box_line(facts: &dyn UsageFacts, action: &Element, own: Own<'_>) -> String {
         return line;
     }
     settings_line(facts, action, own)
+}
+
+/// A box's settings line with no profile around it (the Action Library's How it flows, 16 S163).
+// TEMP (TMP-1254): removed at merge step 3 (How it flows to box_lines)
+pub fn lone_box_line(facts: &dyn UsageFacts, action: &Element) -> String {
+    box_line(
+        facts,
+        action,
+        Own {
+            profile: &Profile::default(),
+            device: None,
+        },
+    )
 }
 
 /// What a box's line knows of the binding it is drawn for: the profile, and its control's
@@ -393,16 +463,36 @@ fn gates_json(
     (serde_json::to_value(&gates).unwrap_or(Value::Null), claim)
 }
 
-fn place_json(place: Place) -> Value {
+pub(super) fn place_json(place: Place) -> Value {
     json!({"x": place.x, "y": place.y})
 }
 
 /// The chart of `view` (2.1's `chart_json`). `picked` is the mode a picked control with no
 /// binding is drawn in (16 S63): its box with an empty out point, `pending`.
+#[cfg(test)]
 pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
+    build_with(model, known, view, picked, None)
+}
+
+/// [`build`], with what this PC and the program have for the boxes (`lacks`, read before the
+/// lock): a box that names a missing mode it tests, Logical Device input, OSC input or target,
+/// or a sound this PC lacks is marked red with the core's one-line reason (16 S196, S197;
+/// D-Q12 a). A box whose output can't be sent keeps that mark first (one mark per box).
+pub fn build_with(
+    model: &ProfileModel,
+    known: &Known,
+    view: &View,
+    picked: &str,
+    lacks: Option<&PlanFacts>,
+) -> Chart {
     let doc = model.document();
-    let (graph, laid) = lay_out(model, view);
+    let graph = FlowGraph::of(doc);
     let names = Names::new(doc, known.facts());
+    let mut lines = lines_of_boxes(&graph, &names, known);
+    let heights: HashMap<String, i32> = lines.iter().map(|(id, (_, h))| (id.clone(), *h)).collect();
+    let mut laid = lay_out_graph(model, view, &graph, &heights);
+    // 16 S70-S75 (the central box): the gates drawn once, and while paused the Pause column.
+    let central = central_json::build(model, &graph, &mut laid, &names, known);
     let usage = known.facts();
     let saved = flow_layout::places_of(doc);
     let loop_backs = &laid.loop_backs;
@@ -421,9 +511,15 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
                 .is_some_and(|m| m.lane == index && m.binding.as_deref() == Some(s.start.as_str()))
         }) {
             starts.push(start.clone());
-            bindings.push(binding_json(
-                model, &graph, &laid, &names, known, &saved, start,
-            ));
+            let mut entry = binding_json(model, &graph, &laid, &names, known, &saved, start);
+            let through = entry
+                .get_mut("gate_places")
+                .and_then(Value::as_object_mut)
+                .and_then(|places| central.binding(&start.start, places));
+            if let Some(through) = through {
+                entry["through"] = through;
+            }
+            bindings.push(entry);
         }
         if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {
             bindings.push(pending);
@@ -449,6 +545,9 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         if !lane.inherited.is_empty() {
             entry["inherited"] = inherited_json(&names, &lane.inherited);
         }
+        if let Some(gates) = central.lane(index) {
+            entry["central"] = gates;
+        }
         lanes.push((lane.mode.clone(), lane.bindings_total));
         lanes_json.push(entry);
     }
@@ -464,31 +563,25 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         let Some(action) = doc.action(id) else {
             continue;
         };
-        let own = Own {
-            profile: doc,
-            device: member
-                .binding
-                .as_deref()
-                .and_then(|start| names.start(start))
-                .map(|(input, _)| input.device_id.as_str()),
-        };
         boxes.push(box_json(BoxParts {
             model,
             graph: &graph,
             names: &names,
             facts: usage,
-            own,
+            lines: lines.remove(id.as_str()),
             id,
             action,
             lane: member.lane,
             binding: member.binding.as_deref(),
+            // 2.9: while paused a box is drawn one column right; the canvas sends drawn - origin.
             origin: Place {
-                x: 0,
+                x: laid.shift_x.get(id).copied().unwrap_or(0),
                 y: member.band_top,
             },
             place: laid.places.get(id).copied(),
             placed: saved.contains_key(id),
             looped: looped.contains(id),
+            lacks,
         }));
     }
 
@@ -527,7 +620,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
             "chip_below": CHIP_BELOW_ZOOM,
             "zoom": {"min": (ZOOM_MIN * 100.0).round() as i32, "max": (ZOOM_MAX * 100.0).round() as i32},
         },
-        "size": size_json(&laid),
+        "size": size_json(&laid, &heights),
         "lanes": lanes_json,
         "boxes": boxes,
         "connections": connections,
@@ -542,14 +635,25 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
     }
 }
 
-/// The whole chart's extent: every drawn place and gate, and the lanes' bottoms.
-fn size_json(laid: &Laid) -> Value {
+/// The whole chart's extent: every drawn place (each box as tall as `heights` says) and gate,
+/// and the lanes' bottoms.
+fn size_json(laid: &Laid, heights: &HashMap<String, i32>) -> Value {
     let mut w = 0;
     let mut h = 0;
-    let gates = laid.gates.values().flat_map(|(a, b)| [*a, *b]);
-    for place in laid.places.values().copied().chain(gates) {
+    for (id, place) in &laid.places {
+        w = w.max(place.x + BOX.w);
+        h = h.max(place.y + heights.get(id).copied().unwrap_or(BOX.h));
+    }
+    for place in laid.gates.values().flat_map(|(a, b)| [*a, *b]) {
         w = w.max(place.x + BOX.w);
         h = h.max(place.y + BOX.h);
+    }
+    // The gates drawn once at their own sizes, and a device's one path's Pause gate.
+    let central = laid.central.iter().map(|g| (g.place, g.size));
+    let pause = laid.pause_gates.values().map(|p| (*p, BOX));
+    for (place, size) in central.chain(pause) {
+        w = w.max(place.x + size.w);
+        h = h.max(place.y + size.h);
     }
     for lane in &laid.lanes {
         h = h.max(lane.top + lane.height);
@@ -600,7 +704,7 @@ fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
 
 /// A control's shown parts: R5's device and control, the device's and control's names, and
 /// "axis as button" when its Treat as is not its own kind (16 S85).
-fn control_json(names: &Names, input: &Input, behavior: Option<&str>) -> Value {
+fn control_json(names: &Names, input: &Input, binding: Option<&Binding>) -> Value {
     let device = normalize_uuid(&input.device_id);
     let held = names
         .profile
@@ -615,10 +719,16 @@ fn control_json(names: &Names, input: &Input, behavior: Option<&str>) -> Value {
         "control": format!("{} {}", input.input_type.trim(), input.input_id.trim()),
         "label": names.input_label(input),
     });
-    if let Some(behavior) = behavior.map(str::trim).filter(|b| !b.is_empty()) {
-        if behavior != input.input_type.trim() {
+    if let Some(binding) = binding {
+        let behavior = binding.behavior.trim();
+        if !behavior.is_empty() && behavior != input.input_type.trim() {
             out["treat_as"] = json!(format!("{} as {behavior}", input.input_type.trim()));
         }
+        // 3.11: its lines, values and height, binding.control.{lines, values, h} (S4).
+        super::box_lines::put(
+            &mut out,
+            super::box_lines::control_lines_json(input, binding),
+        );
     }
     out
 }
@@ -634,7 +744,7 @@ fn binding_json(
 ) -> Value {
     let doc = model.document();
     let control = match names.start(&start.start) {
-        Some((input, binding)) => control_json(names, input, Some(&binding.behavior)),
+        Some((input, binding)) => control_json(names, input, Some(binding)),
         None => Value::Null,
     };
     let (gates, has_claim) = gates_json(graph, doc, start, known);
@@ -711,7 +821,8 @@ struct BoxParts<'a> {
     graph: &'a FlowGraph,
     names: &'a Names<'a>,
     facts: &'a dyn UsageFacts,
-    own: Own<'a>,
+    /// Its lines, values and height (`lines_of_boxes`).
+    lines: Option<(Value, i32)>,
     id: &'a str,
     action: &'a Element,
     lane: usize,
@@ -721,6 +832,8 @@ struct BoxParts<'a> {
     place: Option<Place>,
     placed: bool,
     looped: bool,
+    /// The facts for the red marks of 16 S197 (None: not known).
+    lacks: Option<&'a PlanFacts>,
 }
 
 fn box_json(p: BoxParts) -> Value {
@@ -742,7 +855,6 @@ fn box_json(p: BoxParts) -> Value {
         "id": p.id,
         "kind": kind,
         "name": p.names.name(p.id),
-        "line": box_line(p.facts, p.action, p.own),
         "lane": p.lane,
         "place": place_json(p.place.unwrap_or(Place { x: LEFT, y: 0 })),
         "placed": p.placed,
@@ -753,15 +865,19 @@ fn box_json(p: BoxParts) -> Value {
     if let Some(binding) = p.binding {
         entry["binding"] = json!(binding);
     }
+    if let Some(lines) = p.lines {
+        box_lines::put(&mut entry, lines);
+    }
     let held = Some(p.names.profile);
     let cant_send = health::declared(p.action, p.facts, held)
         .into_iter()
         .find(|r| r.role == "sends-output" && !r.why.is_empty())
         .map(|r| r.why);
+    let missing = || p.lacks.and_then(|facts| lacks(p.action, p.model, facts));
     // A box whose settings can't be read runs nothing (16 S5): that is the box's problem.
     if health::boxes::is_unreadable(p.model, p.action) {
         entry["mark"] = json!({"kind": "error", "text": health::boxes::UNREADABLE_WHY});
-    } else if let Some(text) = cant_send {
+    } else if let Some(text) = cant_send.or_else(missing) {
         entry["mark"] = json!({"kind": "error", "text": text});
     } else if p.looped {
         entry["mark"] = json!({"kind": "warning", "text": LOOP_TEXT});

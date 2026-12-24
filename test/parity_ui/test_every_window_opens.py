@@ -68,6 +68,8 @@ WINDOW_COMMANDS = [
     # 16 S54, S141, S143: one Binding Flow Editor window, opened with no
     # arguments as it was left (stage 1).
     "tools.bindingFlowEditor",
+    # 16 S151; 01 S258: the one Action Library window (stage 2), opened with no arguments.
+    "tools.actionLibrary",
     "tools.autoMappingTool",
     "tools.manageModes",
     "tools.search",

@@ -1,0 +1,38 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Mode shift</name>
+    <description>While you hold your button, the profile is in the mode Shift. When you let go, it goes back to the mode it was in.</description>
+    <level>advanced</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="change-mode">
+            <property type="string">
+                <name>change-type</name>
+                <value>Temporary</value>
+            </property>
+            <target-mode>
+                <property type="string">
+                    <name>name</name>
+                    <value>Shift</value>
+                </property>
+            </target-mode>
+            <property type="string">
+                <name>action-label</name>
+                <value>Change Mode</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="0" y="0"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>A shift button that gives your other controls a second set of jobs while held. Not for an axis or a hat.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">switches to Shift while held (pick your mode)</note>
+        </how-it-flows>
+        <settings-to-change>The mode (Shift) in Change Mode. Make it in Manage Modes or pick another mode.</settings-to-change>
+    </texts>
+</gremlin-flow>
