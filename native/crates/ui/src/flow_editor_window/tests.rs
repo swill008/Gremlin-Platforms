@@ -420,6 +420,41 @@ fn plain_actions_rows_come_under_their_headings_with_or_without_fits() {
     }
 }
 
+/// 16 S153 (Plain actions, stage 1): Find matches a row's shown name or its one-line "what it
+/// does", in any case. A pin, not a fix: it passes on 29b0aca2b. Checkpoint C's dry run (F2)
+/// expected "repeat" to find Wait and Macro, but no kind's line has that word (S153's
+/// "repeat" example is a built-in flow, stage 2); a word only in Wait's line finds Wait alone.
+#[test]
+fn find_matches_the_name_or_the_one_line_what_it_does() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let names = |ed: &FlowEditor| -> Vec<String> {
+        parsed(&ed.library_json())["groups"][0]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let all = names(&ed).len();
+    assert!(all > 2);
+    // Wait's line: "Waits, then continues, once or several times."
+    ed.library_filter("SEVERAL");
+    assert_eq!(names(&ed), ["Wait"]);
+    // Macro's line: "Plays a recorded sequence of key presses, button presses and pauses."
+    ed.library_filter("sequence");
+    assert_eq!(names(&ed), ["Macro"]);
+    // A name word still finds its row.
+    ed.library_filter("macro");
+    assert_eq!(names(&ed), ["Macro"]);
+    let library = parsed(&ed.library_json());
+    assert_eq!(library["groups"][0]["title"], "Plain actions (1)");
+    ed.library_filter("repeat");
+    assert!(names(&ed).is_empty());
+    ed.library_filter("");
+    assert_eq!(names(&ed).len(), all);
+}
+
 /// 16 S80 (R3): a refused connection is not made, sets `refusal` and makes no step;
 /// `check_connection` gives the same sentence and sets nothing.
 #[test]
@@ -1004,6 +1039,31 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
         !ed.live(LiveNews::Path(record(0.0, "t1", 1))),
         "same state: lights only"
     );
+}
+
+/// 16 S75 (checkpoint C F7b): a Pause or Resume with no press (`run.pause`, `run.resume`)
+/// comes as `RunState` news; with the chart already made for the other state it asks for the
+/// whole window and the chart is made with the Pause gates, and Resume takes them away; the
+/// same state again asks for nothing. Fails on 29b0aca2b: there was no run-state news, and the
+/// chart drawn kept its old gates until something else read it again.
+#[test]
+fn a_pause_with_no_press_redraws_the_gates() {
+    let env = fake();
+    let mut ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+
+    env.paused.store(true, Ordering::SeqCst);
+    assert!(ed.live(LiveNews::RunState), "the whole window moves");
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert!(!ed.live(LiveNews::RunState), "same state: nothing");
+
+    env.paused.store(false, Ordering::SeqCst);
+    assert!(ed.live(LiveNews::RunState), "Resume moves it back");
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
 }
 
 /// REV should-fix 4: one name for a control in the whole window: the Logical Device's first

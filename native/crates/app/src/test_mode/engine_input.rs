@@ -21,6 +21,8 @@ impl Engine {
             // `EventHandler.is_active` -> `Backend.activityChanged`: the footer reads
             // "(Paused)" again.
             self.tell(|events| events.on_activity_changed());
+            // An open Binding Flow Editor draws its Pause gates again (16 S75).
+            crate::flow_editor_host::live::run_state_changed();
         }
         if running && !mode_changes.is_empty() {
             let last = wiring
@@ -121,5 +123,50 @@ impl Engine {
         if let Err(error) = self.start_here(None) {
             log::warn!(target: "system", "Load Profile: {error}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gremlin_core::wiring::Observers;
+    use gremlin_ui::backends::flow_editor::{LiveNews, LiveSink};
+
+    use super::super::tests::{behaviour_engine, KEY_LOOPBACK};
+    use super::*;
+    use crate::flow_editor_host::live::{program_sinks, Watches};
+
+    /// 16 S75, S107, S108 (checkpoint C F7b): `run.pause` and `run.resume` through the API (no
+    /// press) tell every open Binding Flow Editor (`LiveNews::RunState`), so it draws its gates
+    /// again. Other tests may pause too, so each step asks for at least one. Fails on 29b0aca2b:
+    /// no run-state news.
+    #[test]
+    fn run_pause_and_resume_through_the_api_tell_the_open_editors() {
+        let (engine, dir) = behaviour_engine("pause-news", KEY_LOOPBACK);
+        let heard = Arc::new(Mutex::new(0_usize));
+        let into = Arc::clone(&heard);
+        let sink: LiveSink = Arc::new(move |news| {
+            if matches!(news, LiveNews::RunState) {
+                *lock(&into) += 1;
+            }
+        });
+        let watches = Watches::new(Box::leak(Box::new(Observers::new())), program_sinks());
+        let id = watches.watch(sink);
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        *lock(&heard) = 0;
+        assert_eq!(engine.live_set_paused(true).unwrap()["paused"], json!(true));
+        assert!(*lock(&heard) >= 1, "run.pause tells the editor");
+        *lock(&heard) = 0;
+        assert_eq!(
+            engine.live_set_paused(false).unwrap()["paused"],
+            json!(false)
+        );
+        assert!(*lock(&heard) >= 1, "run.resume tells the editor");
+        watches.unwatch(id);
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
     }
 }
