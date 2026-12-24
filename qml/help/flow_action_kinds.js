@@ -146,7 +146,7 @@ function topics() {
                 + "<h4>The test of the mode</h4>"
                 + "<p>The test <b>current mode is …</b> names one mode or several. It is true when the current mode is any of them.</p>"
                 + _see([
-                    "\"Current mode\" is the mode the program is in when the Condition runs, not the mode of the lane the binding is drawn in.",
+                    "\"Current mode\" is the mode the program is in when the Condition runs, not the mode the binding lives in.",
                     "A mode that inherits Default doesn't count as Default. To cover both, list both modes.",
                     "A new mode test starts with the mode in the settings form's title already chosen. It stays on that mode when you change the mode on the status bar.",
                     "When the Condition holds only the mode test, its false point is labeled \"any other mode\"."
