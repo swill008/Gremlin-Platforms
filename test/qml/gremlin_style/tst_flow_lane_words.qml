@@ -757,8 +757,8 @@ TestCase {
         verify(find("flowGatePause") === null, "no chip under the last gate")
         verify(find("flowGate:sP/claim").x + find("flowGate:sP/claim").width <= pause.x)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "sP" }],
-                                             gates: [{ start: "sP", gate: "pause", text: "not run: paused" }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "sP" }],
+                                         gates: [{ start: "sP", gate: "pause", text: "not run: paused" }] })
         compare(find("flowGateNote", find("flowGate:sP/pause")).text, "not run: paused")
         compare(find("flowGateNote", find("flowGate:sP/mode")).text, "")
         verify(find("flowGateNote", find("flowGate:sP/pause")).visible)

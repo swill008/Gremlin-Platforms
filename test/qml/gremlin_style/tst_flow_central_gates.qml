@@ -117,7 +117,8 @@ TestCase {
             property var notes: ({})
             property var boxLit: ({})
             readonly property var nodes: Cull.nodes(chart)
-            readonly property var made: Cull.visible(chart, nodes, [{ x: 0, y: 0, w: 3000, h: 3000 }], testCase.layout, chips)[0]
+            readonly property var made: Cull.visible(chart, nodes, { x: 0, y: 0, w: 3000, h: 3000 }, testCase.layout, chips)[0]
+                                       || ({ nodes: [], gates: [], connections: [], chips: [], central: [], pieces: [] })
             property alias content: _content
 
             Item {
@@ -344,7 +345,7 @@ TestCase {
         win.chart = chartOf(false)
         var frames = Cull.laneFrames(win.chart, 600, 24)
         var made = [win.made]
-        function hit(x, y) { return Cull.hitAt(made, [], frames, {}, layout, 1, x, y) }
+        function hit(x, y) { return Cull.hitAt(made, [], frames, layout, 1, x, y) }
         var p = hit(224, py(3))
         compare(p.kind, "centralPoint")
         compare(p.start, "s3")

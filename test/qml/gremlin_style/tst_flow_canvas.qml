@@ -73,7 +73,6 @@ TestCase {
                 // What checkFromSetup answers (a Setup control onto a box's way in).
                 property string setupRefuse: ""
                 function checkFromSetup(device, control, target) { return setupRefuse }
-                function connectionMoveReason(c, earlier) { return "" }
                 function laneTitle(mode, shown) {
                     titles.push([mode, shown])
                     return "Mode " + mode + " · " + shown + " shown"

@@ -75,15 +75,6 @@ TestCase {
 
     function row(id) { return findChild(tree(), "flowSetupItem:" + id) }
 
-    // 16 S204: the foot line says how a control is connected, in contract D24's words. Fails on
-    // a panel with no foot line.
-    function test_the_foot_line_says_how_a_control_is_connected() {
-        var foot = findChild(win.contentItem, "flowSetupFoot")
-        verify(foot !== null, "the foot line")
-        compare(foot.text, "Drag a control onto an open end or a box's connection point.")
-        verify(foot.visible)
-    }
-
     // The row is drawn whole inside the tree's view.
     function inView(id) {
         var item = row(id)
@@ -136,5 +127,15 @@ TestCase {
         tryVerify(function() { return !inView("dev/button 2") }, 1000, "folded by hand")
         pressFound("button 40")
         tryVerify(function() { return inView("dev/button 40") }, 1000, "the group opened and the row is in view")
+    }
+
+    // 16 S204: the foot line says how a control is connected, in contract D24's words. Fails on
+    // a panel with no foot line.
+    function test_the_foot_line_says_how_a_control_is_connected() {
+        var foot = findChild(win.contentItem, "flowSetupFoot")
+        verify(foot !== null, "the foot line")
+        compare(foot.text, "Drag a control onto an open end or a box's connection point.")
+        verify(foot.visible)
+        wait(50)
     }
 }
