@@ -52,9 +52,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::error::{GremlinError, Result};
 use crate::event::InputType;
-use crate::profile_xml::{
-    self, input_element, parse_element, Binding, Device, Element, Input, Node, Profile,
-};
+use crate::profile_xml::{self, input_element, parse_element, Element, Input, Node, Profile};
 
 pub use library_ops::{DraftId, ItemRef, VjoyInput, DRAFT_OUTDATED};
 pub use load_error::ProfileLoadError;

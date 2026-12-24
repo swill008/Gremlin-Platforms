@@ -579,7 +579,7 @@ mod tests {
         )
         .unwrap();
         let s = start("s1", &[]);
-        assert_ne!(text(&[held.clone()], &s), text(&[], &s));
+        assert_ne!(text(std::slice::from_ref(&held), &s), text(&[], &s));
         let other = start("s2", &[]);
         assert_eq!(text(&[held], &other), text(&[], &other));
     }

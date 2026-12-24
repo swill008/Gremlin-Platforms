@@ -204,20 +204,11 @@ const WRAPPERS: [&str; 6] = [
     "description",
 ];
 
-/// `collect_leaves`: (tag, type label, destination) of the boxes the start reaches that act,
+/// `collect_leaves`: (tag, type label, destination) of the boxes reached from `from` that act,
 /// leaving out the boxes that only route, past every box (Search's binding text). The binding
 /// rows' leaves stop at the action that ends each way
 /// (`binding_summary::leaves_up_to_actions`).
-pub(crate) fn collect_leaves(
-    facts: &dyn UsageFacts,
-    profile: &Profile,
-    start: &str,
-    out: &mut Vec<(String, String, String)>,
-) {
-    collect_leaves_in(facts, &FlowGraph::of(profile), profile, &[start], out);
-}
-
-fn collect_leaves_in(
+fn collect_leaves(
     facts: &dyn UsageFacts,
     graph: &FlowGraph,
     profile: &Profile,
@@ -243,7 +234,7 @@ fn binding_text(
     binding: &Binding,
 ) -> String {
     let mut leaves = Vec::new();
-    collect_leaves_in(facts, graph, profile, &leads_to(binding), &mut leaves);
+    collect_leaves(facts, graph, profile, &leads_to(binding), &mut leaves);
     let parts: Vec<String> = leaves
         .into_iter()
         .map(|(_, label, dest)| {
@@ -500,6 +491,7 @@ pub fn slice_for_uses(profile: &Profile, keep: &dyn Fn(&Input) -> bool) -> Profi
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn item_usages_in(
     profile: &Profile,
     graph: &FlowGraph,

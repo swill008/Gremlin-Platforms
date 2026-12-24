@@ -149,15 +149,6 @@ pub(super) fn boxes_of_kind<'p>(profile: &'p Profile, kind: &str) -> Vec<&'p Ele
         .collect()
 }
 
-/// The start ids of the first input.
-pub(super) fn starts(profile: &Profile) -> Vec<String> {
-    profile.inputs[0]
-        .bindings
-        .iter()
-        .map(|b| b.id.clone())
-        .collect()
-}
-
 pub(super) fn fixture(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("src/converter/testdata")

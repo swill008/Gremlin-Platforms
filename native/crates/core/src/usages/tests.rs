@@ -586,6 +586,12 @@ fn the_binding_text_leaves_out_the_routing_boxes() {
     let reads = uses.iter().find(|r| r.usage.role == "reads-input").unwrap();
     assert_eq!(reads.usage.text, "Map to Keyboard: Keyboard");
     let mut out = Vec::new();
-    collect_leaves(&Fake::default(), &profile, "s", &mut out);
+    collect_leaves(
+        &Fake::default(),
+        &FlowGraph::of(&profile),
+        &profile,
+        &["s"],
+        &mut out,
+    );
     assert_eq!(out.len(), 1, "{out:?}");
 }

@@ -83,10 +83,9 @@ fn profile_text() -> String {
     .concat();
     let library = [
         vjoy("a1", "button", 5, ""),
-        format!(
-            "<action id=\"t\" type=\"tempo\"><connect id=\"t-0\" point=\"short\" to=\"b1\"/>\
+        "<action id=\"t\" type=\"tempo\"><connect id=\"t-0\" point=\"short\" to=\"b1\"/>\
 <connect id=\"t-1\" point=\"long\" to=\"b3\"/></action>"
-        ),
+            .to_owned(),
         vjoy("b1", "button", 6, "<connect id=\"b1-0\" point=\"out\" to=\"b2\"/>"),
         vjoy("b2", "button", 7, ""),
         vjoy("b3", "button", 8, ""),

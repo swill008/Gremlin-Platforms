@@ -666,7 +666,16 @@ fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
         connection: connection.into(),
         point: point.into(),
     };
-    let steps: Vec<(&str, &str, Option<&str>, Vec<TakenConnection>, u32, u32)> = record
+    // Box id, name, the connection it came in on, what it took, binding, runs.
+    type Step<'a> = (
+        &'a str,
+        &'a str,
+        Option<&'a str>,
+        Vec<TakenConnection>,
+        u32,
+        u32,
+    );
+    let steps: Vec<Step> = record
         .steps
         .iter()
         .map(|s: &PathStep| {

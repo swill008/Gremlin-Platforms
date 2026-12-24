@@ -332,9 +332,8 @@ fn create_mapping(
         && model
             .add_start(key, key.input_type)
             .and_then(|start| {
-                model.connect(&start, OUT, &made).map_err(|refused| {
+                model.connect(&start, OUT, &made).inspect_err(|_| {
                     let _ = model.remove_start(&start);
-                    refused
                 })
             })
             .is_ok();
