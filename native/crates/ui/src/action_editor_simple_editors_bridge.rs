@@ -6,7 +6,7 @@
 
 use super::{
     AxisDeltaModelRust, DescriptionModelRust, DoubleTapModelRust, LoadProfileModelRust,
-    PauseResumeModelRust, SmartToggleModelRust, SplitAxisModelRust, TempoModelRust,
+    PauseResumeModelRust, SmartToggleModelRust, SplitAxisModelRust, TempoModelRust, WaitModelRust,
 };
 
 #[cxx_qt::bridge]
@@ -590,5 +590,85 @@ pub mod qobject {
         fn activate_on_get(self: &TempoModel) -> QString;
         fn activate_on_set(self: Pin<&mut TempoModel>, value: &QString);
         // END EDITOR TempoModel
+        // BEGIN EDITOR WaitModel
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(i32, wait_ms, cxx_name = "waitMs", READ = wait_ms_get, WRITE = wait_ms_set, NOTIFY = changed)]
+        #[qproperty(QString, repeat_mode, cxx_name = "repeatMode", READ = repeat_mode_get, WRITE = repeat_mode_set, NOTIFY = changed)]
+        #[qproperty(i32, repeat_count, cxx_name = "repeatCount", READ = repeat_count_get, WRITE = repeat_count_set, NOTIFY = changed)]
+        // BEGIN BASE WaitModel
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type WaitModel = super::WaitModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut WaitModel>);
+
+        fn input_type_get(self: &WaitModel) -> i32;
+
+        fn name_get(self: &WaitModel) -> QString;
+
+        fn qml_path_get(self: &WaitModel) -> QString;
+
+        fn icon_get(self: &WaitModel) -> QString;
+
+        fn user_feedback_get(self: &WaitModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &WaitModel) -> QString;
+
+        fn is_valid_get(self: &WaitModel) -> bool;
+
+        fn id_get(self: &WaitModel) -> QString;
+
+        fn can_change_activation_get(self: &WaitModel) -> bool;
+
+        fn action_behavior_get(self: &WaitModel) -> QString;
+
+        fn action_label_get(self: &WaitModel) -> QString;
+        fn action_label_set(self: Pin<&mut WaitModel>, value: &QString);
+
+        fn activate_on_press_get(self: &WaitModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut WaitModel>, value: bool);
+
+        fn activate_on_release_get(self: &WaitModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut WaitModel>, value: bool);
+
+        /// The binding's `behaviorChanged`.
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut WaitModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut WaitModel>, handle: u64, address: usize);
+        // END BASE WaitModel
+
+        #[qsignal]
+        #[cxx_name = "actionsChanged"]
+        fn actions_changed(self: Pin<&mut WaitModel>);
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut WaitModel>);
+
+        fn wait_ms_get(self: &WaitModel) -> i32;
+        fn wait_ms_set(self: Pin<&mut WaitModel>, value: i32);
+
+        fn repeat_mode_get(self: &WaitModel) -> QString;
+        fn repeat_mode_set(self: Pin<&mut WaitModel>, value: &QString);
+
+        fn repeat_count_get(self: &WaitModel) -> i32;
+        fn repeat_count_set(self: Pin<&mut WaitModel>, value: i32);
+        // END EDITOR WaitModel
     }
 }
