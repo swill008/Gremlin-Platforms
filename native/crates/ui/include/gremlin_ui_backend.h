@@ -19,9 +19,10 @@ void gremlin_ui_backend_raise(const Backend& object, const QString& property,
                               const QString& message);
 
 // Calls the JavaScript function held in `function` (a QVariant of a QJSValue) with `argument`
-// when `with_argument`; the answer as JSON {"error", "text", "bool", "variant"}.
+// when `with_argument`, then `second` when `with_second`; the answer as JSON
+// {"error", "text", "bool", "variant"}.
 QString gremlin_ui_js_call(const QVariant& function, const QString& argument,
-                           bool with_argument);
+                           bool with_argument, const QString& second, bool with_second);
 
 bool gremlin_ui_js_callable(const QVariant& function);
 

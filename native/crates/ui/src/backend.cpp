@@ -27,12 +27,15 @@ void gremlin_ui_backend_raise(const Backend& object, const QString& property,
 }
 
 QString gremlin_ui_js_call(const QVariant& function, const QString& argument,
-                           bool with_argument)
+                           bool with_argument, const QString& second, bool with_second)
 {
     QJSValue fn = function.value<QJSValue>();
     QJSValueList args;
     if (with_argument) {
         args << QJSValue(argument);
+    }
+    if (with_second) {
+        args << QJSValue(second);
     }
     QJSValue value = fn.call(args);
     QJsonObject out;

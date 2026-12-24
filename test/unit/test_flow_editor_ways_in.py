@@ -124,6 +124,9 @@ def test_main_opens_the_one_window_and_forwards_the_call() -> None:
     assert 'Helpers.createHere("WindowBindingFlowEditor.qml"' in body
     assert "createComponent" not in body
     assert "win.showControl(" in body and "win.showEverything()" in body
+    # The editor answers an object {error, code}, never JSON text (13 S162): text reads as "opened".
+    assert "JSON.stringify" not in body and "String(win.showControl" not in body
+    assert 'code: "not_ready"' in body
     main = _qml("Main.qml")
     assert "function openBindingFlowEditor(device, control, mode)" in main
     assert "_mainWindows.openBindingFlowEditor(device, control, mode)" in main
@@ -225,6 +228,20 @@ def test_the_main_window_forwards_the_update_window_calls() -> None:
     assert "loadProfileByPerson(path)" in _qml("MainGoTo.qml")
     pack = _qml("DialogDevicePack.qml")
     assert "info.old_layout === true" in pack and "main.convertOne(" in pack
+    # Opening a .gmap from the old layout (peek_pack_zip) updates it first, then opens it again.
+    opened = pack[pack.index("function openFile(url)"):]
+    assert "if (info.old_layout)" in opened[: opened.index("Nothing stays open")]
+    assert "convertOne(info.path" in opened and "openFile(oldUrl)" in opened
+    # File > Recent updates an old-layout file first (16 S303).
+    recent = _qml("MainProfileSave.qml")
+    recent = recent[recent.index("function loadRecent"):recent.index("function quitGremlin")]
+    assert "backend.isOldLayoutProfile(file)" in recent and "convertOne(file," in recent
+    # What's New waits for the update window (01 S268).
+    banner = main[main.index("id: _whatsNewBanner"):]
+    banner = banner[: banner.index("onOpenNotes")]
+    assert "_mainConvert._window === null" in banner and "!_mainConvert._waiting" in banner
+    # The command bridge reads the command's answer as an object.
+    assert "JSON.parse(answer)" not in main
 
 
 # ---- window.open hands a menu command its optional arguments (13 S162) ----
@@ -233,11 +250,16 @@ def test_the_main_window_forwards_the_update_window_calls() -> None:
 def test_the_control_api_hands_a_menu_command_its_optional_arguments() -> None:
     main = _qml("Main.qml")
     assert 'optional: c.optional || []' in main
-    assert "function _apiRunCommand(text)" in main
+    # The id and the arguments (JSON text, "") are two arguments; Commands.trigger takes the third.
+    assert "function _apiRunCommand(id, args)" in main
+    assert "Commands.trigger(String(id), undefined, " in main
     window_calls = _rust("ui/src/window_plumbing/tools/window_calls.rs")
     assert "pub optional: Vec<String>" in window_calls
     commands = _rust("ui/src/main_window/backend/commands.rs")
     assert "args: &str" in commands
+    assert "fn js_call_run(&mut self, command_id: &str, args: &str)" in _rust(
+        "ui/src/main_window/backend/host.rs"
+    )
     assert "pub optional: Vec<String>" in _rust("ui/src/main_window/backend/types.rs")
     assert "optional: strings(" in _rust("app/src/shell/window_calls.rs")
     model = _rust("ui/src/backend_model.rs")

@@ -15,8 +15,7 @@ fn ready_host(run_answer: Value) -> (BackendRules, Host) {
     (rules, host)
 }
 
-/// With no arguments the QML side is given the id alone, as before; with arguments it is given
-/// {"id", "args"} as JSON text.
+/// The QML side is given the id and the arguments as JSON text, "" when there are none.
 #[test]
 fn arguments_travel_with_the_id_as_json_text() {
     let (rules, mut host) = ready_host(json!({"bool": true}));
@@ -36,11 +35,14 @@ fn arguments_travel_with_the_id_as_json_text() {
         .filter(|l| l.starts_with("js:run:"))
         .collect();
     assert_eq!(runs[0], "js:run:tools.options");
-    let sent: Value = serde_json::from_str(runs[1].strip_prefix("js:run:").unwrap()).unwrap();
-    assert_eq!(
-        sent,
-        json!({"id": "tools.bindingFlowEditor", "args": {"device": "Stick", "control": "button 3"}})
-    );
+    let (id, sent) = runs[1]
+        .strip_prefix("js:run:")
+        .unwrap()
+        .split_once(' ')
+        .unwrap();
+    assert_eq!(id, "tools.bindingFlowEditor");
+    let sent: Value = serde_json::from_str(sent).unwrap();
+    assert_eq!(sent, json!({"device": "Stick", "control": "button 3"}));
 }
 
 /// A command that answers {error, code} is an error with that text and code, so the API's

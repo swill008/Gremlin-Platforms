@@ -66,12 +66,16 @@ QtObject {
     // A Recent file that won't open (moved, deleted, damaged) offers
     // Forget It, as at start (04 Q15): backend.loadRecentProfile reports
     // it with recentProfileFailed instead of an error box.
+    // A file from the old layout is updated first, then opened again (16 S303).
     function loadRecent(file) {
         if (backend)
             askBoxSettings(function() {
                 leaveDisplayThen(function() {
                     guardUnsavedChanges(function() {
-                        backend.loadRecentProfile(file)
+                        if (backend.isOldLayoutProfile(file))
+                            convertOne(file, function(done) { if (done) backend.loadRecentProfile(file) })
+                        else
+                            backend.loadRecentProfile(file)
                     })
                 })
             })

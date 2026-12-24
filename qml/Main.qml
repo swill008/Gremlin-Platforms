@@ -180,22 +180,15 @@ ApplicationWindow {
             })
     }
 
-    // text: the command's id, or {"id", "args"} as JSON text when the call gives arguments (only
-    // a command that declares `optional` ones takes them). Answers whether it ran, or the
-    // command's own {error, code} (the Binding Flow Editor's "no such control").
-    function _apiRunCommand(text) {
-        var asked = String(text).charAt(0) === "{" ? JSON.parse(String(text)) : { id: String(text) }
-        var c = Commands.get(asked.id)
+    // id: the command's id; args: its arguments as JSON text, "" for none (only a command that
+    // declares `optional` ones takes them). Answers true or false (whether it ran), or the
+    // command's own {error, code} (the Binding Flow Editor's "no such control"), as
+    // Commands.trigger answers it (13 S162).
+    function _apiRunCommand(id, args) {
+        var c = Commands.get(String(id))
         if (!c || (c.owner !== "main" && c.owner !== "plugins"))
             return false
-        if (!asked.args || !c.optional)
-            return Commands.trigger(asked.id)
-        if (!Commands.isAvailable(asked.id))
-            return false
-        // trigger() hands the run no arguments, so the run is called here.
-        var answer = c.run(asked.args)
-        var refusal = typeof answer === "string" && answer.length > 0 ? JSON.parse(answer) : null
-        return refusal && typeof refusal.error === "string" ? refusal : true
+        return Commands.trigger(String(id), undefined, String(args).length ? JSON.parse(String(args)) : undefined)
     }
 
     // For the control API (Backend.setOpenIdBridge, 13 S143): the page and editor open ids
@@ -775,6 +768,9 @@ ApplicationWindow {
         // with the new versions unfolded, and a close button (01 S183).
         WhatsNewBanner {
             id: _whatsNewBanner
+            // Held while the Update your files window is open or the start waits for it
+            // (01 S268): What's New shows after that window.
+            visible: shown && _mainConvert._window === null && !_mainConvert._waiting
             onOpenNotes: _root.openTool("WindowWhatsNew.qml")
         }
 

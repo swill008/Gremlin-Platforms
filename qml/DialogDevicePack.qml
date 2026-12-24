@@ -929,6 +929,11 @@ ApplicationWindow {
         }
         canUndo = _hw.canUndoPackImport()
         if (!info.ok) {
+            // A pack from the old layout is updated first, then opened again (16 Q69, 13 S161).
+            if (info.old_layout) {
+                var oldUrl = fileUrl
+                Helpers.mainWindow().convertOne(info.path, function(done) { if (done) openFile(oldUrl) })
+            }
             // Nothing stays open: the list empties, Import is off and the
             // message names the file and the reason (08 S115, D-XI-FIXES 1).
             var failedName = fileNameOf(fileUrl)

@@ -69,15 +69,12 @@ impl BackendRules {
         // Only the control API reaches here (the menus and shortcuts call the command list
         // in QML): it is not the user, so no USER line (01 S227).
         let _api = gremlin_core::trace_user::api_scope();
-        // The QML side takes the id alone, or {"id", "args"} as JSON text when there are arguments.
-        let request = if args.trim().is_empty() {
-            command_id.to_owned()
-        } else {
-            let given: Value = serde_json::from_str(args)
-                .map_err(|_| MainError::call("The arguments aren't JSON.", "bad_args"))?;
-            serde_json::json!({"id": command_id, "args": given}).to_string()
-        };
-        let value = host.js_call_run(&request);
+        // The QML side takes the id and the arguments as JSON text, "" for none.
+        let args = args.trim();
+        if !args.is_empty() && serde_json::from_str::<Value>(args).is_err() {
+            return Err(MainError::call("The arguments aren't JSON.", "bad_args"));
+        }
+        let value = host.js_call_run(command_id, args);
         if let Some(Value::Object(refusal)) = &value.variant {
             if let (Some(Value::String(text)), Some(Value::String(code))) =
                 (refusal.get("error"), refusal.get("code"))

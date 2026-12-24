@@ -392,8 +392,14 @@ impl BackendHost for Host {
         let spec = self.spec("list");
         js_result(&spec)
     }
-    fn js_call_run(&mut self, command_id: &str) -> JsResult {
-        self.note(format!("js:run:{command_id}"));
+    fn js_call_run(&mut self, command_id: &str, args: &str) -> JsResult {
+        // The goldens' line is the id alone; arguments follow after a space.
+        let given = if args.is_empty() {
+            String::new()
+        } else {
+            format!(" {args}")
+        };
+        self.note(format!("js:run:{command_id}{given}"));
         let spec = self.spec("run");
         js_result(&spec)
     }

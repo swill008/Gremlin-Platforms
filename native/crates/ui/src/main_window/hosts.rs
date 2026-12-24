@@ -168,8 +168,8 @@ pub trait BackendObject {
     fn js_callable(&self, which: &str) -> bool;
     /// `list_fn.call([])`.
     fn js_call_list(&self) -> JsResult;
-    /// `run_fn.call([command_id])`.
-    fn js_call_run(&self, command_id: &str) -> JsResult;
+    /// `run_fn.call([command_id, args])`: `args` is the command's arguments as JSON text ("" for none).
+    fn js_call_run(&self, command_id: &str, args: &str) -> JsResult;
     /// Sends one of the object's own signals now (`Backend.emit_own`): the arguments as
     /// The old program writes them ("True"/"False" for a bool).
     fn emit_own(&self, name: &str, args: &[String]);

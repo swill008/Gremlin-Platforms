@@ -39,7 +39,13 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_backend_raise"]
         fn backend_raise(object: &Backend, property: &QString, message: &QString);
         #[cxx_name = "gremlin_ui_js_call"]
-        fn js_call(function: &QVariant, argument: &QString, with_argument: bool) -> QString;
+        fn js_call(
+            function: &QVariant,
+            argument: &QString,
+            with_argument: bool,
+            second: &QString,
+            with_second: bool,
+        ) -> QString;
         #[cxx_name = "gremlin_ui_js_callable"]
         fn js_callable(function: &QVariant) -> bool;
         #[cxx_name = "gremlin_ui_json_variant"]
@@ -277,7 +283,7 @@ impl ActionJs for InnerActionJs<'_> {
     fn call(&mut self, which: &str, request: &str) -> JsResult {
         // Cloned first: the call may reach this object again.
         let function = self.0.bridge.borrow().function(which).cloned();
-        function.map_or_else(JsResult::default, |f| js_call(&f, Some(request)))
+        function.map_or_else(JsResult::default, |f| js_call(&f, &[request]))
     }
 }
 
@@ -310,9 +316,24 @@ fn js_result(text: &str) -> JsResult {
     }
 }
 
-fn js_call(function: &QVariant, argument: Option<&str>) -> JsResult {
-    let text = argument.map_or_else(QString::default, QString::from);
-    js_result(&qobject::js_call(function, &text, argument.is_some()).to_string())
+/// Calls a bridge function with none, one or two text arguments (the run of a menu command
+/// takes its id and its arguments as JSON text, 13 S162).
+fn js_call(function: &QVariant, arguments: &[&str]) -> JsResult {
+    let text = |at: usize| {
+        arguments
+            .get(at)
+            .map_or_else(QString::default, |a| QString::from(*a))
+    };
+    js_result(
+        &qobject::js_call(
+            function,
+            &text(0),
+            !arguments.is_empty(),
+            &text(1),
+            arguments.len() > 1,
+        )
+        .to_string(),
+    )
 }
 
 /// Sends the signal `name` of the QObject at `address` now, with the arguments given.
@@ -342,12 +363,12 @@ impl BackendObject for Inner {
 
     fn js_call_list(&self) -> JsResult {
         let function = self.bridge.borrow().list.clone();
-        function.map_or_else(JsResult::default, |f| js_call(&f, None))
+        function.map_or_else(JsResult::default, |f| js_call(&f, &[]))
     }
 
-    fn js_call_run(&self, command_id: &str) -> JsResult {
+    fn js_call_run(&self, command_id: &str, args: &str) -> JsResult {
         let function = self.bridge.borrow().run.clone();
-        function.map_or_else(JsResult::default, |f| js_call(&f, Some(command_id)))
+        function.map_or_else(JsResult::default, |f| js_call(&f, &[command_id, args]))
     }
 
     fn emit_own(&self, name: &str, args: &[String]) {

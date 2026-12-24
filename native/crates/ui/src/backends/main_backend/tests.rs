@@ -260,7 +260,7 @@ impl BackendObject for Object {
     fn js_call_list(&self) -> JsResult {
         JsResult::default()
     }
-    fn js_call_run(&self, _: &str) -> JsResult {
+    fn js_call_run(&self, _: &str, _: &str) -> JsResult {
         JsResult::default()
     }
     fn emit_own(&self, name: &str, args: &[String]) {

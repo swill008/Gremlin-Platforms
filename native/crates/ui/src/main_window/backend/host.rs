@@ -100,8 +100,9 @@ pub trait BackendHost: DeviceFacts {
     fn js_callable(&mut self, which: &str) -> bool;
     /// `list_fn.call([])`.
     fn js_call_list(&mut self) -> JsResult;
-    /// `run_fn.call([QJSValue(command_id)])`.
-    fn js_call_run(&mut self, command_id: &str) -> JsResult;
+    /// `run_fn.call([QJSValue(command_id), QJSValue(args)])`: `args` is the command's arguments
+    /// as JSON text ("" for none).
+    fn js_call_run(&mut self, command_id: &str, args: &str) -> JsResult;
 }
 
 /// The JavaScript functions the Qt object keeps that take the request as JSON text: the action
