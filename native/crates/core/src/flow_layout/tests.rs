@@ -1,0 +1,595 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The layout of the Binding Flow Editor's chart (16 S99-S104, S121), on version 17 profiles
+//! written here. Kinds' points come from the registry's frozen table (core's unit tests):
+//! Tempo's short then long, a Wait box's and a Smart Toggle's one point. Old code: no layout
+//! code exists, so every test here fails to build on it.
+
+use std::collections::HashMap;
+
+use super::*;
+use crate::clock::{Clock, SystemClock};
+use crate::profile_xml::read;
+
+const DEV: &str = "11111111-1111-4111-8111-111111111111";
+const OTHER: &str = "22222222-2222-4222-8222-222222222222";
+
+/// A button input of `device` in `mode` with its binding starts, each `(start, [box it
+/// connects to, in order])`.
+fn button_of(device: &str, n: u32, mode: &str, starts: &[(&str, &[&str])]) -> String {
+    let bindings: String = starts
+        .iter()
+        .map(|(start, to)| {
+            let connects: String = to
+                .iter()
+                .map(|to| format!(r#"<connect id="{start}-{to}" to="{to}"/>"#))
+                .collect();
+            format!(r#"<binding id="{start}"><behavior>button</behavior>{connects}</binding>"#)
+        })
+        .collect();
+    format!(
+        "<input><device-id>{device}</device-id><input-type>button</input-type><mode>{mode}</mode>\
+         <input-id>{n}</input-id>{bindings}</input>"
+    )
+}
+
+fn button(n: u32, mode: &str, starts: &[(&str, &[&str])]) -> String {
+    button_of(DEV, n, mode, starts)
+}
+
+/// A box with its connections, each `(point, to)`; a connection's id is `<id>-<to>`.
+fn node(id: &str, kind: &str, outs: &[(&str, &str)]) -> String {
+    let connects: String = outs
+        .iter()
+        .map(|(point, to)| format!(r#"<connect id="{id}-{to}" point="{point}" to="{to}"/>"#))
+        .collect();
+    format!(r#"<action id="{id}" type="{kind}">{connects}</action>"#)
+}
+
+/// A box nothing reaches, with its `<lane>` (04 S14).
+fn lone(id: &str, kind: &str, mode: &str, binding: Option<&str>) -> String {
+    let binding = binding
+        .map(|b| format!(r#" binding="{b}""#))
+        .unwrap_or_default();
+    format!(r#"<action id="{id}" type="{kind}"><lane mode="{mode}"{binding}/></action>"#)
+}
+
+const TWO_MODES: &str = r#"<mode>Default</mode><mode parent="Default">Combat</mode>"#;
+
+fn profile(inputs: &[String], boxes: &[String], modes: &str) -> Profile {
+    read(&format!(
+        r#"<profile version="17"><inputs>{}</inputs><library>{}</library><modes>{modes}</modes></profile>"#,
+        inputs.concat(),
+        boxes.concat()
+    ))
+    .unwrap()
+}
+
+/// A profile with what a layout reads of it.
+struct Chart {
+    profile: Profile,
+    graph: FlowGraph,
+    placed: HashMap<BoxId, Place>,
+    lanes: HashMap<BoxId, Lane>,
+}
+
+impl Chart {
+    fn new(profile: Profile) -> Self {
+        Self {
+            graph: FlowGraph::of(&profile),
+            placed: places_of(&profile),
+            lanes: lanes_of(&profile),
+            profile,
+        }
+    }
+
+    fn input(&self, shown: Shown) -> LayoutInput<'_> {
+        LayoutInput {
+            graph: &self.graph,
+            modes: &self.profile.modes,
+            shown,
+            placed: &self.placed,
+            lanes: &self.lanes,
+        }
+    }
+
+    fn laid(&self) -> Laid {
+        lay_out(&self.input(Shown::Everything))
+    }
+}
+
+fn at(laid: &Laid, id: &str) -> Place {
+    *laid
+        .places
+        .get(id)
+        .unwrap_or_else(|| panic!("{id} is not drawn"))
+}
+
+fn place(x: i32, y: i32) -> Place {
+    Place { x, y }
+}
+
+/// Button 1: its start s1 into a Tempo; Tempo's short way to a Smart Toggle and on to Map to
+/// vJoy, its long way to a Wait box that sends back into the Tempo (a loop through Wait, 16 S24).
+fn tempo_chart() -> Chart {
+    Chart::new(profile(
+        &[button(1, "Default", &[("s1", &["t"])])],
+        &[
+            node("t", "tempo", &[("short", "st"), ("long", "w")]),
+            node("st", "smart-toggle", &[("out", "vj")]),
+            node("vj", "map-to-vjoy", &[]),
+            node("w", "wait", &[("out", "t")]),
+        ],
+        "<mode>Default</mode>",
+    ))
+}
+
+/// 16 S99: "The same profile should always give the same layout". Two reads of one profile,
+/// with hash maps of their own, give equal charts, and Tidy answers in the same order.
+#[test]
+fn the_same_profile_laid_out_twice_gives_equal_places() {
+    let make = || {
+        Chart::new(profile(
+            &[
+                button(1, "Default", &[("s1", &["t"]), ("s1b", &["vj"])]),
+                button(2, "Combat", &[("s2", &["vj", "st"])]),
+            ],
+            &[
+                node("t", "tempo", &[("short", "st"), ("long", "w")]),
+                node("st", "smart-toggle", &[("out", "vj")]),
+                node("vj", "map-to-vjoy", &[]),
+                node("w", "wait", &[("out", "t")]),
+                lone("u", "map-to-vjoy", "Combat", None),
+            ],
+            TWO_MODES,
+        ))
+    };
+    let (first, second) = (make(), make());
+    assert_eq!(first.laid(), second.laid());
+    assert_eq!(first.laid(), first.laid());
+    assert_eq!(
+        tidy(&first.input(Shown::Everything), None),
+        tidy(&second.input(Shown::Everything), None)
+    );
+    assert_eq!(first.laid().places.len(), 8);
+}
+
+/// 16 S99: left to right inside the lane: the control, its two gates, then each box by its
+/// depth from the control (16 S70: the gates come before the boxes).
+#[test]
+fn boxes_go_left_to_right_by_depth_from_the_control() {
+    let laid = tempo_chart().laid();
+    let top = LANE_HEAD;
+    assert_eq!(at(&laid, "s1"), place(LEFT, top));
+    assert_eq!(
+        laid.gates.get("s1"),
+        Some(&(place(LEFT + COLUMN, top), place(LEFT + 2 * COLUMN, top)))
+    );
+    assert_eq!(at(&laid, "t"), place(LEFT + 3 * COLUMN, top));
+    assert_eq!(at(&laid, "st"), place(LEFT + 4 * COLUMN, top));
+    assert_eq!(at(&laid, "vj"), place(LEFT + 5 * COLUMN, top));
+    assert_eq!(laid.lanes.len(), 1);
+    assert_eq!(laid.lanes[0].mode, "Default");
+    assert_eq!(laid.lanes[0].top, 0);
+}
+
+/// 16 S99 "ordered so that connections cross as little as possible": a box's first way out
+/// goes straight on; its second starts a row of its own below what the first one drew.
+#[test]
+fn the_first_way_out_goes_straight_on_and_the_next_starts_a_row_below() {
+    let laid = tempo_chart().laid();
+    assert_eq!(at(&laid, "st").y, at(&laid, "t").y);
+    assert_eq!(at(&laid, "w"), place(LEFT + 4 * COLUMN, LANE_HEAD + ROW));
+    let lane = &laid.lanes[0];
+    assert_eq!(lane.height, LANE_HEAD + 2 * ROW + LANE_FOOT);
+    assert_eq!(lane.bindings_total, 1);
+}
+
+/// 16 S79, S24-S26: a Wait loop's return doesn't count for depth (the Tempo stays in the first
+/// column after the gates), and a loop with no Wait box neither hangs the layout nor pushes its
+/// first box right.
+#[test]
+fn a_loop_neither_hangs_the_layout_nor_pushes_its_first_box_right() {
+    let laid = tempo_chart().laid();
+    assert_eq!(at(&laid, "t").x, LEFT + 3 * COLUMN);
+    let without_wait = Chart::new(profile(
+        &[button(1, "Default", &[("s1", &["a"])])],
+        &[
+            node("a", "smart-toggle", &[("out", "b")]),
+            node("b", "smart-toggle", &[("out", "a")]),
+            node("c", "smart-toggle", &[("out", "d")]),
+            node("d", "smart-toggle", &[("out", "c")]),
+        ],
+        "<mode>Default</mode>",
+    ));
+    let laid = without_wait.laid();
+    assert_eq!(at(&laid, "a").x, LEFT + 3 * COLUMN);
+    assert_eq!(at(&laid, "b").x, LEFT + 4 * COLUMN);
+    // c and d loop with nothing reaching them: drawn once each, below the binding.
+    assert_eq!(at(&laid, "c").x, LEFT + 3 * COLUMN);
+    assert_eq!(at(&laid, "d").x, LEFT + 4 * COLUMN);
+    assert_eq!(laid.members.get("c").unwrap().binding, None);
+    assert_eq!(at(&laid, "c").y, laid.lanes[0].rest_top);
+}
+
+/// 16 S96, S99: a box with a saved place keeps it, and the boxes laid out round it stay where
+/// they were.
+#[test]
+fn a_placed_box_keeps_its_place_and_the_others_stay() {
+    let mut chart = tempo_chart();
+    let before = chart.laid();
+    let dropped = place(at(&before, "st").x + 40, at(&before, "st").y + 10);
+    let saved = before.saved_place("st", dropped).unwrap();
+    chart.placed.insert("st".to_owned(), saved);
+    let after = chart.laid();
+    assert_eq!(at(&after, "st"), dropped);
+    for id in ["s1", "t", "vj", "w"] {
+        assert_eq!(at(&after, id), at(&before, id), "{id} moved");
+    }
+    // Dropped where the Wait box was, it takes that place, and no box is laid over it.
+    let onto = before.saved_place("st", at(&before, "w")).unwrap();
+    chart.placed.insert("st".to_owned(), onto);
+    let over = chart.laid();
+    assert_eq!(at(&over, "st"), at(&before, "w"));
+    for id in ["s1", "t", "vj", "w"] {
+        assert_ne!(
+            at(&over, id),
+            at(&over, "st"),
+            "{id} is laid over the moved box"
+        );
+    }
+}
+
+/// 16 S96, S99: a saved place is kept relative to its binding: when a binding above it gets
+/// another row, the moved box goes down with its own binding, and the view of its control
+/// alone draws it in the same place beside its control.
+#[test]
+fn a_moved_box_keeps_its_place_beside_its_control_when_a_binding_above_grows() {
+    let with = |above: &[&str]| {
+        let mut boxes: Vec<String> = above
+            .iter()
+            .map(|id| node(id, "map-to-vjoy", &[]))
+            .collect();
+        boxes.push(node("t", "tempo", &[("short", "st")]));
+        boxes.push(node("st", "smart-toggle", &[]));
+        let mut chart = Chart::new(profile(
+            &[
+                button(1, "Default", &[("s0", above)]),
+                button(2, "Default", &[("s1", &["t"])]),
+            ],
+            &boxes,
+            "<mode>Default</mode>",
+        ));
+        chart
+            .placed
+            .insert("st".to_owned(), place(LEFT + 5 * COLUMN, 37));
+        chart
+    };
+    let small = with(&["a"]).laid();
+    let grown = with(&["a", "b"]).laid();
+    assert_eq!(at(&grown, "s1").y - at(&small, "s1").y, ROW);
+    assert_eq!(at(&grown, "st").y - at(&small, "st").y, ROW);
+    assert_eq!(at(&grown, "st").x, LEFT + 5 * COLUMN);
+    let chart = with(&["a", "b"]);
+    let alone = lay_out(&chart.input(Shown::Control {
+        device: DEV.to_owned(),
+        control: "button 2".to_owned(),
+    }));
+    assert_eq!(
+        at(&alone, "st").y - at(&alone, "s1").y,
+        at(&grown, "st").y - at(&grown, "s1").y
+    );
+}
+
+/// 16 S100: Tidy Selection answers places for the selected boxes only; the other moved box
+/// keeps its saved place.
+#[test]
+fn tidy_selection_moves_only_the_selected() {
+    let mut chart = tempo_chart();
+    let fresh = chart.laid();
+    chart.placed.insert("st".to_owned(), place(3000, 900));
+    chart.placed.insert("vj".to_owned(), place(3400, 1200));
+    let tidied = tidy(&chart.input(Shown::Everything), Some(&["st"][..]));
+    assert_eq!(tidied.len(), 1);
+    assert_eq!(tidied[0].0, "st");
+    assert_eq!(Some(tidied[0].1), fresh.saved_place("st", at(&fresh, "st")));
+    assert_eq!(chart.placed.get("vj"), Some(&place(3400, 1200)));
+    assert!(tidy(&chart.input(Shown::Everything), Some(&["missing"][..])).is_empty());
+}
+
+/// 16 S100: Tidy Everything answers a saved place for every shown box and start, and with them
+/// saved the chart is drawn as the automatic layout draws it.
+#[test]
+fn tidy_everything_saves_places_that_draw_the_automatic_layout() {
+    let mut chart = tempo_chart();
+    let automatic = chart.laid();
+    chart.placed.insert("t".to_owned(), place(5000, 5000));
+    let tidied = tidy(&chart.input(Shown::Everything), None);
+    let ids: Vec<&str> = tidied.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(ids, ["s1", "t", "st", "vj", "w"]);
+    chart.placed = tidied.into_iter().collect();
+    assert_eq!(chart.laid().places, automatic.places);
+    assert_eq!(chart.laid().lanes, automatic.lanes);
+}
+
+/// 16 S121: a row's hover picture (`Shown::Binding`) lays out one binding's boxes only, in its
+/// own mode's lane, with its gates.
+#[test]
+fn a_hover_picture_lays_out_one_bindings_boxes_only() {
+    let chart = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &["t"])]),
+            button(2, "Combat", &[("s2", &["vj"])]),
+        ],
+        &[
+            node("t", "tempo", &[("short", "st")]),
+            node("st", "smart-toggle", &[]),
+            node("vj", "map-to-vjoy", &[]),
+            lone("kept", "map-to-vjoy", "Combat", Some("s2")),
+        ],
+        TWO_MODES,
+    ));
+    let laid = lay_out(&chart.input(Shown::Binding {
+        start: "s2".to_owned(),
+    }));
+    let mut ids: Vec<&str> = laid.places.keys().map(String::as_str).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, ["kept", "s2", "vj"]);
+    assert_eq!(laid.lanes.len(), 1);
+    assert_eq!(laid.lanes[0].mode, "Combat");
+    assert_eq!(laid.lanes[0].top, 0);
+    assert!(laid.lanes[0].inherited.is_empty());
+    assert_eq!(laid.lanes[0].inherited_top, None);
+    assert_eq!(at(&laid, "s2"), place(LEFT, LANE_HEAD));
+    assert!(laid.gates.contains_key("s2"));
+    let none = lay_out(&chart.input(Shown::Binding {
+        start: "missing".to_owned(),
+    }));
+    assert_eq!(none, Laid::default());
+}
+
+/// 16 S69 (answer 17): a box bindings of two modes reach is drawn once, in the lane of the
+/// first binding that reaches it in Manage Modes' order.
+#[test]
+fn a_box_two_modes_reach_is_drawn_once_in_the_first_modes_lane() {
+    let make = |modes: &str| {
+        Chart::new(profile(
+            &[
+                button(2, "Combat", &[("s2", &["x"])]),
+                button(1, "Default", &[("s1", &["x"])]),
+            ],
+            &[node("x", "map-to-vjoy", &[])],
+            modes,
+        ))
+    };
+    let laid = make(TWO_MODES).laid();
+    let names: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    assert_eq!(names, ["Default", "Combat"]);
+    let x = laid.members.get("x").unwrap();
+    assert_eq!((x.lane, x.binding.as_deref()), (0, Some("s1")));
+    assert!(at(&laid, "x").y < laid.lanes[1].top);
+    let laid = make("<mode>Combat</mode><mode>Default</mode>").laid();
+    let x = laid.members.get("x").unwrap();
+    assert_eq!(laid.lanes[x.lane].mode, "Combat");
+    assert_eq!(x.binding.as_deref(), Some("s2"));
+}
+
+/// 04 S14, 16 S69: a box nothing reaches is drawn in the lane its `<lane mode>` names: with its
+/// binding when it names one, else in the rows below the lane's bindings; a view of one control
+/// draws only the ones that belong to it.
+#[test]
+fn a_box_nothing_reaches_is_drawn_in_its_lane_and_with_its_binding() {
+    let chart = Chart::new(profile(
+        &[button(1, "Default", &[("s1", &["vj"])])],
+        &[
+            node("vj", "map-to-vjoy", &[]),
+            lone("after", "map-to-vjoy", "Default", Some("s1")),
+            lone("spare", "map-to-vjoy", "Combat", None),
+        ],
+        TWO_MODES,
+    ));
+    let laid = chart.laid();
+    let after = laid.members.get("after").unwrap();
+    assert_eq!((after.lane, after.binding.as_deref()), (0, Some("s1")));
+    assert_eq!(
+        at(&laid, "after"),
+        place(LEFT + 3 * COLUMN, LANE_HEAD + ROW)
+    );
+    let spare = laid.members.get("spare").unwrap();
+    assert_eq!((spare.lane, spare.binding.as_deref()), (1, None));
+    assert_eq!(at(&laid, "spare").y, laid.lanes[1].rest_top);
+    assert_eq!(spare.band_top, laid.lanes[1].rest_top);
+    let one = lay_out(&chart.input(Shown::Control {
+        device: DEV.to_owned(),
+        control: "button 1".to_owned(),
+    }));
+    assert!(one.places.contains_key("after"));
+    assert!(!one.places.contains_key("spare"));
+}
+
+/// 16 S63, S69, S104: the view of one control draws a lane for every mode, with only that
+/// control's bindings, each lane counting the bindings it holds; "" shows the whole device,
+/// never another device's.
+#[test]
+fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
+    let chart = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &[])]),
+            button(2, "Default", &[("s2", &[]), ("s2b", &[])]),
+            button(2, "Combat", &[("s3", &[])]),
+            button_of(OTHER, 2, "Default", &[("s4", &[])]),
+        ],
+        &[],
+        TWO_MODES,
+    ));
+    let laid = lay_out(&chart.input(Shown::Control {
+        device: DEV.to_owned(),
+        control: "button 2".to_owned(),
+    }));
+    let lanes: Vec<(&str, u32)> = laid
+        .lanes
+        .iter()
+        .map(|lane| (lane.mode.as_str(), lane.bindings_total))
+        .collect();
+    assert_eq!(lanes, [("Default", 2), ("Combat", 1)]);
+    let mut ids: Vec<&str> = laid.places.keys().map(String::as_str).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, ["s2", "s2b", "s3"]);
+    let device = lay_out(&chart.input(Shown::Control {
+        device: DEV.to_owned(),
+        control: String::new(),
+    }));
+    assert_eq!(device.places.len(), 4);
+    assert!(!device.places.contains_key("s4"));
+    let everything = chart.laid();
+    assert_eq!(everything.lanes[0].bindings_total, 4);
+}
+
+/// 16 S69, S73, S74: a child mode's lane holds a row for the chip of the bindings it inherits
+/// (the parent's, for the controls it has none of its own for) above its own bindings; a mode
+/// with no bindings still gets its lane.
+#[test]
+fn a_child_lane_keeps_a_row_for_what_it_inherits() {
+    let chart = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &[])]),
+            button(2, "Default", &[("s2", &[])]),
+            button(2, "Combat", &[("s3", &[])]),
+        ],
+        &[],
+        r#"<mode>Default</mode><mode parent="Default">Combat</mode><mode>Spare</mode>"#,
+    ));
+    let laid = chart.laid();
+    let names: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    assert_eq!(names, ["Default", "Combat", "Spare"]);
+    let combat = &laid.lanes[1];
+    let inherited: Vec<&str> = combat.inherited.iter().map(|s| s.start.as_str()).collect();
+    assert_eq!(inherited, ["s1"]);
+    assert_eq!(combat.inherited_top, Some(combat.top + LANE_HEAD));
+    assert_eq!(at(&laid, "s3").y, combat.top + LANE_HEAD + ROW);
+    assert_eq!(laid.lanes[0].inherited_top, None);
+    let spare = &laid.lanes[2];
+    assert_eq!(spare.bindings_total, 0);
+    assert_eq!(spare.height, LANE_HEAD + ROW + LANE_FOOT);
+    assert_eq!(spare.top, combat.top + combat.height + LANE_GAP);
+}
+
+/// 16 S101 (07 S118, S134): Align and Distribute work as the Device Mapping Editor's
+/// (`qml/rig_align.js`): to the selection's edges or middles; equal gaps with the first and
+/// last kept; too few boxes stay put; the order given comes back.
+#[test]
+fn align_and_distribute_work_as_the_device_mapping_editors() {
+    let two = [
+        ("a".to_owned(), place(10, 0), BOX),
+        ("b".to_owned(), place(50, 30), BOX),
+    ];
+    let xy = |how: Align| -> Vec<(i32, i32)> {
+        align(&two, how).iter().map(|(_, p)| (p.x, p.y)).collect()
+    };
+    assert_eq!(xy(Align::Left), [(10, 0), (10, 30)]);
+    assert_eq!(xy(Align::Right), [(50, 0), (50, 30)]);
+    assert_eq!(xy(Align::Center), [(30, 0), (30, 30)]);
+    assert_eq!(xy(Align::Top), [(10, 0), (50, 0)]);
+    assert_eq!(xy(Align::Bottom), [(10, 30), (50, 30)]);
+    assert_eq!(xy(Align::Middle), [(10, 15), (50, 15)]);
+    assert_eq!(
+        align(&two[..1], Align::Left),
+        [("a".to_owned(), place(10, 0))]
+    );
+    let three = [
+        ("c".to_owned(), place(1000, 7), BOX),
+        ("a".to_owned(), place(0, 0), BOX),
+        ("b".to_owned(), place(100, 3), BOX),
+    ];
+    assert_eq!(
+        distribute(&three, Distribute::Horizontal),
+        [
+            ("c".to_owned(), place(1000, 7)),
+            ("a".to_owned(), place(0, 0)),
+            ("b".to_owned(), place(500, 3)),
+        ]
+    );
+    let down = [
+        ("a".to_owned(), place(0, 0), Size { w: 10, h: 10 }),
+        ("b".to_owned(), place(0, 5), Size { w: 10, h: 20 }),
+        ("c".to_owned(), place(0, 100), Size { w: 10, h: 10 }),
+    ];
+    let ys: Vec<i32> = distribute(&down, Distribute::Vertical)
+        .iter()
+        .map(|(_, p)| p.y)
+        .collect();
+    assert_eq!(ys, [0, 45, 100]);
+    assert_eq!(distribute(&three[..2], Distribute::Vertical).len(), 2);
+}
+
+/// 16 S96: the saved places and lanes a layout reads come from the profile's `<place>` and
+/// `<lane>` children.
+#[test]
+fn places_and_lanes_are_read_from_the_profile() {
+    let profile = read(
+        r#"<profile version="17"><inputs><input><device-id>d</device-id><input-type>button</input-type>
+        <mode>Default</mode><input-id>1</input-id><binding id="s1"><behavior>button</behavior>
+        <place x="40" y="-12"/><connect id="c1" to="a"/></binding></input></inputs><library>
+        <action id="a" type="map-to-vjoy"><place x="220" y="120"/></action>
+        <action id="b" type="map-to-vjoy"><lane mode="Default" binding="s1"/></action>
+        </library><modes><mode>Default</mode></modes></profile>"#,
+    )
+    .unwrap();
+    let places = places_of(&profile);
+    assert_eq!(places.len(), 2);
+    assert_eq!(places.get("s1"), Some(&place(40, -12)));
+    assert_eq!(places.get("a"), Some(&place(220, 120)));
+    let lanes = lanes_of(&profile);
+    assert_eq!(lanes.len(), 1);
+    assert_eq!(
+        lanes.get("b"),
+        Some(&Lane {
+            mode: "Default".to_owned(),
+            binding: Some("s1".to_owned()),
+        })
+    );
+}
+
+/// The proposed test figure for 16 S103 ("hundreds of bindings ... without the window
+/// freezing"; the figure is fixed at the build and the user approves it): 500 bindings of four
+/// boxes each, in two modes, are laid out within this many milliseconds in a test build.
+const LAYOUT_500_BINDINGS_MS: u128 = 250;
+
+/// 16 S103: a profile of 500 bindings (2,000 boxes) lays out within the proposed figure, every
+/// box drawn once.
+#[test]
+fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
+    let mut inputs = Vec::new();
+    let mut boxes = Vec::new();
+    for n in 1..=500u32 {
+        let mode = if n <= 400 { "Default" } else { "Combat" };
+        let start = format!("s{n}");
+        let (t, st, vj, k) = (
+            format!("t{n}"),
+            format!("st{n}"),
+            format!("vj{n}"),
+            format!("k{n}"),
+        );
+        inputs.push(button(n, mode, &[(start.as_str(), &[t.as_str()])]));
+        boxes.push(node(
+            &t,
+            "tempo",
+            &[("short", st.as_str()), ("long", k.as_str())],
+        ));
+        boxes.push(node(&st, "smart-toggle", &[("out", vj.as_str())]));
+        boxes.push(node(&vj, "map-to-vjoy", &[]));
+        boxes.push(node(&k, "map-to-keyboard", &[]));
+    }
+    let chart = Chart::new(profile(&inputs, &boxes, TWO_MODES));
+    let input = chart.input(Shown::Everything);
+    let began = SystemClock.monotonic();
+    let laid = lay_out(&input);
+    let took = SystemClock.monotonic().saturating_sub(began).as_millis();
+    assert_eq!(laid.places.len(), 2500);
+    let totals: Vec<u32> = laid.lanes.iter().map(|lane| lane.bindings_total).collect();
+    assert_eq!(totals, [400, 100]);
+    assert!(
+        took <= LAYOUT_500_BINDINGS_MS,
+        "500 bindings took {took} ms to lay out (the proposed figure is {LAYOUT_500_BINDINGS_MS} ms)"
+    );
+}
