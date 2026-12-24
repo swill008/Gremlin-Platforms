@@ -216,8 +216,9 @@ fn a_mapper_that_raised_stops_before_the_notices_and_the_setting() {
 /// 08 S24, S97: while History is still writing, Undo this run stays on (whether the run can be
 /// taken back isn't known yet) and pressing it answers "History is still writing; try again in
 /// a moment." with the control API's busy code; the pages are not told of a change. A run that
-/// can't be taken back answers its reason with no code. Fails on 649c41ed1: the backend could
-/// only answer "can't" (false) and a reason with no code.
+/// can't be taken back answers its reason with the code `refused`, so `action.run` answers an
+/// error and not success. Fails on 649c41ed1: the backend could only answer "can't" (false) and
+/// a reason with no code (`action.run` reported success); the `refused` code fails on d951fe36e.
 #[test]
 fn while_history_is_still_writing_undo_this_run_stays_on_and_answers_busy() {
     struct Writing(bool);
@@ -270,6 +271,6 @@ fn while_history_is_still_writing_undo_this_run_stays_on_and_answers_busy() {
     assert!(!can_undo_run(&Writing(false)));
     assert_eq!(
         Value::Object(undo_run_answer(&Writing(false))),
-        json!({"text": "This run can't be undone anymore.", "code": ""})
+        json!({"text": "This run can't be undone anymore.", "code": "refused"})
     );
 }

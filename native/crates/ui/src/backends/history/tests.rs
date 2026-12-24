@@ -623,7 +623,7 @@ fn a_read_while_the_writer_is_held_lists_what_is_written_and_the_notices_bring_t
 }
 
 /// 08 S24: a flush beside a busy writer takes turns with it. The writer is never stuck (each
-/// write takes 20 ms) but has about 4 s of writes queued, longer than a flush waits for it; the
+/// write takes 20 ms) but has about 2.4 s of writes queued, longer than one wait of a flush; the
 /// flush still returns only once everything queued is written. The real path of core's
 /// `the_handle_goes_to_the_oldest_waiter_first`, which pins the turn order: on 649c41ed1 this
 /// one passed in its one run (whether the flush ever got the handle back was the scheduler's
@@ -638,7 +638,7 @@ fn a_flush_beside_a_busy_writer_takes_turns_and_writes_everything_queued() {
         Arc::new(SystemClock),
     );
     let notices = Notices::listen(&history);
-    for n in 0..200 {
+    for n in 0..120 {
         history.record(
             "profile",
             &format!("Change {n}"),
@@ -650,12 +650,60 @@ fn a_flush_beside_a_busy_writer_takes_turns_and_writes_everything_queued() {
     }
     // The writer is busy: it has written one and goes on.
     assert!(notices.wait_for(1, Duration::from_secs(30)) >= 1);
-    history.flush();
+    assert!(
+        history.flush(),
+        "all 120 marked items written within the bound"
+    );
     assert_eq!(
-        notices.wait_for(200, Duration::ZERO),
-        200,
+        notices.wait_for(120, Duration::ZERO),
+        120,
         "the flush returned with writes still queued"
     );
+    assert!(history.stop_writer(Duration::from_secs(5)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 08 S24, S97: a run's entry already written is answered at once, though the writer is held
+/// on a later, unrelated write: `run_entry` reads first and flushes only on a miss. Fails on
+/// d951fe36e: it flushed first, so the held writer made it answer `StillWriting`.
+#[test]
+fn a_run_entry_already_written_is_found_while_the_writer_is_held_on_another_write() {
+    let dir = temp_folder("held-other");
+    let gate = Arc::new(Gate::default());
+    let history = History::shared(
+        HeldFiles::new(&dir, 1, Duration::ZERO, &gate),
+        Arc::new(Quiet),
+        Arc::new(SystemClock),
+    );
+    let notices = Notices::listen(&history);
+    let mut extra = Entry::new();
+    extra.insert("run".into(), json!("run-1"));
+    let token = history.begin_group("Auto Mapping Tool: made 1 action", "profile", Some(extra));
+    history.record(
+        "profile",
+        "Button 1",
+        json!({}),
+        json!(null),
+        json!(null),
+        "save",
+    );
+    history.end_group(&token);
+    // The run's entry is written (the writer's one free write); the next write is held.
+    assert_eq!(notices.wait_for(1, Duration::from_secs(30)), 1);
+    history.record(
+        "profile",
+        "Unrelated",
+        json!({}),
+        json!(null),
+        json!(null),
+        "save",
+    );
+    assert!(gate.holding(Duration::from_secs(30)));
+    let found = history.run_entry("run-1").expect("answered, not busy");
+    assert!(found.is_some(), "the run's entry is there");
+    // An entry that is not there still says so: the flush gives up, the answer is not "none".
+    assert_eq!(history.run_entry("run-2"), Err(StillWriting));
+    gate.open();
     assert!(history.stop_writer(Duration::from_secs(5)));
     let _ = std::fs::remove_dir_all(&dir);
 }

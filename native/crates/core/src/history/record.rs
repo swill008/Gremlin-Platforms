@@ -183,6 +183,7 @@ impl History {
             let mut q = lock(&self.queue);
             q.items.push_back(item);
             q.unfinished += 1;
+            q.pushed += 1;
         }
         self.not_empty.notify_all();
         self.wake_writer();
@@ -245,16 +246,19 @@ impl History {
     }
 
     /// The group entry an Auto Mapping Tool run wrote: the one begun with `run` in its extra.
-    /// Written by History's writer, so the queue is flushed first; [`StillWriting`] when the
-    /// writer held an item past the bound (S24), so whether the entry is there isn't known yet.
+    /// Read first, as written so far, so an entry already there is answered at once even beside
+    /// a writer held on another item; only a miss flushes the queue and reads again.
+    /// [`StillWriting`] when that flush gave up (the writer held an item past the bound, S24), so
+    /// whether the entry is there isn't known yet.
     pub fn run_entry(&self, run: &str) -> Result<Option<Entry>, StillWriting> {
+        let of_run = |e: &Entry| e.get("run").and_then(Value::as_str) == Some(run);
+        if let Some(found) = self.lines("profile").into_iter().find(of_run) {
+            return Ok(Some(found));
+        }
         if !self.flush() {
             return Err(StillWriting);
         }
-        Ok(self
-            .entries(Some("profile"))
-            .into_iter()
-            .find(|e| e.get("run").and_then(Value::as_str) == Some(run)))
+        Ok(self.entries(Some("profile")).into_iter().find(of_run))
     }
 
     /// Whether the run's entry can still be taken back: it is in History, can be restored to

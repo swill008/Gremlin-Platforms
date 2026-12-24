@@ -148,14 +148,15 @@ pub fn undo_run(be: &dyn ToolsBackend) -> Result<String, UndoRefused> {
 
 /// `Tools.undoRun`'s answer to QML, `{text, code}`: [`undo_run`]'s line, and the control API's
 /// code for a refusal `action.run` answers as an error: `busy` while History is still writing
-/// (08 S24; as a busy tray answers, 13 S153), "" otherwise.
+/// (08 S24; as a busy tray answers, 13 S153) and `refused` for a run that can't be undone (or a
+/// restore that failed); "" when it was undone.
 pub fn undo_run_answer(be: &dyn ToolsBackend) -> serde_json::Map<String, serde_json::Value> {
     let (text, code) = match undo_run(be) {
         Ok(text) => (text, ""),
         Err(refused) => {
             let code = match refused {
                 UndoRefused::StillWriting => Code::Busy.as_str(),
-                UndoRefused::Cannot(_) => "",
+                UndoRefused::Cannot(_) => Code::Refused.as_str(),
             };
             (refused.text().to_owned(), code)
         }

@@ -71,6 +71,9 @@ pub const SNAPSHOTS: usize = 20;
 pub const IDLE: Duration = Duration::from_secs(1);
 /// The longest a read or a flush waits for the writer.
 pub const SETTLE: Duration = Duration::from_secs(2);
+
+/// The longest one `flush` call lasts: [`SETTLE`] for each item it found queued, up to this (S24).
+pub const FLUSH_CAP: Duration = Duration::from_secs(8);
 /// How much of the end of the read text is kept to tell a rewritten file.
 const TAIL: usize = 64;
 pub const REFUSED_RUNNING: &str = "Stop the profile first, then clear History again.";
@@ -294,6 +297,10 @@ enum Item {
 struct Queue {
     items: VecDeque<Item>,
     unfinished: usize,
+    /// How many items were ever queued, and how many ever taken out to be written: a flush's
+    /// mark is `pushed` at its call, and it is done once `popped` reaches it (S24).
+    pushed: u64,
+    popped: u64,
 }
 
 /// What the line cache knows of one area's file: the entries read, up to `offset`.

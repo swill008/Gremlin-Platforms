@@ -130,7 +130,8 @@ ApplicationWindow {
                   var answer = tools.undoRun()
                   _statusMessage.text = answer.text || ""
                   _undoRun.undoable = tools.canUndoRun()
-                  // History still writing (08 S24): action.run answers it as busy.
+                  // A refusal has a code: busy while History is still writing (08 S24), refused
+                  // for a run that can't be undone; action.run answers it as an error.
                   if (answer.code)
                       return { error: answer.text, code: answer.code }
               } }
