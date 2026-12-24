@@ -9,3 +9,11 @@ section: 11
 page: 16
 section: 11
 - `test/behaviour/test_binding_flow.py` `test_bindings_connect_and_disconnect_are_one_api_step_each` (branch pf8-beh; 13 S187, 16 S24, S48): the box joined after the Tempo is a Smart Toggle (one point, out), so the loop step is drawn from a box that has an out point and is refused with the 16 S24 sentence. It joined a Map to vJoy box before, which has no point (16 S48), so the program rightly refused "Not connected: Map to vJoy has no point out." first.
+
+page: 13
+section: 10
+- **BEH-FIX-3-GAP** (2026-12-24, open; BEH-FIX-3, pf8/beh; 13 S124, S143): a shown name that two devices share is refused by the one shared lookup (`row_lookup.js`), but the refusal reaches the caller of `window.open` as `not_ready` ("isn't showing"), not as S124's `bad_args` with the names that fit. The bridge that carries `open_ids.js`'s answer back (Main.qml's `_apiOpenIdRun` and Backend's open-id call) answers only true or false, so it has no reason to give. To-do: the bridge that carries the answer back needs a refusal reason (a text next to the false), so the caller is told "name fits several devices" with `bad_args`. No test drives the refusal yet: the harness's devices cannot be given one shown name (a card's name is its module folder's name, folders are unique, and a user's alias is not applied to a card of the test devices), so the case is untested end to end; `test/unit/test_row_lookup.py` covers the lookup's refusal itself. A test comes with the fix, on a harness that can name two devices alike.
+
+page: 13
+section: 11
+- `test/behaviour/test_open_id_devices.py` `test_a_device_card_stacked_under_another_is_opened_by_its_id` (branch pf8-beh; 13 S124, S143): on a home where the Test Stick's card is stacked under a second card (the card stacks setting `second_stick+test_stick`), `window.open page.deviceBindings` by the Test Stick's guid shows its page; fails on the open_ids.js of `e25368f3e` (not_ready: `pileLeaders` leaves a stacked card out); proven 2026-12-24 against a copy of trial 5's res with that file swapped in. The file is a new one because `test_future_calls.py` is at the 1,500-line limit.
