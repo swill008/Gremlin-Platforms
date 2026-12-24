@@ -105,37 +105,17 @@ fn empty_feedback(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     }
 }
 
-/// "a, b and c" (the program's list form; core's own copies are private to their modules).
-fn and_list(parts: &[String]) -> String {
-    match parts.split_last() {
-        None => String::new(),
-        Some((last, [])) => last.clone(),
-        Some((last, first)) => format!("{} and {last}", first.join(", ")),
-    }
-}
-
 /// Change Mode's warnings.
 fn change_mode(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     let Some((needs_target, targets)) = change_mode::feedback_data(action) else {
         return Vec::new();
     };
-    let known = model.mode_names();
-    let missing: Vec<String> = targets
-        .iter()
-        .filter(|m| !known.contains(m))
-        .map(|m| format!("'{m}'"))
-        .collect();
+    let missing = change_mode::missing_modes(action, &model.mode_names());
     let mut out = Vec::new();
     if !missing.is_empty() {
-        let (subject, verb, object) = if missing.len() == 1 {
-            ("Mode", "isn't", "it")
-        } else {
-            ("Modes", "aren't", "them")
-        };
-        out.push(Feedback::warning(format!(
-            "{subject} {} {verb} in this profile. Make {object} in Manage Modes or pick another mode.",
-            and_list(&missing)
-        )));
+        out.push(Feedback::warning(
+            gremlin_core::health::boxes::missing_modes_text(&missing),
+        ));
     }
     if needs_target && targets.is_empty() {
         // The one owner of the words is Health's line (04 S46).

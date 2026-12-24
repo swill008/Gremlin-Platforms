@@ -765,6 +765,13 @@ fn box_json(p: BoxParts) -> Value {
         entry["mark"] = json!({"kind": "error", "text": text});
     } else if p.looped {
         entry["mark"] = json!({"kind": "warning", "text": LOOP_TEXT});
+    } else {
+        // A Change Mode that names a mode the profile doesn't have (04 S46): its own sentence.
+        let missing = gremlin_actions::change_mode::missing_modes(p.action, &p.model.mode_names());
+        if !missing.is_empty() {
+            entry["mark"] =
+                json!({"kind": "warning", "text": health::boxes::missing_modes_text(&missing)});
+        }
     }
     let modes: HashSet<String> = p
         .graph

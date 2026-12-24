@@ -51,7 +51,7 @@ fn is_change_mode(a: &crate::profile_xml::Element) -> bool {
 #[test]
 fn an_unreadable_box_and_a_change_mode_with_no_mode_are_one_line_each() {
     let model = model(|_| Vec::new());
-    let lines = box_lines_of(model.document(), model.rules(), &is_change_mode);
+    let lines = box_lines_of(model.document(), model.rules(), &is_change_mode, &|_| Vec::new());
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert_eq!(lines[0].check, UNREADABLE);
     assert_eq!(lines[0].start.input_id, "1");
@@ -77,7 +77,12 @@ fn an_unfinished_box_is_not_listed_as_unreadable() {
 /// Both checks come after the loop check, with their labels and fixes.
 #[test]
 fn the_box_checks_have_their_labels_and_fixes() {
-    assert_eq!(&crate::health::CHECKS[5..], ["loop", UNREADABLE, NO_MODE]);
+    assert_eq!(
+        &crate::health::CHECKS[5..],
+        ["loop", UNREADABLE, NO_MODE, MISSING_MODE]
+    );
+    assert_eq!(crate::health::label(MISSING_MODE), MISSING_MODE_LABEL);
+    assert_eq!(crate::health::fix(MISSING_MODE), MISSING_MODE_FIX);
     assert_eq!(
         crate::health::label(UNREADABLE),
         "Box settings can't be read"
@@ -85,4 +90,50 @@ fn the_box_checks_have_their_labels_and_fixes() {
     assert_eq!(crate::health::fix(UNREADABLE), UNREADABLE_FIX);
     assert_eq!(crate::health::label(NO_MODE), NO_MODE_LABEL);
     assert_eq!(crate::health::fix(NO_MODE), NO_MODE_FIX);
+}
+
+/// 04 S46: a Change Mode naming modes the profile doesn't have is one line on the binding that
+/// reaches it, with the box warning's own sentence (one mode, then two); a box naming only modes
+/// the profile has gets none. Fails on the old code: no such check.
+#[test]
+fn a_change_mode_naming_missing_modes_is_one_line_with_its_sentence() {
+    let model = model(|_| Vec::new());
+    let tail = "Make {} in Manage Modes or pick another mode.";
+    let named = |names: &'static [&'static str]| {
+        move |a: &crate::profile_xml::Element| {
+            if a.attribute("id") == Some(CHANGE) {
+                names.iter().map(|n| (*n).to_owned()).collect()
+            } else {
+                Vec::new()
+            }
+        }
+    };
+    let lines = |names: &'static [&'static str]| {
+        box_lines_of(model.document(), model.rules(), &|_| false, &named(names))
+            .into_iter()
+            .filter(|l| l.check == MISSING_MODE)
+            .collect::<Vec<_>>()
+    };
+    assert!(lines(&["Default"]).is_empty(), "a mode the profile has");
+    let one = lines(&["Missing One"]);
+    assert_eq!(one.len(), 1, "{one:?}");
+    assert_eq!(one[0].start.input_id, "2");
+    assert_eq!(one[0].boxes, [CHANGE]);
+    let found = crate::health::box_findings(&one);
+    assert_eq!(
+        found[0].why,
+        format!(
+            "Mode 'Missing One' isn't in this profile. {}",
+            tail.replace("{}", "it")
+        )
+    );
+    assert_eq!(found[0].fix, MISSING_MODE_FIX);
+    let two = crate::health::box_findings(&lines(&["Gone A", "Gone B"]));
+    assert_eq!(
+        two[0].why,
+        format!(
+            "Modes 'Gone A' and 'Gone B' aren't in this profile. {}",
+            tail.replace("{}", "them")
+        )
+    );
 }

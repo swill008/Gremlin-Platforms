@@ -4,9 +4,11 @@
 //! read (kept as written and not run, 16 S5), and a Change Mode that needs a mode and has none
 //! (kept and saved, it does nothing, 04 S46). Each is one line per binding that reaches such a
 //! box, on the binding's row, as the loop line is ([`super::loops`]); both count in the
-//! toolbar's number. This module is the one owner of both lines' texts.
+//! toolbar's number, and a Change Mode that names a mode the profile doesn't have (04 S46).
+//! This module is the one owner of all three lines' texts, the missing-mode sentence included
+//! (the Change Mode's own warning in its settings reads it from here).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::action_registry;
 use crate::flow::{BoxId, FlowGraph, StartRef};
@@ -33,16 +35,57 @@ pub const NO_MODE_WHY: &str = "You haven't chosen a mode yet, so this action doe
 /// What can be done (a placeholder: the lead's decisions list).
 pub const NO_MODE_FIX: &str = "Open the box's settings and choose a mode, or remove the box.";
 
+/// The Change Mode that names a mode the profile doesn't have: its check's key in
+/// [`super::CHECKS`].
+pub const MISSING_MODE: &str = "modeNotInProfile";
+/// Its label.
+pub const MISSING_MODE_LABEL: &str = "Change Mode names a mode the profile doesn't have";
+/// What can be done (the sentence's second half is the box warning's, see [`missing_modes_text`]).
+pub const MISSING_MODE_FIX: &str =
+    "Make the mode in Manage Modes, or open the box's settings and pick another mode.";
+
+/// "a, b and c".
+fn and_list(parts: &[String]) -> String {
+    match parts.split_last() {
+        None => String::new(),
+        Some((only, [])) => only.clone(),
+        Some((last, first)) => format!("{} and {last}", first.join(", ")),
+    }
+}
+
+/// What a Change Mode that names modes the profile doesn't have says (04 S46), in its box
+/// mark, its settings dialog and Health: one mode reads "Mode 'A' isn't in this profile. Make it
+/// in Manage Modes or pick another mode.", two or more "Modes 'A' and 'B' aren't in this
+/// profile. Make them in Manage Modes or pick another mode." Empty for none.
+pub fn missing_modes_text(missing: &[String]) -> String {
+    if missing.is_empty() {
+        return String::new();
+    }
+    let quoted: Vec<String> = missing.iter().map(|m| format!("'{m}'")).collect();
+    let (subject, verb, object) = if quoted.len() == 1 {
+        ("Mode", "isn't", "it")
+    } else {
+        ("Modes", "aren't", "them")
+    };
+    format!(
+        "{subject} {} {verb} in this profile. Make {object} in Manage Modes or pick another mode.",
+        and_list(&quoted)
+    )
+}
+
 /// One binding that reaches a box a box check flags.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BoxLine {
-    /// [`UNREADABLE`] or [`NO_MODE`].
+    /// [`UNREADABLE`], [`NO_MODE`] or [`MISSING_MODE`].
     pub check: &'static str,
     pub start: StartRef,
     /// The flagged boxes it reaches, each once, in the order a press first reaches them.
     pub boxes: Vec<BoxId>,
     /// The same boxes by their shown names (`action_registry::shown_name`).
     pub names: Vec<String>,
+    /// For [`MISSING_MODE`]: the modes the flagged boxes name that the profile hasn't, each
+    /// once, in the order the boxes are reached. Empty for the other checks.
+    pub missing: Vec<String>,
 }
 
 /// Every binding that reaches one of `flagged`, one line each, in the graph's start order. A
@@ -69,6 +112,7 @@ pub fn box_lines(graph: &FlowGraph, check: &'static str, flagged: &HashSet<BoxId
                 start: start.clone(),
                 boxes,
                 names,
+                missing: Vec::new(),
             })
         })
         .collect()
@@ -87,12 +131,47 @@ pub fn unreadable_boxes(profile: &Profile, rules: &ActionRules) -> HashSet<BoxId
         .collect()
 }
 
-/// The lines of both box checks: the unreadable boxes' lines (none without `rules`), then the
-/// lines of the boxes `no_mode` names (Change Mode's own rule, owned by the actions crate).
+/// The lines of the Change Mode boxes that name modes the profile doesn't have. `named` reads the
+/// modes a box's settings name (Change Mode's own rule, owned by the actions crate).
+fn missing_mode_lines(
+    profile: &Profile,
+    graph: &FlowGraph,
+    named: &dyn Fn(&Element) -> Vec<String>,
+) -> Vec<BoxLine> {
+    let missing_of: HashMap<BoxId, Vec<String>> = profile
+        .library
+        .iter()
+        .filter_map(|a| {
+            let missing: Vec<String> = named(a)
+                .into_iter()
+                .filter(|m| !profile.modes.iter().any(|known| &known.name == m))
+                .collect();
+            let id = a.attribute("id")?;
+            (!missing.is_empty()).then(|| (id.to_owned(), missing))
+        })
+        .collect();
+    let flagged: HashSet<BoxId> = missing_of.keys().cloned().collect();
+    let mut lines = box_lines(graph, MISSING_MODE, &flagged);
+    for line in &mut lines {
+        for id in &line.boxes {
+            for mode in &missing_of[id] {
+                if !line.missing.contains(mode) {
+                    line.missing.push(mode.clone());
+                }
+            }
+        }
+    }
+    lines
+}
+
+/// The lines of the three box checks: the unreadable boxes' lines (none without `rules`), then
+/// the lines of the boxes `no_mode` names, then those of the boxes whose `missing_modes` names a
+/// mode the profile hasn't (both Change Mode's own rules, owned by the actions crate).
 pub fn box_lines_of(
     profile: &Profile,
     rules: Option<&ActionRules>,
     no_mode: &dyn Fn(&Element) -> bool,
+    missing_modes: &dyn Fn(&Element) -> Vec<String>,
 ) -> Vec<BoxLine> {
     let graph = FlowGraph::of(profile);
     let unreadable = rules
@@ -106,6 +185,7 @@ pub fn box_lines_of(
         .filter_map(|a| a.attribute("id").map(str::to_owned))
         .collect();
     lines.extend(box_lines(&graph, NO_MODE, &empty));
+    lines.extend(missing_mode_lines(profile, &graph, missing_modes));
     lines
 }
 

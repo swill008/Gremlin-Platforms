@@ -52,8 +52,16 @@ fn the_check_has_its_label_and_fix() {
     assert_eq!(crate::health::label("loop"), "Loop without a Wait box");
     assert_eq!(
         crate::health::fix("loop"),
-        "Open the Binding Flow Editor and route one connection through a Wait box, or remove it."
+        "Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it."
     );
+    // 01 S271: the Why panel's words end with the API's fix, one owner for the sentence
+    // (the old code had the two worded apart: "route one connection" and "send one connection
+    // of the loop").
+    assert_eq!(
+        panel(),
+        "These boxes make a loop with no Wait box in it, so the profile doesn't run them. Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it."
+    );
+    assert!(panel().ends_with(FIX));
     assert_eq!(
         WHY,
         "These boxes loop without a Wait box, so the profile leaves them out."

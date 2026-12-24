@@ -15,13 +15,19 @@ use crate::profile_xml::Profile;
 pub const CHECK: &str = "loop";
 /// Its label (01 S197).
 pub const LABEL: &str = "Loop without a Wait box";
-/// What can be done (13 S74: the `fix` of `health.list`).
-pub const FIX: &str =
-    "Open the Binding Flow Editor and route one connection through a Wait box, or remove it.";
+/// What can be done (13 S74: the `fix` of `health.list`; the second sentence of the Why panel's
+/// words, 01 S271). The one owner of this sentence.
+pub const FIX: &str = "Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it.";
 /// The ⚠'s reason on hover (01 S271).
 pub const WHY: &str = "These boxes loop without a Wait box, so the profile leaves them out.";
-/// The Why panel's words (01 S271).
-pub const PANEL: &str = "These boxes make a loop with no Wait box in it, so the profile doesn't run them. Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it.";
+/// The first sentence of the Why panel's words (01 S271).
+const PANEL_REASON: &str =
+    "These boxes make a loop with no Wait box in it, so the profile doesn't run them.";
+
+/// The Why panel's words (01 S271): the reason, then [`FIX`].
+pub fn panel() -> String {
+    format!("{PANEL_REASON} {FIX}")
+}
 
 /// One binding that reaches a loop without a Wait box.
 #[derive(Clone, Debug, PartialEq, Eq)]

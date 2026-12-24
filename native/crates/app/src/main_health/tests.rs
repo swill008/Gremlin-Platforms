@@ -534,3 +534,45 @@ fn a_change_mode_switch_with_no_mode_is_listed_and_counts() {
     assert!(!back.iter().any(|c| c == "noModeChosen"), "{back:?}");
     assert_eq!(count, none + 1, "the line counts in the toolbar's number");
 }
+
+/// 04 S46: a Change Mode (version 17 file, read by the program's rules) that names modes the
+/// profile doesn't have is listed in Health on its binding's row with the sentence of the box's
+/// own warning, and counts in the toolbar's number; one that names only a mode the profile has
+/// is not. Fails on the old code: no such check, `health.list` answered 0.
+#[test]
+fn a_change_mode_naming_missing_modes_is_listed_and_counts() {
+    let change = |names: &[&str]| {
+        let targets: String = names
+            .iter()
+            .map(|n| {
+                format!(
+                    "<target-mode><property type=\"string\"><name>name</name><value>{n}</value></property></target-mode>"
+                )
+            })
+            .collect();
+        one_box_xml(
+            "change-mode",
+            &format!(
+                "<property type=\"string\"><name>change-type</name><value>Cycle</value></property>{targets}"
+            ),
+        )
+    };
+    let (none, back) = box_numbers(&change(&["Default"]));
+    assert!(!back.iter().any(|c| c == "modeNotInProfile"), "{back:?}");
+    let (count, checks) = box_numbers(&change(&["Default", "Gone A", "Gone B"]));
+    assert_eq!(
+        checks.iter().filter(|c| *c == "modeNotInProfile").count(),
+        1,
+        "{checks:?}"
+    );
+    assert_eq!(count, none + 1, "the line counts in the toolbar's number");
+    // The words: the box warning's own sentence, from the one owner.
+    let xml = change(&["Gone A", "Gone B"]);
+    let profile = gremlin_core::profile_xml::read(&xml).unwrap();
+    let lines = box_lines(&profile, None);
+    let found = gremlin_core::health::box_findings(&lines);
+    assert_eq!(
+        found[0].why,
+        "Modes 'Gone A' and 'Gone B' aren't in this profile. Make them in Manage Modes or pick another mode."
+    );
+}

@@ -152,6 +152,22 @@ pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
     Some((needs_target, targets))
 }
 
+/// The modes a Change Mode box names that `known` (the profile's modes) doesn't hold, each once,
+/// in file order; empty for any other kind of box. Health, the box's mark and the box's own
+/// warning all read this one rule (04 S46).
+pub fn missing_modes(element: &Element, known: &[String]) -> Vec<String> {
+    if element.attribute("type") != Some("change-mode") {
+        return Vec::new();
+    }
+    let mut missing: Vec<String> = Vec::new();
+    for mode in target_modes(element) {
+        if !known.contains(&mode) && !missing.contains(&mode) {
+            missing.push(mode);
+        }
+    }
+    missing
+}
+
 /// A Change Mode whose type needs a target mode (Switch, Temporary, Cycle) and has none: it is
 /// kept and saved, does nothing, and Health lists it (04 S46). Not unfinished.
 pub fn has_no_mode(element: &Element) -> bool {
