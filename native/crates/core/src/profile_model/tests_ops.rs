@@ -704,10 +704,12 @@ fn vjoy_outputs_used_count_a_macros_vjoy_steps() {
     assert_eq!(used, ["2/button/7", "3/axis/1", "1/button/5"]);
 }
 
+/// 08 S98: in every mode, the Map to vJoy boxes behind others count, and so do a Macro's vJoy
+/// steps. `testdata/vjoy_used.txt` is the old program's answer given again by this program (U1 a):
+/// it differs only by the Macro's button 3, axis 2 and hat 1 after the first two, which the old
+/// program left out.
 #[test]
-fn vjoy_outputs_used_follow_python() {
-    // Map to vJoy behind others count, per mode, and a Macro's vJoy steps (08 S98: the Macro's
-    // button 3, axis 2 and hat 1 after the first two, which the old program's answer left out).
+fn vjoy_outputs_used_in_every_mode_match_the_saved_answer() {
     let model = ProfileModel::load(ACTIONS_ALL, None, &LoadContext::default()).unwrap();
     let want = include_str!("testdata/vjoy_used.txt");
     let got: Vec<String> = ["Default", "Combat", "Landing", "Nope"]
