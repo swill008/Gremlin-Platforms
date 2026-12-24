@@ -982,9 +982,7 @@ impl FlowEditor {
         let view = self.view.clone();
         // Each box as tall as the chart draws it (16 S324), so Tidy's rows are its bands' rows
         // (16 S100).
-        let heights = self
-            .with_chart(|c| c.heights.clone())
-            .unwrap_or_default();
+        let heights = self.with_chart(|c| c.heights.clone()).unwrap_or_default();
         answer(self.edit(StepKind::Move, label, |m| {
             let placed = chart::kept_places(m);
             let doc = m.document();
