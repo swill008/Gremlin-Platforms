@@ -61,6 +61,7 @@ Quick patches in one place kept breaking neighbouring paths, so every step of th
 9. **Safety:** off-screen only (now enforced by `running_offscreen()`: no hooks, no native boxes, no process kills, no HidHide off-screen); temp USERPROFILE and GREMLIN_OFFLINE=1; never the user's data folder (one check script once used it and cleared logs\logs.txt).
 10. **Editing:** use the Edit/Write tools for code with backslashes (shell heredocs mangle `\n`); keep each file's line endings.
 11. **Tracker in step with the gap list.** `claude/gap-list.md` is the master list; the tracker (https://claude.ai/artifact/QTmzBoHqL8rDerX41Wa9EN) has the same entries in its GL group. When an item is fixed or changes status, mark it in the gap list (commit + guarding test) and update its tracker entry in the same piece of work; new gaps get a GL id in both.
+12. **Map lines go in a fragment file (user, 2026-12-24).** An agent does not edit the map pages for sections 2, 3, 4, 5, 10 and 11; it commits `claude/program-map/fragments/<branch>.md` on its branch (format in that folder's README). After the merge the one map owner runs `python -I tools/apply_map_fragments.py` (`--check` first), which appends each entry to its section and recounts S and Q with `tools/count_s_q.py`. Sections 8 and 12 stay under change control. Put this in every agent brief that touches program code.
 
 ---
 
