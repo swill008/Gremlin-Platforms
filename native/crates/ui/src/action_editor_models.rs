@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action editor models (05): one Qt object per node of a binding's action tree, made
-//! by [`crate::action_tree_editors`] through [`new_editor`] (`src/action_editors.cpp`; the
-//! binding model is their Qt parent). The editor's record (binding, node, action, indices)
-//! is kept by the editors' backend ([`crate::action_editor_backend`]) under the handle.
+//! The action editor models (05): one Qt object per open box draft, made by the `BoxForm`
+//! (`box_form_model.rs`) through [`new_editor`] (`src/action_editors.cpp`). The editor's record
+//! (the draft and the box) is kept by the editors' backend ([`crate::action_editor_backend`])
+//! under the handle.
 //! Each model carries the base `ActionModel`'s members (the `BEGIN BASE` blocks, kept by
 //! hand; their Rust side is [`action_base!`]) and its own, on the rules in
 //! [`crate::action_editors`]; [`crate::action_editor_host`] reads the action from the

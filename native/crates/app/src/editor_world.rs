@@ -6,7 +6,7 @@
 //! and [`install`], which registers every family's calls and installs the backend.
 //!
 //! What no owner here answers yet is a trait the program's assembly passes: [`EditorUi`] (the Qt
-//! timer, the tree's editor objects), [`OutputClaims`] (`output.first_claimed_output`) and
+//! timer), [`OutputClaims`] (`output.first_claimed_output`) and
 //! the Qt-object worlds of the Condition, Macro, Response Curve, Reference, Merge Axis and
 //! Map to Logical Device editors (`FamilyWorlds`).
 
@@ -16,13 +16,13 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use gremlin_actions::action_feedback::{feedback_json, FeedbackFacts};
-use gremlin_actions::plugin_table;
 use gremlin_core::event::InputType;
 use gremlin_core::event::UUID_LOGICAL_DEVICE;
+use gremlin_core::flow::{self, FlowGraph, StartRef};
 use gremlin_core::health;
 use gremlin_core::logical_device::LogicalDeviceRows;
 use gremlin_core::owners::{ConfigOwner, OscFilesOwner};
-use gremlin_core::profile_model::{CreateEnv, ItemRef, ProfileModel, VjoyInput};
+use gremlin_core::profile_model::{CreateEnv, ProfileModel, VjoyInput};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::references::{self as refs, IdKey};
 use gremlin_core::trace;
@@ -32,24 +32,18 @@ use gremlin_ui::action_editor_backend::map_to_xbox::XboxWorld;
 use gremlin_ui::action_editor_backend::registry::{register_all, FamilyWorlds, Registered};
 use gremlin_ui::action_editor_backend::send_osc::{OscTarget, OscWorld};
 use gremlin_ui::action_editor_backend::{self as backend, EditorWorld, RustEditorBackend};
-use gremlin_ui::profile_qml::bindings::BindingAt;
 use gremlin_ui::profile_qml::ProfilePort;
 
 use crate::profile_host::ProfileHost;
 
-/// What the owners of the Qt side answer: the timer and the editor objects of the tree.
+/// What the owners of the Qt side answer: the timer.
 pub trait EditorUi: Send + Sync {
     /// `QTimer.singleShot(0, lambda: signal.<name>.emit(arg))`.
     fn later(&self, name: &str, arg: i64);
-    /// `action_tree_editors::redrawn` (the binding's editors made again, `rootActionChanged`).
-    fn binding_redrawn(&self, at: &BindingAt);
-    /// `action_tree_editors::objects`.
-    fn editor_objects(&self, at: &BindingAt, nodes: &[usize]) -> Vec<u64>;
 }
 
-/// The Qt owner of the tree's editor objects (`gremlin_ui::action_tree_editors`); the timer
-/// is the one the program gives.
-/// `QTimer.singleShot(0, ...)` then the signal's emit.
+/// The Qt owner of the timer the program gives: `QTimer.singleShot(0, ...)` then the signal's
+/// emit.
 #[cfg(feature = "qt")]
 pub type LaterFn = Arc<dyn Fn(&str, i64) + Send + Sync>;
 
@@ -62,12 +56,6 @@ pub struct QtEditorUi {
 impl EditorUi for QtEditorUi {
     fn later(&self, name: &str, arg: i64) {
         (self.later)(name, arg);
-    }
-    fn binding_redrawn(&self, at: &BindingAt) {
-        gremlin_ui::action_tree_editors::redrawn(at);
-    }
-    fn editor_objects(&self, at: &BindingAt, nodes: &[usize]) -> Vec<u64> {
-        gremlin_ui::action_tree_editors::objects(at, nodes)
     }
 }
 
@@ -165,11 +153,6 @@ impl EditorWorld for AppEditorWorld {
         }
     }
 
-    fn actions_for(&self, behavior: InputType) -> Vec<(String, String)> {
-        let vjoy = self.src.host.create_env(behavior).vjoy_first.is_some();
-        plugin_table::actions_for(behavior, vjoy)
-    }
-
     fn plugin_file(&self, relative: &str) -> String {
         self.src
             .plugins_dir
@@ -200,11 +183,11 @@ impl EditorWorld for AppEditorWorld {
         self.src.host.create_env_for(tag, behavior)
     }
 
-    fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef) {
+    fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str) {
         match tag {
             "merge-axis" | "dual-axis-deadzone" => start_axis_pair(model, tag, action),
-            "map-to-vjoy" => start_vjoy(model, action, item, &*self.src.claims),
-            "map-to-logical-device" => start_logical(model, action, item, &self.src.logical),
+            "map-to-vjoy" => start_vjoy(model, action, &*self.src.claims),
+            "map-to-logical-device" => start_logical(model, action, &self.src.logical),
             _ => {}
         }
     }
@@ -224,18 +207,33 @@ impl EditorWorld for AppEditorWorld {
     fn later(&self, name: &str, arg: i64) {
         self.src.ui.later(name, arg);
     }
-
-    fn binding_redrawn(&self, at: &BindingAt) {
-        self.src.ui.binding_redrawn(at);
-    }
-
-    fn editor_objects(&self, at: &BindingAt, nodes: &[usize]) -> Vec<u64> {
-        self.src.ui.editor_objects(at, nodes)
-    }
 }
 
-/// `axis_pair.start_new`: a new instance is named "<action name> N" with the first free N
-/// among the actions of its type; one that has a label (a Merge Axis handed back) keeps it.
+/// The first start that reaches the box `action`, in start order (05 S115; L4): the control and
+/// mode a new box is for. None when no start reaches it (it has only its `<lane>`).
+fn first_start(model: &ProfileModel, action: &str) -> Option<StartRef> {
+    FlowGraph::of(model.document())
+        .starts_reaching(action)
+        .into_iter()
+        .next()
+}
+
+/// The mode a new box is for: its first start's, else its own `<lane mode>`.
+fn mode_of_box(model: &ProfileModel, action: &str) -> Option<String> {
+    first_start(model, action)
+        .map(|start| start.mode)
+        .or_else(|| {
+            model
+                .action(action)
+                .and_then(flow::lane_of)
+                .map(|lane| lane.mode)
+        })
+}
+
+/// `axis_pair.start_new` (05 S120): a new Merge Axis or Dual Axis Deadzone is named
+/// "<name> N" with the first free N among the boxes of its kind, in the kind's own `label` (the
+/// run object needs it) and in the box's `action-label` (what the dialog's label field edits and
+/// the chart shows); one that has a label (a Merge Axis handed back) keeps it.
 fn start_axis_pair(model: &mut ProfileModel, tag: &str, action: &str) {
     let label_of = |a: &Element| {
         gremlin_core::action_write::read_text_of(a, "label", &["string"]).unwrap_or_default()
@@ -246,10 +244,7 @@ fn start_axis_pair(model: &mut ProfileModel, tag: &str, action: &str) {
     if !label_of(own).is_empty() {
         return;
     }
-    let name = model
-        .rules()
-        .and_then(|r| r.name_of(tag))
-        .unwrap_or_default();
+    let name = gremlin_core::action_registry::shown_name(tag);
     let taken: Vec<String> = model
         .library()
         .iter()
@@ -261,25 +256,19 @@ fn start_axis_pair(model: &mut ProfileModel, tag: &str, action: &str) {
         number += 1;
     }
     let label = format!("{name} {number}");
-    model.edit_action_unnoted(action, |a| set_property(a, "label", "string", &label));
+    model.edit_action_unnoted(action, |a| {
+        set_property(a, "label", "string", &label);
+        set_property(a, "action-label", "string", &label);
+    });
 }
 
 /// `MapToLogicalDeviceData.start_new` (06 S92): an action added on a Logical Device control
 /// never drives that control: the first other one of its type, else a new one.
-fn start_logical(
-    model: &mut ProfileModel,
-    action: &str,
-    item: &ItemRef,
-    logical: &LogicalDeviceRows,
-) {
-    let input = match item {
-        ItemRef::Input(key) => model.input(key).cloned(),
-        ItemRef::Draft(d) => model.draft(*d).map(|d| d.item().clone()),
-    };
-    let Some(input) = input else {
+fn start_logical(model: &mut ProfileModel, action: &str, logical: &LogicalDeviceRows) {
+    let Some(input) = first_start(model, action) else {
         return;
     };
-    if !gremlin_core::profile_model::normalize_uuid(&input.device_id).eq_ignore_ascii_case(
+    if !gremlin_core::profile_model::normalize_uuid(&input.device).eq_ignore_ascii_case(
         &gremlin_core::profile_model::normalize_uuid(UUID_LOGICAL_DEVICE),
     ) {
         return;
@@ -320,7 +309,7 @@ fn start_logical(
 
 /// `MapToVjoyData.start_new`: the first claimed output not used in the input's mode; all
 /// used, the first claimed; none claimed, as made (05 S115).
-fn start_vjoy(model: &mut ProfileModel, action: &str, item: &ItemRef, claims: &dyn OutputClaims) {
+fn start_vjoy(model: &mut ProfileModel, action: &str, claims: &dyn OutputClaims) {
     let Some(own) = model.action(action) else {
         return;
     };
@@ -334,10 +323,7 @@ fn start_vjoy(model: &mut ProfileModel, action: &str, item: &ItemRef, claims: &d
         ) => k,
         _ => InputType::JoystickButton,
     };
-    let mode = match item {
-        ItemRef::Input(key) => model.input(key).map(|i| i.mode.clone()),
-        ItemRef::Draft(d) => model.draft(*d).map(|d| d.item().mode.clone()),
-    };
+    let mode = mode_of_box(model, action);
     let used = mode
         .filter(|m| !m.is_empty())
         .map(|m| model.vjoy_outputs_used(&m))
@@ -454,6 +440,7 @@ mod tests {
     use std::collections::BTreeSet;
     use std::sync::Mutex;
 
+    use gremlin_core::flow::{Lane, OUT};
     use gremlin_core::modules::{Claim, Kind};
     use gremlin_core::profile_model::InputKey;
     use gremlin_core::profile_xml::parse_element;
@@ -464,6 +451,7 @@ mod tests {
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
     fn model() -> ProfileModel {
+        gremlin_actions::registry::install();
         let mut m = ProfileModel::new();
         m.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         m
@@ -487,9 +475,15 @@ mod tests {
             .unwrap_or_default()
     }
 
-    // Axis Pair's `start_new` / `next_label` rules.
+    fn action_label(m: &ProfileModel, id: &str) -> String {
+        gremlin_core::action_write::read_text_of(m.action(id).unwrap(), "action-label", &["string"])
+            .unwrap_or_default()
+    }
+
+    // Axis Pair's `start_new` / `next_label` rules (05 S120): the kind's `label` and the
+    // box's `action-label` both get "<name> N".
     #[test]
-    fn a_new_axis_pair_takes_the_first_free_numbered_name_and_a_labelled_one_keeps_its_own() {
+    fn merge_axis_boxes_are_named_merge_axis_1_then_2() {
         let mut m = model();
         m.add_action(merge_axis(
             "aaaaaaaa-0000-4000-8000-000000000001",
@@ -505,6 +499,10 @@ mod tests {
         start_axis_pair(&mut m, "merge-axis", "aaaaaaaa-0000-4000-8000-000000000003");
         assert_eq!(
             label(&m, "aaaaaaaa-0000-4000-8000-000000000003"),
+            "Merge Axis 2"
+        );
+        assert_eq!(
+            action_label(&m, "aaaaaaaa-0000-4000-8000-000000000003"),
             "Merge Axis 2"
         );
         start_axis_pair(&mut m, "merge-axis", "aaaaaaaa-0000-4000-8000-000000000004");
@@ -559,17 +557,20 @@ mod tests {
         .unwrap_or_default()
     }
 
-    // Map to vJoy's `start_new` (05 S115).
+    // Map to vJoy's `start_new` (05 S115): the used outputs are those of the mode of the first
+    // start that reaches the new box, else of the box's own lane.
     #[test]
-    fn a_new_map_to_vjoy_starts_on_the_first_claimed_output_not_used_in_the_mode() {
+    fn a_new_map_to_vjoy_box_starts_on_a_free_output_of_its_mode() {
         let mut m = model();
+        m.add_mode("Combat").unwrap();
         let key = InputKey::new(STICK, InputType::JoystickButton, 1, "Default");
-        let root = m.add_binding(&key);
+        let start = m.add_start(&key, InputType::JoystickButton).unwrap();
         let used = "aaaaaaaa-0000-4000-8000-0000000000a1";
         let fresh = "aaaaaaaa-0000-4000-8000-0000000000a2";
         m.add_action(vjoy_action(used, 1, 1));
         m.add_action(vjoy_action(fresh, 9, 9));
-        m.insert_action(&root, "actions", None, used).unwrap();
+        m.connect(&start, OUT, used).unwrap();
+        m.connect(&start, OUT, fresh).unwrap();
         let claims = Claims(
             Mutex::new(Vec::new()),
             vec![
@@ -577,39 +578,58 @@ mod tests {
                 (1, InputType::JoystickButton, 2),
             ],
         );
-        start_vjoy(&mut m, fresh, &ItemRef::Input(key.clone()), &claims);
+        start_vjoy(&mut m, fresh, &claims);
         assert_eq!(read(&m, fresh, "vjoy-device-id"), "1");
         assert_eq!(read(&m, fresh, "vjoy-input-id"), "2");
         // The kinds asked for are the action's own button kind; the used output is excluded.
         let asked = claims.0.lock().unwrap();
         assert_eq!(asked[0].0, [InputType::JoystickButton]);
-        assert_eq!(asked[0].1.len(), 1);
+        assert_eq!(asked[0].1.len(), 2);
         drop(asked);
         // All used: the first claimed.
-        m.add_action(vjoy_action("aaaaaaaa-0000-4000-8000-0000000000a3", 9, 9));
-        m.insert_action(&root, "actions", None, fresh).unwrap();
-        start_vjoy(
-            &mut m,
-            "aaaaaaaa-0000-4000-8000-0000000000a3",
-            &ItemRef::Input(key.clone()),
-            &claims,
-        );
-        assert_eq!(
-            read(&m, "aaaaaaaa-0000-4000-8000-0000000000a3", "vjoy-input-id"),
-            "1"
-        );
+        let third = "aaaaaaaa-0000-4000-8000-0000000000a3";
+        m.add_action(vjoy_action(third, 9, 9));
+        m.connect(&start, OUT, third).unwrap();
+        start_vjoy(&mut m, third, &claims);
+        assert_eq!(read(&m, third, "vjoy-input-id"), "1");
         // None claimed: as made.
         let none = Claims(Mutex::new(Vec::new()), Vec::new());
-        m.add_action(vjoy_action("aaaaaaaa-0000-4000-8000-0000000000a4", 7, 7));
-        start_vjoy(
-            &mut m,
-            "aaaaaaaa-0000-4000-8000-0000000000a4",
-            &ItemRef::Input(key),
-            &none,
-        );
+        let fourth = "aaaaaaaa-0000-4000-8000-0000000000a4";
+        m.add_action(vjoy_action(fourth, 7, 7));
+        m.connect(&start, OUT, fourth).unwrap();
+        start_vjoy(&mut m, fourth, &none);
+        assert_eq!(read(&m, fourth, "vjoy-device-id"), "7");
+
+        // A box alone in the lane of mode Combat reads Combat's used outputs, not Default's.
+        let combat = InputKey::new(STICK, InputType::JoystickButton, 2, "Combat");
+        let combat_start = m.add_start(&combat, InputType::JoystickButton).unwrap();
+        let in_combat = "aaaaaaaa-0000-4000-8000-0000000000b1";
+        m.add_action(vjoy_action(in_combat, 1, 1));
+        m.connect(&combat_start, OUT, in_combat).unwrap();
+        let lone = m
+            .add_box(
+                "map-to-vjoy",
+                InputType::JoystickButton,
+                Lane {
+                    mode: "Combat".to_owned(),
+                    binding: None,
+                },
+                None,
+                &CreateEnv::default(),
+            )
+            .unwrap();
+        start_vjoy(&mut m, &lone, &claims);
+        assert_eq!(read(&m, &lone, "vjoy-input-id"), "2");
+    }
+
+    /// A box with no start reaching it and no lane has no mode to read.
+    #[test]
+    fn a_box_with_no_start_and_no_lane_has_no_mode() {
+        let mut m = model();
+        m.add_action(vjoy_action("aaaaaaaa-0000-4000-8000-0000000000c1", 1, 1));
         assert_eq!(
-            read(&m, "aaaaaaaa-0000-4000-8000-0000000000a4", "vjoy-device-id"),
-            "7"
+            mode_of_box(&m, "aaaaaaaa-0000-4000-8000-0000000000c1"),
+            None
         );
     }
 

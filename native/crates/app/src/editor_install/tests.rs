@@ -68,16 +68,6 @@ fn the_program_installs_the_editors_over_its_one_profile_and_its_owners() {
     kit.finish();
 }
 
-#[test]
-fn the_editors_ask_for_the_input_item_notice_at_the_next_turn() {
-    assert_eq!(
-        later_notice("inputItemChanged", 4),
-        Some(Notice::InputItemChanged(4))
-    );
-    assert_eq!(later_notice("inputItemChanged", i64::MAX), None);
-    assert_eq!(later_notice("somethingElse", 1), None);
-}
-
 // The Qt objects the editors make are real QObjects: an identifier written is the identifier
 // read back. No application is made, so nothing is shown, copied or written.
 #[test]
@@ -108,14 +98,6 @@ struct NoUi;
 
 impl crate::editor_world::EditorUi for NoUi {
     fn later(&self, _: &str, _: i64) {}
-    fn binding_redrawn(&self, _: &gremlin_ui::profile_qml::bindings::BindingAt) {}
-    fn editor_objects(
-        &self,
-        _: &gremlin_ui::profile_qml::bindings::BindingAt,
-        _: &[usize],
-    ) -> Vec<u64> {
-        Vec::new()
-    }
 }
 
 /// The editors' warning of the library's Text to Speech action, with the speech answer the

@@ -15,7 +15,6 @@ use gremlin_core::owners::OscFilesOwner;
 use gremlin_core::profile_model::VjoyInput;
 use gremlin_core::wiring::KeyService;
 use gremlin_ui::action_editor_backend::installed as installed_backend;
-use gremlin_ui::profile_qml::bindings::BindingAt;
 
 use super::claims::{AppOutputClaims, EngineClaims};
 use super::macro_world::{OscRecording, OscSink, RecorderHooks};
@@ -27,10 +26,6 @@ struct NoUi;
 
 impl EditorUi for NoUi {
     fn later(&self, _: &str, _: i64) {}
-    fn binding_redrawn(&self, _: &BindingAt) {}
-    fn editor_objects(&self, _: &BindingAt, _: &[usize]) -> Vec<u64> {
-        Vec::new()
-    }
 }
 
 struct NoHooks;
