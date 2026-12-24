@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The table-driven kinds' values (contract 3.2, 3.3): read through [`fields::read`], written through
+//! `simple_write` (the form's own write, with the action's write hook), their lists the form's own choices. A Card
+//! shows a summary only: the row chips' words where the kind has them (`action_destination`), else its label.
+
+use serde_json::{json, Map, Value};
+
+use gremlin_core::action_registry::{BoxValue, ValueEditor};
+use gremlin_core::action_write::read_string;
+use gremlin_core::binding_summary::action_destination;
+use gremlin_core::profile_xml::Element;
+
+use super::super::fields::{self, Kind};
+use super::super::{hat_set_button_count, merge_axis, CallCx, RustEditorBackend};
+use super::{number_text, Choice, Seg, ValueFacts, JOINER};
+use crate::action_editors::curve;
+use crate::editor_error::EditorError;
+
+/// The table field each declared key reads and writes, by kind (the key is the box's word for it, the field the
+/// form's). A key not listed here is its field's own name.
+const FIELD_OF: &[(&str, &str, &str)] = &[
+    ("axis-delta", "threshold", "change_threshold"),
+    ("map-to-xbox", "pad", "xbox_device_id"),
+    ("map-to-vjoy", "device", "vjoy_device_id"),
+    ("map-to-vjoy", "output", "vjoy_input_id"),
+    ("play-sound", "volume", "sound_volume"),
+];
+
+/// The form's own choices of each List value: (stored, words), in the form's order (each kind's
+/// `action_plugins/<dir>/<Name>Action.qml` `ActionKinds.choice` rows; Merge Axis' are its backend's names).
+const LISTS: &[(&str, &str, &[(&str, &str)])] = &[
+    (
+        "axis-sensitivity",
+        "shape",
+        &[("center", "Center"), ("one-end", "One end")],
+    ),
+    (
+        "double-tap",
+        "activate_on",
+        &[("exclusive", "exclusive"), ("combined", "combined")],
+    ),
+    (
+        "tempo",
+        "activate_on",
+        &[("press", "press"), ("release", "release")],
+    ),
+    (
+        "pause-resume",
+        "operation",
+        &[("Pause", "Pause"), ("Resume", "Resume"), ("Toggle", "Toggle")],
+    ),
+    (
+        "wait",
+        "repeat_mode",
+        &[("hold", "Hold"), ("count", "Count"), ("toggle", "Toggle")],
+    ),
+    ("hat-buttons", "button_count", &[("4", "4-way"), ("8", "8-way")]),
+    (
+        "map-to-mouse",
+        "mode",
+        &[("Button", "Button"), ("Motion", "Motion")],
+    ),
+    (
+        "change-mode",
+        "change_type",
+        &[
+            ("Switch", "Switch"),
+            ("Cycle", "Cycle"),
+            ("Previous", "Previous"),
+            ("Unwind", "Unwind"),
+            ("Temporary", "Temporary"),
+        ],
+    ),
+];
+
+/// The table field of a kind's key.
+pub(super) fn field_of(tag: &str, key: &str) -> Option<&'static fields::Field> {
+    let name = FIELD_OF
+        .iter()
+        .find(|(t, k, _)| *t == tag && *k == key)
+        .map_or(key, |(_, _, f)| *f);
+    fields::fields_of(tag)?.iter().find(|f| f.field == name)
+}
+
+/// A Response Curve's curve type is its own backend's, not a table field: read from `curve-type`.
+fn is_curve_type(tag: &str, key: &str) -> bool {
+    tag == "response-curve" && key == "curve_type"
+}
+
+/// One field's value as the draft or element holds it (its default when the property is missing).
+pub(super) fn read(tag: &str, key: &str, action: &Element) -> Option<Value> {
+    if is_curve_type(tag, key) {
+        return read_string(action, "curve-type").map(|s| json!(s.trim()));
+    }
+    let field = field_of(tag, key)?;
+    fields::read(tag, action, &[], &[field.field.to_owned()])
+        .ok()?
+        .remove(field.field)
+}
+
+fn text_of(value: &Value) -> String {
+    match value {
+        Value::String(s) => s.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
+    }
+}
+
+/// The form's list of a kind's List value (stored, words).
+pub(super) fn list_of(tag: &str, key: &str) -> Vec<(Value, String)> {
+    if tag == "merge-axis" && key == "operation" {
+        // Merge Axis writes its operation by the shown name (`merge_axis::simple_write`).
+        return merge_axis::OPERATIONS
+            .iter()
+            .map(|(_, name)| (json!(name), (*name).to_owned()))
+            .collect();
+    }
+    if is_curve_type(tag, key) {
+        // The file writes the form's name without its spaces ("CubicSpline", `curve::Kind::name`).
+        return [
+            curve::Kind::PiecewiseLinear,
+            curve::Kind::CubicSpline,
+            curve::Kind::CubicBezierSpline,
+        ]
+        .into_iter()
+        .map(|kind| (json!(kind.name().replace(' ', "")), kind.name().to_owned()))
+        .collect();
+    }
+    if tag == "map-to-mouse" && key == "button" {
+        return fields::MOUSE_BUTTON_VALUES
+            .iter()
+            .map(|(_, name)| (json!(name), (*name).to_owned()))
+            .collect();
+    }
+    let int = field_of(tag, key).is_some_and(|f| f.kind == Kind::Int);
+    LISTS
+        .iter()
+        .find(|(t, k, _)| *t == tag && *k == key)
+        .map(|(_, _, list)| {
+            list.iter()
+                .map(|(stored, words)| {
+                    let value = match (int, stored.parse::<i64>()) {
+                        (true, Ok(n)) => json!(n),
+                        _ => json!(stored),
+                    };
+                    (value, (*words).to_owned())
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The words of a List value now: its row's words, else the stored text.
+pub(super) fn list_text(tag: &str, key: &str, now: &Value) -> String {
+    let stored = text_of(now);
+    if tag == "merge-axis" && key == "operation" {
+        if let Some((_, name)) = merge_axis::OPERATIONS.iter().find(|(s, _)| *s == stored) {
+            return (*name).to_owned();
+        }
+    }
+    list_of(tag, key)
+        .into_iter()
+        .find(|(value, _)| text_of(value).eq_ignore_ascii_case(&stored))
+        .map_or(stored, |(_, words)| words)
+}
+
+/// A number as the field stores it: a whole number for an `int` field.
+pub(super) fn number_json(tag: &str, key: &str, n: f64) -> Value {
+    if field_of(tag, key).is_some_and(|f| f.kind == Kind::Int) {
+        // The form's spin box holds whole numbers; the range keeps it inside i64.
+        json!(n.round() as i64)
+    } else {
+        json!(n)
+    }
+}
+
+/// A value not shown in the element's present state (16 S67: only what applies now).
+fn applies(tag: &str, key: &str, action: &Element) -> bool {
+    let now = |k: &str| read(tag, k, action).map(|v| text_of(&v)).unwrap_or_default();
+    match (tag, key) {
+        ("wait", "repeat_count") => now("repeat_mode") == "count",
+        ("map-to-mouse", "button") => now("mode") == "Button",
+        ("map-to-mouse", "speeds") => now("mode") != "Button",
+        _ => true,
+    }
+}
+
+/// A Card's summary: the row chips' words where the kind has them, Macro's step count, else the label.
+fn card_text(value: &BoxValue, action: &Element, facts: &ValueFacts) -> String {
+    let tag = action.attribute("type").unwrap_or_default();
+    let words = match (tag, value.key) {
+        ("map-to-keyboard", _) | ("load-profile", _) | ("play-sound", "file") => {
+            action_destination(facts.usage(), action, JOINER)
+        }
+        ("macro", "steps") => match action.elements().filter(|e| e.tag == "macro-action").count() {
+            1 => "1 step".to_owned(),
+            n => format!("{n} steps"),
+        },
+        _ => String::new(),
+    };
+    if words.is_empty() {
+        value.label.to_owned()
+    } else {
+        words
+    }
+}
+
+/// One table value's segment; None when it isn't shown now.
+pub(super) fn segment(value: &BoxValue, action: &Element, facts: &ValueFacts) -> Option<Seg> {
+    let tag = action.attribute("type").unwrap_or_default();
+    if !applies(tag, value.key, action) {
+        return None;
+    }
+    let text = match value.editor {
+        ValueEditor::Card => card_text(value, action, facts),
+        ValueEditor::Number { .. } => {
+            let now = read(tag, value.key, action)?;
+            number_text(&value.editor, now.as_f64()?)
+        }
+        ValueEditor::List => list_text(tag, value.key, &read(tag, value.key, action)?),
+        ValueEditor::Text => text_of(&read(tag, value.key, action)?),
+    };
+    (!text.is_empty()).then(|| Seg::of(value, text))
+}
+
+pub(super) fn segments(values: &[BoxValue], action: &Element, facts: &ValueFacts) -> Vec<Seg> {
+    values
+        .iter()
+        .filter_map(|v| segment(v, action, facts))
+        .collect()
+}
+
+/// The form's list of a table List value, the draft's value ticked.
+pub(super) fn choices(cx: &CallCx<'_>, value: &BoxValue) -> Result<Vec<Choice>, EditorError> {
+    let tag = cx.record.tag.clone();
+    let now = cx.with_settings(|_, a| Ok(read(&tag, value.key, a)))?;
+    let now = list_text(&tag, value.key, &now.unwrap_or(Value::Null));
+    Ok(list_of(&tag, value.key)
+        .into_iter()
+        .map(|(v, words)| {
+            let ticked = words == now;
+            Choice::normal(v, words, ticked)
+        })
+        .collect())
+}
+
+/// One table value into the draft through the form's own write (`simple_write`); Hat as Buttons' count through its
+/// own call (fewer directions are asked first by the flow editor, 16 S23).
+pub(super) fn write(
+    backend: &RustEditorBackend,
+    cx: &CallCx<'_>,
+    value: &BoxValue,
+    to: &Value,
+) -> Result<(), EditorError> {
+    let tag = cx.record.tag.as_str();
+    if tag == "hat-buttons" && value.key == "button_count" {
+        let count = to
+            .as_i64()
+            .or_else(|| to.as_str().and_then(|s| s.parse().ok()))
+            .ok_or_else(|| EditorError::BadValue(format!("{to} is not a button count")))?;
+        return hat_set_button_count(cx, count).map(|_| ());
+    }
+    if is_curve_type(tag, value.key) {
+        // A known gap (map fragment s2-edit-values, 10): the points change with the type, which only the curve
+        // editor's own write does; the box's list shows the three and the settings window changes it.
+        return Err(EditorError::Refused(
+            "Change the curve type in the box's settings: its points change with it.".to_owned(),
+        ));
+    }
+    let field = field_of(tag, value.key)
+        .ok_or_else(|| EditorError::NoSuchPart(format!("'{tag}' has no field for '{}'", value.key)))?;
+    let to = match (value.editor, to) {
+        (ValueEditor::Number { .. }, Value::Number(n)) => {
+            number_json(tag, value.key, n.as_f64().unwrap_or_default())
+        }
+        (ValueEditor::List, _) if !list_of(tag, value.key).iter().any(|(v, _)| v == to) => {
+            return Err(EditorError::BadValue(format!(
+                "{to} is not one of '{}'",
+                value.label
+            )));
+        }
+        _ => to.clone(),
+    };
+    let mut values = Map::new();
+    values.insert(field.field.to_owned(), to);
+    backend
+        .simple_write(cx.record.handle, &values)
+        .map(|_| ())
+}

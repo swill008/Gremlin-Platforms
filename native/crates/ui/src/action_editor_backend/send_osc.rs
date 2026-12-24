@@ -145,7 +145,7 @@ fn clean_values(raw: &Value) -> Vec<ValueRow> {
     out
 }
 
-fn read_data(action: &Element) -> Result<OscState, EditorError> {
+pub(super) fn read_data(action: &Element) -> Result<OscState, EditorError> {
     let target = read_string_or(action, "target", REPLY).ok_or_else(|| unreadable("target"))?;
     let target_name =
         read_string_or(action, "target-name", "").ok_or_else(|| unreadable("target-name"))?;

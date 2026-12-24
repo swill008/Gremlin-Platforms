@@ -19,7 +19,7 @@ use super::CallCx;
 
 /// `_NAMES`: the stored name and the shown name of each operation, in `MergeOperation`
 /// order.
-const OPERATIONS: [(&str, &str); 7] = [
+pub(super) const OPERATIONS: [(&str, &str); 7] = [
     ("average", "Average"),
     ("minimum", "Minimum"),
     ("maximum", "Maximum"),
