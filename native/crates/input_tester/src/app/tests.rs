@@ -41,6 +41,7 @@ fn fake_core(root: &Path) -> TesterCore {
     let monotonic = Arc::clone(&clock);
     TesterCore::new(
         None,
+        None,
         Deps {
             reader: Box::new(NoDevices),
             clock: Box::new(move || monotonic.monotonic().as_secs_f64()),
@@ -78,7 +79,7 @@ fn the_window_qml_loads_offscreen_over_a_fake_core() {
         ..ToolFlags::default()
     };
     let now = timefmt::now_fn(Arc::new(SystemClock));
-    let mut tools = Tools::at_start(flags, data.to_str(), now);
+    let mut tools = Tools::at_start(flags, data.to_str(), data.to_str(), now);
     let opened = Window::open_qml(fake_core(&root), &root, &root.join(WINDOW_QML), || {
         tools.before_engine();
     });
@@ -114,7 +115,7 @@ fn without_a_tool_flag_the_tools_write_nothing() {
     let data = std::env::temp_dir().join(format!("tester-no-tools-{}", std::process::id()));
     std::fs::create_dir_all(&data).expect("the test data folder");
     let now = timefmt::now_fn(Arc::new(SystemClock));
-    let tools = Tools::at_start(ToolFlags::default(), data.to_str(), now);
+    let tools = Tools::at_start(ToolFlags::default(), data.to_str(), data.to_str(), now);
     assert!(tools.log.is_none() && tools.memory.lines().is_none());
     assert!(tools
         .window_opened("Gremlin-Platforms Input Tester v1.0")

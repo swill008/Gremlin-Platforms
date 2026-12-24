@@ -298,6 +298,10 @@ impl Host for FakeHost {
     fn tester_exe(&self) -> String {
         format!("{}\\app\\{TESTER_EXE}", self.root)
     }
+    /// Not the data folder: a tester is given both, and its files go to the data folder only.
+    fn user_folder(&self) -> String {
+        format!("{}\\user", self.root)
+    }
     fn data_folder(&self) -> String {
         format!("{}\\data", self.root)
     }
@@ -1055,7 +1059,7 @@ fn a_stale_look_does_not_stop_a_newer_testers_watch() {
     assert!(world.link.running());
 }
 
-/// 02 S155: the tester is started with `--gremlin-dir`, then the program's start flags passed
+/// 02 S155: the tester is started with its two folders, then the program's start flags passed
 /// on (a fake start). Fails on the old code: `launch` passed `--gremlin-dir` only and the link
 /// had no `set_pass_on` (does not compile).
 #[test]
@@ -1075,11 +1079,48 @@ fn the_tester_gets_the_programs_flags_after_the_data_folder() {
         starts[0].1,
         [
             "--gremlin-dir",
+            r"<ROOT>\user",
+            "--tester-root",
             r"<ROOT>\data",
             "--qml-debug=profiler",
             "--qml-census",
             "--test-home",
             r"E:\h",
         ]
+    );
+}
+
+/// 02 S106, S107, S116 (question 14 a, D-TESTERLOG): with a moved data folder the tester is
+/// told both folders, the user folder after `--gremlin-dir` and the data folder after
+/// `--tester-root`, and the program's side of `tester\` (expected.json written, result.json
+/// watched) is in the data folder only. Fails on the old code: the host had one folder, the
+/// user folder, which went to `--gremlin-dir` and held `tester\` (no `user_folder`, does not
+/// compile; the tester got no `--tester-root`).
+#[test]
+fn the_tester_is_told_both_folders_and_its_files_are_in_the_data_folder() {
+    let world = World::new(json!({"managed": false}));
+    std::fs::write(world.exe(), b"x").expect("exe");
+    assert_eq!(world.link.launch(false), "");
+    let starts = lock(&world.launcher.starts);
+    assert_eq!(
+        starts[0].1,
+        [
+            "--gremlin-dir",
+            r"<ROOT>\user",
+            "--tester-root",
+            r"<ROOT>\data"
+        ]
+    );
+    let data = PathBuf::from(&world.root).join("data").join("tester");
+    assert_eq!(world.link.tester_dir(), data);
+    assert_eq!(world.link.expected_file(), data.join("expected.json"));
+    assert_eq!(world.link.result_file(), data.join("result.json"));
+    assert!(
+        world.link.expected_file().is_file(),
+        "expected.json written"
+    );
+    assert!(
+        !PathBuf::from(&world.root).join("user").exists(),
+        "nothing is written in the user folder"
     );
 }
