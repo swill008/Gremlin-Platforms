@@ -1,33 +1,75 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Input snapshots for undo, Device Pack and History: take one, put one back, add inputs.
+//! Input snapshots for Undo, Device Pack and History: take one, put one back, add inputs. A
+//! snapshot carries an input with its binding starts and the boxes they hold (04 S73), and
+//! putting one back removes nothing (13 S188).
 
 use super::*;
+use crate::flow::{self, FlowGraph, StartRef};
+
+/// The boxes an input holds, each once, in reach order (16 S19): every box its starts reach,
+/// and every box whose `<lane binding>` names one of its starts (a box after a deleted box keeps
+/// its binding, 3.1) with what it reaches.
+fn boxes_of(input: &Input, library: &[Element]) -> Vec<String> {
+    let starts = input
+        .bindings
+        .iter()
+        .zip(1u32..)
+        .map(|(binding, n)| {
+            let start = StartRef {
+                device: input.device_id.clone(),
+                input_type: input.input_type.clone(),
+                input_id: input.input_id.clone(),
+                mode: input.mode.clone(),
+                start: binding.id.clone(),
+                n,
+            };
+            (start, binding.connections.clone())
+        })
+        .collect();
+    let mut from: Vec<&str> = input.bindings.iter().map(|b| b.id.as_str()).collect();
+    from.extend(
+        library
+            .iter()
+            .filter(|a| {
+                flow::lane_of(a)
+                    .and_then(|lane| lane.binding)
+                    .is_some_and(|b| from_start(input, &b))
+            })
+            .filter_map(|a| a.attribute("id")),
+    );
+    FlowGraph::from_parts(starts, library).reach(&from)
+}
+
+fn from_start(input: &Input, start: &str) -> bool {
+    input.bindings.iter().any(|b| b.id == start)
+}
 
 impl ProfileModel {
     // ---- snapshots, Device Pack and History --------------------------------------
 
-    /// An input and its actions as XML; None without actions.
+    /// An input and its boxes as XML; None for an input with no binding starts.
     pub fn input_snapshot(&self, key: &InputKey) -> Option<InputSnapshot> {
         self.snapshot_of(key, false)
     }
 
     /// None only for an input that is not in
-    /// the profile; an input with no actions gives a snapshot with none, so a restore of it
+    /// the profile; an input with no starts gives a snapshot with none, so a restore of it
     /// keeps the input (the pages' Undo steps, KBD-REDO-LAST-ACTION).
     pub fn input_snapshot_keeping_empty(&self, key: &InputKey) -> Option<InputSnapshot> {
         self.snapshot_of(key, true)
     }
 
+    /// The input's `<input>` text with its starts, and the text of every box it holds
+    /// ([`boxes_of`]) with its connections, place and lane (04 S73).
     pub(super) fn snapshot_of(&self, key: &InputKey, keep_empty: bool) -> Option<InputSnapshot> {
         let input = self.input(key)?;
         if input.bindings.is_empty() && !keep_empty {
             return None;
         }
-        let tree = actions::reachable(&self.doc.library, &Self::roots_of([input]));
         Some(InputSnapshot {
             input: actions::et_tostring(&input_element(input)),
-            actions: tree
+            actions: boxes_of(input, &self.doc.library)
                 .iter()
                 .filter_map(|id| self.doc.action(id))
                 .map(actions::et_tostring)
@@ -35,9 +77,11 @@ impl ProfileModel {
         })
     }
 
-    /// Replaces an input's actions with a snapshot (None: no actions). A snapshot that can't be
-    /// read changes nothing. An action still in the library keeps its place and takes the kept
-    /// settings, so a shared action is restored for every input using it (decision A2).
+    /// Replaces an input with a snapshot (None: the input goes). A snapshot that can't be read
+    /// changes nothing. A box still in the library keeps its place and takes the kept element
+    /// (settings, connections, place, lane), so a box other inputs' connections reach is restored
+    /// for all of them, one box (04 S74; 05 S41). Nothing is removed from the library: a box the
+    /// old input held stays (13 S188), and leaves only by a delete (the one removal rule, 3.5).
     pub fn put_input(
         &mut self,
         key: &InputKey,
@@ -61,20 +105,9 @@ impl ProfileModel {
             return Ok(());
         }
         let device = key.device_id.clone();
-        let mut old_roots = Vec::new();
         if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device) {
-            items.retain(|i| {
-                let same = key.matches(i);
-                if same {
-                    old_roots.extend(i.bindings.iter().map(|b| b.root_action.clone()));
-                }
-                !same
-            });
+            items.retain(|i| !key.matches(i));
         }
-        let old_actions: Vec<String> = actions::reachable(&self.doc.library, &old_roots)
-            .into_iter()
-            .map(str::to_owned)
-            .collect();
         if let Some((library, mut input)) = parsed {
             for fresh in library {
                 let id = fresh.attribute("id").unwrap_or_default().to_owned();
@@ -83,8 +116,7 @@ impl ProfileModel {
                     .action(&id)
                     .is_some_and(|e| e.attribute("type") == fresh.attribute("type"));
                 if !same_type {
-                    // An action of the same type in place; another type is
-                    // a new object.
+                    // A box of the same kind in place; another kind is a new object.
                     self.new_object(&id);
                 }
                 match self
@@ -104,13 +136,12 @@ impl ProfileModel {
             self.group_mut(&device).push(input);
         }
         self.sync();
-        self.release(&old_actions);
         Ok(())
     }
 
-    /// Adds inputs, and the actions they use, given as XML (a Device Pack, a History
-    /// entry). All or nothing. `remap`: ids the library already has
-    /// get new ones (the same actions added twice must not clash).
+    /// Adds inputs, and the boxes they hold, given as XML (a Device Pack, a History entry). All
+    /// or nothing. `remap`: ids the profile already has (a box's, a start's or a connection's)
+    /// get new ones, so the same blocks added twice never clash.
     pub fn add_inputs(
         &mut self,
         device_id: &str,
@@ -169,12 +200,26 @@ impl ProfileModel {
         action_xml: &[String],
         input_xml: &[String],
     ) -> (Vec<String>, Vec<String>) {
-        let library = self.doc.library.iter();
-        let taken: HashSet<String> = library
-            .filter_map(|a| a.attribute("id").map(str::to_ascii_lowercase))
-            .collect();
+        let mut taken: HashSet<String> = HashSet::new();
+        for action in &self.doc.library {
+            taken.extend(action.attribute("id").map(str::to_ascii_lowercase));
+            taken.extend(
+                flow::connections_of(action)
+                    .iter()
+                    .map(|c| c.id.to_ascii_lowercase()),
+            );
+        }
+        for binding in self.inputs().flat_map(|i| &i.bindings) {
+            taken.insert(binding.id.to_ascii_lowercase());
+            taken.extend(
+                binding
+                    .connections
+                    .iter()
+                    .map(|c| c.id.to_ascii_lowercase()),
+            );
+        }
         let mut mapping: HashMap<String, String> = HashMap::new();
-        for block in action_xml {
+        for block in action_xml.iter().chain(input_xml) {
             for (_, found) in uuids_in(block) {
                 if taken.contains(&found) && !mapping.contains_key(&found) {
                     let new = (self.new_id)();
