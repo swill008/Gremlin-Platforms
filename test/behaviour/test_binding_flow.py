@@ -1,0 +1,566 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Binding Flow, stage 1, end to end (BINDING-FLOW E2E; Spec: 16 S1-S99 and
+13 S161-S188, S186).
+
+The program in test mode on a test copy, driven only through the control API
+and the declared actions of the spec (13 S119-S124): the Binding Flow Editor
+is opened with `window.open {id: tools.bindingFlowEditor, args}`, a Tempo with
+two boxes is built with `flowEditor.box.add` and `flowEditor.connection.add`,
+and so on. Nothing here imports the program's code.
+
+Every test fails on a build from before stage 1: none of the ids or call
+shapes it uses exist there (`need` turns `unknown_call` into a failure that
+names the call; `act` of an id the window doesn't declare is `not_found`, and
+`tools.bindingFlowEditor` is not an open id). The docstrings say which.
+
+Shapes used that the contract names only in part (listed in the report):
+the answer of `flowEditor.box.add` carries the new box's id as `box` (or
+`id`); a row of a page is named by the control's shown name (`input.name` of
+`bindings.list`); the old-layout test's update window is found by the part of
+its title that 13 S161 gives.
+"""
+
+from __future__ import annotations
+
+import shutil
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
+import pytest
+from parity_ui.harness import Ui, exit_program, idle, need
+
+from .harness import (
+    PROFILES,
+    STICK,
+    STICK_ID,
+    AnotherCopyOpen,
+    Program,
+)
+
+EDITOR = "Binding Flow Editor"
+UPDATE_TITLE = "Update your files for the Binding Flow Editor"
+RUNNING = "The profile is running."
+LOOP_REFUSED = "Not connected: that would make a loop without a Wait box."
+OLD_FILE_REFUSED = "This file uses the old layout. Update it to open it."
+FIRST_FREE_BUTTON = 20
+
+Answer = dict[str, Any]
+
+
+# -- fixtures -----------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
+    """One program in test mode for this module, over a home with no files in
+    the old layout (13 S186: it never shows the update window)."""
+    started = Program(tmp_path_factory.mktemp("binding-flow-home"))
+    try:
+        try:
+            started.start()
+        except AnotherCopyOpen as e:
+            pytest.skip(str(e))
+        yield started
+    finally:
+        if started.client is not None:
+            exit_program(started)
+        started.stop()
+
+
+@pytest.fixture
+def ui(program: Program) -> Iterator[Ui]:
+    view = Ui(program)
+    yield view
+    try:
+        need(program, "run.stop")
+    finally:
+        view.close_all()
+
+
+@pytest.fixture
+def profile(program: Program, tmp_path: Path) -> Path:
+    """A test profile loaded from a copy; its changes are never saved."""
+    path = tmp_path / "Binding Flow.xml"
+    shutil.copy(PROFILES / "amore_load_profile.xml", path)
+    need(program, "run.stop")
+    need(program, "profile.load", path=str(path))
+    return path
+
+
+@pytest.fixture
+def control(program: Program, profile: Path) -> int:
+    """The number of a Test Stick button that has no binding in the profile."""
+    rows = need(program, "bindings.list")["bindings"]
+    used = {
+        int(r["input"]["id"])
+        for r in rows
+        if r["device_name"] == STICK and r["input"]["type"] == "button"
+    }
+    number = FIRST_FREE_BUTTON
+    while number in used:
+        number += 1
+    return number
+
+
+# -- small helpers over the control API ---------------------------------------
+
+
+def mode_of(program: Program) -> str:
+    return str(need(program, "state")["mode"])
+
+
+def open_editor(ui: Ui, program: Program, number: int) -> None:
+    """The editor, opened on the control as `window.open` does (13 S162)."""
+    ui.call(
+        "window.open",
+        id="tools.bindingFlowEditor",
+        args={
+            "device": STICK_ID,
+            "control": f"button {number}",
+            "mode": mode_of(program),
+        },
+    )
+    ui.wait_for(EDITOR)
+
+
+def row_of(program: Program, number: int) -> dict[str, Any]:
+    rows = [
+        r
+        for r in need(program, "bindings.list")["bindings"]
+        if r["device_name"] == STICK
+        and r["input"]["type"] == "button"
+        and int(r["input"]["id"]) == number
+    ]
+    assert len(rows) == 1, f"expected one binding on button {number}: {rows}"
+    return rows[0]
+
+
+def graph(program: Program, start: str) -> dict[str, Any]:
+    """`bindings.get` of a binding's start (13 S71)."""
+    return dict(need(program, "bindings.get", id=start))
+
+
+def kinds(g: dict[str, Any]) -> list[str]:
+    return sorted(b["kind"] for b in g["boxes"])
+
+
+def connections_at(g: dict[str, Any], box: str, point: str) -> list[dict[str, Any]]:
+    """The connections leaving `box` from `point`, in their order."""
+    found = [
+        c
+        for c in g["connections"]
+        if c["from"]["box"] == box and c["from"].get("point", "out") == point
+    ]
+    return sorted(found, key=lambda c: c["order"])
+
+
+def new_box(ui: Ui, kind: str, **args: Any) -> str:  # noqa: ANN401
+    """`flowEditor.box.add`, and the new box's id from the answer."""
+    answer = ui.act(EDITOR, "flowEditor.box.add", kind=kind, **args)
+    assert isinstance(answer, dict) and answer.get("ran") is not False, answer
+    for key in ("box", "id"):
+        if answer.get(key):
+            return str(answer[key])
+    raise AssertionError(
+        f"flowEditor.box.add answered no box id ({answer}); 13 S174 names none"
+    )
+
+
+def connect(ui: Ui, source: str, to: str, point: str | None = None) -> dict[str, Any]:
+    args: dict[str, Any] = {"to": to}
+    args["from"] = source
+    if point is not None:
+        args["point"] = point
+    return dict(ui.act(EDITOR, "flowEditor.connection.add", **args))
+
+
+@pytest.fixture
+def start(ui: Ui, program: Program, control: int) -> str:
+    """The editor open on a free button, and a binding on it made with
+    `flowEditor.binding.add` (13 S172); the binding's id is its start's."""
+    open_editor(ui, program, control)
+    answer = ui.act(
+        EDITOR,
+        "flowEditor.binding.add",
+        device=STICK_ID,
+        control=f"button {control}",
+        mode=mode_of(program),
+    )
+    assert isinstance(answer, dict) and answer.get("ran") is True, answer
+    return str(row_of(program, control)["id"])
+
+
+def build_tempo(ui: Ui, program: Program, start: str) -> tuple[str, str, str]:
+    """A Tempo behind the start with a Map to vJoy box on its short and on its
+    long point, all through the editor's two actions."""
+    tempo = new_box(ui, "tempo")
+    short = new_box(ui, "map-to-vjoy")
+    long = new_box(ui, "map-to-vjoy")
+    for answer in (
+        connect(ui, start, tempo),
+        connect(ui, tempo, short, point="short"),
+        connect(ui, tempo, long, point="long"),
+    ):
+        assert answer.get("ran") is True, answer
+    return tempo, short, long
+
+
+# -- the editor ---------------------------------------------------------------
+
+
+def test_a_tempo_with_two_boxes_is_built_in_the_editor(
+    ui: Ui, program: Program, start: str, control: int
+) -> None:
+    """16 S1-S23, 13 S172, S174: the boxes and the connections are in the
+    binding afterwards, each on its own point and in its order. Fails today:
+    `tools.bindingFlowEditor` is not a window the program opens and
+    `flowEditor.*` is declared by no window."""
+    tempo, short, long = build_tempo(ui, program, start)
+    g = graph(program, start)
+    assert kinds(g) == ["map-to-vjoy", "map-to-vjoy", "tempo"], g
+    assert [c["to"]["box"] for c in connections_at(g, start, "out")] == [tempo]
+    assert [c["to"]["box"] for c in connections_at(g, tempo, "short")] == [short]
+    assert [c["to"]["box"] for c in connections_at(g, tempo, "long")] == [long]
+    assert row_of(program, control)["actions"] == ["Tempo"]
+
+
+def test_a_loop_without_a_wait_box_is_refused_and_with_one_is_made(
+    ui: Ui, program: Program, start: str
+) -> None:
+    """16 S24, S79: a connection that closes a loop with no Wait box is
+    refused with the sentence and changes nothing; the same loop through a
+    Wait box is made (13 S173). Fails today: no Wait kind, no loop rule, no
+    `flowEditor.connection.add`."""
+    first = new_box(ui, "tempo")
+    second = new_box(ui, "tempo")
+    assert connect(ui, start, first)["ran"] is True
+    assert connect(ui, first, second, point="short")["ran"] is True
+    before = graph(program, start)
+
+    answer = connect(ui, second, first, point="short")
+    assert answer == {"ran": False, "reason": LOOP_REFUSED}, answer
+    assert graph(program, start)["connections"] == before["connections"]
+
+    wait = new_box(ui, "wait")
+    assert connect(ui, first, wait, point="long")["ran"] is True
+    assert connect(ui, wait, first)["ran"] is True
+    assert connect(ui, second, wait, point="short")["ran"] is True
+    g = graph(program, start)
+    assert "wait" in kinds(g), g
+    assert len(g["connections"]) == len(before["connections"]) + 3, g
+
+
+def test_undo_and_redo_take_back_and_put_back_a_connection(
+    ui: Ui, program: Program, start: str
+) -> None:
+    """16 S88, 13 S168: `flowEditor.undo` and `flowEditor.redo` step the
+    person's own list; the API's `undo` does not reach it. Fails today: the
+    ids do not exist."""
+    tempo, short, _long = build_tempo(ui, program, start)
+    before = graph(program, start)
+    count = len(before["connections"])
+
+    assert ui.act(EDITOR, "flowEditor.undo")["ran"] is True
+    after_undo = graph(program, start)
+    assert len(after_undo["connections"]) == count - 1, after_undo
+    assert connections_at(after_undo, tempo, "long") == []
+
+    assert ui.act(EDITOR, "flowEditor.redo")["ran"] is True
+    after_redo = graph(program, start)
+    assert after_redo["connections"] == before["connections"]
+
+    # Undoing again, then the API's own Undo, leaves the editor's list alone.
+    assert ui.act(EDITOR, "flowEditor.undo")["ran"] is True
+    need(program, "undo")
+    assert ui.act(EDITOR, "flowEditor.redo")["ran"] is True
+    assert len(graph(program, start)["connections"]) == count
+    assert (
+        connections_at(graph(program, start), tempo, "short")[0]["to"]["box"] == short
+    )
+
+
+def test_a_box_moves_while_the_profile_runs_and_a_connection_does_not(
+    ui: Ui, program: Program, start: str
+) -> None:
+    """04 S49, 16 S92-S96, 13 S171, S175: moving works while the profile is
+    running (and its Undo), adding a connection or a box answers "The profile
+    is running." and changes nothing. Fails today: no editor actions."""
+    tempo, short, long = build_tempo(ui, program, start)
+    need(program, "run.start")
+
+    moved = ui.act(EDITOR, "flowEditor.box.move", box=tempo, x=300, y=140)
+    assert moved["ran"] is True, moved
+    place = next(b for b in graph(program, start)["boxes"] if b["id"] == tempo)
+    assert place["place"] == {"x": 300, "y": 140}, place
+
+    count = len(graph(program, start)["connections"])
+    refused = connect(ui, short, long)
+    assert refused == {"ran": False, "reason": RUNNING}, refused
+    added = ui.act(EDITOR, "flowEditor.box.add", kind="map-to-vjoy")
+    assert added == {"ran": False, "reason": RUNNING}, added
+    assert len(graph(program, start)["connections"]) == count
+
+    # The newest step is a move, so Undo is allowed (13 S168).
+    assert ui.act(EDITOR, "flowEditor.undo")["ran"] is True
+    place = next(b for b in graph(program, start)["boxes"] if b["id"] == tempo)
+    assert place.get("place") != {"x": 300, "y": 140}, place
+    need(program, "run.stop")
+
+
+# -- the rows -----------------------------------------------------------------
+
+
+def test_edit_in_flow_editor_opens_the_editor_at_the_row(
+    ui: Ui, program: Program, start: str, control: int
+) -> None:
+    """13 S163, 16 S92: `bindings.row.editInFlow {row}` opens the editor on
+    that row's control, also while the profile is running. Fails today: the
+    row has `bindings.action.open` and no `editInFlow`."""
+    row = row_of(program, control)
+    ui.close(EDITOR)
+    ui.wait_for(EDITOR, gone=True)
+    main = str(need(program, "window.list")[0]["title"])
+    need(program, "run.start")
+    answer = ui.act(main, "bindings.row.editInFlow", row=row["input"]["name"])
+    assert answer["ran"] is True, answer
+    ui.wait_for(EDITOR)
+    shown = " ".join(str(i.get("text", "")) for i in ui.read(EDITOR))
+    assert row["input"]["name"] in shown, shown
+
+
+def test_insert_from_a_row_adds_one_box_without_the_editor(
+    ui: Ui, program: Program, start: str, control: int
+) -> None:
+    """13 S164, 16 S134: `bindings.row.insertItem {row, item}` adds one box of
+    that kind to the control's binding as one step; while the profile runs it
+    is refused with "The profile is running.". Fails today: no such id."""
+    g0 = graph(program, start)
+    row = row_of(program, control)
+    ui.close(EDITOR)
+    ui.wait_for(EDITOR, gone=True)
+    main = str(need(program, "window.list")[0]["title"])
+
+    answer = ui.act(
+        main, "bindings.row.insertItem", row=row["input"]["name"], item="map-to-vjoy"
+    )
+    assert answer["ran"] is True, answer
+    g1 = graph(program, start)
+    assert len(g1["boxes"]) == len(g0["boxes"]) + 1, g1
+    assert len(g1["connections"]) == len(g0["connections"]) + 1, g1
+    assert EDITOR not in ui.shown_titles()
+
+    need(program, "run.start")
+    answer = ui.act(
+        main, "bindings.row.insertItem", row=row["input"]["name"], item="map-to-vjoy"
+    )
+    assert answer == {"ran": False, "reason": RUNNING}, answer
+    assert len(graph(program, start)["boxes"]) == len(g1["boxes"])
+
+
+# -- the control API ----------------------------------------------------------
+
+
+def test_bindings_connect_and_disconnect_are_one_api_step_each(
+    ui: Ui, program: Program, control: int
+) -> None:
+    """13 S187, S188, 16 S82: `bindings.connect` draws a connection (with a
+    new box, or to a box that is there), refuses a loop with no Wait box with
+    code `refused`, and `bindings.disconnect` removes only the connection: the
+    box stays (a later connect to it works), and `undo` takes each step back.
+    Fails today: neither call is registered."""
+    made = need(
+        program,
+        "bindings.add",
+        device=STICK_ID,
+        input={"type": "button", "id": control},
+        action={"type": "tempo"},
+    )
+    start = str(row_of(program, control)["id"])
+    tempo = str(made["box"])
+
+    joined = need(
+        program,
+        "bindings.connect",
+        **{"from": tempo, "point": "short", "action": {"type": "map-to-vjoy"}},
+    )
+    box = str(joined["box"])
+    assert joined["undo"] is True and joined["changed"] is True, joined
+    g = graph(program, start)
+    assert [c["to"]["box"] for c in connections_at(g, tempo, "short")] == [box]
+
+    # A loop with no Wait box: refused, the sentence, no step.
+    with pytest.raises(ctl.CallError) as info:
+        need(program, "bindings.connect", **{"from": box, "to": tempo})
+    assert info.value.code == "refused", info.value.code
+    assert LOOP_REFUSED in str(info.value)
+    assert len(graph(program, start)["connections"]) == len(g["connections"])
+
+    need(program, "bindings.disconnect", id=joined["id"])
+    after = graph(program, start)
+    assert connections_at(after, tempo, "short") == []
+
+    # Undo takes the disconnect back, and again the connect.
+    need(program, "undo")
+    assert len(graph(program, start)["connections"]) == len(g["connections"])
+    need(program, "undo")
+    assert connections_at(graph(program, start), tempo, "short") == []
+    need(program, "redo")
+    need(program, "redo")
+    assert connections_at(graph(program, start), tempo, "short") == []
+
+    # The box nothing reaches stayed: it can be connected to again.
+    again = need(
+        program,
+        "bindings.connect",
+        **{"from": tempo, "point": "long", "to": box},
+    )
+    assert again["id"]
+    need(program, "run.start")
+    with pytest.raises(ctl.CallError) as running:
+        need(
+            program, "bindings.connect", **{"from": tempo, "point": "short", "to": box}
+        )
+    assert RUNNING in str(running.value)
+    need(program, "run.stop")
+    idle(program)
+
+
+# -- the update window: old-layout files (13 S186, 16 S277-S299) --------------
+
+# ruff: noqa: E501  (the XML below is one old-layout file as it was written)
+# A profile in the old layout (version 16): one button of the Test Stick, a
+# root action, and one Map to vJoy that presses vJoy 1 button 1.
+OLD_PROFILE = f"""<?xml version='1.0' encoding='utf-8'?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>{STICK_ID}</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>0a7d0b1e-1111-4a4a-8a8a-000000000002</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="0a7d0b1e-1111-4a4a-8a8a-000000000001" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="0a7d0b1e-1111-4a4a-8a8a-000000000002" type="root">
+            <actions>
+                <action-id>0a7d0b1e-1111-4a4a-8a8a-000000000001</action-id>
+            </actions>
+            <property type="string"><name>action-label</name><value>Root</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts />
+    <devices />
+</profile>
+"""
+
+
+def update_window_title(program: Program) -> str | None:
+    """The shown window whose title holds the update window's name (13 S161)."""
+    for w in need(program, "window.list"):
+        if UPDATE_TITLE in str(w["title"]) and w.get("visible"):
+            return str(w["title"])
+    return None
+
+
+def test_a_home_with_no_old_files_never_shows_the_update_window(
+    program: Program,
+) -> None:
+    """13 S186: over a home with files in the new layout only (here none) the
+    update window is never shown. Pins behaviour that is also true today (no
+    such window exists); the test below is the one that fails today."""
+    assert update_window_title(program) is None
+
+
+def test_the_update_window_converts_an_old_layout_home_and_the_profile_opens(
+    tmp_path: Path,
+) -> None:
+    """13 S184-S186, S185, 16 S277-S299: a test copy over a home with an
+    old-layout profile shows the update window at its start; `profile.load`
+    of the old file is refused with the sentence and opens no window; the
+    window is answered with `convert.chooseZip`, `convert.saveZipAndConvert`
+    and `convert.keepThem`; the zip holds the original; the profile then
+    opens with the same control, the same action and the same output. Fails
+    today: no update window, no `convert.*`, and an old-layout file opens."""
+    home = tmp_path / "old-layout-home"
+    profiles = home / "Gremlin Platforms" / "profiles"
+    profiles.mkdir(parents=True)
+    old_file = profiles / "Old Layout.xml"
+    old_file.write_text(OLD_PROFILE, encoding="utf-8")
+    zip_path = tmp_path / "originals.zip"
+
+    started = Program(home)
+    try:
+        try:
+            started.start()
+        except AnotherCopyOpen as e:
+            pytest.skip(str(e))
+        title = update_window_title(started)
+        assert title is not None, "no update window at the start"
+        view = Ui(started)
+
+        with pytest.raises(ctl.CallError) as info:
+            need(started, "profile.load", path=str(old_file))
+        assert info.value.code == "failed", info.value.code
+        assert OLD_FILE_REFUSED in str(info.value)
+
+        view.act(title, "convert.chooseZip", path=str(zip_path))
+        view.act(title, "convert.saveZipAndConvert")
+        view.wait_for(title, text="were converted and checked", timeout_s=60.0)
+        shown = " ".join(str(i.get("text", "")) for i in view.read(title))
+        assert "All 1 files were converted and checked." in shown or (
+            "converted and checked" in shown and "failed" not in shown.lower()
+        ), shown
+        view.act(title, "convert.keepThem")
+        view.wait_for(title, gone=True)
+
+        # The zip holds the original, with its place under the data folder.
+        with zipfile.ZipFile(zip_path) as z:
+            names = [n for n in z.namelist() if n.endswith("Old Layout.xml")]
+            assert names, z.namelist()
+            assert z.read(names[0]).decode("utf-8") == OLD_PROFILE
+
+        # The profile opens, with the same control, action and output.
+        need(started, "profile.load", path=str(old_file))
+        rows = need(started, "bindings.list")["bindings"]
+        assert [(r["input"]["type"], int(r["input"]["id"])) for r in rows] == [
+            ("button", 1)
+        ], rows
+        assert rows[0]["actions"] == ["Map to vJoy"], rows
+        g = need(started, "bindings.get", id=rows[0]["id"])
+        assert kinds(g) == ["map-to-vjoy"], g
+        need(started, "run.start")
+        started.send("button", 1, True)
+        outputs = need(started, "test.read_outputs")["vjoy"]["1"]
+        assert 1 in outputs["buttons"], outputs
+        started.send("button", 1, False)
+        need(started, "run.stop")
+    finally:
+        if started.client is not None:
+            exit_program(started)
+        started.stop()
