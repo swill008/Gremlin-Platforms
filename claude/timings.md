@@ -3602,3 +3602,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: the box's trial 9 base 2d460a1f1 Qt lines on the PC (j3b): ui qt_base 1925/2, app qt 1817/2, QML 45/1 | Rust test lines (2) + QML | 15-25 min (RUST8) | 10 min | 14:40-14:50 |
 | 2026-12-24 | Lead: early cargo check of WORLD-CORE's snapshot c6fbdef69 (3 lines, pf-conv): no errors | compile check | 6-10 min | 7 min | 14:42-14:49 |
 | 2026-12-24 | KEYSFIX (Sonnet, no cargo): ShortcutList key width uses advanceWidth; new QML case passes but does NOT fail on the old code offscreen (real window check in trial 9) | agent fix | 3-8 min | 1 min | 14:54-14:55 |
+| 2026-12-24 | check-trial8b workflow: C8-LIVE (6 min), C8-COPY (11 min), C8-COPY2 (8 min), each + a Sonnet verify | agent live + copy checks | 6-22 min each | 11 min wall | 14:46-14:58 |
+| 2026-12-24 | C8-LIVE2 (Sonnet): live checks with additions on the user's flowtest.xml (stop Run, add, check 20/21/24/25/26/34/35, save at the user's word, Run again) | agent live checks | 10-15 min | 2 min | 14:56-14:58 |
