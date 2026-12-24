@@ -10,7 +10,13 @@ use crate::converter::{convert_profile_text, same_meaning, ConvertError};
 use crate::flow::OUT;
 
 /// A Condition testing the stick's button `button` held, with its true and false lists.
-fn held(id: &str, button: u32, on_true: &[&str], on_false: &[&str], activation: &str) -> String {
+pub(super) fn held(
+    id: &str,
+    button: u32,
+    on_true: &[&str],
+    on_false: &[&str],
+    activation: &str,
+) -> String {
     let test = format!(
         "<condition>{}<comparator>{}{}</comparator><input>{}{}{}</input></condition>",
         prop("string", "condition-type", "joystick"),
@@ -34,7 +40,7 @@ fn held(id: &str, button: u32, on_true: &[&str], on_false: &[&str], activation: 
 }
 
 /// An Axis Sensitivity around the centre with this curvature and output range.
-fn sensitivity(id: &str, curvature: i32, output: i32) -> String {
+pub(super) fn sensitivity(id: &str, curvature: i32, output: i32) -> String {
     action(
         id,
         "axis-sensitivity",
@@ -50,7 +56,7 @@ fn sensitivity(id: &str, curvature: i32, output: i32) -> String {
 }
 
 /// A Map to vJoy for axis `axis` of vJoy 1.
-fn vjoy_axis(id: &str, axis: u32) -> String {
+pub(super) fn vjoy_axis(id: &str, axis: u32) -> String {
     action(
         id,
         "map-to-vjoy",
@@ -67,7 +73,7 @@ fn vjoy_axis(id: &str, axis: u32) -> String {
 }
 
 /// The ids of the boxes connected from `from`'s point `point`, in order.
-fn to(profile: &Profile, from: &str, point: &str) -> Vec<String> {
+pub(super) fn to(profile: &Profile, from: &str, point: &str) -> Vec<String> {
     outs(profile, from, point)
         .into_iter()
         .map(|c| c.to)
