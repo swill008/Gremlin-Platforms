@@ -36,7 +36,8 @@ pub use convert::{
 pub use delete::delete_old;
 pub use detect::{is_old_layout_pack, is_old_layout_profile, is_old_layout_recovery};
 pub use plan::{
-    flush_to_disk, scan, single, zip_problem, ConvertFs, ConvertPlan, ConvertPorts, PlanItem,
+    flush_to_disk, scan, single, zip_outside_test_home, zip_problem, ConvertFs, ConvertPlan,
+    ConvertPorts, PlanItem,
 };
 pub use run::{run, Progress, Report};
 

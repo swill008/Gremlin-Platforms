@@ -421,3 +421,35 @@ fn a_test_copy_never_suggests_a_zip_outside_its_home() {
     assert!(folders.allows(&suggested), "{suggested:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 13 S137, 16 S283: the convert call reached another way (the control API) also refuses a zip
+/// outside the test home, says why, and writes nothing. Fails on the old code, which ran.
+#[test]
+fn a_test_copy_refuses_to_convert_into_a_zip_outside_its_home() {
+    let dir = std::env::temp_dir().join(format!("converter-host-run-fence-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let folders = Arc::new(DataFolders::new(home.clone(), None).with_test_home(home));
+    folders.ensure_data_folders();
+    let host = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin {
+            sent: Mutex::new(Vec::new()),
+        }),
+        Arc::new(|_: &Path| {}),
+        Arc::new(real_documents),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let zip = dir.join("elsewhere.zip");
+    let report = host.run(&ConvertPlan::default(), &zip, &|_| {});
+    assert_eq!(
+        report.zip_problem.as_deref(),
+        Some("In a test copy the zip must be inside the test home.")
+    );
+    assert!(report.converted.is_empty() && report.failed.is_empty());
+    assert!(!zip.exists(), "no zip was written");
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -388,11 +388,20 @@ pub fn single(path: &Path, ports: &dyn ConvertPorts) -> Option<ConvertPlan> {
     Some(plan)
 }
 
+/// ONE-TIME (OT-8): in test mode a zip outside the test home is refused (13 S137, 16 S283); the
+/// one place that reads the fence for the zip. None outside test mode and for a zip inside it.
+pub fn zip_outside_test_home(zip: &Path, data: &DataFolders) -> Option<String> {
+    (!data.allows(zip)).then(|| "In a test copy the zip must be inside the test home.".to_owned())
+}
+
 /// ONE-TIME (OT-8): why **Save Zip and Convert** is greyed out for this zip, in one short line
 /// (16 S284, S285); None when the zip can be saved there.
 pub fn zip_problem(plan: &ConvertPlan, zip: &Path, data: &DataFolders) -> Option<String> {
     if zip.as_os_str().is_empty() {
         return Some("Type or choose where to save the zip.".to_owned());
+    }
+    if let Some(why) = zip_outside_test_home(zip, data) {
+        return Some(why);
     }
     let old = Path::new(&data.data_folder()).join(OLD_FOLDER);
     if same_path(zip, &old) || relative(&old, zip).is_some() {
