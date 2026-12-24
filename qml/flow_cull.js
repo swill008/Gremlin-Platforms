@@ -164,6 +164,15 @@ function shownBindings(lane, frame, scroll, layout) {
     return n
 }
 
+// Where a binding's last gate lets its connections out (the middle of its right
+// edge), or null when it has no gates drawn (a pending control, no places).
+function lastGateOut(b, layout) {
+    if (!b || b.pending || !b.gates || !b.gate_places || !b.gate_places.mode)
+        return null
+    var last = b.gate_places.claim && b.gates.claim ? b.gate_places.claim : b.gate_places.mode
+    return { name: "", label: "", numberShown: false, x: last.x + layout.box.w, y: last.y + layout.box.h / 2 }
+}
+
 // The line of one connection from its out point to its target's in point; a
 // Wait box's loop back runs under both boxes, LOOP_Y below the lower one, clear
 // of their live words (16 S79).
@@ -174,6 +183,11 @@ function pathOf(c, from, to, layout) {
         if (pts[i].name === c.point)
             p = pts[i]
     }
+    // A binding's gates sit between its control's box and its first box: its
+    // connections leave the last gate (each gate draws its own line in, `legX`).
+    var gate = from && from.kind !== "box" ? lastGateOut(from.binding, layout) : null
+    if (gate && p)
+        p = gate
     var q = Hit.inPoint(to, layout)
     if (!p)
         return []
@@ -239,9 +253,11 @@ function windowsInside(now, made) {
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "folded", mode, text, state, pause, words, x, y, w}] (16 S70-S72, S75,
-// S102). `mode` is the lane's: a binding is drawn in its own mode's lane (16
-// S69), and the Mode gate is titled by it. `words` names the gates of
+// "folded", mode, text, state, pause, words, x, y, w, legX}] (16 S70-S72, S75,
+// S102; `legX`: where the short line into the gate starts, the right edge of
+// the control's box or of the gate before it, so every gate sits on a line
+// whatever the first box's place is). `mode` is the lane's: a binding is drawn
+// in its own mode's lane (16 S69), and the Mode gate is titled by it. `words` names the gates of
 // lights_json whose "not run: ..." words this gate draws (16 S109; lights_json
 // gives them to the Mode gate): the gate that carries the Pause gate draws
 // them after it, one line in the band, as a folded chip does (a Mode gate's
@@ -253,22 +269,23 @@ function gatesOf(b, mode, layout, chips) {
     var w = layout.box.w
     var at = b.gate_places.mode
     var claim = b.gate_places.claim
+    var boxRight = b.place ? b.place.x + w : at.x
     if (chips) {
         var right = claim ? claim.x + w : at.x + w
         return [{ start: b.start, gate: "folded", mode: mode, text: "", state: b.gates.mode.state,
                   pause: !!b.gates.pause, words: ["mode", "claim"], claim: !!claim, x: at.x, y: at.y,
-                  w: right - at.x }]
+                  w: right - at.x, legX: boxRight }]
     }
     var pause = !!b.gates.pause
     var both = !!(claim && b.gates.claim)
     // The Pause gate goes under the last gate drawn (16 S75).
     var out = [{ start: b.start, gate: "mode", mode: mode, text: b.gates.mode.text, state: b.gates.mode.state,
                  pause: pause && !both, words: !both ? ["mode", "claim"] : pause ? [] : ["mode"],
-                 x: at.x, y: at.y, w: w }]
+                 x: at.x, y: at.y, w: w, legX: boxRight }]
     if (both)
         out.push({ start: b.start, gate: "claim", mode: mode, text: b.gates.claim.text,
                    state: b.gates.claim.state, pause: pause, words: pause ? ["mode", "claim"] : ["claim"],
-                   x: claim.x, y: claim.y, w: w })
+                   x: claim.x, y: claim.y, w: w, legX: at.x + w })
     return out
 }
 
@@ -416,6 +433,23 @@ function numberOf(all, c) {
     for (var i = 0; i < pts.length; i++) {
         if (pts[i].name === c.point)
             return pts[i].number_shown ? String(c.number) : ""
+    }
+    return ""
+}
+
+// The label drawn beside the point connection `c` leaves ("short", "long"), or
+// "" when that point is not named (a box with one point, a control's box): the
+// order number (16 S81) sits past it, never over it (16 S68).
+function pointLabelOf(all, c) {
+    var from = all[c.from]
+    if (!from || from.kind !== "box")
+        return ""
+    var pts = from.box.points || []
+    if (pts.length < 2)
+        return ""
+    for (var i = 0; i < pts.length; i++) {
+        if (pts[i].name === c.point)
+            return pts[i].label || ""
     }
     return ""
 }

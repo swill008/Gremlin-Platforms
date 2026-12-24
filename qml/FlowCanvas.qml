@@ -319,6 +319,8 @@ Item {
 
     // The order number on a connection whose point has two or more (16 S81).
     function numberOf(c) { return Cull.numberOf(nodes, c) }
+    // The name beside that connection's point, which its number sits past.
+    function pointLabelOf(c) { return Cull.pointLabelOf(nodes, c) }
 
     // "", "ok" or "refused": a connection drag or a drop over this box.
     function targetOf(id) {
@@ -667,6 +669,7 @@ Item {
                     lit: _canvas.connectionLight(modelData.id).lit
                     value: _canvas.connectionLight(modelData.id).value
                     number: _canvas.numberOf(modelData.c)
+                    pointLabel: _canvas.pointLabelOf(modelData.c)
                     shown: Cull.meets(_canvas.viewRect, Cull.lineBounds(modelData.pts))
                     chip: _canvas.chips
                 }
