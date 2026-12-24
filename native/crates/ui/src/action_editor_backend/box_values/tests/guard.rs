@@ -30,6 +30,11 @@ const NOT_ON_A_NEW_BOX: &[(&str, &str, &str)] = &[
         "a new Map to Mouse sends a button",
     ),
     (
+        "map-to-mouse",
+        "direction",
+        "a new Map to Mouse sends a button; the direction is Motion's (the form's rule)",
+    ),
+    (
         "condition",
         "operator",
         "a new Condition has fewer than 2 tests",
@@ -254,6 +259,8 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
 /// box's own value and an unknown kind or key answer None. Fails on the old code: no `shared_of`.
 #[test]
 fn shared_of_reads_the_declared_shared_item() {
+    // The declarations are the registry's: filled as the program fills it, whatever ran first.
+    crate::binding_pages::testkit::ensure_registry();
     assert_eq!(
         shared_of("send-osc", "target_address"),
         Some(SharedItem::OscTarget)

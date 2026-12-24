@@ -201,6 +201,8 @@ fn applies(tag: &str, key: &str, action: &Element) -> bool {
         ("wait", "repeat_count") => now("repeat_mode") == "count",
         ("map-to-mouse", "button") => now("mode") == "Button",
         ("map-to-mouse", "speeds") => now("mode") != "Button",
+        // The direction a button moves the pointer in, Motion only (the form's own rule).
+        ("map-to-mouse", "direction") => now("mode") != "Button",
         _ => true,
     }
 }
@@ -298,7 +300,12 @@ pub(super) fn write(
         (ValueEditor::Number { .. }, Value::Number(n)) => {
             number_json(tag, value.key, n.as_f64().unwrap_or_default())
         }
-        (ValueEditor::List, _) if !list_of(tag, value.key).iter().any(|(v, _)| v == to) => {
+        // A list of the form's own fixed rows; a list made at run time (a vJoy device's outputs, OSC's
+        // targets) was checked against its own choices by its family's write before this one.
+        (ValueEditor::List, _)
+            if !list_of(tag, value.key).is_empty()
+                && !list_of(tag, value.key).iter().any(|(v, _)| v == to) =>
+        {
             return Err(EditorError::BadValue(format!(
                 "{to} is not one of '{}'",
                 value.label
