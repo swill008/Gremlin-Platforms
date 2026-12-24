@@ -24,6 +24,17 @@ use super::logical_layout::uuid_text;
 use super::page_restore::RedrawNotice;
 use crate::action_editors::offered::{OfferedKind, OfferedKinds};
 
+/// The program's table of box kinds, installed as the program installs it
+/// (`gremlin_actions::register_all` starts with `registry::install()`). Every ui test that builds
+/// a profile model or reads kinds calls it first. Core's table is empty until one is installed
+/// (core is not built for its own tests here), and the first install stays for the whole test
+/// process: a test that skipped it saw an empty table only when no other test had installed
+/// one yet, so its result depended on the order the tests ran in. The app's tests call
+/// `test_registry::ensure_registry`, the same one line.
+pub(crate) fn ensure_registry() {
+    gremlin_actions::registry::install();
+}
+
 /// A hook that runs once inside the next `emit_store_changed`.
 pub(crate) type EmitHook = Rc<RefCell<Option<Box<dyn FnMut()>>>>;
 

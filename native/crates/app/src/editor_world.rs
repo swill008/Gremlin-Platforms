@@ -423,7 +423,7 @@ mod tests {
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
     fn model() -> ProfileModel {
-        gremlin_actions::registry::install();
+        crate::test_registry::ensure_registry();
         let mut m = ProfileModel::new();
         m.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         m

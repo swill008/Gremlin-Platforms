@@ -456,7 +456,7 @@ mod tests {
     /// is gone (05 S3; 16 S131).
     #[test]
     fn the_add_action_menu_defaults_list_wait_and_no_reference() {
-        gremlin_actions::registry::install();
+        crate::binding_pages::testkit::ensure_registry();
         let out = default_order();
         assert_eq!(
             names(&out)[..4],

@@ -391,6 +391,7 @@ impl FakeProfile {
     }
 
     pub fn with_xml(xml: &str) -> Arc<Self> {
+        crate::binding_pages::testkit::ensure_registry();
         let model = ProfileModel::load(xml, None, &LoadContext::default()).expect("fixture");
         Arc::new(Self {
             model: Mutex::new(Some(model)),

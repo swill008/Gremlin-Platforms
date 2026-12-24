@@ -71,7 +71,7 @@ mod tests {
 
     /// The editor of the Play Sound box's draft, and the world's notes.
     fn open(device: &str) -> (Arc<FakePort>, RustEditorBackend, Handle) {
-        gremlin_actions::registry::install();
+        crate::binding_pages::testkit::ensure_registry();
         let model = ProfileModel::load(&profile(device), None, &LoadContext::default()).unwrap();
         let port = Arc::new(FakePort::new(Some(model)));
         let world = Arc::new(FakeWorld {

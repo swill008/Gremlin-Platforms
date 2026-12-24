@@ -82,7 +82,7 @@ mod tests {
     /// `model.draft(..).item()`.
     #[test]
     fn the_logical_picker_reads_the_drafts_input() {
-        gremlin_actions::registry::install();
+        crate::test_registry::ensure_registry();
         let mut model = ProfileModel::new();
         model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         let lane = || Lane {

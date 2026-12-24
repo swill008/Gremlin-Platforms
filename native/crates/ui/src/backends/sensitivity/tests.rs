@@ -226,7 +226,7 @@ pub(super) fn start_world(golden: &Value, tags: &[&str]) -> Arc<TestWorld> {
     let guid = golden["guid"].as_str().unwrap_or_default();
     let mode = golden["mode"].as_str().unwrap_or_default();
     // The kinds' names and points, as the program installs them at its start.
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let world = TestWorld::empty();
     world.set_facts(ScenarioFacts::from_spec(
         &json!({}),

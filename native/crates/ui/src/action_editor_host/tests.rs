@@ -96,7 +96,7 @@ impl Open {
 }
 
 fn open() -> Open {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let model = ProfileModel::load(&profile_text(), None, &LoadContext::default()).unwrap();
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {

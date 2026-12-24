@@ -227,6 +227,7 @@ struct Rig {
 }
 
 fn rig(golden: &Value) -> Rig {
+    crate::test_registry::ensure_registry();
     let layout: Arc<dyn KeyLayout + Send + Sync> =
         Arc::new(FakeLayout::from_golden(&golden["layout"]));
     let tables = Arc::new(Mutex::new(KeyTables::new()));

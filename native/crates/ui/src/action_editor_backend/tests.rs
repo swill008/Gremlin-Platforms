@@ -358,7 +358,7 @@ pub(crate) fn replay_with(
     setup: impl Fn(&RustEditorBackend),
     before: impl Fn(Handle, &Value),
 ) -> usize {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let expected: Value = serde_json::from_str(golden).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
@@ -559,7 +559,7 @@ fn boxes() -> (Arc<FakePort>, RustEditorBackend) {
 
 /// A backend over this profile text.
 fn boxes_from(text: &str) -> (Arc<FakePort>, RustEditorBackend) {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let model = ProfileModel::load(
         text,
         None,
@@ -627,7 +627,7 @@ fn a_box_editor_opens_by_its_draft_and_gets_its_form_from_the_registry() {
 /// are no kind. Fails today: the hand lists keep Reference and Root.
 #[test]
 fn names_forms_and_icons_are_the_registrys() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     for d in gremlin_core::action_registry::all() {
         assert_eq!(display_name(d.tag), d.name, "{}", d.tag);
         assert_eq!(icon(d.tag), d.icon, "{}", d.tag);

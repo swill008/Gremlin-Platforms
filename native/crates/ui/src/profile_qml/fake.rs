@@ -73,6 +73,7 @@ impl FakePort {
 /// edits, not the program's: other tests in the process edit Logical Device rows, which
 /// move the program's count between a golden step's two reads.
 pub fn load(name: &str) -> ProfileModel {
+    crate::binding_pages::testkit::ensure_registry();
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../test/golden_files/profile")
         .join(name);

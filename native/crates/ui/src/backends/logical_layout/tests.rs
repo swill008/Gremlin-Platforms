@@ -490,7 +490,7 @@ mod links_boxes {
 
     /// The model of `text`, its new ids `00000001-0000-4000-8000-000000000001`, ...
     pub(super) fn model_of(text: &str) -> ProfileModel {
-        gremlin_actions::registry::install();
+        crate::binding_pages::testkit::ensure_registry();
         let mut model =
             ProfileModel::load_python(text, None, &rules_context()).expect("the profile loads");
         let n = Arc::new(AtomicU64::new(0));

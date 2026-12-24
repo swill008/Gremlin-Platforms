@@ -8,7 +8,7 @@ use serde_json::json;
 use super::*;
 
 fn registry() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
 }
 
 fn all_tags(menu: &OfferedKinds) -> Vec<&str> {

@@ -28,7 +28,7 @@ pub(crate) const NOTE: &str =
 
 /// A profile with an unknown box (`type="future-thing"`), and a backend over it.
 pub(crate) fn open() -> (Arc<FakePort>, RustEditorBackend) {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let model = ProfileModel::load(FIXTURE, None, &LoadContext::default()).unwrap();
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {
