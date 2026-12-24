@@ -674,7 +674,8 @@ fn the_programs_start_calls_each_step() {
         "start_steps::tidy_settings(",
         "start_steps::restore_trace(",
         "start_steps::apply_hidhide_on_start(",
-        "start_steps::process_cmd_args(",
+        "start_steps::process_cmd_args_after(",
+        "start_steps::convert_gate(",
         "start_steps::announce_start_notices(",
         "start_steps::read_command_line(",
         "runtime.announce_vjoy()",
@@ -688,7 +689,7 @@ fn the_programs_start_calls_each_step() {
     let at = |text: &str| program.find(text).unwrap_or_else(|| panic!("{text}"));
     assert!(at("start_steps::tidy_settings(") < at("start_steps::restore_trace("));
     assert!(at("start_steps::restore_trace(") < at("start_steps::apply_hidhide_on_start("));
-    assert!(at("start_steps::process_cmd_args(") < at("invoke_json(updater, \"startup\""));
+    assert!(at("start_steps::process_cmd_args_after(") < at("invoke_json(updater, \"startup\""));
     assert!(at("invoke_json(updater, \"startup\"") < at("start_steps::announce_start_notices("));
     // The command line is read before Qt starts (argparse runs first at the start), a failed
     // call ends the start, and the vJoy notice comes right after the start notices and before
@@ -730,7 +731,7 @@ fn a_first_start_fills_the_add_action_list() {
         names[..4],
         ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]
     );
-    assert_eq!(names.len(), gremlin_actions::plugin_table::PLUGINS.len());
+    assert_eq!(names.len(), gremlin_core::action_registry::all().len());
     assert!(rows.iter().all(|r| r[1] == serde_json::json!(true)));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -760,7 +761,7 @@ fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
     assert_eq!(rows[1], serde_json::json!(["Macro", true]));
     assert!(!rows.iter().any(|r| r[0] == "Gone Action"));
     assert_eq!(rows[2], serde_json::json!(["Map to vJoy", true]));
-    assert_eq!(rows.len(), gremlin_actions::plugin_table::PLUGINS.len());
+    assert_eq!(rows.len(), gremlin_core::action_registry::all().len());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

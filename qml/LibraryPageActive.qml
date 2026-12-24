@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Style
+import "helpers.js" as Helpers
 
 // Make Active (10 S48, S69, S76-S77), as a page of the Library window: where the bindings go,
 // what they replace, what to do with the user's edits of the active configuration, what else
@@ -87,8 +88,20 @@ Item {
         function onResult(res) {
             if (res.op === "makeActive") {
                 _page._changing = false
-                if (!res.ok)
+                if (!res.ok && res.old_layout) {
+                    // ONE-TIME (OT-8): the configuration is in the old layout (10 S85): the update
+                    // window opens with it, and the plan is made again once it is converted
+                    // (16 S303, S304).
+                    var main = Helpers.mainWindow()
+                    if (main) {
+                        main.convertOne(res.path || "", function(done) {
+                            if (done)
+                                _page.replan()
+                        })
+                    }
+                } else if (!res.ok) {
                     _page.replan()
+                }
             }
             if (res.op !== "planActive" || res.ticket !== _page.planTicket)
                 return

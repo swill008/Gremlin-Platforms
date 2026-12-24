@@ -2,6 +2,8 @@
 
 //! `profile.state`, `profile.get`, `profile.export` and `profile.import`.
 
+use gremlin_core::error::OLD_LAYOUT_SENTENCE;
+
 use super::*;
 
 // ---- profile ---------------------------------------------------------------------------
@@ -26,6 +28,9 @@ pub(super) fn profile_state(w: &World, _args: &Map<String, Value>) -> Result<Val
             "edit_locked": model.edits_locked(),
             "unfinished": model.unfinished_actions().len(),
             "load_warnings": model.load_warnings(),
+            // True while a box's settings dialog has edits not applied (13 S68; it was
+            // `pane_open`). Read here, inside the lend this call already holds.
+            "settings_open": crate::binding_builder::settings_have_edits(model),
         }))
     })?;
     // The window and the Run are asked with the profile let go.
@@ -42,7 +47,6 @@ pub(super) fn profile_state(w: &World, _args: &Map<String, Value>) -> Result<Val
     state["mode"] = json!(shown_mode(w));
     state["run_mode"] = json!((w.run_mode)());
     state["paused"] = window_value(w, "gremlin_paused").unwrap_or(Value::Null);
-    state["pane_open"] = json!((w.pane_dirty)());
     for field in ["load_problem", "last_save_problem", "recovery_offer"] {
         state[field] = window.get(field).cloned().unwrap_or(Value::Null);
     }
@@ -190,6 +194,11 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
     })?;
     let text = String::from_utf8_lossy(&raw);
     let text = text.trim_start_matches('\u{feff}');
+    // A file in the old layout never opens the update window through the API: `failed` with the
+    // sentence alone (13 S185, 16 S305).
+    if gremlin_core::converter::is_old_layout_profile(text) {
+        return Err(CallError::failed(OLD_LAYOUT_SENTENCE));
+    }
     let other =
         ProfileModel::load(text, Some(path.to_path_buf()), &(w.load_context)()).map_err(|e| {
             CallError::failed(format!(
@@ -208,7 +217,6 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
             Some((key, snap, name))
         })
         .collect();
-    pane_check(w)?;
     follow_profile(w);
     let file = path.display().to_string();
     let (answer, step) = with_model(w, |model| {
@@ -250,57 +258,62 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
             }
         }
         let keys: Vec<InputKey> = take.iter().map(|t| t.0.clone()).collect();
-        edit_check(model, &keys)?;
-        let before = snapshots(model, &keys);
-        let library_before: std::collections::HashSet<String> = model
-            .library()
-            .iter()
-            .filter_map(|a| a.attribute("id").map(str::to_owned))
-            .collect();
-        for (key, snap, _) in &take {
-            // The device's name is filled in at the next Save (as for any new input), so
-            // Undo puts the profile back exactly.
-            let done = (|| {
-                if model.input(key).is_some() {
-                    model.put_input(key, None, false)?;
-                }
-                model.add_inputs(
-                    &key.device_id,
-                    std::slice::from_ref(&snap.input),
-                    &snap.actions,
-                    true,
-                )
-            })();
-            if let Err(e) = done {
-                put_back(model, &keys, &before);
-                // Library actions the failed import added go too (none is used now).
-                let added: Vec<String> = model
-                    .library()
-                    .iter()
-                    .filter_map(|a| a.attribute("id"))
-                    .filter(|id| !library_before.contains(*id))
-                    .map(str::to_owned)
-                    .collect();
-                model.release(&added);
-                return Err(CallError::failed(format!(
-                    "The bindings of '{file}' couldn't be added: {e}"
-                )));
-            }
-        }
-        let added = keys.len() - replaced;
+        edit_check(model)?;
         let text = format!("Import the bindings of {file}");
-        let step = step_of(model, text, keys, before);
+        let ((), step) = recorded(model, text, |model| {
+            let library_before: std::collections::HashSet<String> = model
+                .library()
+                .iter()
+                .filter_map(|a| a.attribute("id").map(str::to_owned))
+                .collect();
+            for (key, snap, _) in &take {
+                // The device's name is filled in at the next Save (as for any new input), so
+                // Undo puts the profile back exactly.
+                let done = (|| {
+                    if model.input(key).is_some() {
+                        model.put_input(key, None, false)?;
+                    }
+                    model.add_inputs(
+                        &key.device_id,
+                        std::slice::from_ref(&snap.input),
+                        &snap.actions,
+                        true,
+                    )
+                })();
+                if let Err(e) = done {
+                    // The boxes the failed import added go too; a failure of that is logged,
+                    // never raised over the first one. `recorded` puts the rest back.
+                    let added: Vec<String> = model
+                        .library()
+                        .iter()
+                        .filter_map(|a| a.attribute("id"))
+                        .filter(|id| !library_before.contains(*id))
+                        .map(str::to_owned)
+                        .collect();
+                    let refs: Vec<&str> = added.iter().map(String::as_str).collect();
+                    if let Err(refused) = model.delete_boxes(&refs, &[]) {
+                        ::log::warn!(target: "system", "profile.import: the boxes it added stayed: {refused}");
+                    }
+                    return Err(CallError::failed(format!(
+                        "The bindings of '{file}' couldn't be added: {e}"
+                    )));
+                }
+            }
+            Ok(())
+        })?;
+        let added = keys.len() - replaced;
+        let undo = !keys.is_empty();
         Ok((
             json!({
                 "added": added,
                 "replaced": replaced,
                 "left_out": left_out,
-                "undo": !step.inputs.is_empty(),
+                "undo": undo,
             }),
-            step,
+            undo.then_some(step),
         ))
     })?;
-    if !step.inputs.is_empty() {
+    if let Some(step) = step {
         finish_step(w, step);
     }
     Ok(answer)

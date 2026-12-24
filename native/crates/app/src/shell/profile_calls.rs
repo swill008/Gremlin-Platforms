@@ -16,6 +16,7 @@ use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{timeout_error, Arg, ArgType, CallError, CallSpec, Code, ControlApi};
+use gremlin_core::error::OLD_LAYOUT_SENTENCE;
 use gremlin_core::notices::MainThread;
 use serde_json::{json, Map, Value};
 
@@ -228,6 +229,11 @@ fn profile_load(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
             format!("No profile file '{path}'."),
             Code::NotFound,
         ));
+    }
+    // A file in the old layout is never opened through the API, and never opens the update
+    // window: the answer is the sentence alone (13 S185, 16 S305). Nothing was opened or changed.
+    if gremlin_ui::main_window::backend::profile_files::is_old_layout_file(path) {
+        return Err(CallError::failed(OLD_LAYOUT_SENTENCE));
     }
     if p.unsaved() {
         return Err(CallError::new(

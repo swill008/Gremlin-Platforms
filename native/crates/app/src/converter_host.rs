@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! ONE-TIME (OT-8): the program's side of the window **Update your files for the Binding Flow
+//! Editor** (16 S277-S306; 01 S263-S268): the files the converter reads and writes
+//! ([`RealFs`] over `std::fs`), the Recycle Bin ([`crate::recycle_bin`]), File Explorer
+//! ([`crate::log_files_host::show`]) and the start gate that holds the rest of the start until
+//! the window closes ([`StartGate`]). The window's rules are `gremlin_ui::convert_window`; the
+//! conversion itself is `gremlin_core::converter`. The real Recycle Bin and File Explorer are real
+//! ports and refuse unless the real program runs (SAFETY-REAL-MODE); the files are the data folder
+//! the program was given, so a test over a temporary folder never reaches the user's own.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
+
+use gremlin_core::converter::{
+    self, flush_to_disk, ConvertFs, ConvertPlan, ConvertPorts, Progress, Report,
+};
+use gremlin_core::data_folder::DataFolders;
+use gremlin_os_win::process_paths::{local_offset, unix_to_local};
+use gremlin_ui::convert_window::ConvertEnv;
+
+use crate::shell::start_steps::{Closed, StartConvert};
+
+/// The files over `std::fs`.
+pub(crate) struct RealFs;
+
+fn walk(folder: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            walk(&path, out)?;
+        } else {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+impl ConvertFs for RealFs {
+    fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+        std::fs::read(path)
+    }
+    fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+        std::fs::write(path, bytes)
+    }
+    fn sync(&self, path: &Path) -> std::io::Result<()> {
+        flush_to_disk(path)
+    }
+    fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+    fn remove(&self, path: &Path) -> std::io::Result<()> {
+        std::fs::remove_file(path)
+    }
+    fn create_dir_all(&self, path: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(path)
+    }
+    fn list(&self, folder: &Path) -> std::io::Result<Vec<PathBuf>> {
+        let mut out = Vec::new();
+        walk(folder, &mut out)?;
+        out.sort();
+        Ok(out)
+    }
+    fn size(&self, path: &Path) -> std::io::Result<u64> {
+        Ok(std::fs::metadata(path)?.len())
+    }
+}
+
+/// The real ports: the files, and the Recycle Bin (guarded, [`crate::recycle_bin::recycle`]).
+pub(crate) struct RealPorts;
+
+impl ConvertPorts for RealPorts {
+    fn fs(&self) -> &dyn ConvertFs {
+        &RealFs
+    }
+    fn trash(&self, folder: &Path) -> Result<(), String> {
+        crate::recycle_bin::recycle(folder)
+    }
+    fn now(&self) -> SystemTime {
+        SystemTime::now()
+    }
+}
+
+/// What runs when the update window closes at a start (the rest of the start).
+type Held = Box<dyn FnOnce(Closed) + Send>;
+
+/// The window's program side, and the start's held continuation.
+pub(crate) struct ConverterHost {
+    folders: Arc<DataFolders>,
+    ports: Arc<dyn ConvertPorts + Send + Sync>,
+    /// File Explorer with the zip selected.
+    show: Arc<dyn Fn(&Path) + Send + Sync>,
+    /// The last profile, scanned too wherever it is (16 S303).
+    last: Mutex<Option<PathBuf>>,
+    held: Mutex<Option<Held>>,
+    /// The start waits for the main window (01 S264).
+    waiting: Mutex<bool>,
+}
+
+/// `YYYY-MM-DD` in local time, for the zip's suggested name.
+fn local_date(time: SystemTime) -> String {
+    let secs = time
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
+    unix_to_local(secs, 0, &local_offset).map_or_else(String::new, |t| {
+        format!("{:04}-{:02}-{:02}", t.year, t.month, t.day)
+    })
+}
+
+impl ConverterHost {
+    /// Over the given ports and File Explorer (tests: fakes).
+    pub(crate) fn with_ports(
+        folders: Arc<DataFolders>,
+        ports: Arc<dyn ConvertPorts + Send + Sync>,
+        show: Arc<dyn Fn(&Path) + Send + Sync>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            folders,
+            ports,
+            show,
+            last: Mutex::new(None),
+            held: Mutex::new(None),
+            waiting: Mutex::new(false),
+        })
+    }
+
+    /// The program's own: the real files, Recycle Bin and File Explorer, and the window's
+    /// program side installed.
+    pub(crate) fn install(folders: Arc<DataFolders>) -> Arc<Self> {
+        let host = Self::with_ports(
+            folders,
+            Arc::new(RealPorts),
+            Arc::new(crate::log_files_host::show),
+        );
+        gremlin_ui::convert_window_model::set_backend(Arc::clone(&host) as Arc<dyn ConvertEnv>);
+        host
+    }
+
+    fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+        m.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The scan at a start (16 S277): every old file, and the last profile wherever it is.
+    fn scan_start(&self) -> ConvertPlan {
+        let mut plan = converter::scan(&self.folders, &*self.ports);
+        let last = Self::lock(&self.last).clone();
+        if let Some(plan_of_last) = last.and_then(|p| converter::single(&p, &*self.ports)) {
+            plan.extend(plan_of_last);
+        }
+        plan
+    }
+
+    /// The window is up: the tray's tip is the program's name again (01 S264).
+    fn stop_waiting(&self) {
+        let was = std::mem::take(&mut *Self::lock(&self.waiting));
+        if was {
+            crate::tray_host::update_waiting(false);
+        }
+    }
+
+    /// The window can't be opened (the main window has no gate): the start goes on.
+    fn cannot_open(&self, held: Held) {
+        ::log::error!(target: "system", "Update files: the window could not be opened");
+        self.stop_waiting();
+        held(Closed::Clear);
+    }
+}
+
+impl ConvertEnv for ConverterHost {
+    fn plan(&self, only: Option<&Path>) -> ConvertPlan {
+        match only {
+            Some(path) => converter::single(path, &*self.ports).unwrap_or_default(),
+            None => {
+                self.stop_waiting();
+                self.scan_start()
+            }
+        }
+    }
+
+    fn suggested_zip(&self) -> String {
+        let name = format!(
+            "Gremlin Platforms old layout {}.zip",
+            local_date(self.ports.now())
+        );
+        self.folders
+            .userprofile_path()
+            .join("Documents")
+            .join(name)
+            .display()
+            .to_string()
+    }
+
+    fn zip_problem(&self, plan: &ConvertPlan, zip: &Path) -> Option<String> {
+        converter::zip_problem(plan, zip, &self.folders)
+    }
+
+    fn run(&self, plan: &ConvertPlan, zip: &Path, progress: &dyn Fn(Progress)) -> Report {
+        converter::run(plan, zip, &*self.ports, progress)
+    }
+
+    fn delete_old(&self, report: &Report) -> Result<(), String> {
+        converter::delete_old(report, &*self.ports)
+    }
+
+    fn show(&self, path: &Path) {
+        (self.show)(path);
+    }
+
+    fn closed(&self, ran: bool, one_file: bool) {
+        if one_file {
+            return;
+        }
+        self.stop_waiting();
+        let held = Self::lock(&self.held).take();
+        if let Some(held) = held {
+            held(if ran { Closed::Done } else { Closed::NotNow });
+        }
+    }
+}
+
+/// The start gate over the host: what [`crate::shell::start_steps::convert_gate`] asks.
+pub(crate) struct StartGate {
+    pub(crate) host: Arc<ConverterHost>,
+    /// The last profile the settings hold ("" for none).
+    pub(crate) last_profile: String,
+}
+
+impl StartConvert for StartGate {
+    fn files_to_update(&mut self) -> bool {
+        let last = (!self.last_profile.is_empty()).then(|| PathBuf::from(&self.last_profile));
+        *ConverterHost::lock(&self.host.last) = last;
+        !self.host.scan_start().is_empty()
+    }
+
+    fn open_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>) {
+        *ConverterHost::lock(&self.host.held) = Some(then);
+        if !gremlin_ui::convert_window_model::request_open(None) {
+            if let Some(held) = ConverterHost::lock(&self.host.held).take() {
+                self.host.cannot_open(held);
+            }
+        }
+    }
+
+    fn wait_for_main_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>) {
+        *ConverterHost::lock(&self.host.held) = Some(then);
+        *ConverterHost::lock(&self.host.waiting) = true;
+        crate::tray_host::update_waiting(true);
+        if !gremlin_ui::convert_window_model::request_wait() {
+            if let Some(held) = ConverterHost::lock(&self.host.held).take() {
+                self.host.cannot_open(held);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

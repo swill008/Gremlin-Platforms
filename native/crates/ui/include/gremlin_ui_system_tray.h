@@ -92,6 +92,9 @@ bool gremlin_ui_st_close_event(uint64_t tray, bool spontaneous);
 // restore_window(cause) / show_balloon(title, text).
 void gremlin_ui_st_restore(uint64_t tray, const QString& cause);
 void gremlin_ui_st_show_balloon(uint64_t tray, const QString& title, const QString& text);
+// NIM_MODIFY of the icon's tool tip only (01 S264: "Your files need updating." while the update
+// window waits); the icon, the menu and the state stay as they are.
+void gremlin_ui_st_set_tip(uint64_t tray, const QString& tip);
 // A state value of the tray (see SystemTray::_get) or of its glue: "calls" (JSON list of the
 // recorded tray calls), "main_hwnd", "auto_quit" (1 while Qt would still quit by itself).
 int64_t gremlin_ui_st_get(uint64_t tray, const QString& key);

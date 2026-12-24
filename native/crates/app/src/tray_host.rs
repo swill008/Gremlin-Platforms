@@ -55,7 +55,28 @@ pub(crate) trait TrayControl: Send + Sync {
     /// again; nothing when it already is. False when the request could not be handed to Qt's
     /// thread in time. The state settles a moment later: read [`TrayControl::trayed`].
     fn request(&self, in_tray: bool) -> bool;
+    /// Sets the icon's tool tip (NIM_MODIFY with NIF_TIP), on Qt's thread: "Your files need
+    /// updating." while the update window waits, the program's name again after (01 S264). Not
+    /// there, no tray or no icon: nothing happens.
+    fn set_tooltip(&self, _tip: &str) {}
 }
+
+/// True while the update window waits for the main window to be opened (01 S264): the icon's tip
+/// says so, also for a tray made after the wait began.
+#[cfg(feature = "qt")]
+static UPDATE_WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The update window starts or stops waiting (01 S264): remembered, and the icon's tip follows
+/// now (a tray made later takes it when it is made).
+#[cfg(feature = "qt")]
+pub(crate) fn update_waiting(on: bool) {
+    UPDATE_WAITING.store(on, Ordering::SeqCst);
+    QtTrayControl::new().set_tooltip(gremlin_ui::window_plumbing::tray::tip(on));
+}
+
+/// Without the Qt side there is no tray icon to name the wait on.
+#[cfg(not(feature = "qt"))]
+pub(crate) fn update_waiting(_on: bool) {}
 
 /// The address of the tray `make_tray` made (0: none, or released at quit).
 #[cfg(feature = "qt")]
@@ -120,6 +141,25 @@ impl TrayControl for QtTrayControl {
         .and_then(|v| v["tooltip"].as_str().map(str::to_owned))
         .filter(|t| !t.is_empty());
         recorded.unwrap_or_else(|| gremlin_ui::window_plumbing::tray::PROGRAM.to_owned())
+    }
+
+    fn set_tooltip(&self, tip: &str) {
+        use gremlin_core::notices::MainThread;
+
+        let main = gremlin_ui::main_thread_qt::QtMainThread;
+        let (address, tip) = (self.address, tip.to_owned());
+        let job = move || {
+            let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+            let tray = address();
+            if tray != 0 {
+                gremlin_ui::system_tray::system_tray_set_tip(tray, &tip);
+            }
+        };
+        if main.is_main() {
+            job();
+        } else {
+            main.post(Box::new(job));
+        }
     }
 
     fn request(&self, in_tray: bool) -> bool {
@@ -559,7 +599,13 @@ pub(crate) fn make_tray(window: u64, native: bool, host: &Arc<TrayHost>) -> Resu
         native,
         Arc::clone(host) as Arc<dyn TrayBackend>,
     )
-    .inspect(|tray| CURRENT_TRAY.store(*tray, Ordering::SeqCst))
+    .inspect(|tray| {
+        CURRENT_TRAY.store(*tray, Ordering::SeqCst);
+        // The update window already waits: the new icon says so (01 S264).
+        if UPDATE_WAITING.load(Ordering::SeqCst) {
+            QtTrayControl::new().set_tooltip(gremlin_ui::window_plumbing::tray::tip(true));
+        }
+    })
     .map_err(|e| e.to_string())
 }
 
