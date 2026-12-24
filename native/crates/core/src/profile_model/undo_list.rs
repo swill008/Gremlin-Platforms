@@ -17,7 +17,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use serde_json::Value;
 
@@ -226,6 +226,53 @@ impl Step {
     }
 }
 
+/// A list of steps kept outside the profile (the control API's journal, 13 S70) that holds
+/// steps of a model: the one owner of mode renames and deletes (the lead, review-undo-four S2)
+/// tells it of each, whatever made it (Manage Modes' window, the API, a plugin), after the
+/// person's own list followed. `profile` is the model's id: a list judges only its steps of it.
+pub trait OutsideSteps: Send + Sync {
+    /// The mode `old` is now `new`: the steps follow it (their keys, inputs, boxes, modes).
+    fn mode_renamed(&self, profile: u64, old: &str, new: &str);
+    /// The mode `mode` was deleted: `judge` rules on the steps, by the person's list's rule.
+    fn mode_deleted(&self, profile: u64, mode: &str, judge: &DeleteJudge<'_>);
+}
+
+/// The person's list's rule for steps after a mode delete (16 S91, 04 S46; review-c-cleanup
+/// SF1, SF2), for a list kept outside the profile: [`DeleteJudge::judge`].
+pub struct DeleteJudge<'a> {
+    mode: &'a str,
+    /// The profile right after the delete.
+    start: &'a Profile,
+    changed: &'a DeleteChanges,
+}
+
+impl DeleteJudge<'_> {
+    /// Rules on one list's changes, newest first (`redo`: a Redo list, whose profile is at each
+    /// change's `before`): each change loses the parts it can't play, and the answer says
+    /// whether each stays. A step without a change (None) stays as it is. Each staying change is
+    /// played on a copy of the profile for the older ones, as for the person's list.
+    pub fn judge(&self, changes: Vec<Option<&mut ModelChange>>, redo: bool) -> Vec<bool> {
+        let mut met = Profile {
+            inputs: self.start.inputs.clone(),
+            library: self.start.library.clone(),
+            ..Profile::default()
+        };
+        changes
+            .into_iter()
+            .map(|change| {
+                let Some(change) = change else {
+                    return true;
+                };
+                let stays = change.forget_mode(self.mode, redo, &met, self.changed);
+                if stays {
+                    change.put_on(&mut met, !redo);
+                }
+                stays
+            })
+            .collect()
+    }
+}
+
 /// The list: Undo and Redo steps, newest last, and each page's restore.
 #[derive(Default)]
 pub struct BindingUndo {
@@ -237,11 +284,22 @@ pub struct BindingUndo {
     /// A change is being captured (`record_step`, `capture_change`): a `record_step` inside it
     /// makes no step of its own.
     pub(super) capturing: Arc<AtomicBool>,
+    /// S2: the list kept outside the profile that holds steps of this model (the control API's
+    /// journal): told of every mode renamed or deleted, whichever window or call did it.
+    pub(super) outside: Option<Weak<dyn OutsideSteps>>,
 }
 
 impl BindingUndo {
     /// A new step: Redo is cleared, the oldest goes past [`BINDING_UNDO_STEPS`].
     pub(super) fn push(&mut self, step: Step) {
+        // The one push of a new step (record_step, record_step_with_page, push_page_step): a
+        // step has a name, or Undo reads "Undo " and the bar "Last change: " (the lead: an
+        // empty name is refused in debug).
+        debug_assert!(
+            !step.label.trim().is_empty(),
+            "an Undo step needs a name ({} step)",
+            step.place.words()
+        );
         self.redo.clear();
         self.undo.push(step);
         if self.undo.len() > BINDING_UNDO_STEPS {
@@ -301,6 +359,13 @@ impl ProfileModel {
                 passes_lock,
             },
         });
+    }
+
+    /// S2: the list kept outside the profile that holds steps of this model (the control API's
+    /// journal, set when it takes a step from it) is told of every mode renamed or deleted from
+    /// now on ([`OutsideSteps`]). A model it never took a step from has none.
+    pub fn watch_outside_steps(&mut self, list: Weak<dyn OutsideSteps>) {
+        self.binding_undo.outside = Some(list);
     }
 
     /// Who puts a page's state back: the page registers its restore with each step it makes with
@@ -419,11 +484,13 @@ impl ProfileModel {
         if page.is_some() && !self.binding_undo.restores.contains_key(&place) {
             return Err(no_restore(place));
         }
-        let held_before = self.held_boxes();
+        let held_before = change.lets_go(back).then(|| self.held_boxes());
         self.put_back_change(change, back, Play::UndoRedo);
-        // 16 S91: a box nothing holds after the play goes too, and the step keeps it (Redo puts
-        // it back).
-        self.let_go_of_unheld(change, &held_before, back);
+        // 16 S91: a box a mode delete pruned out of the step, which nothing holds after the play,
+        // goes too, and the step keeps it (the other play puts it back).
+        if let Some(held_before) = held_before {
+            self.let_go_of_unheld(change, &held_before, back);
+        }
         match page {
             Some(part) => self.restore_page(place, part.side(back)),
             None => Ok(UndoOutcome::Model),
@@ -514,6 +581,10 @@ impl ProfileModel {
                 Change::Page { part, .. } => rename_in(&mut part.modes, old, new),
             }
         }
+        // S2: the list kept outside the profile (the API journal) follows too.
+        if let Some(list) = self.binding_undo.outside.as_ref().and_then(Weak::upgrade) {
+            list.mode_renamed(self.id(), old, new);
+        }
     }
 
     /// A mode was deleted (16 S91; 04 S46), called after the delete took its inputs and boxes: a
@@ -570,6 +641,15 @@ impl ProfileModel {
         }
         redo.reverse();
         list.redo = redo;
+        // S2: the list kept outside the profile (the API journal) follows, by the same rule.
+        if let Some(list) = self.binding_undo.outside.as_ref().and_then(Weak::upgrade) {
+            let judge = DeleteJudge {
+                mode,
+                start: &self.doc,
+                changed,
+            };
+            list.mode_deleted(self.id(), mode, &judge);
+        }
     }
 
     /// A page's own steps go, from Undo and Redo: its Discard, and its file read again (Restore,

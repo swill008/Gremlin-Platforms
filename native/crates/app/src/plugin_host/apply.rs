@@ -17,9 +17,12 @@
 //!   doesn't claim is selected there, as the Auto Mapping Tool's "Also claim the matching
 //!   outputs" does (`MapperWorld::write_claim`).
 //! - Undo of the plugin's own changes: the model's captured change (`capture_change`), played
-//!   back with `play_change`, one step per add or removal, for this profile: exactly the inputs
-//!   and boxes it touched go back, and a box is never dropped by a rule (13 S188). The profile
-//!   is then unsaved; History records it at the next Save Profile, as any edit.
+//!   back with `play_journal_change`, one step per add or removal, for this profile: exactly
+//!   the inputs and boxes it touched go back, and nothing else by a rule (13 S188) but a box a
+//!   mode delete pruned out of the change, which nothing holds after the play (16 S91). A step
+//!   that can't be played stays (05 S39, `api_journal::step_stays`). A refused add's rollback
+//!   is `play_change`. The profile is then unsaved; History records it at the next Save
+//!   Profile, as any edit.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -255,6 +258,7 @@ impl Applier {
             return json!({"ok": false, "text": NOTHING_TO_UNDO});
         };
         let mut outcome: Result<(), String> = Err(NO_PROFILE.to_owned());
+        let mut refused = false;
         self.world.open.with(&mut |model| {
             let Some(model) = model else { return };
             outcome = if model.id() != step.profile {
@@ -266,7 +270,10 @@ impl Applier {
             } else {
                 model
                     .play_journal_change(&mut step.change, true)
-                    .map_err(|refusal| refusal.0)
+                    .map_err(|refusal| {
+                        refused = true;
+                        refusal.0
+                    })
             };
         });
         match outcome {
@@ -275,9 +282,9 @@ impl Applier {
                 json!({"ok": true, "text": "The plugin's last change was taken back."})
             }
             Err(text) => {
-                // A refusal keeps the step for later (the profile may stop running, the
-                // dialog close).
-                if text == RUNNING || text == PANE_OPEN {
+                // 05 S39: the one rule of the lists (`api_journal::step_stays`): a refused
+                // put-back stays too, as while running or while a dialog holds edits.
+                if crate::api_journal::step_stays(&text, refused) {
                     lock(&self.undo)
                         .entry(plugin.to_owned())
                         .or_default()

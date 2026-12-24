@@ -4,7 +4,9 @@
 //! program-driven lists (the control API's journal, the plugin Applier: 16 S90; 13 S188): the
 //! inputs and boxes an edit changed, each as it was before and after with its place in its list,
 //! worked out by comparing the profile before and after the edit. Playing a side puts back exactly
-//! those and removes nothing by a rule (13 S188), so a change made outside the list stays. A
+//! those and removes nothing else by a rule (13 S188), so a change made outside the list stays;
+//! only a box a mode delete pruned out of the change, which nothing holds after the play, goes
+//! too, and the change keeps it (16 S91; `let_go_of_unheld`). A
 //! change can't be played when its inputs or boxes were changed since (the control API, a plugin,
 //! Search's fix: 16 S90), when it would leave a connection to a box or start that isn't there
 //! (05 S40), or when it would put an input or box back in a mode that is gone (04 S48).
@@ -65,6 +67,10 @@ pub struct ModelChange {
     marked: Vec<InputKey>,
     /// U-12: what the model keeps beside the library for each box it changed, before and after.
     tables: HashMap<String, (BoxTables, BoxTables)>,
+    /// The boxes a mode delete pruned out of the change whose play would take them away, each
+    /// with the play that would (true: its Undo): the one scope of the let-go (16 S91, "a box
+    /// nothing holds after the play goes", sits in its mode-delete sentence; the lead, B1).
+    pruned: Vec<(String, bool)>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -438,7 +444,14 @@ impl ModelChange {
             modes: each_once(found),
             marked: each_once(marked),
             tables,
+            pruned: Vec::new(),
         }
+    }
+
+    /// A play in this direction (`back`: Undo) has boxes a mode delete pruned out of the change
+    /// to let go of ([`ProfileModel::let_go_of_unheld`]); without, the play needs no graph.
+    pub(super) fn lets_go(&self, back: bool) -> bool {
+        self.pruned.iter().any(|(_, by_undo)| *by_undo == back)
     }
 
     /// Nothing changed.
@@ -498,6 +511,13 @@ impl ModelChange {
         let exists = |id: &str| met.action(id).is_some();
         let names = self.modes.iter().any(|m| m == mode);
         let count = self.inputs.len() + self.boxes.len();
+        // The boxes the play would take away: one pruned out below is the let-go's to take.
+        let takes_away: Vec<String> = self
+            .boxes
+            .iter()
+            .filter(|c| c.side(put).is_none())
+            .map(|c| c.key.clone())
+            .collect();
         let mut dropped: HashSet<String> = HashSet::new();
         if names {
             let taken = self
@@ -529,6 +549,14 @@ impl ModelChange {
         // that name the mode are dropped).
         let kept: HashSet<&str> = self.boxes.iter().map(|c| c.key.as_str()).collect();
         self.tables.retain(|id, _| kept.contains(id.as_str()));
+        for key in takes_away
+            .into_iter()
+            .filter(|k| !kept.contains(k.as_str()))
+        {
+            if !self.pruned.iter().any(|(k, b)| *k == key && *b == put) {
+                self.pruned.push((key, put));
+            }
+        }
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
         !self.is_empty()
@@ -689,44 +717,57 @@ impl ProfileModel {
         (result, change)
     }
 
-    /// Plays one side of a captured change: `back` puts back how it was before (Undo), else how
-    /// it was after (Redo): exactly the inputs and boxes it touched, each in its place, and
-    /// nothing removed by a rule (13 S188). Refused while the profile is running unless only
-    /// places changed (04 S49). Refused, with the profile left as it is, when one of them was
-    /// changed since or a connection would be left to a box or start that isn't there
-    /// ([`CANT_PUT_BACK`]), or when it would put an input or box back into a mode that is gone
-    /// ("The mode '<name>' isn't in the profile.", 04 S48).
+    /// The rollback of a refused write (the API's, the plugin Applier's failed make): one side
+    /// of a captured change put back (`back`: how it was before), exactly the inputs and boxes it
+    /// touched, each in its place, as [`Play::Rollback`] (the write never happened: a box it took
+    /// away comes back as the same object, review-undo-four N6), and nothing else taken away.
+    /// Refused while the profile is running unless only places changed (04 S49). Refused, with
+    /// the profile left as it is, when one of them was changed since or a connection would be
+    /// left to a box or start that isn't there ([`CANT_PUT_BACK`]), or when it would put an input
+    /// or box back into a mode that is gone ("The mode '<name>' isn't in the profile.", 04 S48).
     pub fn play_change(&mut self, change: &ModelChange, back: bool) -> Result<(), Refusal> {
-        if let Some(refusal) = self.lock_refusal(change.places_only()) {
-            return Err(refusal);
+        if self.may_play(change, back)? {
+            self.put_back_change(change, back, Play::Rollback);
         }
-        if change.is_empty() {
-            return Ok(());
-        }
-        if let Err(not) = self.can_put_back(change, back) {
-            log::warn!(target: "system", "Change not played: {}", not.why);
-            return Err(not.refusal);
-        }
-        self.put_back_change(change, back, Play::UndoRedo);
         Ok(())
     }
 
     /// The control API journal's and the plugin Applier's own Undo and Redo of a captured change
-    /// (13 S70, S188): [`play_change`](Self::play_change), then a box the play lets go of (held
-    /// before it, held by nothing after it) goes too, and `change` keeps it, so the other play
-    /// puts it back (16 S91: "a box nothing holds after the play goes"; the one owner of that
-    /// rule, `let_go_of_unheld`, as for the person's Undo list). A refused write's rollback stays
-    /// [`play_change`](Self::play_change): the edit never happened, so it puts back exactly what
-    /// was and takes nothing else away.
+    /// (13 S70, S188): checked as [`play_change`](Self::play_change), played as an Undo or Redo
+    /// ([`Play::UndoRedo`]), then a box a mode delete pruned out of the change that the play
+    /// lets go of goes too, and `change` keeps it (16 S91: "a box nothing holds after the play
+    /// goes"; the one owner of that rule, `let_go_of_unheld`, as for the person's Undo list; its
+    /// scope, the lead's B1). The journal's other play puts it back; the Applier keeps no Redo.
     pub fn play_journal_change(
         &mut self,
         change: &mut ModelChange,
         back: bool,
     ) -> Result<(), Refusal> {
-        let held_before = self.held_boxes();
-        self.play_change(change, back)?;
-        self.let_go_of_unheld(change, &held_before, back);
+        if !self.may_play(change, back)? {
+            return Ok(());
+        }
+        // N1: the graph only for a play that may let a box go, and after the checks.
+        let held_before = change.lets_go(back).then(|| self.held_boxes());
+        self.put_back_change(change, back, Play::UndoRedo);
+        if let Some(held_before) = held_before {
+            self.let_go_of_unheld(change, &held_before, back);
+        }
         Ok(())
+    }
+
+    /// The checks of a program-driven play: Ok(false) when the change is empty (nothing to do).
+    fn may_play(&self, change: &ModelChange, back: bool) -> Result<bool, Refusal> {
+        if let Some(refusal) = self.lock_refusal(change.places_only()) {
+            return Err(refusal);
+        }
+        if change.is_empty() {
+            return Ok(false);
+        }
+        if let Err(not) = self.can_put_back(change, back) {
+            log::warn!(target: "system", "Change not played: {}", not.why);
+            return Err(not.refusal);
+        }
+        Ok(true)
     }
 
     /// One named step for the person's own edit: the boxes and inputs `f` changed, before and
@@ -956,18 +997,39 @@ impl ProfileModel {
         FlowGraph::of(&self.doc).held().into_iter().collect()
     }
 
-    /// 16 S91 (the user, spec pass 6: "a box nothing holds after the play goes"): after one side
-    /// of `change` was played, every box the play let go of (in `held_before`, held by nothing
-    /// now, not one of the change's own boxes) goes too, and the change keeps it as a part
-    /// (`back`, an Undo: its `before` is none, its `after` the box as it was), so the other play
-    /// puts it back with its side tables.
+    /// 16 S91 (the user, spec pass 6: "a box nothing holds after the play goes", in its
+    /// mode-delete sentence): after one side of `change` was played, a box a mode delete pruned
+    /// out of the change (one this play would have taken away), or one only such a box holds, goes
+    /// too when the play let go of it (held in `held_before`, held by nothing now, not one of the
+    /// change's own boxes). The change keeps it as a part (`back`, an Undo: its `before` is none,
+    /// its `after` the box as it was), so the other play puts it back with its side tables, and
+    /// names the modes its settings name (S1, so a later mode delete judges it).
+    /// Nothing else is taken (the lead, B1): a box that was there before the step, or that
+    /// another list's step reconnects, stays.
     pub(super) fn let_go_of_unheld(
         &mut self,
         change: &mut ModelChange,
         held_before: &HashSet<String>,
         back: bool,
     ) {
+        let pruned: Vec<String> = change
+            .pruned
+            .iter()
+            .filter(|(_, by_undo)| *by_undo == back)
+            .map(|(key, _)| key.clone())
+            .collect();
+        change.pruned.retain(|(_, by_undo)| *by_undo != back);
+        if pruned.is_empty() {
+            return;
+        }
         let held = self.held_boxes();
+        // B1: only the boxes a mode delete pruned out of the change, and what only they hold.
+        let from: Vec<&str> = pruned.iter().map(String::as_str).collect();
+        let scope: HashSet<String> = FlowGraph::of(&self.doc)
+            .reach(&from)
+            .into_iter()
+            .chain(pruned.iter().cloned())
+            .collect();
         let own: HashSet<&str> = change.boxes.iter().map(|c| c.key.as_str()).collect();
         let gone: Vec<(String, Held<Element>)> = self
             .doc
@@ -976,7 +1038,10 @@ impl ProfileModel {
             .enumerate()
             .filter_map(|(at, b)| {
                 let id = b.attribute("id")?;
-                let let_go = held_before.contains(id) && !held.contains(id) && !own.contains(id);
+                let let_go = scope.contains(id)
+                    && held_before.contains(id)
+                    && !held.contains(id)
+                    && !own.contains(id);
                 let_go.then(|| {
                     let item = b.clone();
                     (id.to_owned(), Held { at, item })
@@ -1005,6 +1070,17 @@ impl ProfileModel {
                 after,
             });
         }
+        // S1: the change names what each box it now holds names (04 S46), so a later mode delete
+        // judges that part too.
+        let named = gone
+            .iter()
+            .flat_map(|(_, held)| action_registry::modes_named(&held.item));
+        change.modes = each_once(
+            std::mem::take(&mut change.modes)
+                .into_iter()
+                .chain(named)
+                .collect(),
+        );
         let ids: HashSet<String> = gone.into_iter().map(|(key, _)| key).collect();
         self.remove_boxes(&ids);
         self.note_edit();

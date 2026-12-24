@@ -485,3 +485,202 @@ fn a_step_not_naming_the_mode_loses_a_connection_to_a_box_the_delete_took() {
     assert!(!m.can_binding_undo(), "its one part would connect to s");
     assert_eq!(m.binding_undo(), Ok(None));
 }
+
+// ---- review-undo-four (round 2): the let-go's scope, B1 ---------------------------------------
+
+/// B1, the regression probe (review-undo-four F2a): Default I1 leads to x, x to c; Fight I2 to c;
+/// Default I3 to d. Step O disconnects x from c (c keeps no lane: I2 holds it); step N connects
+/// d to c. Fight is deleted: c stays (d holds it). Undo N takes d's connection away and leaves c
+/// (no mode delete pruned it out of N), so Undo O, which puts x's connection to c back, plays.
+/// Fails on 9ee50905f (the let-go took every box the play let go of): c went, and O was refused
+/// on every try.
+#[test]
+fn an_older_step_plays_after_a_newer_undo_leaves_its_box() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    let mut x = a_box("x");
+    add_connection(&mut x, "x-c", OUT, "c", None);
+    m.doc.library.extend([x, a_box("d"), a_box("c")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["x"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["c"])],
+        ..an_input(2, "Fight", "two")
+    };
+    let three = Input {
+        bindings: vec![a_start("s3", &["d"])],
+        ..an_input(3, "Default", "three")
+    };
+    m.group_mut(STICK).extend([one, two, three]);
+    m.sync();
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Disconnect x-c",
+        |m| m.disconnect("x-c"),
+    )
+    .unwrap();
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Connect d to c",
+        |m| {
+            let at = m
+                .doc
+                .library
+                .iter()
+                .position(|b| b.attribute("id") == Some("d"));
+            add_connection(&mut m.doc.library[at.unwrap()], "d-c", OUT, "c", None);
+            Ok(())
+        },
+    )
+    .unwrap();
+    m.delete_mode("Fight").unwrap();
+    assert!(m.doc.action("c").is_some(), "d reaches c");
+    assert_eq!(m.binding_undo(), MODEL, "Connect d to c");
+    assert!(
+        m.doc.action("c").is_some(),
+        "no mode delete pruned it: it stays"
+    );
+    assert_eq!(m.binding_undo(), MODEL, "Disconnect x-c plays");
+    let to: Vec<String> = connections_of(m.doc.action("x").unwrap())
+        .into_iter()
+        .map(|c| c.to)
+        .collect();
+    assert_eq!(to, ["c"]);
+}
+
+/// S1 (review-undo-four F1), 04 S46: a box the let-go took names its modes in the step, so a
+/// later delete of one of them judges that part, and Redo never puts back a target naming a
+/// deleted mode. L is a Change Mode box targeting Land, held by Fight's I2. Step "Add c" adds
+/// a Change Mode box c (targeting Fight) after Default's d, connected on to L. Delete Fight
+/// takes c's target out (c's part is pruned); Undo takes d's connection away and lets c go,
+/// and L, which only c held. Delete Land: the step's part on L names Land, so it goes, then the
+/// parts that connect to it, and the step. Fails on the commit before: the step named only
+/// Default, so Redo put L back targeting Land.
+#[test]
+fn redo_never_puts_back_a_let_go_target_naming_a_deleted_mode() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        m.add_mode("Land").unwrap();
+        let mut l = change_mode("Land");
+        l.set_attribute("id", "l");
+        m.doc.library.extend([a_box("d"), l]);
+        let one = Input {
+            bindings: vec![a_start("s1", &["d"])],
+            ..an_input(1, "Default", "one")
+        };
+        let two = Input {
+            bindings: vec![a_start("s2", &["l"])],
+            ..an_input(2, "Fight", "two")
+        };
+        m.group_mut(STICK).extend([one, two]);
+        m.sync();
+        m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Add c", |m| {
+            let mut c = change_mode("Fight");
+            c.set_attribute("id", "c");
+            add_connection(&mut c, "c-l", OUT, "l", None);
+            m.doc.library.push(c);
+            add_connection(&mut m.doc.library[0], "d-c", OUT, "c", None);
+            Ok(())
+        })
+        .unwrap();
+        m.delete_mode("Fight").unwrap();
+        assert_eq!(m.binding_undo(), MODEL);
+        assert!(
+            m.doc.action("c").is_none() && m.doc.action("l").is_none(),
+            "let go"
+        );
+        assert!(m.can_binding_redo());
+        m.delete_mode("Land").unwrap();
+        assert!(!m.can_binding_redo(), "the step went with Land");
+        assert_eq!(m.binding_redo(), Ok(None));
+        assert!(m.doc.action("l").is_none());
+    });
+}
+
+// ---- review-undo-four S2: one owner for mode renames and deletes reaching outside lists -------
+
+/// A list kept outside the profile, as the API journal is: the changes it holds (newest last)
+/// and what it was told.
+#[derive(Default)]
+struct OutsideList {
+    changes: Mutex<Vec<ModelChange>>,
+    told: Mutex<Vec<String>>,
+}
+
+impl OutsideSteps for OutsideList {
+    fn mode_renamed(&self, profile: u64, old: &str, new: &str) {
+        lock(&self.told).push(format!("{profile}: {old} -> {new}"));
+    }
+
+    fn mode_deleted(&self, profile: u64, mode: &str, judge: &DeleteJudge<'_>) {
+        lock(&self.told).push(format!("{profile}: {mode} deleted"));
+        let mut changes = lock(&self.changes);
+        let stays = judge.judge(changes.iter_mut().rev().map(Some).collect(), false);
+        let mut stays = stays.into_iter().rev();
+        changes.retain(|_| stays.next().unwrap_or(true));
+    }
+}
+
+/// A model with Default's I1 and Fight's I2, both leading to box s, and its own outside list.
+fn watched_model(list: &Arc<OutsideList>) -> ProfileModel {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    m.doc.library.push(a_box("s"));
+    let one = Input {
+        bindings: vec![a_start("s1", &["s"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["s"])],
+        ..an_input(2, "Fight", "two")
+    };
+    m.group_mut(STICK).extend([one, two]);
+    m.sync();
+    let weak: std::sync::Weak<dyn OutsideSteps> = Arc::downgrade(list) as _;
+    m.watch_outside_steps(weak);
+    m
+}
+
+/// S2 (review-undo-four F3), the lead: every mode rename and delete passes through the model,
+/// which tells the list kept outside it (the API journal), and the list judges its steps by the
+/// person's list's rule. Two models with their own lists in one process: each list hears only
+/// its model. A delete of Fight drops the outside step on Fight's input (its side put back names
+/// Fight) and the outside step whose Undo would reconnect Default's I1 to s, which the delete
+/// took (SF2). A model no list took a step from has no watcher, and its rename and delete tell
+/// nobody. Fails on the code before: no model told any outside list.
+#[test]
+fn a_mode_rename_or_delete_reaches_only_the_model_s_own_outside_list() {
+    let (first, second) = (
+        Arc::new(OutsideList::default()),
+        Arc::new(OutsideList::default()),
+    );
+    let mut a = watched_model(&first);
+    let mut b = watched_model(&second);
+    let mut alone = ProfileModel::new();
+    alone.add_mode("Fight").unwrap();
+    assert!(
+        alone.binding_undo.outside.is_none(),
+        "no list took a step from it"
+    );
+    // The outside list's steps of `a`: the Fight input renamed, then I1 disconnected from s.
+    let ((), renamed) = a.capture_change(|m| m.group_mut(STICK)[1].action_name = "x".to_owned());
+    let ((), cut) = a.capture_change(|m| {
+        m.group_mut(STICK)[0].bindings[0].connections.clear();
+        m.sync();
+    });
+    lock(&first.changes).extend([renamed, cut]);
+    b.rename_mode("Fight", "Air").unwrap();
+    alone.rename_mode("Fight", "Air").unwrap();
+    alone.delete_mode("Air").unwrap();
+    a.delete_mode("Fight").unwrap();
+    assert!(a.doc.action("s").is_none(), "only Fight's I2 reached s");
+    let (a_id, b_id) = (a.id(), b.id());
+    assert_eq!(*lock(&first.told), [format!("{a_id}: Fight deleted")]);
+    assert_eq!(*lock(&second.told), [format!("{b_id}: Fight -> Air")]);
+    assert!(lock(&first.changes).is_empty(), "both outside steps went");
+}
