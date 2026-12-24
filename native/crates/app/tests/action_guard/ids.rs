@@ -72,6 +72,7 @@ pub fn js_ids(text: &str) -> Vec<String> {
     let masked = mask_comments(text);
     let mut ids: Vec<String> = spec_ids(&masked).into_iter().map(|(_, id)| id).collect();
     ids.extend(row_list_ids(&masked).into_iter().map(|(_, id)| id));
+    ids.extend(press_ids(&masked).into_iter().map(|(_, id)| id));
     ids
 }
 
@@ -95,11 +96,82 @@ pub fn spec_ids_all(masked: &str) -> Vec<(usize, String)> {
         let rest = rest.trim_start();
         if let Some(body) = rest.strip_prefix('"') {
             if let Some(end) = body.find('"') {
+                if !is_spec_object(masked, at) {
+                    continue;
+                }
                 out.push((line_of(masked, at), body[..end].to_owned()));
             }
         }
     }
     out
+}
+
+/// `ActionKinds.press("a.b.c", ...)` first-argument literals: the declaration of an action a form
+/// registers in code (`ActionKinds.attach(item, key, [ ... ])`).
+pub fn press_ids(masked: &str) -> Vec<(usize, String)> {
+    call_literals(masked, "ActionKinds.press", 0)
+        .into_iter()
+        .filter(|(_, id)| id_matches_pattern(id))
+        .collect()
+}
+
+/// Does the object literal around the `id:` at `at` have the form of a spec? A spec (a declared
+/// action or a registry row) has `text`, `run` or `kind` as a key of its own; a call to run
+/// (`{ id: "box.add", args: { ... } }`, what a drag answers to `act`) has only `id` and `args`.
+fn is_spec_object(masked: &str, at: usize) -> bool {
+    let b = masked.as_bytes();
+    let mut depth = 0usize;
+    let mut open = None;
+    for i in (0..at).rev() {
+        match b[i] {
+            b'}' | b']' | b')' => depth += 1,
+            b'{' | b'[' | b'(' => {
+                if depth == 0 {
+                    open = (b[i] == b'{').then_some(i);
+                    break;
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+    }
+    let Some(open) = open else {
+        return true; // not in an object literal: not a call descriptor
+    };
+    let Some(close) = match_brace(b, open) else {
+        return true;
+    };
+    let mut depth = 0usize;
+    let mut i = open;
+    while i < close {
+        match b[i] {
+            b'"' | b'\'' | b'`' => {
+                i = string_end(b, i).max(i + 1);
+                continue;
+            }
+            b'{' | b'[' | b'(' => depth += 1,
+            b'}' | b']' | b')' => depth = depth.saturating_sub(1),
+            c if depth == 1 && c.is_ascii_lowercase() && !is_word_byte(b[i - 1]) => {
+                let w = i + masked[i..]
+                    .bytes()
+                    .take_while(|x| x.is_ascii_alphanumeric())
+                    .count();
+                let key = &masked[i..w];
+                if masked[w..].starts_with(':') && ["text", "run", "kind"].contains(&key) {
+                    return true;
+                }
+                i = w;
+                continue;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    false
+}
+
+fn is_word_byte(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_' || c == b'.'
 }
 
 /// The ids of `spec_ids_all` that follow the pattern (a clearly malformed one is reported by
@@ -330,6 +402,14 @@ pub fn prefixed_helpers(fns: &[Func]) -> Vec<Prefixed> {
     out
 }
 
+/// A function body that hands its `id` on to a runner (`canvas.act(id, args)`): a runner declares
+/// nothing, its calls are uses (the window adds its prefix when it runs them).
+fn runs_id(body: &str) -> bool {
+    ["act(id", "_act(id", "runAction(id", "_do(id"]
+        .iter()
+        .any(|k| body.contains(k))
+}
+
 /// Ids declared through a helper function (to-do 219): a file defines `function NAME(id, ...)`
 /// that builds an action spec, and its calls pass the id as a literal first argument
 /// (`NAME("library.page.accept", ...)`). The helper's own id parameter is not a literal. A helper
@@ -342,7 +422,7 @@ pub fn helper_ids_all(masked: &str) -> Vec<(usize, String)> {
         .map(|h| (h.name, h.prefix))
         .collect();
     for f in &fns {
-        if f.first() == "id" && param_prefix(&f.body, "id").is_none() {
+        if f.first() == "id" && param_prefix(&f.body, "id").is_none() && !runs_id(&f.body) {
             helpers.push((f.name.clone(), String::new()));
         }
     }
@@ -711,6 +791,48 @@ mod fixtures {
         );
         // a key that is a variable is not a literal: nothing is declared for it
         assert!(key_ids(&[mask_comments(def), mask_comments("std(_r, name, {})")]).is_empty());
+    }
+
+    /// Fails on the old reader: a form that declares its action only in `ActionKinds.attach(...)`
+    /// (no control carries the id) dropped the id from the pinned list.
+    #[test]
+    fn an_action_kinds_press_declares_its_id() {
+        let t = "Component.onCompleted: ActionKinds.attach(_root, \"mergeAxis\", [\n    ActionKinds.press(\"editor.mergeAxis.set.axis.first\", \"First axis\",\n        function(n, a) { n.go() },\n        { args: _root.axisArgs }),\n])";
+        assert_eq!(
+            ids(press_ids(&mask_comments(t))),
+            vec!["editor.mergeAxis.set.axis.first"]
+        );
+        // also through the scanner's own list: a form with no control that carries the id
+        assert!(js_ids(t).contains(&"editor.mergeAxis.set.axis.first".to_owned()));
+    }
+
+    /// Fails on the old reader: a call to run, `{ id: "box.add", args: { ... } }` (what a drag
+    /// answers to `act`), and a runner, `_run("box.delete", ...)` (the window adds `flowEditor.`
+    /// when it runs them), were read as declared bare ids.
+    #[test]
+    fn a_call_to_run_and_a_runner_declare_nothing() {
+        let t = "function _run(id, args) { return function() { _menu.canvas.act(id, args) } }\n_run(\"box.delete\", { box: 1 })\nvar c = { id: \"box.add\", args: { kind: tag } }";
+        let m = mask_comments(t);
+        assert!(
+            helper_ids(&m).is_empty() && spec_ids(&m).is_empty(),
+            "{:?} {:?}",
+            helper_ids(&m),
+            spec_ids(&m)
+        );
+    }
+
+    /// The rule above keys on the form of the object, not on `args:`: a real spec still declares
+    /// its id with object args, with list args, or in a list passed to `defineActions`; a plain
+    /// helper that writes its id into a spec still declares the ids of its calls.
+    #[test]
+    fn a_spec_with_object_args_and_a_spec_building_helper_still_declare() {
+        let t = "Commands.defineActions(_a, [\n  { id: \"x.one\", text: \"One\", args: { n: 1 } },\n  { args: { n: 2 }, id: \"x.two\", run: f },\n  { id: \"page.home\", kind: \"page\", args: [] },\n  { id: \"x.three\", args: { n: 3 }, text: \"Three\" } ])";
+        assert_eq!(
+            ids(spec_ids(&mask_comments(t))),
+            vec!["page.home", "x.one", "x.three", "x.two"]
+        );
+        let h = "function _plain(id, text) { return { id: id, text: text } }\n_plain(\"a.b\", 1)";
+        assert_eq!(ids(helper_ids(&mask_comments(h))), vec!["a.b"]);
     }
 
     /// Fails on the old reader: `message.save` sat in a conditional the guard never read.

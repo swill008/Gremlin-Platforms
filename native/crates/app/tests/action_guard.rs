@@ -500,6 +500,7 @@ fn scan_qml(text: &str) -> Scan {
         }
     }
     scan.ids.extend(helper_ids(&masked));
+    scan.ids.extend(press_ids(&masked));
     scan.ids.extend(bound_ids(&masked));
     scan.ids.extend(spec_ids(&masked));
     for (line, id) in option_ids(&masked) {
