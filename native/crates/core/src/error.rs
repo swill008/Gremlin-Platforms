@@ -190,6 +190,12 @@ pub enum GremlinError {
     OldLayout(String),
 }
 
+/// What a file with bytes that aren't UTF-8 says when it is read anyway, each bad byte replaced
+/// (the lead's F8 words, 2026-12-24): one sentence for every reader that does it (a profile with
+/// no encoding declaration, a recovery copy, a History file).
+pub const CHARACTERS_REPLACED_SENTENCE: &str =
+    "Some characters in this file couldn't be read and were replaced.";
+
 /// ONE-TIME (OT-8): what an old-layout file says (04 S25, 16 S304, S305).
 pub const OLD_LAYOUT_SENTENCE: &str = "This file uses the old layout. Update it to open it.";
 
@@ -345,6 +351,16 @@ mod tests {
         };
         assert_eq!(error.to_string(), "Could not open x.log: missing");
         assert!(error.source().is_some());
+    }
+
+    /// The lead's F8 words: the one sentence every reader that replaces bad bytes says. Old
+    /// code: no such sentence.
+    #[test]
+    fn replaced_characters_have_one_sentence() {
+        assert_eq!(
+            CHARACTERS_REPLACED_SENTENCE,
+            "Some characters in this file couldn't be read and were replaced."
+        );
     }
 }
 
