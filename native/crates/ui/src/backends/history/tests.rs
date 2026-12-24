@@ -4,19 +4,19 @@
 //! saved answers, kept by hand; first recorded over 69 planted
 //! entries (the describe golden's cases and restore lists), replayed in order over a real
 //! History owner on a temporary folder, with a host that answers what the old program's other owners
-//! answered. Then two races: the writer thread writing while the window reads, and the
-//! written notice.
+//! answered. Then the races: the writer thread writing while the window reads, and a read
+//! while the writer is held mid-write, with the written notices that bring the rest.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
 use gremlin_core::clock::VirtualClock;
-use gremlin_core::history::{Entry, FolderFiles, History, HistoryHost, KeptFiles};
+use gremlin_core::history::{Entry, FolderFiles, History, HistoryFiles, HistoryHost, KeptFiles};
 use serde_json::{json, Value};
 
 use super::*;
@@ -170,6 +170,134 @@ impl HistoryHost for Quiet {
     }
     fn write_profile_copy(&self, _p: &Path, _t: &str) -> io::Result<()> {
         Ok(())
+    }
+}
+
+/// The written notices (what the window reads again on, `history_model::written`), counted.
+#[derive(Default)]
+struct Notices {
+    count: Mutex<usize>,
+    came: Condvar,
+}
+
+impl Notices {
+    fn listen(history: &History) -> Arc<Self> {
+        let notices = Arc::new(Self::default());
+        let told = Arc::clone(&notices);
+        history.add_written_listener(move || {
+            *told.count.lock().unwrap() += 1;
+            told.came.notify_all();
+        });
+        notices
+    }
+
+    /// How many came once `want` did, or by `limit`.
+    fn wait_for(&self, want: usize, limit: Duration) -> usize {
+        let count = self.count.lock().unwrap();
+        let (count, _) = self
+            .came
+            .wait_timeout_while(count, limit, |c| *c < want)
+            .unwrap();
+        *count
+    }
+}
+
+#[derive(Default)]
+struct GateState {
+    open: bool,
+    held: usize,
+}
+
+/// Shut until the test opens it; it knows when someone waits at it.
+#[derive(Default)]
+struct Gate {
+    state: Mutex<GateState>,
+    changed: Condvar,
+}
+
+impl Gate {
+    fn open(&self) {
+        self.state.lock().unwrap().open = true;
+        self.changed.notify_all();
+    }
+
+    /// Waits until it is open, at most `limit`.
+    fn pass(&self, limit: Duration) {
+        let mut state = self.state.lock().unwrap();
+        state.held += 1;
+        self.changed.notify_all();
+        let (mut state, _) = self
+            .changed
+            .wait_timeout_while(state, limit, |s| !s.open)
+            .unwrap();
+        state.held -= 1;
+    }
+
+    /// True once someone waits at it (by `limit`).
+    fn holding(&self, limit: Duration) -> bool {
+        let state = self.state.lock().unwrap();
+        let (state, _) = self
+            .changed
+            .wait_timeout_while(state, limit, |s| s.held == 0)
+            .unwrap();
+        state.held > 0
+    }
+}
+
+/// The real folder, but every append after the first `free` waits at the gate first: the
+/// writer is held mid-write (it holds the handle and the write lock) until the test lets it go.
+struct HeldFiles {
+    inner: FolderFiles,
+    free: usize,
+    appends: AtomicUsize,
+    gate: Arc<Gate>,
+}
+
+impl HistoryFiles for HeldFiles {
+    fn read_area(&self, area: &str) -> Option<Vec<u8>> {
+        self.inner.read_area(area)
+    }
+    fn area_stat(&self, area: &str) -> Option<(u128, u64)> {
+        self.inner.area_stat(area)
+    }
+    fn read_area_from(&self, area: &str, offset: usize) -> Option<Vec<u8>> {
+        self.inner.read_area_from(area, offset)
+    }
+    fn ends_cut(&self, area: &str) -> bool {
+        self.inner.ends_cut(area)
+    }
+    fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
+        if self.appends.fetch_add(1, Ordering::SeqCst) >= self.free {
+            self.gate.pass(Duration::from_secs(30));
+        }
+        self.inner.append_area(area, text)
+    }
+    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
+        self.inner.write_area(area, text)
+    }
+    fn remove_area(&self, area: &str) -> io::Result<()> {
+        self.inner.remove_area(area)
+    }
+    fn area_size(&self, area: &str) -> u64 {
+        self.inner.area_size(area)
+    }
+    fn kept_read(&self, name: &str) -> Option<Vec<u8>> {
+        self.inner.kept_read(name)
+    }
+    fn kept_write(&self, name: &str, data: &[u8]) -> io::Result<()> {
+        self.inner.kept_write(name, data)
+    }
+    fn kept_list(&self) -> Vec<(String, u64)> {
+        self.inner.kept_list()
+    }
+    fn kept_remove(&self, name: &str) -> io::Result<()> {
+        self.inner.kept_remove(name)
+    }
+    fn area_file(&self, area: &str) -> String {
+        self.inner.area_file(area)
+    }
+    fn make_files_folder(&self) {
+        self.inner.make_files_folder();
     }
 }
 
@@ -389,13 +517,7 @@ fn the_writer_thread_writes_while_the_window_reads() {
         Arc::new(Quiet),
         Arc::new(gremlin_core::clock::SystemClock),
     );
-    let written = Arc::new(AtomicUsize::new(0));
-    {
-        let written = Arc::clone(&written);
-        history.add_written_listener(move || {
-            written.fetch_add(1, Ordering::SeqCst);
-        });
-    }
+    let notices = Notices::listen(&history);
     let be = Arc::new(RustHistoryBackend::new(Arc::clone(&history)));
     let writer = {
         let history = Arc::clone(&history);
@@ -433,10 +555,56 @@ fn the_writer_thread_writes_while_the_window_reads() {
         std::thread::yield_now();
     }
     writer.join().unwrap();
+    // A flush beside the writer gives up after 2 s and a read waits for the writer 2 s at
+    // most (bounded, S24): under load entries can still be queued here (83 of 100 were
+    // listed once). The window reads again on each written notice, so wait for the last.
+    assert_eq!(notices.wait_for(100, Duration::from_secs(30)), 100);
     be.read(true);
     assert_eq!(be.visible("{}", "").len(), 100);
     assert_eq!(be.visible("{}", "change 42").len(), 1);
-    assert_eq!(written.load(Ordering::SeqCst), 100);
+    assert!(history.stop_writer(Duration::from_secs(5)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_read_while_the_writer_is_held_lists_what_is_written_and_the_notices_bring_the_rest() {
+    let dir = temp_folder("held");
+    let gate = Arc::new(Gate::default());
+    let history = History::shared(
+        Box::new(HeldFiles {
+            inner: FolderFiles::new(dir.clone()),
+            free: 5,
+            appends: AtomicUsize::new(0),
+            gate: Arc::clone(&gate),
+        }),
+        Arc::new(Quiet),
+        Arc::new(gremlin_core::clock::SystemClock),
+    );
+    let notices = Notices::listen(&history);
+    let be = RustHistoryBackend::new(Arc::clone(&history));
+    for n in 0..10 {
+        history.record(
+            "profile",
+            &format!("Change {n}"),
+            json!({"n": n}),
+            json!(null),
+            json!(null),
+            "save",
+        );
+    }
+    // Five written; the writer is held on the sixth, holding the handle.
+    assert!(gate.holding(Duration::from_secs(30)));
+    assert_eq!(notices.wait_for(5, Duration::ZERO), 5);
+    // The flake: flush returns (it waits for the held writer 2 s at most), the read waits
+    // 2 s at most too, then lists the five whole writes; nothing hangs, nothing half-written.
+    history.flush();
+    be.read(true);
+    assert_eq!(be.visible("{}", "").len(), 5);
+    // Let go: the writer writes the rest, each with its notice; read on the last, all ten.
+    gate.open();
+    assert_eq!(notices.wait_for(10, Duration::from_secs(30)), 10);
+    be.read(false);
+    assert_eq!(be.visible("{}", "").len(), 10);
     assert!(history.stop_writer(Duration::from_secs(5)));
     let _ = std::fs::remove_dir_all(&dir);
 }
