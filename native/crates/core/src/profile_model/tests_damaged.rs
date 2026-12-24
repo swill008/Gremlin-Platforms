@@ -415,3 +415,62 @@ fn two_boxes_with_one_id_are_still_refused_even_when_a_start_has_it() {
         Some("Duplicate library action entry with id 's'")
     );
 }
+
+/// The process log's lines that hold `text` (lines from every test: only distinctive text).
+fn logged(text: &str) -> bool {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .any(|l| l.contains(text))
+}
+
+/// F1-F3 on a kept copy (Restore, Undo of a removal: `put_input`): two starts with one id in the
+/// copy (H1's damage, in one input) are both put back, the second with a fresh id, and the
+/// lead's line goes to the log (a kept copy has no notice of its own). Old code: both starts
+/// kept one id, so the save left the first start's box out.
+#[test]
+fn a_kept_copy_with_two_starts_of_one_id_puts_both_back() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let mut model = load(include_str!(
+        "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+    ));
+    let key = InputKey::new(stick, InputType::JoystickButton, 17, "Default");
+    let start = |n: u32| {
+        format!(
+            "<binding id=\"{START}\"><behavior>button</behavior><connect id=\"c{n}\" \
+             to=\"kept-{n}\"/></binding>"
+        )
+    };
+    let snapshot = InputSnapshot {
+        input: format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>17</input-id>{}{}</input>",
+            start(1),
+            start(2)
+        ),
+        actions: (1..=2)
+            .map(|n| format!("<action id=\"kept-{n}\" type=\"zz\"/>"))
+            .collect(),
+    };
+    model.put_input(&key, Some(&snapshot), false).unwrap();
+    let ids: Vec<String> = model
+        .input(&key)
+        .unwrap()
+        .bindings
+        .iter()
+        .map(|b| b.id.clone())
+        .collect();
+    assert_eq!(ids[0], START);
+    assert_ne!(ids[1], START);
+    let saved = model.xml_text();
+    for n in 1..=2 {
+        assert!(
+            saved.contains(&format!("<action id=\"kept-{n}\"")),
+            "{saved}"
+        );
+    }
+    assert!(logged(
+        "1 box or connection had the same id as another; it was given a new id and kept: \
+         Button 17 (Default)."
+    ));
+}

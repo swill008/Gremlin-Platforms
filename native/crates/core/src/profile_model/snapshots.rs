@@ -82,13 +82,24 @@ impl ProfileModel {
                         key.mode
                     )));
                 }
-                Some(check_snapshot(snap)?)
+                let (library, input, fresh) = check_snapshot_mended(snap, &mut *self.new_id)?;
+                Some((library, input, fresh))
             }
             None => None,
         };
         if check_only {
             return Ok(());
         }
+        // F1-F3 (post-C batch 1): a kept copy has no notice of its own, so what the repair did
+        // is said once in the log, in the lead's line, naming the input.
+        let parsed = parsed.map(|(library, input, fresh)| {
+            if let Some(line) =
+                crate::flow::fresh_ids_line(fresh.count, &[missing_input_name(&input)])
+            {
+                log::warn!(target: "system", "{line}");
+            }
+            (library, input)
+        });
         let device = key.device_id.clone();
         if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device) {
             items.retain(|i| !key.matches(i));
