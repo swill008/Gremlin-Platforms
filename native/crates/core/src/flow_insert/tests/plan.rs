@@ -323,6 +323,7 @@ fn flow(name: &str, blocks: &[String], osc_targets: Vec<FlowOscTarget>) -> Saved
         boxes,
         open_ends: vec![OpenEnd { n: 1, to: first }],
         osc_targets,
+        stick: None,
         texts: None,
     }
 }
