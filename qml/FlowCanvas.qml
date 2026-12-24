@@ -33,8 +33,9 @@ Item {
     // The right-click menu (FlowCanvasMenu.qml): its rows' model by context.
     readonly property alias menu: _menu
 
-    // The drag key the Action Library panel's rows carry (EDFRAME), the row's
-    // shown name as its data.
+    // The drag key the Action Library panel's rows carry (EDFRAME). Their drag
+    // stays inside the window (Drag.Internal), which carries no mime data, so
+    // the row's shown name is read from the dragged item's `flowItem`.
     readonly property string dragKey: "application/x-gremlin-flow-item"
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
@@ -266,6 +267,12 @@ Item {
     }
 
     // ---- drops from the Action Library panel (16 S200, S202, S203) ----------
+
+    // The shown name of the row a drag or drop event carries ("" for anything else).
+    function dragName(event) {
+        var source = event ? event.source : null
+        return source && source.flowItem !== undefined ? String(source.flowItem) : ""
+    }
 
     // The target under view point (vx, vy) for a row named `name`; kept for the
     // highlight. Answers {ok, onto}.
@@ -568,14 +575,14 @@ Item {
         anchors.fill: _view
         keys: [_canvas.dragKey]
         onEntered: function(drag) {
-            drag.accepted = _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y).ok
+            drag.accepted = _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
         }
         onPositionChanged: function(drag) {
-            drag.accepted = _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y).ok
+            drag.accepted = _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
         }
         onExited: _canvas.dropLeave()
         onDropped: function(drop) {
-            if (_canvas.dropAt(drop.getDataAsString(_canvas.dragKey), drop.x, drop.y))
+            if (_canvas.dropAt(_canvas.dragName(drop), drop.x, drop.y))
                 drop.accept()
         }
     }

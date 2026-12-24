@@ -60,7 +60,7 @@ def _kind(program: Program, takes: str, refuses: str | None = None) -> str:
             continue
         if k.get("points"):
             continue
-        return str(k["tag"])
+        return str(k["type"])
     raise AssertionError(f"no kind takes {takes} (and not {refuses}): {kinds}")
 
 

@@ -481,6 +481,23 @@ TestCase {
         compare(callsOf("flow.insert").length, 0)
     }
 
+    // The library row's drag stays inside the window (Drag.Internal), which
+    // carries no mime data: the drop reads the row's name from the dragged
+    // item's `flowItem` (EDFRAME's FlowLibraryPanel.qml).
+    function test_a_dragged_library_row_drops_by_its_name() {
+        var row = createTemporaryQmlObject("import QtQuick\nItem { property string flowItem: \"Map to vJoy\";"
+                                           + " width: 10; height: 10;"
+                                           + " Drag.keys: [\"application/x-gremlin-flow-item\"] }",
+                                           win.contentItem)
+        var at = find("flowCanvasView").mapToItem(win.contentItem, 500, 300)
+        row.x = at.x
+        row.y = at.y
+        row.Drag.active = true
+        row.Drag.drop()
+        compare(callsOf("flow.insert").length, 1)
+        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    }
+
     // ---- the live layer (16 S105, S107-S113) ----------------------------------
 
     function test_lights_fade_after_2_s_and_a_new_record_replaces_the_old() {
@@ -523,14 +540,20 @@ TestCase {
         verify(!find("flowBox:b1").found)
     }
 
+    // Joystick buttons, axes and hats only (user question 11 a): not the
+    // Keyboard's bound keys, not the Logical Device (setup_json's `logical`).
     function test_a_press_is_found_once_per_press() {
         var setup = { devices: [{ id: "dev/", device: "dev", name: "Stick", plugged: true, groups: [
             { title: "Buttons (1)", rows: [{ id: "dev/button 3", device: "dev", control: "button 3",
                                               label: "Button 3", bound: true, kind: "button", index: 3 }] },
             { title: "Axes (1)", rows: [{ id: "dev/axis 1", device: "dev", control: "axis 1",
-                                           label: "X Axis", bound: true, kind: "axis", index: 1 }] },
+                                           label: "X Axis", bound: true, kind: "axis", index: 1 }] }] },
+            { id: "kbd/", device: "kbd", name: "Keyboard", plugged: true, groups: [
             { title: "Keys (1)", rows: [{ id: "kbd/key 30", device: "kbd", control: "key 30",
-                                           label: "A", bound: true, kind: "key", index: 30 }] }] }] }
+                                           label: "A", bound: true, kind: "key", index: 30 }] }] }],
+            logical: { id: "ld/", name: "Logical Device", groups: [
+            { title: "Buttons (1)", rows: [{ id: "ld/button 1", device: "ld", control: "button 1",
+                                              label: "Button 1", bound: true, kind: "button", index: 1 }] }] } }
         var list = Find.controls(setup)
         compare(list.length, 2)
         compare(Find.devices(list), ["dev"])

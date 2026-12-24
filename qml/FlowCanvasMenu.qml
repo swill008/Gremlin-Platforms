@@ -50,7 +50,7 @@ ContextMenu {
         var sub = InsertMenu.submenu(kinds, function(k) {
             var call = make(k.tag)
             return MenuModel.action(k.name, _run(call.id, call.args), on, { actionId: "flowEditor." + call.id })
-        }, { enabled: on, actionId: "flowEditor.box.add" })
+        }, { enabled: on })
         return sub.quick.length || sub.sections.length ? sub : null
     }
 
