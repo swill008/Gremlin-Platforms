@@ -469,7 +469,7 @@ def test_window_open_finds_a_device_page_by_the_devices_id_or_its_shown_name(
     # on the old code: open_ids.js matched the shown name only, so the guid
     # answered not_ready "isn't showing; it can't be shown now".
     try:
-        for device in (STICK_ID, STICK_ID.upper(), STICK.lower()):
+        for device in (STICK_ID, STICK_ID.upper(), "{" + STICK_ID + "}", STICK.lower()):
             answer = program.call(
                 "window.open", id="page.deviceBindings", args={"device": device}
             )

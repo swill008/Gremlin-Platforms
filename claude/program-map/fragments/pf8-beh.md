@@ -1,6 +1,6 @@
 page: 13
 section: 2
-- BEH-FIX (2026-12-24, branch pf8/beh; Spec: 13 S124, S143), section 2 (files): changed `qml/open_ids.js` (`_deviceCard`: an open id's `device` argument is the device's id (its guid, any case, braces or not) or its shown name without case, the id first; it was the shown name only, so `window.open {id: page.deviceBindings, args: {device: <guid>}}` answered not_ready "isn't showing; it can't be shown now" while `bindings.list` and the Binding Flow Editor's open take the guid). The same lookup serves `page.deviceBindings`, `page.outputView` and `editor.sensitivity`.
+- BEH-FIX-2 (2026-12-24, branch pf8/beh; Spec: 13 S124, S143; the S143 line (a device argument is its id or its shown name) is waiting for the user's OK, question 12 of the 07:45 list), section 2 (files): changed `qml/open_ids.js` (`_deviceCard`: an open id's `device` argument is the device's id (guid, any case, braces or not) through Main.qml's `_cardForGuid` (the card-by-id owner MainDevices.qml and MainGoTo.qml use; it finds a card stacked under another too; the card's direction must match), else its shown name through `row_lookup.js` (13 S124); it kept its own lookup before and answered not_ready for the guid). The same lookup serves `page.deviceBindings`, `page.outputView` and `editor.sensitivity`. `open_ids.js` leaves `NOT_MOVED_YET` and joins `MOVED` in `test/unit/test_row_lookup.py`.
 
 page: 13
 section: 11
