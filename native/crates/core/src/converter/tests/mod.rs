@@ -5,6 +5,7 @@
 
 mod carriers;
 mod conditions;
+mod damaged;
 mod files;
 mod handed_on;
 mod lists;

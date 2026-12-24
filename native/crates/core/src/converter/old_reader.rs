@@ -5,6 +5,7 @@
 //! here may use it). A list is found by its tag, never by its place among the children: a
 //! Tempo's long list may come before its short one in the file.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use crate::profile_model::normalize_uuid;
@@ -256,6 +257,50 @@ pub(super) fn library_actions(root: &Element) -> impl Iterator<Item = &Element> 
     root.elements()
         .filter(|e| e.tag == "library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action"))
+}
+
+/// ONE-TIME (OT-8): the old root with a fresh id from `new_id` on each library action that has
+/// none, or whose id an earlier action already has (Q3 F5): every action is then converted, and
+/// only one that can't be is listed (16 S296; box review E-4, E-5). No binding can name such an
+/// action, so it is a box nothing reaches. The root itself when every action has its own id.
+pub(super) fn with_own_ids<'r>(
+    root: &'r Element,
+    new_id: &mut dyn FnMut() -> String,
+) -> Cow<'r, Element> {
+    let own_key = |action: &Element| {
+        action
+            .attribute("id")
+            .filter(|id| !id.trim().is_empty())
+            .map(key)
+    };
+    let mut seen = HashSet::new();
+    if library_actions(root).all(|a| own_key(a).is_some_and(|k| seen.insert(k))) {
+        return Cow::Borrowed(root);
+    }
+    let mut taken: HashSet<String> = library_actions(root).filter_map(own_key).collect();
+    let mut seen = HashSet::new();
+    let mut root = root.clone();
+    let libraries = root.children.iter_mut().filter_map(|node| match node {
+        Node::Element(e) if e.tag == "library" => Some(e),
+        _ => None,
+    });
+    for library in libraries {
+        for node in &mut library.children {
+            let Node::Element(action) = node else {
+                continue;
+            };
+            if action.tag != "action" || own_key(action).is_some_and(|k| seen.insert(k)) {
+                continue;
+            }
+            let mut id = new_id();
+            while !taken.insert(key(&id)) {
+                id = new_id();
+            }
+            seen.insert(key(&id));
+            action.set_attribute("id", &id);
+        }
+    }
+    Cow::Owned(root)
 }
 
 /// The inputs of an old profile root.

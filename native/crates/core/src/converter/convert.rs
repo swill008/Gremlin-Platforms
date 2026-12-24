@@ -482,6 +482,7 @@ pub(super) fn convert_root(
     new_id: &mut dyn FnMut() -> String,
     lane: Option<&str>,
 ) -> Result<Parts, ConvertError> {
+    let root = &old_reader::with_own_ids(root, new_id);
     let actions: Vec<&Element> = old_reader::library_actions(root).collect();
     let library = OldLibrary::new(actions.iter().copied());
     let mut walk = Walk::new(&library, new_id);
