@@ -786,6 +786,8 @@ fn priorities(config: &Config) -> serde_json::Value {
 /// The old code never filled it ("0 of 0 offered").
 #[test]
 fn a_first_start_fills_the_add_action_list() {
+    // The kinds, as the program's `main` installs them first.
+    gremlin_actions::registry::install();
     let dir = temp("priorities-first");
     let (config, _) = registered(&dir);
     assert_eq!(priorities(&config), serde_json::json!([]));
@@ -809,6 +811,8 @@ fn a_first_start_fills_the_add_action_list() {
 /// the end, and a name no action type has is dropped.
 #[test]
 fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
+    // The kinds, as the program's `main` installs them first.
+    gremlin_actions::registry::install();
     let dir = temp("priorities-later");
     let (config, _) = registered(&dir);
     config
@@ -841,6 +845,8 @@ fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
 /// `update_action_priorities`) makes it.
 #[test]
 fn tidying_the_settings_at_start_fills_the_list() {
+    // The kinds, as the program's `main` installs them first.
+    gremlin_actions::registry::install();
     let dir = temp("priorities-tidy");
     let (config, _) = registered(&dir);
     let tracer = Tracer::new(

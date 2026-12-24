@@ -722,6 +722,8 @@ pub(crate) fn apply_hidhide_on_start(config: &Config, driver: &dyn HidHide, off_
 #[cfg(test)]
 mod convert_tests;
 #[cfg(test)]
+mod kinds_first_tests;
+#[cfg(test)]
 mod show_tests;
 #[cfg(test)]
 mod tests;

@@ -558,6 +558,9 @@ fn prepare_test_home(args: &[String]) -> Option<ExitCode> {
 fn main() -> ExitCode {
     // First thing: run-time library loads search only this folder and System32 (packaging P4).
     let _ = gremlin_os_win::dll_search::restrict_to_application_and_system();
+    // Then the action kinds (16 S47-S50), the one install, before anything can read them: the
+    // start's settings tidy fills the Add Action Menu's list from them (05 S6, S7).
+    gremlin_actions::registry::install();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(code) = prepare_test_home(&args) {
         return code;
