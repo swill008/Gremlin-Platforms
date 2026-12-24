@@ -119,7 +119,7 @@ fn change_mode(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
     let mut out = Vec::new();
     if !missing.is_empty() {
         out.push(Feedback::warning(format!(
-            "Mode {} no longer exists. Pick another mode.",
+            "Mode {} isn't in this profile. Make it in Manage Modes or pick another mode.",
             missing.join(", ")
         )));
     }
