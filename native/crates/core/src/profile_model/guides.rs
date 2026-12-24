@@ -26,4 +26,17 @@ impl ProfileModel {
         }
         Ok(())
     }
+
+    /// The grid new items land on (16 S340): the Flow Editor's Snap to Grid size while Snap to
+    /// Grid is on, else None. Read by every place a new item takes with no drop point (the next
+    /// free row, an import's block: [`crate::flow::grid::on_grid`]).
+    pub fn new_item_grid(&self) -> Option<i32> {
+        self.new_item_grid
+    }
+
+    /// The Flow Editor tells the open profile its Snap to Grid (a program-wide view setting,
+    /// never saved in the profile and no edit).
+    pub fn set_new_item_grid(&mut self, grid: Option<i32>) {
+        self.new_item_grid = grid.filter(|g| *g >= 1);
+    }
 }

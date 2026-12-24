@@ -729,6 +729,8 @@ pub fn build_with(
         "lanes": lanes_json,
         "boxes": boxes,
         "connections": connections,
+        // GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides, `{xs, ys}` world chart units.
+        "guides": doc.guides,
     });
     Chart {
         json,
@@ -913,7 +915,14 @@ fn pending_json(
         "n": 0,
         "pending": true,
         "control": control_json(names, &input, None),
-        "place": place_json(Place { x: LEFT, y: lane.rest_top }),
+        // GRID hook (D-16-NO-BANDS, 16 S340): on the grid while Snap to Grid is on.
+        "place": place_json(flow::grid::on_grid(
+            Place {
+                x: LEFT,
+                y: lane.rest_top,
+            },
+            model.new_item_grid(),
+        )),
         "placed": false,
     }))
 }

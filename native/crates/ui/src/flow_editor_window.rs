@@ -18,6 +18,8 @@ mod central_json;
 pub(crate) mod chart;
 mod control_values;
 mod edits;
+// GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
+mod grid;
 mod insert_flow;
 pub(crate) mod library_panel;
 mod lights;
@@ -34,6 +36,8 @@ mod tests_boxes_card;
 mod tests_central;
 #[cfg(test)]
 mod tests_control_values;
+#[cfg(test)]
+mod tests_grid;
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]
@@ -248,6 +252,8 @@ pub struct FlowEditor {
     insert_world: Option<Arc<dyn FlowInsertWorld>>,
     /// The one value open in place on the chart (16 S83-S92; contract edit-on-the-chart 3.4).
     value_edit: Option<values::ValueEdit>,
+    /// GRID hook (D-16-NO-BANDS, 16 S340): Snap to Grid's size while it is on (`grid.rs`).
+    snap_grid: Option<i32>,
 }
 
 /// "" when done, else the sentence.
@@ -284,6 +290,7 @@ impl FlowEditor {
             before: None,
             insert_world: flow_insert::installed(),
             value_edit: None,
+            snap_grid: None,
         }
     }
 
@@ -362,6 +369,8 @@ impl FlowEditor {
                 Some(world.box_facts(&boxes))
             });
             let built = self.read(|m| {
+                // GRID hook (D-16-NO-BANDS): new items land on the grid (16 S340).
+                m.set_new_item_grid(self.snap_grid);
                 let chart = chart::build_with(m, &known, &self.view, &picked, lacks.as_ref());
                 // Laid out once (16 S99): what was drawn for the first time stays there, kept by
                 // the profile's model whether or not this window stays open.
