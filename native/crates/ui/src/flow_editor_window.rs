@@ -14,6 +14,7 @@
 
 pub(crate) mod chart;
 mod edits;
+mod insert_flow;
 pub(crate) mod library_panel;
 mod lights;
 mod setup;
@@ -32,16 +33,19 @@ use gremlin_core::flow::{FlowGraph, Place};
 use gremlin_core::flow_layout::BOX;
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{
-    normalize_uuid, DraftId, InputKey, ProfileModel, Refusal, StepKind, StepPlace,
+    normalize_uuid, DraftId, InputKey, PagePart, PageRestore, ProfileModel, Refusal, StepKind,
+    StepPlace,
 };
 use gremlin_core::profile_xml::Element;
 use serde_json::{json, Value};
 
 pub use chart::{Chart, Known};
+pub use insert_flow::PendingInsert;
 pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{control_label, Filter, SetupState};
 
 use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews};
+use crate::backends::flow_insert::{self, FlowInsertWorld};
 use crate::device_map::options::FLOW_PANELS;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
@@ -171,6 +175,11 @@ pub enum Out {
     Lights,
     /// `found`.
     Found,
+    /// `openInsertBefore(json)`: the box Before you insert "<name>" opens, or shows its new
+    /// model (16 S194; contract D 3.6).
+    InsertBefore(String),
+    /// `closeInsertBefore`: the box closed (Insert, Cancel, a Run started).
+    CloseInsertBefore,
 }
 
 /// The Binding Flow Editor's state and rules.
@@ -192,6 +201,10 @@ pub struct FlowEditor {
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
     out: Vec<Out>,
+    /// The open box Before you insert "<name>" (16 S194).
+    before: Option<PendingInsert>,
+    /// The program side of a library insert ([`flow_insert::installed`] at the start).
+    insert_world: Option<Arc<dyn FlowInsertWorld>>,
 }
 
 /// "" when done, else the sentence.
@@ -226,7 +239,15 @@ impl FlowEditor {
             dialog: None,
             chart: RefCell::new(None),
             out: Vec::new(),
+            before: None,
+            insert_world: flow_insert::installed(),
         }
+    }
+
+    /// Another program side for library inserts (tests hand a fake).
+    pub fn set_insert_world(&mut self, world: Option<Arc<dyn FlowInsertWorld>>) {
+        self.insert_world = world;
+        self.refresh();
     }
 
     pub fn env(&self) -> Arc<dyn FlowEditorEnv> {
@@ -284,7 +305,14 @@ impl FlowEditor {
             .is_none_or(|c| !c.made_for(&known.run));
         if stale {
             let picked = self.shown_mode(&known.run);
-            let built = self.read(|m| chart::build(m, &known, &self.view, &picked));
+            // 16 S197: what this PC and the program have for the boxes, read before the lock (R7),
+            // for the red marks of a box that names something missing.
+            let lacks = self.insert_world.as_ref().and_then(|world| {
+                let boxes = self.read(|m| m.document().library.clone())?;
+                Some(world.box_facts(&boxes))
+            });
+            let built =
+                self.read(|m| chart::build_with(m, &known, &self.view, &picked, lacks.as_ref()));
             *self.chart.borrow_mut() = built;
         }
         self.chart.borrow().as_ref().map(f)
@@ -794,6 +822,10 @@ impl FlowEditor {
         match played {
             Ok(Some(_)) => {
                 self.refusal.clear();
+                // A Redo that put an insert's inputs back another way says so (D-OWNERS).
+                if let Some(note) = self.insert_world.as_ref().and_then(|w| w.take_note()) {
+                    self.refusal = note;
+                }
                 self.changed_profile();
                 String::new()
             }
@@ -814,8 +846,27 @@ impl FlowEditor {
         label: &str,
         f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
     ) -> Result<R, Refusal> {
+        self.edit_with_page(kind, label, None, f)
+    }
+
+    /// [`edit`](Self::edit) with a page part of the same step (an insert's Logical Device and OSC
+    /// part, 16 S198, D-Q2 a): its restore is registered on the model first, then the step is
+    /// `record_step_with_page`.
+    fn edit_with_page<R>(
+        &mut self,
+        kind: StepKind,
+        label: &str,
+        page: Option<(PagePart, PageRestore)>,
+        f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
+    ) -> Result<R, Refusal> {
         let result = self
-            .read(|m| m.record_step(StepPlace::FlowEditor, kind, label, f))
+            .read(|m| match page {
+                Some((part, restore)) => {
+                    m.set_page_restore(StepPlace::FlowEditor, Some(restore));
+                    m.record_step_with_page(StepPlace::FlowEditor, kind, label, part, f)
+                }
+                None => m.record_step(StepPlace::FlowEditor, kind, label, f),
+            })
             .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())));
         match &result {
             Ok(_) => {
@@ -1017,8 +1068,12 @@ impl FlowEditor {
             }
             Notice::Plain(gremlin_core::notices::Topic::ProfileChanged) => {
                 // 05 S30: another profile was loaded under the dialog: it closes, with no
-                // sentence (the guard before the load asked first, 05 S26).
+                // sentence (the guard before the load asked first, 05 S26). The box Before you
+                // insert closes as Cancel does.
                 let now = self.read(|m| m.id());
+                if self.insert_profile().is_some_and(|p| Some(p) != now) {
+                    self.cancel_insert_quietly();
+                }
                 if self
                     .dialog
                     .as_ref()
@@ -1029,6 +1084,11 @@ impl FlowEditor {
             }
             Notice::Event { topic, .. } if *topic == gremlin_core::notices::Topic::RunStopped => {
                 self.clear_lights();
+            }
+            // Detail 3.10 f: the profile starts running while the box is open: it closes as
+            // Cancel does (16 S199).
+            notice if notice.topic() == gremlin_core::notices::Topic::RunStarted => {
+                self.cancel_insert_quietly();
             }
             _ => {}
         }
