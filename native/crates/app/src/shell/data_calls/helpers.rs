@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Small helpers shared by the data calls: errors, argument readers, the edit checks and
-//! //! the binding and action JSON.
+//! Small helpers shared by the data calls: errors, argument readers, the edit checks, the
+//! journal step of a write and the binding, box and connection JSON.
 
 use super::*;
 
@@ -54,75 +54,56 @@ pub(super) fn shown_mode(w: &World) -> Option<String> {
         .filter(|m| !m.is_empty())
 }
 
-/// The refusals of every write, before the profile is lent: an action pane with edits not
-/// applied (a window read, never inside a lend).
-pub(super) fn pane_check(w: &World) -> Result<(), CallError> {
-    if (w.pane_dirty)() {
+/// The refusals of every write inside the lend, before the model is asked (13 S58 (4), S187):
+/// the profile is running, or a settings dialog of the Binding Flow Editor has edits not
+/// applied (15 PLG-PANE-CHECK: the Applier's sentence).
+pub(super) fn edit_check(model: &ProfileModel) -> Result<(), CallError> {
+    if model.edits_locked() {
+        return Err(not_ready(RUNNING));
+    }
+    if settings_have_edits(model) {
         return Err(not_ready(PANE_OPEN));
     }
     Ok(())
 }
 
-/// The refusals of every write inside the lend: running, an open pane on one of the inputs.
-pub(super) fn edit_check(model: &ProfileModel, keys: &[InputKey]) -> Result<(), CallError> {
-    if model.edits_locked() {
-        return Err(not_ready(RUNNING));
-    }
-    if model
-        .drafts()
-        .iter()
-        .any(|d| d.real().is_some_and(|real| keys.contains(real)))
-    {
-        return Err(not_ready(PANE_ON_INPUT));
-    }
-    Ok(())
+/// A refusal the model gave once asked (a loop with no Wait box, a type the box doesn't take,
+/// a change that can't be put back): `refused` with its sentence (13 S187).
+pub(super) fn refusal_error(r: Refusal) -> CallError {
+    CallError::new(r.0, Code::Refused)
 }
 
-/// The inputs as they are now (for a step's before or after).
-pub(super) fn snapshots(model: &ProfileModel, keys: &[InputKey]) -> Vec<Option<InputSnapshot>> {
-    keys.iter()
-        .map(|k| model.input_snapshot_keeping_empty(k))
-        .collect()
-}
-
-/// Puts the inputs back as they were (a write that failed half way).
-pub(super) fn put_back(
-    model: &mut ProfileModel,
-    keys: &[InputKey],
-    before: &[Option<InputSnapshot>],
-) {
-    for (key, snapshot) in keys.iter().zip(before).rev() {
-        let _ = model.put_input(key, snapshot.as_ref(), false);
-    }
-}
-
-/// One journal step of a write. The inputs it changed are remembered by the model, so
-/// their History entries are marked "(by API)" whoever saves (13 S7).
-pub(super) fn step_of(
+/// One journal step of a write: `f`'s change, captured by the model (`capture_change`), so
+/// Undo and Redo put back exactly the inputs and boxes it touched (13 S188). On an error the
+/// change is played back and there is no step. The inputs it changed, and those whose starts
+/// reach a box it changed, are remembered by the model, so their History entries are marked
+/// "(by API)" whoever saves (13 S7).
+pub(super) fn recorded<T>(
     model: &mut ProfileModel,
     text: String,
-    keys: Vec<InputKey>,
-    before: Vec<Option<InputSnapshot>>,
-) -> Step {
-    let after = snapshots(model, &keys);
-    let changed: Vec<InputKey> = keys
-        .iter()
-        .zip(before.iter().zip(&after))
-        .filter(|(_, (b, a))| b != a)
-        .map(|(k, _)| k.clone())
-        .collect();
-    model.mark_api_changed(&changed);
-    Step {
-        profile: model.id(),
-        text,
-        inputs: keys
-            .into_iter()
-            .zip(before)
-            .zip(after)
-            .map(|((key, before), after)| Touched { key, before, after })
-            .collect(),
-        settings: None,
-        replay: None,
+    f: impl FnOnce(&mut ProfileModel) -> Result<T, CallError>,
+) -> Result<(T, Step), CallError> {
+    let (result, change) = model.capture_change(f);
+    match result {
+        Err(error) => {
+            if let Err(refusal) = model.play_change(&change, true) {
+                ::log::warn!(target: "system", "API: a refused change was not put back: {refusal}");
+            }
+            Err(error)
+        }
+        Ok(value) => {
+            model.mark_api_changed(change.inputs());
+            Ok((
+                value,
+                Step {
+                    profile: model.id(),
+                    text,
+                    change: Some(change),
+                    settings: None,
+                    replay: None,
+                },
+            ))
+        }
     }
 }
 
@@ -194,39 +175,19 @@ pub(super) fn with_mode(model: &ProfileModel, mut key: InputKey) -> Result<Input
     Ok(key)
 }
 
-/// Where a binding is: its input and place, by its root action's id.
-pub(super) fn find_binding(model: &ProfileModel, root: &str) -> Option<(InputKey, usize)> {
+/// Where a binding is: its input and its place among the input's starts, by its start's id.
+pub(super) fn start_of(model: &ProfileModel, id: &str) -> Option<(InputKey, usize)> {
     model.inputs().find_map(|input| {
         input
             .bindings
             .iter()
-            .position(|b| b.root_action == root)
-            .map(|index| (InputKey::of(input), index))
-    })
-}
-
-/// The binding holding an action anywhere in its tree.
-pub(super) fn find_binding_holding(model: &ProfileModel, id: &str) -> Option<(InputKey, usize)> {
-    if let Some(found) = find_binding(model, id) {
-        return Some(found);
-    }
-    model.inputs().find_map(|input| {
-        input
-            .bindings
-            .iter()
-            .position(|b| {
-                model.action(&b.root_action).is_some_and(|root| {
-                    walk_actions(model.document(), root)
-                        .iter()
-                        .any(|a| a.attribute("id") == Some(id))
-                })
-            })
+            .position(|b| b.id == id)
             .map(|index| (InputKey::of(input), index))
     })
 }
 
 pub(super) fn unknown_binding(id: &str) -> CallError {
-    not_found(format!("No binding or action '{id}' in the open profile."))
+    not_found(format!("No binding or box '{id}' in the open profile."))
 }
 
 /// The device's name as the open profile stored it.
@@ -273,58 +234,100 @@ pub(super) fn unfinished(model: &ProfileModel, action: &Element) -> bool {
     model.rules().is_some_and(|r| !r.is_valid(action))
 }
 
-/// One action of a binding as the API shows it.
-pub(super) fn action_json(model: &ProfileModel, action: &Element, details: bool) -> Value {
-    let tag = action.attribute("type").unwrap_or_default();
+/// A box's shown name: its own label (a Merge Axis' "Merge Axis 2"), else its kind's name.
+pub(super) fn box_name(action: &Element) -> String {
+    property_text(action, "action-label")
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| {
+            action_registry::shown_name(action.attribute("type").unwrap_or_default())
+        })
+}
+
+/// One box as `bindings.get` gives it (13 S71): {id, kind, name, properties, place?}, with
+/// `unfinished` and a Map to Keyboard's `keys`. `place` is its saved place (R4).
+pub(super) fn box_json(model: &ProfileModel, action: &Element) -> Value {
+    let kind = action.attribute("type").unwrap_or_default();
     let mut out = json!({
         "id": action.attribute("id").unwrap_or_default(),
-        "type": tag,
-        "name": action_name(tag),
+        "kind": kind,
+        "name": box_name(action),
+        "properties": Value::Object(properties_of(action)),
         "unfinished": unfinished(model, action),
     });
-    if details {
-        out["settings"] = Value::Object(properties_of(action));
-        if tag == "map-to-keyboard" {
-            out["keys"] = Value::Array(keys_of(action));
-        }
-        let id = action.attribute("id").unwrap_or_default();
-        if let Some(children) = model.container(id, "actions") {
-            out["actions"] = json!(children);
-        }
+    if kind == "map-to-keyboard" {
+        out["keys"] = Value::Array(keys_of(action));
+    }
+    if let Some(place) = flow::place_of(action) {
+        out["place"] = json!({"x": place.x, "y": place.y});
     }
     out
 }
 
-/// One binding as `bindings.list` gives it.
-pub(super) fn binding_row(model: &ProfileModel, input: &Input, index: usize) -> Value {
+/// One connection as `bindings.get` gives it: {id, from {box, point}, to {box}, order}; a
+/// start's `box` is the binding's id.
+pub(super) fn connection_json(c: &BoxConnection) -> Value {
+    json!({
+        "id": c.id,
+        "from": {"box": c.from, "point": c.point},
+        "to": {"box": c.to},
+        "order": c.order,
+    })
+}
+
+/// An input as the program shows it: "Button 3", "X Axis", a key's name on this keyboard.
+pub(super) fn input_name(w: &World, key: &InputKey) -> String {
+    match key.input_type {
+        InputType::Keyboard => {
+            let scan = u16::try_from(key.input_id & 0xFF).unwrap_or_default();
+            (w.key_name)(scan, key.input_id >> 8 == 1)
+        }
+        InputType::JoystickAxis => gremlin_core::references::axis_long_name(
+            &gremlin_core::references::IdKey::Num(key.input_id),
+        ),
+        InputType::JoystickHat => format!("Hat {}", key.input_id),
+        _ => format!("Button {}", key.input_id),
+    }
+}
+
+/// One binding as `bindings.list` gives it (13 S71): {id (its start), device, device_name,
+/// mode, input {type, id, direction?, name, custom_name}, actions (the names of the boxes it
+/// reaches, in connection order), behavior, note}. A row a mode inherits gets
+/// `inherited_from` from its caller.
+pub(super) fn binding_row(
+    w: &World,
+    model: &ProfileModel,
+    graph: &FlowGraph,
+    input: &Input,
+    index: usize,
+) -> Value {
     let key = InputKey::of(input);
     let binding = &input.bindings[index];
-    let root = model.action(&binding.root_action);
-    let actions: Vec<Value> = model
-        .container(&binding.root_action, "actions")
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|id| model.action(id))
-        .map(|a| action_json(model, a, false))
+    let actions: Vec<Value> = reached_boxes_in(graph, model.document(), &binding.id)
+        .into_iter()
+        .map(|a| json!(box_name(a)))
         .collect();
     let direction = binding
         .virtual_button
         .as_ref()
         .and_then(|vb| vb.child("hat-direction"))
         .and_then(Element::text);
-    let mut input_json = json!({"type": key.input_type.name(), "id": key.input_id});
+    let mut input_json = json!({
+        "type": key.input_type.name(),
+        "id": key.input_id,
+        "name": input_name(w, &key),
+        "custom_name": input.action_name,
+    });
     if let Some(direction) = direction {
         input_json["direction"] = json!(direction);
     }
     json!({
-        "id": binding.root_action,
+        "id": binding.id,
         "device": input.device_id,
         "device_name": device_name(model, &input.device_id),
         "mode": input.mode,
         "input": input_json,
-        "index": index,
         "behavior": binding.behavior,
-        "note": binding_note(root),
+        "note": binding_note(Some(binding)),
         "actions": actions,
     })
 }

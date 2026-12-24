@@ -297,10 +297,10 @@ fn macro_delay_null_follows_options() {
     assert!(!desk.xml().contains("macro-delay-source"));
 }
 
-/// While a Run goes, or a pane has edits not applied, a set is refused and the owner is not
-/// asked (it would do nothing and say nothing); reading works.
+/// While a Run goes, or a settings dialog has edits not applied, a set is refused and the
+/// owner is not asked (it would do nothing and say nothing); reading works.
 #[test]
-fn settings_refused_while_running_or_a_pane_is_open() {
+fn settings_refused_while_running_or_a_settings_dialog_has_edits() {
     let desk = desk();
     let text = desk.xml();
     desk.running.store(true, Ordering::SeqCst);
@@ -310,12 +310,12 @@ fn settings_refused_while_running_or_a_pane_is_open() {
     );
     settings(&desk);
     desk.running.store(false, Ordering::SeqCst);
-    desk.pane.store(true, Ordering::SeqCst);
+    let held = desk.hold_settings();
     assert_eq!(
         desk.code("profile.settings", json!({"set": {"macro_delay": 0.3}})),
         "not_ready"
     );
-    desk.pane.store(false, Ordering::SeqCst);
+    desk.let_go(held);
     assert_eq!(desk.xml(), text);
 }
 
@@ -417,10 +417,10 @@ fn modes_pre_checks() {
     assert_eq!(desk.xml(), text);
 }
 
-/// While a Run goes, or a pane is open, mode edits are refused with the existing text and
-/// change nothing (the owner would stay silent).
+/// While a Run goes, or a settings dialog has edits not applied, mode edits are refused with
+/// the existing text and change nothing (the owner would stay silent).
 #[test]
-fn modes_refused_while_running_or_a_pane_is_open() {
+fn modes_refused_while_running_or_a_settings_dialog_has_edits() {
     let desk = desk();
     let text = desk.xml();
     desk.running.store(true, Ordering::SeqCst);
@@ -434,9 +434,9 @@ fn modes_refused_while_running_or_a_pane_is_open() {
         "not_ready"
     );
     desk.running.store(false, Ordering::SeqCst);
-    desk.pane.store(true, Ordering::SeqCst);
+    let held = desk.hold_settings();
     assert_eq!(desk.code("modes.add", json!({"name": "New"})), "not_ready");
-    desk.pane.store(false, Ordering::SeqCst);
+    desk.let_go(held);
     assert_eq!(desk.xml(), text);
 }
 
@@ -485,8 +485,9 @@ fn modes_remove_with_bindings_needs_confirm() {
 }
 
 /// After a rename the API journal's steps that name the mode follow it: Undo of an older
-/// binding step still finds the input. After a delete those steps are dropped. Fails on the
-/// old code: the journal kept the old mode name, so Undo failed in `put_input`.
+/// binding step still finds the input and its box. After a delete the steps whose change names
+/// the mode (`ModelChange::modes`) are dropped. Fails on the old code: a step held `Touched`
+/// inputs, not the model's change, so it had no modes to follow.
 #[test]
 fn the_journal_follows_a_renamed_or_deleted_mode() {
     let desk = desk();
@@ -496,13 +497,15 @@ fn the_journal_follows_a_renamed_or_deleted_mode() {
         "mode": "Flight",
         "action": {"type": "map-to-keyboard", "settings": {"keys": [{"scan": 30, "extended": false}]}},
     });
-    desk.ok("bindings.add", in_flight.clone());
+    let added = desk.ok("bindings.add", in_flight.clone());
     desk.ok("modes.rename", json!({"mode": "Flight", "name": "Air"}));
     let renamed = desk.xml();
     assert!(renamed.contains("Air"));
     desk.ok("undo", json!({}));
     let bound = desk.ok("bindings.list", json!({"mode": "Air"}));
     assert_eq!(bound["count"], 0);
+    let made = added["box"].as_str().unwrap().to_owned();
+    assert!(desk.with(|m| m.action(&made).is_none()));
     desk.ok("redo", json!({}));
     assert_eq!(desk.xml(), renamed);
 
@@ -828,18 +831,18 @@ fn scripts_rename_refuses_a_taken_name() {
     );
 }
 
-/// S111, S58 (4): scripts.set is refused while an action pane has edits not applied. Fails on
-/// the old code: only a Run was checked, so the add went through.
+/// S111, S58 (4): scripts.set is refused while a settings dialog has edits not applied. Fails
+/// on the old code: the check read the action panes' flag, which no box draft sets.
 #[test]
-fn scripts_set_is_refused_with_a_pane_open() {
+fn scripts_set_is_refused_while_a_settings_dialog_has_edits() {
     let desk = desk();
     let path = script_file(&desk);
-    desk.pane.store(true, Ordering::SeqCst);
+    let held = desk.hold_settings();
     assert_eq!(
         desk.code("scripts.set", json!({"add": path, "confirm": true})),
         "not_ready"
     );
-    desk.pane.store(false, Ordering::SeqCst);
+    desk.let_go(held);
     assert_eq!(desk.ok("scripts.list", json!({}))["count"], 0);
 }
 

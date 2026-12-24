@@ -11,46 +11,52 @@
 //!   (S9, S28): the API's listener never waits on the profile's lock. The one exception is
 //!   `scripts.list {wait_started}`: it waits on the API's thread and reads on the main
 //!   thread (M10).
-//! - Writes refuse, in this order, as the pages do: no profile; the profile runs (04 S49);
-//!   an action pane has edits not applied (05 S31-S34) or holds the input; an unknown
-//!   binding, input or mode; a bad value. They never load, save or discard the profile:
-//!   the profile is then unsaved, and History records the change at the next Save.
-//! - Each binding write is one step of the API's own Undo (`undo` / `redo`, scope "api");
-//!   so is a `profile.settings` change (batch 2). Mode edits are Manage Modes' own steps
-//!   (scope "modes"); scope "pack" is the Device Pack import's one Undo (`pack_calls`).
+//! - Writes refuse, in this order (13 S58 (4), S187): no profile; the profile runs (04 S49);
+//!   a settings dialog of the Binding Flow Editor has edits not applied (the Applier's
+//!   sentence, 15 PLG-PANE-CHECK); an unknown binding, box, input or mode; a bad value; then
+//!   every refusal the model gives (a loop with no Wait box, a type a box doesn't take) is
+//!   `refused` with its sentence. They never load, save or discard the profile: the profile is
+//!   then unsaved, and History records the change at the next Save.
+//! - Each binding write is one step of the API's own Undo (`undo` / `redo`, scope "api"),
+//!   the model's captured change (`capture_change` / `play_change`, 13 S188); so is a
+//!   `profile.settings` change (batch 2). Mode edits are Manage Modes' own steps (scope
+//!   "modes"); scope "pack" is the Device Pack import's one Undo (`pack_calls`).
 //! - Batch 2's `profile.settings`, `scripts.*` and `modes.add / rename / remove` are in
-//!   `data_calls/parts.rs`.
-//! - A binding's id is its root action's id; actions are flat in batch 1 (answer 6a): an
-//!   action type that holds other actions is refused.
+//!   `data_calls/parts.rs`; `bindings.connect` and `bindings.disconnect` in
+//!   `data_calls/bindings_connect.rs`.
+//! - A binding's id is its start's id (16 S70); its boxes and connections are the model's
+//!   (13 S71, S72).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
-use gremlin_core::binding_summary::{action_name, binding_note};
+use gremlin_core::action_registry;
+use gremlin_core::binding_summary::binding_note;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use gremlin_core::event::InputType;
+use gremlin_core::flow::{self, BoxConnection, FlowGraph, Lane, OUT};
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::modules::Kind;
-use gremlin_core::profile_model::actions::is_container;
 use gremlin_core::profile_model::{
-    default_virtual_button, CreateEnv, InputKey, InputSnapshot, LoadContext, ProfileModel,
+    default_virtual_button, CreateEnv, InputKey, LoadContext, ProfileModel, Refusal,
 };
 use gremlin_core::profile_xml::{Element, Input, Node};
 use gremlin_core::script_list::ScriptList;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::walk_actions;
+use gremlin_core::usages::reached_boxes_in;
 use serde_json::{json, Map, Value};
 
 use super::profile_calls::{BackendObject, Window};
-use crate::api_journal::{Journal, Step, Touched};
+use crate::api_journal::{Journal, Step};
 use crate::binding_builder::{
-    action_title, build, property_text, set_property, write_keys, NewAction, NewBinding,
-    NO_PROFILE, PANE_ON_INPUT, PANE_OPEN, RUNNING,
+    action_title, build, fill_box, property_text, set_property, settings_have_edits, write_keys,
+    NewAction, NewBinding, NO_PROFILE, PANE_OPEN, RUNNING,
 };
 use crate::plugin_host::apply::ClaimPort;
 use crate::profile_host::ProfileHost;
 use crate::test_mode::Engine;
 
+use self::bindings_connect::*;
 use self::bindings_read::*;
 use self::bindings_write::*;
 use self::helpers::*;
@@ -79,6 +85,8 @@ type Query<T> = Arc<dyn Fn() -> T + Send + Sync>;
 type PluginUndo = Arc<dyn Fn(&str) -> Option<Value> + Send + Sync>;
 /// The Device Pack import's Restore: (a Run is going, force).
 type PackUndo = Arc<dyn Fn(bool, bool) -> Result<Value, CallError> + Send + Sync>;
+/// A key's name on this keyboard layout (scan code, extended).
+type KeyName = Arc<dyn Fn(u16, bool) -> String + Send + Sync>;
 /// What a new action of a type reads.
 type EnvFor = Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>;
 /// Writes a file safely; the reason when it couldn't.
@@ -131,6 +139,8 @@ pub(crate) struct World {
     pub guarded_folders: Query<Vec<(&'static str, PathBuf)>>,
     /// What a new action of a type reads (`ProfileHost::create_env_for`).
     pub env_for: EnvFor,
+    /// A key's name on this keyboard layout (`bindings.list`'s `input.name`).
+    pub key_name: KeyName,
     /// What a profile load needs (`ProfileHost::load_context`).
     pub load_context: Query<LoadContext>,
     /// Writes a file safely (`module_file_io::write_bytes`); the reason when it couldn't.
@@ -141,8 +151,6 @@ pub(crate) struct World {
     pub running: Query<bool>,
     /// The Run's mode (None while stopped).
     pub run_mode: Query<Option<String>>,
-    /// An action pane has edits not applied (05 S31-S34).
-    pub pane_dirty: Query<bool>,
     /// Manage Modes' Undo (true) or Redo (false): the step's label, or why not.
     pub modes_replay: Arc<dyn Fn(bool) -> Result<String, String> + Send + Sync>,
     /// Manage Modes' edits (`modes.add` / `rename` / `remove`).
@@ -376,6 +384,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usiz
         env_for: Arc::new(|tag: &str, behavior: InputType| {
             program_profile().map_or_else(CreateEnv::default, |h| h.create_env_for(tag, behavior))
         }),
+        key_name: crate::plugin_host::apply::program_key_name(),
         load_context: Arc::new(|| {
             program_profile().map_or_else(LoadContext::default, |h| h.load_context())
         }),
@@ -392,7 +401,6 @@ pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usiz
             }
             run_mode.state()["mode"].as_str().map(str::to_owned)
         }),
-        pane_dirty: Arc::new(gremlin_ui::plugins_port::pane_has_changes),
         modes_replay: Arc::new(program_modes_replay),
         modes_edit: Arc::new(program_modes_edit),
         options_macro_delay: Arc::new(|| {
@@ -510,7 +518,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     };
     reg(
         "bindings.list",
-        filter(CallSpec::new("The open profile's bindings, filtered."))
+        filter(CallSpec::new("The open profile's bindings, filtered: one row per binding (its start), with the names of the boxes it reaches; with a mode, also the bindings it runs from a parent mode (inherited_from)."))
             .arg(
                 "limit",
                 Arg::new(ArgType::Int)
@@ -526,14 +534,14 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     );
     reg(
         "bindings.get",
-        CallSpec::new("One binding {id} (its root action's id, or any action's in it), with its actions' settings.")
-            .arg("id", str_arg("The binding's or an action's id.").required())
+        CallSpec::new("One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?} and its connections {id, from {box, point}, to {box}, order}.")
+            .arg("id", str_arg("The binding's id.").required())
             .reads(),
         bindings_get,
     );
     reg(
         "bindings.add",
-        CallSpec::new("Adds a binding with one action {device, input, action: {type, settings}}; Undo takes it back.")
+        CallSpec::new("Adds a binding with one box connected from its start {device, input, action: {type, settings}}; answers the binding's id and the box's; Undo takes it back.")
             .arg("device", str_arg("The device's id.").required())
             .arg(
                 "input",
@@ -546,7 +554,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
                 "action",
                 Arg::new(ArgType::Object)
                     .required()
-                    .help("{type: <tag from actions.types>, settings: {name: value}}; Map to Keyboard takes settings.keys [{scan, extended}]."),
+                    .help("{type: <tag from actions.types>, settings: {name: value}}; Map to Keyboard takes settings.keys [{scan, extended}]; more boxes come with bindings.connect."),
             )
             .arg("behavior", str_arg("button: an axis works as a button."))
             .arg("note", str_arg("The binding's Note."))
@@ -557,11 +565,11 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     reg(
         "bindings.set",
         CallSpec::new(
-            "Changes an action's settings {id, settings}, or a binding's Note or Treat as {id, note, treat_as}; Undo takes it back.",
+            "Changes a box's settings {id, settings}, or a binding's Note or Treat as {id, note, treat_as}; Undo takes it back.",
         )
         .arg(
             "id",
-            str_arg("The action's id (a binding's id for its Note).").required(),
+            str_arg("The box's id (the binding's id for its Note and Treat as).").required(),
         )
         .arg(
             "settings",
@@ -575,36 +583,69 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
         )
         .arg(
             "treat_as",
-            str_arg("The binding's Treat as: button, axis or hat (an axis or hat can work as a button); it removes the binding's actions, so that needs confirm: true.")
+            str_arg("The binding's Treat as: button, axis or hat (an axis or hat can work as a button); it removes the binding's connections, so that needs confirm: true.")
                 .choices(vec![json!("button"), json!("axis"), json!("hat")]),
         )
         .arg(
             "confirm",
-            Arg::new(ArgType::Bool).help("Needed by a treat_as that removes actions."),
+            Arg::new(ArgType::Bool).help("Needed by a treat_as that removes connections."),
         )
         .wait_flag(),
         bindings_set,
     );
     reg(
         "bindings.remove",
-        CallSpec::new("Removes a binding {id}; Undo puts it back.")
-            .arg("id", str_arg("The binding's id.").required())
+        CallSpec::new("Removes a binding {id} with the boxes only it reaches, or one box with its connections (the boxes after it stay); Undo puts it back.")
+            .arg("id", str_arg("The binding's or the box's id.").required())
             .wait_flag(),
         bindings_remove,
     );
     reg(
         "bindings.move",
-        CallSpec::new("Moves a binding to place {to} in its input, or an action {id, parent} inside its parent.")
-            .arg("id", str_arg("The binding's or the action's id.").required())
-            .arg("to", Arg::new(ArgType::Int).required().min(0.0).help("The new place, from 0."))
-            .arg("parent", str_arg("For an action: its parent action's id."))
-            .arg("selector", str_arg("For an action: the parent's list (default actions)."))
-            .wait_flag(),
+        CallSpec::new(
+            "Moves a binding to place {to} among the bindings of its input; nothing else.",
+        )
+        .arg("id", str_arg("The binding's id.").required())
+        .arg(
+            "to",
+            Arg::new(ArgType::Int)
+                .required()
+                .min(0.0)
+                .help("The new place, from 0."),
+        )
+        .wait_flag(),
         bindings_move,
     );
     reg(
+        "bindings.connect",
+        CallSpec::new("Draws one connection {from, point?, to | action, order?} as the editor does: from a box (or a binding's id for its start) to a box, or to a new box {type, settings} made in the same step; Undo takes it back.")
+            .arg("from", str_arg("The box's id, or the binding's id for its start.").required())
+            .arg("point", str_arg("The out point's name (left out only for a box with one)."))
+            .arg("to", str_arg("The box it goes to."))
+            .arg(
+                "action",
+                Arg::new(ArgType::Object)
+                    .help("A new box at the end: {type: <tag from actions.types>, settings: {name: value}}."),
+            )
+            .arg(
+                "order",
+                Arg::new(ArgType::Int)
+                    .min(1.0)
+                    .help("Its place among the point's connections, from 1 (default last)."),
+            )
+            .wait_flag(),
+        bindings_connect,
+    );
+    reg(
+        "bindings.disconnect",
+        CallSpec::new("Removes one connection {id}; the boxes it joined stay, also one nothing reaches any more; Undo puts it back.")
+            .arg("id", str_arg("The connection's id (from bindings.get).").required())
+            .wait_flag(),
+        bindings_disconnect,
+    );
+    reg(
         "actions.types",
-        CallSpec::new("The action types, the inputs each works on, and (details) their settings.")
+        CallSpec::new("The action kinds: the inputs each works on, its points, whether it changes the value, and (details) its settings.")
             .arg("input", str_arg("Only types for button, axis, hat or key."))
             .arg(
                 "details",
@@ -631,6 +672,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     );
 }
 
+mod bindings_connect;
 mod bindings_read;
 mod bindings_write;
 mod helpers;

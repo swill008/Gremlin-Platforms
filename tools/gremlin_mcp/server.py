@@ -1129,7 +1129,10 @@ def gremlin_bindings_list(
     limit: _Limit = None,
     offset: Annotated[int | None, Field(ge=0, description="Entries to skip.")] = None,
 ) -> str:
-    """The bindings of the open profile: id, device, mode, input and actions."""
+    """The bindings of the open profile, one row per binding (its start): id,
+    device, mode, input {type, id, name, custom_name} and actions (the names of
+    the boxes it reaches, in connection order). With a mode, the bindings that
+    mode takes from a parent mode come too, each with inherited_from."""
     return _call(
         "bindings.list",
         device=device,
@@ -1142,9 +1145,11 @@ def gremlin_bindings_list(
 
 @_tool(_READ)
 def gremlin_bindings_get(
-    id: Annotated[str, Field(description="A binding or action id.")],
+    id: Annotated[str, Field(description="A binding's id (its start).")],
 ) -> str:
-    """One binding with its action tree and each action's settings."""
+    """One binding: its row, its boxes {id, kind, name, properties, place} and
+    its connections {id, from {box, point}, to {box}, order}. A box's id is
+    not_found."""
     return _call("bindings.get", id=id)
 
 
@@ -1171,8 +1176,10 @@ def gremlin_bindings_add(
     ] = None,
     wait: _Wait = None,
 ) -> str:
-    """Add a binding to the open profile; undoable with gremlin_undo. With wait
-    true the answer also has settled."""
+    """Add a binding with one box connected from its start; the answer gives
+    the binding's id and the box's. Settings that carry other actions are
+    refused: more boxes come with gremlin_bindings_connect. Undoable with
+    gremlin_undo. With wait true the answer also has settled."""
     return _call(
         "bindings.add",
         device=device,
@@ -1188,7 +1195,9 @@ def gremlin_bindings_add(
 
 @_tool(_DESTRUCTIVE)
 def gremlin_bindings_set(
-    id: Annotated[str, Field(description="An action id.")],
+    id: Annotated[
+        str, Field(description="A box's id (a binding's id for note, treat_as).")
+    ],
     settings: Annotated[
         dict[str, Any] | None, Field(description="Property names and new values.")
     ] = None,
@@ -1197,16 +1206,17 @@ def gremlin_bindings_set(
         Literal["button", "axis", "hat"] | None,
         Field(
             description="Change what the input is treated as: button, axis or "
-            "hat. It needs confirm true only when actions would be removed."
+            "hat. It needs confirm true only when connections would be removed."
         ),
     ] = None,
     confirm: _Confirm = None,
     wait: _Wait = None,
 ) -> str:
-    """Change an action's settings, or a binding's Note (undoable with
+    """Change a box's settings, or a binding's Note (undoable with
     gremlin_undo), or (treat_as) what its input is treated as. Changing
-    treat_as is refused unless confirm is true when actions would be removed.
-    With wait true the answer also has settled."""
+    treat_as removes the binding's connections (the boxes stay), so it is
+    refused unless confirm is true when there are any. With wait true the
+    answer also has settled."""
     return _call(
         "bindings.set",
         id=id,
@@ -1220,32 +1230,80 @@ def gremlin_bindings_set(
 
 @_tool(_DESTRUCTIVE)
 def gremlin_bindings_remove(
-    id: Annotated[str, Field(description="A binding's id.")],
+    id: Annotated[str, Field(description="A binding's or a box's id.")],
     wait: _Wait = None,
 ) -> str:
-    """Remove a binding from the open profile. Undoable with gremlin_undo. With
+    """Remove a binding with the boxes only it reaches, or one box with its
+    connections (the boxes after it stay). Undoable with gremlin_undo. With
     wait true the answer also has settled."""
     return _call("bindings.remove", id=id, wait=wait)
 
 
 @_tool(_DESTRUCTIVE)
 def gremlin_bindings_move(
-    id: Annotated[str, Field(description="A binding or action id.")],
-    to: Annotated[int, Field(ge=0, description="The new position.")],
-    parent: Annotated[
-        str | None, Field(description="For an action: its new parent's id.")
+    id: Annotated[str, Field(description="A binding's id.")],
+    to: Annotated[int, Field(ge=0, description="The new place, from 0.")],
+    wait: _Wait = None,
+) -> str:
+    """Move a binding to place `to` among the bindings of its input, and
+    nothing else (undoable). With wait true the answer also has settled."""
+    return _call("bindings.move", id=id, to=to, wait=wait)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_bindings_connect(
+    from_: Annotated[
+        str,
+        Field(
+            alias="from",
+            description="A box's id, or a binding's id for its start.",
+        ),
+    ],
+    point: Annotated[
+        str | None,
+        Field(description="The out point's name (left out for a box with one)."),
     ] = None,
-    selector: Annotated[
-        str | None, Field(description="For an action: the parent's list.")
+    to: Annotated[str | None, Field(description="The box it goes to.")] = None,
+    action: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description='A new box at the end instead of to: {"type": a tag from '
+            'gremlin_actions_types, "settings": {..}}.'
+        ),
+    ] = None,
+    order: Annotated[
+        int | None,
+        Field(ge=1, description="Its place among the point's connections, from 1."),
     ] = None,
     wait: _Wait = None,
 ) -> str:
-    """Move a binding within its input, or an action within the tree
-    (undoable). An illegal move is refused with the reason. With wait true the
+    """Draw one connection as the Binding Flow Editor does: from a box (or a
+    binding's start) to a box (to), or to a new box (action) made in the same
+    step. A loop with no Wait box, or a box that doesn't take what arrives, is
+    refused with the reason. Undoable with gremlin_undo. With wait true the
     answer also has settled."""
     return _call(
-        "bindings.move", id=id, to=to, parent=parent, selector=selector, wait=wait
+        "bindings.connect",
+        **{"from": from_},
+        point=point,
+        to=to,
+        action=action,
+        order=order,
+        wait=wait,
     )
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_bindings_disconnect(
+    id: Annotated[
+        str, Field(description="The connection's id, from gremlin_bindings_get.")
+    ],
+    wait: _Wait = None,
+) -> str:
+    """Remove one connection; the boxes it joined stay, also one nothing
+    reaches any more. Undoable with gremlin_undo. With wait true the answer
+    also has settled."""
+    return _call("bindings.disconnect", id=id, wait=wait)
 
 
 @_tool(_READ)

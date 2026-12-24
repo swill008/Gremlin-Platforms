@@ -59,6 +59,9 @@ const BATCH_1_CALLS: &[&str] = &[
     "bindings.set",
     "bindings.remove",
     "bindings.move",
+    // 13 S187, S188 (BINDING-FLOW stage 1)
+    "bindings.connect",
+    "bindings.disconnect",
     "actions.types",
     "modes.list",
     // C5

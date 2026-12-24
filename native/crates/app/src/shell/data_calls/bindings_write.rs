@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `bindings.add`, `bindings.set`, `bindings.remove` and `bindings.move`.
+//! `bindings.add`, `bindings.set`, `bindings.remove` and `bindings.move` (13 S72), and the
+//! setting writers `bindings.connect` shares.
 
 use super::*;
 
@@ -52,8 +53,9 @@ pub(super) fn keys_setting(value: &Value) -> Result<Vec<(u16, bool)>, CallError>
         .collect()
 }
 
-/// Writes named settings onto an action by each property's own type. The names changed,
-/// or why not (an unknown name lists the known ones).
+/// Writes named settings onto a box's settings by each property's own type. The names
+/// changed, or why not (an unknown name lists the known ones: a `settings` that carries other
+/// actions is one, 13 S72).
 pub(super) fn write_settings(
     action: &mut Element,
     settings: &Map<String, Value>,
@@ -146,15 +148,20 @@ pub(super) fn behavior_for(
     }
 }
 
-/// `bindings.add`.
-pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
-    let (key, direction) = key_of(w, args)?;
-    let action = args.get("action").cloned().unwrap_or(Value::Null);
+/// The settings of an `action {type, settings}` argument, its kind checked against the
+/// registry (`actions.types`).
+pub(super) fn new_box_args(
+    action: &Value,
+) -> Result<
+    (
+        String,
+        &'static action_registry::ActionDeclaration,
+        Map<String, Value>,
+    ),
+    CallError,
+> {
     let tag = action["type"].as_str().unwrap_or_default().to_owned();
-    let Some((_, _, kinds)) = gremlin_actions::plugin_table::PLUGINS
-        .iter()
-        .find(|(t, _, _)| *t == tag)
-    else {
+    let Some(kind) = action_registry::get(&tag) else {
         return Err(bad(format!(
             "No action type '{tag}' (actions.types lists them)."
         )));
@@ -164,123 +171,53 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
         Value::Null => Map::new(),
         _ => return Err(bad("action.settings is an object {name: value}.")),
     };
-    let (behavior, virtual_button) =
-        behavior_for(&key, direction.as_deref(), text_arg(args, "behavior"))?;
-    if !kinds.contains(&behavior) {
+    Ok((tag, kind, settings))
+}
+
+/// The settings written onto a new box, then its checks: complete with them, and a vJoy output
+/// its module claims or can claim. The output to select once the profile is let go.
+pub(super) fn fill_new_box(
+    model: &mut ProfileModel,
+    claims: &dyn ClaimPort,
+    id: &str,
+    settings: &Map<String, Value>,
+) -> Result<Option<(u32, Kind, u32)>, CallError> {
+    fill_box(model, id, |a| write_settings(a, settings))
+        .map_err(refusal_error)?
+        .map_err(bad)?;
+    let Some(action) = model.action(id).cloned() else {
+        return Err(CallError::failed("The box wasn't made."));
+    };
+    let tag = action.attribute("type").unwrap_or_default();
+    if unfinished(model, &action) {
+        let why = model
+            .rules()
+            .map(|r| r.errors(&action).join(" "))
+            .unwrap_or_default();
         return Err(bad(format!(
-            "{} doesn't work on a {}.",
-            action_title(&tag),
-            behavior.name()
+            "{} isn't complete with these settings: {why}",
+            action_title(tag)
         )));
     }
-    if tag == "map-to-vjoy" && !(w.vjoy_output)() {
-        return Err(not_ready("No vJoy device is set up as an output."));
+    match vjoy_output_of(&action) {
+        Some((vjoy, kind, id)) => match claims.claimed(vjoy, kind, id) {
+            None => Err(vjoy_not_set_up(vjoy)),
+            Some(false) => Ok(Some((vjoy, kind, id))),
+            Some(true) => Ok(None),
+        },
+        None => Ok(None),
     }
-    let env = (w.env_for)(&tag, behavior);
-    let note = text_arg(args, "note").unwrap_or_default().to_owned();
-    let replace = flag(args, "replace");
-    pane_check(w)?;
-    follow_profile(w);
-    let claims = Arc::clone(&w.claims);
-    let (answer, step, tick) = with_model(w, |model| {
-        let key = with_mode(model, key)?;
-        edit_check(model, std::slice::from_ref(&key))?;
-        let keys = vec![key.clone()];
-        let before = snapshots(model, &keys);
-        // A scratch action of the type: nested types are refused before anything changes.
-        let made = build(
-            model,
-            NewBinding {
-                key: key.clone(),
-                behavior,
-                virtual_button,
-                replace,
-                actions: vec![NewAction {
-                    tag: tag.clone(),
-                    env,
-                    fill: Box::new(|_: &mut Element| {}),
-                }],
-                note,
-                root_properties: Vec::new(),
-            },
-        );
-        let fail = |model: &mut ProfileModel, error: CallError| {
-            put_back(model, &keys, &before);
-            Err(error)
-        };
-        let built = match made {
-            Ok(built) => built,
-            Err(text) if text == RUNNING => return fail(model, not_ready(RUNNING)),
-            Err(text) => return fail(model, CallError::failed(text)),
-        };
-        let action_id = built.actions[0].clone();
-        if model.action(&action_id).is_some_and(holds_actions) {
-            return fail(
-                model,
-                bad(format!(
-                    "{} holds other actions; bindings.add makes flat actions only for now.",
-                    action_title(&tag)
-                )),
-            );
-        }
-        let written = model.edit_action_unnoted(&action_id, |a| write_settings(a, &settings));
-        match written {
-            Some(Ok(_)) => {}
-            Some(Err(text)) => return fail(model, bad(text)),
-            None => return fail(model, not_ready(RUNNING)),
-        }
-        let Some(action) = model.action(&action_id).cloned() else {
-            return fail(model, CallError::failed("The action wasn't made."));
-        };
-        if unfinished(model, &action) {
-            let why = model
-                .rules()
-                .map(|r| r.errors(&action).join(" "))
-                .unwrap_or_default();
-            return fail(
-                model,
-                bad(format!(
-                    "{} isn't complete with these settings: {why}",
-                    action_title(&tag)
-                )),
-            );
-        }
-        let mut tick = None;
-        if let Some((vjoy, kind, id)) = vjoy_output_of(&action) {
-            match claims.claimed(vjoy, kind, id) {
-                None => return fail(model, vjoy_not_set_up(vjoy)),
-                Some(false) => tick = Some((vjoy, kind, id)),
-                Some(true) => {}
-            }
-        }
-        let text = format!(
-            "Add {} to {} {} in {}",
-            action_title(&tag),
-            key.input_type.name(),
-            key.input_id,
-            key.mode
-        );
-        let step = step_of(model, text, keys, before);
-        Ok((
-            json!({
-                "id": built.root,
-                "action_id": action_id,
-                "index": built.index,
-                "mode": key.mode,
-                "undo": true,
-            }),
-            step,
-            tick,
-        ))
-    })?;
-    let mut answer = answer;
-    // The module file is written with the profile let go, as the Applier does.
+}
+
+/// Selects the output the API's new box sends to in its module file, with the profile let go
+/// (as the Applier does), and remembers it for the API's Undo (Q10). The outputs selected.
+pub(super) fn select_tick(w: &World, profile: u64, tick: Option<(u32, Kind, u32)>) -> Vec<String> {
     let mut ticked = Vec::new();
     if let Some((vjoy, kind, id)) = tick {
-        if claims.claim(vjoy, kind, id) {
+        if w.claims.claim(vjoy, kind, id) {
             ticked.push(format!("vJoy {vjoy} {} {id}", output_word(kind)));
             let tick = ApiTick {
-                profile: step.profile,
+                profile,
                 vjoy,
                 kind,
                 id,
@@ -293,7 +230,80 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
             ::log::warn!(target: "system", "API: vJoy {vjoy} {} {id} could not be selected in its output module", kind.name());
         }
     }
-    answer["selected"] = json!(ticked);
+    ticked
+}
+
+/// `bindings.add`: a start with one box connected from it, both made by the one builder the
+/// Applier uses (15 S9), in one journal step. Answers {id (the binding's), box, changed,
+/// undo: true}.
+pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
+    let (key, direction) = key_of(w, args)?;
+    let action = args.get("action").cloned().unwrap_or(Value::Null);
+    let (tag, kind, settings) = new_box_args(&action)?;
+    let (behavior, virtual_button) =
+        behavior_for(&key, direction.as_deref(), text_arg(args, "behavior"))?;
+    if !kind.inputs.contains(&behavior) {
+        return Err(bad(format!(
+            "{} doesn't work on a {}.",
+            action_title(&tag),
+            behavior.name()
+        )));
+    }
+    if tag == "map-to-vjoy" && !(w.vjoy_output)() {
+        return Err(not_ready("No vJoy device is set up as an output."));
+    }
+    let env = (w.env_for)(&tag, behavior);
+    let note = text_arg(args, "note").unwrap_or_default().to_owned();
+    let replace = flag(args, "replace");
+    follow_profile(w);
+    let claims = Arc::clone(&w.claims);
+    let (answer, step, tick) = with_model(w, |model| {
+        let key = with_mode(model, key)?;
+        edit_check(model)?;
+        let text = format!(
+            "Add {} to {} {} in {}",
+            action_title(&tag),
+            key.input_type.name(),
+            key.input_id,
+            key.mode
+        );
+        let ((built, tick), step) = recorded(model, text, |model| {
+            let built = build(
+                model,
+                NewBinding {
+                    key: key.clone(),
+                    behavior,
+                    virtual_button,
+                    replace,
+                    actions: vec![NewAction {
+                        tag: tag.clone(),
+                        env,
+                        fill: Box::new(|_: &mut Element| {}),
+                    }],
+                    note,
+                    plugin_command: None,
+                },
+            )
+            .map_err(refusal_error)?;
+            let made = built.boxes.first().cloned().unwrap_or_default();
+            let tick = fill_new_box(model, claims.as_ref(), &made, &settings)?;
+            Ok((built, tick))
+        })?;
+        let made = built.boxes.first().cloned().unwrap_or_default();
+        Ok((
+            json!({
+                "id": built.start,
+                "box": made,
+                "changed": ["binding", "box"],
+                "mode": key.mode,
+                "undo": true,
+            }),
+            step,
+            tick,
+        ))
+    })?;
+    let mut answer = answer;
+    answer["selected"] = json!(select_tick(w, step.profile, tick));
     answer["text"] = json!(finish_step(w, step));
     Ok(answer)
 }
@@ -319,7 +329,8 @@ pub(super) fn treat_as_for(key: &InputKey, name: &str) -> Result<InputType, Call
     Ok(wanted)
 }
 
-/// `bindings.set`: an action's settings, or a binding's Note or Treat as.
+/// `bindings.set`: a box's settings (`set_box_settings`), or a binding's Note (`set_note`) or
+/// Treat as (`set_behavior`, which removes the start's connections: `confirm`; 05 S46).
 pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let id = text_arg(args, "id").unwrap_or_default().to_owned();
     let settings = args
@@ -333,103 +344,85 @@ pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value
     if settings.is_empty() && note.is_none() && treat_as.is_none() {
         return Err(bad("Give settings, a note or treat_as."));
     }
-    pane_check(w)?;
     follow_profile(w);
     let (answer, step) = with_model(w, |model| {
-        let action = model
-            .action(&id)
-            .cloned()
-            .ok_or_else(|| unknown_binding(&id))?;
-        let keys = model.users_of(&id);
-        if keys.is_empty() {
+        let start = start_of(model, &id);
+        let action = model.action(&id).cloned();
+        if start.is_none() && action.is_none() {
             return Err(unknown_binding(&id));
         }
-        let is_root = action.attribute("type") == Some("root");
-        if (note.is_some() || treat_as.is_some()) && !is_root {
+        if (note.is_some() || treat_as.is_some()) && start.is_none() {
             return Err(bad(
                 "A Note and Treat as belong to a binding: give the binding's id.",
             ));
         }
-        if is_root && !settings.is_empty() {
+        if start.is_some() && !settings.is_empty() {
             return Err(bad(
-                "A binding has no settings; give one of its actions' ids.",
+                "A binding has no settings; give one of its boxes' ids.",
             ));
         }
-        edit_check(model, &keys)?;
-        // Treat as (04 S69-S70): checked, and confirmed when it removes actions, before
+        edit_check(model)?;
+        // Treat as (04 S69-S70): checked, and confirmed when it removes connections, before
         // anything changes.
-        let behavior = match &treat_as {
-            None => None,
-            Some(name) => {
-                let (key, index) = find_binding(model, &id).ok_or_else(|| unknown_binding(&id))?;
-                let wanted = treat_as_for(&key, name)?;
-                let now = model
-                    .input(&key)
-                    .and_then(|i| i.bindings.get(index))
-                    .and_then(|b| InputType::from_name(&b.behavior).ok());
+        let behavior = match (&treat_as, &start) {
+            (Some(name), Some((key, index))) => {
+                let wanted = treat_as_for(key, name)?;
+                let binding = model.input(key).and_then(|i| i.bindings.get(*index));
+                let now = binding.and_then(|b| InputType::from_name(&b.behavior).ok());
+                let connections = binding.map_or(0, |b| b.connections.len());
                 if now == Some(wanted) {
                     None
                 } else {
-                    let actions = model.container(&id, "actions").map_or(0, |c| c.len());
-                    if actions > 0 && !confirm {
+                    if connections > 0 && !confirm {
                         return Err(CallError::new(
                             format!(
-                                "Treating the binding as '{name}' removes its {actions} action(s); it needs confirm: true."
+                                "Treating the binding as '{name}' removes its {connections} connection(s); it needs confirm: true."
                             ),
                             Code::Refused,
                         ));
                     }
-                    Some((key, index, wanted))
+                    Some(wanted)
                 }
             }
+            _ => None,
         };
-        let before = snapshots(model, &keys);
-        let was_valid = !unfinished(model, &action);
-        let mut changed = Vec::new();
-        if let Some((key, index, wanted)) = &behavior {
-            if let Err(e) = model.set_behavior(key, *index, *wanted) {
-                put_back(model, &keys, &before);
-                return Err(CallError::failed(e.to_string()));
+        let used_by = match &action {
+            Some(_) => model.users_of(&id).len(),
+            None => 1,
+        };
+        let was_valid = action.as_ref().is_some_and(|a| !unfinished(model, a));
+        let (changed, mut step) = recorded(model, String::new(), |model| {
+            let mut changed: Vec<String> = Vec::new();
+            if let Some(wanted) = behavior {
+                model.set_behavior(&id, wanted).map_err(refusal_error)?;
+                changed.push("treat_as".to_owned());
             }
-            changed.push("treat_as".to_owned());
-        }
-        if let Some(note) = &note {
-            model.edit_action(&id, |a| set_property(a, "action-label", "string", note));
-            changed.push("note".to_owned());
-        }
-        if !settings.is_empty() {
-            match model.edit_action(&id, |a| write_settings(a, &settings)) {
-                Some(Ok(names)) => changed.extend(names),
-                Some(Err(text)) => {
-                    put_back(model, &keys, &before);
-                    return Err(bad(text));
+            if let Some(note) = &note {
+                model.set_note(&id, note).map_err(refusal_error)?;
+                changed.push("note".to_owned());
+            }
+            if !settings.is_empty() {
+                let names = fill_box(model, &id, |a| write_settings(a, &settings))
+                    .map_err(refusal_error)?
+                    .map_err(bad)?;
+                changed.extend(names);
+                if let Some(now) = model.action(&id).cloned() {
+                    if was_valid && unfinished(model, &now) {
+                        let why = model
+                            .rules()
+                            .map(|r| r.errors(&now).join(" "))
+                            .unwrap_or_default();
+                        return Err(bad(format!("That would leave the box incomplete: {why}")));
+                    }
                 }
-                None => {
-                    put_back(model, &keys, &before);
-                    return Err(not_ready(RUNNING));
-                }
             }
-        }
-        let now = model.action(&id).cloned();
-        if let Some(now) = &now {
-            if was_valid && unfinished(model, now) {
-                let why = model
-                    .rules()
-                    .map(|r| r.errors(now).join(" "))
-                    .unwrap_or_default();
-                put_back(model, &keys, &before);
-                return Err(bad(format!(
-                    "That would leave the action incomplete: {why}"
-                )));
-            }
-        }
-        let used_by = keys.len();
-        let text = format!(
-            "Change {} ({})",
-            action_title(action.attribute("type").unwrap_or_default()),
-            changed.join(", ")
-        );
-        let step = step_of(model, text, keys, before);
+            Ok(changed)
+        })?;
+        let what = match &action {
+            Some(a) => action_title(a.attribute("type").unwrap_or_default()),
+            None => "a binding".to_owned(),
+        };
+        step.text = format!("Change {what} ({})", changed.join(", "));
         Ok((
             json!({"id": id, "changed": changed, "used_by": used_by, "undo": true}),
             step,
@@ -440,106 +433,79 @@ pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value
     Ok(answer)
 }
 
-/// `bindings.remove`: shared actions stay with their other users (04 S71).
+/// `bindings.remove`: a binding with the boxes only it reaches (`remove_start`; 05 S126), or one
+/// box with its connections, the boxes after it staying (`delete_boxes`; 16 S82).
 pub(super) fn bindings_remove(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let id = text_arg(args, "id").unwrap_or_default().to_owned();
-    pane_check(w)?;
+    follow_profile(w);
+    let (removed, step) = with_model(w, |model| {
+        let start = start_of(model, &id);
+        if start.is_none() && model.action(&id).is_none() {
+            return Err(not_found(format!(
+                "No binding or box '{id}' in the open profile."
+            )));
+        }
+        edit_check(model)?;
+        let text = match &start {
+            Some((key, _)) => format!(
+                "Remove a binding of {} {} in {}",
+                key.input_type.name(),
+                key.input_id,
+                key.mode
+            ),
+            None => format!(
+                "Remove {}",
+                model.action(&id).map(box_name).unwrap_or_default()
+            ),
+        };
+        recorded(model, text, |model| {
+            if start.is_some() {
+                model.remove_start(&id).map_err(refusal_error)?;
+                Ok("binding")
+            } else {
+                model
+                    .delete_boxes(&[id.as_str()], &[])
+                    .map_err(refusal_error)?;
+                Ok("box")
+            }
+        })
+    })?;
+    let text = finish_step(w, step);
+    Ok(json!({"id": id, "removed": 1, "changed": [removed], "undo": true, "text": text}))
+}
+
+/// `bindings.move {id, to}`: a binding's place among its input's starts (`move_start`), and
+/// nothing else (13 S72).
+pub(super) fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
+    let id = text_arg(args, "id").unwrap_or_default().to_owned();
+    let to = args.get("to").and_then(Value::as_u64).unwrap_or(0) as usize;
     follow_profile(w);
     let step = with_model(w, |model| {
-        let (key, index) = find_binding(model, &id).ok_or_else(|| {
+        let (key, _) = start_of(model, &id).ok_or_else(|| {
             not_found(format!(
                 "No binding '{id}' in the open profile (give the binding's id)."
             ))
         })?;
-        let keys = vec![key.clone()];
-        edit_check(model, &keys)?;
-        let before = snapshots(model, &keys);
-        if let Err(e) = model.remove_binding(&key, index) {
-            put_back(model, &keys, &before);
-            return Err(CallError::failed(e.to_string()));
+        let count = model.starts_of(&key).len();
+        if to >= count {
+            return Err(bad(format!(
+                "The input has {count} bindings: 'to' is 0 to {}.",
+                count - 1
+            )));
         }
-        model.release(std::slice::from_ref(&id));
+        edit_check(model)?;
         let text = format!(
-            "Remove a binding of {} {} in {}",
+            "Move a binding of {} {} in {} to place {to}",
             key.input_type.name(),
             key.input_id,
             key.mode
         );
-        Ok(step_of(model, text, keys, before))
+        let place = u32::try_from(to + 1).unwrap_or(u32::MAX);
+        recorded(model, text, |model| {
+            model.move_start(&id, place).map_err(refusal_error)
+        })
+        .map(|((), step)| step)
     })?;
     let text = finish_step(w, step);
-    Ok(json!({"removed": 1, "undo": true, "text": text}))
-}
-
-/// `bindings.move`: a binding's place in its input, or an action's place in its parent.
-pub(super) fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
-    let id = text_arg(args, "id").unwrap_or_default().to_owned();
-    let to = args.get("to").and_then(Value::as_u64).unwrap_or(0) as usize;
-    let parent = text_arg(args, "parent").map(str::to_owned);
-    let selector = text_arg(args, "selector").unwrap_or("actions").to_owned();
-    pane_check(w)?;
-    follow_profile(w);
-    let step = with_model(w, |model| match &parent {
-        None => {
-            let (key, from) = find_binding(model, &id).ok_or_else(|| {
-                not_found(format!(
-                    "No binding '{id}' in the open profile (an action needs its parent)."
-                ))
-            })?;
-            let count = model.input(&key).map_or(0, |i| i.bindings.len());
-            if to >= count {
-                return Err(bad(format!(
-                    "The input has {count} bindings: 'to' is 0 to {}.",
-                    count - 1
-                )));
-            }
-            let keys = vec![key.clone()];
-            edit_check(model, &keys)?;
-            let before = snapshots(model, &keys);
-            let binding = model.input(&key).map(|i| i.bindings[from].clone());
-            let moved = binding.ok_or_else(|| unknown_binding(&id)).and_then(|b| {
-                model
-                    .remove_binding(&key, from)
-                    .and_then(|()| model.insert_binding(&key, to, b))
-                    .map_err(|e| CallError::failed(e.to_string()))
-            });
-            if let Err(e) = moved {
-                put_back(model, &keys, &before);
-                return Err(e);
-            }
-            let text = format!(
-                "Move a binding of {} {} in {} to place {to}",
-                key.input_type.name(),
-                key.input_id,
-                key.mode
-            );
-            Ok(step_of(model, text, keys, before))
-        }
-        Some(parent) => {
-            let list = model.container(parent, &selector).ok_or_else(|| {
-                not_found(format!("No action '{parent}' with a list '{selector}'."))
-            })?;
-            let from = list.iter().position(|x| *x == id).ok_or_else(|| {
-                not_found(format!("The action '{id}' isn't in '{parent}' {selector}."))
-            })?;
-            if to >= list.len() {
-                return Err(bad(format!(
-                    "The list has {} actions: 'to' is 0 to {}.",
-                    list.len(),
-                    list.len() - 1
-                )));
-            }
-            let keys = model.users_of(parent);
-            edit_check(model, &keys)?;
-            let before = snapshots(model, &keys);
-            if let Err(e) = model.move_action(parent, &selector, from, to) {
-                put_back(model, &keys, &before);
-                return Err(CallError::failed(e.to_string()));
-            }
-            let text = format!("Move an action to place {to}");
-            Ok(step_of(model, text, keys, before))
-        }
-    })?;
-    let text = finish_step(w, step);
-    Ok(json!({"index": to, "undo": true, "text": text}))
+    Ok(json!({"id": id, "index": to, "changed": ["order"], "undo": true, "text": text}))
 }

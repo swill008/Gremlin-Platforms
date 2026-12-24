@@ -64,7 +64,6 @@ pub(super) struct Desk {
     pub(super) slot: Arc<OpenSlot>,
     claims: Arc<FakeClaims>,
     pub(super) running: Arc<AtomicBool>,
-    pub(super) pane: Arc<AtomicBool>,
     window: Arc<FakeWindow>,
     vjoy: Arc<AtomicBool>,
     /// Setting a new mode's parent fails (a `modes.add` that fails half way).
@@ -87,6 +86,7 @@ pub(super) fn desk() -> Desk {
 
 /// A desk whose script files start only once `gate` opens (None: at once).
 pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
+    gremlin_actions::registry::install();
     let dir = TempDir::new("data-calls");
     let guarded = vec![
         ("the program's own folder", dir.0.join("Program")),
@@ -110,14 +110,13 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
     model.mark_clean();
     let slot = Arc::new(OpenSlot::new(Some(model)));
     let claims = Arc::new(FakeClaims::default());
-    let pane = Arc::new(AtomicBool::new(false));
     let vjoy = Arc::new(AtomicBool::new(true));
     let window = Arc::new(FakeWindow {
         mode: Mutex::new("Default".to_owned()),
         modes: vec!["Default".to_owned(), "Flight".to_owned()],
     });
     let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
-    let (run, pane_flag, vjoy_flag) = (Arc::clone(&running), Arc::clone(&pane), Arc::clone(&vjoy));
+    let (run, vjoy_flag) = (Arc::clone(&running), Arc::clone(&vjoy));
     let open = Arc::clone(&slot);
     let editing = Arc::clone(&slot);
     let scripts = super::parts_tests::script_list(&slot, gate);
@@ -138,6 +137,7 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
             vjoy_first: Some((1, Some(1))),
             ..CreateEnv::default()
         }),
+        key_name: Arc::new(|scan, _| format!("Key {scan}")),
         load_context: Arc::new(rules_context),
         write_file: Arc::new(|path: &Path, bytes: &[u8]| {
             std::fs::write(path, bytes).map_err(|e| e.to_string())
@@ -145,7 +145,6 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
         window: Some(Arc::clone(&window) as Arc<dyn Window>),
         running: Arc::new(move || run.load(Ordering::SeqCst)),
         run_mode: Arc::new(|| None),
-        pane_dirty: Arc::new(move || pane_flag.load(Ordering::SeqCst)),
         modes_replay: Arc::new(move |back| {
             let mut guard = lock(&open.profile);
             let model = guard.as_mut().ok_or(NO_PROFILE.to_owned())?;
@@ -209,7 +208,6 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
         slot,
         claims,
         running,
-        pane,
         window,
         vjoy,
         parent_fails,
@@ -244,6 +242,55 @@ impl Desk {
     pub(super) fn with<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
         f(lock(&self.slot.profile).as_mut().unwrap())
     }
+
+    /// A box's settings dialog holding edits not applied (13 S58 (4), S68): a box nothing
+    /// reaches, in Default's lane (no file text changes), with its draft open and changed.
+    pub(super) fn hold_settings(&self) -> Held {
+        self.with(|m| {
+            let lane = Lane {
+                mode: "Default".to_owned(),
+                binding: None,
+            };
+            let made = m
+                .add_box(
+                    "tempo",
+                    InputType::JoystickButton,
+                    lane,
+                    None,
+                    &CreateEnv::default(),
+                )
+                .unwrap();
+            let draft = m.open_box_draft(&made).unwrap();
+            let mut held = m.draft_settings(draft).unwrap().clone();
+            set_property(&mut held, "action-label", "string", "held");
+            m.set_draft_settings(draft, held);
+            Held { made, draft }
+        })
+    }
+
+    /// The dialog closed with Cancel, and its box gone again.
+    pub(super) fn let_go(&self, held: Held) {
+        self.with(|m| {
+            m.discard_box_draft(held.draft);
+            m.delete_boxes(&[held.made.as_str()], &[]).unwrap();
+        });
+    }
+
+    /// A box by its id, None when it isn't in the profile's library.
+    pub(super) fn box_kind(&self, id: &Value) -> Option<String> {
+        let id = id.as_str().unwrap().to_owned();
+        self.with(|m| {
+            m.action(&id)
+                .and_then(|a| a.attribute("type"))
+                .map(str::to_owned)
+        })
+    }
+}
+
+/// A settings dialog held open with edits (`Desk::hold_settings`).
+pub(super) struct Held {
+    made: String,
+    draft: gremlin_core::profile_model::DraftId,
 }
 
 pub(super) fn keyboard_add(id: i64) -> Value {
@@ -274,6 +321,8 @@ fn the_calls_are_registered() {
         "bindings.set",
         "bindings.remove",
         "bindings.move",
+        "bindings.connect",
+        "bindings.disconnect",
         "actions.types",
         "modes.list",
         "modes.switch",
@@ -285,40 +334,45 @@ fn the_calls_are_registered() {
     }
 }
 
-/// bindings.add makes a flat Map to Keyboard through the shared builder; list and get show
-/// it by its root's id; Undo gives the text before, Redo the text after (answer 7a).
-/// Fails on the old code: no `bindings.*`, no API journal.
+/// bindings.add makes a start with a Map to Keyboard box connected from it, through the
+/// shared builder; list shows the binding by its start's id with the names of the boxes it
+/// reaches; get gives its boxes and connections; Undo gives the text before, Redo the text
+/// after (answer 7a). Fails on the old code: the row's id was a root action's, `actions` were
+/// objects, and get answered a `tree`.
 #[test]
 fn add_list_get_undo_redo() {
     let desk = desk();
     let before = desk.xml();
     let added = desk.ok("bindings.add", keyboard_add(3));
-    let root = added["id"].as_str().unwrap().to_owned();
+    let start = added["id"].as_str().unwrap().to_owned();
     assert_eq!(added["mode"], "Default");
+    assert_eq!(added["undo"], true);
+    let made = added["box"].clone();
+    assert_eq!(desk.box_kind(&made).as_deref(), Some("map-to-keyboard"));
     let after = desk.xml();
     assert_ne!(before, after);
 
     let list = desk.ok("bindings.list", json!({"device": STICK}));
     assert_eq!(list["count"], 1);
     let row = &list["bindings"][0];
-    assert_eq!(row["id"], root.as_str());
-    assert_eq!(row["input"], json!({"type": "button", "id": 3}));
+    assert_eq!(row["id"], start.as_str());
+    assert_eq!(
+        row["input"],
+        json!({"type": "button", "id": 3, "name": "Button 3", "custom_name": ""})
+    );
     assert_eq!(row["note"], "Gear");
-    assert_eq!(row["actions"][0]["type"], "map-to-keyboard");
-    assert_eq!(row["actions"][0]["unfinished"], false);
+    assert_eq!(row["actions"], json!(["Map to Keyboard"]));
+    assert!(row.get("index").is_none());
 
-    let got = desk.ok("bindings.get", json!({"id": root}));
-    let keyboard = got["tree"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|a| a["type"] == "map-to-keyboard")
-        .unwrap()
-        .clone();
+    let got = desk.ok("bindings.get", json!({"id": start}));
+    assert!(got.get("tree").is_none());
+    let keyboard = &got["boxes"][0];
+    assert_eq!(keyboard["id"], made);
+    assert_eq!(keyboard["kind"], "map-to-keyboard");
     assert_eq!(keyboard["keys"], json!([{"scan": 30, "extended": false}]));
-    // An action's own id finds its binding too.
-    let by_action = desk.ok("bindings.get", json!({"id": keyboard["id"]}));
-    assert_eq!(by_action["id"], root.as_str());
+    assert_eq!(keyboard["unfinished"], false);
+    // A box's id is not a binding's.
+    assert_eq!(desk.code("bindings.get", json!({"id": made})), "not_found");
 
     let undone = desk.ok("undo", json!({}));
     assert_eq!(undone["remaining_redo"], 1);
@@ -329,6 +383,56 @@ fn add_list_get_undo_redo() {
     assert_eq!(
         list["api"]["undo"][0],
         "Add Map to Keyboard to button 3 in Default"
+    );
+}
+
+/// 13 S71: `bindings.get` gives the boxes {id, kind, name, properties, place?} and the
+/// connections {id, from {box, point}, to {box}, order}; an unknown id is `not_found`. Fails
+/// on the old code: get answered a `tree` of actions.
+#[test]
+fn bindings_get_gives_boxes_and_connections() {
+    let desk = desk();
+    let added = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 2},
+               "action": {"type": "tempo"}}),
+    );
+    let (start, tempo) = (added["id"].clone(), added["box"].clone());
+    let joined = desk.ok(
+        "bindings.connect",
+        json!({"from": tempo, "point": "long", "action": {"type": "map-to-vjoy"}}),
+    );
+    desk.with(|m| {
+        let id = tempo.as_str().unwrap().to_owned();
+        m.move_boxes(&[(id.as_str(), flow::Place { x: 40, y: 80 })])
+            .unwrap();
+    });
+    let got = desk.ok("bindings.get", json!({"id": start}));
+    let boxes = got["boxes"].as_array().unwrap();
+    assert_eq!(boxes.len(), 2, "{got}");
+    assert_eq!(boxes[0]["id"], tempo);
+    assert_eq!(boxes[0]["name"], "Tempo");
+    assert_eq!(boxes[0]["place"], json!({"x": 40, "y": 80}));
+    assert!(boxes[0]["properties"].is_object());
+    assert_eq!(boxes[1]["id"], joined["box"]);
+    assert!(boxes[1].get("place").is_none());
+    let connections = got["connections"].as_array().unwrap();
+    assert_eq!(connections.len(), 2, "{got}");
+    assert_eq!(
+        connections[0]["from"],
+        json!({"box": start, "point": "out"})
+    );
+    assert_eq!(connections[0]["to"], json!({"box": tempo}));
+    assert_eq!(connections[0]["order"], 1);
+    assert_eq!(connections[1]["id"], joined["id"]);
+    assert_eq!(
+        connections[1]["from"],
+        json!({"box": tempo, "point": "long"})
+    );
+    assert_eq!(connections[1]["to"], json!({"box": joined["box"]}));
+    assert_eq!(
+        desk.code("bindings.get", json!({"id": "nope"})),
+        "not_found"
     );
 }
 
@@ -345,15 +449,10 @@ fn vjoy_settings_and_the_tick() {
     );
     assert_eq!(added["selected"], json!(["vJoy 1 Button 7"]));
     assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
-    let got = desk.ok("bindings.get", json!({"id": added["action_id"]}));
-    let vjoy = got["tree"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|a| a["type"] == "map-to-vjoy")
-        .unwrap()
-        .clone();
-    assert_eq!(vjoy["settings"]["vjoy-input-id"], "7");
+    let got = desk.ok("bindings.get", json!({"id": added["id"]}));
+    let vjoy = &got["boxes"][0];
+    assert_eq!(vjoy["id"], added["box"]);
+    assert_eq!(vjoy["properties"]["vjoy-input-id"], "7");
 
     let before = desk.xml();
     let answer = desk.call(
@@ -384,10 +483,12 @@ fn vjoy_settings_and_the_tick() {
     );
 }
 
-/// 04 S49 and 05 S31-S34: while running or with a pane's edits not applied every write is
-/// refused and nothing changes; reads still work.
+/// 04 S49 and 13 S58 (4): while running or while a settings dialog has edits not applied
+/// every write is refused `not_ready` and nothing changes; an open dialog with no edits refuses
+/// nothing; reads still work. Fails on the old code: the check read the action panes'
+/// `pane_dirty` flag, never the box drafts.
 #[test]
-fn writes_are_refused_while_running_or_with_a_pane_open() {
+fn writes_are_refused_while_running_or_a_settings_dialog_has_edits() {
     let desk = desk();
     let root = desk.ok("bindings.add", keyboard_add(3))["id"].clone();
     let before = desk.xml();
@@ -400,21 +501,65 @@ fn writes_are_refused_while_running_or_with_a_pane_open() {
     assert_eq!(desk.code("undo", json!({})), "not_ready");
     desk.ok("bindings.list", json!({}));
     desk.running.store(false, Ordering::SeqCst);
-    desk.pane.store(true, Ordering::SeqCst);
-    assert_eq!(desk.code("bindings.add", keyboard_add(4)), "not_ready");
-    desk.pane.store(false, Ordering::SeqCst);
+    let held = desk.hold_settings();
+    for (name, args) in [
+        ("bindings.add", keyboard_add(4)),
+        ("bindings.remove", json!({"id": root})),
+        ("bindings.move", json!({"id": root, "to": 0})),
+        (
+            "bindings.connect",
+            json!({"from": root, "action": {"type": "tempo"}}),
+        ),
+    ] {
+        let answer = desk.call(name, args);
+        assert_eq!(answer["code"], "not_ready", "{name}: {answer}");
+        assert_eq!(answer["error"], PANE_OPEN, "{name}");
+    }
+    desk.ok("bindings.get", json!({"id": root}));
+    desk.let_go(held);
     assert_eq!(desk.xml(), before);
+    // A dialog open with nothing changed in it refuses nothing.
+    let open = desk.with(|m| {
+        let made = m.library()[0].attribute("id").unwrap().to_owned();
+        m.open_box_draft(&made).unwrap()
+    });
+    desk.ok("bindings.set", json!({"id": root, "note": "Gear down"}));
+    desk.with(|m| m.discard_box_draft(open));
     // The step refused while running was kept.
+    desk.ok("undo", json!({}));
     desk.ok("undo", json!({}));
 }
 
-/// set, remove and move, each undone.
+/// 13 S58 (4), S68 (addendum 2.5): `bindings.set` reads `settings_have_edits` inside the lend:
+/// a held settings dialog refuses it as `not_ready` with the Applier's sentence, and the
+/// binding is unchanged. Fails on the old code: the refusal read the World's `pane_dirty`
+/// query, which no box draft sets.
+#[test]
+fn a_held_settings_dialog_refuses_bindings_set_as_not_ready() {
+    let desk = desk();
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    let before = desk.xml();
+    let held = desk.hold_settings();
+    let answer = desk.call(
+        "bindings.set",
+        json!({"id": added["box"], "settings": {"keys": [{"scan": 31, "extended": false}]}}),
+    );
+    assert_eq!(answer["code"], "not_ready", "{answer}");
+    assert_eq!(answer["error"], PANE_OPEN);
+    desk.let_go(held);
+    assert_eq!(desk.xml(), before);
+}
+
+/// set, remove and move, each undone: `set` on a box (its settings) and on a binding (its
+/// Note); `remove` of a binding takes the boxes only it reaches, of a box leaves the start;
+/// `move` orders the input's starts. Fails on the old code: a binding's id was a root action
+/// and a removal went through `remove_binding` and `release`.
 #[test]
 fn set_remove_move_and_their_undo() {
     let desk = desk();
     let first = desk.ok("bindings.add", keyboard_add(3));
     let second = desk.ok("bindings.add", keyboard_add(3));
-    let action = first["action_id"].clone();
+    let action = first["box"].clone();
     let start = desk.xml();
 
     let set = desk.ok(
@@ -425,6 +570,10 @@ fn set_remove_move_and_their_undo() {
     assert_eq!(set["used_by"], 1);
     let note = desk.ok("bindings.set", json!({"id": first["id"], "note": "Lights"}));
     assert_eq!(note["changed"], json!(["note"]));
+    assert_eq!(
+        desk.ok("bindings.get", json!({"id": first["id"]}))["note"],
+        "Lights"
+    );
     assert_eq!(
         desk.code("bindings.set", json!({"id": action, "note": "x"})),
         "bad_args"
@@ -454,13 +603,291 @@ fn set_remove_move_and_their_undo() {
     let all = ids(&desk);
     desk.ok("bindings.remove", json!({"id": first["id"]}));
     assert_eq!(ids(&desk), [second["id"].clone()]);
+    assert_eq!(desk.box_kind(&first["box"]), None, "its box went with it");
+    assert!(desk.box_kind(&second["box"]).is_some());
     desk.ok("undo", json!({}));
-    // Undo puts the same ids back, in the same places (the library may list them later).
+    // Undo puts the same ids back, in the same places.
     assert_eq!(ids(&desk), all);
+    assert!(desk.box_kind(&first["box"]).is_some());
+
+    // One box: it goes with its connections, its binding stays.
+    desk.ok("bindings.remove", json!({"id": second["box"]}));
+    assert_eq!(desk.box_kind(&second["box"]), None);
+    assert_eq!(ids(&desk), all);
+    let row = desk.ok("bindings.get", json!({"id": second["id"]}));
+    assert_eq!(row["connections"], json!([]));
+    desk.ok("undo", json!({}));
+    assert!(desk.box_kind(&second["box"]).is_some());
     assert_eq!(
         desk.code("bindings.remove", json!({"id": "nope"})),
         "not_found"
     );
+}
+
+/// 13 S72: `bindings.move` takes only `id`, `to` and `wait`: `parent` or `selector` is
+/// `bad_args` naming the known arguments, and nothing changes. Fails on the old code: both
+/// were arguments that moved an action inside its parent.
+#[test]
+fn bindings_move_with_parent_or_selector_is_bad_args() {
+    let desk = desk();
+    let first = desk.ok("bindings.add", keyboard_add(3));
+    let before = desk.xml();
+    for extra in ["parent", "selector"] {
+        let mut args = json!({"id": first["id"], "to": 0});
+        args[extra] = json!("x");
+        let answer = desk.call("bindings.move", args);
+        assert_eq!(answer["code"], "bad_args", "{answer}");
+        let text = answer["error"].as_str().unwrap();
+        assert!(text.contains(extra) && text.contains("to"), "{text}");
+    }
+    assert_eq!(desk.xml(), before);
+    // A box is not a binding to move.
+    assert_eq!(
+        desk.code("bindings.move", json!({"id": first["box"], "to": 0})),
+        "not_found"
+    );
+}
+
+/// 16 S90, 06 S83: the API's Undo is refused when the box it added was changed since by
+/// someone else (a hand edit), with the one sentence, and the profile is left as it is. Fails
+/// on the old code: the whole input was put back over the hand edit.
+#[test]
+fn an_undo_is_refused_when_the_box_changed_since() {
+    let desk = desk();
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    let made = added["box"].as_str().unwrap().to_owned();
+    desk.with(|m| {
+        let mut settings = flow::settings_of(m.action(&made).unwrap());
+        set_property(&mut settings, "action-label", "string", "By hand");
+        m.set_box_settings(&made, &settings).unwrap();
+    });
+    let before = desk.xml();
+    let answer = desk.call("undo", json!({}));
+    assert_eq!(answer["code"], "refused", "{answer}");
+    assert_eq!(answer["error"], gremlin_core::profile_model::CANT_PUT_BACK);
+    assert_eq!(desk.xml(), before);
+}
+
+/// 13 S188, C-3 (review B-14): Undo of `bindings.add` leaves no box in the library, and Redo
+/// brings the same box back. Read from the library, not the file text (which leaves out boxes
+/// nothing reaches). Fails on the old code: the journal put back the input alone, so the added
+/// box stayed in the library with nothing reaching it.
+#[test]
+fn undo_of_bindings_add_leaves_no_box_in_the_library_and_redo_brings_it_back() {
+    let desk = desk();
+    let library = desk.with(|m| m.library().len());
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    assert_eq!(desk.with(|m| m.library().len()), library + 1);
+    desk.ok("undo", json!({}));
+    assert_eq!(desk.with(|m| m.library().len()), library);
+    assert_eq!(desk.box_kind(&added["box"]), None);
+    desk.ok("redo", json!({}));
+    assert_eq!(
+        desk.box_kind(&added["box"]).as_deref(),
+        Some("map-to-keyboard")
+    );
+    let row = desk.ok("bindings.get", json!({"id": added["id"]}));
+    assert_eq!(row["connections"][0]["to"]["box"], added["box"]);
+}
+
+/// 13 S187, 16 S24: a connection that would close a loop with no Wait box is refused with the
+/// sentence, code `refused`, and makes no journal step. Fails on the old code: there was no
+/// `bindings.connect` (`unknown_call`).
+#[test]
+fn bindings_connect_refuses_a_loop_and_makes_no_step() {
+    let desk = desk();
+    let added = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 1},
+               "action": {"type": "tempo"}}),
+    );
+    let tempo = added["box"].clone();
+    let toggle = desk.ok(
+        "bindings.connect",
+        json!({"from": tempo, "point": "short", "action": {"type": "smart-toggle"}}),
+    )["box"]
+        .clone();
+    let steps = |desk: &Desk| {
+        desk.ok("undo.list", json!({}))["api"]["undo"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    let (count, before) = (steps(&desk), desk.xml());
+    let answer = desk.call("bindings.connect", json!({"from": toggle, "to": tempo}));
+    assert_eq!(answer["code"], "refused", "{answer}");
+    assert_eq!(
+        answer["error"],
+        "Not connected: that would make a loop without a Wait box."
+    );
+    assert_eq!(steps(&desk), count, "no journal step");
+    assert_eq!(desk.xml(), before);
+}
+
+/// 13 S187: a box that doesn't take what arrives is refused with the model's sentence, code
+/// `refused`; an unknown end is `not_found`; giving both or neither of `to` and `action` is
+/// `bad_args`. Fails on the old code: no `bindings.connect`.
+#[test]
+fn bindings_connect_names_the_wrong_type() {
+    let desk = desk();
+    let axis = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "axis", "id": 1},
+               "action": {"type": "response-curve"}}),
+    );
+    let button = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 2},
+               "action": {"type": "tempo"}}),
+    );
+    let before = desk.xml();
+    let answer = desk.call(
+        "bindings.connect",
+        json!({"from": axis["box"], "to": button["box"]}),
+    );
+    assert_eq!(answer["code"], "refused", "{answer}");
+    assert!(
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("Not connected: Tempo takes"),
+        "{answer}"
+    );
+    let answer = desk.call(
+        "bindings.connect",
+        json!({"from": axis["box"], "action": {"type": "tempo"}}),
+    );
+    assert_eq!(answer["code"], "refused", "{answer}");
+    assert_eq!(desk.xml(), before);
+    assert_eq!(
+        desk.code(
+            "bindings.connect",
+            json!({"from": "nope", "to": button["box"]})
+        ),
+        "not_found"
+    );
+    assert_eq!(
+        desk.code(
+            "bindings.connect",
+            json!({"from": axis["box"], "to": "nope"})
+        ),
+        "not_found"
+    );
+    assert_eq!(
+        desk.code("bindings.connect", json!({"from": axis["box"]})),
+        "bad_args"
+    );
+}
+
+/// 13 S187: `action` makes the new box and its connection in one step, placed at `order` among
+/// the point's connections; one Undo takes both away. Fails on the old code: no
+/// `bindings.connect`.
+#[test]
+fn bindings_connect_with_action_makes_the_box_in_one_step() {
+    let desk = desk();
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    let start = added["id"].clone();
+    let library = desk.with(|m| m.library().len());
+    let joined = desk.ok(
+        "bindings.connect",
+        json!({"from": start, "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 9}}, "order": 1}),
+    );
+    assert_eq!(joined["undo"], true);
+    assert_eq!(
+        desk.box_kind(&joined["box"]).as_deref(),
+        Some("map-to-vjoy")
+    );
+    let row = desk.ok("bindings.get", json!({"id": start}));
+    let first = &row["connections"][0];
+    assert_eq!(first["id"], joined["id"]);
+    assert_eq!(first["to"]["box"], joined["box"]);
+    assert_eq!(first["order"], 1);
+    assert_eq!(row["actions"], json!(["Map to vJoy", "Map to Keyboard"]));
+    desk.ok("undo", json!({}));
+    assert_eq!(desk.with(|m| m.library().len()), library);
+    let row = desk.ok("bindings.get", json!({"id": start}));
+    assert_eq!(row["connections"].as_array().unwrap().len(), 1);
+}
+
+/// 13 S188, 16 S8: `bindings.disconnect` removes the connection alone; the box after it, which
+/// nothing reaches now, stays in the library with its binding's lane, through Undo and Redo.
+/// Fails on the old code: no `bindings.disconnect` (and a `put_input` journal released such a
+/// box).
+#[test]
+fn bindings_disconnect_then_undo_then_redo_keeps_the_unreached_box() {
+    let desk = desk();
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    let (start, made) = (added["id"].clone(), added["box"].clone());
+    let connection = desk.ok("bindings.get", json!({"id": start}))["connections"][0]["id"].clone();
+    let lane = |desk: &Desk| {
+        let id = made.as_str().unwrap().to_owned();
+        desk.with(|m| m.action(&id).map(flow::lane_of))
+    };
+    let cut = desk.ok("bindings.disconnect", json!({"id": connection}));
+    assert_eq!(cut["undo"], true);
+    let kept = Lane {
+        mode: "Default".to_owned(),
+        binding: Some(start.as_str().unwrap().to_owned()),
+    };
+    assert_eq!(lane(&desk), Some(Some(kept.clone())));
+    // The binding still shows the box under its lane.
+    let row = desk.ok("bindings.get", json!({"id": start}));
+    assert_eq!(row["boxes"][0]["id"], made);
+    assert_eq!(row["actions"], json!([]));
+    desk.ok("undo", json!({}));
+    assert_eq!(lane(&desk), Some(None));
+    desk.ok("redo", json!({}));
+    assert_eq!(lane(&desk), Some(Some(kept)));
+    assert_eq!(
+        desk.code("bindings.disconnect", json!({"id": "nope"})),
+        "not_found"
+    );
+}
+
+/// 13 S71 (USER 10 a): a row's input has its shown name and the name given to the control
+/// ("" when none); with `mode`, a control with no binding of its own there lists the parent
+/// mode's bindings with `inherited_from`; without a mode each binding is listed once. Fails on
+/// the old code: the input had no `name` or `custom_name`, and no row was inherited.
+#[test]
+fn bindings_list_gives_names_custom_names_and_inherited_rows() {
+    let desk = desk();
+    desk.with(|m| m.set_parent("Flight", Some("Default")).unwrap());
+    let parent = desk.ok("bindings.add", keyboard_add(3));
+    desk.with(|m| {
+        m.set_action_name(
+            &InputKey::new(STICK, InputType::JoystickButton, 3, "Default"),
+            "Gear lever",
+        )
+        .unwrap();
+    });
+    let own = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 4}, "mode": "Flight",
+               "action": {"type": "tempo"}}),
+    );
+    desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 4},
+               "action": {"type": "tempo"}}),
+    );
+    let all = desk.ok("bindings.list", json!({}));
+    assert_eq!(all["count"], 3);
+    assert!(all["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|r| r.get("inherited_from").is_none()));
+    let flight = desk.ok("bindings.list", json!({"mode": "Flight"}));
+    assert_eq!(flight["count"], 2, "{flight}");
+    let rows = flight["bindings"].as_array().unwrap();
+    let inherited = rows.iter().find(|r| r["id"] == parent["id"]).unwrap();
+    assert_eq!(inherited["inherited_from"], "Default");
+    assert_eq!(inherited["mode"], "Flight");
+    assert_eq!(inherited["input"]["custom_name"], "Gear lever");
+    assert_eq!(inherited["input"]["name"], "Button 3");
+    let mine = rows.iter().find(|r| r["id"] == own["id"]).unwrap();
+    assert!(mine.get("inherited_from").is_none());
+    assert_eq!(mine["mode"], "Flight");
 }
 
 /// Answer 8a: export writes a copy and leaves the open profile as it was (no path, still
@@ -605,7 +1032,7 @@ fn undo_scopes() {
     assert_eq!(desk.code("undo", json!({"scope": "other"})), "bad_args");
 }
 
-/// actions.types lists the plugin table, filters by input, says when Map to vJoy can't be
+/// actions.types lists the registry's kinds, filters by input, says when Map to vJoy can't be
 /// made, and its settings come from a scratch profile: the open one is untouched.
 #[test]
 fn action_types_from_the_table_and_a_scratch_profile() {
@@ -613,7 +1040,7 @@ fn action_types_from_the_table_and_a_scratch_profile() {
     let edits = desk.with(|m| m.edit_count());
     let all = desk.ok("actions.types", json!({"details": true}));
     let types = all["types"].as_array().unwrap();
-    assert_eq!(types.len(), gremlin_actions::plugin_table::PLUGINS.len());
+    assert_eq!(types.len(), action_registry::all().len());
     let vjoy = types.iter().find(|t| t["type"] == "map-to-vjoy").unwrap();
     assert_eq!(vjoy["can_create"], true);
     assert!(vjoy["settings"]
@@ -621,9 +1048,7 @@ fn action_types_from_the_table_and_a_scratch_profile() {
         .unwrap()
         .iter()
         .any(|s| s["name"] == "vjoy-input-id"));
-    assert_eq!(vjoy["settable"], true);
-    let chain = types.iter().find(|t| t["type"] == "chain").unwrap();
-    assert_eq!(chain["settable"], false);
+    assert!(types.iter().all(|t| t.get("settable").is_none()));
     assert_eq!(
         desk.with(|m| m.edit_count()),
         edits,
@@ -648,20 +1073,60 @@ fn action_types_from_the_table_and_a_scratch_profile() {
     assert_eq!(vjoy["can_create"], false);
 }
 
-/// Answer 6a: an action that holds other actions is refused by bindings.add, nothing left.
+/// 13 S71: each kind gives its points by name (a set that changes in number as {set: ...})
+/// and whether it changes the value; Wait is listed and the retired Reference is not. Fails on
+/// the old code: the list came from the plugin table, with no `points` or `changes_value`, and
+/// held Reference.
 #[test]
-fn nested_actions_are_refused() {
+fn actions_types_gives_points_changes_value_wait_and_no_reference() {
     let desk = desk();
-    let before = desk.xml();
-    assert_eq!(
-        desk.code(
-            "bindings.add",
-            json!({"device": STICK, "input": {"type": "button", "id": 1},
-                   "action": {"type": "chain"}}),
-        ),
-        "bad_args"
+    let types = desk.ok("actions.types", json!({}))["types"].clone();
+    let kind = |tag: &str| {
+        types
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["type"] == tag)
+            .cloned()
+    };
+    assert!(kind("reference").is_none());
+    let wait = kind("wait").expect("Wait is listed");
+    assert_eq!(wait["points"], json!(["out"]));
+    let tempo = kind("tempo").unwrap();
+    assert_eq!(tempo["points"], json!(["short", "long"]));
+    assert_eq!(kind("chain").unwrap()["points"], json!({"set": "steps"}));
+    assert_eq!(kind("map-to-vjoy").unwrap()["points"], json!([]));
+    assert_eq!(kind("response-curve").unwrap()["changes_value"], true);
+    assert_eq!(tempo["changes_value"], false);
+}
+
+/// 13 S72, 16 S23: a Chain is a flat box now (its steps are its points), so `bindings.add`
+/// makes one; a `settings` that carries other actions is `bad_args` naming the known
+/// settings, and nothing is left behind. Replaces `nested_actions_are_refused`. Fails on the
+/// old code: a Chain (a container) was refused.
+#[test]
+fn chain_is_a_flat_box_now_and_settings_that_carry_actions_are_bad_args() {
+    let desk = desk();
+    let chain = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 1},
+               "action": {"type": "chain"}}),
     );
+    assert_eq!(desk.box_kind(&chain["box"]).as_deref(), Some("chain"));
+    let before = desk.xml();
+    let library = desk.with(|m| m.library().len());
+    let answer = desk.call(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 2},
+               "action": {"type": "chain", "settings": {"actions": ["map-to-keyboard"]}}}),
+    );
+    assert_eq!(answer["code"], "bad_args", "{answer}");
+    assert!(answer["error"]
+        .as_str()
+        .unwrap()
+        .contains("has no setting 'actions'"));
     assert_eq!(desk.xml(), before);
+    assert_eq!(desk.with(|m| m.library().len()), library);
 }
 
 /// profile.get gives the summary and the text a Save would write; profile.state the file,
@@ -803,10 +1268,10 @@ fn profile_get_settings_and_scripts_parts() {
     assert_eq!(scripts["count"], 0);
 }
 
-/// S72: bindings.set {treat_as} changes a binding's Treat as through the pages' rule; it
-/// removes the binding's actions, so that needs confirm: true; Undo puts it back; a type the
-/// input can't be treated as is bad_args. Fails on the old code: `treat_as` was an unknown
-/// argument (bad_args) and nothing changed.
+/// S72, 05 S46: bindings.set {treat_as} changes a binding's Treat as through the model's rule;
+/// it removes the binding's connections (the boxes stay), so that needs confirm: true; Undo
+/// puts it back; a type the input can't be treated as is bad_args. Fails on the old code: Treat
+/// as removed a root action's list, and get had no `connections`.
 #[test]
 fn treat_as_needs_confirm_and_undoes() {
     let desk = desk();
@@ -837,12 +1302,16 @@ fn treat_as_needs_confirm_and_undoes() {
     let row = desk.ok("bindings.get", json!({"id": id}));
     assert_eq!(row["behavior"], "button");
     assert_eq!(row["actions"], json!([]));
+    assert_eq!(row["connections"], json!([]), "its connections went");
+    // The box it led to stays, under the binding's lane.
+    assert_eq!(row["boxes"][0]["id"], added["box"]);
     desk.ok("undo", json!({}));
     assert_eq!(desk.xml(), before);
 }
 
-/// S64: bindings.add / set / remove / move and modes.switch take `wait`. Fails on the old
-/// code: `wait` was an unknown argument (bad_args).
+/// S64, S83: bindings.add / set / remove / move / connect / disconnect and modes.switch take
+/// `wait`. Fails on the old code: `wait` was an unknown argument (bad_args), and connect and
+/// disconnect were no calls.
 #[test]
 fn binding_writes_and_modes_switch_take_wait() {
     let desk = desk();
@@ -853,9 +1322,22 @@ fn binding_writes_and_modes_switch_take_wait() {
     });
     assert_eq!(added["ok"], true, "{added}");
     let id = added["result"]["id"].clone();
+    let made = added["result"]["box"].clone();
+    let joined = desk.ok(
+        "bindings.connect",
+        json!({"from": id, "action": {"type": "tempo"}, "wait": true}),
+    );
     for (name, args) in [
         ("bindings.set", json!({"id": id, "note": "x", "wait": true})),
         ("bindings.move", json!({"id": id, "to": 0, "wait": true})),
+        (
+            "bindings.disconnect",
+            json!({"id": joined["id"], "wait": true}),
+        ),
+        (
+            "bindings.connect",
+            json!({"from": id, "to": made, "wait": true}),
+        ),
         ("modes.switch", json!({"mode": "Flight", "wait": true})),
         ("bindings.remove", json!({"id": id, "wait": true})),
     ] {
@@ -894,7 +1376,8 @@ fn pack_undo_forgets_the_api_steps() {
 fn an_api_edit_is_marked_by_api_whoever_saves() {
     let desk = desk();
     let api = desk.ok("bindings.add", keyboard_add(3));
-    desk.ok("bindings.add", keyboard_add(5));
+    let hand = desk.ok("bindings.add", keyboard_add(5));
+    let start_of = |answer: &Value| answer["id"].as_str().unwrap().to_owned();
     let path = desk.dir.0.join("marked.xml");
     let (by_api, by_hand) = (
         InputKey::new(STICK, InputType::JoystickButton, 3, "Default"),
@@ -939,9 +1422,9 @@ fn an_api_edit_is_marked_by_api_whoever_saves() {
 
     desk.ok(
         "bindings.set",
-        json!({"id": api["action_id"], "settings": {"keys": [{"scan": 31, "extended": true}]}}),
+        json!({"id": api["box"], "settings": {"keys": [{"scan": 31, "extended": true}]}}),
     );
-    desk.with(|m| m.remove_binding(&by_hand, 0)).unwrap();
+    desk.with(|m| m.remove_start(&start_of(&hand))).unwrap();
     let (second, entries) = save("history-2");
     assert_eq!(second.by_api, std::slice::from_ref(&by_api));
     let marked = |button: &str| {
@@ -959,7 +1442,7 @@ fn an_api_edit_is_marked_by_api_whoever_saves() {
     assert_eq!(by, Value::Null);
 
     // The save forgot the mark: a hand edit of the same input now is not marked.
-    desk.with(|m| m.remove_binding(&by_api, 0)).unwrap();
+    desk.with(|m| m.remove_start(&start_of(&api))).unwrap();
     let (third, entries) = save("history-3");
     assert!(third.by_api.is_empty());
     assert_eq!(entries.len(), 1, "{entries:?}");
