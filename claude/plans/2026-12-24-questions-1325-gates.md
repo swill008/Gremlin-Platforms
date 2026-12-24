@@ -19,3 +19,8 @@ the map and that will be stored."
   shown and then moves only when the person moves it or chooses Tidy; adding, connecting or deleting other items never
   moves it; those first places are kept at the next save without marking the profile changed; an inserted box takes the
   place just right of the box it follows (lead's detail, sent to GATES-MOVE).
+- The user, ~14:00: "1, what about this: a free control box is placed where you drop it, and you can move it. It becomes a
+  saved binding with its first connection. it is saved in the layout file but has no connection." and, asked whether to
+  build it in this run: "yes". Built by GATES-MOVE (FIX-LIST item 47): a Setup control dropped on empty chart places a free
+  control box, saved in the profile file as a layout entry (no binding; 04 S68 unchanged) until its first connection makes
+  it a binding in one Undo step; it travels and is skipped like places (16 S97); 16 S63 changes (D-16-FREE-CONTROL).
