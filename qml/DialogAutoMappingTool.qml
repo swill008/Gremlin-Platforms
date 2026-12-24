@@ -127,8 +127,13 @@ ApplicationWindow {
               enabled: function() { return _undoRun.undoable },
               reason: function() { return "There is no run to undo." },
               run: function() {
-                  _statusMessage.text = tools.undoRun()
+                  var answer = tools.undoRun()
+                  _statusMessage.text = answer.text || ""
                   _undoRun.undoable = tools.canUndoRun()
+                  // A refusal has a code: busy while History is still writing (08 S24), refused
+                  // for a run that can't be undone; action.run answers it as an error.
+                  if (answer.code)
+                      return { error: answer.text, code: answer.code }
               } }
         ])
     }

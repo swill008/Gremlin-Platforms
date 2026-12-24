@@ -1016,6 +1016,103 @@ fn a_flush_beside_the_writer_keeps_the_order() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// 08 S24: the handle goes to the oldest waiter. The writer lets the handle go after an item
+/// and asks again at once (`run_writer`); a flush already waiting gets it first, every round,
+/// so beside a busy writer it gets its turn within its bound. Fails on 649c41ed1 (a twin that
+/// pauses 100 ms instead of reading the ticket list): the thread that let go took it straight
+/// back and the flush waited behind it.
+#[test]
+fn the_handle_goes_to_the_oldest_waiter_first() {
+    let (h, dir) = shared(FakeHost::default());
+    for round in 0..20 {
+        let order = Arc::new(Mutex::new(Vec::<&'static str>::new()));
+        let held = h.take_handle(SETTLE).expect("taken");
+        let flush = {
+            let (h, order) = (Arc::clone(&h), Arc::clone(&order));
+            crate::threads::start(
+                "History test flush",
+                move || {
+                    let taken = h.take_handle(SETTLE).expect("its turn, within the bound");
+                    lock(&order).push("waiting first");
+                    h.release_handle(taken);
+                },
+                None,
+            )
+            .expect("started")
+        };
+        wait_until("the flush waits", || lock(&h.handle).waiting.len() == 1);
+        // As the writer does after an item: let go, then ask again at once.
+        h.release_handle(held);
+        let again = h.take_handle(SETTLE).expect("taken again");
+        lock(&order).push("asked again");
+        h.release_handle(again);
+        assert!(flush.wait(Duration::from_secs(5)));
+        assert_eq!(
+            *lock(&order),
+            ["waiting first", "asked again"],
+            "round {round}"
+        );
+    }
+    h.close();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// 08 S24: `flush` writes what was queued when it was called, and answers within its bound,
+/// while another thread keeps queuing more (each item is slow, so two writers can't drain it).
+/// Fails on 649c41ed1 and on d951fe36e: the flush ran until the queue was empty, which never
+/// happens while items are added faster than they are written, so it came back only when the
+/// adder stopped (here about 5 s later), long past its bound.
+#[test]
+fn a_flush_writes_what_was_queued_at_its_call_while_more_keep_coming() {
+    let (h, dir) = shared(FakeHost::default());
+    let written = Arc::new(Mutex::new(Vec::<usize>::new()));
+    let slow = |written: &Arc<Mutex<Vec<usize>>>, n: usize| {
+        let written = Arc::clone(written);
+        move |_: &History| {
+            crate::clock::SystemClock.sleep(Duration::from_millis(20));
+            lock(&written).push(n);
+        }
+    };
+    let marked = 10;
+    for n in 0..marked {
+        h.later(slow(&written, n));
+    }
+    let more = Arc::new(AtomicBool::new(true));
+    let adder = {
+        let (h, more, written) = (Arc::clone(&h), Arc::clone(&more), Arc::clone(&written));
+        crate::threads::start(
+            "History test adder",
+            move || {
+                let mut n = marked;
+                let end = crate::clock::SystemClock.monotonic() + Duration::from_secs(5);
+                while more.load(Ordering::SeqCst) && crate::clock::SystemClock.monotonic() < end {
+                    h.later(slow(&written, n));
+                    n += 1;
+                    crate::clock::SystemClock.sleep(Duration::from_millis(4));
+                }
+            },
+            None,
+        )
+        .expect("started")
+    };
+    let real = crate::clock::SystemClock;
+    let start = real.monotonic();
+    let answer = h.flush();
+    let took = real.monotonic() - start;
+    // The adder is still going: a flush that waited for an empty queue would still be running.
+    let still_adding = more.load(Ordering::SeqCst);
+    more.store(false, Ordering::SeqCst);
+    assert!(adder.wait(Duration::from_secs(5)));
+    assert!(still_adding && answer, "the flush answered true");
+    assert!(took < Duration::from_secs(2), "took {took:?}");
+    let got = lock(&written).clone();
+    for n in 0..marked {
+        assert!(got.contains(&n), "item {n} of the marked ones written");
+    }
+    h.close();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn close_stops_the_writer_and_later_entries_are_written_at_once() {
     // test_audit_saving::test_history_close_writes_at_once, with the writer

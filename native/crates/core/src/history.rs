@@ -71,6 +71,9 @@ pub const SNAPSHOTS: usize = 20;
 pub const IDLE: Duration = Duration::from_secs(1);
 /// The longest a read or a flush waits for the writer.
 pub const SETTLE: Duration = Duration::from_secs(2);
+
+/// The longest one `flush` call lasts: [`SETTLE`] for each item it found queued, up to this (S24).
+pub const FLUSH_CAP: Duration = Duration::from_secs(8);
 /// How much of the end of the read text is kept to tell a rewritten file.
 const TAIL: usize = 64;
 pub const REFUSED_RUNNING: &str = "Stop the profile first, then clear History again.";
@@ -294,6 +297,10 @@ enum Item {
 struct Queue {
     items: VecDeque<Item>,
     unfinished: usize,
+    /// How many items were ever queued, and how many ever taken out to be written: a flush's
+    /// mark is `pushed` at its call, and it is done once `popped` reaches it (S24).
+    pushed: u64,
+    popped: u64,
 }
 
 /// What the line cache knows of one area's file: the entries read, up to `offset`.
@@ -328,6 +335,28 @@ pub enum Cleanup {
 /// An input of a profile: device id, input type, input id, mode.
 pub type RunKey = (String, String, String, String);
 
+/// The handle lock's state: a reentrant lock (the thread that holds it asks again without
+/// waiting) handed out in turn, oldest waiter first. A writer that lets it go and asks again at
+/// once waits behind a flush that was already waiting, so the flush gets it within its bound
+/// while the writer goes on (S24).
+#[derive(Default)]
+struct Handle {
+    owner: Option<ThreadId>,
+    /// The waiting threads' tickets, oldest first.
+    waiting: VecDeque<u64>,
+    next: u64,
+}
+
+/// History's writer held one item past [`SETTLE`] (S24): an answer that needs the queue written
+/// isn't known yet. The writer goes on; asking again later answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StillWriting;
+
+impl StillWriting {
+    /// What the user is told.
+    pub const TEXT: &'static str = "History is still writing; try again in a moment.";
+}
+
 /// The History store.
 pub struct History {
     files: Box<dyn HistoryFiles>,
@@ -336,9 +365,8 @@ pub struct History {
     queue: Mutex<Queue>,
     not_empty: Condvar,
     all_done: Condvar,
-    /// Who is writing an item (a reentrant lock): the thread that holds it asks
-    /// again without waiting.
-    handle: Mutex<Option<ThreadId>>,
+    /// Who is writing an item, and who waits for it in turn.
+    handle: Mutex<Handle>,
     handle_free: Condvar,
     writer_thread: Mutex<Option<ThreadId>>,
     /// This store as an `Arc`, for the writer thread (set by [`History::shared`]).

@@ -6,18 +6,23 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::Value;
 
 use super::*;
-use crate::clock::VirtualClock;
+use crate::clock::{Clock, SystemClock, VirtualClock};
 use crate::history::{Entry, HistoryFiles, HistoryHost, KeptFiles};
 
 /// The area files, in memory.
 #[derive(Default)]
 struct Files {
     areas: Mutex<HashMap<String, String>>,
+    /// While set, an append waits (and sets `entered`): the writer held on one item.
+    hold: AtomicBool,
+    entered: AtomicBool,
 }
 
 impl HistoryFiles for Files {
@@ -36,6 +41,10 @@ impl HistoryFiles for Files {
             .is_some_and(|t| !t.is_empty() && !t.ends_with('\n'))
     }
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
+        while self.hold.load(Ordering::SeqCst) {
+            self.entered.store(true, Ordering::SeqCst);
+            SystemClock.sleep(Duration::from_millis(5));
+        }
         self.areas
             .lock()
             .unwrap()
@@ -471,6 +480,12 @@ fn made_run(profile: &str, host: Arc<dyn HistoryHost>) -> (History, Arc<Files>) 
         host,
         Arc::new(VirtualClock::starting_now()),
     );
+    record_made_run(&history, profile);
+    (history, files)
+}
+
+/// The run of `made_run`, recorded in `history` and flushed.
+fn record_made_run(history: &History, profile: &str) {
     let rule = |_: &str, _: &str| "Stick".to_owned();
     let made = changes(None, profile, &rule);
     let run: Vec<RunInput> = made
@@ -497,11 +512,10 @@ fn made_run(profile: &str, host: Arc<dyn HistoryHost>) -> (History, Arc<Files>) 
     let mut extra = Entry::new();
     extra.insert("run".into(), "run-1".into());
     let token = history.begin_group("", "profile", Some(extra));
-    record_run(&history, "C:/p/one.xml", "one.xml", &run, &rule);
+    record_run(history, "C:/p/one.xml", "one.xml", &run, &rule);
     history.set_group_title(&token, "Auto Mapping Tool: made 2 actions in Default");
     history.end_group(&token);
     history.flush();
-    (history, files)
 }
 
 /// 08 S97: the tool's Undo this run does the run entry's Restore to before this change: every
@@ -514,20 +528,68 @@ fn undo_this_run_puts_back_every_input_once() {
         &run_profile(1, 1),
         Arc::clone(&host) as Arc<dyn HistoryHost>,
     );
-    assert!(history.can_undo_run("run-1"));
-    assert!(!history.can_undo_run("another run"));
-    let result = history.undo_run("run-1");
+    assert_eq!(history.can_undo_run("run-1"), Ok(true));
+    assert_eq!(history.can_undo_run("another run"), Ok(false));
+    let result = history.undo_run("run-1").expect("written");
     assert!(result.ok, "{}", result.message);
     let mut put_back = host.restored.lock().unwrap().clone();
     put_back.sort();
     assert_eq!(put_back, ["3", "5"]);
-    assert!(!history.can_undo_run("run-1"), "used once");
-    assert!(!history.undo_run("run-1").ok);
+    assert_eq!(history.can_undo_run("run-1"), Ok(false), "used once");
+    assert!(!history.undo_run("run-1").expect("written").ok);
     assert_eq!(
         host.restored.lock().unwrap().len(),
         2,
         "nothing put back twice"
     );
+}
+
+/// 08 S24, S97: Undo this run while the writer is held on an unrelated item. Its own Restore
+/// entry would wait in the queue, so a second press could not see that the run was taken back:
+/// both presses answer `StillWriting` and put nothing back. Fails on bec49c643: `can_undo_run`
+/// read the run's entry (already written), never flushed before the earlier-Restore check, and
+/// answered `Ok(true)`; the first press put the run back, the second again.
+#[test]
+fn undo_this_run_while_the_writer_is_held_never_restores_twice() {
+    let host = Arc::new(RecHost::default());
+    let files = Arc::new(Files::default());
+    let history = History::shared(
+        Box::new(SharedFiles(Arc::clone(&files))),
+        Arc::clone(&host) as Arc<dyn HistoryHost>,
+        Arc::new(SystemClock),
+    );
+    record_made_run(&history, &run_profile(1, 1));
+    // The writer is held on an unrelated item, written after the run's entry.
+    files.hold.store(true, Ordering::SeqCst);
+    history.record(
+        "profile",
+        "Unrelated",
+        serde_json::json!({}),
+        Value::Null,
+        Value::Null,
+        "save",
+    );
+    let started = SystemClock.monotonic();
+    while !files.entered.load(Ordering::SeqCst) {
+        assert!(
+            SystemClock.monotonic() - started < Duration::from_secs(30),
+            "writer held"
+        );
+        SystemClock.sleep(Duration::from_millis(5));
+    }
+    for _press in 0..2 {
+        assert_eq!(
+            history.can_undo_run("run-1"),
+            Err(crate::history::StillWriting)
+        );
+        assert_eq!(
+            history.undo_run("run-1").map(|r| r.ok),
+            Err(crate::history::StillWriting)
+        );
+    }
+    assert!(host.restored.lock().unwrap().is_empty(), "nothing put back");
+    files.hold.store(false, Ordering::SeqCst);
+    assert!(history.stop_writer(Duration::from_secs(5)));
 }
 
 /// 08 S97, S140: an input edited again after the run, before the save, gets its own entry at

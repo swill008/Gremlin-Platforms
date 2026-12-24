@@ -42,9 +42,10 @@ pub mod qobject {
         #[qinvokable]
         fn can_undo_run(self: &Tools) -> bool;
 
-        /// Undo this run: the run's History entry, Restore to before this change; the answer.
+        /// Undo this run: the run's History entry, Restore to before this change; the answer,
+        /// `{text, code}` (`code` "busy" while History is still writing, else "").
         #[qinvokable]
-        fn undo_run(self: &Tools) -> QString;
+        fn undo_run(self: &Tools) -> QMap_QString_QVariant;
 
         /// Whether the last Create ran with Overwrite on (when the tool remembers it).
         #[qinvokable]
@@ -105,12 +106,12 @@ impl qobject::Tools {
         win::backend().is_some_and(|be| win::can_undo_run(be.as_ref()))
     }
 
-    fn undo_run(&self) -> QString {
+    fn undo_run(&self) -> QMap<QMapPair_QString_QVariant> {
         let Some(be) = win::backend() else {
             log::error!("Tools: undoRun has no backend");
-            return QString::default();
+            return QMap::default();
         };
-        QString::from(win::undo_run(be.as_ref()).as_str())
+        crate::qjson::map_of(&win::undo_run_answer(be.as_ref()))
     }
 
     fn last_overwrite_used_inputs(&self) -> bool {

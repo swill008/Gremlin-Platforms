@@ -21,29 +21,39 @@ impl History {
         }
     }
 
-    /// The handle lock, waiting up to `timeout`; `Some(true)` when taken now,
-    /// `Some(false)` when this thread held it already (a re-entry), `None` on timeout.
+    /// The handle lock, waiting up to `timeout` in turn (oldest waiter first); `Some(true)` when
+    /// taken now, `Some(false)` when this thread held it already (a re-entry), `None` on timeout.
     pub(super) fn take_handle(&self, timeout: Duration) -> Option<bool> {
         let me = std::thread::current().id();
-        let state = lock(&self.handle);
-        if *state == Some(me) {
+        let mut state = lock(&self.handle);
+        if state.owner == Some(me) {
             return Some(false);
         }
-        let (mut state, timed_out) = self
+        let ticket = state.next;
+        state.next = state.next.wrapping_add(1);
+        state.waiting.push_back(ticket);
+        let (mut state, _) = self
             .handle_free
-            .wait_timeout_while(state, timeout, |owner| owner.is_some())
+            .wait_timeout_while(state, timeout, |h| {
+                h.owner.is_some() || h.waiting.front() != Some(&ticket)
+            })
             .unwrap_or_else(PoisonError::into_inner);
-        if timed_out.timed_out() && state.is_some() {
+        let mine = state.owner.is_none() && state.waiting.front() == Some(&ticket);
+        state.waiting.retain(|t| *t != ticket);
+        if !mine {
+            // Given up: the next in line may be first now.
+            self.handle_free.notify_all();
             return None;
         }
-        *state = Some(me);
+        state.owner = Some(me);
         Some(true)
     }
 
     pub(super) fn release_handle(&self, taken: bool) {
         if taken {
-            *lock(&self.handle) = None;
-            self.handle_free.notify_one();
+            lock(&self.handle).owner = None;
+            // All: only the oldest waiter may take it.
+            self.handle_free.notify_all();
         }
     }
 
@@ -52,7 +62,10 @@ impl History {
         let item = {
             let mut q = lock(&self.queue);
             match q.items.pop_front() {
-                Some(i) => i,
+                Some(i) => {
+                    q.popped += 1;
+                    i
+                }
                 None => return false,
             }
         };
@@ -65,18 +78,39 @@ impl History {
         true
     }
 
-    /// Writes every queued entry now, on this thread (at quit, in tests). Bounded:
-    /// a writer stuck on one item never holds up quit (S24).
-    pub fn flush(&self) {
+    /// Writes what was queued when it was called, now, on this thread, taking turns with a
+    /// running writer (at quit, in tests, before a read that needs it); what is queued after is
+    /// the writer's. Bounded twice (S24): each turn waits at most [`SETTLE`] for the writer's one
+    /// item, and the whole call lasts at most [`SETTLE`] for each item it found, up to
+    /// [`FLUSH_CAP`], so a writer stuck on one item, or one that is kept supplied, never holds up
+    /// quit or the Qt thread. False when it gave up: the writer writes the rest.
+    pub fn flush(&self) -> bool {
+        let (mark, found) = {
+            let q = lock(&self.queue);
+            (q.pushed, q.unfinished.max(1))
+        };
+        let found = u32::try_from(found).unwrap_or(u32::MAX);
+        // Real time: the waits below are real, whatever clock History runs on.
+        let real = crate::clock::SystemClock;
+        let deadline = real.monotonic() + SETTLE.saturating_mul(found).min(FLUSH_CAP);
         loop {
-            let Some(guard) = self.take_handle(SETTLE) else {
+            let left = deadline.saturating_sub(real.monotonic());
+            let Some(guard) = self.take_handle(left.min(SETTLE)) else {
                 log::warn!("History: the writer is still busy; not waiting for it");
-                return;
+                return false;
             };
-            let more = self.write_next();
+            // Under the handle: an item taken out is written. The marked items are out once
+            // `popped` reaches the mark (they leave the queue first in, first out).
+            let done = lock(&self.queue).popped >= mark;
+            let more = !done && self.write_next();
+            let done = done || lock(&self.queue).popped >= mark;
             self.release_handle(guard);
-            if !more {
-                return;
+            if done || !more {
+                return true;
+            }
+            if real.monotonic() >= deadline {
+                log::warn!("History: the flush ran out of time; the writer has the rest");
+                return false;
             }
         }
     }
@@ -97,7 +131,9 @@ impl History {
                     log::warn!("History: the writer is busy; listing what is written");
                 }
             }
-            _ => self.flush(),
+            _ => {
+                self.flush();
+            }
         }
     }
 

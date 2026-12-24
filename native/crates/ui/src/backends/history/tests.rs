@@ -4,8 +4,9 @@
 //! saved answers, kept by hand; first recorded over 69 planted
 //! entries (the describe golden's cases and restore lists), replayed in order over a real
 //! History owner on a temporary folder, with a host that answers what the old program's other owners
-//! answered. Then the races: the writer thread writing while the window reads, and a read
-//! while the writer is held mid-write, with the written notices that bring the rest.
+//! answered. Then the races: the writer thread writing while the window reads, a read while
+//! the writer is held mid-write, with the written notices that bring the rest, a flush
+//! taking turns with a busy writer, and Undo this run's answer while the writer is held.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -15,8 +16,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
-use gremlin_core::clock::VirtualClock;
-use gremlin_core::history::{Entry, FolderFiles, History, HistoryFiles, HistoryHost, KeptFiles};
+use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::history::{
+    Entry, FolderFiles, History, HistoryFiles, HistoryHost, KeptFiles, StillWriting,
+};
 use serde_json::{json, Value};
 
 use super::*;
@@ -244,13 +247,27 @@ impl Gate {
     }
 }
 
-/// The real folder, but every append after the first `free` waits at the gate first: the
-/// writer is held mid-write (it holds the handle and the write lock) until the test lets it go.
+/// The real folder, but every append takes `pace` (a busy writer, still making progress), and
+/// every one after the first `free` waits at the gate first: the writer is held mid-write (it
+/// holds the handle and the write lock) until the test lets it go.
 struct HeldFiles {
     inner: FolderFiles,
     free: usize,
+    pace: Duration,
     appends: AtomicUsize,
     gate: Arc<Gate>,
+}
+
+impl HeldFiles {
+    fn new(dir: &Path, free: usize, pace: Duration, gate: &Arc<Gate>) -> Box<Self> {
+        Box::new(Self {
+            inner: FolderFiles::new(dir.to_path_buf()),
+            free,
+            pace,
+            appends: AtomicUsize::new(0),
+            gate: Arc::clone(gate),
+        })
+    }
 }
 
 impl HistoryFiles for HeldFiles {
@@ -267,6 +284,7 @@ impl HistoryFiles for HeldFiles {
         self.inner.ends_cut(area)
     }
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
+        SystemClock.sleep(self.pace);
         if self.appends.fetch_add(1, Ordering::SeqCst) >= self.free {
             self.gate.pass(Duration::from_secs(30));
         }
@@ -571,14 +589,9 @@ fn a_read_while_the_writer_is_held_lists_what_is_written_and_the_notices_bring_t
     let dir = temp_folder("held");
     let gate = Arc::new(Gate::default());
     let history = History::shared(
-        Box::new(HeldFiles {
-            inner: FolderFiles::new(dir.clone()),
-            free: 5,
-            appends: AtomicUsize::new(0),
-            gate: Arc::clone(&gate),
-        }),
+        HeldFiles::new(&dir, 5, Duration::ZERO, &gate),
         Arc::new(Quiet),
-        Arc::new(gremlin_core::clock::SystemClock),
+        Arc::new(SystemClock),
     );
     let notices = Notices::listen(&history);
     let be = RustHistoryBackend::new(Arc::clone(&history));
@@ -605,6 +618,142 @@ fn a_read_while_the_writer_is_held_lists_what_is_written_and_the_notices_bring_t
     assert_eq!(notices.wait_for(10, Duration::from_secs(30)), 10);
     be.read(false);
     assert_eq!(be.visible("{}", "").len(), 10);
+    assert!(history.stop_writer(Duration::from_secs(5)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 08 S24: a flush beside a busy writer takes turns with it. The writer is never stuck (each
+/// write takes 20 ms) but has about 2.4 s of writes queued, longer than one wait of a flush; the
+/// flush still returns only once everything queued is written. The real path of core's
+/// `the_handle_goes_to_the_oldest_waiter_first`, which pins the turn order: on 649c41ed1 this
+/// one passed in its one run (whether the flush ever got the handle back was the scheduler's
+/// race; it gave up in 13 of HIST-FLAKE's 50 loaded runs).
+#[test]
+fn a_flush_beside_a_busy_writer_takes_turns_and_writes_everything_queued() {
+    let dir = temp_folder("busy");
+    let gate = Arc::new(Gate::default());
+    let history = History::shared(
+        HeldFiles::new(&dir, usize::MAX, Duration::from_millis(20), &gate),
+        Arc::new(Quiet),
+        Arc::new(SystemClock),
+    );
+    let notices = Notices::listen(&history);
+    for n in 0..120 {
+        history.record(
+            "profile",
+            &format!("Change {n}"),
+            json!({"n": n}),
+            json!(null),
+            json!(null),
+            "save",
+        );
+    }
+    // The writer is busy: it has written one and goes on.
+    assert!(notices.wait_for(1, Duration::from_secs(30)) >= 1);
+    assert!(
+        history.flush(),
+        "all 120 marked items written within the bound"
+    );
+    assert_eq!(
+        notices.wait_for(120, Duration::ZERO),
+        120,
+        "the flush returned with writes still queued"
+    );
+    assert!(history.stop_writer(Duration::from_secs(5)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 08 S24, S97: a run's entry already written is answered at once, though the writer is held
+/// on a later, unrelated write: `run_entry` reads first and flushes only on a miss. Fails on
+/// d951fe36e: it flushed first, so the held writer made it answer `StillWriting`.
+#[test]
+fn a_run_entry_already_written_is_found_while_the_writer_is_held_on_another_write() {
+    let dir = temp_folder("held-other");
+    let gate = Arc::new(Gate::default());
+    let history = History::shared(
+        HeldFiles::new(&dir, 1, Duration::ZERO, &gate),
+        Arc::new(Quiet),
+        Arc::new(SystemClock),
+    );
+    let notices = Notices::listen(&history);
+    let mut extra = Entry::new();
+    extra.insert("run".into(), json!("run-1"));
+    let token = history.begin_group("Auto Mapping Tool: made 1 action", "profile", Some(extra));
+    history.record(
+        "profile",
+        "Button 1",
+        json!({}),
+        json!(null),
+        json!(null),
+        "save",
+    );
+    history.end_group(&token);
+    // The run's entry is written (the writer's one free write); the next write is held.
+    assert_eq!(notices.wait_for(1, Duration::from_secs(30)), 1);
+    history.record(
+        "profile",
+        "Unrelated",
+        json!({}),
+        json!(null),
+        json!(null),
+        "save",
+    );
+    assert!(gate.holding(Duration::from_secs(30)));
+    let found = history.run_entry("run-1").expect("answered, not busy");
+    assert!(found.is_some(), "the run's entry is there");
+    // An entry that is not there still says so: the flush gives up, the answer is not "none".
+    assert_eq!(history.run_entry("run-2"), Err(StillWriting));
+    gate.open();
+    assert!(history.stop_writer(Duration::from_secs(5)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 08 S24, S97: while the writer is held on one write past the bound, Undo this run's question
+/// gets "History is still writing", not "can't be undone anymore": the run's entry is queued
+/// behind the held write. Let go, the entry is there. Fails on 649c41ed1: `can_undo_run`
+/// answered false, and Undo this run "This run can't be undone anymore." (the flush and the
+/// read each gave up after 2 s, with the entry not written yet).
+#[test]
+fn a_writer_held_past_the_bound_makes_undo_this_run_say_history_is_still_writing() {
+    let dir = temp_folder("held-run");
+    let gate = Arc::new(Gate::default());
+    let history = History::shared(
+        HeldFiles::new(&dir, 0, Duration::ZERO, &gate),
+        Arc::new(Quiet),
+        Arc::new(SystemClock),
+    );
+    let notices = Notices::listen(&history);
+    history.record(
+        "profile",
+        "Before the run",
+        json!({}),
+        json!(null),
+        json!(null),
+        "save",
+    );
+    // The writer holds the handle at the gate, on its first write.
+    assert!(gate.holding(Duration::from_secs(30)));
+    let mut extra = Entry::new();
+    extra.insert("run".into(), json!("run-1"));
+    let token = history.begin_group("Auto Mapping Tool: made 1 action", "profile", Some(extra));
+    history.record(
+        "profile",
+        "Button 1",
+        json!({}),
+        json!(null),
+        json!(null),
+        "save",
+    );
+    history.end_group(&token);
+    assert_eq!(history.can_undo_run("run-1"), Err(StillWriting));
+    assert_eq!(
+        history.undo_run("run-1").map(|r| r.message),
+        Err(StillWriting)
+    );
+    // Let go: the writer writes the rest, the run's entry with it.
+    gate.open();
+    assert_eq!(notices.wait_for(2, Duration::from_secs(30)), 2);
+    assert!(history.run_entry("run-1").expect("written").is_some());
     assert!(history.stop_writer(Duration::from_secs(5)));
     let _ = std::fs::remove_dir_all(&dir);
 }

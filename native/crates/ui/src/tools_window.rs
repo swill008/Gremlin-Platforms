@@ -9,6 +9,35 @@
 
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::control::Code;
+use gremlin_core::history::StillWriting;
+
+/// Why Undo this run didn't take the run back (08 S97).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UndoRefused {
+    /// History's writer is still writing (08 S24): whether the run can be taken back isn't
+    /// known yet.
+    StillWriting,
+    /// It can't be: why.
+    Cannot(String),
+}
+
+impl UndoRefused {
+    /// What the user is told.
+    pub fn text(&self) -> &str {
+        match self {
+            UndoRefused::StillWriting => StillWriting::TEXT,
+            UndoRefused::Cannot(text) => text,
+        }
+    }
+}
+
+impl From<StillWriting> for UndoRefused {
+    fn from(_: StillWriting) -> Self {
+        UndoRefused::StillWriting
+    }
+}
+
 /// What `Tools` needs from the program (the Tools backend).
 pub trait ToolsBackend: Send + Sync {
     /// A profile is open.
@@ -26,14 +55,15 @@ pub trait ToolsBackend: Send + Sync {
         claim_outputs: bool,
         toolbar_mode: &str,
     ) -> Result<String, String>;
-    /// Whether the last run's Undo this run can still be done (08 S97).
-    fn can_undo_run(&self) -> bool {
-        false
+    /// Whether the last run's Undo this run can still be done (08 S97); [`StillWriting`] while
+    /// History's writer is still writing (08 S24).
+    fn can_undo_run(&self) -> Result<bool, StillWriting> {
+        Ok(false)
     }
     /// The last run's History entry, Restore to before this change (08 S97): the answer line,
-    /// or the reason it could not be.
-    fn undo_run(&self) -> Result<String, String> {
-        Err("There is no run to undo.".to_owned())
+    /// or why it could not be.
+    fn undo_run(&self) -> Result<String, UndoRefused> {
+        Err(UndoRefused::Cannot("There is no run to undo.".to_owned()))
     }
     /// `signal.profileChanged`, `reloadCurrentInputItem` and `configChanged` emitted, in that
     /// order.
@@ -102,21 +132,39 @@ pub fn create_mappings(
     Ok(feedback)
 }
 
-/// The Undo this run button is on (08 S97).
+/// The Undo this run button is on (08 S97). Also while History is still writing (08 S24):
+/// whether the run can be taken back isn't known yet, and pressing it says so.
 pub fn can_undo_run(be: &dyn ToolsBackend) -> bool {
-    be.profile_open() && be.can_undo_run()
+    be.profile_open() && be.can_undo_run() != Ok(false)
 }
 
 /// Undo this run (08 S97): the run's History entry, Restore to before this change, then the
-/// pages are told the profile changed. The text is the answer or the reason it could not be.
-pub fn undo_run(be: &dyn ToolsBackend) -> String {
-    match be.undo_run() {
-        Ok(text) => {
-            be.emit_changed();
-            text
+/// pages are told the profile changed. The answer line, or why it could not be.
+pub fn undo_run(be: &dyn ToolsBackend) -> Result<String, UndoRefused> {
+    let text = be.undo_run()?;
+    be.emit_changed();
+    Ok(text)
+}
+
+/// `Tools.undoRun`'s answer to QML, `{text, code}`: [`undo_run`]'s line, and the control API's
+/// code for a refusal `action.run` answers as an error: `busy` while History is still writing
+/// (08 S24; as a busy tray answers, 13 S153) and `refused` for a run that can't be undone (or a
+/// restore that failed); "" when it was undone.
+pub fn undo_run_answer(be: &dyn ToolsBackend) -> serde_json::Map<String, serde_json::Value> {
+    let (text, code) = match undo_run(be) {
+        Ok(text) => (text, ""),
+        Err(refused) => {
+            let code = match refused {
+                UndoRefused::StillWriting => Code::Busy.as_str(),
+                UndoRefused::Cannot(_) => Code::Refused.as_str(),
+            };
+            (refused.text().to_owned(), code)
         }
-        Err(text) => text,
-    }
+    };
+    let mut answer = serde_json::Map::new();
+    answer.insert("text".into(), text.into());
+    answer.insert("code".into(), code.into());
+    answer
 }
 
 /// `Tools.lastOverwriteUsedInputs`.

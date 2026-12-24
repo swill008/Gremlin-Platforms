@@ -897,10 +897,10 @@ impl gremlin_ui::tools_window::ToolsBackend for AppTools {
             },
         )
     }
-    fn can_undo_run(&self) -> bool {
+    fn can_undo_run(&self) -> Result<bool, gremlin_core::history::StillWriting> {
         self.mapper.can_undo()
     }
-    fn undo_run(&self) -> Result<String, String> {
+    fn undo_run(&self) -> Result<String, gremlin_ui::tools_window::UndoRefused> {
         self.mapper.undo()
     }
     fn emit_changed(&self) {

@@ -41,7 +41,7 @@ impl History {
             writer: Mutex::new(None),
             stop: Arc::new(Event::new()),
             reads: Mutex::new(HashMap::new()),
-            handle: Mutex::new(None),
+            handle: Mutex::new(Handle::default()),
             handle_free: Condvar::new(),
             writer_thread: Mutex::new(None),
             write: Mutex::new(()),
@@ -183,6 +183,7 @@ impl History {
             let mut q = lock(&self.queue);
             q.items.push_back(item);
             q.unfinished += 1;
+            q.pushed += 1;
         }
         self.not_empty.notify_all();
         self.wake_writer();
@@ -245,47 +246,59 @@ impl History {
     }
 
     /// The group entry an Auto Mapping Tool run wrote: the one begun with `run` in its extra.
-    /// Written by History's writer, so the queue is flushed first.
-    pub fn run_entry(&self, run: &str) -> Option<Entry> {
-        self.flush();
-        self.entries(Some("profile"))
-            .into_iter()
-            .find(|e| e.get("run").and_then(Value::as_str) == Some(run))
+    /// Read first, as written so far, so an entry already there is answered at once even beside
+    /// a writer held on another item; only a miss flushes the queue and reads again.
+    /// [`StillWriting`] when that flush gave up (the writer held an item past the bound, S24), so
+    /// whether the entry is there isn't known yet.
+    pub fn run_entry(&self, run: &str) -> Result<Option<Entry>, StillWriting> {
+        let of_run = |e: &Entry| e.get("run").and_then(Value::as_str) == Some(run);
+        if let Some(found) = self.lines("profile").into_iter().find(of_run) {
+            return Ok(Some(found));
+        }
+        if !self.flush() {
+            return Err(StillWriting);
+        }
+        Ok(self.entries(Some("profile")).into_iter().find(of_run))
     }
 
     /// Whether the run's entry can still be taken back: it is in History, can be restored to
     /// before, and no Restore to before it has been made yet (here or in the History window).
-    pub fn can_undo_run(&self, run: &str) -> bool {
-        let Some(entry) = self.run_entry(run) else {
-            return false;
+    /// [`StillWriting`] as [`Self::run_entry`]: never "can't" while that isn't known, and never
+    /// "can" while an earlier Restore may still be queued.
+    pub fn can_undo_run(&self, run: &str) -> Result<bool, StillWriting> {
+        let Some(entry) = self.run_entry(run)? else {
+            return Ok(false);
         };
+        // The run's entry may be read before the writer is done: a Restore of it still queued
+        // can't be seen, so what is queued is written first; never "yes" while that isn't known.
+        if !self.flush() {
+            return Err(StillWriting);
+        }
         let id = str_of(&entry, "id").to_string();
         if !self.describe(&entry).can_restore_before {
-            return false;
+            return Ok(false);
         }
-        !self
+        Ok(!self
             .entries(None)
             .iter()
-            .any(|e| str_of(e, "of") == id && str_of(e, "restore") == "before")
+            .any(|e| str_of(e, "of") == id && str_of(e, "restore") == "before"))
     }
 
-    /// Takes the run back: the entry's Restore to before this change (08 S97).
-    pub fn undo_run(&self, run: &str) -> RestoreResult {
-        if !self.can_undo_run(run) {
-            return RestoreResult {
-                ok: false,
-                message: "This run can't be undone anymore.".into(),
-                ask: false,
-            };
+    /// Takes the run back: the entry's Restore to before this change (08 S97); [`StillWriting`]
+    /// as [`Self::run_entry`].
+    pub fn undo_run(&self, run: &str) -> Result<RestoreResult, StillWriting> {
+        let cannot = || RestoreResult {
+            ok: false,
+            message: "This run can't be undone anymore.".into(),
+            ask: false,
+        };
+        if !self.can_undo_run(run)? {
+            return Ok(cannot());
         }
-        match self.run_entry(run) {
+        Ok(match self.run_entry(run)? {
             Some(entry) => self.restore(str_of(&entry, "id"), "before", true),
-            None => RestoreResult {
-                ok: false,
-                message: "This run can't be undone anymore.".into(),
-                ask: false,
-            },
-        }
+            None => cannot(),
+        })
     }
 
     /// The open group is no longer a restore's (a Restore that failed).
