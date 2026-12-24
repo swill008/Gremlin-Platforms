@@ -24,7 +24,7 @@ use crate::log::panic_text;
 use crate::mode_notice::{self, ModeCause};
 use crate::output::Outputs;
 use crate::profile_xml::Profile;
-use crate::run_scope::ActionTimerFn;
+use crate::run_scope::{ActionTimerFn, AtStop};
 use crate::sync::lock;
 use crate::trace;
 
@@ -331,6 +331,9 @@ impl Dispatch {
         }
         let mut skip = Vec::new();
         let mut any = false;
+        // The time left in a window that now holds its first pending event: its end gets a Run
+        // timer, so the last value is sent even if nothing else runs (06 S203).
+        let mut arm: Option<Duration> = None;
         if wanted {
             match (event.event_type, event.identifier) {
                 (InputType::JoystickAxis, InputId::Index(axis)) => {
@@ -353,7 +356,10 @@ impl Dispatch {
                         window.every = interval(rate);
                         match window.last {
                             Some(last) if now.saturating_sub(last) < window.every => {
-                                window.pending = Some(event.clone());
+                                if window.pending.replace(event.clone()).is_none() {
+                                    let left = window.every - now.saturating_sub(last);
+                                    arm = Some(arm.map_or(left, |a| a.min(left)));
+                                }
                                 skip.push(observer_key(o));
                             }
                             _ => {
@@ -367,18 +373,22 @@ impl Dispatch {
                 _ => any = true,
             }
         }
+        if let Some(left) = arm {
+            self.arm_axis_windows(left);
+        }
         if !line && !any {
             return None;
         }
         Some((PathBuilder::new(self.run_scope.clock(), line), skip))
     }
 
-    /// The record of a Wait loop's round `round` (16 S108, 06 S196), when one is wanted: its
-    /// event's PATH line while its control is selected, or an observer that wants every record.
-    pub(in crate::wiring) fn round_record(
+    /// The record of a Wait box's later send (06 S196), when one is wanted: its event's PATH
+    /// line while its control is selected, or an observer that wants every record. `round`:
+    /// round n of its loop (16 S108); None for a plain delay's send or a loop's closing release.
+    pub(in crate::wiring) fn later_record(
         &mut self,
         event: &Event,
-        round: u32,
+        round: Option<u32>,
     ) -> Option<PathBuilder> {
         let traced = self.trace_ticked(event);
         let line =
@@ -386,7 +396,7 @@ impl Dispatch {
         if !line && !self.observers.get().wants_path() {
             return None;
         }
-        Some(PathBuilder::new_round(self.run_scope.clock(), line, round))
+        Some(PathBuilder::later(self.run_scope.clock(), line, round))
     }
 
     /// The Path row is selected and, for an axis, its last PATH line is older than the axis
@@ -425,25 +435,42 @@ impl Dispatch {
         });
     }
 
+    /// A Run timer for the end of an axis rate window `left` from now (06 S203).
+    fn arm_axis_windows(&self, left: Duration) {
+        let _ = self
+            .run_scope
+            .timer("axis window", left, AtStop::Cancel, |ctx| {
+                ctx.dispatch.flush_axis_windows();
+            });
+    }
+
     /// The end of each path observer's axis rate window (06 S203): an axis that moved inside
     /// it, and not since, gets one record of its last value, made running nothing. From the
-    /// Run timers' turn on the input thread.
-    pub(super) fn flush_axis_windows(&mut self) {
-        if self.axis_windows.values().all(|w| w.pending.is_none()) {
-            return;
-        }
+    /// window's Run timer on the input thread; a window that has not ended yet gets its own.
+    fn flush_axis_windows(&mut self) {
         let now = self.run_scope.clock().monotonic();
         let mut due: Vec<(usize, Event)> = Vec::new();
+        let mut arm: Option<Duration> = None;
         for ((observer, _, _), window) in &mut self.axis_windows {
-            let ended = window
-                .last
-                .is_none_or(|last| now.saturating_sub(last) >= window.every);
-            if ended {
-                if let Some(event) = window.pending.take() {
-                    window.last = Some(now);
-                    due.push((*observer, event));
+            if window.pending.is_none() {
+                continue;
+            }
+            let gone = window.last.map(|last| now.saturating_sub(last));
+            match gone {
+                Some(gone) if gone < window.every => {
+                    let left = window.every - gone;
+                    arm = Some(arm.map_or(left, |a| a.min(left)));
+                }
+                _ => {
+                    if let Some(event) = window.pending.take() {
+                        window.last = Some(now);
+                        due.push((*observer, event));
+                    }
                 }
             }
+        }
+        if let Some(left) = arm {
+            self.arm_axis_windows(left);
         }
         for (observer, event) in due {
             let control = control_text(event.event_type, event.identifier);

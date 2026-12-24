@@ -276,6 +276,7 @@ impl Wiring {
         }
         let known = profile.modes.iter().map(|m| m.name.clone()).collect();
         let device_names = run_device_names(profile, factory);
+        let record_boxes = RecordBoxes::of(profile, &built.left_out);
         Ok(Self {
             dispatch: Dispatch {
                 callbacks,
@@ -283,7 +284,7 @@ impl Wiring {
                 box_index: built.index,
                 graph: built.graph,
                 left_out: built.left_out,
-                record_boxes: RecordBoxes::of(profile),
+                record_boxes,
                 observers,
                 held_releases: HashMap::new(),
                 recording: false,
@@ -488,8 +489,6 @@ impl Wiring {
             d.run_timer(&mut self.outputs, f, true);
             d.apply_requests(&mut self.outputs);
         }
-        // An axis that moved inside a path observer's rate window gets its last value now.
-        d.flush_axis_windows();
     }
 
     pub fn modes(&self) -> &ModeStack {

@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `binding.explain` (13 S147): the record of one control at one value from the boxes' state now,
-//! running nothing. Each binding's boxes are walked from its start as a press would go: each box
-//! says what it would do ([`Explain`]: pass on, take some points, or stop with a reason), each
-//! connection to its end before the next (16 S19), every connection once (06 S200).
+//! running nothing. Each binding's boxes are walked from its start as a press would go, along the
+//! Run's own box table (the engine's, the one graph of the Run): each box says what it would do
+//! ([`Explain`]: pass on, take some points, or stop with a reason), each connection to its end
+//! before the next (16 S19), every connection once (06 S200); while paused, only what the press
+//! itself would reach (16 S39, S40).
 
 use std::collections::HashSet;
 
 use super::{not_run_reason, BindingReason, PathRecord, PathStep, Reason, TakenConnection};
 use crate::event::{normalize_guid, Event, InputId, InputType, InputValue, ModeType, Value};
-use crate::flow::{BoxConnection, BoxId, OUT};
+use crate::flow::OUT;
 use crate::wiring::actions::Explain;
 use crate::wiring::callbacks::CallbackKind;
-use crate::wiring::observe::BindingId;
+use crate::wiring::context::BoxIndex;
+use crate::wiring::graph::{Link, RunPoint, Walk};
 use crate::wiring::runtime::Dispatch;
 
 impl Dispatch {
@@ -56,8 +59,9 @@ impl Dispatch {
                 if bindings.iter().any(|b| &b.binding == binding) {
                     continue;
                 }
-                let paused = !self.active;
-                if paused && !self.record_boxes.runs_while_paused(binding) {
+                // While paused, what the press would reach: the way to a box that runs while
+                // paused, and the release that ends a Hold loop (16 S39, S40).
+                if self.walk_for(cb, &event).is_none() {
                     bindings.push(not_run_reason(self, cb, Reason::Paused));
                     continue;
                 }
@@ -66,11 +70,18 @@ impl Dispatch {
                     continue;
                 }
                 // An axis or hat used as a button: its start's boxes get the press.
-                let value = match &self.callbacks[cb].kind {
-                    CallbackKind::Virtual { .. } => InputValue::Button(true),
-                    _ => event.value,
+                let mut asked = event.clone();
+                if matches!(self.callbacks[cb].kind, CallbackKind::Virtual { .. }) {
+                    asked.value = InputValue::Button(true);
+                }
+                let start = self.start_of(cb);
+                let found = match self.walk_for(start, &asked) {
+                    Some(walk) => self.explain_start(start, &asked, &walk, binding.n, &steps),
+                    None => {
+                        bindings.push(not_run_reason(self, cb, Reason::Paused));
+                        continue;
+                    }
                 };
-                let found = self.explain_start(binding, value, &event.mode, paused, &steps);
                 let (ran, why) = super::outcome(&found, Vec::new(), false);
                 steps.extend(found);
                 bindings.push(BindingReason {
@@ -80,7 +91,7 @@ impl Dispatch {
                 });
             }
         }
-        self.not_run(&key, &event.mode, &mut bindings);
+        self.not_run(&event, &mut bindings);
         Ok(self.record(
             &event,
             super::raw_of(event.value),
@@ -91,58 +102,52 @@ impl Dispatch {
         ))
     }
 
-    /// The boxes `binding`'s start would run at `value` in `mode`, in run order. While paused,
-    /// only those on its paths to a box that runs while paused (06 S36). `earlier` are the steps
-    /// of the bindings asked before, for each box's count.
+    /// The boxes start callback `start` would run for `event` as `walk` lets it, in run order,
+    /// walking the Run's own boxes and connections as a press goes (16 S19): each box says what
+    /// it would do, every connection is followed once (06 S200), and a connection whose box the
+    /// walk does not reach is taken but its box does not run, as in the live record. `earlier`
+    /// are the steps of the bindings asked before, for each box's count.
     fn explain_start(
         &self,
-        binding: &BindingId,
-        value: InputValue,
-        mode: &str,
-        paused: bool,
+        start: usize,
+        event: &Event,
+        walk: &Walk,
+        binding: u32,
         earlier: &[PathStep],
     ) -> Vec<PathStep> {
-        let boxes = &self.record_boxes;
-        let Some(start) = boxes.start_of(binding) else {
+        let CallbackKind::Start(run) = &self.callbacks[start].kind else {
             return Vec::new();
         };
-        let allowed = if paused {
-            boxes.paused_runs(binding)
-        } else {
-            None
-        };
-        let follows = |connection: &BoxConnection, seen: &HashSet<String>| {
-            !seen.contains(&connection.id) && allowed.is_none_or(|a| a.contains(&connection.to))
-        };
-        let asked = Value::new(value, ModeType::Native);
-        let value_in = match value {
+        let boxes = &self.record_boxes;
+        let asked = Value::new(event.value, ModeType::Native);
+        let value_in = match event.value {
             InputValue::Axis(v) => Some(v),
             _ => None,
         };
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut seen: HashSet<&str> = HashSet::new();
         let mut steps: Vec<PathStep> = Vec::new();
-        let first: Vec<&BoxConnection> = boxes
-            .graph()
-            .out(start, OUT)
-            .iter()
-            .filter(|c| follows(c, &seen))
-            .collect();
-        seen.extend(first.iter().map(|c| c.id.clone()));
+        let first: Vec<(&str, &Link)> = run.links.iter().map(|l| (OUT, l)).collect();
         // (box, the connection that brings it the value; None from the start): the next is last.
-        let mut stack: Vec<(BoxId, Option<String>)> =
-            first.iter().rev().map(|c| (c.to.clone(), None)).collect();
-        while let Some((id, came_in_on)) = stack.pop() {
+        let mut stack: Vec<(BoxIndex, Option<&str>)> = follow(&first, walk, &mut seen)
+            .1
+            .into_iter()
+            .rev()
+            .map(|(to, _)| (to, None))
+            .collect();
+        while let Some((index, came_in_on)) = stack.pop() {
+            let slot = &self.boxes[index.0 as usize];
+            let id = slot.id.as_str();
             let runs = earlier
                 .iter()
                 .chain(&steps)
                 .filter(|s| s.box_id == id)
                 .count();
             let mut step = PathStep {
-                binding: binding.n,
-                box_id: id.clone(),
-                kind: boxes.kind(&id),
-                name: boxes.name(&id),
-                came_in_on,
+                binding,
+                box_id: id.to_owned(),
+                kind: boxes.kind(id),
+                name: boxes.name(id),
+                came_in_on: came_in_on.map(str::to_owned),
                 took: Vec::new(),
                 stop: None,
                 value_in,
@@ -150,43 +155,31 @@ impl Dispatch {
                 runs: u32::try_from(runs + 1).unwrap_or(u32::MAX),
                 us: 0,
             };
-            let mut next: Vec<&BoxConnection> = Vec::new();
-            if let Some(names) = boxes.left_out(&id) {
-                step.stop = Some(Reason::LeftOut {
-                    boxes: names.clone(),
-                });
-            } else {
-                match self.explain_box(&id, &asked, mode) {
-                    // Not in the Run: left out (unfinished, 05 S99).
-                    None => {
-                        step.stop = Some(Reason::LeftOut {
-                            boxes: vec![step.name.clone()],
-                        });
-                    }
-                    Some(Explain::Stop(reason)) => step.stop = Some(reason),
-                    Some(Explain::Pass) => next = boxes.graph().outs(&id),
-                    Some(Explain::Points(points)) => {
-                        next = points
-                            .iter()
-                            .flat_map(|point| boxes.graph().out(&id, point))
-                            .collect();
-                    }
+            let links: Vec<(&str, &Link)> = match self.explain_box(index, &asked, &event.mode) {
+                // Not in the Run: left out (16 S26, 05 S99).
+                None => {
+                    step.stop = Some(Reason::LeftOut {
+                        boxes: boxes
+                            .left_out(id)
+                            .cloned()
+                            .unwrap_or_else(|| vec![step.name.clone()]),
+                    });
+                    Vec::new()
                 }
-            }
-            let next: Vec<&BoxConnection> =
-                next.into_iter().filter(|c| follows(c, &seen)).collect();
-            for connection in &next {
-                seen.insert(connection.id.clone());
-                step.took.push(TakenConnection {
-                    connection: connection.id.clone(),
-                    point: connection.point.clone(),
-                });
-            }
-            stack.extend(
-                next.iter()
-                    .rev()
-                    .map(|c| (c.to.clone(), Some(c.id.clone()))),
-            );
+                Some(Explain::Stop(reason)) => {
+                    step.stop = Some(reason);
+                    Vec::new()
+                }
+                Some(Explain::Pass) => slot.points.iter().flat_map(point_links).collect(),
+                Some(Explain::Points(points)) => points
+                    .iter()
+                    .filter_map(|point| slot.points.iter().find(|p| &p.name == point))
+                    .flat_map(point_links)
+                    .collect(),
+            };
+            let (took, next) = follow(&links, walk, &mut seen);
+            step.took = took;
+            stack.extend(next.into_iter().rev().map(|(to, c)| (to, Some(c))));
             steps.push(step);
         }
         steps
@@ -210,6 +203,37 @@ impl Dispatch {
             .find(|(_, name)| name.as_str() == device.trim())
             .map(|(id, _)| id.clone())
     }
+}
+
+/// The connections leaving a point, each with the point's name, lowest number first.
+fn point_links(point: &RunPoint) -> impl Iterator<Item = (&str, &Link)> {
+    point.links.iter().map(move |l| (point.name.as_str(), l))
+}
+
+/// The connections of `links` (each with its point) not followed yet, now taken, each once (06
+/// S200); and the boxes among them the walk reaches, each with the connection that brings it. A
+/// connection to a box the profile doesn't have, or one the pause doesn't let through, is taken
+/// and runs nothing, as in the live record.
+fn follow<'a>(
+    links: &[(&'a str, &'a Link)],
+    walk: &Walk,
+    seen: &mut HashSet<&'a str>,
+) -> (Vec<TakenConnection>, Vec<(BoxIndex, &'a str)>) {
+    let mut took = Vec::new();
+    let mut next = Vec::new();
+    for &(point, link) in links {
+        if !seen.insert(link.connection.as_str()) {
+            continue;
+        }
+        took.push(TakenConnection {
+            connection: link.connection.clone(),
+            point: point.to_owned(),
+        });
+        if let Some(to) = link.to.filter(|&to| walk.reaches(to)) {
+            next.push((to, link.connection.as_str()));
+        }
+    }
+    (took, next)
 }
 
 /// The value `binding.explain` asks about: given, or a button pressed, an axis centred, a hat
