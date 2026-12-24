@@ -33,6 +33,8 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 # How long a window may take to show a change (the program's own queued
 # work and its History writer thread), polled in short steps.
 WAIT_S = 10.0
+# The longest `window.wait` the program takes in one call (13 S59).
+WAIT_CALL_MAX_MS = 30_000
 POLL_S = 0.1
 # How long the program may take to settle (wait.idle) after a change.
 IDLE_S = 10.0
@@ -225,8 +227,10 @@ class Ui:
         """One `window.wait`: returns when the window shows what is asked
         (an item by name or text, a text, enabled, gone, a popup, or the same
         two reads in a row), or fails with the program's own text (the last
-        rows it saw) after `timeout_s`. No polling here, no sleep."""
-        args: dict[str, Any] = {"window": title, "timeout_ms": int(timeout_s * 1000)}
+        rows it saw) after `timeout_s`. No polling here, no sleep. The program
+        takes at most 30 s a call (13 S59), so a longer wait is made of calls of
+        30 s or less, one after the other."""
+        args: dict[str, Any] = {"window": title}
         for key, value in (
             ("item", item),
             ("text", text),
@@ -239,7 +243,18 @@ class Ui:
             args["gone"] = True
         if stable:
             args["stable"] = True
-        answer = self.call("window.wait", **args)
+        deadline = time.monotonic() + timeout_s
+        while True:
+            left = max(deadline - time.monotonic(), 0.001)
+            args["timeout_ms"] = max(1, min(int(left * 1000), WAIT_CALL_MAX_MS))
+            try:
+                answer = self.program.call("window.wait", **args)
+                break
+            except ctl.CallError as e:
+                if e.code != "timeout":
+                    answer = self.call("window.wait", **args)  # the usual failure text
+                if time.monotonic() >= deadline:
+                    raise AssertionError(f"'window.wait' timed out: {e}") from e
         assert answer.get("matched") is True, answer
         return dict(answer)
 
