@@ -385,6 +385,7 @@ pub mod qobject {
         #[qproperty(QString, input_type, READ = get_input_type, NOTIFY = input_type_changed)]
         #[qproperty(*mut QObject, virtual_button, READ = get_virtual_button, NOTIFY = virtual_button_changed)]
         #[qproperty(QString, note, READ = get_note, WRITE = set_note, NOTIFY = note_changed)]
+        #[qproperty(QString, refusal, READ = get_refusal, NOTIFY = refusal_changed)]
         #[qproperty(QList_QVariant, user_feedback, READ = get_user_feedback, NOTIFY = user_feedback_changed)]
         type InputItemBindingModel = super::InputItemBindingModelRust;
 
@@ -395,6 +396,8 @@ pub mod qobject {
         #[qsignal]
         fn note_changed(self: Pin<&mut InputItemBindingModel>);
         #[qsignal]
+        fn refusal_changed(self: Pin<&mut InputItemBindingModel>);
+        #[qsignal]
         fn input_type_changed(self: Pin<&mut InputItemBindingModel>);
         #[qsignal]
         fn user_feedback_changed(self: Pin<&mut InputItemBindingModel>);
@@ -403,6 +406,7 @@ pub mod qobject {
         fn get_input_type(self: &InputItemBindingModel) -> QString;
         fn get_virtual_button(self: &InputItemBindingModel) -> *mut QObject;
         fn get_note(self: &InputItemBindingModel) -> QString;
+        fn get_refusal(self: &InputItemBindingModel) -> QString;
         fn set_note(self: Pin<&mut InputItemBindingModel>, text: &QString);
         fn get_user_feedback(self: &InputItemBindingModel) -> QList_QVariant;
         #[qinvokable]

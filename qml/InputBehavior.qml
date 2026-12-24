@@ -15,6 +15,9 @@ Item {
     id: _root
 
     property InputItemBindingModel inputBinding
+    // Why an edit is refused now ("" when none: the profile runs, 04 S49): the model's `refusal`,
+    // the same name and meaning as the Binding Flow Editor's; the rows answer it as their reason.
+    readonly property string refusal: inputBinding ? inputBinding.refusal : ""
     readonly property bool hasChoice: inputBinding
         && inputBinding.inputType !== "button"
         && inputBinding.inputType !== "key"
@@ -50,20 +53,20 @@ Item {
             function(n, a) { n.treatAs("button") },
             { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "button" },
               destructive: true, undoable: true,
-              enabled: function(n) { return n.hasChoice },
-              reason: function(n) { return "This input has no choice." } }),
+              enabled: function(n) { return n.hasChoice && n.refusal === "" },
+              reason: function(n) { return n.refusal !== "" ? n.refusal : "This input has no choice." } }),
         ActionKinds.press("editor.behavior.treatAs.axis", "Axis",
             function(n, a) { n.treatAs("axis") },
             { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "axis" },
               destructive: true, undoable: true,
-              enabled: function(n) { return n.hasChoice && n.inputBinding.inputType == "axis" },
-              reason: function(n) { return "Only an axis can be treated as an axis." } }),
+              enabled: function(n) { return n.refusal === "" && n.hasChoice && n.inputBinding.inputType == "axis" },
+              reason: function(n) { return n.refusal !== "" ? n.refusal : "Only an axis can be treated as an axis." } }),
         ActionKinds.press("editor.behavior.treatAs.hat", "Hat",
             function(n, a) { n.treatAs("hat") },
             { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "hat" },
               destructive: true, undoable: true,
-              enabled: function(n) { return n.hasChoice && n.inputBinding.inputType == "hat" },
-              reason: function(n) { return "Only a hat can be treated as a hat." } }),
+              enabled: function(n) { return n.refusal === "" && n.hasChoice && n.inputBinding.inputType == "hat" },
+              reason: function(n) { return n.refusal !== "" ? n.refusal : "Only a hat can be treated as a hat." } }),
     ])
     Component.onDestruction: ActionKinds.detach(_root, "behavior")
 

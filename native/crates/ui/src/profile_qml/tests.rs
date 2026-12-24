@@ -1281,3 +1281,24 @@ fn the_treat_as_question_does_not_say_it_cannot_be_undone() {
     assert!(qml.contains("note: \""));
     assert!(qml.contains("connection it has now."));
 }
+
+/// 04 S49: the control box dialog's `refusal` names why an edit is refused (the profile runs), and
+/// is empty otherwise, so its Treat as row can answer a refusal instead of running.
+#[test]
+fn the_binding_model_names_why_an_edit_is_refused() {
+    let port = FakePort::with_file("actions_all.xml");
+    let (_, at) = axis_start(&port);
+    let dialog = ItemBinding::held(at, None);
+    assert_eq!(dialog.refusal(&port), "");
+    *port.locked.lock().unwrap() = true;
+    assert_eq!(
+        dialog.refusal(&port),
+        gremlin_core::profile_model::EDIT_REFUSED_TEXT
+    );
+    assert_eq!(
+        dialog.set_behavior(&port, "button").expect("refused"),
+        Vec::new()
+    );
+    *port.locked.lock().unwrap() = false;
+    assert_eq!(dialog.refusal(&port), "");
+}

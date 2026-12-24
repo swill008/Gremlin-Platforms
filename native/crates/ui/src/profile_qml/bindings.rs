@@ -190,6 +190,7 @@ impl BindingAt {
             hold.with(|e| e.virtual_button = Some(Some(button)));
             return Ok(());
         }
+        // TEMP (TMP-1243): removed at wave 3 REMOVE (the page rows' header goes).
         m.set_virtual_button(&self.root, Some(button))
             .map_err(|e| refused(&e))
     }
@@ -386,7 +387,10 @@ pub const FEEDBACK_INTERVAL: Duration = Duration::from_millis(100);
 
 impl ItemBinding {
     /// A binding model; `enumeration_index` is its `InputItemModel` parent's (None without
-    /// one: it then never refreshes its warnings).
+    /// one: it then never refreshes its warnings). Its Treat as, virtual button and Note setters
+    /// write the profile at once (the control box dialog's model, [`ItemBinding::held`], is the one
+    /// that stays).
+    // TEMP (TMP-1243): removed at wave 3 REMOVE (the page rows' header goes).
     pub fn new(at: BindingAt, enumeration_index: Option<i32>) -> Self {
         Self {
             at,
@@ -466,6 +470,7 @@ impl ItemBinding {
                 });
                 return Ok(true);
             }
+            // TEMP (TMP-1243): removed at wave 3 REMOVE (the page rows' header goes).
             m.set_behavior(&self.at.root, behavior)
                 .map(|()| true)
                 .map_err(|e| refused(&e))
@@ -505,6 +510,7 @@ impl ItemBinding {
                 hold.with(|e| e.note = (!same).then(|| text.to_owned()));
                 return Ok(true);
             }
+            // TEMP (TMP-1243): removed at wave 3 REMOVE (the page rows' header goes).
             m.set_note(&self.at.root, text)
                 .map(|()| true)
                 .map_err(|e| refused(&e))
@@ -515,6 +521,16 @@ impl ItemBinding {
         } else {
             Vec::new()
         })
+    }
+
+    /// `refusal`: the sentence an edit is refused with now ("" when none): the profile is running
+    /// (04 S49). The same name and meaning as the Binding Flow Editor's `refusal` property.
+    pub fn refusal(&self, port: &dyn ProfilePort) -> String {
+        if port.editing_locked() {
+            gremlin_core::profile_model::EDIT_REFUSED_TEXT.to_owned()
+        } else {
+            String::new()
+        }
     }
 
     /// `actionCount()`: the connections out of the start which a change of Treat as will remove

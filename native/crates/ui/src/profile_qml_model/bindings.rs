@@ -239,6 +239,13 @@ impl qobject::InputItemBindingModel {
         }
     }
 
+    pub(super) fn get_refusal(&self) -> QString {
+        match (&self.st, port()) {
+            (Some(b), Some(p)) => QString::from(b.refusal(p.as_ref()).as_str()),
+            _ => QString::default(),
+        }
+    }
+
     pub(super) fn set_note(mut self: Pin<&mut Self>, value: &QString) {
         let (Some(b), Some(p)) = (self.st.clone(), port()) else {
             return;
@@ -286,6 +293,7 @@ impl qobject::InputItemBindingModel {
             Some(b) => b.on_input_item_changed(index, now),
             None => return,
         };
+        self.as_mut().refusal_changed();
         replay(outs, |_| self.as_mut().user_feedback_changed());
     }
 }

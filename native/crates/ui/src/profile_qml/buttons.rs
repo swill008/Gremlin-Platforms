@@ -96,6 +96,8 @@ pub struct VirtualButton {
 }
 
 impl VirtualButton {
+    // TEMP (TMP-1243): removed at wave 3 REMOVE (the page rows' header goes): a button with no
+    // hold writes the profile at once.
     pub fn new(at: BindingAt) -> Self {
         Self { at, hold: None }
     }
