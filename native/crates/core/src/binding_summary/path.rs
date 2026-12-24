@@ -149,6 +149,8 @@ struct Paths<'v, 'a> {
 struct Walk {
     seen: HashSet<BoxId>,
     count: usize,
+    /// The way the walk came: the boxes from the binding's first box to the one being drawn.
+    way: Vec<BoxId>,
     /// How many of the path's connections that close no loop come into each box.
     ins: HashMap<BoxId, usize>,
     /// The boxes a connection closing a loop through a Wait box comes back into.
@@ -219,30 +221,21 @@ impl<'v, 'a> Paths<'v, 'a> {
         out
     }
 
-    /// Notes a connection as the walk meets it (16 S117). One that comes back to a box already
-    /// drawn that leads round to where it leaves closes a loop: that box "repeats" when the
-    /// loop passes a Wait box, and the connection is no join. Any other counts towards the
-    /// joins of the box it comes into.
+    /// Notes a connection as the walk meets it (16 S117). One that comes back into the way the
+    /// walk came closes a loop (the chart's rule too, `flow_layout::order`): the box it comes
+    /// back into "repeats" when the way from that box to here passes a Wait box, and the
+    /// connection is no join. Any other, one into a box drawn on another way included, counts
+    /// towards the joins of the box it comes into.
     fn note(&self, connection: &BoxConnection, walk: &mut Walk) {
         let to = connection.to.as_str();
-        if walk.seen.contains(to) {
-            let graph = self.view.graph();
-            let from = normalize_uuid(&connection.from);
-            let leads_back =
-                |id: &str| graph.reach(&[id]).iter().any(|b| normalize_uuid(b) == from);
-            if leads_back(to) {
-                let through_wait = graph
-                    .reach(&[to])
-                    .iter()
-                    .filter(|b| graph.kind(b) == Some(WAIT))
-                    .any(|wait| leads_back(wait));
-                if through_wait {
-                    walk.repeats.insert(to.to_owned());
-                }
-                return;
-            }
+        let Some(at) = walk.way.iter().position(|id| id == to) else {
+            *walk.ins.entry(to.to_owned()).or_default() += 1;
+            return;
+        };
+        let graph = self.view.graph();
+        if walk.way[at..].iter().any(|id| graph.kind(id) == Some(WAIT)) {
+            walk.repeats.insert(to.to_owned());
         }
-        *walk.ins.entry(to.to_owned()).or_default() += 1;
     }
 
     fn visit(&self, id: &str, stop: &HashSet<BoxId>, walk: &mut Walk, out: &mut Vec<PathTag>) {
@@ -254,6 +247,20 @@ impl<'v, 'a> Paths<'v, 'a> {
         };
         walk.seen.insert(id.to_owned());
         walk.count += 1;
+        walk.way.push(id.to_owned());
+        self.draw(id, element, stop, walk, out);
+        walk.way.pop();
+    }
+
+    /// The tag of the box `id` and what comes after it, with the box on the walk's way.
+    fn draw(
+        &self,
+        id: &str,
+        element: &Element,
+        stop: &HashSet<BoxId>,
+        walk: &mut Walk,
+        out: &mut Vec<PathTag>,
+    ) {
         let mut tag = self.tag(id, element);
         let outs: Vec<&BoxConnection> = self.view.graph().outs(id);
         let named = action_registry::point_names(tag_of(element), element).len() > 1;

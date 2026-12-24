@@ -389,10 +389,11 @@ fn find_action<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
     })
 }
 
-/// `collect_leaves(id)` of the binding pages: (tag, type label, destination) of the leaves
-/// reached from a start or a box (the box counts), walking through the boxes that route, up to
-/// the action that ends each way ([`SummaryView::leaf_boxes_up_to_actions`]; Search's
-/// `usages::collect_leaves` walks past every box).
+/// The binding pages' leaves (the Python pages called it `collect_leaves(id)`): (tag, type
+/// label, destination) of the leaves reached from a start or a box (the box counts), walking
+/// through the boxes that route, up to the action that ends each way
+/// ([`SummaryView::leaf_boxes_up_to_actions`]). Not Search's `usages::collect_leaves`, which
+/// walks past every box.
 pub fn leaves_up_to_actions(facts: &dyn UsageFacts, profile: &Profile, from: &str) -> Vec<Leaf> {
     SummaryView::of(profile).leaves_up_to_actions(facts, &[from])
 }
