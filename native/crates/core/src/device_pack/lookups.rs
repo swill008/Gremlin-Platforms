@@ -109,12 +109,8 @@ impl<'a> PackImport<'a> {
             let PackRef::Logical { uid, kind, number } = found else {
                 continue;
             };
-            let is_here = if uid.is_empty() {
-                number == 0 || here(&kind, number)
-            } else {
-                self.world.logical_by_uid(&uid)
-            };
-            if is_here || InputType::from_name(&kind).is_err() {
+            // A kind that isn't one is named by [`Self::unknown_logical`] (C4), not made.
+            if self.logical_is_here(&uid, &kind, number) || InputType::from_name(&kind).is_err() {
                 continue;
             }
             let same = missing.iter().position(|(k, n, u)| {
@@ -142,6 +138,42 @@ impl<'a> PackImport<'a> {
             }
         }
         missing
+    }
+
+    /// Whether the Logical Device input a reference names is here: by its uid, else by its
+    /// kind and number (none: the action names no input, nothing is missing).
+    fn logical_is_here(&self, uid: &str, kind: &str, number: i64) -> bool {
+        if !uid.is_empty() {
+            return self.world.logical_by_uid(uid);
+        }
+        number == 0
+            || InputType::from_name(kind).is_ok_and(|t| self.world.logical_exists(t, number))
+    }
+
+    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one (and that
+    /// aren't here by their uid), each once, as the report names them ("Knob 7"). They can't be
+    /// made, so the actions do nothing.
+    pub(super) fn unknown_logical(&self, action_xml: &[String]) -> Vec<String> {
+        let mut named: Vec<String> = Vec::new();
+        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
+            let PackRef::Logical { uid, kind, number } = found else {
+                continue;
+            };
+            if kind.is_empty()
+                || InputType::from_name(&kind).is_ok()
+                || self.logical_is_here(&uid, &kind, number)
+            {
+                continue;
+            }
+            let shown = match number {
+                0 => format!("{} {uid}", capitalize(&kind)),
+                number => format!("{} {number}", capitalize(&kind)),
+            };
+            if !named.contains(&shown) {
+                named.push(shown);
+            }
+        }
+        named
     }
 
     /// The OSC rows the input blocks are on or the actions name that OSC's

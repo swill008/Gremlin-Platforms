@@ -732,3 +732,28 @@ fn a_logical_uid_in_capitals_finds_the_input_the_import_made() {
         assert_eq!(written, L_UID, "{form}: the box keeps another case");
     }
 }
+
+// ---- Q3c C4: a Logical kind that isn't one ----------------------------------------------------
+
+const L3_CONDITION: &str = include_str!("../testdata/q3c/L3-wires-logical-kind-unknown.json");
+const L3_MACRO: &str = include_str!("../testdata/q3c/L3-wires-macro-logical-kind-unknown.json");
+
+/// Fails on the old code: a Logical reference of a kind that isn't one was neither made nor
+/// named; the report said only "Default: 1 action from the file.".
+#[test]
+fn a_logical_input_of_a_kind_that_is_not_one_is_named() {
+    for (wires, form) in [(L3_CONDITION, "Condition"), (L3_MACRO, "Macro step")] {
+        let wires: Value = serde_json::from_str(wires).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let out = import(&world, &file(&wires, &[]), &sel, &mut empty_profile());
+        says(
+            &out,
+            "These actions use Logical Device inputs of a type the Logical Device doesn't \
+             have, so they do nothing until you choose another input: Knob 7.",
+        );
+        assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
+        assert!(world.is_empty(), "{form}");
+    }
+}
