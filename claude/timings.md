@@ -3572,3 +3572,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | SCOUT-REALPRESS (Opus, read only): real vs API press routes identical; cause later found by the user's picture (lit boxes use okFillDeep, gates okFill) | Opus trace | 10-15 min | 9 min | 12:57-13:06 |
 | 2026-12-24 | FIX-FOUND (Sonnet, no cargo): "found: you pressed it" removed, outline kept, 16 S105, 1 new QML test | Sonnet non-cargo fix | 5-10 min | 8 min | 13:00-13:08 |
 | 2026-12-24 | DATA (Sonnet, no cargo): Save asks first for replaced characters (window + API confirm), 5 tests, 04 S110a | Rust/QML fix without cargo | 6-10 min | 5 min | 13:07-13:12 |
+| 2026-12-24 | FIX-HOLDS (Opus, no cargo): shared Chain per-press step, Tempo/Double Tap reset keep LeftHeld, 1 new test (fork joins twice); 2 edge questions | Opus fix without cargo | 15-25 min | 13 min | 12:59-13:12 |
+| 2026-12-24 | Lead: merge box post-C 3 (5ee6245ef, H9 -1/-2) into pf/trial2 -> 0344280f8 (clean) | merge | ~1 min | 1 min | 13:14-13:15 |
