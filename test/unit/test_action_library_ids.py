@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Action Library's ways in and its declared ids (16 S143, S144, S149, S151, S157, S258; 13 S162,
+"""The Action Library's ways in and its declared ids (16 S143, S144, S149, S151, S157; 01 S258; 13 S162,
 S179; Stage 2 contract, group B, LIBWAYS, section 5.5), read from the QML source.
 
 The ways in are LIBWAYS's own and fail on the base: Tools > Mapping has no Action Library row, there is
@@ -53,6 +53,7 @@ def _text(name: str) -> str:
     return (QML / name).read_text(encoding="utf-8")
 
 
+# TEMP (TMP-1250): removed at B1 merge (LIBWIN and LIBPANEL land with this group, so the skip is dead)
 def _need(name: str, group: str) -> str:
     """The file's text, or a skip that names the group whose file it is."""
     path = QML / name
@@ -83,7 +84,7 @@ def _row(commands: str, command_id: str) -> str:
 
 
 def test_tools_mapping_lists_the_action_library_right_after_the_flow_editor() -> None:
-    """16 S143, S258: no "..." and no toolbar button of its own. Fails on the base: no such row."""
+    """16 S143; 01 S258: no "..." and no toolbar button of its own. Fails on the base: no such row."""
     menu = _text("MainMenuBar.qml")
     mapping = menu[menu.index('title: qsTr("Mapping")') :]
     mapping = mapping[: mapping.index("        }")]
@@ -155,10 +156,14 @@ def test_help_has_the_action_library_chapter_after_the_flow_editor_chapter() -> 
 
 
 def test_no_file_mentions_use_in_flow_editor_as_an_action_library_id_yet() -> None:
-    """Stage 2 contract 2.3: the id lands at D2 (the lead's call: no interim state). Fails on the
-    base only if a file declares it early."""
-    for path in QML.glob("*.js"):
-        text = _code(path.read_text(encoding="utf-8"))
+    """Stage 2 contract 2.3: the id lands at D2 (the lead's call: no interim state). It passes on the
+    base too: it only fails if a QML, JS or Rust file declares the id early."""
+    sources = [*QML.glob("*.js"), *QML.glob("*.qml"), *(ROOT / "native" / "crates").glob("*/src/**/*.rs")]
+    assert sources
+    for path in sources:
+        text = path.read_text(encoding="utf-8")
+        if path.suffix == ".js":
+            text = _code(text)
         assert "actionLibrary.useInFlowEditor" not in text, path.name
 
 

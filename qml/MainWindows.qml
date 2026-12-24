@@ -373,7 +373,7 @@ QtObject {
         return ""
     }
 
-    // The Action Library window (16 S151, S258): one window, made when it is closed and raised when it is
+    // The Action Library window (16 S151; 01 S258): one window, made when it is closed and raised when it is
     // open. A row (its key or its shown name) is selected when given (S161: the (i) on a panel row).
     // Answers "" when done, else the window's {error, code} object.
     function openActionLibrary(row) {

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The Action Library window, end to end (Stage 2, group B, LIBWAYS; Spec: 16 S143, S144, S151-S155, S161,
-S162, S168, S170-S175, S201, S210, S258; 01 S262; 13 S162, S179).
+S162, S168, S170-S175, S201, S210; 01 S258, S262; 13 S162, S179).
 
 The program in test mode on a test copy, driven only through the control API and the declared actions of the
 spec (13 S119-S124): the window is opened with `window.open {id: tools.actionLibrary}`, rows are made as
@@ -42,6 +42,7 @@ EDITOR = "Binding Flow Editor"
 RUNNING = "The profile is running."
 SAVED = 1_766_577_600
 
+# TEMP (TMP-1250): removed at B1 merge (LIBWIN and LIBPANEL land with this group, so these two skips are dead)
 waiting_for_libwin = pytest.mark.skipif(
     not (ROOT / "qml" / "WindowActionLibrary.qml").is_file(),
     reason="waiting for LIBWIN: qml/WindowActionLibrary.qml is not on this branch yet",
@@ -85,7 +86,8 @@ def ui(program: Program) -> Iterator[Ui]:
 def folder(program: Program) -> Path:
     """The Action Library folder of the test home, emptied of the last test's files."""
     paths = need(program, "test.paths")
-    path = Path(paths.get("actionLibrary") or Path(paths["library"]).parent / "action library")
+    assert "actionLibrary" in paths, f"test.paths names no actionLibrary folder: {sorted(paths)}"
+    path = Path(paths["actionLibrary"])
     path.mkdir(parents=True, exist_ok=True)
     for old in path.glob("*.gflow"):
         old.unlink()
@@ -147,7 +149,7 @@ def errors_of(call: Any, *args: Any, **kw: Any) -> ctl.CallError:  # noqa: ANN40
 
 
 def test_the_action_library_is_a_menu_command_after_the_flow_editor(program: Program) -> None:
-    """16 S143, S258; 13 S162: Tools > Mapping lists Action Library right after Binding Flow Editor, with no
+    """16 S143; 01 S258; 13 S162: Tools > Mapping lists Action Library right after Binding Flow Editor, with no
     "..." and no arguments. Fails on a build before this batch: the command does not exist."""
     commands = [c for c in need(program, "commands")["commands"] if c.get("group", "").endswith("Mapping")]
     ids = [c["id"] for c in commands]
@@ -197,7 +199,9 @@ def test_a_file_put_there_by_hand_shows_after_focus(ui: Ui, folder: Path) -> Non
 
 @waiting_for_libwin
 def test_find_show_level_and_fits_narrow_the_list(ui: Ui, folder: Path) -> None:
-    """16 S152, S153, S168: Find over the name and the description, Level over flows. Fails before this batch."""
+    """16 S152, S153, S168: Find over the name and the description, Level over flows, Fits over the kind of
+    control a flow starts from (the Tempo flow is a button flow; the `fits` values "any", "button", "axis" are
+    not yet declared by LIBWIN: check them at the merge). Fails before this batch."""
     flow_file(folder, "Quiet toggle", level="simple", description="Switches a light")
     flow_file(folder, "Busy repeater", level="advanced", description="Repeats a key")
     title = open_library(ui)
@@ -209,6 +213,11 @@ def test_find_show_level_and_fits_narrow_the_list(ui: Ui, folder: Path) -> None:
     ui.act(LIBRARY, "actionLibrary.filter", level="simple")
     gone(ui, title, "Busy repeater")
     shows(ui, title, "Quiet toggle")
+    ui.act(LIBRARY, "actionLibrary.filter", level="any", fits="axis")
+    gone(ui, title, "Quiet toggle")  # a button flow does not fit an axis
+    ui.act(LIBRARY, "actionLibrary.filter", fits="button")
+    shows(ui, title, "Quiet toggle")
+    ui.act(LIBRARY, "actionLibrary.filter", fits="any")
 
 
 @waiting_for_libwin
@@ -216,16 +225,36 @@ def test_show_and_level_are_kept_and_find_is_not(ui: Ui, folder: Path) -> None:
     """01 S262, 16 S155: Show and Level come back at the next opening, Find is empty. Fails before this batch."""
     flow_file(folder, "Quiet toggle", level="simple")
     flow_file(folder, "Busy repeater", level="advanced")
+    flow_file(folder, "Plain repeater", level="simple")  # no "toggle": only an empty Find shows it
     title = open_library(ui)
     ui.act(LIBRARY, "actionLibrary.filter", show="flows", level="simple", find="toggle")
     gone(ui, title, "Busy repeater")
+    gone(ui, title, "Plain repeater")
     ui.close(title)
     ui.wait_for(title, gone=True)
     title = open_library(ui)
     shows(ui, title, "Quiet toggle")
     gone(ui, title, "Busy repeater")  # Level Simple was kept
     gone(ui, title, "Plain actions")  # Show Flows was kept
+    shows(ui, title, "Plain repeater")  # Find came back empty
     ui.act(LIBRARY, "actionLibrary.filter", show="all", level="any")  # leave the memory as it was
+
+
+@waiting_for_libwin
+def test_fits_starts_as_the_editors_shown_control_and_is_not_kept(ui: Ui, folder: Path) -> None:
+    """16 S155: Fits starts as the kind of the one control the Binding Flow Editor shows, else as any control,
+    and is not kept. Fails before this batch. The control name "axis 1" and the editor's title are guesses to
+    check against the built program at the merge."""
+    flow_file(folder, "Quiet toggle", level="simple")  # a button flow
+    ui.call("window.open", id="tools.bindingFlowEditor", args={"device": STICK_ID, "control": "axis 1"})
+    ui.wait_for(EDITOR, stable=True)
+    title = open_library(ui)
+    gone(ui, title, "Quiet toggle")  # Fits started as an axis
+    ui.close(title)
+    ui.wait_for(title, gone=True)
+    ui.close(shown_title(ui, EDITOR) or EDITOR)
+    title = open_library(ui)
+    shows(ui, title, "Quiet toggle")  # no editor shown: any control, and the axis was not kept
 
 
 @waiting_for_libwin
@@ -248,7 +277,7 @@ def test_rename_describe_duplicate_and_delete(ui: Ui, folder: Path) -> None:
     ui.act(LIBRARY, "actionLibrary.rename", row="Quiet toggle", name="Calm toggle")
     shows(ui, title, "Calm toggle")
     gone(ui, title, "Quiet toggle")
-    assert not path.exists() or path.stem == "Calm toggle"
+    assert not path.exists(), "the store renames the file"
     ui.act(LIBRARY, "actionLibrary.describe", row="Calm toggle", description="Does nothing loud")
     ui.act(LIBRARY, "actionLibrary.select", row="Calm toggle")
     shows(ui, title, "Does nothing loud")

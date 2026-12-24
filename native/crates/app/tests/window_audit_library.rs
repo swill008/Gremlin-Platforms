@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Action Library window's audit (16 S151, S152, S258; 13 S120, S127, S162, S179; Stage 2
+//! The Action Library window's audit (16 S151, S152; 01 S258; 13 S120, S127, S162, S179; Stage 2
 //! contract section 5.4, group B, LIBWAYS). It starts the built program as `window_audit_flow.rs`
 //! does (test mode, off-screen, a temporary `USERPROFILE`; the shared parts are
 //! `window_audit_common`), then:
@@ -12,12 +12,12 @@
 //! * opens it again: still one window (16 S151);
 //! * closes it and ends the program, then reads the rest of `qt.log`.
 //!
-//! WAITING FOR LIBWIN: the window itself (`qml/WindowActionLibrary.qml`) is written by LIBWIN and
-//! is not on this branch. Until that file exists the test skips, and the skip says so by name;
-//! `GREMLIN_WINDOW_AUDIT_REQUIRE=1` does not turn that one skip into a failure, because the
-//! window cannot be opened at all. Once LIBWIN's file is merged the test runs for real with no
-//! edit. On the base it fails because `tools.actionLibrary` is no menu command, so `window.open`
-//! refuses and no window shows. Run it: `cargo test -p gremlin_app --features qt --test
+//! The window itself (`qml/WindowActionLibrary.qml`) is LIBWIN's and merges with this group in one
+//! batch (B1), so this test has no skip of its own for a missing file: with no window, `window.open`
+//! refuses or no window shows, and the test fails. That is what lets it fail on the pre-merge base,
+//! where `tools.actionLibrary` is no menu command (the old-code proof). It skips only as
+//! `window_audit.rs` does (no built program or display: `GREMLIN_WINDOW_AUDIT_REQUIRE=1` makes that
+//! a failure too). Run it: `cargo test -p gremlin_app --features qt --test
 //! window_audit_library`.
 
 #![allow(
@@ -39,11 +39,6 @@ const OPEN_ID: &str = "tools.actionLibrary";
 /// The window's own title starts with these words; the title bar puts the program first
 /// (01 S57), and the control API names the window by them (13 S161).
 const LIBRARY: &str = "Action Library";
-
-/// LIBWIN's window file; the audit has nothing to open until it exists.
-fn window_file_is_there() -> bool {
-    repo_root().join("qml").join("WindowActionLibrary.qml").is_file()
-}
 
 fn library_windows(a: &mut Audit) -> Vec<String> {
     a.visible()
@@ -88,13 +83,6 @@ fn open_and_read(a: &mut Audit, ctx: &str) -> Option<String> {
 
 #[test]
 fn the_action_library_opens_and_reads_clean() {
-    if !window_file_is_there() {
-        eprintln!(
-            "SKIPPED: waiting for LIBWIN: qml/WindowActionLibrary.qml is not on this branch, so \
-             there is no Action Library window to audit yet (this test runs by itself once it is)"
-        );
-        return;
-    }
     let mut a = match start() {
         Ok(a) => a,
         Err(Skip(why)) => {
@@ -117,7 +105,7 @@ fn the_action_library_opens_and_reads_clean() {
     }
     a.scan_qt_log("start-up");
 
-    // As Tools › Mapping opens it (16 S258).
+    // As Tools › Mapping opens it (01 S258).
     let title = open_and_read(&mut a, "open");
     if title.is_some() {
         // Again: one window, raised (16 S151).

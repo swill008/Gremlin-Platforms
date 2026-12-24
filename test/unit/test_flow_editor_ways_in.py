@@ -85,7 +85,7 @@ def test_tools_mapping_lists_the_flow_editor_after_the_mapping_editor() -> None:
     mapping = menu[menu.index('title: qsTr("Mapping")'):]
     mapping = mapping[: mapping.index("        }")]
     ids = re.findall(r'command: "([\w.]+)"', mapping)
-    # Stage 2 puts the Action Library right after the Binding Flow Editor (16 S143, S258).
+    # Stage 2 puts the Action Library right after the Binding Flow Editor (16 S143; 01 S258).
     assert ids[:5] == [
         "tools.logical",
         "tools.deviceMappingEditor",

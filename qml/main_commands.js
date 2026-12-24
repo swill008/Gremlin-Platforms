@@ -144,7 +144,7 @@ function commandList() {
           run: function(a) {
               return openBindingFlowEditor(a && a.device || "", a && a.control || "", a && a.mode || "")
           } },
-        // The one Action Library window (16 S151, S258; 13 S162): no arguments, and it opens while the
+        // The one Action Library window (16 S151; 01 S258; 13 S162): no arguments, and it opens while the
         // profile runs. The words flow, connection and library find it (16 S144).
         { id: "tools.actionLibrary", text: "Action Library", group: "Tools › Mapping", window: true,
           keywords: "flow flows connection connections library action actions built-in mine imported plain",

@@ -192,7 +192,7 @@ def test_the_flow_editor_opens_by_its_tools_id_not_the_pane_id() -> None:
     # The pane's open id and its functions are gone (SHELL deletes them).
     for gone in ("editor.bindingAction", "_openBindingAction", "_bindingActionShows"):
         assert gone not in ids, gone
-    # Stage 2 adds the Action Library right after it, text without "..." (16 S143, S258;
+    # Stage 2 adds the Action Library right after it, text without "..." (16 S143; 01 S258;
     # 13 S162). Fails on the base: there is no such command.
     library = re.search(
         r'\{\s*id:\s*"tools\.actionLibrary",\s*text:\s*"([^"]*)",\s*'

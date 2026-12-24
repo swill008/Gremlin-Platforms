@@ -1,7 +1,7 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Help chapter: the Action Library (16 S151-S175, S258; 01 S262): the one window with the ready-made
+// Help chapter: the Action Library (16 S151-S175; 01 S258, S262): the one window with the ready-made
 // actions and flows, how to find an item, what its details show, and what you can do with it. Written
 // to claude/writing-guide.md: each topic opens with what it's for, then "How to", "What you see" and
 // "Good to know" (empty sections left out); on-screen labels in bold, exactly as shown. The words come
@@ -52,7 +52,7 @@ function topics() {
             + "<li><b>Mine</b>: flows you saved or copied. The newest comes first.</li>"
             + "<li><b>Imported</b>: flows you brought in from a <b>.gflow</b> file. The newest comes first.</li>"
             + "</ul></li>"
-            + "<li>Each row has a handle to drag it, the name, and a tag, <b>Simple</b> or <b>Advanced</b>, on a flow. A long name is cut with “...” and shows in full when you point at it.</li>"
+            + "<li>Each row has its name and a tag, <b>Simple</b> or <b>Advanced</b>, on a flow. A long name is cut with “...” and shows in full when you point at it.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -67,7 +67,7 @@ function topics() {
             + "<li><b>Find</b>: type to narrow the list as you type. It looks in the name and in the descriptions. For a plain action it looks in the name and the line that says what it does.</li>"
             + "<li><b>Show</b>: <b>All</b>, <b>Actions</b> or <b>Flows</b>.</li>"
             + "<li><b>Level</b>: <b>Any</b>, <b>Simple</b> or <b>Advanced</b>. It narrows flows only. Plain actions have no level, so <b>Show</b> decides them.</li>"
-            + "<li><b>Fits</b>: <b>Any</b>, <b>Button</b>, <b>Axis</b> or <b>Hat</b>. It keeps the items that can start from that kind of control.</li>"
+            + "<li><b>Fits</b>: <b>any control</b>, <b>a button</b>, <b>an axis</b> or <b>a hat</b>. It keeps the items that can start from that kind of control.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
@@ -109,7 +109,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>A built-in flow only offers <b>Duplicate to Mine</b> and <b>Export Flow…</b>. It is part of the program, so it has no file and can't change.</li>"
-            + "<li>A plain action is part of the program too, so the menu offers it nothing in the window.</li>"
+            + "<li>A plain action is part of the program too, so the window has nothing to change on it.</li>"
             + "<li><b>Delete…</b> can't be undone, and it adds nothing to the History.</li>"
             + "<li>You can do all of this while a profile is running.</li>"
             + "<li>Use the arrow keys to move through the list. <b>Delete</b> asks to delete a flow of Mine or Imported.</li>"
@@ -126,7 +126,7 @@ function topics() {
             + "<ul>"
             + "<li>Imported flows go into <b>Imported</b>, and the last one you added is selected.</li>"
             + "<li>Only <b>.gflow</b> files can be added.</li>"
-            + "<li>Any flow can be exported, built-in ones too.</li>"
+            + "<li>Any flow can be exported, built-in ones too. <b>Export Flow…</b> is the way to keep a copy of a flow outside the program.</li>"
             + "</ul>",
             ["action-library-items", "action-library-about"]),
         // ---- Common questions ----
