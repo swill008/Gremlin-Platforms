@@ -110,7 +110,7 @@ impl Journal {
                 stacks.redo.pop()
             }
         };
-        let Some(step) = popped else {
+        let Some(mut step) = popped else {
             return Err(if back {
                 NOTHING_TO_UNDO
             } else {
@@ -130,8 +130,8 @@ impl Journal {
             } else {
                 let played = step
                     .change
-                    .as_ref()
-                    .map_or(Ok(()), |change| model.play_change(change, back))
+                    .as_mut()
+                    .map_or(Ok(()), |change| model.play_journal_change(change, back))
                     .map_err(|refusal| refusal.0);
                 played.map(|()| {
                     if let Some((before, after)) = &step.settings {

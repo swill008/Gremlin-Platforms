@@ -704,6 +704,24 @@ impl ProfileModel {
         Ok(())
     }
 
+    /// The control API journal's and the plugin Applier's own Undo and Redo of a captured change
+    /// (13 S70, S188): [`play_change`](Self::play_change), then a box the play lets go of (held
+    /// before it, held by nothing after it) goes too, and `change` keeps it, so the other play
+    /// puts it back (16 S91: "a box nothing holds after the play goes"; the one owner of that
+    /// rule, `let_go_of_unheld`, as for the person's Undo list). A refused write's rollback stays
+    /// [`play_change`](Self::play_change): the edit never happened, so it puts back exactly what
+    /// was and takes nothing else away.
+    pub fn play_journal_change(
+        &mut self,
+        change: &mut ModelChange,
+        back: bool,
+    ) -> Result<(), Refusal> {
+        let held_before = self.held_boxes();
+        self.play_change(change, back)?;
+        self.let_go_of_unheld(change, &held_before, back);
+        Ok(())
+    }
+
     /// One named step for the person's own edit: the boxes and inputs `f` changed, before and
     /// after. No change, no step; a Refusal, no step, and what `f` changed is put back. While the
     /// profile is running only [`StepKind::Move`] runs, and only places may change (04 S49); a

@@ -221,3 +221,67 @@ fn a_box_put_back_as_another_type_is_a_new_object() {
     assert_eq!(m.binding_redo(), MODEL);
     assert_ne!(m.object_generation("a"), curve);
 }
+
+/// 13 S70, S188; 16 S91 ("a box nothing holds after the play goes"): the control API journal's
+/// Undo and Redo (`play_journal_change`, as `api_journal.rs` plays a step) never leave a box held
+/// by nothing either: the one owner of the rule, as for the person's list. The API step connects
+/// d to c, a box from outside the step (in the profile, held by nothing before it). Its Undo
+/// takes the connection away and c, which nothing holds then, goes too; its Redo puts both back.
+/// Fails on the code before: the journal's Undo (`play_change`) left c, held by nothing.
+#[test]
+fn an_api_undo_leaves_no_box_held_by_nothing_and_its_redo_puts_it_back() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("d"));
+    let one = Input {
+        bindings: vec![a_start("s1", &["d"])],
+        ..an_input(1, "Default", "one")
+    };
+    m.group_mut(STICK).push(one);
+    m.sync();
+    // c comes from outside the step: in the profile, held by nothing.
+    m.doc.library.push(a_box("c"));
+    let ((), mut change) = m.capture_change(|m| {
+        add_connection(&mut m.doc.library[0], "d-c", OUT, "c", None);
+    });
+    let to = |m: &ProfileModel| -> Vec<String> {
+        connections_of(m.doc.action("d").unwrap())
+            .into_iter()
+            .map(|c| c.to)
+            .collect()
+    };
+    assert_eq!(m.play_journal_change(&mut change, true), Ok(()));
+    assert!(to(&m).is_empty());
+    assert!(
+        m.doc.action("c").is_none(),
+        "nothing holds it after the Undo: it goes"
+    );
+    assert_eq!(m.play_journal_change(&mut change, false), Ok(()));
+    assert_eq!(to(&m), ["c"]);
+    assert_eq!(m.doc.action("c").cloned(), Some(a_box("c")));
+}
+
+/// The lead's shape (an API bindings.add of d -> c plus c, then undo with scope api): the step
+/// adds c and d's connection to it together, so c is one of the change's own boxes. Undo takes
+/// both away and Redo puts both back. A pin: it passes on the code before too, because the
+/// change itself holds c (the journal's Undo always took it away).
+#[test]
+fn an_api_undo_of_an_added_box_and_its_connection_takes_both_and_redo_puts_both_back() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("d"));
+    let one = Input {
+        bindings: vec![a_start("s1", &["d"])],
+        ..an_input(1, "Default", "one")
+    };
+    m.group_mut(STICK).push(one);
+    m.sync();
+    let ((), mut change) = m.capture_change(|m| {
+        m.doc.library.push(a_box("c"));
+        add_connection(&mut m.doc.library[0], "d-c", OUT, "c", None);
+    });
+    assert_eq!(m.play_journal_change(&mut change, true), Ok(()));
+    assert!(connections_of(m.doc.action("d").unwrap()).is_empty());
+    assert!(m.doc.action("c").is_none());
+    assert_eq!(m.play_journal_change(&mut change, false), Ok(()));
+    assert_eq!(connections_of(m.doc.action("d").unwrap()).len(), 1);
+    assert!(m.doc.action("c").is_some());
+}
