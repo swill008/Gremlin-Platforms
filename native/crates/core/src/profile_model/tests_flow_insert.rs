@@ -1033,3 +1033,44 @@ fn an_insert_on_a_control_tests_that_controls_stick_where_open_end_1s_did() {
     let text = crate::profile_model::actions::et_tostring(m.action(&ids[0]).unwrap());
     assert!(text.contains(own) && !text.contains(STICK), "{text}");
 }
+
+/// Open end 1's stick, `own`, tested by box b1 (a Condition on Button 3).
+fn own_stick_flow(own: &str) -> SavedFlow {
+    let mut flow = a_flow(
+        "Stick test",
+        &[&format!(
+            r#"<action id="b1" type="condition"><condition><property type="string"><name>condition-type</name><value>joystick</value></property><input><property type="uuid"><name>device-guid</name><value>{own}</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>3</value></property></input></condition></action>"#
+        )],
+        &[(1, "b1")],
+    );
+    flow.stick = Some(own.to_owned());
+    flow
+}
+
+#[test]
+fn a_drop_on_a_keyboard_logical_device_osc_or_vjoy_control_leaves_the_stick_ids_alone() {
+    // Review s2 finding 1, the lead: "A drop on a Keyboard, LD, OSC or vJoy control leaves the
+    // stick ids alone" (flow::is_stick; a vJoy known by the profile's name for it).
+    use crate::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC};
+    let own = "97b77b40-07d8-11f0-8028-444553540000";
+    let vjoy = "44444444-4444-4444-8444-444444444444";
+    let flow = own_stick_flow(own);
+    let mut m = model();
+    m.remember_device(vjoy, "vJoy Device");
+    for (device, input_type) in [
+        (UUID_KEYBOARD, InputType::Keyboard),
+        (UUID_LOGICAL_DEVICE, InputType::JoystickButton),
+        (UUID_OSC, InputType::JoystickButton),
+        (vjoy, InputType::JoystickButton),
+    ] {
+        let at = InsertAt::Control {
+            key: InputKey::new(device, input_type, 5, DEFAULT),
+        };
+        let copied = m.copy_for_insert(&flow, &InsertChoices::default(), &BTreeMap::new(), &at);
+        let text = crate::profile_model::actions::et_tostring(&copied.boxes[0]);
+        assert!(
+            text.contains(own) && !text.contains(device),
+            "{device}: {text}"
+        );
+    }
+}

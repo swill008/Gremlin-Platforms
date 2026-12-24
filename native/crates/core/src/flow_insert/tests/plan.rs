@@ -992,3 +992,32 @@ fn a_box_naming_a_missing_mode_or_input_is_marked_red() {
         assert_eq!(marks, [None, None, None, None]);
     });
 }
+
+/// Review s2 finding 1, the lead: a drop on a Keyboard, Logical Device, OSC or vJoy control
+/// leaves the stick ids alone, so the flow's own stick stays another device in the plan
+/// (`flow::is_stick`, the copy's rule). Fails on the old plan, which hid it on any control.
+#[test]
+fn on_a_keyboard_logical_device_osc_or_vjoy_control_the_flows_own_stick_stays_listed() {
+    use crate::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+    let vjoy = "44444444-4444-4444-8444-444444444444";
+    let mut flow = flow(
+        "Own stick",
+        &[input_test("b1", THROTTLE, "button", 2)],
+        vec![],
+    );
+    flow.stick = Some(THROTTLE.to_owned());
+    let mut model = default_only();
+    model.remember_device(vjoy, "vJoy Device");
+    for (device, input_type) in [
+        (UUID_KEYBOARD, InputType::Keyboard),
+        (UUID_LOGICAL_DEVICE, InputType::JoystickButton),
+        (UUID_OSC, InputType::JoystickButton),
+        (vjoy, InputType::JoystickButton),
+    ] {
+        let at = InsertAt::Control {
+            key: InputKey::new(device, input_type, 5, "Default"),
+        };
+        let plan = planned(&flow, &model, &pc(&[1]), &at);
+        assert_eq!(plan.other_devices, ["Throttle"], "{device}");
+    }
+}

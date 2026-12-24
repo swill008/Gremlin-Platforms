@@ -11,6 +11,7 @@ use std::sync::atomic::Ordering;
 use super::refusal::Refusal;
 use super::undo_list::{StepKind, StepPlace};
 use super::{InputKey, ProfileModel};
+use crate::action_library::flow::{is_stick, stick_id};
 use crate::action_library::{FlowLevel, SavedFlow};
 use crate::action_registry;
 use crate::action_write::first_property;
@@ -68,10 +69,7 @@ impl ProfileModel {
         osc_target_moves: &BTreeMap<String, String>,
         at: &InsertAt,
     ) -> CopiedFlow {
-        let drop_stick = match at {
-            InsertAt::Control { key } => Some(key.device_id.as_str()),
-            InsertAt::Chart { .. } | InsertAt::Lane { .. } => None,
-        };
+        let drop_stick = self.drop_stick(at);
         copy_flow(
             flow,
             &mut *self.new_id,
@@ -79,6 +77,28 @@ impl ProfileModel {
             osc_target_moves,
             drop_stick,
         )
+    }
+
+    /// The stick an insert at `at` moves open end 1's stick to (the user's Q3 a): an
+    /// [`InsertAt::Control`]'s device when it is a stick ([`flow::is_stick`], with this
+    /// profile's `<device>` name for it); None on the chart or a lane, and on a Keyboard,
+    /// Logical Device, OSC or vJoy control, which leave the stick ids alone (the lead, review s2
+    /// finding 1). The copy and the plan (`plan_flow`) ask here.
+    ///
+    /// [`flow::is_stick`]: crate::action_library::flow::is_stick
+    pub(crate) fn drop_stick<'a>(&self, at: &'a InsertAt) -> Option<&'a str> {
+        let InsertAt::Control { key } = at else {
+            return None;
+        };
+        let device = key.device_id.as_str();
+        let id = stick_id(device);
+        let name = self
+            .doc
+            .devices
+            .iter()
+            .find(|d| stick_id(&d.device_id) == id)
+            .map_or("", |d| d.device_name.as_str());
+        is_stick(device, name).then_some(device)
     }
 
     /// 16 S196: each of `modes` the profile lacks made at the top (`add_mode`), then put under

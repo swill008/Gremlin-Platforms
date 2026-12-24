@@ -91,9 +91,13 @@ pub fn plan_flow(
     let outputs = outputs_of(flow, &blocks, model, facts, choices);
     let moved = moved_blocks(&blocks, &outputs);
     let own_device = key.map(|k| plain_id(&k.device_id)).unwrap_or_default();
-    // On a control the copy moves open end 1's stick to the control's (Q3 a, 08 S120): no
-    // other device either. On empty chart or a lane it keeps its id, so it stays listed.
-    let moved_stick = key.and(flow.stick.as_deref()).map(stick_id);
+    // On a stick's control the copy moves open end 1's stick to the control's (Q3 a, 08 S120):
+    // no other device either. On empty chart, a lane, or a Keyboard, Logical Device, OSC or vJoy
+    // control it keeps its id, so it stays listed (the copy's one rule, `drop_stick`).
+    let moved_stick = model
+        .drop_stick(at)
+        .and(flow.stick.as_deref())
+        .map(stick_id);
     FlowPlan {
         name: flow.name.clone(),
         boxes: flow.boxes.len(),
