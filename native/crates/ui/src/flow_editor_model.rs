@@ -43,6 +43,7 @@ pub mod qobject {
         #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
+        #[qproperty(bool, insert_open, READ = get_insert_open, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -63,6 +64,7 @@ pub mod qobject {
         fn get_undo_text(self: &FlowEditor) -> QString;
         fn get_redo_text(self: &FlowEditor) -> QString;
         fn get_zoom_percent(self: &FlowEditor) -> i32;
+        fn get_insert_open(self: &FlowEditor) -> bool;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -79,6 +81,12 @@ pub mod qobject {
         /// The open settings dialog closed (OK, Cancel, a deleted mode).
         #[qsignal]
         fn close_settings(self: Pin<&mut FlowEditor>);
+        /// The box Before you insert "<name>" opens or shows its new model (16 S194).
+        #[qsignal]
+        fn open_insert_before(self: Pin<&mut FlowEditor>, json: QString);
+        /// The box Before you insert "<name>" closed.
+        #[qsignal]
+        fn close_insert_before(self: Pin<&mut FlowEditor>);
 
         #[qinvokable]
         fn show_control(
@@ -188,6 +196,43 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn check_insert(self: &FlowEditor, name: &QString, onto: &QString) -> QString;
+        /// `flowEditor.flow.insert` with the API's answers to the box (D-Q8 a): `send_to` ""
+        /// when not given; `create` -1 not given, 0 every Create cleared, 1 every one selected.
+        #[qinvokable]
+        fn insert_with(
+            self: Pin<&mut FlowEditor>,
+            item: &QString,
+            x: i32,
+            y: i32,
+            onto: &QString,
+            send_to: &QString,
+            create: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn insert_before_json(self: &FlowEditor) -> QString;
+        #[qinvokable]
+        fn insert_set_output(self: Pin<&mut FlowEditor>, output: &QString, to: &QString)
+            -> QString;
+        #[qinvokable]
+        fn insert_set_create(self: Pin<&mut FlowEditor>, what: &QString, on: bool) -> QString;
+        #[qinvokable]
+        fn insert_ok(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn insert_cancel(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn from_setup(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+            target: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn check_from_setup(
+            self: &FlowEditor,
+            device: &QString,
+            control: &QString,
+            target: &QString,
+        ) -> QString;
         #[qinvokable]
         fn press_found(self: Pin<&mut FlowEditor>, device: &QString, control: &QString) -> QString;
         #[qinvokable]
@@ -352,6 +397,8 @@ impl qobject::FlowEditor {
                 Out::FreeModel(address) => crate::action_editor_models::delete_later(address),
                 Out::Lights => self.as_mut().lights_changed(),
                 Out::Found => self.as_mut().found(),
+                Out::InsertBefore(json) => self.as_mut().open_insert_before(qs(&json)),
+                Out::CloseInsertBefore => self.as_mut().close_insert_before(),
             }
         }
     }
@@ -472,6 +519,10 @@ impl qobject::FlowEditor {
 
     fn get_zoom_percent(&self) -> i32 {
         self.read(Rules::zoom_percent)
+    }
+
+    fn get_insert_open(&self) -> bool {
+        self.read(Rules::insert_open)
     }
 
     fn show_control(
@@ -660,6 +711,64 @@ impl qobject::FlowEditor {
     fn check_insert(&self, name: &QString, onto: &QString) -> QString {
         let (name, onto) = (name.to_string(), onto.to_string());
         qs(&self.read(|r| r.check_insert(&name, &onto)))
+    }
+
+    fn insert_with(
+        self: Pin<&mut Self>,
+        item: &QString,
+        x: i32,
+        y: i32,
+        onto: &QString,
+        send_to: &QString,
+        create: i32,
+    ) -> QString {
+        let (item, onto, send_to) = (item.to_string(), onto.to_string(), send_to.to_string());
+        let send_to = (!send_to.is_empty()).then_some(send_to);
+        let create = match create {
+            0 => Some(false),
+            1 => Some(true),
+            _ => None,
+        };
+        self.step(|r| r.insert_library_item(&item, x, y, &onto, send_to.as_deref(), create))
+    }
+
+    fn insert_before_json(&self) -> QString {
+        qs(&self.read(Rules::insert_before_json))
+    }
+
+    fn insert_set_output(self: Pin<&mut Self>, output: &QString, to: &QString) -> QString {
+        let (output, to) = (output.to_string(), to.to_string());
+        self.step(|r| r.insert_set_output(&output, &to))
+    }
+
+    fn insert_set_create(self: Pin<&mut Self>, what: &QString, on: bool) -> QString {
+        let what = what.to_string();
+        self.step(|r| r.insert_set_create(&what, on))
+    }
+
+    fn insert_ok(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::insert_ok)
+    }
+
+    fn insert_cancel(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::insert_cancel)
+    }
+
+    fn from_setup(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+        target: &QString,
+    ) -> QString {
+        let (device, control, target) =
+            (device.to_string(), control.to_string(), target.to_string());
+        self.step(|r| r.from_setup(&device, &control, &target))
+    }
+
+    fn check_from_setup(&self, device: &QString, control: &QString, target: &QString) -> QString {
+        let (device, control, target) =
+            (device.to_string(), control.to_string(), target.to_string());
+        qs(&self.read(|r| r.check_from_setup(&device, &control, &target)))
     }
 
     fn press_found(self: Pin<&mut Self>, device: &QString, control: &QString) -> QString {
