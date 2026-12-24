@@ -36,10 +36,13 @@ TestCase {
                 property string foundJson: ""
                 property string setupJson: JSON.stringify({ devices: [{ groups: [{ rows: [
                     { device: "dev", control: "button 3", kind: "button", index: 3 },
-                    { device: "dev", control: "hat 1", kind: "hat", index: 1 }
+                    { device: "dev", control: "hat 1", kind: "hat", index: 1 },
+                    { device: "dev", control: "axis 1", kind: "axis", index: 1 }
                 ] }] }] })
                 property bool running: false
                 property bool fadeHighlights: true
+                // Screen Saver Mode's Movement needed (the Options setting the editor reads).
+                property int controllerMovementPct: 5
                 signal found()
                 function pressFound(device, control) { _win.found.push(device + "/" + control) }
             }
@@ -188,5 +191,43 @@ TestCase {
         win.ed.fadeHighlights = true
         verify(isLit("dev/button 3"), "the newest event is under 2 s old")
         tryVerify(function() { return !isLit("dev/button 3") }, 2300)
+    }
+
+    // 16 S105 (D-16-AXIS-MOVE, the user 2026-12-24: "I would like the axis and any activation of
+    // control to count for movement."): an axis that moves 10% of its range within a second is
+    // found. Fails on the old code: only an axis past 60% from centre was found, and 0.2 is far
+    // under it.
+    function test_an_axis_moving_ten_percent_in_a_second_is_found() {
+        var stick = reader()
+        verify(stick !== null)
+        stick.axes = { 1: 0.2 }
+        tryVerify(function() { return win.found.length === 1 }, 1000)
+        compare(win.found, ["dev/axis 1"])
+    }
+
+    // A 1% wobble is a resting axis: not found, not lit. (Under the Movement needed of 5%.)
+    function test_a_one_percent_wobble_is_not_found() {
+        var stick = reader()
+        verify(stick !== null)
+        for (var i = 0; i < 10; i++) {
+            stick.axes = { 1: (i % 2) * 0.02 }
+            wait(60)
+        }
+        compare(win.found, [])
+    }
+
+    // 16 S112 (D-16-AXIS-MOVE): an axis moved out and held still at 0.9 stays lit only while it is
+    // moving: 1 s after it stopped it is let go, and its lights fade 2 s after that. Fails on the
+    // old code: past 0.6 it counted as held for as long as it stayed there.
+    function test_an_axis_held_still_is_not_held_after_a_second() {
+        var stick = reader()
+        verify(stick !== null)
+        win.ed.running = true
+        stick.axes = { 1: 0.9 }
+        win.ed.lightsJson = lightsOf([["dev/axis 1", 1, "a1"]])
+        verify(isLit("dev/axis 1"))
+        wait(1500)
+        verify(isLit("dev/axis 1"), "1.5 s after the move: the 2 s of its event are not over")
+        tryVerify(function() { return !isLit("dev/axis 1") }, 2500, "out well before it would on the old code")
     }
 }

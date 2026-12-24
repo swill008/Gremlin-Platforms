@@ -227,6 +227,9 @@ impl FlowEditorEnv for Fake {
     fn clock(&self) -> Arc<dyn Clock> {
         Arc::new(self.clock.clone())
     }
+    fn controller_movement_pct(&self) -> i64 {
+        7
+    }
 }
 
 /// The address the tests give the control box dialog's model (no Qt object is made).
@@ -1008,6 +1011,15 @@ fn fade_highlights_is_on_at_first_and_can_be_switched_off() {
     assert!(!ed.fade_highlights());
     assert_eq!(ed.set_fade_highlights(true), "");
     assert!(ed.fade_highlights());
+}
+
+/// 16 S105, S112 (D-16-AXIS-MOVE): the editor hands QML the Options' Movement needed, read from the
+/// env (the one Options setting), not a copy. Fails on the old code: there was no such property.
+#[test]
+fn the_editor_gives_the_screen_saver_movement_percentage() {
+    let env = fake();
+    let ed = editor(&env);
+    assert_eq!(ed.controller_movement_pct(), 7);
 }
 
 /// 04 S46, 05 S29 (B-22): deleting the mode of the open dialog closes it, discards its draft

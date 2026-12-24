@@ -524,6 +524,13 @@ impl FlowEditor {
         self.fade
     }
 
+    /// Screen Saver Mode's Movement needed (`global/screen-saver-mode/controller-movement-pct`),
+    /// read fresh from the Options: how far an axis must move within 1 second, in percent of its
+    /// range, to count as pressed or held (16 S105, S112; D-16-AXIS-MOVE). QML reads it.
+    pub fn controller_movement_pct(&self) -> i32 {
+        i32::try_from(self.env.controller_movement_pct()).unwrap_or(i32::MAX)
+    }
+
     pub fn zoom_percent(&self) -> i32 {
         self.zoom
     }

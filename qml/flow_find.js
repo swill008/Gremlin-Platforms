@@ -13,10 +13,11 @@
 // `logical`, never read here). The rule is the Device Mapping Editor's
 // (rig_find.js _findPressed and findTick, copied, not imported).
 
-// An axis counts as pressed past this far from centre, and as let go again
-// below the second value, so a resting axis that wobbles does not refire.
-var AXIS_ON = 0.6
-var AXIS_OFF = 0.3
+// An axis counts as pressed while it moves (D-16-AXIS-MOVE, the user 2026-12-24): by at
+// least the Screen Saver Mode movement percentage of its range (-1 to 1, so a span of 2)
+// within the last second, the rule Screen Saver Mode measures controller use by. An axis
+// resting anywhere, a throttle at idle or a stick held out, is not pressed.
+var WINDOW_MS = 1000
 
 var _KINDS = { button: true, axis: true, hat: true }
 
@@ -51,33 +52,50 @@ function devices(list) {
     return out
 }
 
-// Whether a control is pressed now; `was` keeps an axis pressed until it comes
-// back below AXIS_OFF.
-function pressed(kind, value, was) {
-    if (kind === "axis") {
-        var v = Math.abs(value)
-        return was ? v > AXIS_OFF : v > AXIS_ON
-    }
+// Whether a button or hat is pressed now.
+function pressed(kind, value) {
     return value > 0.5
 }
 
+// Whether an axis moved at least `pct` percent of its range within the last second:
+// `track[key]` keeps its samples [{t, v}] of that second (changed in place). `pct` of 0
+// or less (the setting not known) counts nothing.
+function moving(track, key, value, pct, now) {
+    var list = track[key] || (track[key] = [])
+    list.push({ t: now, v: value })
+    while (list.length && list[0].t < now - WINDOW_MS)
+        list.shift()
+    if (!(pct > 0))
+        return false
+    var lo = value
+    var hi = value
+    for (var i = 0; i < list.length; i++) {
+        lo = Math.min(lo, list[i].v)
+        hi = Math.max(hi, list[i].v)
+    }
+    return (hi - lo) / 2 * 100 >= pct
+}
+
 // One tick: `read(device, kind, index)` gives the value now; `prev` is each
-// control's state at the last tick ({"<device>/<control>": pressed}). Answers
-// {prev, hit}: hit is the first control that is pressed now and was let go at
+// control's state at the last tick ({"<device>/<control>": pressed}); `pct` is the
+// movement percentage, `now` the time in ms, `track` the axes' samples (see moving).
+// Answers {prev, hit}: hit is the first control that is pressed now and was let go at
 // the last tick, or null. A control read for the first time (the window has
 // just opened, or the device or control is new to the list) is only noted, so
 // an axis resting at an end, such as a throttle at idle, is never a press.
-function tick(list, read, prev) {
+function tick(list, read, prev, pct, now, track) {
     var next = {}
     var hit = null
     var last = prev || {}
+    var samples = track || {}
     for (var i = 0; i < list.length; i++) {
         var c = list[i]
         var key = c.device + "/" + c.control
         var was = last[key]
-        var now = pressed(c.kind, read(c.device, c.kind, c.index), !!was)
-        next[key] = now
-        if (now && was === false && !hit)
+        var value = read(c.device, c.kind, c.index)
+        var on = c.kind === "axis" ? moving(samples, key, value, pct, now) : pressed(c.kind, value)
+        next[key] = on
+        if (on && was === false && !hit)
             hit = c
     }
     return { prev: next, hit: hit }
