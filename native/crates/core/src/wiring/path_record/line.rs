@@ -102,8 +102,8 @@ fn ms_text(us: u64) -> String {
 }
 
 /// One box in the PATH line: its name, then the points it took ("Tempo → long"; a box's one
-/// point "out" is not written), or where the press stopped ("Condition (stopped here: condition
-/// false (nothing on false))", the chart's words, 16 S109).
+/// point "out" is not written), or where the press stopped ("Condition (stopped here: Button 5
+/// isn't held (nothing on false))", the chart's words, 16 S109).
 fn step_text(step: &PathStep) -> String {
     let mut points: Vec<&str> = Vec::new();
     for taken in &step.took {

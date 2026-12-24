@@ -457,15 +457,16 @@ fn condition_entries(
 
 /// What each `condition` of a Condition says when it is false, in file order (the order the
 /// Condition action tests them): [`ConditionTest::when_false`] ("Throttle Button 3 isn't
-/// held"); "" for one that reads only the binding's own input or of an unknown type. The Path
-/// row, the chart's stop reason and `binding.explain` name a false test with them (16 S109,
-/// 06 S196).
+/// held"; "Button 5 isn't held" for a control of `own_device`, the binding's own); "" for one
+/// that reads only the binding's own input or of an unknown type. The Path row, the chart's
+/// stop reason and `binding.explain` name a false test with them (16 S109, 06 S196).
 pub(crate) fn condition_words(
     facts: &dyn Facts,
     action: &Element,
     held: Option<&Profile>,
+    own_device: Option<&str>,
 ) -> Vec<String> {
-    condition_tests(facts, action, held, None)
+    condition_tests(facts, action, held, own_device)
         .into_iter()
         .map(|test| test.map(|t| t.when_false).unwrap_or_default())
         .collect()

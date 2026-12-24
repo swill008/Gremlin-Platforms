@@ -593,13 +593,13 @@ fn a_false_condition_gives_condition_false_in_the_path_record() {
     let detail = &lines[0].1;
     assert!(
         detail.starts_with(
-            "button 1 = 1 · claim free · mode Default · binding 1 (Default) not run: condition \
-             false (button 9 is pressed) · binding 1 (Other) not run: another mode · "
+            "button 1 = 1 · claim free · mode Default · binding 1 (Default) not run: button 9 is \
+             pressed · binding 1 (Other) not run: another mode · "
         ),
         "{detail}"
     );
     assert!(
-        detail.contains("false-condition (stopped here: condition false (button 9 is pressed) (nothing on false))"),
+        detail.contains("false-condition (stopped here: button 9 is pressed (nothing on false))"),
         "{detail}"
     );
 }
@@ -1044,7 +1044,7 @@ fn explain_asks_the_boxes_so_a_false_condition_does_not_run() {
     assert!(
         record
             .line_text()
-            .contains("binding 1 (Default) not run: condition false (button 9 is pressed)"),
+            .contains("binding 1 (Default) not run: button 9 is pressed"),
         "{}",
         record.line_text()
     );
@@ -1192,7 +1192,7 @@ fn a_note_makes_no_text_while_no_record_is_built() {
         note_reason(|| {
             called.set(true);
             Reason::ConditionFalse {
-                condition: "Condition: Throttle Button 3".to_owned(),
+                condition: "Throttle Button 3 isn't held".to_owned(),
             }
         });
     });
@@ -1210,9 +1210,9 @@ fn a_note_makes_no_text_while_no_record_is_built() {
     );
     assert_eq!(
         words(Reason::ConditionFalse {
-            condition: "Condition: Throttle Button 3".into()
+            condition: "Throttle Button 3 isn't held".into()
         }),
-        "condition false (Condition: Throttle Button 3)"
+        "Throttle Button 3 isn't held"
     );
     assert_eq!(
         words(Reason::AnotherMode {
@@ -1434,5 +1434,10 @@ fn a_stop_at_a_false_condition_says_nothing_on_false() {
     };
     assert_eq!(stop.stop_words(), "condition false (nothing on false)");
     assert_eq!(stop.words(), "condition false");
+    let named = Reason::ConditionFalse {
+        condition: "Button 5 isn't held".into(),
+    };
+    assert_eq!(named.words(), "Button 5 isn't held");
+    assert_eq!(named.stop_words(), "Button 5 isn't held (nothing on false)");
     assert_eq!(Reason::Paused.stop_words(), "paused");
 }
