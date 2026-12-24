@@ -222,6 +222,11 @@ fn card_text(action: &Element, key: &str, facts: &ValueFacts) -> String {
             1 => "1 step".to_owned(),
             n => format!("{n} steps"),
         },
+        // Response Curve's curve type is a Card (its points change with it) whose words contract 3.2 names on the
+        // line ("Cubic Spline"): the stored type's words from its list, as the List showed them.
+        ("response-curve", "curve_type") => read(tag, key, action)
+            .map(|now| list_text(tag, key, &now))
+            .unwrap_or_default(),
         _ => String::new(),
     };
     // No label: a Card with no words of its own is not on the line (contract 3.2 names none; it is reached by Tab, F2
