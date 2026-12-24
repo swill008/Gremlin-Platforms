@@ -154,7 +154,7 @@ mod tests {
         let one = &bindings[0];
         assert_eq!(one["start"], json!(start.start));
         assert!(one["gates"]["mode"]["text"].is_string(), "{one}");
-        assert_eq!(one["gates"]["pause"], json!(false));
+        assert!(one["gates"].get("pause").is_none(), "{one}");
         let boxes = one["boxes"].as_array().unwrap();
         assert!(boxes
             .iter()
