@@ -177,6 +177,13 @@ impl<P: ProfileAccess> KeyboardEnv for RustKeyboardBackend<P> {
             .friendly_name(KEYBOARD_GUID, &format!("key:{ident}"), DEVICE_NAME)
     }
 
+    fn held_names(&self) -> Vec<(String, String)> {
+        self.held
+            .pending_layout(KEYBOARD_GUID)
+            .map(|p| p.names)
+            .unwrap_or_default()
+    }
+
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
         write_held(&self.held, layout, names);
     }

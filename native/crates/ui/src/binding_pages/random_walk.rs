@@ -524,6 +524,26 @@ pub(crate) fn walk<P: Page>(
             op.as_str(),
             "undo" | "redo" | "undo_redo" | "switch_mode" | "edit_in_flow"
         );
+        if plain && (w.m.page.memento() != mem0 || w.rows() != rows0) {
+            // B1: a step's layout is the place's saved layout. The page reads it back whenever it
+            // loads or hears the redraw notice, and after every Undo and Redo (16 S88), so the
+            // rows it shows come back the same, and Undo and Redo are measured against it.
+            let rows = w.rows();
+            let r = w.m.redraw_saved();
+            w.ok("reload", r);
+            let again = w.rows();
+            if again != rows {
+                w.fail(
+                    "the saved layout gives the rows shown",
+                    &diff(
+                        &serde_json::Value::Null,
+                        &serde_json::Value::Null,
+                        &rows,
+                        &again,
+                    ),
+                );
+            }
+        }
         let (mem1, rows1) = (w.m.page.memento(), w.rows());
         if plain && (mem1 != mem0 || rows1 != rows0) && w.m.can_undo() {
             let tip = w.m.undo_tip();

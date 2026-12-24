@@ -8,12 +8,15 @@
 //! here as a row or store that does not come back.
 
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::ProfileModel;
+use gremlin_core::profile_model::{ProfileModel, StepPlace};
+use serde_json::Value;
 
 use super::*;
 use crate::binding_pages::control_layout::{ControlLayout, Item};
+use crate::binding_pages::page_restore::RedrawNotice;
 use crate::binding_pages::qt_base::{EventQueue, MemoryPage};
 use crate::binding_pages::random_walk::{exact, run_all, Rng};
 
@@ -34,6 +37,25 @@ fn item(kind: InputType, id: i64, name: &str) -> Item {
         hide_system: None,
         code: None,
     }
+}
+
+/// The program's wiring (app install.rs, `<backend>::keep_restore`): the place's backend keeps
+/// its restore on the profile questions before the page is used (B1). A memory page's backend
+/// writes the page's saved slot, then sends the notice, as the real backends do.
+fn keep_memory_restore(page: &MemoryPage<crate::backends::layout_profile::RustLayoutProfile>) {
+    let (saved, notice) = (Arc::clone(&page.saved), RedrawNotice::new());
+    let sent = notice.clone();
+    page.profile.keep_restore(
+        StepPlace::DeviceBindings,
+        notice,
+        Arc::new(move || {
+            let (saved, sent) = (Arc::clone(&saved), sent.clone());
+            Box::new(move |layout: &Value| {
+                saved.lock().unwrap().push(layout.clone());
+                sent.notify();
+            })
+        }),
+    );
 }
 
 #[test]
@@ -58,6 +80,7 @@ fn random_walk_over_the_real_profile() {
             world.set_facts(facts.clone());
             worlds.borrow_mut().push(world.clone());
             let page = MemoryPage::new(world.profile(STICK), EventQueue::new(), STICK, &[], &items);
+            keep_memory_restore(&page);
             ControlLayout::new(page)
         },
         |m, rng: &mut Rng| {

@@ -995,11 +995,12 @@ impl ProfileAccess for FakePage {
             settings_open: list.settings_open,
         }
     }
+    /// As the real list: the place's page steps (of `device`'s layout) go, and a step that
+    /// changed the profile and that layout together keeps only its profile part.
     fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>) {
+        let of_device = |p: &PagePart| device.is_none() || p.device.as_deref() == device;
         let keep = |s: &FakeStep| {
-            let of_device =
-                device.is_none() || s.page.as_ref().and_then(|p| p.device.as_deref()) == device;
-            !(s.place == place && s.profile.is_none() && of_device)
+            !(s.place == place && s.profile.is_none() && s.page.as_ref().is_some_and(of_device))
         };
         let list = &mut self.undo;
         if list.redo.last().is_some_and(|s| !keep(s)) {
@@ -1007,10 +1008,23 @@ impl ProfileAccess for FakePage {
         }
         list.undo.retain(keep);
         list.redo.retain(keep);
+        let steps = list.undo.iter_mut().chain(list.redo.iter_mut());
+        for step in steps.filter(|s| s.place == place) {
+            step.page.take_if(|part| of_device(part));
+        }
     }
 }
 
 impl FakePage {
+    /// The program's wiring when this fake answers a real backend's profile questions (B1): the
+    /// list plays a page step through the place's backend restore, which the program keeps on
+    /// the profile questions before it installs the backend (app `layout_pages/install.rs`,
+    /// `<backend>::keep_restore`).
+    pub(crate) fn keep_backend_restore(&self, make: &crate::backends::layout_profile::MakeRestore) {
+        let mut restore = make();
+        *self.restore_hook.borrow_mut() = Some(Box::new(move |layout: &Value| restore(layout)));
+    }
+
     /// Plays the newest Undo (`back`) or Redo step as the real list does.
     fn play(&mut self, back: bool) -> Res<Option<UndoOutcome>> {
         if self.undo.settings_open {

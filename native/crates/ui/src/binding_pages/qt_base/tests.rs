@@ -94,10 +94,10 @@ fn driver() -> Rc<TestDriver> {
     let queue = EventQueue::new();
     let profile = FakePage::new(&json!({"guid": "G-1"}), Rc::default());
     // The place's backend (B1): a layout the list puts back goes into the page's saved slot.
-    let saved: Rc<RefCell<Vec<Value>>> = Rc::default();
-    let kept = saved.clone();
+    let saved: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let kept = Arc::clone(&saved);
     *profile.restore_hook.borrow_mut() = Some(Box::new(move |layout: &Value| {
-        kept.borrow_mut().push(layout.clone());
+        kept.lock().unwrap().push(layout.clone());
     }));
     let mut page = MemoryPage::new(profile, queue.clone(), "G-1", &["Grip".into()], &items());
     page.saved = saved;

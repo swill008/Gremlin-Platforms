@@ -129,6 +129,11 @@ fn world(devices: &Value) -> World {
 }
 
 fn backend(w: &World, profile: FakePage) -> RustHardwareBackend<FakePage> {
+    // The program's wiring (app install.rs): the place's restore is the backend's (B1).
+    profile.keep_backend_restore(&restore_maker(
+        Arc::clone(&w.parts.held),
+        w.parts.redraw.clone(),
+    ));
     install(
         &w.parts,
         profile,
@@ -783,9 +788,12 @@ mod over_the_real_profile {
         let tw = TestWorld::from_xml(&repo_file("test/golden_files/profile/actions_all.xml"));
         tw.set_facts(Arc::new(NoFacts));
         let notes = ProfileNotes::new(Rc::new(Open(Arc::clone(&tw))), Rc::new(NoFacts));
+        // The program's wiring (app install.rs): the backend's restore is kept first (B1).
+        let profile = tw.profile(STICK);
+        crate::backends::hardware_layout::keep_restore(&profile, &w.parts);
         let b = install(
             &w.parts,
-            tw.profile(STICK),
+            profile,
             Box::new(notes),
             EventQueue::new(),
             AnnouncedInputs::default(),

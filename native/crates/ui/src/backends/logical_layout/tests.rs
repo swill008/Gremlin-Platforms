@@ -181,6 +181,11 @@ fn backend(rows: Arc<LogicalDeviceRows>, hub: Arc<dyn NoticeHub>) -> RustLogical
         &json!({"guid": gremlin_core::event::UUID_LOGICAL_DEVICE}),
         log,
     );
+    // The program's wiring (app install.rs): the place's restore is the backend's (B1).
+    profile.keep_backend_restore(&super::restore_maker(
+        Arc::clone(&rows),
+        crate::binding_pages::page_restore::RedrawNotice::new(),
+    ));
     RustLogicalBackend::new(
         rows,
         profile,
