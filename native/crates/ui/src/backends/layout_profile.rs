@@ -7,86 +7,55 @@
 //! question of the pages and is named as the Rust side calls it.
 //!
 //! What the pages need from the model is the model's own rules: an input by (device, type,
-//! number, mode), its bindings' rows and leaves (`core::binding_summary`), the pane's draft
-//! (`ProfileModel::open_draft`, `commit`, `discard`), the kept copy for Undo
-//! (`input_snapshot_keeping_empty`, `put_input`) and the one removal rule (`release`). This
-//! file only maps the page's key and answers onto them, and adds `input_scan` (the one walk
-//! of an input's uses, the old control_layout code).
+//! number, mode), its bindings' starts and leaves (`core::binding_summary`), and the one Undo
+//! list (`record_step`, `push_page_step`, `binding_undo`; 16 S88-S91). A page's edit is made
+//! inside one step: [`ProfileAccess::edit_step`] runs it over [`ProfileEdits`] (`edits.rs`),
+//! then announces the change once the profile's lock is let go (R6). The rows' small paths and
+//! hover pictures come from `paths.rs`. This file only maps the page's key and answers onto
+//! them, and adds `input_scan` (the one walk of an input's uses).
 //!
 //! A keyboard key's id is the page's `key_id` (scan code, extended flag in bit 16); the
 //! profile holds `extended << 8 | scan code`, so the id is converted at this edge. Scan codes
 //! are 8 bits in the profile file, so a key with a scan code over 255 reads back as its low
 //! byte (the page keeps the wider number in memory until the next save).
-//!
-//! The pane's `InputItemModel` stays behind [`PaneModels`]; QML-PROFILE (fu21-qmlprof) ports
-//! that model and implements the port (its `make` gets the page model's `QObject*` address and
-//! the draft's id, and reads the draft's input from the open profile).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::binding_summary::{collect_leaves, item_leaves, item_note, sequences_for_item};
-use gremlin_core::error::GremlinError;
+use gremlin_core::binding_summary::{binding_leaves, item_leaves, item_note};
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::layout_world::LayoutWorld;
 use gremlin_core::modules::guid_key;
 use gremlin_core::profile_model::{
-    is_draft_outdated, CommitAt, DraftId, InputKey as CoreKey, InputSnapshot, ProfileModel,
+    CreateEnv, InputKey as CoreKey, PagePart, PageRestore, ProfileModel, Refusal, StepKind,
+    StepPlace, UndoOutcome,
 };
 use gremlin_core::profile_xml::Input;
-use gremlin_core::py_repr::str_repr;
 use gremlin_core::references::Target;
 use gremlin_core::sync::lock;
 use gremlin_core::usages::{item_usages_for, Ref, UsageFacts};
-use serde_json::{json, Value};
+use serde_json::Value;
 
+use crate::action_editors::offered::{offered_kinds, OfferedKinds};
 use crate::binding_pages::control_layout::{
-    DraftInfo, InputKey, InputScan, Leaf, PageError, ProfileAccess, Res,
+    InputKey, InputScan, Leaf, PageError, ProfileAccess, ProfileEdits, Res, RowPicture, UndoState,
 };
 use crate::binding_pages::qt_base::LayoutHost;
 
+mod edits;
+mod paths;
 #[cfg(test)]
 pub(crate) mod test_world;
 #[cfg(test)]
 mod tests;
 
-/// The pane's `InputItemModel` (`InputItemModel(draft.item, 0, model)`), made and
-/// dropped by the program; the profile owner of the pane model is QML-PROFILE's port.
-pub trait PaneModels: Send + Sync {
-    /// A pane model over the open draft; `page_model` is the page model's `QObject*` address.
-    /// Its `QObject*` address (0: none made).
-    fn make(&self, page_model: usize, draft: DraftId) -> usize;
-    /// `deleteLater()` on a pane model `make` made.
-    fn drop_model(&self, pane: usize);
-}
-
-/// No pane models (a test, a headless page): every `make` gives 0.
-pub struct NoPaneModels;
-
-impl PaneModels for NoPaneModels {
-    fn make(&self, _page_model: usize, _draft: DraftId) -> usize {
-        0
-    }
-    fn drop_model(&self, _pane: usize) {}
-}
-
-/// The open pane's draft: which profile held it, and its id there.
-#[derive(Clone, Copy)]
-struct OpenDraft {
-    profile: u64,
-    id: DraftId,
-}
-
-/// The pages' profile questions for the device `guid`. A clone shares the page's device and
-/// pane draft: a model hands one clone to its backend and keeps another as its `LayoutHost`.
+/// The pages' profile questions for the device `guid`. A clone shares the page's device: a
+/// model hands one clone to its backend and keeps another as its `LayoutHost`.
 #[derive(Clone)]
 pub struct RustLayoutProfile {
     world: Arc<dyn LayoutWorld>,
-    panes: Arc<dyn PaneModels>,
     /// The page's device; the Device Bindings page follows its device (`set_guid`).
     guid: Arc<Mutex<String>>,
-    /// The pane's open draft (one at a time).
-    draft: Arc<Mutex<Option<OpenDraft>>>,
 }
 
 // ---- keys ---------------------------------------------------------------------------------
@@ -122,78 +91,9 @@ fn to_page(key: &CoreKey) -> InputKey {
     }
 }
 
-/// The old program's `repr` of the key tuple `_no_input` names, or `None`.
-fn key_repr(key: Option<&InputKey>) -> String {
-    match key {
-        None => "None".to_owned(),
-        Some(k) => format!(
-            "({}, {}, {}, {})",
-            str_repr(&k.device),
-            str_repr(k.kind.name()),
-            k.id,
-            str_repr(&k.mode)
-        ),
-    }
-}
-
-/// A refused step made here: the error constructor logs it to the system log (no traceback:
-/// the accepted difference of 2026-12-12), and the error's text is `repr(value)`.
-fn gremlin_error(make: fn(String) -> PageError, text: &str) -> PageError {
-    log::error!(target: "system", "{text}");
-    make(str_repr(text))
-}
-
-fn no_input(key: Option<&InputKey>) -> PageError {
-    gremlin_error(
-        PageError::Refused,
-        &format!("No input {} in the open profile", key_repr(key)),
-    )
-}
-
-/// What a program error of the core owners stands for: an out-of-date action editor copy,
-/// bad profile data, a failed step of the program's own code (keyboard, mouse, vJoy, plug-in
-/// errors: logged, never shown) or a refused step (every other error).
-fn raise(error: &GremlinError) -> PageError {
-    let make = if is_draft_outdated(error) {
-        PageError::Outdated
-    } else if matches!(error, GremlinError::Profile(_)) {
-        PageError::ProfileData
-    } else if matches!(
-        error,
-        GremlinError::Keyboard(_)
-            | GremlinError::Mouse(_)
-            | GremlinError::MissingImplementation(_)
-            | GremlinError::VJoy(_)
-            | GremlinError::VJoyBusy(_)
-            | GremlinError::VJoyConcurrency(_)
-            | GremlinError::Plugin(_)
-    ) {
-        PageError::Failed
-    } else {
-        PageError::Refused
-    };
-    gremlin_error(make, &error.to_string())
-}
-
-fn snapshot_json(snapshot: &InputSnapshot) -> Value {
-    json!({"input": snapshot.input, "actions": snapshot.actions})
-}
-
-/// The kept copy as the page held it (the JSON text parsed back to a value).
-fn snapshot_of(side: &Value) -> Res<InputSnapshot> {
-    let text = |v: &Value| v.as_str().map(str::to_owned);
-    let input = side
-        .get("input")
-        .and_then(text)
-        .ok_or_else(|| PageError::NotFound("'input'".into()))?;
-    let actions = side
-        .get("actions")
-        .and_then(Value::as_array)
-        .ok_or_else(|| PageError::NotFound("'actions'".into()))?
-        .iter()
-        .filter_map(text)
-        .collect();
-    Ok(InputSnapshot { input, actions })
+/// A refusal of the model as the page shows it: its sentence (D2).
+fn refused(refusal: &Refusal) -> PageError {
+    PageError::Refused(refusal.0.clone())
 }
 
 /// `_output_device(ref)`: the output device a use sends to, as Group details names it.
@@ -254,12 +154,10 @@ fn scan_of(uses: impl Iterator<Item = Ref>) -> InputScan {
 }
 
 impl RustLayoutProfile {
-    pub fn new(world: Arc<dyn LayoutWorld>, panes: Arc<dyn PaneModels>, guid: &str) -> Self {
+    pub fn new(world: Arc<dyn LayoutWorld>, guid: &str) -> Self {
         Self {
             world,
-            panes,
             guid: Arc::new(Mutex::new(guid.to_owned())),
-            draft: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -294,43 +192,18 @@ impl RustLayoutProfile {
         self.run(|model| model.input(&key).is_some().then(|| f(model, &key)))?
     }
 
-    fn info(model: &ProfileModel, id: DraftId) -> Option<DraftInfo> {
-        let draft = model.draft(id)?;
-        Some(DraftInfo {
-            whole: draft.whole(),
-            sequences: draft.item().bindings.len(),
-            fingerprint: model.draft_fingerprint(id)?,
-            mode: draft.item().mode.clone(),
+    /// The input type what reaches the control's first binding is (its Treat as), else the
+    /// control's own type: what an Insert on the row offers and makes boxes for (16 S134).
+    fn passed_type(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
+        let key = CoreKey::new(guid, kind, core_id(kind, id), mode);
+        self.run(|model| {
+            model
+                .input(&key)
+                .and_then(|i| i.bindings.first())
+                .and_then(|b| InputType::from_name(&b.behavior).ok())
         })
-    }
-
-    /// Opens a draft and remembers it as the pane's.
-    fn open(
-        &self,
-        real: Option<&InputKey>,
-        index: Option<i64>,
-        key: &InputKey,
-        blank: bool,
-    ) -> Res<DraftInfo> {
-        let key_page = key.clone();
-        let key = to_core(key);
-        let real = real.map(to_core);
-        let opened = self.run(|model| {
-            let real = real.filter(|k| model.input(k).is_some());
-            let id = model
-                .open_draft(real.as_ref(), index, Some(&key), blank)
-                .map_err(|e| raise(&e))?;
-            let info = Self::info(model, id).ok_or_else(|| no_input(None))?;
-            Ok((model.id(), id, info))
-        });
-        match opened {
-            None => Err(no_input(Some(&key_page))),
-            Some(Err(raised)) => Err(raised),
-            Some(Ok((profile, id, info))) => {
-                *lock(&self.draft) = Some(OpenDraft { profile, id });
-                Ok(info)
-            }
-        }
+        .flatten()
+        .unwrap_or(kind)
     }
 }
 
@@ -349,21 +222,15 @@ impl RustLayoutProfile {
         .unwrap_or_default()
     }
 
-    /// The leaves of the binding `index` of an input (`collect_leaves(root)`); the old program
-    /// call raised for an input or binding that is not there, which reads as no leaves here
-    /// (logged).
+    /// The leaves of the binding `index` of an input; the old program call raised for an input
+    /// or binding that is not there, which reads as no leaves here (logged).
     pub fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf> {
         let Some(facts) = self.world.facts() else {
             return Vec::new();
         };
         let found = self.on_item(Some(real), |model, key| {
             let item = model.input(key)?;
-            let root = model
-                .document()
-                .action(&item.bindings.get(index)?.root_action);
-            Some(root.map_or_else(Vec::new, |r| {
-                collect_leaves(facts.as_ref(), model.document(), r)
-            }))
+            binding_leaves(facts.as_ref(), model.document(), item, index)
         });
         found.flatten().unwrap_or_else(|| {
             log::error!(
@@ -409,34 +276,6 @@ impl ProfileAccess for RustLayoutProfile {
         self.run(|model| model.input(&key).map(|_| to_page(&key)))?
     }
 
-    fn create_input(
-        &mut self,
-        guid: &str,
-        kind: InputType,
-        id: i64,
-        mode: &str,
-    ) -> Option<InputKey> {
-        let key = CoreKey::new(guid, kind, core_id(kind, id), mode);
-        self.run(|model| {
-            model.get_or_create_input(&key);
-            to_page(&key)
-        })
-    }
-
-    fn sequences(&self, real: Option<&InputKey>) -> Vec<(usize, String, String)> {
-        let Some(facts) = self.world.facts() else {
-            return Vec::new();
-        };
-        let names =
-            |device: &str, kind: InputType, id: i64| self.world.input_name(device, kind, id);
-        let item = |model: &mut ProfileModel, key: &CoreKey| {
-            model
-                .input(key)
-                .map(|item| sequences_for_item(facts.as_ref(), model.document(), item, &names))
-        };
-        self.on_item(real, item).flatten().unwrap_or_default()
-    }
-
     fn leaves(&self, real: Option<&InputKey>) -> Vec<Leaf> {
         let Some(facts) = self.world.facts() else {
             return Vec::new();
@@ -472,48 +311,6 @@ impl ProfileAccess for RustLayoutProfile {
         .unwrap_or_default()
     }
 
-    fn sequence_count(&self, real: &InputKey) -> usize {
-        self.on_item(Some(real), |model, key| {
-            model.input(key).map_or(0, |i| i.bindings.len())
-        })
-        .unwrap_or(0)
-    }
-
-    fn snapshot(&self, real: &InputKey) -> Option<Value> {
-        let key = to_core(real);
-        self.run(|model| {
-            model
-                .input_snapshot_keeping_empty(&key)
-                .map(|s| snapshot_json(&s))
-        })?
-    }
-
-    fn restore_input(&mut self, key: &InputKey, side: &Option<Value>, check_only: bool) -> Res<()> {
-        let key = to_core(key);
-        let snapshot = match side {
-            None => None,
-            Some(value) => Some(snapshot_of(value)?),
-        };
-        match self.run(|model| model.put_input(&key, snapshot.as_ref(), check_only)) {
-            Some(result) => result.map_err(|e| raise(&e)),
-            None => Ok(()),
-        }
-    }
-
-    fn remove_binding(&mut self, real: &InputKey, index: usize) -> Res<()> {
-        let outcome = self.on_item(Some(real), |model, key| {
-            let root = model
-                .input(key)
-                .and_then(|i| i.bindings.get(index))
-                .map(|b| b.root_action.clone())
-                .ok_or_else(|| PageError::OutOfRange("no binding at that place".into()))?;
-            model.remove_binding(key, index).map_err(|e| raise(&e))?;
-            model.release(&[root]);
-            Ok(())
-        });
-        outcome.unwrap_or(Ok(()))
-    }
-
     fn device_inputs(&self) -> Vec<InputKey> {
         let device = gremlin_core::profile_model::normalize_uuid(&self.guid());
         self.run(|model| {
@@ -526,132 +323,140 @@ impl ProfileAccess for RustLayoutProfile {
         .unwrap_or_default()
     }
 
-    fn drop_inputs(&mut self, keys: &[InputKey]) {
-        let device = self.guid();
-        let wanted: Vec<CoreKey> = keys.iter().map(to_core).collect();
-        self.run(|model| {
-            let there: Vec<CoreKey> = wanted
-                .into_iter()
-                .filter(|k| model.input(k).is_some())
-                .collect();
-            if !there.is_empty() {
-                model.drop_inputs(&device, &there);
-            }
-        });
+    /// The input's bindings: its starts in its mode (3.1).
+    fn start_count(&self, real: &InputKey) -> usize {
+        self.on_item(Some(real), |model, key| model.starts_of(key).len())
+            .unwrap_or(0)
     }
 
-    fn draft_open(
-        &mut self,
-        real: Option<&InputKey>,
-        seq: Option<usize>,
-        key: &InputKey,
-        blank: bool,
-    ) -> Res<DraftInfo> {
-        let index = seq.and_then(|s| i64::try_from(s).ok());
-        self.open(real, index, key, blank)
+    /// R5: `"<InputType::name()> <profile file id>"`, a key's id `extended << 8 | scan code`.
+    fn control_text(&self, kind: InputType, id: i64) -> String {
+        format!("{} {}", kind.name(), core_id(kind, id))
     }
 
-    fn draft_reopen(&mut self, real: &InputKey, only: Option<usize>) -> Res<DraftInfo> {
-        let exists = self.on_item(Some(real), |_, _| ()).is_some();
-        if !exists {
-            return Err(no_input(Some(real)));
+    fn paths_of(&self, guid: &str, rows: &[(InputType, i64)], mode: &str) -> Vec<RowPicture> {
+        self.pictures_of(guid, rows, mode)
+    }
+
+    fn offered(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> OfferedKinds {
+        let passed = self.passed_type(guid, kind, id, mode);
+        match crate::action_editor_backend::installed() {
+            Some(backend) => backend.offered(Some(passed)),
+            None => offered_kinds(Some(passed), false, &Value::Null),
         }
-        let index = only.and_then(|s| i64::try_from(s).ok());
-        self.open(Some(real), index, real, false)
     }
 
-    fn draft_state(&self) -> Option<(usize, String)> {
-        let open = (*lock(&self.draft))?;
-        self.run(|model| {
-            if model.id() != open.profile {
-                return None;
-            }
-            let draft = model.draft(open.id)?;
-            Some((
-                draft.item().bindings.len(),
-                model.draft_fingerprint(open.id)?,
-            ))
-        })?
+    fn new_box_env(
+        &self,
+        guid: &str,
+        kind: InputType,
+        id: i64,
+        mode: &str,
+        tag: &str,
+    ) -> CreateEnv {
+        let passed = self.passed_type(guid, kind, id, mode);
+        crate::action_editor_backend::installed().map_or_else(CreateEnv::default, |backend| {
+            backend.new_box_env(tag, passed)
+        })
     }
 
-    fn draft_commit(&mut self, real: &InputKey, place: Option<i64>) -> Res<i64> {
-        let open = *lock(&self.draft);
-        let (Some(open), true) = (open, self.on_item(Some(real), |_, _| ()).is_some()) else {
-            return Err(no_input(Some(real)));
-        };
-        let key = to_core(real);
-        let done = self.run(|model| {
-            if model.id() != open.profile {
-                return Err(gremlin_error(
-                    PageError::Refused,
-                    "That action editor copy is closed.",
-                ));
-            }
-            model
-                .commit(open.id, &key, CommitAt::At(place))
-                .map_err(|e| raise(&e))
+    fn edit_step(
+        &mut self,
+        place: StepPlace,
+        kind: StepKind,
+        label: &str,
+        page: Option<PagePart>,
+        edit: &mut dyn FnMut(&mut dyn ProfileEdits) -> Result<(), Refusal>,
+    ) -> Res<()> {
+        let body = |model: &mut ProfileModel| edit(&mut edits::ModelEdits { model });
+        let done = self.run(|model| match page {
+            Some(part) => model.record_step_with_page(place, kind, label, part, body),
+            None => model.record_step(place, kind, label, body),
         });
         match done {
-            None => Err(no_input(Some(real))),
-            // DraftOutdated leaves the draft open, as the old model's did.
-            Some(Err(raised)) => Err(raised),
-            Some(Ok(index)) => {
-                *lock(&self.draft) = None;
-                Ok(i64::try_from(index).unwrap_or(i64::MAX))
+            // The step is made and the profile's lock is let go: the pages and the editor
+            // follow (R6).
+            Some(Ok(())) => {
+                self.world.announce();
+                Ok(())
             }
+            Some(Err(refusal)) => Err(refused(&refusal)),
+            None => Ok(()),
         }
     }
 
-    fn draft_discard(&mut self) {
-        let Some(open) = lock(&self.draft).take() else {
-            return;
-        };
+    fn push_page_step(&mut self, place: StepPlace, label: &str, part: PagePart, passes_lock: bool) {
         self.run(|model| {
-            // A draft of a profile that was replaced went with it.
-            if model.id() == open.profile {
-                model.discard(Some(open.id));
-            }
+            model.push_page_step(
+                place,
+                label,
+                part.modes,
+                part.before,
+                part.after,
+                passes_lock,
+            );
         });
+    }
+
+    fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore) {
+        self.run(|model| model.set_page_restore(place, Some(restore)));
+    }
+
+    fn undo(&mut self) -> Res<Option<UndoOutcome>> {
+        self.play(|model| model.binding_undo())
+    }
+
+    fn redo(&mut self) -> Res<Option<UndoOutcome>> {
+        self.play(|model| model.binding_redo())
+    }
+
+    fn undo_state(&self, shown_in: StepPlace) -> UndoState {
+        self.run(|model| UndoState {
+            can_undo: model.can_binding_undo(),
+            can_redo: model.can_binding_redo(),
+            undo_label: model.binding_undo_label_in(shown_in),
+            redo_label: model.binding_redo_label_in(shown_in),
+            last_change: model.last_change_in(shown_in),
+        })
+        .unwrap_or(UndoState {
+            can_undo: false,
+            can_redo: false,
+            undo_label: None,
+            redo_label: None,
+            last_change: None,
+        })
+    }
+
+    fn forget_page_steps(&mut self, place: StepPlace) {
+        self.run(|model| model.forget_page_steps(place));
+    }
+}
+
+impl RustLayoutProfile {
+    /// An Undo or Redo of the one list; the profile's lock is let go before it is announced (R6).
+    fn play(
+        &self,
+        f: impl FnOnce(&mut ProfileModel) -> Result<Option<UndoOutcome>, Refusal>,
+    ) -> Res<Option<UndoOutcome>> {
+        match self.run(f) {
+            Some(Ok(outcome)) => {
+                if outcome.is_some() {
+                    self.world.announce();
+                }
+                Ok(outcome)
+            }
+            Some(Err(refusal)) => Err(refused(&refusal)),
+            None => Ok(None),
+        }
     }
 }
 
 impl LayoutHost for RustLayoutProfile {
-    fn make_pane_model(&self, model: usize) -> usize {
-        let Some(open) = *lock(&self.draft) else {
-            return 0;
-        };
-        let live = self
-            .run(|m| m.id() == open.profile && m.draft(open.id).is_some())
-            .unwrap_or(false);
-        if live {
-            self.panes.make(model, open.id)
-        } else {
-            0
-        }
-    }
-
-    fn drop_pane_model(&self, pane: usize) {
-        self.panes.drop_model(pane);
-    }
-
     fn notify(&self, title: &str, text: &str) {
         self.world.show_notification(title, text);
     }
 
     fn actions_changed(&self) {
         self.world.actions_changed();
-    }
-
-    fn mode_renamed(&self, old: &str, new: &str) {
-        let Some(open) = *lock(&self.draft) else {
-            return;
-        };
-        self.run(|model| {
-            if model.id() == open.profile
-                && model.draft(open.id).is_some_and(|d| d.item().mode == old)
-            {
-                model.draft_set_mode(open.id, new);
-            }
-        });
     }
 }

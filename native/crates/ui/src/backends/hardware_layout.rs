@@ -24,7 +24,7 @@ use gremlin_core::pytext;
 use gremlin_core::references::{axis_long_name, IdKey};
 use serde_json::Value;
 
-use crate::binding_pages::control_layout::{Event, InputKey, Leaf, ProfileAccess, Res, RowChange};
+use crate::binding_pages::control_layout::{Event, InputKey, Leaf, ProfileAccess, RowChange};
 use crate::binding_pages::hardware_layout::{
     DeviceInfo, HardwareBackend, HardwareEnv, HardwareEvent,
 };
@@ -65,16 +65,14 @@ pub trait HardwareDevices {
     fn device(&self, guid: &str) -> Option<DeviceFacts>;
 }
 
-/// The page's notes over the open profile (`binding_summary.item_note`, `collect_leaves`,
-/// `sequence_is_simple`); [`ProfileNotes`] is the program's.
+/// The page's notes over the open profile (`binding_summary.item_note`, `binding_leaves`);
+/// [`ProfileNotes`] is the program's.
 pub trait HardwareNotes {
     /// `item_note(item, indices)`; "" with no input.
     fn item_note(&self, real: Option<&InputKey>, indices: Option<&[usize]>) -> String;
-    /// `collect_leaves(sequences[index].root_action)`; `[]` when there is none or the lookup
+    /// The leaves of the start `index` of the input; `[]` when there is none or the lookup
     /// raised (an out-of-range place, logged).
     fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf>;
-    /// `sequence_is_simple(item, index)`; simple for no input.
-    fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool;
 }
 
 /// The profile follows the page's device (`PyLayoutProfile.set_guid`): the questions the page
@@ -90,49 +88,6 @@ impl FollowsDevice for super::layout_profile::RustLayoutProfile {
     }
 }
 
-/// The edit the Sensitivity window set for `applyEdit` (it changes the input's bindings in the
-/// profile); a raise is the edit's.
-pub type PendingEdit = Rc<dyn Fn() -> Res<()>>;
-
-/// Sets the pending edit of one page's backend.
-type PendingSetter = Box<dyn Fn(Option<PendingEdit>)>;
-
-thread_local! {
-    /// The Device Bindings page models of this thread by their `QObject*` address, each with
-    /// the way to set its backend's pending edit. The Sensitivity window's backend only holds
-    /// the page's address (`set_layout`), and the backend is inside the model's driver, so it
-    /// reaches it here. Main thread only.
-    static PAGE_EDITS: RefCell<std::collections::HashMap<usize, PendingSetter>> =
-        RefCell::new(std::collections::HashMap::new());
-}
-
-/// The page model at `address` is made: `setter` sets its backend's pending edit.
-pub fn register_page_edit(address: usize, setter: PendingSetter) {
-    PAGE_EDITS.with(|pages| {
-        pages.borrow_mut().insert(address, setter);
-    });
-}
-
-/// The page model at `address` is gone.
-pub fn forget_page_edit(address: usize) {
-    // The thread's storage can already be gone when the program ends.
-    let _ = PAGE_EDITS.try_with(|pages| {
-        pages.borrow_mut().remove(&address);
-    });
-}
-
-/// The `pending_edit` of the backend for the page model at `address` (hardware backend of
-/// of the layout the window holds). False: no such page model.
-pub fn set_page_pending_edit(address: usize, edit: Option<PendingEdit>) -> bool {
-    PAGE_EDITS.with(|pages| match pages.borrow().get(&address) {
-        Some(setter) => {
-            setter(edit);
-            true
-        }
-        None => false,
-    })
-}
-
 /// The page's backend.
 pub struct RustHardwareBackend<P: ProfileAccess + FollowsDevice> {
     held: Arc<HeldLayouts>,
@@ -145,7 +100,6 @@ pub struct RustHardwareBackend<P: ProfileAccess + FollowsDevice> {
     inputs: AnnouncedInputs,
     /// The device and its mapping: what the last `device_info` found.
     device: RefCell<Option<DeviceFacts>>,
-    pending_edit: RefCell<Option<PendingEdit>>,
 }
 
 impl<P: ProfileAccess + FollowsDevice> RustHardwareBackend<P> {
@@ -170,7 +124,6 @@ impl<P: ProfileAccess + FollowsDevice> RustHardwareBackend<P> {
             queue,
             inputs,
             device: RefCell::new(None),
-            pending_edit: RefCell::new(None),
         }
     }
 
@@ -187,12 +140,6 @@ impl<P: ProfileAccess + FollowsDevice> RustHardwareBackend<P> {
     /// The held layouts' owner.
     pub fn held(&self) -> &Arc<HeldLayouts> {
         &self.held
-    }
-
-    /// The Sensitivity window's edit for the next `applyEdit` (`pending_edit`; it
-    /// stays set).
-    pub fn set_pending_edit(&self, edit: Option<PendingEdit>) {
-        *self.pending_edit.borrow_mut() = edit;
     }
 
     /// Sends the next announced input to the program (`signal.inputItemChanged.emit(index)`),
@@ -349,7 +296,6 @@ impl<P: ProfileAccess + FollowsDevice> HardwareBackend for RustHardwareBackend<P
 
     fn hardware_event(&self, event: &HardwareEvent) {
         match event {
-            HardwareEvent::PaneChanged => self.queue.page_signal("paneChanged"),
             HardwareEvent::FiltersChanged => self.queue.page_signal("filtersChanged"),
             HardwareEvent::DeviceChanged => self.queue.page_signal("deviceChanged"),
             HardwareEvent::InputItemChanged(index) => {
@@ -367,20 +313,8 @@ impl<P: ProfileAccess + FollowsDevice> HardwareBackend for RustHardwareBackend<P
         self.notes.sequence_leaves(real, index)
     }
 
-    fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool {
-        self.notes.sequence_is_simple(real, index)
-    }
-
     fn type_filter_names(&self) -> Vec<String> {
         gremlin_core::binding_summary::type_filter_names()
-    }
-
-    fn run_edit(&self) -> Res<()> {
-        let edit = self.pending_edit.borrow().clone();
-        match edit {
-            Some(edit) => edit(),
-            None => Ok(()),
-        }
     }
 }
 

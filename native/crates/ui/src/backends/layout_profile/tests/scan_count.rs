@@ -14,32 +14,53 @@ fn uid(n: usize) -> String {
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
-/// One button with `bindings` bindings, each a Map to vJoy 1.
+/// One button with `bindings` bindings (starts), each connected to a Map to vJoy box.
 fn profile_text(bindings: usize) -> String {
-    let mut configs = String::new();
+    let mut starts = String::new();
     let mut library = String::new();
     for n in 1..=bindings {
-        let (a, r) = (uid(n), uid(n + 100));
-        configs.push_str(&format!(
-            "<action-configuration><root-action>{r}</root-action><behavior>button</behavior>\
-             </action-configuration>"
+        let (a, start, connection) = (uid(n), uid(n + 100), uid(n + 200));
+        starts.push_str(&format!(
+            "<binding id=\"{start}\"><behavior>button</behavior>\
+             <connect id=\"{connection}\" to=\"{a}\"/></binding>"
         ));
         library.push_str(&format!(
             "<action id=\"{a}\" type=\"map-to-vjoy\">\
              <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
              <property type=\"int\"><name>vjoy-input-id</name><value>{n}</value></property>\
              <property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property>\
-             </action><action id=\"{r}\" type=\"root\"><actions><action-id>{a}</action-id></actions></action>"
+             </action>"
         ));
     }
     format!(
-        "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
-         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>{configs}</input>\
+        "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>{starts}</input>\
          </inputs><settings><startup-mode>Last Active</startup-mode>\
          <macro-default-delay>0.05</macro-default-delay>\
          <macro-delay-source>options</macro-delay-source></settings>\
          <library>{library}</library><modes><mode>Default</mode></modes></profile>"
     )
+}
+
+/// `scan_counts_uses_over_connections`: one use per box the input's starts reach, so six
+/// bindings to six Map to vJoy boxes are six uses.
+#[test]
+fn scan_counts_uses_over_connections() {
+    let world = TestWorld::from_xml(&profile_text(6));
+    world.set_facts(Arc::new(CountingFacts::new()));
+    let layout = world.profile(STICK);
+    let key = InputKey {
+        device: STICK.to_owned(),
+        kind: InputType::JoystickButton,
+        id: 1,
+        mode: "Default".to_owned(),
+    };
+    assert_eq!(layout.start_count(&key), 6);
+    assert_eq!(
+        layout.scan(Some(&key)).not_found,
+        6,
+        "six boxes to a vJoy that is off"
+    );
 }
 
 /// Fails on the old code: `input_scan` walked the input with the raw facts, so a vJoy's off

@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::backends::held_test_files::{pairs, pairs_json, pending_json, MemFiles};
 use crate::backends::test_support::{hub, NoFacts};
-use crate::binding_pages::control_layout::{ControlLayout, PageError};
+use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::hardware_layout::HardwarePage;
 use crate::binding_pages::random_walk::{exact, run_all};
 use crate::binding_pages::testkit::{FakePage, Log};
@@ -83,9 +83,6 @@ impl HardwareNotes for NoNotes {
     }
     fn sequence_leaves(&self, _: &InputKey, _: usize) -> Vec<Leaf> {
         Vec::new()
-    }
-    fn sequence_is_simple(&self, _: Option<&InputKey>, _: usize) -> bool {
-        true
     }
 }
 
@@ -315,13 +312,12 @@ fn the_page_says_its_signals_and_announces_an_input_through_the_hub() {
             }
         }),
     );
-    b.hardware_event(&HardwareEvent::PaneChanged);
     b.hardware_event(&HardwareEvent::FiltersChanged);
     b.hardware_event(&HardwareEvent::DeviceChanged);
-    assert_eq!(queue.len(), 3);
+    assert_eq!(queue.len(), 2);
     b.hardware_event(&HardwareEvent::InputItemChanged(7));
     b.hardware_event(&HardwareEvent::InputItemChanged(2));
-    assert_eq!(queue.len(), 5, "each announcement waits as a page signal");
+    assert_eq!(queue.len(), 4, "each announcement waits as a page signal");
     assert!(
         heard.lock().unwrap().is_empty(),
         "nothing is sent until the model asks"
@@ -335,27 +331,6 @@ fn the_page_says_its_signals_and_announces_an_input_through_the_hub() {
     assert_eq!(b.plain_name("axis", 1), "X Axis");
     assert_eq!(b.plain_name("hat", 2), "Hat 2");
     assert_eq!(b.plain_name("button", 5), "Button 5");
-}
-
-#[test]
-fn the_sensitivity_edit_runs_inside_apply_edit_and_its_raise_is_the_edit_s() {
-    let golden = golden();
-    let w = world(&golden["devices"]);
-    let b = backend(&w, plain_profile());
-    assert!(b.run_edit().is_ok(), "no edit set: nothing runs");
-    let ran = Rc::new(AtomicUsize::new(0));
-    let r = Rc::clone(&ran);
-    b.set_pending_edit(Some(Rc::new(move || {
-        if r.fetch_add(1, Ordering::SeqCst) == 0 {
-            Ok(())
-        } else {
-            Err(PageError::Refused("no".into()))
-        }
-    })));
-    assert!(b.run_edit().is_ok());
-    // It stays set, as the old program's `pending_edit` did.
-    assert_eq!(b.run_edit().unwrap_err(), PageError::Refused("no".into()));
-    assert_eq!(ran.load(Ordering::SeqCst), 2);
 }
 
 #[test]
@@ -486,15 +461,10 @@ mod notes_over_the_profile {
                 let want = binding_summary::binding_leaves(&facts, &direct, item, index).unwrap();
                 leaves_seen += want.len();
                 assert_eq!(notes.sequence_leaves(&real, index), want);
-                assert_eq!(
-                    notes.sequence_is_simple(Some(&real), index),
-                    binding_summary::sequence_is_simple(&direct, item, index as i64)
-                );
             }
-            // Past the last binding: the old program's out-of-range error, logged, nothing answered; simple.
+            // Past the last binding: the old program's out-of-range error, logged, nothing answered.
             let past = item.bindings.len();
             assert!(notes.sequence_leaves(&real, past).is_empty());
-            assert!(notes.sequence_is_simple(Some(&real), past));
         }
         assert!(leaves_seen > 20, "{leaves_seen}");
         assert!(crate::test_log::lines()
@@ -518,8 +488,6 @@ mod notes_over_the_profile {
             let notes = ProfileNotes::new(profile, Rc::new(NoFacts));
             assert_eq!(notes.item_note(Some(&key), None), "");
             assert_eq!(notes.item_note(None, None), "");
-            assert!(notes.sequence_is_simple(Some(&key), 0));
-            assert!(notes.sequence_is_simple(None, 3));
             assert!(notes.sequence_leaves(&key, 0).is_empty());
         }
     }

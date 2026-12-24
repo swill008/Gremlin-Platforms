@@ -29,7 +29,7 @@ use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::{LogicalControl, LogicalDevice};
 use serde_json::{Map, Value};
 
-use super::{NoPaneModels, PaneModels, RustLayoutProfile};
+use super::RustLayoutProfile;
 
 /// A file of the repository, by its path from the repository root.
 pub(crate) fn repo_file(relative: &str) -> String {
@@ -252,6 +252,13 @@ pub(crate) struct TestWorld {
     pub(crate) input_names: Mutex<BTreeMap<(String, String, i64), String>>,
     /// Every notification and `actionsChanged`, in order.
     pub(crate) notes: Mutex<Vec<String>>,
+    /// R8: the Mode gate's active mode and the paused fact.
+    pub(crate) active_mode: Mutex<String>,
+    pub(crate) paused: AtomicBool,
+    /// R6: how many times a page announced a change.
+    pub(crate) announced: Mutex<u32>,
+    /// How many times the profile was asked for (`with`): a batch is one.
+    pub(crate) with_calls: std::sync::atomic::AtomicU32,
 }
 
 impl TestWorld {
@@ -262,6 +269,10 @@ impl TestWorld {
             locked: AtomicBool::new(false),
             input_names: Mutex::new(BTreeMap::new()),
             notes: Mutex::new(Vec::new()),
+            active_mode: Mutex::new(String::new()),
+            paused: AtomicBool::new(false),
+            announced: Mutex::new(0),
+            with_calls: std::sync::atomic::AtomicU32::new(0),
         })
     }
 
@@ -285,7 +296,7 @@ impl TestWorld {
         Self::with_model(None)
     }
 
-    /// Replaces the open profile (a load while a pane is open).
+    /// Replaces the open profile (a load while a page is open).
     pub(crate) fn replace(&self, model: Option<ProfileModel>) {
         *lock(&self.model) = model;
     }
@@ -295,17 +306,9 @@ impl TestWorld {
         *lock(&self.facts) = Some(facts);
     }
 
-    /// The pages' profile questions for the device `guid`, pane models off.
+    /// The pages' profile questions for the device `guid`.
     pub(crate) fn profile(self: &Arc<Self>, guid: &str) -> RustLayoutProfile {
-        self.profile_with(guid, Arc::new(NoPaneModels))
-    }
-
-    pub(crate) fn profile_with(
-        self: &Arc<Self>,
-        guid: &str,
-        panes: Arc<dyn PaneModels>,
-    ) -> RustLayoutProfile {
-        RustLayoutProfile::new(self.clone(), panes, guid)
+        RustLayoutProfile::new(self.clone(), guid)
     }
 
     /// `f` over the open profile (None: none is open).
@@ -328,7 +331,12 @@ impl TestWorld {
 
 impl OpenProfile for TestWorld {
     fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        self.with_calls.fetch_add(1, Ordering::SeqCst);
         f(lock(&self.model).as_mut());
+    }
+
+    fn announce(&self) {
+        *lock(&self.announced) += 1;
     }
 }
 
@@ -349,6 +357,12 @@ impl LayoutWorld for TestWorld {
     }
     fn actions_changed(&self) {
         lock(&self.notes).push("actionsChanged".to_owned());
+    }
+    fn active_mode(&self) -> String {
+        lock(&self.active_mode).clone()
+    }
+    fn paused(&self) -> bool {
+        self.paused.load(Ordering::SeqCst)
     }
 }
 
