@@ -1690,7 +1690,7 @@ Writes a copy of the open profile to a file {path}; the open profile, its unsave
 | `overwrite` | bool | no | Replace a file that is there. |
 | `path` | str | yes | The copy's full path. |
 
-**Answer (MCP description):** Write a copy of the open profile to a file. An existing file is refused unless overwrite is true.
+**Answer (MCP description):** Write a copy of the open profile to a file. An existing file is refused unless overwrite is true. A profile with unfinished boxes is busy, naming them, and nothing is written, unless without_unfinished is true: then the copy leaves them out and the answer's left_out names them.
 
 **Spec:**
 
@@ -1765,7 +1765,7 @@ Saves the open profile to its file.
 |---|---|---|---|
 | `wait` | bool | no | true: answer once the program has settled after the call (wait.idle). |
 
-**Answer (MCP description):** Save the open profile to its file, overwriting it. Its History entries are marked as made by the API. Refused for an Untitled profile (one that has never been saved to a file: save it once in the program).
+**Answer (MCP description):** Save the open profile to its file, overwriting it. Its History entries are marked as made by the API. Refused for an Untitled profile (one that has never been saved to a file: save it once in the program). While the profile has unfinished boxes (the save would leave them out) it answers busy, naming each with its control, mode and first error, and saves nothing, unless without_unfinished is true; the answer's left_out lists what was left out.
 
 **Spec:**
 
@@ -1834,7 +1834,7 @@ Ends the program the ordinary way (the profile stops running, the Device Helper 
 | `discard` | bool | no | true: end without saving any unsaved changes. |
 | `save` | bool | no | true: save the open profile's changes first. |
 
-**Answer (MCP description):** Quit the program (the ordinary quit: the profile stops running, the Device Helper closes). It answers first and quits a moment later, so the answer is the last one this program gives. While the profile or a window has unsaved edits it answers busy, naming them, unless discard is true; save saves the profile only (not a window's edits, so those still make it busy); save on an Untitled profile is not_ready.
+**Answer (MCP description):** Quit the program (the ordinary quit: the profile stops running, the Device Helper closes). It answers first and quits a moment later, so the answer is the last one this program gives. While the profile or a window has unsaved edits it answers busy, naming them, unless discard is true; save saves the profile only (not a window's edits, so those still make it busy); save on an Untitled profile is not_ready; save on a profile with unfinished boxes is busy, naming them, unless without_unfinished.
 
 **Spec:**
 
@@ -1940,7 +1940,7 @@ Restarts the program with the QML debug server on {services?, transport?, save?,
 | `services` | str | no | all (the default) or a comma list of service sets. |
 | `transport` | str | no | tcp (the default), local:<name> or native. |
 
-**Answer (MCP description):** Restart the program with Qt's QML debug server on (only for that run; never remembered), or with now true start it without a restart. The same unsaved-changes rules as gremlin_program_restart; the restart form is refused in test mode and without confirm true.
+**Answer (MCP description):** Restart the program with Qt's QML debug server on (only for that run; never remembered), or with now true start it without a restart. The same unsaved-changes rules as gremlin_program_restart (save true with unfinished boxes is busy, naming them, unless without_unfinished); the restart form is refused in test mode and without confirm true.
 
 **Spec:**
 
