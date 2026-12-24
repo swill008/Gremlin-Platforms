@@ -26,10 +26,7 @@ use crate::profile_model::{InputKey, ProfileModel};
 use crate::references::control_word;
 
 use super::plan_facts::{flow_facts, Doc, PlanFacts};
-use super::{InsertAt, InsertChoices};
-
-/// The mode a mode the box creates goes under (16 S196; detail 3.10 e).
-const UNDER: &str = "Default";
+use super::{InsertAt, InsertChoices, MADE_MODES_GO_UNDER};
 
 /// What inserting a flow needs (contract D 3.5).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -104,8 +101,8 @@ pub fn plan_flow(
         boxes: flow.boxes.len(),
         control,
         tests_modes: tests_modes(flow, model),
-        under: if model.mode_exists(UNDER) {
-            UNDER.to_owned()
+        under: if model.mode_exists(MADE_MODES_GO_UNDER) {
+            MADE_MODES_GO_UNDER.to_owned()
         } else {
             String::new()
         },

@@ -18,12 +18,9 @@ use crate::action_write::first_property;
 use crate::event::InputType;
 use crate::flow::{self, BoxId, Lane, Place, OUT};
 use crate::flow_insert::copy::copy_flow;
-use crate::flow_insert::{CopiedFlow, InsertAt, InsertChoices, InsertedFlow};
+use crate::flow_insert::{CopiedFlow, InsertAt, InsertChoices, InsertedFlow, MADE_MODES_GO_UNDER};
 use crate::flow_layout::{self, LayoutInput, Shown};
 use crate::profile_xml::Mode;
-
-/// The mode a made mode goes under (16 S196, detail 3.10 e).
-const DEFAULT_MODE: &str = "Default";
 
 impl ProfileModel {
     /// 16 S191-S193: adds the copied boxes in `at`'s lane, places them, and for
@@ -129,8 +126,8 @@ impl ProfileModel {
                 continue;
             }
             self.add_mode(name).map_err(|e| Refusal(e.to_string()))?;
-            let parent =
-                (name != DEFAULT_MODE && self.mode_exists(DEFAULT_MODE)).then_some(DEFAULT_MODE);
+            let parent = (name != MADE_MODES_GO_UNDER && self.mode_exists(MADE_MODES_GO_UNDER))
+                .then_some(MADE_MODES_GO_UNDER);
             if in_step {
                 self.insert_made_modes.push(Mode {
                     name: name.clone(),

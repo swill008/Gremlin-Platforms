@@ -26,6 +26,10 @@ use crate::action_library::OpenEnd;
 use crate::flow::{BoxId, Lane, Place};
 use crate::profile_model::InputKey;
 
+/// The mode a mode the insert makes goes under, when the profile has it (16 S196, detail
+/// 3.10 e): the one owner for the plan's line and the model's make.
+pub(crate) const MADE_MODES_GO_UNDER: &str = "Default";
+
 /// Where an insert lands (16 S189, S191, S192, S202, S203).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum InsertAt {
