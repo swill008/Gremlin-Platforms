@@ -1,27 +1,25 @@
 <?xml version="1.0" ?>
-<!-- Condition on an axis (button 2 picks vJoy axis 1, else axis 2) and on a
-     hat (button 3 picks vJoy hat 1, else nothing): 05 S145, S164. -->
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>00000000-0000-0000-0000-0000000c0001</root-action>
+            <binding id="00000000-0000-0000-0000-0000000c0001">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="af025217-a2b7-8abe-a124-53a57a221270" to="00000000-0000-0000-0000-0000000c0002"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>hat</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>00000000-0000-0000-0000-0000000c0005</root-action>
+            <binding id="00000000-0000-0000-0000-0000000c0005">
                 <behavior>hat</behavior>
-            </action-configuration>
+                <connect id="ccbecf97-55ce-8edc-a538-8b78d007a17d" to="00000000-0000-0000-0000-0000000c0006"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -29,19 +27,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="00000000-0000-0000-0000-0000000c0001" type="root">
-            <actions>
-                <action-id>00000000-0000-0000-0000-0000000c0002</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="00000000-0000-0000-0000-0000000c0002" type="condition">
             <property type="string">
                 <name>logical-operator</name>
@@ -77,12 +62,6 @@
                     </property>
                 </input>
             </condition>
-            <true-actions>
-                <action-id>00000000-0000-0000-0000-0000000c0003</action-id>
-            </true-actions>
-            <false-actions>
-                <action-id>00000000-0000-0000-0000-0000000c0004</action-id>
-            </false-actions>
             <property type="string">
                 <name>action-label</name>
                 <value>Condition</value>
@@ -91,6 +70,8 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="13cee71b-5946-8d3e-a96f-f40ea852cf57" point="true" to="00000000-0000-0000-0000-0000000c0003"/>
+            <connect id="f6f0faae-de46-8c14-b9b3-044e7e954bdb" point="false" to="00000000-0000-0000-0000-0000000c0004"/>
         </action>
         <action id="00000000-0000-0000-0000-0000000c0003" type="map-to-vjoy">
             <property type="int">
@@ -152,19 +133,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="00000000-0000-0000-0000-0000000c0005" type="root">
-            <actions>
-                <action-id>00000000-0000-0000-0000-0000000c0006</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="00000000-0000-0000-0000-0000000c0006" type="condition">
             <property type="string">
                 <name>logical-operator</name>
@@ -200,10 +168,6 @@
                     </property>
                 </input>
             </condition>
-            <true-actions>
-                <action-id>00000000-0000-0000-0000-0000000c0007</action-id>
-            </true-actions>
-            <false-actions />
             <property type="string">
                 <name>action-label</name>
                 <value>Condition</value>
@@ -212,6 +176,7 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="a265e6ab-8fb3-8123-b4b4-b335742ff792" point="true" to="00000000-0000-0000-0000-0000000c0007"/>
         </action>
         <action id="00000000-0000-0000-0000-0000000c0007" type="map-to-vjoy">
             <property type="int">

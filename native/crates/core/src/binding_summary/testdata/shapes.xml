@@ -54,7 +54,6 @@
             </binding>
             <binding id="3c8d7008-9f44-4f6f-a81b-01441323fb9b">
                 <behavior>axis</behavior>
-                <note>Root</note>
                 <connect id="69e811ec-dc32-89ee-9cf1-5a7f6103a099" to="696fbc7a-20de-4330-8694-07ea14565525"/>
             </binding>
         </input>

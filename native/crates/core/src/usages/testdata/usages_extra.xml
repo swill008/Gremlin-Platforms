@@ -1,9 +1,1505 @@
 <?xml version="1.0" ?>
-<profile version="16">
-<inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000038</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>A</mode><input-id>1</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000039</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000041</root-action><behavior>button</behavior></action-configuration><action-configuration><root-action>00000000-0000-4000-8000-000000000042</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000040</root-action><behavior>axis</behavior></action-configuration></input><input><device-id>22222222-2222-4222-8222-222222222222</device-id><input-type>hat</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000039</root-action><behavior>hat</behavior></action-configuration></input><input><device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id><input-type>key</input-type><mode>Default</mode><input-id>30</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000043</root-action><behavior>button</behavior></action-configuration></input><input><device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id><input-type>key</input-type><mode>C</mode><input-id>286</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000043</root-action><behavior>button</behavior></action-configuration></input><input><device-id>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</device-id><input-type>button</input-type><mode>Default</mode><input-id>4</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000044</root-action><behavior>button</behavior></action-configuration></input><input><device-id>f0af472f-8e17-493b-a1eb-7333ee8543f2</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000045</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>3</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000046</root-action><behavior>button</behavior></action-configuration></input></inputs>
-<library><action id="00000000-0000-4000-8000-000000000001" type="map-to-vjoy"><property type="int"><name>vjoy-device-id</name><value>1</value></property><property type="int"><name>vjoy-input-id</name><value>3</value></property><property type="input_type"><name>vjoy-input-type</name><value>button</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000002" type="map-to-vjoy"><property type="int"><name>vjoy-device-id</name><value>1</value></property><property type="int"><name>vjoy-input-id</name><value>2</value></property><property type="input_type"><name>vjoy-input-type</name><value>axis</value></property><property type="axis_mode"><name>axis-mode</name><value>absolute</value></property><property type="float"><name>axis-scaling</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000003" type="map-to-vjoy"><property type="int"><name>vjoy-device-id</name><value>5</value></property><property type="int"><name>vjoy-input-id</name><value>1</value></property><property type="input_type"><name>vjoy-input-type</name><value>hat</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000004" type="map-to-vjoy"><property type="int"><name>vjoy-device-id</name><value>2</value></property><property type="int"><name>vjoy-input-id</name><value>9</value></property><property type="input_type"><name>vjoy-input-type</name><value>button</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000005" type="map-to-keyboard"><input><property type="int"><name>scan-code</name><value>30</value></property><property type="bool"><name>is-extended</name><value>False</value></property></input><input><property type="int"><name>scan-code</name><value>29</value></property><property type="bool"><name>is-extended</name><value>True</value></property></input><input><property type="int"><name>scan-code</name><value>57</value></property><property type="bool"><name>is-extended</name><value>False</value></property></input><property type="string"><name>action-label</name><value>Keys</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000006" type="map-to-keyboard"><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000007" type="map-to-mouse"><property type="string"><name>mode</name><value>Button</value></property><property type="string"><name>button</name><value>Wheel Up</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000008" type="map-to-mouse"><property type="string"><name>mode</name><value>Button</value></property><property type="string"><name>button</name><value>Left</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000009" type="map-to-mouse"><property type="string"><name>mode</name><value>Motion</value></property><property type="int"><name>direction</name><value>0</value></property><property type="int"><name>min-speed</name><value>1</value></property><property type="int"><name>max-speed</name><value>5</value></property><property type="float"><name>time-to-max-speed</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000010" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>left_stick_x</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000011" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>2</value></property><property type="string"><name>xbox-target</name><value>dpad_up</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000012" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>9</value></property><property type="string"><name>xbox-target</name><value>a</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000013" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>3</value></property><property type="string"><name>xbox-target</name><value>Left-Trigger</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000014" type="map-to-logical-device"><property type="int"><name>logical-input-id</name><value>1</value></property><property type="input_type"><name>logical-input-type</name><value>button</value></property><property type="string"><name>logical-input-uid</name><value>ld-button-1</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>action-label</name><value>To logical</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000015" type="map-to-logical-device"><property type="int"><name>logical-input-id</name><value>7</value></property><property type="input_type"><name>logical-input-type</name><value>axis</value></property><property type="axis_mode"><name>axis-mode</name><value>absolute</value></property><property type="float"><name>axis-scaling</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000016" type="map-to-logical-device"><property type="int"><name>logical-input-id</name><value>2</value></property><property type="input_type"><name>logical-input-type</name><value>hat</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000017" type="send-osc"><property type="string"><name>target</name><value>reply</value></property><property type="string"><name>target-name</name><value></value></property><property type="string"><name>address</name><value>/fire</value></property><property type="string"><name>values</name><value>[]</value></property><property type="float"><name>input-min</name><value>-1.0</value></property><property type="float"><name>input-max</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000018" type="send-osc"><property type="string"><name>target</name><value>somewhere</value></property><property type="string"><name>target-name</name><value>My target</value></property><property type="string"><name>address</name><value>/x</value></property><property type="string"><name>values</name><value>[]</value></property><property type="float"><name>input-min</name><value>-1.0</value></property><property type="float"><name>input-max</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000019" type="load-profile"><property type="string"><name>load-profile</name><value>C:/Users/Nobody/Profiles/../Other.gremlin</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000020" type="load-profile"><property type="string"><name>load-profile</name><value></value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000021" type="change-mode"><property type="string"><name>change-type</name><value>Switch</value></property><target-mode><property type="string"><name>name</name><value>A</value></property></target-mode><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000022" type="change-mode"><property type="string"><name>change-type</name><value>Cycle</value></property><target-mode><property type="string"><name>name</name><value>A</value></property></target-mode><target-mode><property type="string"><name>name</name><value>C</value></property></target-mode><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000023" type="change-mode"><property type="string"><name>change-type</name><value>Previous</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000024" type="text-to-speech"><property type="string"><name>text</name><value>The quick brown fox jumps over the lazy dog and keeps running far away</value></property><property type="string"><name>queue-mode</name><value>queue</value></property><property type="float"><name>playback-rate</name><value>1.0</value></property><property type="float"><name>playback-volume</name><value>1.0</value></property><property type="float"><name>playback-pitch</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000025" type="run-command"><property type="string"><name>executable</name><value>C:\Tools\launcher.exe</value></property><property type="string"><name>arguments</name><value>--fast /x</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000026" type="run-command"><property type="string"><name>executable</name><value></value></property><property type="string"><name>arguments</name><value></value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000027" type="play-sound"><property type="string"><name>filename</name><value>C:\Sounds\beep.wav</value></property><property type="int"><name>volume</name><value>50</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000028" type="description"><property type="string"><name>description</name><value>Left stick trim note</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000029" type="macro"><property type="bool"><name>is-exclusive</name><value>False</value></property><property type="bool"><name>is-preemptive</name><value>False</value></property><property type="string"><name>repeat-mode</name><value>Count</value></property><property type="int"><name>repeat-count</name><value>1</value></property><property type="float"><name>repeat-delay</name><value>0.1</value></property><macro-action type="key"><property type="int"><name>scan-code</name><value>30</value></property><property type="bool"><name>is-extended</name><value>False</value></property><property type="bool"><name>is-pressed</name><value>True</value></property></macro-action><macro-action type="pause"><property type="float"><name>duration</name><value>0.1</value></property></macro-action><macro-action type="mouse-button"><property type="string"><name>button</name><value>Wheel Down</value></property><property type="bool"><name>is-pressed</name><value>True</value></property></macro-action><macro-action type="mouse-motion"><property type="int"><name>dx</name><value>1</value></property><property type="int"><name>dy</name><value>2</value></property></macro-action><macro-action type="vjoy"><property type="int"><name>vjoy-id</name><value>1</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>3</value></property><property type="bool"><name>value</name><value>True</value></property></macro-action><macro-action type="vjoy"><property type="int"><name>vjoy-id</name><value>3</value></property><property type="input_type"><name>input-type</name><value>axis</value></property><property type="int"><name>input-id</name><value>1</value></property><property type="float"><name>value</name><value>0.5</value></property><property type="axis_mode"><name>axis-mode</name><value>absolute</value></property></macro-action><macro-action type="joystick"><property type="uuid"><name>device-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>2</value></property><property type="bool"><name>value</name><value>True</value></property></macro-action><macro-action type="logical-device" uid="ld-axis-2"><property type="input_type"><name>input-type</name><value>axis</value></property><property type="int"><name>input-id</name><value>5</value></property><property type="float"><name>value</name><value>0.0</value></property><property type="axis_mode"><name>axis-mode</name><value>absolute</value></property></macro-action><macro-action type="logical-device" uid="gone"><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>9</value></property><property type="bool"><name>value</name><value>True</value></property></macro-action><macro-action type="osc" uid="osc-fire"><property type="input_type"><name>input-type</name><value>button</value></property><property type="bool"><name>value</name><value>True</value></property></macro-action><macro-action type="osc" uid="osc-missing"><property type="input_type"><name>input-type</name><value>button</value></property><property type="bool"><name>value</name><value>True</value></property></macro-action><property type="string"><name>action-label</name><value>Big macro</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000030" type="macro"><property type="bool"><name>is-exclusive</name><value>False</value></property><property type="bool"><name>is-preemptive</name><value>False</value></property><property type="string"><name>repeat-mode</name><value>Count</value></property><property type="int"><name>repeat-count</name><value>1</value></property><property type="float"><name>repeat-delay</name><value>0.1</value></property><macro-action type="pause"><property type="float"><name>duration</name><value>0.1</value></property></macro-action><property type="string"><name>action-label</name><value>Macro</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000031" type="map-to-keyboard"><input><property type="int"><name>scan-code</name><value>31</value></property><property type="bool"><name>is-extended</name><value>False</value></property></input><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000032" type="map-to-vjoy"><property type="int"><name>vjoy-device-id</name><value>1</value></property><property type="int"><name>vjoy-input-id</name><value>1</value></property><property type="input_type"><name>vjoy-input-type</name><value>button</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000033" type="condition"><property type="string"><name>logical-operator</name><value>all</value></property><condition><property type="string"><name>condition-type</name><value>current_input</value></property><comparator><property type="string"><name>comparator-type</name><value>pressed</value></property><property type="bool"><name>is-pressed</name><value>True</value></property><property type="string"><name>test</name><value>pressed</value></property></comparator></condition><condition><property type="string"><name>condition-type</name><value>joystick</value></property><comparator><property type="string"><name>comparator-type</name><value>range</value></property><property type="float"><name>lower-limit</name><value>-1.0</value></property><property type="float"><name>upper-limit</name><value>1.0</value></property></comparator><input><property type="uuid"><name>device-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type="input_type"><name>input-type</name><value>axis</value></property><property type="int"><name>input-id</name><value>1</value></property></input></condition><condition><property type="string"><name>condition-type</name><value>joystick</value></property><comparator><property type="string"><name>comparator-type</name><value>pressed</value></property><property type="bool"><name>is-pressed</name><value>True</value></property><property type="string"><name>test</name><value>pressed</value></property></comparator><input><property type="uuid"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>1</value></property><property type="string"><name>osc-uid</name><value>osc-fire</value></property></input></condition><condition><property type="string"><name>condition-type</name><value>joystick</value></property><comparator><property type="string"><name>comparator-type</name><value>pressed</value></property><property type="bool"><name>is-pressed</name><value>True</value></property><property type="string"><name>test</name><value>pressed</value></property></comparator><input><property type="uuid"><name>device-guid</name><value>99999999-9999-4999-8999-999999999999</value></property><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>3</value></property></input></condition><condition><property type="string"><name>condition-type</name><value>keyboard</value></property><comparator><property type="string"><name>comparator-type</name><value>pressed</value></property><property type="bool"><name>is-pressed</name><value>True</value></property><property type="string"><name>test</name><value>pressed</value></property></comparator><input><property type="int"><name>scan-code</name><value>30</value></property><property type="bool"><name>is-extended</name><value>False</value></property></input><input><property type="int"><name>scan-code</name><value>29</value></property><property type="bool"><name>is-extended</name><value>True</value></property></input></condition><condition><property type="string"><name>condition-type</name><value>vjoy</value></property><comparator><property type="string"><name>comparator-type</name><value>range</value></property><property type="float"><name>lower-limit</name><value>-1.0</value></property><property type="float"><name>upper-limit</name><value>1.0</value></property></comparator><property type="int"><name>vjoy-id</name><value>1</value></property><property type="input_type"><name>input-type</name><value>axis</value></property><property type="int"><name>input-id</name><value>2</value></property></condition><condition><property type="string"><name>condition-type</name><value>logical_device</value></property><comparator><property type="string"><name>comparator-type</name><value>pressed</value></property><property type="bool"><name>is-pressed</name><value>True</value></property><property type="string"><name>test</name><value>pressed</value></property></comparator><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>1</value></property><property type="string"><name>uid</name><value>ld-button-1</value></property></condition><condition><property type="string"><name>condition-type</name><value>logical_device</value></property><comparator><property type="string"><name>comparator-type</name><value>pressed</value></property><property type="bool"><name>is-pressed</name><value>True</value></property><property type="string"><name>test</name><value>pressed</value></property></comparator><property type="input_type"><name>input-type</name><value>button</value></property><property type="int"><name>input-id</name><value>8</value></property><property type="string"><name>uid</name><value>ld-gone</value></property></condition><true-actions><action-id>00000000-0000-4000-8000-000000000031</action-id></true-actions><false-actions><action-id>00000000-0000-4000-8000-000000000032</action-id></false-actions><property type="string"><name>action-label</name><value>Cond</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000034" type="chain"><chain-0><action-id>00000000-0000-4000-8000-000000000010</action-id></chain-0><chain-1><action-id>00000000-0000-4000-8000-000000000025</action-id></chain-1><property type="float"><name>timeout</name><value>1.0</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000035" type="tempo"><short-actions><action-id>00000000-0000-4000-8000-000000000027</action-id></short-actions><long-actions><action-id>00000000-0000-4000-8000-000000000024</action-id></long-actions><property type="float"><name>threshold</name><value>0.5</value></property><property type="string"><name>activate-on</name><value>release</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000036" type="merge-axis"><property type="string"><name>label</name><value>Brakes</value></property><property type="uuid"><name>axis1-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type="int"><name>axis1-axis</name><value>1</value></property><property type="uuid"><name>axis2-guid</name><value>22222222-2222-4222-8222-222222222222</value></property><property type="int"><name>axis2-axis</name><value>9</value></property><property type="string"><name>operation</name><value>bidirectional</value></property><actions><action-id>00000000-0000-4000-8000-000000000002</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000037" type="dual-axis-deadzone"><property type="string"><name>label</name><value>Dead</value></property><property type="float"><name>inner-deadzone</name><value>0.05</value></property><property type="float"><name>outer-deadzone</name><value>0.1</value></property><property type="uuid"><name>axis1-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type="int"><name>axis1-axis</name><value>2</value></property><property type="uuid"><name>axis2-guid</name><value>99999999-9999-4999-8999-999999999999</value></property><property type="int"><name>axis2-axis</name><value>1</value></property><output1-actions><action-id>00000000-0000-4000-8000-000000000002</action-id></output1-actions><output2-actions></output2-actions><property type="string"><name>action-label</name><value>Dual label</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000038" type="root"><actions><action-id>00000000-0000-4000-8000-000000000001</action-id><action-id>00000000-0000-4000-8000-000000000005</action-id><action-id>00000000-0000-4000-8000-000000000007</action-id><action-id>00000000-0000-4000-8000-000000000022</action-id><action-id>00000000-0000-4000-8000-000000000029</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000039" type="root"><actions><action-id>00000000-0000-4000-8000-000000000003</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000040" type="root"><actions><action-id>00000000-0000-4000-8000-000000000036</action-id><action-id>00000000-0000-4000-8000-000000000037</action-id><action-id>00000000-0000-4000-8000-000000000033</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000041" type="root"><actions><action-id>00000000-0000-4000-8000-000000000010</action-id><action-id>00000000-0000-4000-8000-000000000012</action-id><action-id>00000000-0000-4000-8000-000000000013</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000042" type="root"><actions><action-id>00000000-0000-4000-8000-000000000010</action-id><action-id>00000000-0000-4000-8000-000000000017</action-id><action-id>00000000-0000-4000-8000-000000000018</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000043" type="root"><actions><action-id>00000000-0000-4000-8000-000000000011</action-id><action-id>00000000-0000-4000-8000-000000000014</action-id><action-id>00000000-0000-4000-8000-000000000015</action-id><action-id>00000000-0000-4000-8000-000000000016</action-id><action-id>00000000-0000-4000-8000-000000000009</action-id><action-id>00000000-0000-4000-8000-000000000008</action-id><action-id>00000000-0000-4000-8000-000000000006</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000044" type="root"><actions><action-id>00000000-0000-4000-8000-000000000034</action-id><action-id>00000000-0000-4000-8000-000000000035</action-id><action-id>00000000-0000-4000-8000-000000000019</action-id><action-id>00000000-0000-4000-8000-000000000020</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000045" type="root"><actions><action-id>00000000-0000-4000-8000-000000000028</action-id><action-id>00000000-0000-4000-8000-000000000024</action-id><action-id>00000000-0000-4000-8000-000000000025</action-id><action-id>00000000-0000-4000-8000-000000000026</action-id><action-id>00000000-0000-4000-8000-000000000027</action-id><action-id>00000000-0000-4000-8000-000000000030</action-id><action-id>00000000-0000-4000-8000-000000000021</action-id><action-id>00000000-0000-4000-8000-000000000023</action-id><action-id>00000000-0000-4000-8000-000000000004</action-id></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="00000000-0000-4000-8000-000000000046" type="root"><actions></actions><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action></library>
-<settings><startup-mode>Default</startup-mode><macro-default-delay>1e-05</macro-default-delay></settings>
-<modes><mode>Default</mode><mode parent="Default">A</mode><mode parent="A">B</mode><mode parent="Default">C</mode></modes>
-<scripts/>
-<devices><device><device-id>11111111-1111-4111-8111-111111111111</device-id><device-name>Stick</device-name></device><device><device-id>22222222-2222-4222-8222-222222222222</device-id><device-name>Throttle</device-name></device></devices>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="00000000-0000-4000-8000-000000000038">
+                <behavior>button</behavior>
+                <connect id="c6ae540e-76a6-8894-9c5e-d6137c8ce7a3" to="00000000-0000-4000-8000-000000000001"/>
+                <connect id="138ac94b-1d46-8022-8ef0-e637db00c801" to="00000000-0000-4000-8000-000000000005"/>
+                <connect id="57a1d3a8-6e67-8a5c-baca-1334ad52900a" to="00000000-0000-4000-8000-000000000007"/>
+                <connect id="ec0ba4ca-c249-895f-9791-9f25eb6316f4" to="00000000-0000-4000-8000-000000000022"/>
+                <connect id="aadc7aae-d727-85a2-9920-ac2106b0d3f5" to="00000000-0000-4000-8000-000000000029"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>A</mode>
+            <input-id>1</input-id>
+            <binding id="00000000-0000-4000-8000-000000000039">
+                <behavior>button</behavior>
+                <connect id="c3176ede-4b4f-80c4-a362-d84a722919ae" to="00000000-0000-4000-8000-000000000003"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <binding id="00000000-0000-4000-8000-000000000041">
+                <behavior>button</behavior>
+                <connect id="e4608f92-3d07-8f0a-bfb9-e4a76f9ad138" to="00000000-0000-4000-8000-000000000010"/>
+                <connect id="cde8c362-a0d6-8eda-8022-c03805e3f3f9" to="00000000-0000-4000-8000-000000000012"/>
+                <connect id="fc44f3a4-a6f3-8c54-be61-e5aba303a91d" to="00000000-0000-4000-8000-000000000013"/>
+            </binding>
+            <binding id="00000000-0000-4000-8000-000000000042">
+                <behavior>button</behavior>
+                <connect id="aecde4d8-cae2-8f75-b887-0f2d6da49f4b" to="00000000-0000-4000-8000-000000000010"/>
+                <connect id="a962c73d-3d10-8dea-8157-958e39a325a6" to="00000000-0000-4000-8000-000000000017"/>
+                <connect id="61cebab5-37a2-8e6e-a8e1-8fddb8ce4553" to="00000000-0000-4000-8000-000000000018"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="00000000-0000-4000-8000-000000000040">
+                <behavior>axis</behavior>
+                <connect id="4ce4ae89-db0c-82c9-9e90-887599d46b5c" to="00000000-0000-4000-8000-000000000036"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>22222222-2222-4222-8222-222222222222</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="2522ae48-2689-806a-8b3d-2e132aaf1ab5">
+                <behavior>hat</behavior>
+                <connect id="fe8fb936-c81c-8724-b3c8-04413ae03990" to="00000000-0000-4000-8000-000000000003"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id>
+            <input-type>key</input-type>
+            <mode>Default</mode>
+            <input-id>30</input-id>
+            <binding id="00000000-0000-4000-8000-000000000043">
+                <behavior>button</behavior>
+                <connect id="5135da41-8cce-8204-b143-3bb6cfa6198a" to="00000000-0000-4000-8000-000000000011"/>
+                <connect id="5be6f350-67ae-8beb-ad29-b92c7d40aac3" to="00000000-0000-4000-8000-000000000014"/>
+                <connect id="6247fc6c-b345-8c02-992e-d9f9c54545c5" to="00000000-0000-4000-8000-000000000015"/>
+                <connect id="c96722e7-2e71-8b91-99ec-f986c6ee7a26" to="00000000-0000-4000-8000-000000000016"/>
+                <connect id="a0c06391-73e6-8536-b433-b890ec71f1e2" to="00000000-0000-4000-8000-000000000009"/>
+                <connect id="81f43371-7cc2-8135-aadb-e1bd574148af" to="00000000-0000-4000-8000-000000000008"/>
+                <connect id="a8490689-c99a-8778-87c0-9b31b2323977" to="00000000-0000-4000-8000-000000000006"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id>
+            <input-type>key</input-type>
+            <mode>C</mode>
+            <input-id>286</input-id>
+            <binding id="81a93803-09ab-8abd-8050-37e2949e0ca9">
+                <behavior>button</behavior>
+                <connect id="f20171cb-5b1c-8069-9457-10541ec690b0" to="00000000-0000-4000-8000-000000000011"/>
+                <connect id="46f5e9dc-846e-81e9-a46b-847147d44bcd" to="00000000-0000-4000-8000-000000000014"/>
+                <connect id="2322208f-b434-83a4-873f-34ebffbceaeb" to="00000000-0000-4000-8000-000000000015"/>
+                <connect id="3a4241fb-e273-812a-bb42-33f4543f1345" to="00000000-0000-4000-8000-000000000016"/>
+                <connect id="a5e0ed7c-c5f6-8350-b4ed-791efd4943db" to="3d1b9724-8c24-8bc7-9a00-8c74de3f3759"/>
+                <connect id="f9a9ca5c-7634-84f5-a254-7d26293b45f6" to="00fd7e38-5873-8b65-9666-bcdd373b13f8"/>
+                <connect id="1de62341-ae44-8d1a-88d6-7e342b1966b3" to="00000000-0000-4000-8000-000000000006"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>4</input-id>
+            <binding id="00000000-0000-4000-8000-000000000044">
+                <behavior>button</behavior>
+                <connect id="41b6d5cd-f244-8b07-8221-6157add54595" to="00000000-0000-4000-8000-000000000034"/>
+                <connect id="dae4a4e4-e944-828e-8749-5e89c1bc5666" to="00000000-0000-4000-8000-000000000035"/>
+                <connect id="0bcaabae-ed95-8c44-917a-fb82295d6bb3" to="00000000-0000-4000-8000-000000000019"/>
+                <connect id="168b1fcb-f0d0-812b-a312-e84e01598fb3" to="00000000-0000-4000-8000-000000000020"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>f0af472f-8e17-493b-a1eb-7333ee8543f2</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="00000000-0000-4000-8000-000000000045">
+                <behavior>button</behavior>
+                <connect id="d983ba43-64e8-848e-b0cb-5dd5a6a27975" to="00000000-0000-4000-8000-000000000028"/>
+                <connect id="7bc1f49b-6edd-8b7c-ae1f-f7cb9cd5756c" to="00000000-0000-4000-8000-000000000024"/>
+                <connect id="21be3b4f-edb2-84a6-8fc6-039159bc1997" to="00000000-0000-4000-8000-000000000025"/>
+                <connect id="c3fa2cb7-b4cf-8201-b671-a009a935b468" to="00000000-0000-4000-8000-000000000026"/>
+                <connect id="c1a8ad87-7b1a-88df-aff8-f6efda767bb1" to="00000000-0000-4000-8000-000000000027"/>
+                <connect id="f5fe8b1b-b164-8cc2-b0f6-f5e30b1fe9c1" to="00000000-0000-4000-8000-000000000030"/>
+                <connect id="69601120-2113-854d-ba9b-17260aa67817" to="00000000-0000-4000-8000-000000000021"/>
+                <connect id="229280dc-7bb5-86c7-8f04-d96d90c77feb" to="00000000-0000-4000-8000-000000000023"/>
+                <connect id="33f8ac7d-e075-8b29-839b-bb3c3377da4c" to="00000000-0000-4000-8000-000000000004"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>1e-05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="00000000-0000-4000-8000-000000000001" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>3</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000005" type="map-to-keyboard">
+            <input>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>30</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+            </input>
+            <input>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>29</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>True</value>
+                </property>
+            </input>
+            <input>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>57</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+            </input>
+            <property type="string">
+                <name>action-label</name>
+                <value>Keys</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000007" type="map-to-mouse">
+            <property type="string">
+                <name>mode</name>
+                <value>Button</value>
+            </property>
+            <property type="string">
+                <name>button</name>
+                <value>Wheel Up</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000022" type="change-mode">
+            <property type="string">
+                <name>change-type</name>
+                <value>Cycle</value>
+            </property>
+            <target-mode>
+                <property type="string">
+                    <name>name</name>
+                    <value>A</value>
+                </property>
+            </target-mode>
+            <target-mode>
+                <property type="string">
+                    <name>name</name>
+                    <value>C</value>
+                </property>
+            </target-mode>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000029" type="macro">
+            <property type="bool">
+                <name>is-exclusive</name>
+                <value>False</value>
+            </property>
+            <property type="bool">
+                <name>is-preemptive</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>Count</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>1</value>
+            </property>
+            <property type="float">
+                <name>repeat-delay</name>
+                <value>0.1</value>
+            </property>
+            <macro-action type="key">
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>30</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+                <property type="bool">
+                    <name>is-pressed</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.1</value>
+                </property>
+            </macro-action>
+            <macro-action type="mouse-button">
+                <property type="string">
+                    <name>button</name>
+                    <value>Wheel Down</value>
+                </property>
+                <property type="bool">
+                    <name>is-pressed</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="mouse-motion">
+                <property type="int">
+                    <name>dx</name>
+                    <value>1</value>
+                </property>
+                <property type="int">
+                    <name>dy</name>
+                    <value>2</value>
+                </property>
+            </macro-action>
+            <macro-action type="vjoy">
+                <property type="int">
+                    <name>vjoy-id</name>
+                    <value>1</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>3</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="vjoy">
+                <property type="int">
+                    <name>vjoy-id</name>
+                    <value>3</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>axis</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>1</value>
+                </property>
+                <property type="float">
+                    <name>value</name>
+                    <value>0.5</value>
+                </property>
+                <property type="axis_mode">
+                    <name>axis-mode</name>
+                    <value>absolute</value>
+                </property>
+            </macro-action>
+            <macro-action type="joystick">
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>11111111-1111-4111-8111-111111111111</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>2</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="logical-device" uid="ld-axis-2">
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>axis</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>5</value>
+                </property>
+                <property type="float">
+                    <name>value</name>
+                    <value>0.0</value>
+                </property>
+                <property type="axis_mode">
+                    <name>axis-mode</name>
+                    <value>absolute</value>
+                </property>
+            </macro-action>
+            <macro-action type="logical-device" uid="gone">
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>9</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="osc" uid="osc-fire">
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="osc" uid="osc-missing">
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <property type="string">
+                <name>action-label</name>
+                <value>Big macro</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000003" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>5</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>hat</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000010" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>left_stick_x</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000012" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>9</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>a</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000013" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>3</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>Left-Trigger</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000017" type="send-osc">
+            <property type="string">
+                <name>target</name>
+                <value>reply</value>
+            </property>
+            <property type="string">
+                <name>target-name</name>
+                <value/>
+            </property>
+            <property type="string">
+                <name>address</name>
+                <value>/fire</value>
+            </property>
+            <property type="string">
+                <name>values</name>
+                <value>[]</value>
+            </property>
+            <property type="float">
+                <name>input-min</name>
+                <value>-1.0</value>
+            </property>
+            <property type="float">
+                <name>input-max</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000018" type="send-osc">
+            <property type="string">
+                <name>target</name>
+                <value>somewhere</value>
+            </property>
+            <property type="string">
+                <name>target-name</name>
+                <value>My target</value>
+            </property>
+            <property type="string">
+                <name>address</name>
+                <value>/x</value>
+            </property>
+            <property type="string">
+                <name>values</name>
+                <value>[]</value>
+            </property>
+            <property type="float">
+                <name>input-min</name>
+                <value>-1.0</value>
+            </property>
+            <property type="float">
+                <name>input-max</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000036" type="merge-axis">
+            <property type="string">
+                <name>label</name>
+                <value>Brakes</value>
+            </property>
+            <property type="uuid">
+                <name>axis1-guid</name>
+                <value>11111111-1111-4111-8111-111111111111</value>
+            </property>
+            <property type="int">
+                <name>axis1-axis</name>
+                <value>1</value>
+            </property>
+            <property type="uuid">
+                <name>axis2-guid</name>
+                <value>22222222-2222-4222-8222-222222222222</value>
+            </property>
+            <property type="int">
+                <name>axis2-axis</name>
+                <value>9</value>
+            </property>
+            <property type="string">
+                <name>operation</name>
+                <value>bidirectional</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="a0326ebf-10cd-82cb-81a9-2d4690abef36" point="out" to="00000000-0000-4000-8000-000000000002"/>
+            <connect id="a59d0016-af35-8036-8871-5c211c70b5aa" point="out" to="00000000-0000-4000-8000-000000000037"/>
+            <connect id="2a57b1b6-58e1-8794-87be-00323d75fb3e" point="out" to="00000000-0000-4000-8000-000000000033"/>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000002" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000037" type="dual-axis-deadzone">
+            <property type="string">
+                <name>label</name>
+                <value>Dead</value>
+            </property>
+            <property type="float">
+                <name>inner-deadzone</name>
+                <value>0.05</value>
+            </property>
+            <property type="float">
+                <name>outer-deadzone</name>
+                <value>0.1</value>
+            </property>
+            <property type="uuid">
+                <name>axis1-guid</name>
+                <value>11111111-1111-4111-8111-111111111111</value>
+            </property>
+            <property type="int">
+                <name>axis1-axis</name>
+                <value>2</value>
+            </property>
+            <property type="uuid">
+                <name>axis2-guid</name>
+                <value>99999999-9999-4999-8999-999999999999</value>
+            </property>
+            <property type="int">
+                <name>axis2-axis</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Dual label</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="98148ad0-cb83-8499-9ffc-356a5f5ea7db" point="first" to="00000000-0000-4000-8000-000000000002"/>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000033" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>current_input</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>range</value>
+                    </property>
+                    <property type="float">
+                        <name>lower-limit</name>
+                        <value>-1.0</value>
+                    </property>
+                    <property type="float">
+                        <name>upper-limit</name>
+                        <value>1.0</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>axis</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>1</value>
+                    </property>
+                </input>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>1</value>
+                    </property>
+                    <property type="string">
+                        <name>osc-uid</name>
+                        <value>osc-fire</value>
+                    </property>
+                </input>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>99999999-9999-4999-8999-999999999999</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>3</value>
+                    </property>
+                </input>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>keyboard</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="int">
+                        <name>scan-code</name>
+                        <value>30</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-extended</name>
+                        <value>False</value>
+                    </property>
+                </input>
+                <input>
+                    <property type="int">
+                        <name>scan-code</name>
+                        <value>29</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-extended</name>
+                        <value>True</value>
+                    </property>
+                </input>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>vjoy</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>range</value>
+                    </property>
+                    <property type="float">
+                        <name>lower-limit</name>
+                        <value>-1.0</value>
+                    </property>
+                    <property type="float">
+                        <name>upper-limit</name>
+                        <value>1.0</value>
+                    </property>
+                </comparator>
+                <property type="int">
+                    <name>vjoy-id</name>
+                    <value>1</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>axis</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>2</value>
+                </property>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>logical_device</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>1</value>
+                </property>
+                <property type="string">
+                    <name>uid</name>
+                    <value>ld-button-1</value>
+                </property>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>logical_device</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>8</value>
+                </property>
+                <property type="string">
+                    <name>uid</name>
+                    <value>ld-gone</value>
+                </property>
+            </condition>
+            <property type="string">
+                <name>action-label</name>
+                <value>Cond</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="4256a1e5-ea4c-852e-a2f5-5c0fcb66a6c6" point="true" to="00000000-0000-4000-8000-000000000031"/>
+            <connect id="3fb94da9-a6b1-8b98-9852-2e9f5c8a43f4" point="false" to="00000000-0000-4000-8000-000000000032"/>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000031" type="map-to-keyboard">
+            <input>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>31</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+            </input>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000032" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000011" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>2</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>dpad_up</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000014" type="map-to-logical-device">
+            <property type="int">
+                <name>logical-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>logical-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="string">
+                <name>logical-input-uid</name>
+                <value>ld-button-1</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>To logical</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000015" type="map-to-logical-device">
+            <property type="int">
+                <name>logical-input-id</name>
+                <value>7</value>
+            </property>
+            <property type="input_type">
+                <name>logical-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000016" type="map-to-logical-device">
+            <property type="int">
+                <name>logical-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>logical-input-type</name>
+                <value>hat</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000009" type="map-to-mouse">
+            <property type="string">
+                <name>mode</name>
+                <value>Motion</value>
+            </property>
+            <property type="int">
+                <name>direction</name>
+                <value>0</value>
+            </property>
+            <property type="int">
+                <name>min-speed</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>max-speed</name>
+                <value>5</value>
+            </property>
+            <property type="float">
+                <name>time-to-max-speed</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000008" type="map-to-mouse">
+            <property type="string">
+                <name>mode</name>
+                <value>Button</value>
+            </property>
+            <property type="string">
+                <name>button</name>
+                <value>Left</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000006" type="map-to-keyboard">
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="3d1b9724-8c24-8bc7-9a00-8c74de3f3759" type="map-to-mouse">
+            <property type="string">
+                <name>mode</name>
+                <value>Motion</value>
+            </property>
+            <property type="int">
+                <name>direction</name>
+                <value>0</value>
+            </property>
+            <property type="int">
+                <name>min-speed</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>max-speed</name>
+                <value>5</value>
+            </property>
+            <property type="float">
+                <name>time-to-max-speed</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00fd7e38-5873-8b65-9666-bcdd373b13f8" type="map-to-mouse">
+            <property type="string">
+                <name>mode</name>
+                <value>Button</value>
+            </property>
+            <property type="string">
+                <name>button</name>
+                <value>Left</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000034" type="chain">
+            <property type="float">
+                <name>timeout</name>
+                <value>1.0</value>
+            </property>
+            <property type="int">
+                <name>steps</name>
+                <value>2</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="771a853a-f6c6-849d-8757-c5f71d584290" point="1" to="00000000-0000-4000-8000-000000000010"/>
+            <connect id="e91da94e-2f39-8908-a6dd-3234ba1aedac" point="2" to="00000000-0000-4000-8000-000000000025"/>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000025" type="run-command">
+            <property type="string">
+                <name>executable</name>
+                <value>C:\Tools\launcher.exe</value>
+            </property>
+            <property type="string">
+                <name>arguments</name>
+                <value>--fast /x</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000035" type="tempo">
+            <property type="float">
+                <name>threshold</name>
+                <value>0.5</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>release</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <connect id="b67f0dfb-29a9-8104-b46f-1bf78736f9a4" point="short" to="00000000-0000-4000-8000-000000000027"/>
+            <connect id="62de7abd-c26f-8166-892e-97ab940e32b7" point="long" to="00000000-0000-4000-8000-000000000024"/>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000027" type="play-sound">
+            <property type="string">
+                <name>filename</name>
+                <value>C:\Sounds\beep.wav</value>
+            </property>
+            <property type="int">
+                <name>volume</name>
+                <value>50</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000024" type="text-to-speech">
+            <property type="string">
+                <name>text</name>
+                <value>The quick brown fox jumps over the lazy dog and keeps running far away</value>
+            </property>
+            <property type="string">
+                <name>queue-mode</name>
+                <value>queue</value>
+            </property>
+            <property type="float">
+                <name>playback-rate</name>
+                <value>1.0</value>
+            </property>
+            <property type="float">
+                <name>playback-volume</name>
+                <value>1.0</value>
+            </property>
+            <property type="float">
+                <name>playback-pitch</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000019" type="load-profile">
+            <property type="string">
+                <name>load-profile</name>
+                <value>C:/Users/Nobody/Profiles/../Other.gremlin</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000020" type="load-profile">
+            <property type="string">
+                <name>load-profile</name>
+                <value/>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000028" type="description">
+            <property type="string">
+                <name>description</name>
+                <value>Left stick trim note</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000026" type="run-command">
+            <property type="string">
+                <name>executable</name>
+                <value/>
+            </property>
+            <property type="string">
+                <name>arguments</name>
+                <value/>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000030" type="macro">
+            <property type="bool">
+                <name>is-exclusive</name>
+                <value>False</value>
+            </property>
+            <property type="bool">
+                <name>is-preemptive</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>Count</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>1</value>
+            </property>
+            <property type="float">
+                <name>repeat-delay</name>
+                <value>0.1</value>
+            </property>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.1</value>
+                </property>
+            </macro-action>
+            <property type="string">
+                <name>action-label</name>
+                <value>Macro</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000021" type="change-mode">
+            <property type="string">
+                <name>change-type</name>
+                <value>Switch</value>
+            </property>
+            <target-mode>
+                <property type="string">
+                    <name>name</name>
+                    <value>A</value>
+                </property>
+            </target-mode>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000023" type="change-mode">
+            <property type="string">
+                <name>change-type</name>
+                <value>Previous</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00000000-0000-4000-8000-000000000004" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>2</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>9</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+        <mode parent="Default">A</mode>
+        <mode parent="A">B</mode>
+        <mode parent="Default">C</mode>
+    </modes>
+    <scripts/>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+        <device>
+            <device-id>22222222-2222-4222-8222-222222222222</device-id>
+            <device-name>Throttle</device-name>
+        </device>
+    </devices>
 </profile>

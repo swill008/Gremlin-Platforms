@@ -1,25 +1,25 @@
-<?xml version='1.0' encoding='utf-8'?>
-<profile version="16">
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>52605c67-31de-4ac4-a77b-da5896b0f8af</root-action>
+            <binding id="52605c67-31de-4ac4-a77b-da5896b0f8af">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="891b32ed-130a-83ea-9e23-832147dc007b" to="12f4d060-51ca-4b73-853c-497430730d07"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>eb4cbcb5-e9f4-4c55-9bf8-59a7fe6fad99</root-action>
+            <binding id="eb4cbcb5-e9f4-4c55-9bf8-59a7fe6fad99">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="47580bf1-21d1-8392-b2c7-c365cf6d1d80" to="cf19460e-4bed-4451-8d62-407ebd429585"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -27,6 +27,26 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
+        <action id="12f4d060-51ca-4b73-853c-497430730d07" type="double-tap">
+            <property type="float">
+                <name>threshold</name>
+                <value>0.1</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>exclusive</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Double Tap</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <connect id="5139ab76-9beb-86d4-85c3-802c7c2e98cf" point="single" to="dc1ef494-3755-4202-9aea-697e5424d738"/>
+            <connect id="85a0f2be-6c07-865b-a5fb-f1de4c431726" point="double" to="196c977f-8b65-46b6-9271-e2f1d6bbcc20"/>
+        </action>
         <action id="dc1ef494-3755-4202-9aea-697e5424d738" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -80,12 +100,6 @@
             </property>
         </action>
         <action id="cf19460e-4bed-4451-8d62-407ebd429585" type="double-tap">
-            <single-actions>
-                <action-id>dc1ef494-3755-4202-9aea-697e5424d738</action-id>
-            </single-actions>
-            <double-actions>
-                <action-id>196c977f-8b65-46b6-9271-e2f1d6bbcc20</action-id>
-            </double-actions>
             <property type="float">
                 <name>threshold</name>
                 <value>0.1</value>
@@ -102,61 +116,13 @@
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
-        </action>
-        <action id="12f4d060-51ca-4b73-853c-497430730d07" type="double-tap">
-            <single-actions>
-                <action-id>dc1ef494-3755-4202-9aea-697e5424d738</action-id>
-            </single-actions>
-            <double-actions>
-                <action-id>196c977f-8b65-46b6-9271-e2f1d6bbcc20</action-id>
-            </double-actions>
-            <property type="float">
-                <name>threshold</name>
-                <value>0.1</value>
-            </property>
-            <property type="string">
-                <name>activate-on</name>
-                <value>exclusive</value>
-            </property>
-            <property type="string">
-                <name>action-label</name>
-                <value>Double Tap</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="eb4cbcb5-e9f4-4c55-9bf8-59a7fe6fad99" type="root">
-            <actions>
-                <action-id>cf19460e-4bed-4451-8d62-407ebd429585</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="52605c67-31de-4ac4-a77b-da5896b0f8af" type="root">
-            <actions>
-                <action-id>12f4d060-51ca-4b73-853c-497430730d07</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
+            <connect id="fbe19f00-8fed-8fd9-bf04-1e635f3d2160" point="single" to="dc1ef494-3755-4202-9aea-697e5424d738"/>
+            <connect id="290b39b0-cdf2-87b4-8400-107e7b8adedc" point="double" to="196c977f-8b65-46b6-9271-e2f1d6bbcc20"/>
         </action>
     </library>
     <modes>
         <mode>Default</mode>
     </modes>
-    <scripts />
-    <devices />
+    <scripts/>
+    <devices/>
 </profile>

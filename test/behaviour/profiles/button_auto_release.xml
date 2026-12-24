@@ -1,45 +1,45 @@
-<?xml version='1.0' encoding='utf-8'?>
-<profile version="16">
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>e106a466-a6d0-4ed3-ac7d-38efe342bdb2</root-action>
+            <binding id="e106a466-a6d0-4ed3-ac7d-38efe342bdb2">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="0bca3310-404c-8155-8472-422edf977e94" to="0c780da2-bf30-4882-904c-453d09cf66cf"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>4850b4a7-83c9-420c-aa0c-d4d783148d33</root-action>
+            <binding id="4850b4a7-83c9-420c-aa0c-d4d783148d33">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="c12251a7-27ea-8522-a64b-53c44b3e0ff5" to="efae81f9-3027-473d-8f49-cc71a96b0dee"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Other</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>128a2c8d-0df0-43a3-a9ea-2b75ca10a399</root-action>
+            <binding id="128a2c8d-0df0-43a3-a9ea-2b75ca10a399">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="55da7be7-31bf-880c-9ca7-5b7f4d0c74a1" to="f9fe1fd1-6a78-4bde-be67-5d9d403e150b"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Other</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>888c7f58-22f9-4805-999a-0a0af01e559c</root-action>
+            <binding id="888c7f58-22f9-4805-999a-0a0af01e559c">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="75ea3a9e-0320-825d-acb6-8fe3d7ab8e77" to="d65949df-3a51-41f6-b12e-f7b55205521b"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -47,19 +47,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="e106a466-a6d0-4ed3-ac7d-38efe342bdb2" type="root">
-            <actions>
-                <action-id>0c780da2-bf30-4882-904c-453d09cf66cf</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="0c780da2-bf30-4882-904c-453d09cf66cf" type="change-mode">
             <property type="string">
                 <name>change-type</name>
@@ -78,19 +65,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>press</value>
-            </property>
-        </action>
-        <action id="4850b4a7-83c9-420c-aa0c-d4d783148d33" type="root">
-            <actions>
-                <action-id>efae81f9-3027-473d-8f49-cc71a96b0dee</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="efae81f9-3027-473d-8f49-cc71a96b0dee" type="map-to-vjoy">
@@ -119,19 +93,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="128a2c8d-0df0-43a3-a9ea-2b75ca10a399" type="root">
-            <actions>
-                <action-id>f9fe1fd1-6a78-4bde-be67-5d9d403e150b</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="f9fe1fd1-6a78-4bde-be67-5d9d403e150b" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -156,19 +117,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="888c7f58-22f9-4805-999a-0a0af01e559c" type="root">
-            <actions>
-                <action-id>d65949df-3a51-41f6-b12e-f7b55205521b</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="d65949df-3a51-41f6-b12e-f7b55205521b" type="change-mode">
@@ -196,6 +144,6 @@
         <mode>Default</mode>
         <mode>Other</mode>
     </modes>
-    <scripts />
-    <devices />
+    <scripts/>
+    <devices/>
 </profile>

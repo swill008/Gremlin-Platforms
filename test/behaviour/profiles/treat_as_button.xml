@@ -1,34 +1,34 @@
-<?xml version='1.0' encoding='utf-8'?>
-<profile version="16">
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>94932eaa-bca4-4b38-8499-f033ef62a9eb</root-action>
+            <binding id="94932eaa-bca4-4b38-8499-f033ef62a9eb">
                 <behavior>button</behavior>
                 <virtual-button>
                     <lower-limit>0.25</lower-limit>
                     <upper-limit>0.75</upper-limit>
                     <axis-button-direction>anywhere</axis-button-direction>
                 </virtual-button>
-            </action-configuration>
+                <connect id="82eb4a58-5f2a-8953-b3c4-efc3e78602dd" to="c8857218-ba0b-4c7e-886c-cae2cfe65a0a"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>hat</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>2cf636e8-315b-4c9d-961a-f4c03856bd2a</root-action>
+            <binding id="2cf636e8-315b-4c9d-961a-f4c03856bd2a">
                 <behavior>button</behavior>
                 <virtual-button>
                     <hat-direction>north</hat-direction>
                     <hat-direction>south</hat-direction>
                 </virtual-button>
-            </action-configuration>
+                <connect id="7467c846-90eb-8a28-97de-2285d613071c" to="a78845cb-51f9-471a-838e-f99403e074a6"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -36,19 +36,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="94932eaa-bca4-4b38-8499-f033ef62a9eb" type="root">
-            <actions>
-                <action-id>c8857218-ba0b-4c7e-886c-cae2cfe65a0a</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="c8857218-ba0b-4c7e-886c-cae2cfe65a0a" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -73,19 +60,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="2cf636e8-315b-4c9d-961a-f4c03856bd2a" type="root">
-            <actions>
-                <action-id>a78845cb-51f9-471a-838e-f99403e074a6</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="a78845cb-51f9-471a-838e-f99403e074a6" type="map-to-vjoy">
@@ -118,6 +92,6 @@
     <modes>
         <mode>Default</mode>
     </modes>
-    <scripts />
-    <devices />
+    <scripts/>
+    <devices/>
 </profile>

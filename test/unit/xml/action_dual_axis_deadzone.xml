@@ -1,23 +1,11 @@
 ﻿<?xml version="1.0" ?>
-<profile version="14">
+<profile version="17">
+    <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="8a089715-2007-4612-955f-20b9763402a4" type="root">
-            <actions>
-                <action-id>20465c1e-afb3-49f9-9e43-1d7087f0e8ce</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="20465c1e-afb3-49f9-9e43-1d7087f0e8ce" type="dual-axis-deadzone">
             <property type="string">
                 <name>label</name>
@@ -47,12 +35,6 @@
                 <name>axis2-axis</name>
                 <value>2</value>
             </property>
-            <output1-actions>
-                <action-id>ff520daf-1c55-4da0-aedf-c08c101c0996</action-id>
-            </output1-actions>
-            <output2-actions>
-                <action-id>2899b1c3-0466-409f-a9bf-fa710bf70451</action-id>
-            </output2-actions>
             <property type="string">
                 <name>action-label</name>
                 <value>Dual Axis Deadzone</value>
@@ -61,6 +43,9 @@
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
+            <connect id="5c49302e-ade2-84f0-a295-ba52c12e49be" point="first" to="ff520daf-1c55-4da0-aedf-c08c101c0996"/>
+            <connect id="08da5405-0629-8482-92e9-c8c6d44dddf8" point="second" to="2899b1c3-0466-409f-a9bf-fa710bf70451"/>
+            <lane mode="Default"/>
         </action>
         <action id="ff520daf-1c55-4da0-aedf-c08c101c0996" type="map-to-vjoy">
             <property type="int">
@@ -127,4 +112,5 @@
         <mode>Default</mode>
     </modes>
     <scripts/>
+    <devices/>
 </profile>

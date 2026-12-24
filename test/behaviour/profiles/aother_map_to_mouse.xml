@@ -1,115 +1,115 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>1a98789f-90e4-56e5-96b5-3202b9612b9e</root-action>
+            <binding id="1a98789f-90e4-56e5-96b5-3202b9612b9e">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="223fbcf3-ea92-8135-87c3-446e7147dd19" to="878e8a89-6823-550e-94f9-1d62f74f7bc4"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>1a8b46d0-ce77-5269-abc8-1b4d2c824640</root-action>
+            <binding id="1a8b46d0-ce77-5269-abc8-1b4d2c824640">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="18c2b726-2fec-852e-b61f-014e699482f8" to="69e82fe9-add9-5ca8-bd0e-4b40fce1b092"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>3</input-id>
-            <action-configuration>
-                <root-action>1e565794-2d19-5033-b2e5-17552bcbcac4</root-action>
+            <binding id="1e565794-2d19-5033-b2e5-17552bcbcac4">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="bba47ebd-3337-8027-87ff-2564ae6728ea" to="88b2a2da-aa80-5f55-b098-4cf51f7299c7"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>4</input-id>
-            <action-configuration>
-                <root-action>9360e0f9-df31-513c-861b-974974c2a419</root-action>
+            <binding id="9360e0f9-df31-513c-861b-974974c2a419">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="68d00fc7-bca4-88d7-b6d0-98961df88155" to="e4876033-f1f3-5ca0-831a-8274981ee7cd"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>5</input-id>
-            <action-configuration>
-                <root-action>974c86f7-0e01-557d-947a-f8f4a3d60d6f</root-action>
+            <binding id="974c86f7-0e01-557d-947a-f8f4a3d60d6f">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="3803f703-aa43-8a23-8849-9f367baf2f8e" to="56e06ccc-a414-5b58-9947-e3801f5577da"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>6</input-id>
-            <action-configuration>
-                <root-action>804701c1-ddbd-5428-9834-65c5169e7030</root-action>
+            <binding id="804701c1-ddbd-5428-9834-65c5169e7030">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="d3d501df-6651-873c-b750-1810ced03332" to="eb4a4c3f-2a6a-5a83-97b4-b05db84febe9"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>7</input-id>
-            <action-configuration>
-                <root-action>b92760c9-4c81-5e33-b56f-7539495d9029</root-action>
+            <binding id="b92760c9-4c81-5e33-b56f-7539495d9029">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="849bdd62-48d0-80b7-aa74-4310c9122efe" to="99cabf5b-6413-5668-88d9-acf79b778c55"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>8</input-id>
-            <action-configuration>
-                <root-action>c5dc2062-140e-5360-a5a3-1323e9f5f083</root-action>
+            <binding id="c5dc2062-140e-5360-a5a3-1323e9f5f083">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="514e6466-62f2-8dcc-880e-c852f0e654a4" to="6aeed880-1eb8-5da5-b047-82249585b121"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>03131490-54ce-5a9e-a466-6e83d84449a0</root-action>
+            <binding id="03131490-54ce-5a9e-a466-6e83d84449a0">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="80accde6-3832-871f-8358-11ca3d728d80" to="fc030f91-e645-5007-8cdd-3e552d081287"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>213b53a6-a41d-5b7d-9d66-18ef82091533</root-action>
+            <binding id="213b53a6-a41d-5b7d-9d66-18ef82091533">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="32d845b5-289b-8022-a882-e335be83bbb9" to="c16e582c-ebab-537b-ac4e-68680f80b201"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>hat</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>e0e465ce-ee9f-54af-b8ea-cc73896f3347</root-action>
+            <binding id="e0e465ce-ee9f-54af-b8ea-cc73896f3347">
                 <behavior>hat</behavior>
-            </action-configuration>
+                <connect id="fa0c9c7b-5b46-867e-ad17-783ae25e3f3d" to="7b6f4c89-0a71-5338-80a7-dd9732cbdd75"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -135,19 +135,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="1a98789f-90e4-56e5-96b5-3202b9612b9e" type="root">
-            <actions>
-                <action-id>878e8a89-6823-550e-94f9-1d62f74f7bc4</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="69e82fe9-add9-5ca8-bd0e-4b40fce1b092" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
@@ -164,19 +151,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="1a8b46d0-ce77-5269-abc8-1b4d2c824640" type="root">
-            <actions>
-                <action-id>69e82fe9-add9-5ca8-bd0e-4b40fce1b092</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="88b2a2da-aa80-5f55-b098-4cf51f7299c7" type="map-to-mouse">
@@ -197,19 +171,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="1e565794-2d19-5033-b2e5-17552bcbcac4" type="root">
-            <actions>
-                <action-id>88b2a2da-aa80-5f55-b098-4cf51f7299c7</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="e4876033-f1f3-5ca0-831a-8274981ee7cd" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
@@ -226,19 +187,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="9360e0f9-df31-513c-861b-974974c2a419" type="root">
-            <actions>
-                <action-id>e4876033-f1f3-5ca0-831a-8274981ee7cd</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="56e06ccc-a414-5b58-9947-e3801f5577da" type="map-to-mouse">
@@ -259,19 +207,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="974c86f7-0e01-557d-947a-f8f4a3d60d6f" type="root">
-            <actions>
-                <action-id>56e06ccc-a414-5b58-9947-e3801f5577da</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="eb4a4c3f-2a6a-5a83-97b4-b05db84febe9" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
@@ -290,19 +225,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="804701c1-ddbd-5428-9834-65c5169e7030" type="root">
-            <actions>
-                <action-id>eb4a4c3f-2a6a-5a83-97b4-b05db84febe9</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="99cabf5b-6413-5668-88d9-acf79b778c55" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
@@ -319,19 +241,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="b92760c9-4c81-5e33-b56f-7539495d9029" type="root">
-            <actions>
-                <action-id>99cabf5b-6413-5668-88d9-acf79b778c55</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="6aeed880-1eb8-5da5-b047-82249585b121" type="map-to-mouse">
@@ -364,19 +273,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="c5dc2062-140e-5360-a5a3-1323e9f5f083" type="root">
-            <actions>
-                <action-id>6aeed880-1eb8-5da5-b047-82249585b121</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="fc030f91-e645-5007-8cdd-3e552d081287" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
@@ -405,19 +301,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="03131490-54ce-5a9e-a466-6e83d84449a0" type="root">
-            <actions>
-                <action-id>fc030f91-e645-5007-8cdd-3e552d081287</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="c16e582c-ebab-537b-ac4e-68680f80b201" type="map-to-mouse">
@@ -450,19 +333,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="213b53a6-a41d-5b7d-9d66-18ef82091533" type="root">
-            <actions>
-                <action-id>c16e582c-ebab-537b-ac4e-68680f80b201</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="7b6f4c89-0a71-5338-80a7-dd9732cbdd75" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
@@ -493,23 +363,10 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="e0e465ce-ee9f-54af-b8ea-cc73896f3347" type="root">
-            <actions>
-                <action-id>7b6f4c89-0a71-5338-80a7-dd9732cbdd75</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
     </library>
     <modes>
         <mode>Default</mode>
     </modes>
-    <scripts />
-    <devices />
+    <scripts/>
+    <devices/>
 </profile>

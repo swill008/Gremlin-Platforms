@@ -1,15 +1,15 @@
 ﻿<?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>65651695-92ff-4799-b0a1-6c1de60d753b</root-action>
+            <binding id="65651695-92ff-4799-b0a1-6c1de60d753b">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="98608318-321f-8d62-98e2-0b88c0a9fd24" to="65ec5eac-dff7-4eff-8e99-0704e2120bda"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -17,19 +17,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="65651695-92ff-4799-b0a1-6c1de60d753b" type="root">
-            <actions>
-                <action-id>65ec5eac-dff7-4eff-8e99-0704e2120bda</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="65ec5eac-dff7-4eff-8e99-0704e2120bda" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -61,4 +48,5 @@
         <mode>Default</mode>
     </modes>
     <scripts/>
+    <devices/>
 </profile>

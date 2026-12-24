@@ -1,15 +1,15 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>00000000-0000-0000-0000-000000a71010</root-action>
+            <binding id="00000000-0000-0000-0000-000000a71010">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="868cf0a2-9920-8ac6-921c-f6675eaeae82" to="00000000-0000-0000-0000-000000a71011"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -17,19 +17,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="00000000-0000-0000-0000-000000a71010" type="root">
-            <actions>
-                <action-id>00000000-0000-0000-0000-000000a71011</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="00000000-0000-0000-0000-000000a71011" type="dual-axis-deadzone">
             <property type="string">
                 <name>label</name>
@@ -59,12 +46,6 @@
                 <name>axis2-axis</name>
                 <value>2</value>
             </property>
-            <output1-actions>
-                <action-id>00000000-0000-0000-0000-000000a71012</action-id>
-            </output1-actions>
-            <output2-actions>
-                <action-id>00000000-0000-0000-0000-000000a71013</action-id>
-            </output2-actions>
             <property type="string">
                 <name>action-label</name>
                 <value>Dual Axis Deadzone</value>
@@ -73,6 +54,8 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="6b4caa26-2fee-8a42-94c0-cb9c50ebdd21" point="first" to="00000000-0000-0000-0000-000000a71012"/>
+            <connect id="e2be268e-6af1-8490-8c82-49ddafd5e1dd" point="second" to="00000000-0000-0000-0000-000000a71013"/>
         </action>
         <action id="00000000-0000-0000-0000-000000a71012" type="map-to-vjoy">
             <property type="int">

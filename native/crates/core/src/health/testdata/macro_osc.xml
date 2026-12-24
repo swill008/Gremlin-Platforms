@@ -1,25 +1,25 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>11111111-1111-4111-8111-111111111111</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>b0000000-0000-4000-8000-000000000001</root-action>
+            <binding id="b0000000-0000-4000-8000-000000000001">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="8c832e0d-0216-8b6e-b4c1-513640f82b82" to="65bbd7c4-8600-8209-be7b-344555a23527"/>
+            </binding>
         </input>
         <input>
             <device-id>11111111-1111-4111-8111-111111111111</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>b0000000-0000-4000-8000-000000000002</root-action>
+            <binding id="b0000000-0000-4000-8000-000000000002">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="a05b9ab0-7d3b-8ff0-8cfa-18805c74acf2" to="9e1f5d23-526d-83e7-8e8f-40c1a9cda73a"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -27,7 +27,7 @@
         <macro-default-delay>1e-05</macro-default-delay>
     </settings>
     <library>
-        <action id="b0000000-0000-4000-8000-000000000001" type="macro">
+        <action id="65bbd7c4-8600-8209-be7b-344555a23527" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
                 <value>False</value>
@@ -127,7 +127,7 @@
                 <value>press</value>
             </property>
         </action>
-        <action id="b0000000-0000-4000-8000-000000000002" type="macro">
+        <action id="9e1f5d23-526d-83e7-8e8f-40c1a9cda73a" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
                 <value>False</value>

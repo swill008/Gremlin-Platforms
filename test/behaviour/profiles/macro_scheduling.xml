@@ -1,105 +1,107 @@
-<?xml version='1.0' encoding='utf-8'?>
-<profile version="16">
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000201</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000201">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="7eaf04e5-ce8f-86b4-8c34-1e517a951f96" to="c0ffee00-0000-4000-8000-000000000101"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000202</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000202">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="06c08070-3edd-8c9e-a0f3-b0bfafa357cb" to="c0ffee00-0000-4000-8000-000000000102"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>3</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000203</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000203">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="5798af71-c8ed-8aa8-9298-e5e33494eaf1" to="c0ffee00-0000-4000-8000-000000000103"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>4</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000204</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000204">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="df5f2722-e210-8e28-8717-9d833cbebcd2" to="c0ffee00-0000-4000-8000-000000000104"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>6</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000206</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000206">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="18770cd6-0243-82a6-8047-52835997a8ab" to="c0ffee00-0000-4000-8000-000000000107"/>
+                <connect id="72d451ba-e1ab-8751-b73b-0526489cc95c" to="c0ffee00-0000-4000-8000-000000000108"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>7</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000207</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000207">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="8863507a-ca42-8428-8e56-d80f14f4ca52" to="c0ffee00-0000-4000-8000-000000000109"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>8</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000208</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000208">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="a2107654-0e25-85ea-b6e5-1322884897d6" to="c0ffee00-0000-4000-8000-000000000110"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>9</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000209</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000209">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="4c1f1a01-098c-8b36-81e7-1aee3c654410" to="c0ffee00-0000-4000-8000-000000000111"/>
+                <connect id="2ccfdeb0-6816-8cdb-ab38-b1e028e92e80" to="c0ffee00-0000-4000-8000-000000000112"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>10</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000210</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000210">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="0dbc327d-68bb-8b5e-8d5b-5ee07c7a78da" to="c0ffee00-0000-4000-8000-000000000113"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>5</input-id>
-            <action-configuration>
-                <root-action>c0ffee00-0000-4000-8000-000000000211</root-action>
+            <binding id="c0ffee00-0000-4000-8000-000000000211">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="b4b668d4-81de-84f5-8e6e-0e335989c5bb" to="c0ffee00-0000-4000-8000-000000000114"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -179,19 +181,6 @@
                 <value>press</value>
             </property>
         </action>
-        <action id="c0ffee00-0000-4000-8000-000000000201" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000101</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="c0ffee00-0000-4000-8000-000000000102" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
@@ -262,19 +251,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>press</value>
-            </property>
-        </action>
-        <action id="c0ffee00-0000-4000-8000-000000000202" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000102</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="c0ffee00-0000-4000-8000-000000000103" type="macro">
@@ -349,19 +325,6 @@
                 <value>press</value>
             </property>
         </action>
-        <action id="c0ffee00-0000-4000-8000-000000000203" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000103</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="c0ffee00-0000-4000-8000-000000000104" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
@@ -432,19 +395,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>press</value>
-            </property>
-        </action>
-        <action id="c0ffee00-0000-4000-8000-000000000204" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000104</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="c0ffee00-0000-4000-8000-000000000107" type="macro">
@@ -519,20 +469,6 @@
                 <value>press</value>
             </property>
         </action>
-        <action id="c0ffee00-0000-4000-8000-000000000206" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000107</action-id>
-                <action-id>c0ffee00-0000-4000-8000-000000000108</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="c0ffee00-0000-4000-8000-000000000108" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
@@ -601,19 +537,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="c0ffee00-0000-4000-8000-000000000207" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000109</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="c0ffee00-0000-4000-8000-000000000110" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
@@ -664,19 +587,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="c0ffee00-0000-4000-8000-000000000208" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000110</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="c0ffee00-0000-4000-8000-000000000111" type="macro">
@@ -757,20 +667,6 @@
                 <value>press</value>
             </property>
         </action>
-        <action id="c0ffee00-0000-4000-8000-000000000209" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000111</action-id>
-                <action-id>c0ffee00-0000-4000-8000-000000000112</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="c0ffee00-0000-4000-8000-000000000113" type="macro">
             <property type="bool">
                 <name>is-exclusive</name>
@@ -817,19 +713,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>press</value>
-            </property>
-        </action>
-        <action id="c0ffee00-0000-4000-8000-000000000210" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000113</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
         <action id="c0ffee00-0000-4000-8000-000000000114" type="macro">
@@ -904,23 +787,10 @@
                 <value>press</value>
             </property>
         </action>
-        <action id="c0ffee00-0000-4000-8000-000000000211" type="root">
-            <actions>
-                <action-id>c0ffee00-0000-4000-8000-000000000114</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
     </library>
     <modes>
         <mode>Default</mode>
     </modes>
-    <scripts />
-    <devices />
+    <scripts/>
+    <devices/>
 </profile>

@@ -1,18 +1,12 @@
-<profile version="14">
+<?xml version="1.0" ?>
+<profile version="17">
+    <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
-
     <library>
         <action id="ac905a47-9ad3-4b65-b702-fbae1d133609" type="tempo">
-            <short-actions>
-                <action-id>fbe6be7b-07c9-4400-94f2-caa245ebcc7e</action-id>
-                <action-id>80e29257-f2ad-43bf-b5ab-9229d01e64d7</action-id>
-            </short-actions>
-            <long-actions>
-                <action-id>2bf10c03-a9d3-4410-a56a-70643e2c05b8</action-id>
-            </long-actions>
             <property type="string">
                 <name>activate-on</name>
                 <value>press</value>
@@ -23,14 +17,17 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
+            <connect id="21cedef6-f944-8092-bd79-6821f679e7ce" point="short" to="fbe6be7b-07c9-4400-94f2-caa245ebcc7e"/>
+            <connect id="821d9f01-ed33-849d-b4fd-fdd930d25130" point="short" to="80e29257-f2ad-43bf-b5ab-9229d01e64d7"/>
+            <connect id="bf33ed8f-5cd8-8891-a201-ee8345a18576" point="long" to="2bf10c03-a9d3-4410-a56a-70643e2c05b8"/>
+            <lane mode="Default"/>
         </action>
-
         <action id="fbe6be7b-07c9-4400-94f2-caa245ebcc7e" type="description">
             <property type="string">
                 <name>description</name>
@@ -38,7 +35,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -52,7 +49,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -66,7 +63,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -74,5 +71,9 @@
             </property>
         </action>
     </library>
-
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
 </profile>

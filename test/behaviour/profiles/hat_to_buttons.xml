@@ -1,15 +1,15 @@
 ﻿<?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>hat</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>5e30cdc5-a955-40f5-a42a-bda7096a46c4</root-action>
+            <binding id="5e30cdc5-a955-40f5-a42a-bda7096a46c4">
                 <behavior>hat</behavior>
-            </action-configuration>
+                <connect id="06d9d011-eaea-88e8-be87-e848dec15899" to="007d2223-4080-4269-9cc2-d9f3912e9b80"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -17,6 +17,23 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
+        <action id="007d2223-4080-4269-9cc2-d9f3912e9b80" type="hat-buttons">
+            <property type="int">
+                <name>button-count</name>
+                <value>4</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Hat as Buttons</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <connect id="45c8d12b-8b0c-8851-801c-37e85d0062a9" point="North" to="c98dbb1e-3739-46ef-a83d-be626c47d1d0"/>
+            <connect id="1e604826-d1e6-8864-ab29-a71cdf8993dd" point="East" to="c4e1e128-04e0-4f98-86af-94d88a250e90"/>
+            <connect id="d6fbbcf2-8581-8b41-b217-03752c3fcbe9" point="South" to="151f1774-4cff-4c9d-91d4-16dd9d5a3c23"/>
+        </action>
         <action id="c98dbb1e-3739-46ef-a83d-be626c47d1d0" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -93,43 +110,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
-            </property>
-        </action>
-        <action id="007d2223-4080-4269-9cc2-d9f3912e9b80" type="hat-buttons">
-            <property type="int">
-                <name>button-count</name>
-                <value>4</value>
-            </property>
-            <North>
-                <action-id>c98dbb1e-3739-46ef-a83d-be626c47d1d0</action-id>
-            </North>
-            <East>
-                <action-id>c4e1e128-04e0-4f98-86af-94d88a250e90</action-id>
-            </East>
-            <South>
-                <action-id>151f1774-4cff-4c9d-91d4-16dd9d5a3c23</action-id>
-            </South>
-            <West/>
-            <property type="string">
-                <name>action-label</name>
-                <value>Hat as Buttons</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="5e30cdc5-a955-40f5-a42a-bda7096a46c4" type="root">
-            <actions>
-                <action-id>007d2223-4080-4269-9cc2-d9f3912e9b80</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
     </library>

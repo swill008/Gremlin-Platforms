@@ -1,21 +1,23 @@
-<profile version="14">
-    <settings>
-        <startup-mode>Default</startup-mode>
-        <macro-default-delay>0.05</macro-default-delay>
-    </settings>
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>1ddcef70-0108-11f0-8004-444553540000</device-id>
             <input-type>button</input-type>
-            <input-id>6</input-id>
             <mode>Default</mode>
-            <action-configuration>
-                <root-action>ac905a47-9ad3-4b65-b702-fbae1d133609</root-action>
+            <input-id>6</input-id>
+            <binding id="ac905a47-9ad3-4b65-b702-fbae1d133609">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="47dfadfa-63b2-8bcd-a7c4-96b67405e433" to="ac905a47-9ad3-4b65-b702-fbae1d133608"/>
+                <connect id="2cb228ec-bbad-8518-8e0a-924196223ed8" to="f6d6a7af-baef-4b42-ab93-44608dedc859"/>
+                <connect id="e11e0cda-aeef-87ab-8ee2-bee815b4e969" to="d67cbad2-da3f-4b59-b434-2d493e7e6185"/>
+            </binding>
         </input>
     </inputs>
-
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
     <library>
         <action id="ac905a47-9ad3-4b65-b702-fbae1d133608" type="description">
             <property type="string">
@@ -24,14 +26,13 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
         </action>
-
         <action id="f6d6a7af-baef-4b42-ab93-44608dedc859" type="description">
             <property type="string">
                 <name>description</name>
@@ -39,15 +40,13 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
         </action>
-
-
         <action id="d67cbad2-da3f-4b59-b434-2d493e7e6185" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -71,28 +70,17 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
         </action>
-
-        <action id="ac905a47-9ad3-4b65-b702-fbae1d133609" type="root">
-            <actions>
-                <action-id>ac905a47-9ad3-4b65-b702-fbae1d133608</action-id>
-                <action-id>f6d6a7af-baef-4b42-ab93-44608dedc859</action-id>
-                <action-id>d67cbad2-da3f-4b59-b434-2d493e7e6185</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value></value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
     </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
 </profile>

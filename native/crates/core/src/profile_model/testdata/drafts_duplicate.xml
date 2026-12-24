@@ -1,55 +1,47 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>11111111-1111-4111-8111-111111111111</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-0000-4000-8000-000000000001</root-action>
+            <binding id="aaaaaaaa-0000-4000-8000-000000000001">
                 <behavior>button</behavior>
-            </action-configuration>
-        </input>
-        <input>
-            <device-id>11111111-1111-4111-8111-111111111111</device-id>
-            <input-type>button</input-type>
-            <mode>Default</mode>
-            <input-id>2</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-0000-4000-8000-000000000006</root-action>
-                <behavior>button</behavior>
-            </action-configuration>
+                <connect id="4f17766f-ced8-8231-991c-82c509c1b693" to="aaaaaaaa-0000-4000-8000-000000000002"/>
+                <connect id="d9916a29-63d6-8183-9516-9ed95f3e2bc6" to="aaaaaaaa-0000-4000-8000-000000000005"/>
+            </binding>
         </input>
         <input>
             <device-id>11111111-1111-4111-8111-111111111111</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>4</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-0000-4000-8000-000000000009</root-action>
+            <binding id="aaaaaaaa-0000-4000-8000-000000000009">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="9cbc4f2d-d809-8cfd-8d39-d3cfa97d2b95" to="aaaaaaaa-0000-4000-8000-000000000010"/>
+            </binding>
         </input>
         <input>
             <device-id>11111111-1111-4111-8111-111111111111</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>5</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-0000-4000-8000-000000000011</root-action>
+            <binding id="aaaaaaaa-0000-4000-8000-000000000011">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="a094e51f-f33b-89e6-8bd7-f485880e2af8" to="aaaaaaaa-0000-4000-8000-000000000010"/>
+                <connect id="03c8edec-d490-8d0f-bc14-4e49ff1ce63f" to="aaaaaaaa-0000-4000-8000-000000000012"/>
+            </binding>
         </input>
         <input>
             <device-id>11111111-1111-4111-8111-111111111111</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>6</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-0000-4000-8000-000000000014</root-action>
+            <binding id="aaaaaaaa-0000-4000-8000-000000000014">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="02ebba0b-804f-8263-92ff-c23a7eb48d57" to="00000000-0000-4000-8000-000000000003"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -58,31 +50,14 @@
         <macro-delay-source>options</macro-delay-source>
     </settings>
     <library>
-        <action id="aaaaaaaa-0000-4000-8000-000000000001" type="root">
-            <actions>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000005</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000002" type="chain">
-            <chain-0>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000003</action-id>
-            </chain-0>
-            <chain-1>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000004</action-id>
-            </chain-1>
-            <chain-2/>
             <property type="float">
                 <name>timeout</name>
                 <value>2.0</value>
+            </property>
+            <property type="int">
+                <name>steps</name>
+                <value>3</value>
             </property>
             <property type="string">
                 <name>action-label</name>
@@ -92,6 +67,7 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="ba29ffc2-07c0-87e9-94c5-0f1edea60320" point="2" to="aaaaaaaa-0000-4000-8000-000000000004"/>
         </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000004" type="run-command">
             <property type="string">
@@ -137,33 +113,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="aaaaaaaa-0000-4000-8000-000000000006" type="root">
-            <actions>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000007</action-id>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="aaaaaaaa-0000-4000-8000-000000000009" type="root">
-            <actions>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000010" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -190,27 +139,14 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="aaaaaaaa-0000-4000-8000-000000000011" type="root">
-            <actions>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000012</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000012" type="chain">
-            <chain-0>
-                <action-id>aaaaaaaa-0000-4000-8000-000000000013</action-id>
-            </chain-0>
             <property type="float">
                 <name>timeout</name>
                 <value>2.0</value>
+            </property>
+            <property type="int">
+                <name>steps</name>
+                <value>1</value>
             </property>
             <property type="string">
                 <name>action-label</name>
@@ -220,6 +156,7 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="e19df063-620f-8c09-b2b8-bcf5cfe5bbb6" point="1" to="aaaaaaaa-0000-4000-8000-000000000013"/>
         </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000013" type="map-to-vjoy">
             <property type="int">
@@ -247,18 +184,24 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="aaaaaaaa-0000-4000-8000-000000000014" type="root">
-            <actions>
-                <action-id>00000000-0000-4000-8000-000000000003</action-id>
-            </actions>
+        <action id="00000000-0000-4000-8000-000000000003" type="chain">
+            <property type="float">
+                <name>timeout</name>
+                <value>2.0</value>
+            </property>
+            <property type="int">
+                <name>steps</name>
+                <value>1</value>
+            </property>
             <property type="string">
                 <name>action-label</name>
                 <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
-                <value>disallowed</value>
+                <value>both</value>
             </property>
+            <connect id="378a408a-31f7-84e7-825f-cf4beebaebcb" point="1" to="00000000-0000-4000-8000-000000000001"/>
         </action>
         <action id="00000000-0000-4000-8000-000000000001" type="map-to-vjoy">
             <property type="int">
@@ -280,23 +223,6 @@
             <property type="string">
                 <name>action-label</name>
                 <value>inner</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>both</value>
-            </property>
-        </action>
-        <action id="00000000-0000-4000-8000-000000000003" type="chain">
-            <chain-0>
-                <action-id>00000000-0000-4000-8000-000000000001</action-id>
-            </chain-0>
-            <property type="float">
-                <name>timeout</name>
-                <value>2.0</value>
-            </property>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
