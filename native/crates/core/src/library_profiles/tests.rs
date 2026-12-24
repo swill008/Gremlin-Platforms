@@ -893,3 +893,81 @@ fn the_replaced_characters_log_line_comes_once_per_file() {
         "profiles/once-clean.xml"
     ));
 }
+
+/// The open profile, replaced by `next` once the batch has looked at it `switch_after`
+/// times: a profile load landing between two of the batch's looks.
+struct SwitchingOpen {
+    profile: Mutex<Option<ProfileModel>>,
+    next: Mutex<Option<ProfileModel>>,
+    looks: Mutex<usize>,
+    switch_after: usize,
+}
+
+impl OpenProfile for SwitchingOpen {
+    fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        f(lock(&self.profile).as_mut());
+        let mut looks = lock(&self.looks);
+        *looks += 1;
+        if *looks == self.switch_after {
+            *lock(&self.profile) = lock(&self.next).take();
+        }
+    }
+}
+
+/// A Library change lands on one profile whole, also when another profile is opened while
+/// it runs: the change made in the open profile is checked to be in the profile at its
+/// path in the same look, else it goes to that file; the profile opened stays as its file
+/// says. Fails on the old code: with the load between the batch's "is it open?" and its
+/// change (switch after the 2nd look), the change was made in the profile just opened
+/// (b.xml, unsaved), and a.xml kept nothing.
+#[test]
+fn a_profile_opened_during_a_change_never_gets_it() {
+    for switch_after in 1..=3 {
+        let files = Arc::new(FakeFiles::default());
+        files.put("profiles/a.xml", XML);
+        files.put("profiles/b.xml", XML);
+        let open = Arc::new(SwitchingOpen {
+            profile: Mutex::new(Some(model(Some("profiles/a.xml")))),
+            next: Mutex::new(Some(model(Some("profiles/b.xml")))),
+            looks: Mutex::new(0),
+            switch_after,
+        });
+        let profiles = Profiles::new(files.clone(), open.clone(), Arc::new(Recorder::default()));
+        let result = profiles.batch(&["profiles/a.xml".to_owned()], "Copy", &mut move_left);
+        let at = format!("switched after look {switch_after}");
+        assert!(result.ok, "{at}: {}", result.error);
+        // The profile opened during the change is as its file says.
+        let mut seen = false;
+        open.with(&mut |p| {
+            let p = p.unwrap();
+            assert_eq!(
+                p.fpath(),
+                Some(Path::new("profiles/b.xml")),
+                "{at}: b.xml is open"
+            );
+            assert!(!p.has_unsaved_changes(), "{at}: b.xml got the change");
+            assert!(!left_keys(p).is_empty(), "{at}: b.xml got the change");
+            seen = true;
+        });
+        assert!(seen);
+        assert_eq!(files.get("profiles/b.xml"), XML.as_bytes(), "{at}");
+        // a.xml: changed on disk, whole, when the load came before the change; when the
+        // change came first it was made in a.xml open, then replaced (its file as before).
+        let text = String::from_utf8(files.get("profiles/a.xml")).unwrap();
+        let saved = ProfileModel::load(
+            text.trim_start_matches('\u{feff}'),
+            None,
+            &LoadContext::default(),
+        )
+        .unwrap();
+        if switch_after < 3 {
+            assert!(
+                left_keys(&saved).is_empty(),
+                "{at}: a.xml didn't get the change"
+            );
+            assert_eq!(result.changed, vec!["profiles/a.xml"], "{at}");
+        } else {
+            assert_eq!(text, XML, "{at}: a.xml must be unchanged");
+        }
+    }
+}

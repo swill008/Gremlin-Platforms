@@ -226,6 +226,84 @@ fn a_library_change_while_a_profile_loads_lands_on_one_profile_whole() {
     }
 }
 
+/// The program's open profile, with a profile load (Open Profile on another thread) landing
+/// right after the batch's `after`-th look at it: the slow order of the race above, made
+/// certain.
+struct LoadAfterLook {
+    host: Arc<ProfileHost>,
+    load: std::path::PathBuf,
+    looks: std::sync::Mutex<usize>,
+    after: usize,
+}
+
+impl OpenProfile for LoadAfterLook {
+    fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        OpenProfile::with(self.host.as_ref(), f);
+        let look = {
+            let mut looks = gremlin_core::sync::lock(&self.looks);
+            *looks += 1;
+            *looks
+        };
+        if look == self.after {
+            self.host.load(&self.load).unwrap();
+        }
+    }
+
+    fn announce(&self) {
+        OpenProfile::announce(self.host.as_ref());
+    }
+}
+
+/// The race above in its slow order: second.xml opened between the batch's "is first.xml
+/// open?" and its change. The change goes to first.xml's file, whole; second.xml stays as
+/// its file says. Fails on the old code: the change was made in second.xml in memory (it
+/// had unsaved changes) and first.xml kept nothing.
+#[test]
+fn a_profile_loaded_between_the_check_and_the_change_never_gets_it() {
+    crate::test_registry::ensure_registry();
+    let w = world("lib-race-slow", 0);
+    let source = include_str!("../../../core/src/profile_model/testdata/ops_in.xml");
+    let first = w.dir.0.join("first.xml");
+    let second = w.dir.0.join("second.xml");
+    std::fs::write(&second, source).unwrap();
+    w.host.load(&second).unwrap();
+    w.host.save(&first).unwrap();
+    w.host.set_profile_path(Some(first.clone()));
+    let clock: Arc<dyn Clock> = Arc::new(w.clock.clone());
+    let mut profiles = Profiles::new(
+        Arc::new(AppProfileFiles::new(w.dir.0.clone(), Vec::new(), clock)),
+        Arc::new(LoadAfterLook {
+            host: Arc::clone(&w.host),
+            load: second.clone(),
+            looks: std::sync::Mutex::new(0),
+            // The batch's own look (each path once), then apply's "is it open?".
+            after: 2,
+        }),
+        Arc::new(TestHistory(Arc::clone(&w.env))),
+    );
+    profiles.ctx = w.host.load_context();
+    let paths = vec![first.to_string_lossy().into_owned()];
+    let result = profiles.batch(&paths, "Copy", &mut |profile, _open| {
+        profile.edit_settings(|s| s.macro_default_delay = Some(0.75));
+        BatchAnswer::done()
+    });
+    assert!(result.ok, "{result:?}");
+    assert_eq!(w.host.profile_path(), Some(second.clone()));
+    assert!(!w.host.has_unsaved_changes(), "second.xml got the change");
+    let text = std::fs::read_to_string(&first).unwrap();
+    let model = ProfileModel::load(
+        text.trim_start_matches('\u{feff}'),
+        None,
+        &LoadContext::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        model.settings().macro_default_delay,
+        Some(0.75),
+        "first.xml's file"
+    );
+}
+
 /// 10 S41 (LIB-UNDO-SAVE-AS), the real path: the open profile saved under another path
 /// (Save Profile As; also the first save, from "") is noted in the Library's file with the
 /// old path, the new path and the time; the same path again notes nothing; and no History
