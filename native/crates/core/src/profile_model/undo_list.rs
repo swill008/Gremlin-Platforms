@@ -227,7 +227,7 @@ impl ProfileModel {
         };
         let played = match &step.change {
             Change::Model { change, .. } => self.can_put_back(change, back).map(|()| {
-                self.put_back(change, back);
+                self.put_back_change(change, back);
                 UndoOutcome::Model
             }),
             Change::Page { before, after, .. } => {

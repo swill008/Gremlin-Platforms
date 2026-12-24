@@ -22,7 +22,7 @@ use crate::flow::{Lane, Place};
 use crate::sync::lock;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
-const MODEL: Result<Option<UndoOutcome>, Refusal> = Ok(Some(UndoOutcome::Model));
+const MODEL: std::result::Result<Option<UndoOutcome>, Refusal> = Ok(Some(UndoOutcome::Model));
 
 /// A box of the library.
 fn a_box(id: &str) -> Element {
@@ -97,7 +97,7 @@ fn restore_into(seen: &Arc<Mutex<Vec<Value>>>) -> PageRestore {
     Box::new(move |state: &Value| lock(&seen).push(state.clone()))
 }
 
-fn page(place: StepPlace) -> Result<Option<UndoOutcome>, Refusal> {
+fn page(place: StepPlace) -> std::result::Result<Option<UndoOutcome>, Refusal> {
     Ok(Some(UndoOutcome::Page { place }))
 }
 

@@ -220,12 +220,12 @@ impl ProfileModel {
         let value = match result {
             Ok(value) => value,
             Err(refusal) => {
-                self.put_back(&change, true);
+                self.put_back_change(&change, true);
                 return Err(refusal);
             }
         };
         if moving && self.edits_locked() && !change.places_only() {
-            self.put_back(&change, true);
+            self.put_back_change(&change, true);
             log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
             return Err(Refusal::running());
         }
@@ -265,7 +265,7 @@ impl ProfileModel {
 
     /// Puts one side of the step back (`back`: before): the changed inputs and boxes go, then
     /// that side's come back in their places, lowest first, so the lists read as they did.
-    pub(super) fn put_back(&mut self, change: &ModelChange, back: bool) {
+    pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool) {
         for c in &change.inputs {
             for (_, items) in &mut self.groups {
                 items.retain(|i| !c.key.matches(i));
