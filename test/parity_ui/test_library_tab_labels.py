@@ -11,6 +11,7 @@ shrink (elided labels); now a tab is never narrower than its bold label."""
 
 from __future__ import annotations
 
+import tempfile
 from collections.abc import Callable
 
 from . import library_helpers as lh
@@ -54,4 +55,4 @@ def test_library_tabs_show_whole_labels_at_150_percent(
     # Choosing another tab (bold moves to it) changes no width either.
     pc.ui.act(LIBRARY, "library.tab.map")
     assert widths() == whole, "choosing a tab changed the tab widths"
-    pc.ui.screenshot(LIBRARY, "E:/RustBuild/tmp/tab-labels-fixed.png")
+    pc.ui.screenshot(LIBRARY, tempfile.gettempdir() + "/tab-labels-fixed.png")
