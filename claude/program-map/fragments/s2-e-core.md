@@ -4,7 +4,7 @@ section: 2
 
 page: 16
 section: 10
-- **S2-E-PICTURES** (2026-12-24, open; S208, S209, BF-G39, E-Q1 a): the nine built-in flows and their texts on `s2/e-core` are drafts; the lead checked the words (review/e-words-check.md) and made four picks under the user's standing approval (review/s2-e-words-final.md), and the user sees a picture of each before they merge. Hold to repeat a key taps F5 through a Macro (down, 30 ms, up) that a 200 ms Wait loop reaches each round, after a 10 ms Wait so the first tap comes almost at once; Throttle detents is one zone (-1.0 to -0.9) on vJoy 1's Z Axis.
+- **S2-E-PICTURES** (2026-12-24, open; S208, S209, BF-G39, E-Q1 a): the nine built-in flows and their texts on `s2/e-core` are drafts; the lead checked the words (review/e-words-check.md) and made four picks under the user's standing approval (review/s2-e-words-final.md), and the user sees a picture of each before they merge. Hold to repeat a key is one Macro with Repeat: Hold that taps F5 every 200 ms while held (down, 30 ms, up, 170 ms; no repeat delay), and the 4-box Wait loop version is kept outside the set (review/s2-e-pictures/profiles/04b-hold-to-repeat-a-key-4-box.gflow) as a pick the user can overrule; Throttle detents is one zone (-1.0 to -0.9) on vJoy 1's Z Axis.
 
 page: 16
 section: 10
