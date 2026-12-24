@@ -3621,3 +3621,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | int9-early-merge workflow: INT9 (Sonnet, 17 min: 5 merges, compile, 4 lines + QML) + INT9-C (Sonnet: no merge defect) | merge + suites + check | 30-50 min | 18 min | 15:49-16:07 |
 | 2026-12-24 | FRAMES workflow: FRAMES (Opus, 29 min) + FRAMES-C (Opus, 20 min: 3 defects) + FRAMES-A | new item kind write + check + apply | 45-90 min | ~55 min | 15:14-16:09 |
 | 2026-12-24 | Lead: 57B test follow-up + run map_to_vjoy tests (j3) + 2 map guard fixes on int9 | lead fix + targeted test | 5-10 min | 6 min | 16:05-16:11 |
+| 2026-12-24 | trial9-world-merge workflow: WMERGE (Opus, 39 min: 6 conflicted files + the QML hand-off + 4 merge fixes), WCHECK (Opus: 2 defects), WAPPLY (Opus, 15 min: Tidy heights; paused box has no origin, per 3a) | merge + hand-off + check + apply | 40-60 min | 70 min | 15:03-16:13 |
