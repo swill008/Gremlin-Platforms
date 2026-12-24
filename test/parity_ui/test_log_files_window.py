@@ -85,7 +85,10 @@ def _ask_then_no(ui: Ui, action: str, **args: object) -> str:
     answers it and the box is gone. Returns the question's title."""
     answer = ui.act(TITLE, action, **args)
     assert answer["ran"] is True and answer.get("asked"), answer
-    assert "message" in [p.get("popupKind") for p in ui.popups()], ui.popups()
+    deadline = time.monotonic() + WAIT_S
+    while "message" not in [p.get("popupKind") for p in ui.popups()]:
+        assert time.monotonic() < deadline, "the question never opened"
+        time.sleep(POLL_S)
     no = ui.act(TITLE, "message.cancel")
     assert no["ran"] is True, no
     assert "message" not in [p.get("popupKind") for p in ui.popups()]
