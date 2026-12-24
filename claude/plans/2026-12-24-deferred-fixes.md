@@ -1,4 +1,4 @@
-# Deferred fixes from the 2026-12-24 night (one list, DF-1 to DF-86)
+# Deferred fixes from the 2026-12-24 night (one list, DF-1 to DF-87)
 
 Written 2026-12-24 about 10:40 by DEFER-MERGE from three readers' lists (the PC checks, the helper box's findings, the map gaps and lead notes). Records only: nothing here is fixed by this file and nothing was committed.
 
@@ -23,7 +23,7 @@ Written 2026-12-24 about 10:40 by DEFER-MERGE from three readers' lists (the PC 
 | Library and flows (Stage 2) | 8 | DF-40 to DF-47 |
 | Stage 2 in-place editing | 3 | DF-48 to DF-50 |
 | Stage 2 central box and gates | 5 | DF-51 to DF-54, DF-84 |
-| Program internals (tray, threads, registry, texts) | 8 | DF-55 to DF-60, DF-85, DF-86 |
+| Program internals (tray, threads, registry, texts) | 9 | DF-55 to DF-60, DF-85 to DF-87 |
 | Tests and guards | 12 | DF-61 to DF-72 |
 | Spec and map records | 8 | DF-73 to DF-80 |
 | Help and words | 3 | DF-81 to DF-83 |
@@ -641,6 +641,14 @@ FIXED in e2ebef595 on pf8/histflush (HIST-FLUSH-3, checked clean 10:46): can_und
 - Where: scripting/src/stubs/logical_device.py:74; found by the box at V2e (findings\post-c-v2e.md, 2026-12-24 ~11:12).
 - Why deferred: unreachable today (a Logical Device file accepts only axis, button and hat).
 - Suggested fix: the stub reads the words the Rust side exports (one owner), with a test over every kind.
+- Effort: rough guess 10-20 min (no timing data).
+
+**DF-87 · The Redo note can go stale in two places**
+
+- What's wrong: (1) the Binding Flow Editor doesn't drop a stale note before its own Redo (the four binding pages do), so a note left by a control-API change could show after the editor's next Redo; that was so before the box's page-note change. (2) A change from another window (on_external / on_reloaded) doesn't clear a binding page's note; it stays until that page's next change or a profile switch.
+- Where: ui binding_pages/control_layout/ (ControlLayout) and the editor's Redo path; found by the box's check of s2/page-note d0dda95de (findings\s2-page-note-check.md, 2026-12-24 ~11:30).
+- Why deferred: minor, a note line only; not a show-stopper.
+- Suggested fix: the editor takes the note before its Redo as the pages do; on_external and on_reloaded clear the page's note.
 - Effort: rough guess 10-20 min (no timing data).
 
 # Area 10: Tests and guards
