@@ -138,8 +138,12 @@ pub struct WriteCtx<'a> {
 pub enum Written {
     /// No writer is registered for the type: the caller keeps the XML as it is.
     Unknown,
-    /// The action is left out: unfinished, it fails to load, or writing it fails.
+    /// The action is left out: it is unfinished (its rule finds an error, 08 S124).
     Dropped,
+    /// A finished action of a known kind whose settings can't be read or written (its load
+    /// fails, or its `action-label` or `activation-mode` is missing or bad): no node is
+    /// written, and the caller keeps its XML exactly as it is (16 S5), as for an unknown kind.
+    Unreadable,
     /// The action written: the node, `action-label` and `activation-mode`
     /// last.
     Node(Element),
@@ -196,16 +200,17 @@ impl ActionRules {
         if !self.is_valid(action) {
             return Written::Dropped;
         }
+        // A finished box whose settings can't be read is kept as written, never dropped (16 S5).
         let Some(mut node) = hook(action, ctx) else {
-            return Written::Dropped;
+            return Written::Unreadable;
         };
         // `AbstractActionData.from_xml` reads both first (a missing or bad one fails the
         // load), `to_xml` appends them last.
         let Some(label) = crate::action_write::read_string(action, "action-label") else {
-            return Written::Dropped;
+            return Written::Unreadable;
         };
         let Some(mode) = crate::action_write::read_activation_mode(action) else {
-            return Written::Dropped;
+            return Written::Unreadable;
         };
         node.children.push(crate::profile_xml::Node::Element(
             crate::action_write::property_node("string", "action-label", &label),

@@ -209,7 +209,7 @@ fn check(tag: &str) {
         let ctx = WriteCtx { env: &golden_env };
         let got = match rules.write(action, &ctx) {
             Written::Node(node) => Some(gremlin_core::profile_model::actions::et_tostring(&node)),
-            Written::Dropped => None,
+            Written::Dropped | Written::Unreadable => None,
             Written::Unknown => panic!("{tag}: no hook ran"),
         };
         let mut expected = expected["xml"].as_str().map(str::to_owned);

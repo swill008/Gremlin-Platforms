@@ -16,7 +16,7 @@ fn written(xml: &str) -> Option<String> {
     let ctx = WriteCtx { env: &NoWriteEnv };
     match rules.write(&action, &ctx) {
         Written::Node(node) => Some(gremlin_core::profile_model::actions::et_tostring(&node)),
-        Written::Dropped => None,
+        Written::Dropped | Written::Unreadable => None,
         Written::Unknown => panic!("no write hook"),
     }
 }

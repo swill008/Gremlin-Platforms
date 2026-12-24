@@ -161,7 +161,8 @@ fn canonical_values(element: &mut Element) {
 /// among the settings, once each; and float, int and bool values in the old program's text form.
 /// Then come the box's own place, connections and lane, as the profile has them (3.1), the
 /// connections grouped by point in the kind's point order ([`with_flow`]). The bool is true when
-/// the box is left out (unfinished, or failing to load).
+/// the box is left out (unfinished, 08 S124). A box of a known kind whose settings can't be read
+/// is kept exactly as written, with its connections and place, and is not left out (16 S5).
 pub fn normal_action(
     action: &Element,
     rules: Option<&ActionRules>,
@@ -174,6 +175,7 @@ pub fn normal_action(
         match rules.write(action, ctx) {
             Written::Node(node) => return (with_flow(action, &node), false),
             Written::Dropped => return (action.clone(), true),
+            Written::Unreadable => return (action.clone(), false),
             Written::Unknown => {}
         }
     }

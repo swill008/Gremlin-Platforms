@@ -134,11 +134,13 @@ fn picture_names_are_free_and_never_a_windows_device() {
 
 // ---- unfinished actions (22: A5-6) ----
 
-/// Rules whose write hook leaves out every box of this kind (as an unfinished one is).
+/// Rules under which every box of this kind is unfinished (its rule finds an error), so a
+/// save of the wires leaves it out (08 S124). A box whose settings can't be read is kept
+/// instead (16 S5: device_zip tests, `a_box_whose_settings_cant_be_read_...`).
 fn dropping(tag: &str, name: &'static str) -> Arc<ActionRules> {
     let mut rules = ActionRules::new();
-    rules.register(tag, name, |_| Vec::new());
-    rules.register_writer(tag, |_, _| None);
+    rules.register(tag, name, |_| vec!["Not finished.".to_owned()]);
+    rules.register_writer(tag, |a, _| Some(a.clone()));
     Arc::new(rules)
 }
 
