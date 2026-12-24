@@ -17,7 +17,7 @@ use gremlin_core::flow_layout::joined::joined_of;
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 
-use crate::backends::flow_editor::LiveNews;
+use crate::backends::flow_editor::{LiveNews, Stamp};
 
 use super::tests_central::{
     binding, bindings, chart_of, editor, env_with, gates, lane, only, place, row_starts, Path, SIX,
@@ -296,12 +296,29 @@ fn a_pause_and_a_resume_during_a_run_redraw_the_chart_with_no_press() {
     let mut ed = editor(&env);
     env.running.store(true, Ordering::SeqCst);
     assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
-    assert!(!ed.live(LiveNews::RunState, env.stamp()), "nothing changed: no read");
+    assert!(
+        !ed.live(LiveNews::RunState, stamp()),
+        "nothing changed: no read"
+    );
     env.paused.store(true, Ordering::SeqCst);
-    assert!(ed.live(LiveNews::RunState, env.stamp()), "the Pause asks for a read");
+    assert!(
+        ed.live(LiveNews::RunState, stamp()),
+        "the Pause asks for a read"
+    );
     let paused = lane(&chart_of(&ed), "Default").clone();
     assert_eq!(row_starts(only(&paused, "pause")).len(), 6, "{paused}");
     env.paused.store(false, Ordering::SeqCst);
-    assert!(ed.live(LiveNews::RunState, env.stamp()), "the Resume asks for a read");
+    assert!(
+        ed.live(LiveNews::RunState, stamp()),
+        "the Resume asks for a read"
+    );
     assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
+}
+
+/// A record's time for the news this file sends (the chart's gates ignore it).
+fn stamp() -> Stamp {
+    Stamp {
+        monotonic: std::time::Duration::ZERO,
+        wall: std::time::SystemTime::UNIX_EPOCH,
+    }
 }
