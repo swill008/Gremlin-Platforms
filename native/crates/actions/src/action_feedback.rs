@@ -90,8 +90,13 @@ pub fn unknown_note(tag: &str) -> String {
 }
 
 /// A box that passes on to others and has no connection out of any point would do nothing.
-fn empty_feedback(action: &Element) -> Vec<Feedback> {
-    if connections_of(action).is_empty() {
+/// The connections are the profile box's with the element's id: a settings dialog's draft holds
+/// only the settings, the connections stay the box's (05 S21). An element that is no box of the
+/// profile is judged by its own.
+fn empty_feedback(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
+    let id = action.attribute("id").unwrap_or_default();
+    let boxed = model.action(id).unwrap_or(action);
+    if connections_of(boxed).is_empty() {
         vec![Feedback::warning(
             "There's nothing inside yet. Add an action, or this does nothing.",
         )]
@@ -148,7 +153,9 @@ fn missing_file(path: &str, facts: &dyn FeedbackFacts) -> bool {
 fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -> Vec<Feedback> {
     match action.attribute("type").unwrap_or_default() {
         "change-mode" => change_mode(model, action),
-        "chain" | "double-tap" | "smart-toggle" | "split-axis" | "tempo" => empty_feedback(action),
+        "chain" | "double-tap" | "smart-toggle" | "split-axis" | "tempo" => {
+            empty_feedback(model, action)
+        }
         "load-profile" => {
             let path = text(action, "load-profile");
             // 05 S184: waiting to be linked is no fault, the editor says so itself.
