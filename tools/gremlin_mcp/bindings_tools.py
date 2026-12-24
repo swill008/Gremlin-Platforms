@@ -14,6 +14,7 @@ every other tool.
 
 from __future__ import annotations
 
+import inspect
 import sys
 import types
 from collections.abc import Callable
@@ -48,6 +49,37 @@ def _bound(fn: Callable[..., Any], host: Any) -> Callable[..., Any]:  # noqa: AN
     return copy
 
 
+# Arguments whose wire name Python can't use as a parameter name:
+# tool -> {wire name: parameter}. The parameter carries the wire name as its
+# alias, so the published schema shows `from`.
+_WIRE_NAMES: dict[str, dict[str, str]] = {
+    "gremlin_bindings_connect": {"from": "from_"},
+}
+
+
+def _with_wire_names(
+    fn: Callable[..., Any], names: dict[str, str]
+) -> Callable[..., Any]:
+    """`fn` as the MCP server calls it. The SDK builds the tool's argument
+    model from the signature (here `fn`'s, with each alias) and calls the tool
+    with the model's fields by their aliases (mcp 2.3.0
+    `ArgModelBase.model_dump_one_level`), so `from` arrives as a keyword Python
+    can't name: it is passed on as `fn`'s own parameter."""
+    signature = inspect.signature(fn, eval_str=True)
+
+    def call(**args: Any) -> Any:  # noqa: ANN401
+        for wire, own in names.items():
+            if wire in args:
+                args[own] = args.pop(wire)
+        return fn(**args)
+
+    call.__signature__ = signature  # pyright: ignore[reportFunctionMemberAccess]
+    call.__name__ = fn.__name__
+    call.__qualname__ = fn.__qualname__
+    call.__doc__ = fn.__doc__
+    return call
+
+
 def register(host: Any) -> None:  # noqa: ANN401
     """Registers every tool here on the server module `host`."""
     kinds = {
@@ -57,7 +89,11 @@ def register(host: Any) -> None:  # noqa: ANN401
         "destructive": host._DESTRUCTIVE,
     }
     for fn, kind in _TOOLS:
-        host._tool(kinds[kind])(_bound(fn, host))
+        tool = _bound(fn, host)
+        names = _WIRE_NAMES.get(fn.__name__)
+        if names:
+            tool = _with_wire_names(tool, names)
+        host._tool(kinds[kind])(tool)
 
 
 def _call(name: str, /, **args: object) -> str:

@@ -937,6 +937,29 @@ def test_bindings_set_takes_treat_as_with_confirm(
     assert {"treat_as", "confirm"} <= set(props)
 
 
+def test_bindings_connect_takes_from_through_the_registered_tool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """13 S187: a client calls gremlin_bindings_connect with the call's own
+    argument name `from` (a Python keyword) through the server's registered
+    tool, and the call gets `from`. Fails on the old server under the pinned
+    mcp 2.3.0: the SDK passes the field by its alias, so the tool function got
+    an unexpected keyword `from`."""
+    fake = _FakeClient(result={"id": "c1"})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(
+        server.mcp.call_tool(
+            "gremlin_bindings_connect", {"from": "abc", "to": "def", "order": 2}
+        )
+    )
+    assert fake.calls == [
+        ("bindings.connect", {"from": "abc", "to": "def", "order": 2})
+    ]
+    listed = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    schema = listed["gremlin_bindings_connect"].input_schema
+    assert "from" in schema["properties"] and "from_" not in schema["properties"]
+
+
 def test_bindings_connect_and_move_take_the_calls_own_arguments() -> None:
     """13 S83, S187, S188: gremlin_bindings_connect takes the call's own names
     (`from`, not a Python stand-in), gremlin_bindings_disconnect takes `id`, and
@@ -1061,7 +1084,12 @@ def test_trace_set_takes_exactly_the_arguments_trace_set_declares() -> None:
     tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
     props = tools["gremlin_trace_set"].input_schema["properties"]
     assert sorted(props) == [
-        "axis_rate", "controls", "devices", "keep_on", "oos", "rows",
+        "axis_rate",
+        "controls",
+        "devices",
+        "keep_on",
+        "oos",
+        "rows",
     ]
     assert props["controls"]["anyOf"][0]["type"] == "array"
 
@@ -1077,6 +1105,8 @@ def test_log_since_help_says_older_copies() -> None:
     """13 S155 (CA-2): the saved help of log.since's `which` says the search reads every
     log and its older copies. The saved list is regenerated after the build (CA-1)."""
     root = pathlib.Path(__file__).resolve().parents[2]
-    calls = json.loads((root / "claude" / "control-api-help.json").read_text(encoding="utf-8"))
+    calls = json.loads(
+        (root / "claude" / "control-api-help.json").read_text(encoding="utf-8")
+    )
     since = next(c for c in calls if c["name"] == "log.since")
     assert "every log and its older copies" in since["args"]["which"]["help"]
