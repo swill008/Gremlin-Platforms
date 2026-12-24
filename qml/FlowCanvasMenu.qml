@@ -27,7 +27,9 @@ ContextMenu {
 
     function openFor(ctx, item, x, y) {
         context = ctx
-        if (modelFor(ctx) === null)
+        // A menu with no rows never opens (16 S15, D-16-NO-EMPTY-MENU).
+        var m = modelFor(ctx)
+        if (m === null || !(m.quick.length || m.sections.length))
             return false
         openAt(item, x, y)
         return true

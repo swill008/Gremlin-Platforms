@@ -47,8 +47,8 @@ ShortcutsWindow {
         { group: "Mouse", text: "Open Module Setup", keys: "Double-click a Claim gate" },
         { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
         { group: "Mouse", text: "Place a Plain action", keys: "Drag a row onto the chart" },
-        { group: "Mouse", text: "Zoom at the pointer", keys: "Ctrl+wheel" },
-        { group: "Mouse", text: "Scroll a lane, then the chart", keys: "Wheel" },
+        { group: "Mouse", text: "Zoom at the pointer", keys: "Wheel" },
+        { group: "Mouse", text: "Scroll a lane, then the chart", keys: "Ctrl+wheel" },
         { group: "Mouse", text: "Scroll across", keys: "Shift+wheel" }
     ]
 }

@@ -68,6 +68,7 @@ TestCase {
                     return refuse
                 }
                 function checkInsert(name, onto) { return insertRefuse }
+                function connectionMoveReason(c, earlier) { return "" }
                 function laneTitle(mode, shown) {
                     titles.push([mode, shown])
                     return "Mode " + mode + " · " + shown + " shown"
@@ -765,5 +766,61 @@ TestCase {
         win.ed.paused = false
         win.ed.zoomPercent = 100
         verify(!mark("flowBoxRunsPaused", "b2").visible)
+    }
+
+    // ---- the wheel and the chart's menu (16 S336, S337) -----------------------
+
+    function wheel(mods, dx, dy) {
+        win.canvas._wheel({ modifiers: mods, angleDelta: { x: dx, y: dy }, x: 300, y: 200 })
+    }
+
+    // D-16-WHEEL-ZOOM: the plain wheel zooms at the pointer, Ctrl+wheel scrolls
+    // up and down, Shift+wheel and a sideways touchpad event scroll across. On
+    // the old code the plain wheel scrolled and Ctrl+wheel zoomed.
+    function test_the_plain_wheel_zooms_ctrl_scrolls_shift_scrolls_across() {
+        var view = find("flowCanvasView")
+        wheel(Qt.NoModifier, 0, 120)
+        compare(callsOf("zoom").length, 1)
+        verify(win.ed.zoomPercent > 100)
+        win.ed.zoomPercent = 200
+        wait(50)
+        var zooms = callsOf("zoom").length
+        var x0 = view.contentX
+        var y0 = view.contentY
+        wheel(Qt.ControlModifier, 0, -120)
+        compare(callsOf("zoom").length, zooms)
+        verify(view.contentY > y0 || win.canvas.scrollOf(0) > 0,
+               "Ctrl+wheel scrolls down: " + view.contentY + " " + win.canvas.scrollOf(0) + " " + view.contentHeight + " " + view.height)
+        compare(view.contentX, x0)
+        var y1 = view.contentY
+        wheel(Qt.ShiftModifier, 0, -120)
+        compare(callsOf("zoom").length, zooms)
+        verify(view.contentX > x0, "Shift+wheel scrolls across")
+        compare(view.contentY, y1)
+        var x1 = view.contentX
+        wheel(Qt.NoModifier, -120, 0)
+        compare(callsOf("zoom").length, zooms)
+        verify(view.contentX > x1, "a sideways event scrolls across")
+    }
+
+    // D-16-NO-EMPTY-MENU: a menu with no rows never opens (the Insert row is
+    // left out when no kind fits), and the chart menu opens right of the last
+    // box and below the last lane. On the old code both opened or lacked Insert.
+    function test_a_menu_with_no_rows_never_opens_and_the_chart_menu_works_right_of_the_boxes() {
+        var m = win.canvas.menu
+        win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
+        compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        // Right of the last box, inside the first lane's height.
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
+        m.close()
+        // Below the last lane (the chart is 520 units tall): the nearest lane.
+        compare(win.canvas.menuAt(300, 600, win.contentItem, 200, 200), true)
+        m.close()
+        var hit = win.canvas._menuHit(300, 600)
+        compare(hit.kind, "chart")
+        compare(hit.lane, 1)
+        win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
     }
 }
