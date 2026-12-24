@@ -380,6 +380,46 @@ fn fits_follows_the_shown_control_and_the_toggle_holds_across_picks() {
     );
 }
 
+/// 16 S156: Plain actions lists its rows under the kind headings in the Add Action Menu's order
+/// (Map to, Axis and Hat, Logic and Timing, Other), with Fits on or off.
+#[test]
+fn plain_actions_rows_come_under_their_headings_with_or_without_fits() {
+    use crate::action_editors::offered::HEADING_ORDER;
+    let env = fake();
+    let mut ed = editor(&env);
+    let order_of = |library: &Value| -> Vec<String> {
+        library["groups"][0]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["heading"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let titles: Vec<&str> = HEADING_ORDER.iter().map(|h| h.title()).collect();
+    for fits_on in [false, true] {
+        if fits_on {
+            ed.show_control(STICK, "button 1", "");
+        }
+        let library = parsed(&ed.library_json());
+        let headings = order_of(&library);
+        assert!(!headings.is_empty());
+        // Every row has a heading, and the headings never go back: each heading's rows are together.
+        let mut seen: Vec<&str> = Vec::new();
+        for h in &headings {
+            assert!(titles.contains(&h.as_str()), "{h}");
+            if seen.last() != Some(&h.as_str()) {
+                assert!(!seen.contains(&h.as_str()), "{h} is split: {headings:?}");
+                seen.push(h);
+            }
+        }
+        let positions: Vec<usize> = seen
+            .iter()
+            .map(|h| titles.iter().position(|t| t == h).unwrap())
+            .collect();
+        assert!(positions.windows(2).all(|w| w[0] < w[1]), "{seen:?}");
+    }
+}
+
 /// 16 S80 (R3): a refused connection is not made, sets `refusal` and makes no step;
 /// `check_connection` gives the same sentence and sets nothing.
 #[test]
@@ -712,6 +752,17 @@ fn lights_keep_only_the_newest_record() {
         "Last press: Button 1 → Key A in 0.02 ms end to end"
     );
 
+    // 16 S112: the whole input's measured time, to three decimals under 0.01 ms, and the
+    // output as the row chips write it.
+    let mut quick = record(1.0, "t1", 1);
+    quick.outputs = vec!["vJoy 1 button 5".to_owned()];
+    quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
+    ed.live(LiveNews::Path(quick));
+    assert_eq!(
+        parsed(&ed.lights_json())["status"],
+        "Last press: Button 1 → vJoy 1 Button 5 in 0.004 ms end to end"
+    );
+
     ed.live(LiveNews::Path(record(0.0, "t1", 1)));
     let lights = parsed(&ed.lights_json());
     assert_eq!(lights["event"], "release");
@@ -879,6 +930,8 @@ fn the_chart_names_lanes_boxes_and_points() {
         .unwrap()
         .clone();
     assert_eq!(tempo["name"], "Tempo");
+    // 16 S67: the settings line is the settings, never the box's name again.
+    assert_eq!(tempo["line"], "750 ms");
     assert_eq!(
         tempo["points"],
         json!([

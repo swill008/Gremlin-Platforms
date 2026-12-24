@@ -9,9 +9,12 @@ import "flow_hit.js" as Hit
 // start, or a picked control with no binding yet, 16 S63) or an action box.
 // Drawn like the Device Mapping Editor's chips: dark, fully rounded, a light
 // outline, the name on top and the settings line under it; below 60% zoom a
-// chip with the title only, inside the same footprint (16 S102). Green, red
-// and blue only for state: lit, stopped, selected (16 S68, S107, S109). Every
-// word comes from chart_json and lights_json; the place is set by the lane.
+// chip with the title only, inside the same footprint, its words kept readable
+// on screen (16 S102). Green, red and blue only for state: lit, stopped,
+// selected (16 S68, S107, S109). The words come from chart_json and
+// lights_json, but a control's box line, which the lane gives ("your control",
+// "Combat's own"; picture 03); the place is set by the lane, which also draws
+// the found outline round the path (16 S105).
 Item {
     id: _box
     objectName: "flowBox:" + (node ? node.id : "")
@@ -26,14 +29,17 @@ Item {
     property string light: ""
     property string note: ""
     property bool found: false
-    property string foundText: ""
     // "", "ok" or "refused": a drag over this box (16 S79, S200).
     property string target: ""
+    // The canvas zoom: a chip's title keeps a readable size on screen (16 S102).
+    property real zoom: 1
+    // A control's box line when it has no "as" tag (16 S67; picture 03).
+    property string ownLine: ""
 
     readonly property bool isBox: !!node && node.kind === "box"
     readonly property var control: node && !isBox ? node.binding.control : null
     readonly property string title: isBox ? node.box.name : (control ? control.device_name + " · " + control.label : "")
-    readonly property string line: isBox ? (node.box.line || "") : ""
+    readonly property string line: isBox ? (node.box.line || "") : ownLine
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
     readonly property var points: {
         var pts = Hit.outPoints(node, layout)
@@ -52,8 +58,8 @@ Item {
         objectName: "flowBoxBody"
         x: 0
         width: parent.width
-        height: _box.chip ? parent.height * 0.6 : parent.height
-        y: (parent.height - height) / 2
+        height: parent.height
+        y: 0
         radius: height / 2
         antialiasing: true
         color: _box.light === "stop" ? Style.dangerFill
@@ -72,15 +78,36 @@ Item {
     Text {
         id: _title
         objectName: "flowBoxTitle"
+        visible: !_box.chip
         x: _body.radius * 0.6
         width: parent.width - 2 * x
-        y: _box.chip ? (parent.height - height) / 2 : parent.height * 0.18
+        y: parent.height * 0.18
         text: _box.title
         color: Style.fgStrong
         font.bold: true
         font.pixelSize: 13
         elide: Text.ElideRight
-        horizontalAlignment: _box.chip ? Text.AlignHCenter : Text.AlignLeft
+    }
+
+    // A chip's title (16 S102): about 10 px on screen at any zoom, on two lines
+    // when it needs them, smaller only to fit the chip.
+    Text {
+        objectName: "flowBoxChipTitle"
+        visible: _box.chip
+        x: _title.x
+        width: _title.width
+        height: parent.height
+        text: _box.title
+        color: Style.fgStrong
+        font.bold: true
+        font.pixelSize: 10 / Math.max(0.01, _box.zoom)
+        fontSizeMode: Text.Fit
+        minimumPixelSize: 6 / Math.max(0.01, _box.zoom)
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        verticalAlignment: Text.AlignVCenter
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
     }
 
     Text {
@@ -184,17 +211,5 @@ Item {
         color: _box.light === "stop" ? Style.dangerText : Style.okText
         font.pixelSize: 10
         wrapMode: Text.WordWrap
-    }
-
-    // "found: you pressed it" beside the found control's box (16 S105).
-    Text {
-        objectName: "flowBoxFound"
-        visible: _box.found && _box.foundText !== ""
-        x: parent.width + 6
-        y: -height - 2
-        text: _box.foundText
-        color: Style.okText
-        font.pixelSize: 11
-        font.bold: true
     }
 }

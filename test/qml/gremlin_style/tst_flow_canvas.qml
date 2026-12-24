@@ -531,12 +531,15 @@ TestCase {
         compare(find("flowBoxNote", find("flowBox:b1")).text, "×3")
     }
 
+    // The found control's path is outlined, the words beside it (16 S105).
     function test_found_outlines_the_control_and_says_so() {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
         win.ed.found()
         verify(find("flowBox:s1").found)
-        verify(find("flowBoxFound", find("flowBox:s1")).visible)
-        compare(find("flowBoxFound", find("flowBox:s1")).text, "found: you pressed it")
+        var path = find("flowFoundPath:s1", find("flowLane:Default"))
+        verify(path !== null)
+        verify(find("flowBoxFound", path).visible)
+        compare(find("flowBoxFound", path).text, "found: you pressed it")
         verify(!find("flowBox:b1").found)
     }
 

@@ -15,6 +15,7 @@ use super::*;
 use crate::binding_pages::testkit::*;
 use gremlin_core::event::InputType;
 
+mod binding_counts;
 mod one_list;
 mod scan_batch;
 mod walk;

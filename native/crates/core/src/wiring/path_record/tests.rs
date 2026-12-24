@@ -599,7 +599,7 @@ fn a_false_condition_gives_condition_false_in_the_path_record() {
         "{detail}"
     );
     assert!(
-        detail.contains("false-condition (stopped here: condition false (button 9 is pressed))"),
+        detail.contains("false-condition (stopped here: condition false (button 9 is pressed) (nothing on false))"),
         "{detail}"
     );
 }
@@ -1411,3 +1411,16 @@ fn a_path_observer_with_an_axis_rate_gets_one_record_per_window_and_the_last_val
 
 mod axis_window;
 mod wait_rounds;
+
+/// 16 S109 (PF fault 9): where a press stopped at a false Condition, the words name the empty
+/// point; a binding that did not run says only its reason. Fails on the old code: no
+/// `stop_words`, the stop read like the not-run reason.
+#[test]
+fn a_stop_at_a_false_condition_says_nothing_on_false() {
+    let stop = Reason::ConditionFalse {
+        condition: String::new(),
+    };
+    assert_eq!(stop.stop_words(), "condition false (nothing on false)");
+    assert_eq!(stop.words(), "condition false");
+    assert_eq!(Reason::Paused.stop_words(), "paused");
+}

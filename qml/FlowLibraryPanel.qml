@@ -57,9 +57,16 @@ Item {
             if (!open)
                 continue
             var rows = groups[g].rows || []
-            for (var r = 0; r < rows.length; r++)
+            var lastHeading = ""
+            for (var r = 0; r < rows.length; r++) {
+                // A kind heading (Map to, Axis and Hat, ...) before the first row under it (16 S156).
+                var heading = String(rows[r].heading || "")
+                if (heading.length > 0 && heading !== lastHeading)
+                    out.push({ kind: "heading", text: heading, name: "", key: "", open: false, what: "", enabled: true })
+                lastHeading = heading
                 out.push({ kind: "row", text: String(rows[r].name), name: String(rows[r].name), key: "",
                            open: false, what: String(rows[r].what_it_does || ""), enabled: rows[r].enabled !== false })
+            }
         }
         return out
     }
@@ -96,7 +103,7 @@ Item {
             objectName: "flowLibraryFind"
             property string actionId: "flowEditor.library.filter"
             Layout.fillWidth: true
-            placeholderText: "Find an action…"
+            placeholderText: "Find an action or a flow..."
             selectByMouse: true
             onTextEdited: _findTimer.restart()
             Timer {
@@ -164,7 +171,8 @@ Item {
                 width: ListView.view.width
                 height: Style.dp(26)
                 readonly property bool isGroup: modelData.kind === "group"
-                readonly property bool picked: !isGroup && modelData.name === _library.selectedRow
+                readonly property bool isHeading: modelData.kind === "heading"
+                readonly property bool picked: !isGroup && !isHeading && modelData.name === _library.selectedRow
 
                 Rectangle {
                     anchors.fill: parent
@@ -174,14 +182,14 @@ Item {
                 }
                 Label {
                     objectName: "flowLibraryRow"
-                    x: _row.isGroup ? Style.dp(4) : Style.dp(18)
+                    x: _row.isGroup ? Style.dp(4) : (_row.isHeading ? Style.dp(12) : Style.dp(24))
                     width: parent.width - x - Style.dp(6)
                     anchors.verticalCenter: parent.verticalCenter
                     text: (_row.isGroup ? (_row.modelData.open ? "\u25BE " : "\u25B8 ") : "") + _row.modelData.text
                     elide: Text.ElideRight
                     font.pixelSize: Style.dp(12)
-                    font.bold: _row.isGroup
-                    color: _row.modelData.enabled ? Style.fg : Style.fgDisabled
+                    font.bold: _row.isGroup || _row.isHeading
+                    color: _row.isHeading ? Style.fgMuted : (_row.modelData.enabled ? Style.fg : Style.fgDisabled)
                 }
                 // The dragged copy (Drag.Internal, no system drag): the chart's DropArea takes the
                 // drag key and reads the row's shown name from the dragged item's `flowItem`
@@ -233,7 +241,7 @@ Item {
                     id: _rowArea
                     property string actionId: "flowEditor.library.select"
                     anchors.fill: parent
-                    visible: !_row.isGroup
+                    visible: !_row.isGroup && !_row.isHeading
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     // A greyed row still shows its card and can be picked to read (16 S92);

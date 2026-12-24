@@ -96,6 +96,7 @@ pub(crate) struct ConverterHost {
     /// File Explorer with the zip selected.
     show: Arc<dyn Fn(&Path) + Send + Sync>,
     /// The person's Documents folder (the zip's suggested place); None when Windows has none.
+    /// Not asked in test mode ([`ConverterHost::documents_folder`]).
     documents: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>,
     /// The tray icon's tip: true while the update window waits for the main window (01 S264).
     tip: Arc<dyn Fn(bool) + Send + Sync>,
@@ -192,6 +193,21 @@ impl ConverterHost {
         }
     }
 
+    /// The zip's suggested folder (16 S283): the person's Documents folder. In test mode (13
+    /// S137) it is the test home's own `Documents`, made when missing: Windows names the real
+    /// Documents folder whatever USERPROFILE says, and a test copy never suggests a place outside
+    /// its home.
+    fn documents_folder(&self) -> Option<PathBuf> {
+        let Some(home) = self.folders.test_home() else {
+            return (self.documents)();
+        };
+        let folder = home.join("Documents");
+        if let Err(why) = std::fs::create_dir_all(&folder) {
+            ::log::warn!(target: "system", "Test mode: {} could not be made: {why}", folder.display());
+        }
+        Some(folder)
+    }
+
     /// The window can't be opened (the main window has no gate): the start goes on.
     fn cannot_open(&self, held: Held) {
         ::log::error!(target: "system", "Update files: the window could not be opened");
@@ -217,7 +233,7 @@ impl ConvertEnv for ConverterHost {
             local_date(self.ports.now())
         );
         // No Documents folder: the box stays empty and its line says to choose a place.
-        (self.documents)()
+        self.documents_folder()
             .map(|folder| folder.join(name).display().to_string())
             .unwrap_or_default()
     }
