@@ -75,6 +75,7 @@ fn a_start(id: &str, to: &[&str]) -> Binding {
         behavior: "button".to_owned(),
         virtual_button: None,
         note: String::new(),
+        plugin_command: None,
         place: None,
         connections,
     }

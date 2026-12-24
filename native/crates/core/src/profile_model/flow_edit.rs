@@ -58,6 +58,7 @@ impl ProfileModel {
             behavior: behavior.name().to_owned(),
             virtual_button,
             note: String::new(),
+            plugin_command: None,
             place: None,
             connections: Vec::new(),
         });

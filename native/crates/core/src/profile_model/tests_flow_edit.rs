@@ -56,6 +56,7 @@ fn start(id: &str, behavior: &str, to: &[(&str, &str)]) -> Binding {
         behavior: behavior.to_owned(),
         virtual_button: None,
         note: String::new(),
+        plugin_command: None,
         place: None,
         connections: to
             .iter()
