@@ -81,3 +81,13 @@ fn shown_args_keep_names_and_only_the_safe_values() {
     assert_eq!(shown_args("window.open", &json!("typed")), Value::Null);
     assert_eq!(shown_args("window.type", &json!(["a"])), Value::Null);
 }
+
+// Fails on the old code (FIX-LIST 7, L-4): `tray.set`'s `confirm` was written as null, though
+// the program read it (without it the call is refused outside test mode).
+#[test]
+fn a_calls_confirm_flag_is_written_with_its_value() {
+    assert_eq!(
+        shown_args("tray.set", &json!({"state": "out", "confirm": true})),
+        json!({"state": "out", "confirm": true})
+    );
+}
