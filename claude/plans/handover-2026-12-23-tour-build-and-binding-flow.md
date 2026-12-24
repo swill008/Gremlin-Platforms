@@ -643,3 +643,29 @@ Next, in order:
 3. A spec pass (SPEC-PENDING.md) and a MAP pass (bf/map-w1 + CHECK-MAP-W1.md + every report's map lines).
 4. Wave 3 (W3-ADDENDUM-FINAL.md, L1-L4 a), checkpoint D, the end-of-stage build, suites, picture compare; then the
    overnight install (answer 10 a) and the check-every-function loop; the morning list in the questions file.
+
+## 17. State at 23:45: checkpoint B met; the box merges wave 2
+
+**Read this first after a compaction** (then 16 and 15). Checkpoint B is met on bf/stage1 d8b5b1119 (local tag bf-s1-b):
+core lib 2351/0, core integration 9/0, actions lib 433/0, actions integration 59/0, clippy/fmt/guards clean
+(B-FINAL-REPORT.md). CHECK-B-FINAL (workflow w6evbccu1) may still report; a follow-up goes on top and to the box before
+its batch 8.
+
+The BOX now does (plan change 22:32, LEAD-CHECK.md): job 70 = the checkpoint B gate on Windows; job 61 = the wave 0 fixes
+round 2 (review\JOB61.md) on bf/job61; job 69 = the REAL wave 2 merge on bf/stage1-c (W2-CORE first, job 61 before batch
+8, batches 8-12 in contract section 9's order with merge-only-lines.md (192 lines) and W2-SYNC.md), then the C cleanup
+(W2-SYNC items 1-17 and 23), checkpoint C (whole workspace + both Qt lines, clippy, every test, the QML runner, the U1 a
+regenerations), then job 65 (server.py split), then batch 13 (wave 3: REMOVE, the items 18-22 fixer, FIXTURES, GUARDS,
+map-w1) on the lead's go. It returns ONLY src\from-box-bf-stage1-c.bundle + findings\stage1-c-report.md.
+
+All bundles sent: the 10 box groups, the PC's 6 (from-pc-bf-*), E2E/CARRY/PINS, W2-CORE (6703d0f87), the wave 3 branches
+(remove 4e8f4f4b0, guards 1770fc622, fixtures f2a3e42a2) and map-w1 (da2e2280d).
+
+On the PC: MAP-W2 (workflow w74qhlfip) writes the wave 2 + early wave 3 map lines on bf/map-w2 (off bf/map-w1).
+mem/tools holds the records and the spec (overnight decisions in the spec, 0e4e65a5f); mem/tools must be merged into
+bf/stage1-c when it comes back (the spec pass lives on mem/tools only).
+
+Next: fetch from-box-bf-stage1-c.bundle; check its report; merge mem/tools into it; the end-of-stage build (one build,
+every suite, window audit, picture compare against claude/plans PICTURE-CHECKLIST.md in the scratch); then the overnight
+install (backup the data folder, keep the previous installer, silent install, wait for the setup log) and the
+check-every-function loop; the morning list (claude/plans/2026-12-23-binding-flow-stage1-questions.md, its last section).
