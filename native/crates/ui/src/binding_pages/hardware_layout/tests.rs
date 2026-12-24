@@ -14,7 +14,9 @@ use super::*;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::testkit::strs;
-use crate::binding_pages::testkit::{event_line, run_engine_op, FakePage, Golden, Log};
+use crate::binding_pages::testkit::{
+    event_line, run_engine_op, FakePage, Golden, Log, PendingNames,
+};
 
 mod walk;
 
@@ -25,7 +27,7 @@ struct HFake {
     sc: Value,
     /// The held layout and names (shared with the fake backend's restore, B1).
     pending_layout: Rc<RefCell<Option<KeyLayout>>>,
-    pending_names: Rc<RefCell<Option<Vec<(String, String)>>>>,
+    pending_names: PendingNames,
     log: Log,
 }
 
@@ -66,7 +68,7 @@ impl HFake {
         fake_sc["guid"] = json!(DEV);
         let base = FakePage::new(&fake_sc, log.clone());
         let pending_layout: Rc<RefCell<Option<KeyLayout>>> = Rc::default();
-        let pending_names: Rc<RefCell<Option<Vec<(String, String)>>>> = Rc::default();
+        let pending_names: PendingNames = Rc::default();
         // The backend's once-registered restore (B1): the step's device's held layout.
         let (layout, names, lines) = (pending_layout.clone(), pending_names.clone(), log.clone());
         *base.restore_hook.borrow_mut() = Some(Box::new(move |memo: &Value| {
