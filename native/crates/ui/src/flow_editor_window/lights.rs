@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The live layer's words (16 S105, S107-S113; 06 S202): `lights_json` from the newest reason
-//! record (a press, release, move or one Wait round), each replacing the last, and
-//! `found_json` from press to find. QML fades the lights 2 s after `at_ms`; a stop of the
-//! profile clears them. Every word is made here: "×3", "round 3", "stopped here: <words>"
-//! (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a lit
-//! connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
-//! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", 16 S112). The times are the
-//! record's own words (`time_text`, the Path row's too); an output is named by the row chips'
-//! owner (`binding_summary::action_destination`), its parts joined as S112 writes them.
+//! record (a press, release, move or one Wait round), each replacing the last, but for a quick
+//! tap's release (`quick_tap`), whose `tap_lights_json` keeps its press's lights beside its own;
+//! and `found_json` from press to find. QML fades the lights 2 s after the newest record; a
+//! stop of the profile clears them. Every word is made here: "×3", "round 3", "stopped here:
+//! <words>" (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a
+//! lit connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
+//! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", "Last press and release: …",
+//! 16 S112). The times are the record's own words (`time_text`, the Path row's too); an output
+//! is named by the row chips' owner (`binding_summary::action_destination`), its parts joined
+//! as S112 writes them.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use gremlin_core::action_registry::{self, Heading, WAIT};
 use gremlin_core::binding_summary::{self, LINE_JOINER};
@@ -25,6 +28,11 @@ use super::setup::{control_label, parse_control};
 
 /// 16 S105.
 pub const FOUND_TEXT: &str = "found: you pressed it";
+/// 16 S107: a release less than this after its own press keeps the press's lights beside its
+/// own (a quick tap); a slower one replaces them.
+pub const QUICK_TAP: Duration = Duration::from_millis(500);
+/// 16 S112: the status line's word for a quick tap.
+const TAP_WORD: &str = "Last press and release";
 
 /// The event's word: an axis moves; a button, key or hat is pressed or released. A hat's raw
 /// value is in degrees, its centre -1: any direction, north (0) too, is a press.
@@ -84,11 +92,42 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
         "press" => "Last press",
         _ => "Last release",
     };
+    event_line(word, record, &outputs(record, names), names, record)
+}
+
+/// The status bar's line for a quick tap (16 S112): where either event went, in run order,
+/// and the end-to-end time of the event whose outputs it names: the press's when only the
+/// press reached them, otherwise the release's.
+pub fn tap_status_line(press: &PathRecord, release: &PathRecord, names: &Names) -> String {
+    let from_press = outputs(press, names);
+    let from_release = outputs(release, names);
+    let timed = if from_release.is_empty() && !from_press.is_empty() {
+        press
+    } else {
+        release
+    };
+    let mut shown = from_press;
+    for to in from_release {
+        if !shown.contains(&to) {
+            shown.push(to);
+        }
+    }
+    // The release's control, which is the press's (the same control, the same device).
+    event_line(TAP_WORD, release, &shown, names, timed)
+}
+
+/// "<word>: <control> → <outputs> in <timed's time> ms end to end"; the control is `record`'s.
+fn event_line(
+    word: &str,
+    record: &PathRecord,
+    shown: &[String],
+    names: &Names,
+    timed: &PathRecord,
+) -> String {
     let control = match parse_control(&record.control) {
         Some((kind, id)) => control_label(names.facts, &record.device, kind, id),
         None => record.control.clone(),
     };
-    let shown = outputs(record, names);
     let to = if shown.is_empty() {
         String::new()
     } else {
@@ -97,7 +136,7 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
     // The whole input's measured time (16 S112), in the Path row's words.
     format!(
         "{word}: {control}{to} in {} ms end to end",
-        record.time_text()
+        timed.time_text()
     )
 }
 
@@ -218,6 +257,86 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
         out["round"] = json!(round);
     }
     out
+}
+
+/// A press through the control (not a Wait box's later send), which its release can join.
+pub fn is_press(record: &PathRecord) -> bool {
+    event_word(record) == "press" && !later_send(record)
+}
+
+/// `release` is the release of `press` (the same control, through the same binding) and came
+/// less than [`QUICK_TAP`] after it; each time is the program clock's monotonic one (16 S107).
+pub fn quick_tap(
+    press: &PathRecord,
+    pressed_at: Duration,
+    release: &PathRecord,
+    released_at: Duration,
+) -> bool {
+    is_press(press)
+        && event_word(release) == "release"
+        && !later_send(release)
+        && normalize_uuid(&press.device) == normalize_uuid(&release.device)
+        && press.control.trim() == release.control.trim()
+        && press
+            .bindings
+            .iter()
+            .any(|p| release.bindings.iter().any(|r| r.binding == p.binding))
+        && released_at.saturating_sub(pressed_at) < QUICK_TAP
+}
+
+/// `lights_json` of a quick tap (16 S107, S112): the press's path kept lit beside the
+/// release's, each box, connection and gate once, with the release's own marks (a stop note)
+/// where both lit it; the release's time, so the fade runs from it, and the tap's status line.
+pub fn tap_lights_json(
+    press: &PathRecord,
+    release: &PathRecord,
+    graph: &FlowGraph,
+    names: &Names,
+    at_ms: u64,
+) -> Value {
+    let kept = lights_json(press, graph, names, at_ms);
+    let mut out = lights_json(release, graph, names, at_ms);
+    let by_id = |entry: &Value| entry["id"].to_string();
+    out["boxes"] = once_each(&kept["boxes"], &out["boxes"], by_id);
+    out["connections"] = once_each(&kept["connections"], &out["connections"], by_id);
+    out["gates"] = once_each(&kept["gates"], &out["gates"], |gate| {
+        format!("{}/{}", gate["start"], gate["gate"])
+    });
+    out["status"] = json!(tap_status_line(press, release, names));
+    out
+}
+
+/// The entries of `press` and then `release`, each key once, in the place it first came: the
+/// later entry of a key wins, as QML reads a list (a box reached twice shows its last count),
+/// so where both lit it the release's does; but a release's stop note never replaces a press's
+/// entry that passed the event on: that box stays green (16 S107). Where both stopped, the
+/// release's own entry shows.
+fn once_each(press: &Value, release: &Value, key: impl Fn(&Value) -> String) -> Value {
+    let mut shown: Vec<(String, Value)> = Vec::new();
+    // Each record's own last entry per key first (a box run twice shows its last run, 16 S108).
+    let entries = |list: &Value| {
+        let mut own: Vec<(String, Value)> = Vec::new();
+        for entry in list.as_array().cloned().unwrap_or_default() {
+            let k = key(&entry);
+            match own.iter_mut().find(|(have, _)| *have == k) {
+                Some((_, slot)) => *slot = entry,
+                None => own.push((k, entry)),
+            }
+        }
+        own.into_iter().map(|(_, entry)| entry)
+    };
+    for entry in entries(press).chain(entries(release)) {
+        let k = key(&entry);
+        match shown.iter_mut().find(|(have, _)| *have == k) {
+            Some((_, slot)) => {
+                if entry.get("stop").is_none() || slot.get("stop").is_some() {
+                    *slot = entry;
+                }
+            }
+            None => shown.push((k, entry)),
+        }
+    }
+    Value::Array(shown.into_iter().map(|(_, entry)| entry).collect())
 }
 
 /// `found_json` (16 S105).

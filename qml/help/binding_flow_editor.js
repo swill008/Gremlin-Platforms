@@ -316,6 +316,7 @@ function topics() {
                 + _see([
                     "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray.",
                     "The light fades 2 seconds after the event. A new event replaces the lights of the earlier one.",
+                    "A release that comes less than half a second after its press keeps the press's path lit beside its own. A quick tap then shows what the press reached, and the status bar says, for example, \"Last press and release: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\".",
                     "A box that ran more than once for one press shows a small count, \"×3\", or \"round 3\" inside a Wait loop.",
                     "Where a press stopped, the box turns red and says why, for example \"stopped here: Button 5 isn't held (nothing on false)\". A binding that didn't run shows \"not run: another mode\" or \"not run: paused\" on its gate.",
                     "For an axis, a small label on the lit connections shows the value, such as 0.42 into a Response Curve and 0.31 out of it.",

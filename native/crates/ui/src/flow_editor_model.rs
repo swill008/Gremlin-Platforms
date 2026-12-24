@@ -230,7 +230,7 @@ use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::profile_model::ItemRef;
 use gremlin_core::wiring::observe::ObserverId;
 
-use crate::backends::flow_editor::{self as env_mod, LiveNews};
+use crate::backends::flow_editor::{self as env_mod, LiveNews, Stamp};
 use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
@@ -301,8 +301,11 @@ impl cxx_qt::Initialize for qobject::FlowEditor {
             ));
         }
         let handle = self.qt_thread();
+        let clock = env.clock();
         let watch = env.watch(Arc::new(move |news: LiveNews| {
-            let _ = handle.queue(move |model| model.live(news));
+            // Timed here, on the Run's thread, when the record is made (16 S107).
+            let at = Stamp::of(&*clock);
+            let _ = handle.queue(move |model| model.live(news, at));
         }));
         let mut rust = self.as_mut().rust_mut();
         rust.rules = Some(Rules::new(env));
@@ -382,13 +385,13 @@ impl qobject::FlowEditor {
 
     /// A record asks only for the lights (`lightsChanged`); `changed` only when the rules say
     /// the rest of the window moved too (a stop, a mode switch or Pause during a Run).
-    fn live(mut self: Pin<&mut Self>, news: LiveNews) {
+    fn live(mut self: Pin<&mut Self>, news: LiveNews, at: Stamp) {
         let whole = self
             .as_mut()
             .rust_mut()
             .rules
             .as_mut()
-            .is_some_and(|rules| rules.live(news));
+            .is_some_and(|rules| rules.live(news, at));
         self.as_mut().play();
         if whole {
             self.changed();
