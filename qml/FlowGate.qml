@@ -7,13 +7,14 @@ import Gremlin.Style
 import "flow_cull.js" as Cull
 
 // One gate on a path (16 S70-S72, S75, S102): read-only and drawn dashed, the
-// Mode gate then the Claim gate after the control's box; below 60% zoom the two
-// fold into one dashed "Mode · Claim" chip. Each gate is titled like a box:
-// "Mode: <name>" (the path's mode) or "Claim" on top, and its line under it,
-// chart_json's (`gates`: "active", "claimed: T.16000M"; contract 3.14). The
-// note is lights_json's ("not run: …", 16 S109). While the profile is paused
-// (chart_json's `gates.pause`) a Pause gate is drawn under the last gate of the
-// path (16 S75).
+// Mode gate, then the Claim gate, then (while the profile is paused) the Pause
+// gate after the control's box; below 60% zoom they fold into one dashed chip,
+// "Mode · Claim · Pause" (the gates the path has). Each gate is titled like a
+// box: "Mode: <name>" (the path's mode), "Claim" or "Pause" on top, and its line
+// under it, chart_json's (`gates`: "active", "claimed: T.16000M", "paused";
+// contract 3.14). The note is lights_json's ("not run: …", 16 S109), under the
+// gate that held the path. A gate that several paths pass is drawn once by
+// FlowCentralGate.qml instead; this one is a path's own.
 Item {
     id: _gate
     objectName: "flowGate:" + (gate ? gate.start + "/" + gate.gate : "")
@@ -23,8 +24,6 @@ Item {
     property var layout: null
     property bool lit: false
     property string note: ""
-    // This gate carries the path's Pause gate under it.
-    property bool paused: false
     // The canvas zoom: a chip's words keep a readable size on screen (16 S102).
     property real zoom: 1
     // The lane's window this gate is clipped to (flow_cull.js windows(), in the
@@ -34,8 +33,12 @@ Item {
 
     readonly property bool folded: !!gate && gate.gate === "folded"
     readonly property string title: !gate || folded ? ""
-                                   : gate.gate === "mode" ? qsTr("Mode: %1").arg(gate.mode || "") : qsTr("Claim")
-    readonly property string shownText: folded ? (gate.claim ? qsTr("Mode · Claim") : qsTr("Mode")) : (gate ? gate.text : "")
+                                   : gate.gate === "mode" ? qsTr("Mode: %1").arg(gate.mode || "")
+                                   : gate.gate === "pause" ? qsTr("Pause") : qsTr("Claim")
+    // The folded chip names the gates the path has, in their order.
+    readonly property string shownText: folded ? (gate.names || []).map(function(n) {
+        return n === "claim" ? qsTr("Claim") : n === "pause" ? qsTr("Pause") : qsTr("Mode")
+    }).join(" · ") : (gate ? gate.text : "")
     readonly property bool _muted: !!gate && gate.state === "not active"
 
     width: gate ? gate.w : 0
@@ -109,32 +112,5 @@ Item {
         color: Style.dangerText
         font.pixelSize: 10
         wrapMode: Text.WordWrap
-    }
-
-    // The Pause gate (16 S75): only while the profile is paused.
-    Item {
-        objectName: "flowGatePause"
-        visible: _gate.paused
-        y: parent.height + (_gate.note !== "" ? 16 : 4)
-        width: parent.width
-        height: 18
-        Shape {
-            anchors.fill: parent
-            visible: _gate._inView(parent.y, parent.height)
-            ShapePath {
-                strokeWidth: 1
-                strokeColor: Style.lineStrong
-                strokeStyle: ShapePath.DashLine
-                dashPattern: [4, 3]
-                fillColor: Style.bgWell
-                PathRectangle { x: 0.5; y: 0.5; width: _gate.width - 1; height: 17; radius: 4 }
-            }
-        }
-        Text {
-            anchors.centerIn: parent
-            text: qsTr("Pause")
-            color: Style.fg
-            font.pixelSize: 10
-        }
     }
 }

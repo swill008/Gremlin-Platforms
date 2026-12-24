@@ -1,0 +1,171 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+import QtQuick
+import QtQuick.Shapes
+import Gremlin.Style
+import "flow_cull.js" as Cull
+
+// A gate that several paths pass, drawn once (16 S70-S73, S75, S102, S107,
+// S109; the central box, D-6): one dashed box per Mode, Claim or Pause gate
+// with a numbered point on each side for every path, nothing drawn inside and
+// no line through it. On top its title, the state most paths have and how many
+// paths have it (chart_json's words); a path that differs shows its own words
+// ("4 · not active") in place of its number. Read-only: a gate takes no
+// selection and no connection (16 S72). Lights: a lit path's points are green,
+// the path that was stopped here shows red on its left point with the reason in
+// place of its number and grey on its right one (16 S109); hover lights one
+// path's points in the selection colour. Below 60% zoom only the title stays,
+// in its place, with the points (16 S102).
+Item {
+    id: _gate
+    objectName: "flowCentralGate:" + laneIndex + ":" + (gate ? gate.kind + ":" + (gate.device || "") : "")
+
+    // flow_central.js gatesOf(): chart_json's gate with x, y, w, h and rows.
+    property var gate: null
+    property int laneIndex: 0
+    // The canvas zoom: the title keeps a readable size on screen below 60%.
+    property real zoom: 1
+    // Below 60% zoom (16 S102).
+    property bool chip: false
+    // The path the pointer is on (the control box, a point or a piece), or "".
+    property string hoverStart: ""
+    // flow_lights.js gateLit / gateText for this gate's kind: function(start) -> bool
+    // / string. Called inside a binding, so a new record redraws the points.
+    property var lit: function(start) { return false }
+    property var note: function(start) { return "" }
+    // The lane's window this gate is clipped to (flow_cull.js windows()).
+    property var window: undefined
+
+    readonly property var rows: gate ? gate.rows : []
+    readonly property bool _muted: !!gate && !!gate.state && gate.state.state === "not active"
+    readonly property string kind: gate ? gate.kind : ""
+    readonly property string shortTitle: kind === "mode" ? qsTr("Mode") : kind === "claim" ? qsTr("Claim")
+                                       : kind === "pause" ? qsTr("Pause") : ""
+
+    x: gate ? gate.x : 0
+    y: gate ? gate.y : 0
+    width: gate ? gate.w : 0
+    height: gate ? gate.h : 0
+
+    Shape {
+        objectName: "flowCentralFrame"
+        anchors.fill: parent
+        visible: _gate.window === undefined || Cull.meets(_gate.window, { x: _gate.x, y: _gate.y, w: _gate.width, h: _gate.height })
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: 1
+            strokeColor: Style.lineStrong
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [4, 3]
+            fillColor: Style.bgWell
+            PathRectangle {
+                x: 0.5; y: 0.5
+                width: _gate.width - 1
+                height: _gate.height - 1
+                radius: 12
+            }
+        }
+    }
+
+    // The three lines on top (D-7): title, the state most paths have, the count.
+    Text {
+        id: _title
+        objectName: "flowCentralTitle"
+        x: 10
+        y: 6
+        width: parent.width - 20
+        text: _gate.chip ? _gate.shortTitle : (_gate.gate ? _gate.gate.title : "")
+        color: _gate._muted ? Style.fgSoft : Style.fgStrong
+        font.bold: true
+        font.pixelSize: _gate.chip ? 10 / Math.max(0.01, _gate.zoom) : 13
+        elide: Text.ElideRight
+    }
+
+    Text {
+        objectName: "flowCentralState"
+        visible: !_gate.chip
+        x: 10
+        y: 24
+        width: parent.width - 20
+        text: _gate.gate && _gate.gate.state ? _gate.gate.state.text : ""
+        color: _gate._muted ? Style.fgMuted : Style.fgSoft
+        font.pixelSize: 11
+        elide: Text.ElideRight
+    }
+
+    Text {
+        objectName: "flowCentralCount"
+        visible: !_gate.chip
+        x: 10
+        y: 40
+        width: parent.width - 20
+        text: _gate.gate ? (_gate.gate.count || "") : ""
+        color: Style.fgMuted
+        font.pixelSize: 11
+        elide: Text.ElideRight
+    }
+
+    Repeater {
+        model: _gate.rows
+        delegate: Item {
+            id: _row
+            required property var modelData
+            readonly property string start: modelData.start
+            readonly property string said: _gate.note(start)
+            readonly property bool isLit: _gate.lit(start)
+            readonly property bool hovered: _gate.hoverStart === start
+            // The words beside the left point: the reason while lit (the path's
+            // own words replace its number), else the path's words when it differs.
+            readonly property string words: said !== "" ? modelData.number + " · " + said : (modelData.label || "")
+            readonly property color leftInk: said !== "" ? Style.danger : isLit ? Style.okBright
+                                           : hovered ? Style.accent : Style.lineStrong
+            readonly property color rightInk: said !== "" ? Style.lineStrong : isLit ? Style.okBright
+                                            : hovered ? Style.accent : Style.lineStrong
+            x: 0
+            y: modelData.left.y - _gate.y
+            width: _gate.width
+            height: 0
+
+            Rectangle {
+                objectName: "flowCentralPoint:" + _row.start + ":" + _gate.kind + ":left"
+                x: -4; y: -4; width: 8; height: 8; radius: 4
+                color: _row.leftInk
+            }
+            Rectangle {
+                objectName: "flowCentralPoint:" + _row.start + ":" + _gate.kind + ":right"
+                x: _gate.width - 4; y: -4; width: 8; height: 8; radius: 4
+                color: _row.rightInk
+            }
+            Text {
+                objectName: "flowCentralNumber:" + _row.start + ":" + _gate.kind + ":left"
+                visible: !_gate.chip && _row.words === ""
+                x: 8
+                y: -height / 2
+                text: String(_row.modelData.number)
+                color: _row.hovered ? Style.accent : Style.fgSoft
+                font.pixelSize: 10
+            }
+            Text {
+                objectName: "flowCentralWords:" + _row.start + ":" + _gate.kind
+                visible: !_gate.chip && _row.words !== ""
+                x: 8
+                y: -height / 2
+                width: _gate.width - 16 - 14
+                text: _row.words
+                color: _row.said !== "" ? Style.dangerText : _gate._muted ? Style.fgMuted : Style.fg
+                font.pixelSize: 10
+                elide: Text.ElideRight
+            }
+            Text {
+                objectName: "flowCentralNumber:" + _row.start + ":" + _gate.kind + ":right"
+                visible: !_gate.chip
+                x: _gate.width - 8 - implicitWidth
+                y: -height / 2
+                text: String(_row.modelData.number)
+                color: _row.said !== "" ? Style.fgMuted : _row.hovered ? Style.accent : Style.fgSoft
+                font.pixelSize: 10
+            }
+        }
+    }
+}
