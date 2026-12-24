@@ -603,7 +603,7 @@ fn the_recent_block_has_the_events_and_the_last_known_state() {
     let state = known_text(&known);
     assert_eq!(
         recent_text(&["12:00:00.000  Main window  shown".to_owned()], &state),
-        "Recent events:\n12:00:00.000  Main window  shown\nLast known window state:\n  page: Devices\n  tray_says_trayed: False\n  visible: None"
+        "Recent events:\n12:00:00.000  Main window  shown\nLast known window state:\n  page: Devices\n  tray_says_trayed: False\n  visible: unknown"
     );
     assert_eq!(
         recent_text(&[], ""),

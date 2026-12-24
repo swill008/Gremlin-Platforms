@@ -45,6 +45,7 @@ MOVED = (
     "DialogSaveDiagnostics.qml",
     "DialogSearch.qml",
     "LiveLogTrace.qml",
+    "open_ids.js",
     "WindowPlugins.qml",
     "WindowScreenSaverMode.qml",
 )
@@ -74,7 +75,6 @@ NOT_MOVED_YET = frozenset(
         "LibraryProfiles.qml",
         "main_commands.js",
         "MainDevicePages.qml",
-        "open_ids.js",
         "OptionActionSequenceOrdering.qml",
         "OptionDeviceMapLibrary.qml",
         "OptionProfileAutoLoading.qml",

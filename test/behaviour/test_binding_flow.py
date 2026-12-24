@@ -43,7 +43,6 @@ from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, idle, need
 
 from .harness import (
     PROFILES,
-    STICK,
     STICK_ID,
     AnotherCopyOpen,
     Program,
@@ -281,7 +280,9 @@ def test_a_loop_without_a_wait_box_is_refused_and_with_one_is_made(
     `flowEditor.connection.add`."""
     first = new_box(ui, "tempo")  # connected after the start by the editor
     second = new_box(ui, "tempo", after={"box": first, "point": "short"})
-    assert [c["to"]["box"] for c in connections_at(graph(program, start), start, "out")] == [first]
+    assert [
+        c["to"]["box"] for c in connections_at(graph(program, start), start, "out")
+    ] == [first]
     before = graph(program, start)
 
     answer = connect(ui, second, first, point="short")
@@ -432,10 +433,13 @@ def test_bindings_connect_and_disconnect_are_one_api_step_each(
     start = str(row_of(program, control)["id"])
     tempo = str(made["box"])
 
+    # The new box is a Smart Toggle: it has one point, out (16 S48), so the loop
+    # below can be drawn from it. A Map to vJoy box has no point at all, and a
+    # connection from it is refused for that first ("has no point out", 13 S187).
     joined = need(
         program,
         "bindings.connect",
-        **{"from": tempo, "point": "short", "action": {"type": "map-to-vjoy"}},
+        **{"from": tempo, "point": "short", "action": {"type": "smart-toggle"}},
     )
     box = str(joined["box"])
     assert joined["undo"] is True, joined

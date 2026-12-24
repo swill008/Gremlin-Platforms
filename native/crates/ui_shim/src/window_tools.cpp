@@ -930,23 +930,25 @@ void dialog_watch_install()
 // wait.idle (13 S63): file dialogs shown that the watch hasn't answered yet; 0 with no watch.
 // Asks the main thread when called from another one, with a bounded wait: 0 when the
 // application is closing, or when the main thread does not answer in time (a blocking queued
-// call would hang the API thread for good once the event loop has stopped).
+// call would hang the API thread for good once the event loop has stopped). `g_watch` is a plain
+// QPointer written on the main thread (`dialog_watch_install`): another thread never reads it,
+// the hop (posted to the application object) reads it on the main thread.
 std::size_t dialogs_pending()
 {
-    QPointer<DialogWatch> watch = DialogWatch::g_watch;
     QCoreApplication* app = QCoreApplication::instance();
-    if (watch.isNull() || app == nullptr || QCoreApplication::closingDown())
+    if (app == nullptr || QCoreApplication::closingDown())
         return 0;
     if (QThread::currentThread() == app->thread())
-        return watch->pending();
+        return DialogWatch::g_watch.isNull() ? 0 : DialogWatch::g_watch->pending();
     struct Answer {
         std::atomic<std::size_t> n{0};
         QSemaphore done;
     };
     auto answer = std::make_shared<Answer>();
     QMetaObject::invokeMethod(
-        watch.data(),
-        [answer, watch] {
+        app,
+        [answer] {
+            const QPointer<DialogWatch>& watch = DialogWatch::g_watch;
             answer->n = watch.isNull() ? 0 : watch->pending();
             answer->done.release();
         },

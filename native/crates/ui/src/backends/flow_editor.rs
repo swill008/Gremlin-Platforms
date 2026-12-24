@@ -8,7 +8,9 @@
 //! No env call is made while `with_profile` runs: the profile's lock is held then (R7).
 
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 
+use gremlin_core::clock::Clock;
 use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::ProfileModel;
@@ -46,6 +48,11 @@ pub trait FlowEditorEnv: Send + Sync {
     fn watch(&self, sink: LiveSink) -> ObserverId;
     /// Removes the observer `watch` added; an id not added does nothing.
     fn unwatch(&self, id: ObserverId);
+    /// The clock the live view times its events on (16 S107's quick tap): the program clock,
+    /// which times the reason records too. A test's env gives its own.
+    fn clock(&self) -> Arc<dyn Clock> {
+        gremlin_core::clock::program()
+    }
 }
 
 /// R8: whether the profile runs, whether it is paused, and the mode the gates read (the Run's
@@ -69,6 +76,26 @@ pub enum LiveNews {
     /// The Run was paused or resumed with no press (`run.pause`, `run.resume`): the gates may
     /// need drawing again (16 S75).
     RunState,
+}
+
+/// When a record was made, read on the Run's thread as the sink hears it, so the window's
+/// queue and a busy Qt thread cannot move it (16 S107's half second).
+#[derive(Clone, Copy, Debug)]
+pub struct Stamp {
+    /// The clock's monotonic time: the quick tap's gap.
+    pub monotonic: Duration,
+    /// The wall time: the lights' `at_ms`, so the fade runs from it.
+    pub wall: SystemTime,
+}
+
+impl Stamp {
+    /// The time on `clock` now.
+    pub fn of(clock: &dyn Clock) -> Self {
+        Self {
+            monotonic: clock.monotonic(),
+            wall: clock.now(),
+        }
+    }
 }
 
 /// Where the observer hands its news: queues them onto the window's thread, never waits.

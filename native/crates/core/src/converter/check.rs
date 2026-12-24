@@ -11,9 +11,10 @@
 //!
 //! The old lists handed one value along (05 S152): the actions after a Response Curve, an Axis
 //! Sensitivity or a Merge Axis in a list got the changed value, so in the new layout they follow
-//! its out point, after its own connections; the old side is read that way here. A Condition
-//! holding one handed the changed value on too: the actions after it are read as the end of each
-//! of its branches (`carry`, 16 S314).
+//! its out point, after its own connections; the old side is read that way here. A Condition or
+//! a Chain holding one handed the changed value on too: the actions after it are read as the end
+//! of each of its branches or steps, and a Smart Toggle, Tempo or Double Tap that handed it on
+//! only now and then can't be shown the same (`carry`, 16 S314, S296).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -103,10 +104,12 @@ fn name_of(input: &Element) -> (String, Option<String>) {
 }
 
 /// An old list read as places: the actions after a value changer follow its out point, and the
-/// actions after a Condition holding one end each of its branches.
+/// actions after a Condition or a Chain holding one end each of its branches or steps. A Smart
+/// Toggle, Tempo or Double Tap that handed a change on only now and then can't be shown (Err).
 fn old_list(
     library: &OldLibrary<'_>,
     ids: &[String],
+    behavior: &str,
     path: &mut Vec<String>,
 ) -> Result<Vec<Placed>, String> {
     let items: Vec<&Element> = ids
@@ -120,10 +123,16 @@ fn old_list(
             .iter()
             .map(|a| a.attribute("id").unwrap_or_default().to_owned())
             .collect();
+        if let Some(why) = carry::now_and_then(library, action, !rest.is_empty()) {
+            return Err(why);
+        }
+        if let Some(why) = carry::chain_decides(library, action, behavior) {
+            return Err(why);
+        }
         let changes = CHANGED_THE_VALUE.contains(&old_reader::kind_of(action))
             || carry::carries(library, action);
         let carried = if changes { rest.as_slice() } else { &[] };
-        out.push(old_place(library, action, carried, path)?);
+        out.push(old_place(library, action, carried, behavior, path)?);
         if !carried.is_empty() {
             break;
         }
@@ -132,11 +141,12 @@ fn old_list(
 }
 
 /// One old action at one place; `after` are the ids that follow its out point after its own (a
-/// Condition's: that end each of its branches).
+/// Condition's or a Chain's: that end each of its branches or steps).
 fn old_place(
     library: &OldLibrary<'_>,
     action: &Element,
     after: &[String],
+    behavior: &str,
     path: &mut Vec<String>,
 ) -> Result<Placed, String> {
     let kind = old_reader::kind_of(action).to_owned();
@@ -145,7 +155,7 @@ fn old_place(
         return Err(HOLDS_ITSELF.to_owned());
     }
     path.push(key);
-    let branches = !after.is_empty() && kind == "condition";
+    let branches = !after.is_empty() && carry::branched(&kind);
     let lists = if branches {
         carry::branches(action, after)
     } else {
@@ -161,7 +171,7 @@ fn old_place(
     }
     let mut points = BTreeMap::new();
     for (point, ids) in lists {
-        let placed = old_list(library, &ids, path)?;
+        let placed = old_list(library, &ids, behavior, path)?;
         if !placed.is_empty() {
             points.insert(point, placed);
         }
@@ -199,7 +209,7 @@ fn old_meaning(root: &Element) -> Result<Meaning, String> {
             } else {
                 vec![old.root.clone()]
             };
-            let after = old_list(&library, &first, &mut Vec::new())?;
+            let after = old_list(&library, &first, &old.behavior, &mut Vec::new())?;
             if after.is_empty() {
                 continue;
             }
@@ -237,7 +247,7 @@ fn old_meaning(root: &Element) -> Result<Meaning, String> {
     let unreached = old_reader::unreached(&library, &actions, &bound);
     for head in unreached.heads {
         out.unreached
-            .push(old_place(&library, head, &[], &mut Vec::new())?);
+            .push(old_place(&library, head, &[], "", &mut Vec::new())?);
     }
     Ok(out)
 }

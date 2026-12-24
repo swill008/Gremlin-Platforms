@@ -39,24 +39,3 @@ impl MemoryRule {
         answer
     }
 }
-
-/// ONE-TIME (OT-8): true when the old Condition `id` changed the value that the actions after it
-/// got: a value changer anywhere in its lists, also through a Condition inside (a Condition passed
-/// the value it was given on to its list). Connections give every branch its own copy (16 S17),
-/// so the actions after such a Condition follow the end of each branch (`carry`, 16 S314).
-pub(super) fn leaks_out_of_condition(library: &OldLibrary<'_>, id: &str, depth: usize) -> bool {
-    let Some(action) = library.get(id) else {
-        return false;
-    };
-    let kind = old_reader::kind_of(action);
-    if depth > 0 && old_reader::CHANGED_THE_VALUE.contains(&kind) {
-        return true;
-    }
-    if depth > 32 || kind != "condition" {
-        return false;
-    }
-    old_reader::lists_of(action)
-        .iter()
-        .flat_map(|list| list.ids.iter())
-        .any(|child| leaks_out_of_condition(library, child, depth + 1))
-}

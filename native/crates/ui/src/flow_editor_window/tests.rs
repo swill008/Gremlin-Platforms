@@ -5,7 +5,9 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, UNIX_EPOCH};
 
+use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, FlowGraph, Lane};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
@@ -19,7 +21,7 @@ use serde_json::{json, Map, Value};
 
 use super::*;
 use crate::backends::flow_editor::{
-    FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource,
+    FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource, Stamp,
 };
 
 pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
@@ -137,6 +139,26 @@ pub(super) struct Fake {
     panels: Mutex<Map<String, Value>>,
     observers: Observers,
     paused: AtomicBool,
+    facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
+    /// The live view's clock (16 S107's quick tap): moved only by `step`.
+    clock: VirtualClock,
+}
+
+impl Fake {
+    /// The profile runs (or not).
+    pub(super) fn set_running(&self, running: bool) {
+        self.running.store(running, Ordering::SeqCst);
+    }
+
+    /// The live view's clock now, as the Run's thread stamps a record it makes.
+    pub(super) fn stamp(&self) -> Stamp {
+        Stamp::of(&self.clock)
+    }
+
+    /// Moves the live view's clock on.
+    pub(super) fn step(&self, by: Duration) {
+        self.clock.step(by);
+    }
 }
 
 /// A Run observer that hears nothing (the rules are handed news directly).
@@ -153,7 +175,7 @@ impl FlowEditorEnv for Fake {
         "Flight.xml".to_owned()
     }
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
-        None
+        self.facts.clone()
     }
     fn run_state(&self) -> FlowRunState {
         FlowRunState {
@@ -199,6 +221,9 @@ impl FlowEditorEnv for Fake {
     fn unwatch(&self, id: ObserverId) {
         self.observers.remove(id);
     }
+    fn clock(&self) -> Arc<dyn Clock> {
+        Arc::new(self.clock.clone())
+    }
 }
 
 /// The address the tests give the control box dialog's model (no Qt object is made).
@@ -221,9 +246,18 @@ fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
 }
 
 fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
+    fake_on(PROFILE, controls, None)
+}
+
+/// The program side with `profile` open and these facts.
+pub(super) fn fake_on(
+    profile: &str,
+    controls: Vec<SetupControl>,
+    facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
+) -> Arc<Fake> {
     crate::binding_pages::testkit::ensure_registry();
     let running = Arc::new(AtomicBool::new(false));
-    let mut model = ProfileModel::load(PROFILE, None, &LoadContext::default()).expect("loads");
+    let mut model = ProfileModel::load(profile, None, &LoadContext::default()).expect("loads");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
     let lock = Arc::clone(&running);
     model.set_edit_lock(Some(Box::new(move || lock.load(Ordering::SeqCst))));
@@ -245,6 +279,8 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
         panels: Mutex::new(Map::new()),
         observers: Observers::new(),
         paused: AtomicBool::new(false),
+        facts,
+        clock: VirtualClock::new(UNIX_EPOCH + Duration::from_secs(1_000_000), Duration::ZERO),
     })
 }
 
@@ -806,18 +842,19 @@ fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
     }
 }
 
-/// 16 S107, S108, S111-S113: the newest record replaces the lights; a box run three times
+/// 16 S107, S108, S111-S113: the newest record replaces the lights (a release too, half a
+/// second or more after its press: the quick tap is `lights::tests`); a box run three times
 /// says "×3"; a lit connection's tip names its step and time; a stop clears the lights, and
 /// nothing lights while the profile is stopped.
 #[test]
 fn lights_keep_only_the_newest_record() {
     let env = fake();
     let mut ed = editor(&env);
-    ed.live(LiveNews::Path(record(1.0, "t1", 1)));
+    ed.live(LiveNews::Path(record(1.0, "t1", 1)), env.stamp());
     assert_eq!(ed.lights_json(), "{}", "not running: no lights (16 S113)");
 
     env.running.store(true, Ordering::SeqCst);
-    ed.live(LiveNews::Path(record(1.0, "t1", 3)));
+    ed.live(LiveNews::Path(record(1.0, "t1", 3)), env.stamp());
     let lights = parsed(&ed.lights_json());
     assert_eq!(lights["event"], "press");
     assert_eq!(lights["boxes"][0], json!({"id": "s1"}));
@@ -835,13 +872,14 @@ fn lights_keep_only_the_newest_record() {
     // named by the row chips' owner: `lights::tests`).
     let mut quick = record(1.0, "t1", 1);
     quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
-    ed.live(LiveNews::Path(quick));
+    ed.live(LiveNews::Path(quick), env.stamp());
     assert_eq!(
         parsed(&ed.lights_json())["status"],
         "Last press: Button 1 in 0.004 ms end to end"
     );
 
-    ed.live(LiveNews::Path(record(0.0, "t1", 1)));
+    env.step(Duration::from_millis(600));
+    ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp());
     let lights = parsed(&ed.lights_json());
     assert_eq!(lights["event"], "release");
     assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
@@ -850,7 +888,7 @@ fn lights_keep_only_the_newest_record() {
         "Last release: Button 1 in 0.02 ms end to end"
     );
 
-    ed.live(LiveNews::Stopped);
+    ed.live(LiveNews::Stopped, env.stamp());
     assert_eq!(ed.lights_json(), "{}");
     assert!(ed.take_out().contains(&Out::Lights));
 }
@@ -1049,10 +1087,10 @@ fn a_record_asks_only_for_the_lights() {
     let mut ed = editor(&env);
     env.running.store(true, Ordering::SeqCst);
     ed.chart_json();
-    assert!(!ed.live(LiveNews::Path(record(1.0, "t1", 1))));
+    assert!(!ed.live(LiveNews::Path(record(1.0, "t1", 1)), env.stamp()));
     assert!(ed.take_out().contains(&Out::Lights));
-    assert!(!ed.live(LiveNews::Path(record(0.0, "t1", 1))));
-    assert!(ed.live(LiveNews::Stopped));
+    assert!(!ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp()));
+    assert!(ed.live(LiveNews::Stopped, env.stamp()));
 }
 
 /// REV should-fix 5 (16 S70, S73, S75): during a Run the gates follow a mode switch (a Change
@@ -1072,7 +1110,7 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     *env.mode.lock().unwrap() = "Combat".to_owned();
     env.paused.store(true, Ordering::SeqCst);
     assert!(
-        ed.live(LiveNews::Path(record(1.0, "t1", 1))),
+        ed.live(LiveNews::Path(record(1.0, "t1", 1)), env.stamp()),
         "the whole window moves"
     );
     let chart = parsed(&ed.chart_json());
@@ -1080,7 +1118,7 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     assert_eq!(chart["lanes"][1]["active"], true);
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
     assert!(
-        !ed.live(LiveNews::Path(record(0.0, "t1", 1))),
+        !ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp()),
         "same state: lights only"
     );
 }
@@ -1099,13 +1137,13 @@ fn a_pause_with_no_press_redraws_the_gates() {
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
 
     env.paused.store(true, Ordering::SeqCst);
-    assert!(ed.live(LiveNews::RunState), "the whole window moves");
+    assert!(ed.live(LiveNews::RunState, env.stamp()), "the whole window moves");
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
-    assert!(!ed.live(LiveNews::RunState), "same state: nothing");
+    assert!(!ed.live(LiveNews::RunState, env.stamp()), "same state: nothing");
 
     env.paused.store(false, Ordering::SeqCst);
-    assert!(ed.live(LiveNews::RunState), "Resume moves it back");
+    assert!(ed.live(LiveNews::RunState, env.stamp()), "Resume moves it back");
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
 }

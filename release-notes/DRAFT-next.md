@@ -50,6 +50,36 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Claude's Gremlin tools.** A self-check, `python -m tools.gremlin_mcp.server --selftest`, and a tool for any call by name. New tools check that every window opens, sweep the UI scales and soak a test copy for hours. Others hunt flaky tests, read a diagnostics zip and read crash dump files.
 
+- **The Binding Flow Editor.** A new window shows a binding as boxes joined by connections: the control, its actions and its outputs. Open it with the new **Flow Editor** button on the toolbar or **Tools › Mapping › Binding Flow Editor**. You can also use **Edit in Flow Editor** on any binding row (or Enter, a double press of the mouse button or Ctrl+E). It has a **Setup** tree with a find box and the filters **All**, **Bound** and **No actions**. It also has a canvas with one lane for each mode, and a status bar. It opens as you left it and remembers its size, place and panels.
+
+- **Draw connections.** Drag from one box's point to another box to join them. A box with several connections coming in is one box with one memory. Several connections can leave one point, and they run in a numbered order that you can change with **Move Earlier** and **Move Later**. A connection that can't be made is refused with one line in the status bar saying why. Delete removes the chosen boxes and connections as one step, and the boxes after them stay.
+
+- **The Wait action.** **Wait** (under **Logic and Timing**) waits at least 10 ms. A connection that goes back to an earlier box is allowed only when a Wait box is on the way round. Its repeat setting uses the Macro's words **Hold**, **Count** and **Toggle**. Nothing else is held up while it waits, and every loop ends when the profile stops.
+
+- **Test the mode in a Condition.** A Condition can test **current mode is ...** with one mode or several. The test uses the mode the program is in when it runs. When it is the only test, the false point reads **any other mode**.
+
+- **Merge Axis and Dual Axis Deadzone are one box for each use.** Their settings keep only **First axis** and **Second axis**, each set by pressing the axis. Two axes share one box when you draw a second connection into it.
+
+- **See a press travel.** While the profile is running, the editor lights the control, gates, boxes and connections a press took in green, and fades them after 2 seconds. A box that ran more than once shows "×3", or "round 3" in a Wait loop. A press that stopped turns its box red and says why. An axis shows its value on the lit connections, and hovering a connection shows its time. The status bar shows the last press and its whole time.
+
+- **Gates show who may run.** Each path starts with its control, then a **Mode** gate (active, not active, or inherited from the parent mode) and a **Claim** gate. While the profile is paused a **Pause** gate shows too. A mode that inherits shows its inherited bindings as one dashed chip.
+
+- **Follow a press.** Press a control on a device and the editor finds it in the Setup tree and in every lane. **View › Follow Presses** also switches the chart to that control.
+
+- **Tidy and arrange.** **Tidy Everything**, **Tidy Selection**, Align, Distribute, **Zoom to Selection** and **Zoom to Fit** are in the **Arrange** menu. A box keeps the place you gave it, in the profile, in a flow, and when a binding is copied. The canvas zooms from 10% to 400%, and a profile with hundreds of bindings opens and scrolls without freezing.
+
+- **Small paths on the binding pages.** On Device Bindings, Keyboard, Logical Device and OSC, a row with more than one plain output shows a small path of its boxes. A fork shows each point named, for example short and long. After three paths it says "+N more bindings". Hover a row to see its picture, the gates and **Edit in Flow Editor**.
+
+- **Duplicate a box.** **Duplicate** (Ctrl+D, or the box's context menu) makes an independent copy of a box and its settings.
+
+- **Update your files.** At the first start, the window **Update your files for the Binding Flow Editor** finds the files in the old layout. These are profiles, Device Library configurations, Device Packs, recovery copies and OSC files. **Save Zip and Convert** first saves every original in a zip and reads it back. Then it converts each file and checks it again. The originals go to an **Old layout (before Binding Flow)** folder. **Delete Old Files…** sends that folder to the Recycle Bin. **Not Now** changes nothing. An old file opened later offers **Update Files…**.
+
+- **Loop without a Wait box in Health.** A profile that holds such a loop opens, and Health names the boxes in a line of its own. When it runs, only those boxes are left out.
+
+- **The control API reaches the new editor.** Every menu row, button and drag in the Binding Flow Editor is a declared control action. Examples are `flowEditor.box.duplicate` and `flowEditor.binding.add`. `bindings.list` now gives each input's custom name and where it is inherited from. Settings forms opened in the editor are registered under its window name.
+
+- **Test copies get a fake Recycle Bin.** In a test copy started with `--test-home`, **Delete Old Files…**, **Clear Log Files** and a plugin's Remove use a fake Recycle Bin. It is kept inside the test folder, never the real one.
+
 ### 🔧 Improvements
 
 - **Save Diagnostics shows its file list at once.** Only the privacy check waits, with a spinner, a progress bar and a line saying the list above is ready. Each file is checked once, so selecting or clearing a file only checks what is new.
@@ -100,6 +130,20 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Plain wording when a profile must be running.** Where a call or button needs the profile to be running, the program now says "the profile must be running" in full sentences.
 
+- **One list of Undo steps for bindings.** The Binding Flow Editor and the four binding pages share it, with 50 steps. Ctrl+Z in either takes back the latest change made in either, and each step says what it takes back, for example "Undo Add connection". A change that leaves a box's settings as they were adds no step.
+
+- **A box's settings window stays open beside the chart.** You can scroll, zoom and move boxes while it is open, and OK still works after a move. Nothing counts as a profile change until OK. While it is open, the binding pages' Undo and Redo are grayed with "Close the box's settings to undo.".
+
+- **Control boxes hold their own settings.** **Treat as**, the virtual button settings and the Note are edited in the control box's own window. A control with several bindings in a mode has one control box for each.
+
+- **Run is never blocked.** Pressing Run while a box's settings window is open no longer blocks it: your changes stay, and OK works again once the profile stops.
+
+- **While the profile is running** you can look, scroll, zoom, select, move boxes and change modes. The library items are grayed.
+
+- **An id is one id however it is written.** Braces, capitals and no hyphens all mean the same id. This holds in a profile file, a copy, History's Restore, a Device Pack, the Library and the control API. Boxes added from outside get new ids so nothing already in the profile is replaced.
+
+- **Names stay the same across the program.** Each kind of action has one name, one heading and the same connection points. They are the same in the Insert menu, the rows' small paths, Search, Health and Help. Options › Actions › Add Action Menu still orders and hides the kinds.
+
 ### 🔄 Changed
 
 - **Select and clear instead of tick and untick.** Checkboxes and choices now say select, selected, clear and cleared, in the windows, the Help and the control call names. The old names have no aliases. The renamed calls: `copyTo.tick`, `drivers.tick`, `liveLog.trace.tick`, `osc.import.tick`, `resetDevices.tick`, `screenSaver.wake.tick` and `sensitivity.copyTo.tick` are now `.select`. `library.profiles.tickAll`, `moduleSetup.tickAll` and `osc.import.tickAll` are now `.selectAll`. `osc.import.tickNone` is now `osc.import.clearAll`. The `trace.controls` answer field `ticked` is now `selected`.
@@ -110,8 +154,50 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **The doctor names each check by what it looks at.** For example "Log When Not Responding", "vJoy driver" and "Last run". Each result says what was found, so a warning no longer reads like a healthy line. Three lines that were always ok, and wrong, are fixed.
 
+- **The tree editor is replaced.** The four binding pages keep their lists, filters, groups and Rename, but a row opens the Binding Flow Editor for its control. Selecting a row only selects it. Their context menu now reads **Undo**, **Redo**, **Edit in Flow Editor**, **Insert**, **Rename**, **Clear Name**, **History**, **Find uses…**, **Module Setup…**, **Appearance…** and **Delete actions…**. Settings such as **Change Address…** stay in the menu.
+
+- **Insert is a submenu.** It lists only the kinds that fit the control: the first three, then **Map to**, **Axis and Hat**, **Logic and Timing** and **Other**.
+
+- **Settings forms show only the action's own settings.** Condition, Tempo, Double Tap, Split Axis, Axis Delta, Dual Axis Deadzone, Merge Axis, Chain, Smart Toggle and Hat Buttons no longer hold child actions. The Chain's **Steps** and Hat Buttons' **4-way / 8-way** set how many points the box has.
+
+- **Out points.** Response Curve and Axis Sensitivity pass their changed value only along the connections that leave their **out** point.
+
+- **While the profile is paused** only Pause and Resume and Load Profile run from a press. Other boxes in the same binding don't.
+
+- **Sensitivity Save makes one step for each axis.** Saving on several axes gives one Undo step per axis, and its Save waits while a box's settings window has changes not applied.
+
+- **Help › Keyboard Shortcuts… (Ctrl+K)** lists the editor's shortcuts.
+
+- **Trace line for OSC feedback.** A row that names several copies of a box reads "action <first id> (+n copies)".
+
+- **The Device Bindings page opens faster with many bindings.** A profile with a lot of bindings no longer makes the page wait before it shows.
+
+### 🗑️ Removed
+
+- **The binding tree editor and its action pane.** No row has the small arrow that unfolded actions, and no pane stands beside the list.
+
+- **The Reference action.** It is gone from every menu, the Action Library and the Add Action Menu. To use one box from two places, connect both places into it, or use **Duplicate** for an independent copy.
+
+- **The Merge Axis and Dual Axis Deadzone pick list, "+" and Use This Axis.**
+
 ### 🐛 Fixes
 
 - **The Out-of-step check could not be changed on the Trace tab.** Clicks now reach the right row, and each Out-of-step row is named after its stick.
 
 - **`trace.controls` names every device.** A device that is not plugged in but still has trace settings gets a name too, never an empty one.
+
+- **Undo after deleting a mode keeps the rest.** Only the parts of a step that name the deleted mode go. A step whose boxes still exist keeps its other parts.
+
+- **Moving a box no longer makes OK fail** in an open settings window with "This input was changed while its action editor was open.".
+
+- **A quick tap keeps its lights.** When a press and its release come almost together, the live view shows the lights of the press beside the lights of the release.
+
+- **A value changer inside a Condition now converts.** A profile that has one inside a Condition is converted to connections when you update your files.
+
+- **The exit command waits for a conversion.** While the update window is converting your files, `program.exit` answers that the program is busy, and the program does not end.
+
+- **Every save flushes to the disk first.** The temporary file and the History file are written through to the disk before the swap or the next line. A power cut can't leave half a file.
+
+- **Recovery copies are never written over unread.** A second conversion of the same place keeps the earlier original.
+
+- **The tray no longer crashes the program.** A second thread read the tray's state while it was changing. The flags other threads read are now safe to read.

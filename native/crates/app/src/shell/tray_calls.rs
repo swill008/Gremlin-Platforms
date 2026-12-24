@@ -15,7 +15,7 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
 use serde_json::{json, Map, Value};
 
-use crate::tray_host::TrayControl;
+use crate::tray_host::{TrayBusy, TrayControl};
 
 /// The call's limit (the hop at most 5 s, then the settle).
 const SET_TIMEOUT: Duration = Duration::from_secs(10);
@@ -27,6 +27,11 @@ const POLL: Duration = Duration::from_millis(20);
 /// Why `tray.set in` is refused with no tray icon shown (setting 40 a).
 pub(crate) const NO_ICON_REFUSAL: &str = "No tray icon is shown, so a window hidden to the tray \
 would have no way back; tray.set in is refused.";
+
+/// The tray's lock stayed held (a stuck tray call): every tray read answers this, not a hang.
+fn busy(_: TrayBusy) -> CallError {
+    CallError::new("The tray is busy; try again.", Code::Busy)
+}
 
 /// `confirm: true` was given.
 fn confirmed(args: &Map<String, Value>) -> bool {
@@ -56,10 +61,10 @@ fn set(
             Code::Refused,
         ));
     }
-    if in_tray && !control.shown() {
+    if in_tray && !control.shown().map_err(busy)? {
         return Err(CallError::new(NO_ICON_REFUSAL, Code::Refused));
     }
-    if control.trayed() != in_tray {
+    if control.trayed().map_err(busy)? != in_tray {
         if !control.request(in_tray) {
             return Err(CallError::new(
                 "The program's window thread did not take the request in time.",
@@ -68,7 +73,9 @@ fn set(
         }
         let clock = SystemClock;
         let began = clock.monotonic();
-        while control.trayed() != in_tray {
+        // A busy read is "not settled yet": the request is already with Qt's thread, so the
+        // poll goes on until the limit, then answers the limit's own failure.
+        while control.trayed().ok() != Some(in_tray) {
             if clock.monotonic().saturating_sub(began) >= settle {
                 return Err(CallError::new(
                     format!(
@@ -95,16 +102,16 @@ fn set(
             }
         );
     }
-    Ok(json!({"trayed": control.trayed()}))
+    Ok(json!({"trayed": control.trayed().map_err(busy)?}))
 }
 
 /// `tray.state`.
-fn state(control: &dyn TrayControl) -> Value {
-    json!({
-        "shown": control.shown(),
-        "trayed": control.trayed(),
-        "tooltip": control.tooltip(),
-    })
+fn state(control: &dyn TrayControl) -> Result<Value, CallError> {
+    Ok(json!({
+        "shown": control.shown().map_err(busy)?,
+        "trayed": control.trayed().map_err(busy)?,
+        "tooltip": control.tooltip().map_err(busy)?,
+    }))
 }
 
 /// Registers the tray calls (in the normal program and in test mode).
@@ -148,7 +155,7 @@ fn register_with(
     api.register(
         "tray.state",
         CallSpec::new("The tray: {shown, trayed, tooltip} (13 S153).").reads(),
-        Arc::new(move |_| Ok(state(control.as_ref()))),
+        Arc::new(move |_| state(control.as_ref())),
     );
 }
 

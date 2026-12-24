@@ -10,8 +10,8 @@
 //! The old lists handed one value along: a Response Curve, an Axis Sensitivity or a Merge Axis
 //! changed it for the actions after it in its list (05 S152). A connection gives each box its own
 //! copy (16 S17), so the actions after such a box are connected from its out point, after its
-//! own; every press keeps its result (16 S314). A Condition holding one handed it on too: the
-//! actions after the Condition follow the end of each of its branches ([`carry`]).
+//! own; every press keeps its result (16 S314). A Condition or a Chain holding one handed it on
+//! too: the actions after it follow the end of each of its branches or steps ([`carry`]).
 //!
 //! A connection's id, the id of a box that can't keep its old one (a copy) and the id of a start
 //! that can't keep its root's are made from the link (the lead's D-1 b), so the same link gets
@@ -236,6 +236,12 @@ impl<'a, 'n> Walk<'a, 'n> {
             let kind = old_reader::kind_of(action);
             let id = action.attribute("id").unwrap_or_default();
             let after = &ids[i + 1..];
+            if let Some(why) = carry::now_and_then(library, action, later) {
+                return Err(ConvertError::CheckFailed(why));
+            }
+            if let Some(why) = carry::chain_decides(library, action, &self.behavior) {
+                return Err(ConvertError::CheckFailed(why));
+            }
             let carried = later && carry::carries(library, action);
             if carried {
                 let why = carry::refused(
@@ -255,7 +261,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             }
             if carried {
                 // 16 S314: the rest of this list follows the end of each of the Condition's
-                // branches (its own box: the branches carry this place's rest).
+                // branches or the Chain's steps (its own box: they carry this place's rest).
                 let (box_id, _) = self.box_for(action, true, Some((&current, n)));
                 self.connect(&current, n, &box_id);
                 self.made_box(action, &box_id, false, after)?;
@@ -315,8 +321,8 @@ impl<'a, 'n> Walk<'a, 'n> {
 
     /// Makes the box `box_id` from `action`: its settings, then its lists as connections. For a
     /// Merge Axis, answers where its list ends (the actions after it follow from there). `after`:
-    /// for a Condition that handed a changed value on, the ids after it in its list, which end
-    /// each of its branches ([`carry::branches`]); empty otherwise.
+    /// for a Condition or a Chain that handed a changed value on, the ids after it in its list,
+    /// which end each of its branches or steps ([`carry::branches`]); empty otherwise.
     fn made_box(
         &mut self,
         action: &Element,

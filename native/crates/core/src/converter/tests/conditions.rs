@@ -10,7 +10,13 @@ use crate::converter::{convert_profile_text, same_meaning, ConvertError};
 use crate::flow::OUT;
 
 /// A Condition testing the stick's button `button` held, with its true and false lists.
-fn held(id: &str, button: u32, on_true: &[&str], on_false: &[&str], activation: &str) -> String {
+pub(super) fn held(
+    id: &str,
+    button: u32,
+    on_true: &[&str],
+    on_false: &[&str],
+    activation: &str,
+) -> String {
     let test = format!(
         "<condition>{}<comparator>{}{}</comparator><input>{}{}{}</input></condition>",
         prop("string", "condition-type", "joystick"),
@@ -34,7 +40,7 @@ fn held(id: &str, button: u32, on_true: &[&str], on_false: &[&str], activation: 
 }
 
 /// An Axis Sensitivity around the centre with this curvature and output range.
-fn sensitivity(id: &str, curvature: i32, output: i32) -> String {
+pub(super) fn sensitivity(id: &str, curvature: i32, output: i32) -> String {
     action(
         id,
         "axis-sensitivity",
@@ -50,7 +56,7 @@ fn sensitivity(id: &str, curvature: i32, output: i32) -> String {
 }
 
 /// A Map to vJoy for axis `axis` of vJoy 1.
-fn vjoy_axis(id: &str, axis: u32) -> String {
+pub(super) fn vjoy_axis(id: &str, axis: u32) -> String {
     action(
         id,
         "map-to-vjoy",
@@ -67,7 +73,7 @@ fn vjoy_axis(id: &str, axis: u32) -> String {
 }
 
 /// The ids of the boxes connected from `from`'s point `point`, in order.
-fn to(profile: &Profile, from: &str, point: &str) -> Vec<String> {
+pub(super) fn to(profile: &Profile, from: &str, point: &str) -> Vec<String> {
     outs(profile, from, point)
         .into_iter()
         .map(|c| c.to)
@@ -200,26 +206,15 @@ fn a_condition_inside_a_condition_converts_by_the_same_rule() {
     same_meaning(&old, &done.text).expect("same meaning");
 }
 
-/// (d) 16 S314, S296: a nested case the rule can't show the same is still refused with the
-/// reason: in a Chain's step, a Tempo after the Condition keeps a memory, and each branch would
-/// get its own Tempo.
+/// (d) 16 S314, S296: a case the rule can't show the same is still refused with the reason: a
+/// Tempo after the Condition keeps a memory, and each branch would get its own Tempo.
 #[test]
-fn a_nested_condition_with_a_memory_after_it_is_still_refused() {
-    let chain = action(
-        "c1",
-        "chain",
-        &format!(
-            "{}{}",
-            list("chain-0", &["k1", "t1"]),
-            prop("float", "timeout", "0.0")
-        ),
-    );
+fn a_condition_with_a_memory_after_it_is_still_refused() {
     let old = profile(
         16,
         &[input("axis", "1", "Default", &["r1"])],
         &[
-            root("r1", "", &["c1"]),
-            chain,
+            root("r1", "", &["k1", "t1"]),
             held("k1", 2, &["precision"], &["normal"], "both"),
             sensitivity("precision", 40, 50),
             sensitivity("normal", 10, 100),

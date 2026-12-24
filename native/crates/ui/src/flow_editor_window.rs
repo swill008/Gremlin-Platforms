@@ -25,7 +25,7 @@ mod tests_library;
 
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{FlowGraph, Place};
@@ -35,13 +35,14 @@ use gremlin_core::profile_model::{
     normalize_uuid, DraftId, InputKey, ProfileModel, Refusal, StepKind, StepPlace,
 };
 use gremlin_core::profile_xml::Element;
+use gremlin_core::wiring::path_record::PathRecord;
 use serde_json::{json, Value};
 
 pub use chart::{Chart, Known};
 pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{control_label, Filter, SetupState};
 
-use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews};
+use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, Stamp};
 use crate::device_map::options::FLOW_PANELS;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
@@ -189,6 +190,9 @@ pub struct FlowEditor {
     pressed: Option<String>,
     lights: Option<Value>,
     last_event: Option<String>,
+    /// The press whose lights are shown now and when it was made (its stamp's monotonic time),
+    /// for its quick release (16 S107).
+    press: Option<(PathRecord, Duration)>,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
     out: Vec<Out>,
@@ -199,10 +203,9 @@ fn answer(result: Result<(), Refusal>) -> String {
     result.err().map(|r| r.0).unwrap_or_default()
 }
 
-fn now_ms() -> u64 {
-    gremlin_core::clock::program()
-        .now()
-        .duration_since(UNIX_EPOCH)
+/// The lights' `at_ms`: `at` in milliseconds since 1970.
+fn wall_ms(at: SystemTime) -> u64 {
+    at.duration_since(UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
@@ -223,6 +226,7 @@ impl FlowEditor {
             pressed: None,
             lights: None,
             last_event: None,
+            press: None,
             dialog: None,
             chart: RefCell::new(None),
             out: Vec::new(),
@@ -1041,16 +1045,20 @@ impl FlowEditor {
             self.out.push(Out::Lights);
         }
         self.last_event = None;
+        self.press = None;
     }
 
     /// What the live observer heard (06 S202): the newest record replaces the lights (16
-    /// S107), only while the profile is running (16 S113); a stop clears them.
+    /// S107), only while the profile is running (16 S113); a stop clears them. A release less
+    /// than [`lights::QUICK_TAP`] after the press whose lights are shown keeps the press's
+    /// lights beside its own (16 S107, S112). `at` is when the record was made, read on the
+    /// Run's thread (`flow_editor_model.rs`), not when this thread handles it.
     /// True when the rest of the window must be read again too (`changed`): a stop, or a run
     /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
     /// A record alone asks only for the lights: its status line is `lights_json.status`. A
     /// Pause or Resume with no press (`RunState`) asks for the window only when the chart drawn
     /// was made for the other state; the lights stay.
-    pub fn live(&mut self, news: LiveNews) -> bool {
+    pub fn live(&mut self, news: LiveNews, at: Stamp) -> bool {
         match news {
             LiveNews::Stopped => {
                 self.clear_lights();
@@ -1078,18 +1086,33 @@ impl FlowEditor {
                     .borrow()
                     .as_ref()
                     .is_some_and(|c| !c.made_for(&known.run));
+                let at_ms = wall_ms(at.wall);
+                let press = self
+                    .press
+                    .take()
+                    .filter(|(press, pressed_at)| {
+                        lights::quick_tap(press, *pressed_at, &record, at.monotonic)
+                    })
+                    .map(|(press, _)| press);
                 let built = self.read(|m| {
                     let doc = m.document();
                     let graph = FlowGraph::of(doc);
                     let names = chart::Names::new(doc, known.facts());
-                    let lights = lights::lights_json(&record, &graph, &names, now_ms());
-                    let status = lights::status_line(&record, &names);
-                    (lights, status)
+                    match &press {
+                        Some(press) => {
+                            lights::tap_lights_json(press, &record, &graph, &names, at_ms)
+                        }
+                        None => lights::lights_json(&record, &graph, &names, at_ms),
+                    }
                 });
-                if let Some((lights, status)) = built {
+                if let Some(lights) = built {
+                    let status = lights["status"].as_str().unwrap_or_default().to_owned();
                     self.lights = Some(lights);
                     self.last_event = Some(status);
                     self.out.push(Out::Lights);
+                    if lights::is_press(&record) {
+                        self.press = Some((record, at.monotonic));
+                    }
                 }
                 if gates_stale {
                     self.refresh();

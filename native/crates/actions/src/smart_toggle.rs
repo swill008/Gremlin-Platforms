@@ -447,6 +447,142 @@ mod tests {
         );
     }
 
+    /// The reason records of [`TAPPED`] (each event's, 06 S196), for the live view's tests.
+    struct TapRecords(std::sync::Mutex<Vec<gremlin_core::wiring::PathRecord>>);
+
+    /// The stick of the tap test, so the tests running beside it add none of its records.
+    const TAPPED: &str = "7e570016-0107-4e57-8e57-000000000107";
+
+    impl gremlin_core::wiring::RunObserver for TapRecords {
+        fn path(&self, record: &gremlin_core::wiring::PathRecord) {
+            if record
+                .device
+                .trim_matches(['{', '}'])
+                .eq_ignore_ascii_case(TAPPED)
+            {
+                gremlin_core::sync::lock(&self.0).push(record.clone());
+            }
+        }
+
+        fn wants_path(&self) -> bool {
+            true
+        }
+    }
+
+    /// Each record's boxes (in run order) with the points they sent on, and its outputs.
+    fn tap_steps(
+        record: &gremlin_core::wiring::PathRecord,
+    ) -> (Vec<(String, Vec<String>)>, Vec<String>) {
+        let steps = record
+            .steps
+            .iter()
+            .map(|s| {
+                let took = s.took.iter().map(|t| t.point.clone()).collect();
+                (s.box_id.clone(), took)
+            })
+            .collect();
+        (steps, record.outputs.clone())
+    }
+
+    /// 16 S107, S112 (trial 2 live view, TAPLIGHT): Button 3 -> Tempo (on press) -> Smart Toggle
+    /// -> Map to vJoy Button 5, tapped twice. The record of each event names the boxes it ran and
+    /// the output only on the event that sends it: the tap that switches the toggle on sends its
+    /// press to Map to vJoy (vJoy 1 button 5 on) and its release stops at the Smart Toggle, which
+    /// holds the output and sends nothing on; the tap that switches it off sends only its release
+    /// on. So the record is right on both taps; the live view keeps a quick tap's press lit
+    /// beside its release (16 S107, S112; `ui::flow_editor_window::lights::tests::
+    /// a_quick_tap_keeps_the_presss_path_lit_beside_the_releases`), so the switch-on tap shows
+    /// Map to vJoy too.
+    #[test]
+    fn a_smart_toggle_tap_records_the_output_on_the_event_that_sends_it() {
+        use gremlin_core::event::{Event, InputId, InputType, InputValue};
+        use gremlin_core::output::{Outputs, VJoyWrite, Write};
+        use gremlin_core::wiring::{observers, RunObserver, Wiring};
+        use std::sync::{Arc, Mutex};
+        let map = crate::testkit::action(
+            "v5",
+            "map-to-vjoy",
+            &[
+                crate::testkit::prop("int", "vjoy-device-id", "1"),
+                crate::testkit::prop("int", "vjoy-input-id", "5"),
+                crate::testkit::prop("input_type", "vjoy-input-type", "button"),
+                crate::testkit::prop("bool", "button-inverted", "False"),
+                crate::testkit::prop("activation-mode", "activation-mode", "both"),
+            ]
+            .concat(),
+        );
+        let p = profile_on(
+            &[(TAPPED, 3, "Default", "r")],
+            &[
+                map,
+                tempo_box("t", "press", "0.3", &["s"], &[]),
+                action(
+                    "s",
+                    "smart-toggle",
+                    &[("delay", "0.5")],
+                    &connects("out", &["v5"]),
+                ),
+                start("r", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        let mut f = factory();
+        crate::map_to_vjoy::register(&mut f);
+        let mut w = Wiring::build(&p, &f).unwrap();
+        let (outputs, rec) = Outputs::recording();
+        w.set_outputs(outputs);
+        w.start("Default");
+        let button = |pressed: bool| {
+            Event::new(
+                InputType::JoystickButton,
+                InputId::Index(3),
+                TAPPED,
+                InputValue::Button(pressed),
+            )
+        };
+        let watch = Arc::new(TapRecords(Mutex::default()));
+        let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+        let mut taps = Vec::new();
+        for _ in 0..2 {
+            w.process_event(button(true));
+            w.process_event(button(false));
+            taps.push(rec.take());
+        }
+        observers().remove(id);
+        assert_eq!(
+            taps,
+            [
+                vec![Write::VJoy(1, VJoyWrite::Button(5, true))],
+                vec![Write::VJoy(1, VJoyWrite::Button(5, false))]
+            ]
+        );
+        let records: Vec<_> = gremlin_core::sync::lock(&watch.0)
+            .iter()
+            .map(tap_steps)
+            .collect();
+        let step = |id: &str, took: &[&str]| -> (String, Vec<String>) {
+            (
+                id.to_owned(),
+                took.iter().map(|t| (*t).to_owned()).collect(),
+            )
+        };
+        let to_the_output = (
+            vec![step("t", &["short"]), step("s", &["out"]), step("v5", &[])],
+            vec!["vJoy 1 button 5".to_owned()],
+        );
+        let held_at_the_toggle = (vec![step("t", &["short"]), step("s", &[])], Vec::new());
+        assert_eq!(
+            records,
+            [
+                to_the_output.clone(),
+                held_at_the_toggle.clone(),
+                held_at_the_toggle,
+                to_the_output
+            ],
+            "switch on: press, release; switch off: press, release"
+        );
+    }
+
     /// 16 S11: two controls feed one Smart Toggle: a press of either flips the same toggle. Two
     /// copies (one a place, as before) would each toggle on, and the second control would never
     /// let go.
