@@ -16,7 +16,8 @@
 //   group     the palette's grouping, e.g. "File" (usually the menu's name)
 //   shortcut  optional key sequence, e.g. "Ctrl+S"; shown in menus
 //   keywords  optional extra words the palette matches
-//   run       function()
+//   run       function(args): args is undefined when the caller passes none
+//   optional  optional [names] of the arguments run reads when a caller gives them
 //   enabled   optional function() -> bool (default: always)
 //   visible   optional function() -> bool (default: always)
 //   checked   optional function() -> bool, for on/off commands
@@ -123,8 +124,11 @@ function shortcutOf(id) {
 
 // Runs a command if it can be used now. Returns whether it ran. kind says what the user
 // used, for the User actions row of Trace (01 S227): "button" (the default), "menu-item" or
-// "shortcut"; a checkable command is a "select".
-function trigger(id, kind) {
+// "shortcut"; a checkable command is a "select". args go to the command's run (undefined
+// when the caller passes none, as the menus, shortcuts and palette do). Returns false when
+// the command can't be used now, the run's answer when it is an object with a string error
+// and a string code, else true (a run that answers "" reads as ran).
+function trigger(id, kind, args) {
     var c = get(id)
     if (!c || !isAvailable(id))
         return false
@@ -133,7 +137,9 @@ function trigger(id, kind) {
         var w = _windowOf(_tokenOfOwner(owner))
         _used(w ? _titleOf(w.win) : owner, isCheckable(id) ? "select" : (kind || "button"), id, textOf(id))
     }
-    c.run()
+    var r = c.run(args)
+    if (r && typeof r === "object" && typeof r.error === "string" && typeof r.code === "string")
+        return r
     return true
 }
 
@@ -315,9 +321,7 @@ function tokenOfItem(item) {
             var w = _windows[i].win
             if (!w)
                 continue
-            // An ApplicationWindow's Popup and Dialog sit under the overlay, a child of the
-            // window's root item: that root is the contentItem's parent.
-            if (w === p || w.contentItem === p || (w.contentItem && w.contentItem.parent === p))
+            if (w === p || w.contentItem === p)
                 return _windows[i].token
         }
     }
@@ -611,6 +615,7 @@ function _typeOk(type, value, choices) {
     case "int": return typeof value === "number" && Math.floor(value) === value && isFinite(value)
     case "number": return typeof value === "number" && isFinite(value)
     case "bool": return typeof value === "boolean"
+    case "object": return value !== null && typeof value === "object" && !Array.isArray(value)
     case "choice": return choices !== null && choices.indexOf(String(value)) >= 0
     default: return typeof value === "string"
     }
@@ -641,7 +646,7 @@ function _checkArgs(a, args) {
                 return "'" + d.name + "' must be one of: " + (choices || []).join(", ") + "."
             return "'" + d.name + "' must be " + (type === "int" ? "a whole number"
                 : type === "number" ? "a number" : type === "bool" ? "true or false"
-                : "text") + "."
+                : type === "object" ? "an object" : "text") + "."
         }
     }
     return ""
@@ -682,16 +687,23 @@ function runAction(title, id, args, confirm) {
     if (!command && !a)
         return { error: "No action called '" + id + "' in " + w.win.title + ".", code: "not_found" }
     if (command) {
-        for (var k in given)
-            return { error: "'" + id + "' has no argument '" + k + "'. It takes none.",
-                     code: "bad_args" }
+        var optional = command.optional || []
+        var takesText = optional.length ? " It takes: " + optional.join(", ") + "." : " It takes none."
+        for (var k in given) {
+            if (optional.indexOf(k) < 0)
+                return { error: "'" + id + "' has no argument '" + k + "'." + takesText,
+                         code: "bad_args" }
+        }
         if (confirm && !command.destructive)
             return { error: "'" + id + "' asks no question, so confirm can't be used.",
                      code: "bad_args" }
         a = { id: id, destructive: command.destructive,
               enabled: function() { return isEnabled(id) },
               reason: command.reason,
-              run: function() { return trigger(id) ? undefined : null } }
+              run: function(g) {
+                  var r = trigger(id, undefined, g)
+                  return r === true ? undefined : (r === false ? null : r)
+              } }
     } else {
         var bad = _checkArgs(a, given)
         if (bad.length)

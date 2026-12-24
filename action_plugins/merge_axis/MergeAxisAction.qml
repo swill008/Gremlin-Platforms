@@ -25,10 +25,10 @@ Item {
     // below) or, from the control API, by naming it (16 S130, 05 S120).
     Component.onCompleted: ActionKinds.attach(_root, "mergeAxis", [
         ActionKinds.press("editor.mergeAxis.set.axis.first", "First axis",
-            function(n, a) { n.action.setFirstAxisFromInput(_root.axisInput(a)) },
+            function(n, a) { n.action.setAxisFromInputs(1, _root.axisInput(a)) },
             { args: _root.axisArgs }),
         ActionKinds.press("editor.mergeAxis.set.axis.second", "Second axis",
-            function(n, a) { n.action.setSecondAxisFromInput(_root.axisInput(a)) },
+            function(n, a) { n.action.setAxisFromInputs(2, _root.axisInput(a)) },
             { args: _root.axisArgs }),
     ])
     Component.onDestruction: ActionKinds.detach(_root)
@@ -129,7 +129,7 @@ Item {
                 text: _root.action.firstAxis.label
                 multipleInputs: false
                 eventTypes: ["axis"]
-                callback: (inputs) => { if (inputs.length > 0) _root.action.setFirstAxisFromInput(inputs) }
+                callback: (inputs) => { if (inputs.length > 0) _root.action.setAxisFromInputs(1, inputs) }
             }
 
             Label {
@@ -152,7 +152,7 @@ Item {
                 text: _root.action.secondAxis.label
                 multipleInputs: false
                 eventTypes: ["axis"]
-                callback: (inputs) => { if (inputs.length > 0) _root.action.setSecondAxisFromInput(inputs) }
+                callback: (inputs) => { if (inputs.length > 0) _root.action.setAxisFromInputs(2, inputs) }
             }
         }
 

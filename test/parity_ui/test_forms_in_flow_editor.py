@@ -10,8 +10,8 @@ row runs `editor.condition.set.mode`.
 Written for the end of the build (it needs the built program); each test fails on a
 program whose forms declare under the main window (`action.list` on the editor then
 has no `editor.*` row), and on one without `flowEditor.box.edit` (an unknown call).
-The Merge Axis `set.axis` case waits for USER 5 and the mode-test case for USER 14 in
-the addendum; both are answered a), and both are covered below.
+The Merge Axis `set.axis` case (USER 5 a) and the mode-test case (USER 14 a) are both
+answered a) in the addendum and covered below.
 """
 
 from __future__ import annotations
@@ -59,13 +59,13 @@ def test_cancel_drops_a_raised_step_count(ui: Ui) -> None:
 def test_a_condition_mode_test_is_set_by_its_declared_id(ui: Ui) -> None:
     _box(ui, "condition")
     assert "editor.condition.set.mode" in _ids(ui)
-    ui.act(EDITOR, "editor.condition.add.condition", kind="current_mode")
+    ui.act(EDITOR, "editor.condition.add.condition", kind="Current Mode")
     ui.act(EDITOR, "editor.condition.set.mode", row=1, mode="Default", on=True)
     ui.act(EDITOR, "flowEditor.box.ok")
 
 
 def test_merge_axis_sets_its_axes_by_name(ui: Ui) -> None:
-    _box(ui, "merge_axis")
+    _box(ui, "merge-axis")
     ids = _ids(ui)
     assert {"editor.mergeAxis.set.axis.first", "editor.mergeAxis.set.axis.second"} <= ids
     ui.act(EDITOR, "flowEditor.box.cancel")

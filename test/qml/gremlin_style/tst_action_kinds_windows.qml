@@ -38,14 +38,6 @@ TestCase {
     }
 
     Component {
-        id: popupBox
-        Popup {
-            width: 80
-            height: 40
-        }
-    }
-
-    Component {
         id: form
         Item {
             property int hits: 0
@@ -131,14 +123,34 @@ TestCase {
         Commands.closeWindow(tb)
     }
 
-    function test_a_form_in_a_popup_declares_under_the_window_holding_it() {
-        var b = createTemporaryObject(harness, testCase)
-        var tb = Commands.openWindow(b, "flowEditor")
-        var pop = createTemporaryObject(popupBox, b, { parent: b.contentItem })
-        pop.open()
-        var inner = form.createObject(pop.contentItem)
-        // The popup's items sit under the overlay, beside the window's content area.
-        compare(Commands.tokenOfItem(inner), tb)
-        Commands.closeWindow(tb)
+    // 13 S162: a menu command may take the arguments its row declares in `optional`; they
+    // reach its run through trigger and runAction, and an {error, code} answer comes back.
+    function test_a_menu_command_gets_its_optional_arguments() {
+        var w = createTemporaryObject(harness, testCase, { title: "Args window" })
+        var tw = Commands.openWindow(w, "argsWindow")
+        var seen = []
+        Commands.define({ id: "args.test.open", text: "Open", owner: "argsWindow",
+                          optional: ["device"],
+                          run: function(a) {
+                              seen.push(a)
+                              if (a && a.device === "none")
+                                  return { error: "No such device.", code: "not_found" }
+                              return ""
+                          } })
+        compare(Commands.trigger("args.test.open"), true)
+        compare(seen[0], undefined)
+        compare(Commands.trigger("args.test.open", undefined, { device: "x" }), true)
+        compare(seen[1].device, "x")
+        var ok = Commands.runAction("Args window", "args.test.open", { device: "x" }, false)
+        compare(ok.ran, true)
+        compare(seen[2].device, "x")
+        var refused = Commands.runAction("Args window", "args.test.open", { device: "none" }, false)
+        compare(refused.code, "not_found")
+        compare(refused.error, "No such device.")
+        var bad = Commands.runAction("Args window", "args.test.open", { other: 1 }, false)
+        compare(bad.code, "bad_args")
+        verify(bad.error.indexOf("It takes: device.") >= 0)
+        Commands.removeOwner("argsWindow")
+        Commands.closeWindow(tw)
     }
 }
