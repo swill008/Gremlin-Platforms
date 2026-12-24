@@ -148,3 +148,4 @@ Later overnight decisions (21:45):
 - Wave 2 addendum question 16 (added by its review): a box's place on the control API is the saved place everywhere a
   box is named (bindings.get shows it, flowEditor.box.move takes it); a point with no box yet (select.area, box.add,
   a drop) is a point on the drawn chart. 13 S125 and S170 get reworded to say which. Taken a) overnight.
+- The Trace line for an OSC feedback row that names several copies of a box reads "action <its first id> (+n copies)" (OSC group). Taken overnight.
