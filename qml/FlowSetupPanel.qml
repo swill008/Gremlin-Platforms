@@ -6,7 +6,10 @@
 // its controls, the Logical Device, the modes and the outputs, from the editor's setup_json.
 // Picking a control shows only its paths (flowEditor.setup.select); typing and the filters
 // narrow the tree (flowEditor.setup.filter). What is folded is this panel's own state; the
-// picked row is the editor's (`selected`), so a press found (S105) shows here too.
+// picked row is the editor's (`selected`), so a press found (S105) shows here too: the parts
+// holding its row open and the tree scrolls to it, with a green edge. A lit control's row lights
+// green with its path (16 S107, S112, D-16-LIGHTS-PER-CONTROL; when it goes out is the canvas's
+// FlowLive's, `litControls`).
 // Part of WindowBindingFlowEditor.qml (_setupPanel); names it uses are the window's.
 
 import QtQuick
@@ -29,6 +32,10 @@ Item {
     readonly property string selected: String(data_.selected || "")
     // Folded parts: {key: true}; a part holding the picked row opens.
     property var _folded: ({})
+    // The controls lit now ({"<device>/<control>": true}), as the chart's paths.
+    readonly property var lit: (_win.canvas && _win.canvas.litControls) || ({})
+    // The row a press found last (16 S105): it carries the found edge while it is the picked row.
+    property string foundRow: ""
 
     // The picked control, for View › Show Only the Picked Control: {device, control} or null.
     function pickedControl() {
@@ -106,14 +113,52 @@ Item {
     }
 
     // A press found (16 S105) or a pick: its row comes into view.
-    onSelectedChanged: Qt.callLater(function() {
-        for (var i = 0; i < _setup.rows.length; i++) {
-            if (_setup.rows[i].id === _setup.selected) {
+    onSelectedChanged: Qt.callLater(_setup.showRow, _setup.selected)
+
+    function showRow(id) {
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].id === id) {
                 _list.positionViewAtIndex(i, ListView.Contain)
                 return
             }
         }
-    })
+    }
+
+    // A press found a control (16 S105: a button, an axis or a hat): the device and the
+    // group that hold its row open, even when folded by hand, and the tree scrolls to the
+    // row, also when it was the picked row already. Called before the editor's `changed`
+    // gives the tree its new pick, so the scroll waits for it (Qt.callLater).
+    function showFound() {
+        var f = null
+        try {
+            f = JSON.parse(String(_win.editor.foundJson || "{}"))
+        } catch (e) {
+            return
+        }
+        if (!f || !f.device)
+            return
+        var id = String(f.device) + "/" + String(f.control)
+        var open = Object.assign({}, _folded)
+        var devices = data_.devices || []
+        for (var d = 0; d < devices.length; d++) {
+            var groups = devices[d].groups || []
+            for (var g = 0; g < groups.length; g++) {
+                if ((groups[g].rows || []).some(function(r) { return r.id === id })) {
+                    delete open[String(devices[d].id)]
+                    delete open[String(devices[d].id) + "#" + String(groups[g].title)]
+                }
+            }
+        }
+        _folded = open
+        foundRow = id
+        Qt.callLater(_setup.showRow, id)
+    }
+
+    Connections {
+        target: _win.editor
+        ignoreUnknownSignals: true
+        function onFound() { _setup.showFound() }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -170,9 +215,16 @@ Item {
                 required property var modelData
                 readonly property bool foldable: modelData.key !== undefined
                 readonly property bool picked: modelData.id.length > 0 && modelData.id === _setup.selected
+                // Lit with its control's path (D-16-LIGHTS-PER-CONTROL).
+                readonly property bool lit: modelData.kind === "control" && !!_setup.lit[modelData.id]
+                readonly property bool found: picked && modelData.id === _setup.foundRow
+                objectName: "flowSetupItem:" + modelData.id
                 width: ListView.view.width
                 height: Style.dp(24)
-                color: picked ? Style.bgSelected : (_rowArea.containsMouse ? Style.bgHover : Style.clear)
+                color: lit ? Style.okFill
+                     : picked ? Style.bgSelected : (_rowArea.containsMouse ? Style.bgHover : Style.clear)
+                border.width: found ? Style.dp(1) : 0
+                border.color: Style.okBright
                 radius: Style.dp(3)
 
                 Label {

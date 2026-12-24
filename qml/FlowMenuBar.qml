@@ -123,6 +123,18 @@ ThemedMenuBar {
                 checked = Qt.binding(() => _win.editor.followPresses)
             }
         }
+        // On by default: each control's lights fade 2 s after its last event; off, they stay
+        // until that control's next event (16 S107, D-16-LIGHTS-PER-CONTROL).
+        ThemedMenuItem {
+            actionId: "flowEditor.fadeHighlights"
+            text: "Fade Highlights"
+            checkable: true
+            checked: _win.editor.fadeHighlights
+            onTriggered: {
+                _win.act("fadeHighlights", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.editor.fadeHighlights)
+            }
+        }
         ThemedMenuSeparator {}
         ThemedMenuItem {
             actionId: "flowEditor.panel.fold"

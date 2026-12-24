@@ -42,8 +42,8 @@ FRAME = [
     "FlowShortcuts.qml",
 ]
 
-# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), question 13 a and
-# D-16-FREE-CONTROL.
+# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), question 13 a,
+# D-16-FREE-CONTROL and D-16-LIGHTS-PER-CONTROL.
 STAGE1_IDS = {
     "flowEditor." + i
     for i in (
@@ -58,7 +58,9 @@ STAGE1_IDS = {
         "box.set.label box.set.activateOnPress box.set.activateOnRelease "
         "binding.add binding.moveEarlier binding.moveLater shortcuts.open "
         # D-16-FREE-CONTROL (user, 2026-12-24): a Setup control let go on empty chart.
-        "control.place"
+        "control.place "
+        # D-16-LIGHTS-PER-CONTROL (user, 2026-12-24): View › Fade Highlights.
+        "fadeHighlights"
     ).split()
 }
 # Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
@@ -87,6 +89,7 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.show.everything", "Show Everything", ""),
         ("flowEditor.show.control", "Show Only the Picked Control", ""),
         ("flowEditor.followPresses", "Follow Presses", ""),
+        ("flowEditor.fadeHighlights", "Fade Highlights", ""),
         ("flowEditor.panel.fold", "Setup", "F6"),
         ("flowEditor.panel.fold", "Action Library", "F7"),
         ("flowEditor.panel.reset", "Reset Panels", ""),

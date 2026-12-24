@@ -77,7 +77,7 @@ function topics() {
                 + _table(["Menu", "What it holds"], [
                     ["<b>File</b>", "<b>Close</b> (Ctrl+W)"],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
-                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0), <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Follow Presses</b>, <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
+                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0), <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>, <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
@@ -90,6 +90,7 @@ function topics() {
                 ])
                 + _good([
                     "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
+                    "<b>Fade Highlights</b> is a checkbox, selected at first. Clear it to keep each control's lights on until that control's next event.",
                     "<b>Insert</b> is grayed while the profile is running.",
                     "The two side panels can be pinned and folded, and you can drag their inner edge to resize them. In a narrow window they give way to the chart."
                 ]),
@@ -314,8 +315,10 @@ function topics() {
             title: "Watch a press: the lights",
             body: "<p>While the editor is open and the profile is running, every event on a control lights its path. A press, a release, an axis move or a hat change all light it.</p>"
                 + _see([
-                    "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray.",
-                    "The light fades 2 seconds after the event. A new event replaces the lights of the earlier one.",
+                    "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray. The control's box and the output boxes it reached are bright green, so the two ends of the path stand out.",
+                    "Each control lights on its own, so two controls pressed together are both lit, and so are their rows in <b>Setup</b>. A new event on a control replaces that control's lights.",
+                    "A control's light fades 2 seconds after its last event. While the control is held (a button down, a hat pushed, an axis moved well off centre) it stays lit, and fades 2 seconds after you let it go.",
+                    "To keep the lights on, clear <b>View › Fade Highlights</b>. Each control's lights then stay until its next event.",
                     "A release that comes less than half a second after its press keeps the press's path lit beside its own. A quick tap then shows what the press reached, and the status bar says, for example, \"Last press and release: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\".",
                     "A box that ran more than once for one press shows a small count, \"×3\", or \"round 3\" inside a Wait loop.",
                     "Where a press stopped, the box turns red and says why, for example \"stopped here: Button 5 isn't held (nothing on false)\". A binding that didn't run shows \"not run: another mode\" or \"not run: paused\" on its gate.",
@@ -329,7 +332,7 @@ function topics() {
                     "The stop reason says the same words as Trace's Path row."
                 ])
                 + "<h4>Find a control by pressing it</h4>"
-                + "<p>With the editor open, press a control on a device, whether or not the profile is running. The editor selects it in <b>Setup</b>, brings its path into view in every lane that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
+                + "<p>With the editor open, press a control on a device, whether or not the profile is running. The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row, brings its path into view in every lane that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
                 + _good([
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."

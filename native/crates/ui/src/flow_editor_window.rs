@@ -2,9 +2,9 @@
 
 //! The Binding Flow Editor's rules (16 S54-S114, S153-S161, S189-S203; 13 S161-S177): the
 //! window's state (what is shown, the selection, the Setup and Library panels, the zoom, Follow
-//! Presses, the last refusal, the lights, the one open settings dialog) and every invokable's
-//! rule, with no Qt. The Qt object is [`crate::flow_editor_model`]; the program is the
-//! installed [`FlowEditorEnv`].
+//! Presses, Fade Highlights, the last refusal, the lights, the one open settings dialog) and
+//! every invokable's rule, with no Qt. The Qt object is [`crate::flow_editor_model`]; the
+//! program is the installed [`FlowEditorEnv`].
 //!
 //! Every change the window makes to the profile is one named step on the profile's one Undo
 //! list (`record_step` with `StepPlace::FlowEditor`, 16 S77, S86, S88), and the window then
@@ -30,7 +30,7 @@ mod tests_setup_claims;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, FlowGraph, Place};
@@ -189,17 +189,14 @@ pub struct FlowEditor {
     library: LibraryState,
     zoom: i32,
     follow: bool,
+    /// View › Fade Highlights (D-16-LIGHTS-PER-CONTROL): on, QML fades each control's lights;
+    /// off, they stay until that control's next event.
+    fade: bool,
     refusal: String,
     found: Option<Value>,
     pressed: Option<String>,
-    lights: Option<Value>,
-    last_event: Option<String>,
-    /// The press whose lights are shown now and when it was made (its stamp's monotonic time),
-    /// for its quick release (16 S107).
-    press: Option<(PathRecord, Duration)>,
-    /// The records whose lights are shown (a press, a tap's press and release, and a box's
-    /// later sends added to them, 16 S107): what a later send is added to.
-    shown: Vec<PathRecord>,
+    /// Each control's lights and the status bar's event line (16 S107, S112).
+    lights: lights::Lights,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
     /// The places the chart gave the boxes and starts it laid out for the first time (16 S99:
@@ -233,13 +230,11 @@ impl FlowEditor {
             library: LibraryState::default(),
             zoom: 100,
             follow: false,
+            fade: true,
             refusal: String::new(),
             found: None,
             pressed: None,
-            lights: None,
-            last_event: None,
-            press: None,
-            shown: Vec::new(),
+            lights: lights::Lights::default(),
             dialog: None,
             chart: RefCell::new(None),
             given: RefCell::new((0, HashMap::new())),
@@ -442,7 +437,7 @@ impl FlowEditor {
                 shown: status::shown_text(m, &self.view, &device_name, &label),
                 mode: &mode,
                 running: known.run.running,
-                last_event: self.last_event.as_deref(),
+                last_event: self.lights.line(),
                 editing,
                 pressed: self.pressed.as_deref(),
             };
@@ -452,9 +447,7 @@ impl FlowEditor {
     }
 
     pub fn lights_json(&self) -> String {
-        self.lights
-            .as_ref()
-            .map_or_else(|| "{}".to_owned(), Value::to_string)
+        self.lights.json().to_string()
     }
 
     pub fn found_json(&self) -> String {
@@ -525,6 +518,10 @@ impl FlowEditor {
 
     pub fn follow_presses(&self) -> bool {
         self.follow
+    }
+
+    pub fn fade_highlights(&self) -> bool {
+        self.fade
     }
 
     pub fn zoom_percent(&self) -> i32 {
@@ -626,6 +623,12 @@ impl FlowEditor {
     /// View › Follow Presses (16 S106).
     pub fn set_follow_presses(&mut self, on: bool) -> String {
         self.follow = on;
+        String::new()
+    }
+
+    /// View › Fade Highlights (16 S107, D-16-LIGHTS-PER-CONTROL): on by default; QML reads it.
+    pub fn set_fade_highlights(&mut self, on: bool) -> String {
+        self.fade = on;
         String::new()
     }
 
@@ -1105,19 +1108,17 @@ impl FlowEditor {
     }
 
     fn clear_lights(&mut self) {
-        if self.lights.take().is_some() || self.last_event.take().is_some() {
+        if self.lights.clear() {
             self.out.push(Out::Lights);
         }
-        self.last_event = None;
-        self.press = None;
-        self.shown.clear();
     }
 
-    /// What the live observer heard (06 S202): the newest record replaces the lights (16
-    /// S107), only while the profile is running (16 S113); a stop clears them. A release less
-    /// than [`lights::QUICK_TAP`] after the press whose lights are shown keeps the press's
-    /// lights beside its own (16 S107, S112). `at` is when the record was made, read on the
-    /// Run's thread (`flow_editor_model.rs`), not when this thread handles it.
+    /// What the live observer heard (06 S202): a record replaces its own control's lights (16
+    /// S107, D-16-LIGHTS-PER-CONTROL; [`lights::Lights`]), only while the profile is running
+    /// (16 S113); a stop clears them. A release less than [`lights::QUICK_TAP`] after its
+    /// control's press keeps the press's lights beside its own (16 S107, S112). `at` is when the
+    /// record was made, read on the Run's thread (`flow_editor_model.rs`), not when this thread
+    /// handles it.
     /// True when the rest of the window must be read again too (`changed`): a stop, or a run
     /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
     /// A record alone asks only for the lights: its status line is `lights_json.status`. A
@@ -1152,21 +1153,8 @@ impl FlowEditor {
                     .as_ref()
                     .is_some_and(|c| !c.made_for(&known.run));
                 let at_ms = wall_ms(at.wall);
-                let press = self
-                    .press
-                    .take()
-                    .filter(|(press, pressed_at)| {
-                        lights::quick_tap(press, *pressed_at, &record, at.monotonic)
-                    })
-                    .map(|(press, _)| press);
-                // 16 S107: a box's later timer send adds to the tap whose lights are shown.
-                let added = self.lights.is_some() && lights::adds_to(&self.shown, &record);
-                let mut shown = std::mem::take(&mut self.shown);
-                if !added {
-                    shown.clear();
-                    shown.extend(press);
-                }
-                shown.push(record.clone());
+                // 16 S107: a quick tap's press, or the records a box's later send adds to.
+                let shown = self.lights.records_with(&record, at.monotonic);
                 let built = self.read(|m| {
                     let doc = m.document();
                     let graph = FlowGraph::of(doc);
@@ -1177,15 +1165,9 @@ impl FlowEditor {
                         _ => lights::joined_lights_json(&records, &graph, &names, at_ms),
                     }
                 });
-                self.shown = shown;
-                if let Some(lights) = built {
-                    let status = lights["status"].as_str().unwrap_or_default().to_owned();
-                    self.lights = Some(lights);
-                    self.last_event = Some(status);
+                if let Some(json) = built {
+                    self.lights.put(&record, shown, json, at.monotonic);
                     self.out.push(Out::Lights);
-                    if lights::is_press(&record) {
-                        self.press = Some((record, at.monotonic));
-                    }
                 }
                 if gates_stale {
                     self.refresh();

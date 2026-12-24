@@ -89,6 +89,15 @@ TestCase {
 
     property var win: null
 
+    // lights_json of one control's record (each control has its own lights,
+    // D-16-LIGHTS-PER-CONTROL): its key and a new `n` each time, so it counts as a new event.
+    property int _lightsN: 0
+    function oneControl(record) {
+        _lightsN++
+        var entry = Object.assign({ key: "dev/button 3", n: _lightsN }, record)
+        return JSON.stringify({ status: record.status || "", controls: [entry] })
+    }
+
     // One lane, a binding s1 (T.16000M · Button 3) -> Tempo b1; Tempo's short
     // point -> Smart Toggle b2 (1) and Map to vJoy b3 (2); b2 -> b3; Wait b4
     // loops back to b2. A second lane, Combat, with an inherited chip.
@@ -593,25 +602,51 @@ TestCase {
 
     // ---- the live layer (16 S105, S107-S113) ----------------------------------
 
+    // A control's lights (D-16-LIGHTS-PER-CONTROL): a new event on the same control
+    // replaces them.
     function test_lights_fade_after_2_s_and_a_new_record_replaces_the_old() {
         win.ed.running = true
         // The canvas's own fade (16 S107): still lit at 1.5 s, out by 2 s.
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 0, boxes: [{ id: "b4" }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 0, boxes: [{ id: "b4" }] })
         compare(find("flowBox:b4").light, "lit")
         wait(1500)
         compare(find("flowBox:b4").light, "lit")
         tryCompare(find("flowBox:b4"), "light", "", 1100)
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "b1" }],
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "b1" }],
                                              connections: [{ id: "c2", tip: "Tempo → Smart Toggle · 0.02 ms" }] })
         compare(find("flowBox:b1").light, "lit")
         verify(find("flowConnection:c2").lit)
-        win.ed.lightsJson = JSON.stringify({ event: "release", at_ms: 2, boxes: [{ id: "b2" }] })
+        win.ed.lightsJson = oneControl({ event: "release", at_ms: 2, boxes: [{ id: "b2" }] })
         compare(find("flowBox:b1").light, "")
         compare(find("flowBox:b2").light, "lit")
         verify(!find("flowConnection:c2").lit)
         // Stopping the profile clears the lights (16 S113).
         win.ed.running = false
         compare(find("flowBox:b2").light, "")
+    }
+
+    // D-16-LIGHTS-PER-CONTROL (the user, 2026-12-24: "give the input and output a diffrent
+    // color so it stands out"): while lit, the control's box and an output box are solid
+    // bright green with dark words; a box between them is green as a lit gate is. Fails on the
+    // old code: every lit box was filled okFillDeep, near black, with light words.
+    function test_a_lit_control_box_and_output_box_are_bright() {
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
+                                         boxes: [{ id: "s1" }, { id: "b1" }, { id: "b3", output: true }] })
+        var body = function(id) { return find("flowBoxBody", find("flowBox:" + id)) }
+        var title = function(id) { return find("flowBoxTitle", find("flowBox:" + id)) }
+        compare(find("flowBox:b3").light, "output")
+        verify(Qt.colorEqual(body("s1").color, Style.okBright), "the control's box: " + body("s1").color)
+        verify(Qt.colorEqual(body("b3").color, Style.okBright), "the output box: " + body("b3").color)
+        verify(Qt.colorEqual(body("b1").color, Style.okFill), "a box between them: " + body("b1").color)
+        verify(Qt.colorEqual(title("s1").color, Style.okBrightText), "dark words on the bright fill")
+        verify(Qt.colorEqual(title("b3").color, Style.okBrightText), "dark words on the bright fill")
+        verify(Qt.colorEqual(title("b1").color, Style.fgStrong), "light words on green")
+        verify(!Qt.colorEqual(Style.okBrightText, Style.okBright))
+        // The profile stops: no lights (16 S113).
+        win.ed.running = false
+        verify(Qt.colorEqual(body("s1").color, Style.bgRaised))
+        verify(Qt.colorEqual(body("b3").color, Style.bgCard))
     }
 
     // The stop words stay on one line (16 S109; picture 05), so they sit in the band
@@ -622,7 +657,7 @@ TestCase {
         var words = "stopped here: TWCS Throttle Button 3 and TWCS Throttle Button 4 aren't all held"
                     + " (nothing on false)"
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
                                              boxes: [{ id: "b1", count: "×3" }, { id: "b2", stop: words }] })
         var box = find("flowBox:b2")
         var note = find("flowBoxNote", box)
@@ -648,7 +683,7 @@ TestCase {
     function test_a_stop_turns_red_with_its_words_and_a_count_shows() {
         var words = "stopped here: Button 5 isn't held (nothing on false)"
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
                                              boxes: [{ id: "b1", count: "×3" }, { id: "b2", stop: words }] })
         compare(find("flowBox:b2").light, "stop")
         compare(find("flowBoxNote", find("flowBox:b2")).text, words)

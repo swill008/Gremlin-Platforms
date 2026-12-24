@@ -222,6 +222,14 @@ function list(w) {
               return r
           },
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
+        a("fadeHighlights", "Fade Highlights",
+          function(args) {
+              var on = args.on !== undefined ? !!args.on : !w.editor.fadeHighlights
+              var r = answer(w.editor.setFadeHighlights(on))
+              w.keepView()
+              return r
+          },
+          { args: [ onArg ], checked: function() { return w.editor.fadeHighlights } }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
         a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },

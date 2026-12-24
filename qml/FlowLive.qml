@@ -7,9 +7,12 @@ import "flow_cull.js" as Cull
 import "flow_lights.js" as Lights
 import "flow_find.js" as Find
 
-// The live layer of the Binding Flow Editor's canvas: the lights of the
-// newest record (16 S107-S113: shown while the profile runs, out 2 s after the
-// record arrived by `_fade`, gone when the profile stops) and press to find
+// The live layer of the Binding Flow Editor's canvas: each control's lights
+// (16 S107-S113, D-16-LIGHTS-PER-CONTROL: shown while the profile runs; a
+// control's own go out 2 s after its last record arrived, or 2 s after its
+// release while it is held, read by the press-to-find reads below, by `_fade`;
+// never with View › Fade Highlights off; all gone when the profile stops; the
+// lit controls are `litKeys`, which the Setup tree lights too) and press to find
 // (16 S105: one PairLiveThrottle per joystick device of the Setup tree, read
 // every 50 ms while the window is shown, contract decision 14, and at once when
 // a button or hat event moves a reader's stamp, so a tap shorter than one read
@@ -24,9 +27,17 @@ Item {
     readonly property var editor: canvas ? canvas.editor : null
 
     readonly property var lights: Lights.parse(editor ? editor.lightsJson : "")
-    property bool _lightsOn: false
-    // The record the chart draws now, or null.
-    readonly property var shown: _lightsOn && editor && editor.running ? lights : null
+    // View › Fade Highlights (D-16-LIGHTS-PER-CONTROL), on unless the editor says off.
+    readonly property bool fade: !editor || editor.fadeHighlights !== false
+    // When each control's last record or its release came (ms), and the `n` of its
+    // lights last seen, by key: changed in place, never assigned.
+    readonly property var _since: ({})
+    readonly property var _seen: ({})
+    // The controls lit now, {"<device>/<control>": true}: assigned, never bound.
+    property var _setLit
+    readonly property var litKeys: _setLit || ({})
+    // The records the chart draws now (the lit controls' together), or null.
+    readonly property var shown: editor && editor.running ? Lights.merge(lights, litKeys) : null
 
     // Assigned, never bound (a binding would be overwritten); read through foundIds.
     property var _setFound
@@ -52,11 +63,41 @@ Item {
     }
 
     onLightsChanged: {
-        _lightsOn = !!lights
-        if (lights)
+        var now = Date.now()
+        var keys = lights ? lights.keys : []
+        for (var i = 0; i < keys.length; i++) {
+            var n = lights.controls[keys[i]].n
+            if (_seen[keys[i]] !== n) {
+                _seen[keys[i]] = n
+                _since[keys[i]] = now
+            }
+        }
+        _relight()
+    }
+    onFadeChanged: _relight()
+
+    // Which controls are lit now (flow_lights.js litAt), and when the next goes out.
+    function _relight() {
+        var t = Lights.litAt(lights, _since, _prev || ({}), fade, Date.now())
+        if (!_sameKeys(t.on, litKeys))
+            _setLit = t.on
+        if (t.next > 0) {
+            _fade.interval = Math.max(1, Math.ceil(t.next))
             _fade.restart()
-        else
+        } else {
             _fade.stop()
+        }
+    }
+
+    function _sameKeys(a, b) {
+        var ka = Object.keys(a)
+        if (ka.length !== Object.keys(b).length)
+            return false
+        for (var i = 0; i < ka.length; i++) {
+            if (!b[ka[i]])
+                return false
+        }
+        return true
     }
 
     function read(device, kind, index) {
@@ -82,8 +123,21 @@ Item {
     }
 
     function tick() {
+        var was = _prev || ({})
         var t = Find.tick(controls, read, _prev)
         _prev = t.prev
+        // A held control stays lit; its lights fade from its release (16 S112,
+        // D-16-LIGHTS-PER-CONTROL).
+        var moved = false
+        for (var key in t.prev) {
+            if (!!was[key] === t.prev[key])
+                continue
+            moved = true
+            if (was[key])
+                _since[key] = Date.now()
+        }
+        if (moved && lights)
+            _relight()
         // Not mid-drag: what is shown would change under the pointer.
         if (t.hit && canvas.drag.kind === "" && editor)
             editor.pressFound(t.hit.device, t.hit.control)
@@ -113,7 +167,7 @@ Item {
     Timer {
         id: _fade
         interval: Lights.FADE_MS
-        onTriggered: _live._lightsOn = false
+        onTriggered: _live._relight()
     }
 
     Instantiator {

@@ -105,6 +105,9 @@ Item {
 
     // The live layer's record and found control (FlowLive.qml).
     readonly property var shownLights: _live.shown
+    // The controls lit now, {"<device>/<control>": true}: the Setup tree lights their rows
+    // (D-16-LIGHTS-PER-CONTROL).
+    readonly property var litControls: _live.litKeys
     // The live words' drawn widths, chart units, by box id or "<start>/<gate>"
     // (the lane's boxes and gates set them, setWords()), and where they are
     // drawn (flow_cull.js wordRects(): a found frame and a loop's uprights keep

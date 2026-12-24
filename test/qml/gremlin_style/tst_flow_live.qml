@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// qml/FlowLive.qml's press to find (16 S105) over a stand-in canvas and editor and the
-// stand-in PairLiveThrottle (test/qml/stand_ins), whose values a case sets and whose stamps it
-// moves as an input event does. Any QML warning fails the case.
+// qml/FlowLive.qml's press to find (16 S105) and each control's lights (16 S107, S112,
+// D-16-LIGHTS-PER-CONTROL) over a stand-in canvas and editor and the stand-in PairLiveThrottle
+// (test/qml/stand_ins), whose values a case sets and whose stamps it moves as an input event
+// does. Any QML warning fails the case.
 import QtQuick
 import QtQuick.Controls
 import QtTest
@@ -25,6 +26,7 @@ TestCase {
             visible: true
 
             property alias live: _live
+            property alias ed: _ed
             // Each pressFound, as "device/control".
             property var found: []
 
@@ -37,6 +39,7 @@ TestCase {
                     { device: "dev", control: "hat 1", kind: "hat", index: 1 }
                 ] }] }] })
                 property bool running: false
+                property bool fadeHighlights: true
                 signal found()
                 function pressFound(device, control) { _win.found.push(device + "/" + control) }
             }
@@ -119,5 +122,71 @@ TestCase {
         stick.buttonStamp++
         wait(150)
         compare(win.found, ["dev/button 3"])
+    }
+
+    // lights_json of these controls' records, [[key, n, box id], …], the newest last.
+    function lightsOf(list) {
+        var controls = []
+        for (var i = 0; i < list.length; i++)
+            controls.push({ key: list[i][0], n: list[i][1], event: "press", at_ms: 1,
+                            boxes: [{ id: list[i][2] }] })
+        return JSON.stringify({ status: "", controls: controls })
+    }
+
+    function isLit(key) { return !!win.live.litKeys[key] }
+
+    // D-16-LIGHTS-PER-CONTROL (the user, 2026-12-24: "each control and rows should light up to
+    // show both being activated, since button 1 and 2 are active"): two controls' lights show
+    // together, and each goes out 2 s after its own last event. Fails on the old code: one
+    // record was shown, the newest replaced the other's, and one fade ran for both.
+    function test_two_controls_light_together_and_fade_on_their_own() {
+        win.ed.running = true
+        win.ed.lightsJson = lightsOf([["dev/button 3", 1, "b3"]])
+        verify(isLit("dev/button 3"))
+        wait(1200)
+        win.ed.lightsJson = lightsOf([["dev/button 3", 1, "b3"], ["dev/hat 1", 2, "h1"]])
+        verify(isLit("dev/button 3") && isLit("dev/hat 1"), "both lit")
+        verify(!!win.live.shown.boxes["b3"] && !!win.live.shown.boxes["h1"], "both paths drawn")
+        tryVerify(function() { return !isLit("dev/button 3") }, 1300, "button 3 goes out 2 s after its event")
+        verify(isLit("dev/hat 1"), "the hat's own 2 s are not over")
+        verify(!win.live.shown.boxes["b3"] && !!win.live.shown.boxes["h1"])
+        tryVerify(function() { return !isLit("dev/hat 1") }, 1600)
+        compare(win.live.shown, null)
+    }
+
+    // 16 S112 (the user, 2026-12-24: "the lit row should also stay highlighted while held"): a
+    // button held down keeps its lights past the 2 s until it is let go, then they fade 2 s
+    // after the release. Fails on the old code: they went out 2 s after the press, held or not.
+    function test_a_held_control_stays_lit_until_its_release() {
+        var stick = reader()
+        verify(stick !== null)
+        win.ed.running = true
+        stick.buttons = { 3: 1 }
+        stick.buttonStamp++
+        win.ed.lightsJson = lightsOf([["dev/button 3", 1, "b3"]])
+        wait(2400)
+        verify(isLit("dev/button 3"), "held: still lit 2.4 s after the press")
+        stick.buttons = {}
+        stick.buttonStamp++
+        wait(1500)
+        verify(isLit("dev/button 3"), "1.5 s after the release")
+        tryVerify(function() { return !isLit("dev/button 3") }, 1000, "out 2 s after the release")
+    }
+
+    // View › Fade Highlights off (the user, 2026-12-24: "I want to disable that 2 second
+    // fade"): a control's lights stay until its next event, which replaces them; switched on
+    // again, they fade 2 s after that event. Fails on the old code: there was no setting and
+    // the lights went out after 2 s.
+    function test_with_fade_highlights_off_the_lights_stay() {
+        win.ed.running = true
+        win.ed.fadeHighlights = false
+        win.ed.lightsJson = lightsOf([["dev/button 3", 1, "b3"]])
+        wait(2400)
+        verify(isLit("dev/button 3"), "still lit 2.4 s after the event")
+        win.ed.lightsJson = lightsOf([["dev/button 3", 2, "b4"]])
+        verify(!!win.live.shown.boxes["b4"] && !win.live.shown.boxes["b3"], "its next event replaces them")
+        win.ed.fadeHighlights = true
+        verify(isLit("dev/button 3"), "the newest event is under 2 s old")
+        tryVerify(function() { return !isLit("dev/button 3") }, 2300)
     }
 }

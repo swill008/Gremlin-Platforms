@@ -12,10 +12,12 @@ import "flow_hit.js" as Hit
 // outline, the name on top and the settings line under it; below 60% zoom a
 // chip with the title only, inside the same footprint, its words kept readable
 // on screen (16 S102). Green, red and blue only for state: lit, stopped,
-// selected (16 S68, S107, S109). The words come from chart_json and
-// lights_json, but a control's box line, which the lane gives ("your control",
-// "Combat's own"; picture 03); the place is set by the lane, which also draws
-// the found outline round the path (16 S105).
+// selected (16 S68, S107, S109); a lit control's box and a lit output box are
+// solid bright green with dark text, so the two ends of the path stand out,
+// and a lit box between them is green (D-16-LIGHTS-PER-CONTROL). The words
+// come from chart_json and lights_json, but a control's box line, which the
+// lane gives ("your control", "Combat's own"; picture 03); the place is set by
+// the lane, which also draws the found outline round the path (16 S105).
 Item {
     id: _box
     objectName: "flowBox:" + (node ? node.id : "")
@@ -26,7 +28,7 @@ Item {
     // The profile is paused: a box that keeps running then carries its mark (16 S75).
     property bool paused: false
     property bool selected: false
-    // "", "lit" or "stop" (flow_lights.js boxState).
+    // "", "lit", "output" or "stop" (flow_lights.js boxState).
     property string light: ""
     property string note: ""
     property bool found: false
@@ -42,6 +44,9 @@ Item {
     readonly property string title: isBox ? node.box.name : (control ? control.device_name + " · " + control.label : "")
     readonly property string line: isBox ? (node.box.line || "") : ownLine
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
+    readonly property bool _lit: light === "lit" || light === "output"
+    // An end of a lit path: the control's own box or an output box (D-16-LIGHTS-PER-CONTROL).
+    readonly property bool bright: light === "output" || (light === "lit" && !isBox)
     // The note says where a press stopped (16 S109): drawn in its red frame.
     readonly property bool _stopNote: note !== "" && light === "stop"
     // How wide the live words are drawn (0: none), chart units from the box's
@@ -69,7 +74,8 @@ Item {
         radius: height / 2
         antialiasing: true
         color: _box.light === "stop" ? Style.dangerFill
-             : _box.light === "lit" ? Style.okFillDeep
+             : _box.bright ? Style.okBright
+             : _box._lit ? Style.okFill
              : _box.isBox ? Style.bgCard : Style.bgRaised
         border.width: _box.selected || _box.found || _box.target !== "" ? 2 : 1
         border.color: _box.target === "refused" ? Style.danger
@@ -77,7 +83,7 @@ Item {
                     : _box.selected ? Style.accent
                     : _box.found ? Style.okBright
                     : _box.light === "stop" ? Style.danger
-                    : _box.light === "lit" ? Style.okBright
+                    : _box._lit ? Style.okBright
                     : Style.lineStrong
     }
 
@@ -90,7 +96,7 @@ Item {
         width: parent.width - 2 * x
         y: parent.height * 0.18
         text: _box.title
-        color: Style.fgStrong
+        color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
         font.pixelSize: 13
         elide: Text.ElideRight
@@ -106,7 +112,7 @@ Item {
         width: _title.width
         height: parent.height
         text: _box.title
-        color: Style.fgStrong
+        color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
         font.pixelSize: 10 / Math.max(0.01, _box.zoom)
         fontSizeMode: Text.Fit
@@ -126,7 +132,7 @@ Item {
         width: _title.width
         y: _title.y + _title.height + 2
         text: _box.tag !== "" ? _box.tag : _box.line
-        color: Style.fgSoft
+        color: _box.bright ? Style.okBrightText : Style.fgSoft
         font.pixelSize: 11
         elide: Text.ElideRight
     }
@@ -196,7 +202,7 @@ Item {
         text: "▶"
         font.family: Style.symbolFont
         font.pixelSize: 11
-        color: Style.fgStrong
+        color: _box.bright ? Style.okBrightText : Style.fgStrong
     }
     Text {
         renderType: Text.QtRendering
@@ -209,7 +215,7 @@ Item {
         anchors.bottomMargin: parent.height * 0.12
         width: Math.min(implicitWidth, parent.width / 2)
         text: shared
-        color: Style.fgMuted
+        color: _box.bright ? Style.okBrightText : Style.fgMuted
         font.pixelSize: 9
         elide: Text.ElideRight
     }

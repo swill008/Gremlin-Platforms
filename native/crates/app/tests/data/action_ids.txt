@@ -435,6 +435,7 @@ flowEditor.connection.moveLater
 flowEditor.control.place
 flowEditor.delete
 flowEditor.distribute
+flowEditor.fadeHighlights
 flowEditor.flow.insert
 flowEditor.followPresses
 flowEditor.gate.open
