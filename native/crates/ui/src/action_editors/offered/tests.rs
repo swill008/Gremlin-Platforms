@@ -195,11 +195,10 @@ fn the_order_inside_a_heading_is_the_same_with_fits_on_or_off() {
             InputType::JoystickHat,
             InputType::Keyboard,
         ] {
-            let fitting: Vec<String> =
-                tags_by_heading(&offered_kinds(Some(input), true, priority))
-                    .into_iter()
-                    .map(|(tag, _)| tag)
-                    .collect();
+            let fitting: Vec<String> = tags_by_heading(&offered_kinds(Some(input), true, priority))
+                .into_iter()
+                .map(|(tag, _)| tag)
+                .collect();
             assert!(!fitting.is_empty());
             let expected: Vec<String> = all
                 .iter()
