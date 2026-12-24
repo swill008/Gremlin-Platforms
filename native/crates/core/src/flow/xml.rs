@@ -9,7 +9,7 @@
 //! connections are kept grouped by point in the kind's point order, so their numbers need no
 //! attribute and close up when one is removed.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{BoxConnection, Lane, Place, OUT};
 use crate::action_registry;
@@ -387,6 +387,111 @@ pub fn fresh_duplicate_ids(starts: &mut [Element], boxes: &mut [Element]) -> Fre
         }
     }
     done
+}
+
+/// The one owner's rule for a kept copy put back into a profile (History's Restore, Undo;
+/// post-C batch 2 V3b, rv4-S3; the lead: "The restored copy's ids go through W1's ONE id owner
+/// against the whole profile, so another input's id is never reused silently"). Run after
+/// [`fresh_duplicate_ids`] has mended the copy inside itself. `starts` holds the copy's
+/// `<input>` elements, `boxes` its `<action>` elements; `taken` holds the profile's ids that the
+/// copy doesn't put back (other inputs' starts and connections, the boxes the copy doesn't
+/// replace and their connections), in lower case. A start id or a connection id of the copy that
+/// `taken` holds gets a fresh id ([`repaired_id`], so the same copy gives the same ids), and a
+/// `<lane binding>` of the copy naming such a start follows it. Box ids stay: a kept box with a
+/// box's id here is that box, restored for every input that holds it (04 S74).
+pub fn fresh_ids_against(
+    starts: &mut [Element],
+    boxes: &mut [Element],
+    taken: &HashSet<String>,
+) -> FreshIds {
+    let mut done = FreshIds::default();
+    let mut given: HashSet<String> = HashSet::new();
+    let mut fresh = |role: &str, id: &str, place: &str| -> String {
+        let mut occurrence = 1;
+        loop {
+            let new = repaired_id(role, id, place, occurrence);
+            let key = new.to_ascii_lowercase();
+            if !taken.contains(&key) && given.insert(key) {
+                return new;
+            }
+            occurrence += 1;
+        }
+    };
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    for (at, holder) in starts.iter_mut().enumerate() {
+        let bindings: Vec<&mut Element> = if is_start(holder) {
+            vec![holder]
+        } else {
+            holder
+                .children
+                .iter_mut()
+                .filter_map(|node| match node {
+                    Node::Element(e) if is_start(e) => Some(e),
+                    _ => None,
+                })
+                .collect()
+        };
+        for (n, binding) in bindings.into_iter().enumerate() {
+            let place = format!("kept start {at} {n}");
+            let mut moved = fresh_taken_connection_ids(binding, taken, &place, &mut fresh);
+            let id = binding.attribute("id").unwrap_or_default().to_owned();
+            if taken.contains(&id.to_ascii_lowercase()) {
+                let new = fresh("start", &id, &place);
+                binding.set_attribute("id", &new);
+                renamed.insert(id, new);
+                moved += 1;
+            }
+            if moved > 0 {
+                done.count += moved;
+                done.starts
+                    .push(binding.attribute("id").unwrap_or_default().to_owned());
+            }
+        }
+    }
+    for (at, action) in boxes.iter_mut().enumerate() {
+        let place = format!("kept box {at}");
+        let moved = fresh_taken_connection_ids(action, taken, &place, &mut fresh);
+        if moved > 0 {
+            done.count += moved;
+            done.boxes
+                .push(action.attribute("id").unwrap_or_default().to_owned());
+        }
+        if !renamed.is_empty() {
+            for_each_named_id(action, &mut |tag, name, value| {
+                if tag == LANE && name == "binding" {
+                    if let Some(new) = renamed.get(value.as_str()) {
+                        value.clone_from(new);
+                    }
+                }
+            });
+        }
+    }
+    done
+}
+
+/// Gives each `<connect>` of this box or start whose id `taken` holds a fresh one (`fresh`).
+/// Returns how many.
+fn fresh_taken_connection_ids(
+    holder: &mut Element,
+    taken: &HashSet<String>,
+    place: &str,
+    fresh: &mut impl FnMut(&str, &str, &str) -> String,
+) -> usize {
+    let mut moved = 0;
+    for node in &mut holder.children {
+        let Node::Element(connect) = node else {
+            continue;
+        };
+        if connect.tag != CONNECT {
+            continue;
+        }
+        let id = connect.attribute("id").unwrap_or_default().to_owned();
+        if taken.contains(&id.to_ascii_lowercase()) {
+            connect.set_attribute("id", &fresh("connection", &id, place));
+            moved += 1;
+        }
+    }
+    moved
 }
 
 /// The one line that tells what [`fresh_duplicate_ids`] did, the lead's words: "1 box or

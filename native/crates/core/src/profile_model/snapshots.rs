@@ -106,7 +106,8 @@ impl ProfileModel {
                         key.mode
                     )));
                 }
-                let (library, input, fresh) = check_snapshot_mended(snap)?;
+                let (library, input, fresh) =
+                    check_snapshot_mended(snap, &|copy| self.ids_outside(key, copy))?;
                 check_same_control(key, &input)?;
                 Some((library, input, fresh))
             }
@@ -162,6 +163,36 @@ impl ProfileModel {
         }
         self.sync();
         Ok(others)
+    }
+
+    /// The ids of the profile a kept copy for `key` with the boxes `copy` doesn't put back, in lower
+    /// case (V3b, rv4-S3): every other input's start and connection ids, and the boxes the copy
+    /// doesn't replace with their connection ids. The row's own input is replaced, so its ids are
+    /// free to come back.
+    fn ids_outside(&self, key: &InputKey, copy: &[Element]) -> HashSet<String> {
+        let lower = |id: &str| id.to_ascii_lowercase();
+        let replaced: HashSet<String> = copy
+            .iter()
+            .filter_map(|a| a.attribute("id").map(lower))
+            .collect();
+        let mut taken: HashSet<String> = HashSet::new();
+        for input in self.inputs().filter(|i| !key.matches(i)) {
+            for binding in &input.bindings {
+                taken.insert(lower(&binding.id));
+                taken.extend(binding.connections.iter().map(|c| lower(&c.id)));
+            }
+        }
+        for action in &self.doc.library {
+            let Some(id) = action.attribute("id").map(lower) else {
+                continue;
+            };
+            if replaced.contains(&id) {
+                continue;
+            }
+            taken.insert(id);
+            taken.extend(flow::connections_of(action).iter().map(|c| lower(&c.id)));
+        }
+        taken
     }
 
     /// The inputs other than `key`'s that hold a box `library` (a kept copy's boxes) puts back

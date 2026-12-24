@@ -889,3 +889,63 @@ fn a_kept_box_that_another_input_holds_is_restored_and_that_input_is_named() {
     let again = model.restore_input(&button_9(), Some(&kept)).unwrap();
     assert!(again.is_empty(), "{again:?}");
 }
+
+/// V3b (rv4-S3, F1 through History; the lead: "The restored copy's ids go through W1's ONE id
+/// owner against the whole profile, so another input's id is never reused silently, and C6 then
+/// names what changed"): Button 9's kept start has the other stick's start id, or its
+/// connection has the other stick's connection id. The copy's id is given a fresh one, the other
+/// stick changes in nothing (so no one is named), and after a Save and an open the other stick's
+/// Button 1 still runs its own Description. Old code: Restore said Ok, and the Save dropped the
+/// other stick's box ("1 connection to a box this profile doesn't have was left out").
+#[test]
+fn a_kept_copy_with_another_inputs_start_or_connection_id_gets_a_fresh_one_and_nothing_is_lost() {
+    let other_button_1 = InputKey::new(Q3C_OTHER_STICK, InputType::JoystickButton, 1, "Default");
+    for (mine, theirs) in [
+        (
+            "5a5a0001-0000-4000-8000-000000000009",
+            "5a5a0001-0000-4000-8000-000000000001",
+        ),
+        (
+            "5a5a0002-0000-4000-8000-000000000009",
+            "5a5a0002-0000-4000-8000-000000000001",
+        ),
+    ] {
+        let mut model = load(Q3C_OPEN);
+        let mut kept = kept_before(include_str!("testdata/q3c_h0_input_entry_control.jsonl"));
+        kept.input = kept.input.replace(mine, theirs);
+        let others = model.restore_input(&button_9(), Some(&kept)).unwrap();
+        assert!(others.is_empty(), "{theirs}: {others:?}");
+        let nine = &model.input(&button_9()).unwrap().bindings[0];
+        assert_ne!(nine.id, "5a5a0001-0000-4000-8000-000000000001", "{theirs}");
+        assert_ne!(
+            nine.connections[0].id, "5a5a0002-0000-4000-8000-000000000001",
+            "{theirs}"
+        );
+        assert_eq!(
+            nine.connections[0].to,
+            "5a5a0003-0000-4000-8000-000000000009"
+        );
+        let again = load(&model.xml_text());
+        assert!(
+            again.load_warnings().is_empty(),
+            "{:?}",
+            again.load_warnings()
+        );
+        let theirs_now = &again.input(&other_button_1).unwrap().bindings[0];
+        assert_eq!(theirs_now.id, "5a5a0001-0000-4000-8000-000000000001");
+        assert_eq!(
+            theirs_now.connections[0].to,
+            "5a5a0003-0000-4000-8000-000000000001"
+        );
+        assert_eq!(
+            description_of(&again, "5a5a0003-0000-4000-8000-000000000001"),
+            ("description".into(), "other stick".into()),
+            "{theirs}"
+        );
+        assert_eq!(
+            description_of(&again, "5a5a0003-0000-4000-8000-000000000009"),
+            ("description".into(), "button 9 kept".into()),
+            "{theirs}"
+        );
+    }
+}
