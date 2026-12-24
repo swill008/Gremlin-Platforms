@@ -197,6 +197,32 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("send-osc", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "send-osc",
+        name: "Send OSC",
+        heading: Heading::Other,
+        inputs: &[
+            InputType::JoystickAxis,
+            InputType::JoystickButton,
+            InputType::Keyboard,
+        ],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Sends an Open Sound Control message.",
+        form: "action_plugins/send_osc/SendOscAction.qml",
+        icon: "\u{f1d8}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -115,6 +115,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("split-axis", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "split-axis",
+        name: "Split Axis",
+        heading: Heading::AxisAndHat,
+        inputs: &[InputType::JoystickAxis],
+        points: Points::Named(&["lower", "upper"]),
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Sends the lower and the upper half of an axis down separate paths.",
+        form: "action_plugins/split_axis/SplitAxisAction.qml",
+        icon: "\u{f859}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

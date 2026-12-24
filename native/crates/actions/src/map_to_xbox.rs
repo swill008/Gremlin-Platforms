@@ -201,6 +201,33 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("map-to-xbox", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "map-to-xbox",
+        name: "Map to Xbox",
+        heading: Heading::MapTo,
+        inputs: &[
+            InputType::JoystickAxis,
+            InputType::JoystickButton,
+            InputType::JoystickHat,
+            InputType::Keyboard,
+        ],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Sends the input to a virtual Xbox 360 controller.",
+        form: "action_plugins/map_to_xbox/MapToXboxAction.qml",
+        icon: "\u{f11b}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

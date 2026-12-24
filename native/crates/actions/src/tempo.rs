@@ -439,6 +439,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("tempo", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "tempo",
+        name: "Tempo",
+        heading: Heading::LogicAndTiming,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::Named(&["short", "long"]),
+        point_type: Some(InputType::JoystickButton),
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: true,
+        is_timing_box: true,
+        what_it_does: "Tells a short press from a long press.",
+        form: "action_plugins/tempo/TempoAction.qml",
+        icon: "\u{f580}",
+    }
+}
+
 // ---- Test support shared by the timed containers' tests --------------------------------
 
 #[cfg(test)]

@@ -1,0 +1,553 @@
+[
+  {
+    "tag": "axis-delta",
+    "name": "Axis Delta",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "axis"
+    ],
+    "points": [
+      "positive",
+      "negative"
+    ],
+    "point_type": "button",
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Turns an axis moving up or down into button presses.",
+    "form": "action_plugins/axis_delta/AxisDeltaAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "axis-sensitivity",
+    "name": "Axis Sensitivity",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "axis"
+    ],
+    "points": [
+      "out"
+    ],
+    "point_type": null,
+    "changes_value": true,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Scales how strongly the axis moves.",
+    "form": "action_plugins/axis_sensitivity/AxisSensitivityAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "chain",
+    "name": "Chain",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": {
+      "set": "steps"
+    },
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Runs the next step on each press, then starts over.",
+    "form": "action_plugins/chain/ChainAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "change-mode",
+    "name": "Change Mode",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Switches the profile to another mode.",
+    "form": "action_plugins/change_mode/ChangeModeAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "condition",
+    "name": "Condition",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "axis",
+      "button",
+      "hat",
+      "key"
+    ],
+    "points": [
+      "true",
+      "false"
+    ],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Runs one of two paths depending on tests of other inputs, the mode or the state.",
+    "form": "action_plugins/condition/ConditionAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "description",
+    "name": "Description",
+    "heading": "other",
+    "inputs": [
+      "axis",
+      "button",
+      "hat",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Holds a note about the binding and does nothing.",
+    "form": "action_plugins/description/DescriptionAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "double-tap",
+    "name": "Double Tap",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [
+      "single",
+      "double"
+    ],
+    "point_type": "button",
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": true,
+    "what_it_does": "Tells a single press from two quick presses.",
+    "form": "action_plugins/double_tap/DoubleTapAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "dual-axis-deadzone",
+    "name": "Dual Axis Deadzone",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "axis"
+    ],
+    "points": [
+      "first",
+      "second"
+    ],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Gives two axes a shared round dead zone.",
+    "form": "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "hat-buttons",
+    "name": "Hat as Buttons",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "hat"
+    ],
+    "points": {
+      "set": "directions"
+    },
+    "point_type": "button",
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Turns each direction of a hat into its own button.",
+    "form": "action_plugins/hat_buttons/HatButtonsAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "load-profile",
+    "name": "Load Profile",
+    "heading": "other",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": true,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Loads another profile.",
+    "form": "action_plugins/load_profile/LoadProfileAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "macro",
+    "name": "Macro",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": true,
+    "what_it_does": "Plays a recorded sequence of key presses, button presses and pauses.",
+    "form": "action_plugins/macro/MacroAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "map-to-keyboard",
+    "name": "Map to Keyboard",
+    "heading": "map_to",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Presses keyboard keys.",
+    "form": "action_plugins/map_to_keyboard/MapToKeyboardAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "map-to-logical-device",
+    "name": "Map to Logical Device",
+    "heading": "map_to",
+    "inputs": [
+      "axis",
+      "button",
+      "hat",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Sends the input to a Logical Device control.",
+    "form": "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "map-to-mouse",
+    "name": "Map to Mouse",
+    "heading": "map_to",
+    "inputs": [
+      "axis",
+      "button",
+      "hat",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Moves the mouse or presses its buttons.",
+    "form": "action_plugins/map_to_mouse/MapToMouseAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "map-to-vjoy",
+    "name": "Map to vJoy",
+    "heading": "map_to",
+    "inputs": [
+      "axis",
+      "button",
+      "hat",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Sends the input to a vJoy device.",
+    "form": "action_plugins/map_to_vjoy/MapToVjoyAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "map-to-xbox",
+    "name": "Map to Xbox",
+    "heading": "map_to",
+    "inputs": [
+      "axis",
+      "button",
+      "hat",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Sends the input to a virtual Xbox 360 controller.",
+    "form": "action_plugins/map_to_xbox/MapToXboxAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "merge-axis",
+    "name": "Merge Axis",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "axis"
+    ],
+    "points": [
+      "out"
+    ],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Combines two axes into one.",
+    "form": "action_plugins/merge_axis/MergeAxisAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "pause-resume",
+    "name": "Pause and Resume",
+    "heading": "other",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": true,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Pauses or resumes the running profile.",
+    "form": "action_plugins/pause_resume/PauseResumeAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "play-sound",
+    "name": "Play Sound",
+    "heading": "other",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Plays a sound file.",
+    "form": "action_plugins/play_sound/PlaySoundAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "response-curve",
+    "name": "Response Curve",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "axis"
+    ],
+    "points": [
+      "out"
+    ],
+    "point_type": null,
+    "changes_value": true,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Reshapes how the axis responds.",
+    "form": "action_plugins/response_curve/ResponseCurveAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "run-command",
+    "name": "Run Command",
+    "heading": "other",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Runs a program or command.",
+    "form": "action_plugins/run_command/RunCommandAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "send-osc",
+    "name": "Send OSC",
+    "heading": "other",
+    "inputs": [
+      "axis",
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Sends an Open Sound Control message.",
+    "form": "action_plugins/send_osc/SendOscAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "smart-toggle",
+    "name": "Smart Toggle",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [
+      "out"
+    ],
+    "point_type": "button",
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": true,
+    "is_timing_box": false,
+    "what_it_does": "Switches between on and off, and holds on a long press.",
+    "form": "action_plugins/smart_toggle/SmartToggleAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "split-axis",
+    "name": "Split Axis",
+    "heading": "axis_and_hat",
+    "inputs": [
+      "axis"
+    ],
+    "points": [
+      "lower",
+      "upper"
+    ],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Sends the lower and the upper half of an axis down separate paths.",
+    "form": "action_plugins/split_axis/SplitAxisAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "tempo",
+    "name": "Tempo",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [
+      "short",
+      "long"
+    ],
+    "point_type": "button",
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": true,
+    "is_timing_box": true,
+    "what_it_does": "Tells a short press from a long press.",
+    "form": "action_plugins/tempo/TempoAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "text-to-speech",
+    "name": "Text to Speech",
+    "heading": "other",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [],
+    "point_type": null,
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": false,
+    "has_feedback_state": false,
+    "is_timing_box": false,
+    "what_it_does": "Speaks a text aloud.",
+    "form": "action_plugins/text_to_speech/TextToSpeechAction.qml",
+    "icon": ""
+  },
+  {
+    "tag": "wait",
+    "name": "Wait",
+    "heading": "logic_and_timing",
+    "inputs": [
+      "button",
+      "key"
+    ],
+    "points": [
+      "out"
+    ],
+    "point_type": "button",
+    "changes_value": false,
+    "runs_while_paused": false,
+    "keeps_memory": true,
+    "has_feedback_state": false,
+    "is_timing_box": true,
+    "what_it_does": "Waits, then continues, once or several times.",
+    "form": "action_plugins/wait/WaitAction.qml",
+    "icon": ""
+  }
+]

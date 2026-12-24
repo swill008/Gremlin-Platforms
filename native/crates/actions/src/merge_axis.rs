@@ -103,6 +103,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("merge-axis", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "merge-axis",
+        name: "Merge Axis",
+        heading: Heading::AxisAndHat,
+        inputs: &[InputType::JoystickAxis],
+        points: Points::Out,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Combines two axes into one.",
+        form: "action_plugins/merge_axis/MergeAxisAction.qml",
+        icon: "\u{f85c}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

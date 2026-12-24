@@ -882,5 +882,33 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("condition", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "condition",
+        name: "Condition",
+        heading: Heading::LogicAndTiming,
+        inputs: &[
+            InputType::JoystickAxis,
+            InputType::JoystickButton,
+            InputType::JoystickHat,
+            InputType::Keyboard,
+        ],
+        points: Points::Named(&["true", "false"]),
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does:
+            "Runs one of two paths depending on tests of other inputs, the mode or the state.",
+        form: "action_plugins/condition/ConditionAction.qml",
+        icon: "\u{f109}",
+    }
+}
+
 #[cfg(test)]
 mod tests;

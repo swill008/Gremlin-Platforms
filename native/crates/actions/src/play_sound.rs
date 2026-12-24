@@ -100,6 +100,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("play-sound", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "play-sound",
+        name: "Play Sound",
+        heading: Heading::Other,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Plays a sound file.",
+        form: "action_plugins/play_sound/PlaySoundAction.qml",
+        icon: "\u{f49e}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -85,6 +85,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("pause-resume", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "pause-resume",
+        name: "Pause and Resume",
+        heading: Heading::Other,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: true,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Pauses or resumes the running profile.",
+        form: "action_plugins/pause_resume/PauseResumeAction.qml",
+        icon: "\u{f4c4}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

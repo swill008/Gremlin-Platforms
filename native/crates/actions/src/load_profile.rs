@@ -66,6 +66,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("load-profile", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "load-profile",
+        name: "Load Profile",
+        heading: Heading::Other,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: true,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Loads another profile.",
+        form: "action_plugins/load_profile/LoadProfileAction.qml",
+        icon: "\u{f37b}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

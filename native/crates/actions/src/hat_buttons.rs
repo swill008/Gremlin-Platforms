@@ -170,6 +170,40 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("hat-buttons", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "hat-buttons",
+        name: "Hat as Buttons",
+        heading: Heading::AxisAndHat,
+        inputs: &[InputType::JoystickHat],
+        points: Points::FromSettings {
+            set: "directions",
+            names: point_names,
+        },
+        point_type: Some(InputType::JoystickButton),
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Turns each direction of a hat into its own button.",
+        form: "action_plugins/hat_buttons/HatButtonsAction.qml",
+        icon: "\u{f687}",
+    }
+}
+
+/// Hat as Buttons' points: the compass names and Center of its `button-count`, 8 or else 4.
+fn point_names(element: &Element) -> Vec<String> {
+    let names: &[&str] = match read_int(element, "button-count") {
+        Ok(8) => &EIGHT,
+        _ => &FOUR,
+    };
+    names.iter().map(|n| (*n).to_owned()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

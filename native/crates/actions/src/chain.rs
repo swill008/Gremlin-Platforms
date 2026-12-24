@@ -149,6 +149,37 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("chain", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "chain",
+        name: "Chain",
+        heading: Heading::LogicAndTiming,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::FromSettings {
+            set: "steps",
+            names: point_names,
+        },
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Runs the next step on each press, then starts over.",
+        form: "action_plugins/chain/ChainAction.qml",
+        icon: "\u{f813}",
+    }
+}
+
+/// The Chain's points: "1" to its `steps` setting (a missing or smaller setting is one step; 16 S23).
+fn point_names(element: &Element) -> Vec<String> {
+    let steps = crate::props::read_int(element, "steps").unwrap_or(1).max(1);
+    (1..=steps).map(|n| n.to_string()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use crate::tempo::test_util::*;
