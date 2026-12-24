@@ -49,12 +49,12 @@ impl EditEnv for TestEnv {
     }
 }
 
-fn vjoy(id: &str, kind: &str, number: u32, connect: &str) -> String {
+fn vjoy(id: &str, kind: &str, number: u32, rest: &str) -> String {
     format!(
         "<action id=\"{id}\" type=\"map-to-vjoy\">\
 <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
 <property type=\"input_type\"><name>vjoy-input-type</name><value>{kind}</value></property>\
-<property type=\"int\"><name>vjoy-input-id</name><value>{number}</value></property>{connect}</action>"
+<property type=\"int\"><name>vjoy-input-id</name><value>{number}</value></property>{rest}</action>"
     )
 }
 
@@ -82,7 +82,13 @@ fn profile_text() -> String {
     ]
     .concat();
     let library = [
-        vjoy("a1", "button", 5, ""),
+        // The one box with a button setting set: the replace test needs a "True" to keep or lose.
+        vjoy(
+            "a1",
+            "button",
+            5,
+            "<property type=\"bool\"><name>button-inverted</name><value>True</value></property>",
+        ),
         "<action id=\"t\" type=\"tempo\"><connect id=\"t-0\" point=\"short\" to=\"b1\"/>\
 <connect id=\"t-1\" point=\"long\" to=\"b3\"/></action>"
             .to_owned(),
@@ -222,7 +228,7 @@ fn a_box_another_control_reaches_stays_with_its_other_connection() {
     let record = remove_binding(&mut model, &env, &row(5, "map-to-vjoy", Some("10"))).unwrap();
     assert_eq!(record.kind, UndoKind::RemoveBinding);
     assert!(has_box(&model, "sh"));
-    // Last way in: the box is deleted with this connection, the boxes after it stay.
+    // Last way in: the box is deleted with this connection; its sibling box `p` is untouched.
     remove_binding(&mut model, &env, &row(4, "map-to-vjoy", Some("10"))).unwrap();
     assert!(!has_box(&model, "sh"));
     assert!(has_box(&model, "p"));
@@ -399,14 +405,6 @@ fn a_replaced_box_forgets_the_settings_of_the_types_it_left() {
     };
     for replace in [false, true] {
         let mut model = fresh();
-        // a1 inverted, as the saved answer's box was: the button setting the round trip keeps.
-        let inverted_a1 = vjoy(
-            "a1",
-            "button",
-            5,
-            "<property type=\"bool\"><name>button-inverted</name><value>True</value></property>",
-        );
-        model.add_action(crate::profile_xml::parse_element(&inverted_a1).unwrap());
         let at = row(1, "map-to-vjoy", Some("5"));
         change_vjoy_target(&mut model, &env, &at, 1, "axis", 2).unwrap();
         if replace {

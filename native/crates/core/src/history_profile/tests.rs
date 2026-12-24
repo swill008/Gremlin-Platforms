@@ -448,7 +448,7 @@ const RUN_DEVICE: &str = "11111111-1111-4111-8111-111111111111";
 fn run_input(id: u32, actions: &str) -> String {
     format!(
         "<input><device-id>{RUN_DEVICE}</device-id><input-type>button</input-type>\
-         <input-id>{id}</input-id><mode>Default</mode><binding>{actions}</binding></input>"
+         <input-id>{id}</input-id><mode>Default</mode><binding id=\"s{id}\"><behavior>button</behavior>{actions}</binding></input>"
     )
 }
 
