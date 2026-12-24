@@ -413,6 +413,9 @@ impl<'a> PackImport<'a> {
         let added = profile
             .add_inputs(&uid, &osc_inputs, &fresh, &shared)
             .map_err(|e| e.to_string())?;
+        // W1's one owner's line for what add_inputs mended (two starts with one id, a box with a
+        // start's id, a repeated connection id): said in the report, once.
+        let mended = added.fresh_line;
         undo.added = added.keys;
         if !profile
             .document()
@@ -435,6 +438,7 @@ impl<'a> PackImport<'a> {
             notes.push(format!("{mode}: {count} {noun} from the file."));
         }
         notes.extend(fresh_boxes_line(plan));
+        notes.extend(mended);
         notes.extend(later);
         if !plan.left_out.is_empty() {
             notes.push(format!(

@@ -126,3 +126,40 @@ fn the_window_and_the_library_refuse_the_same_nesting() {
     assert!(read_zip(&at_limit).is_ok());
     assert_eq!(crate::stores::read_pack_problem(&at_limit), None);
 }
+
+/// The one owner's line in the import's report (main: W1's AddedInputs::fresh_line, "the
+/// import report names it once"): a device file whose input has two starts with one id imports
+/// both, the later with a new id, and the report says so in W1's words, once. Old code: the
+/// second start replaced the first, whose box was left out, and nothing said so.
+#[test]
+fn two_starts_with_one_id_in_a_device_file_are_said_once_in_the_report() {
+    let input = "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id=\"51111111-1111-4000-8000-000000000001\"><behavior>button</behavior><connect id=\"c1111111-1111-4000-8000-000000000001\" to=\"22222222-2222-4222-8222-222222222222\"/></binding><binding id=\"51111111-1111-4000-8000-000000000001\"><behavior>button</behavior><connect id=\"c1111111-1111-4000-8000-000000000002\" to=\"33333333-3333-4333-8333-333333333333\"/></binding></input>";
+    let vjoy = |id: &str, n: u8| {
+        format!("<action id=\"{id}\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>{n}</value></property></action>")
+    };
+    let wires = serde_json::json!({
+        "modes": [{"name": "Default", "inputs": [input]}],
+        "actions": [vjoy("22222222-2222-4222-8222-222222222222", 2), vjoy("33333333-3333-4333-8333-333333333333", 3)],
+        "tree": {"Default": ""},
+    })
+    .to_string();
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1],"axes":[],"hats":[],"keys":[],"friendly":{}},"nodes":[]}"#;
+    let file = pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", module),
+        ("bindings/wires.json", &wires),
+    ]);
+    let mut profile = empty_profile();
+    let out = import(&file, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(
+        out.report
+            .matches("had the same id as another; it was given a new id and kept:")
+            .count(),
+        1,
+        "{}",
+        out.report
+    );
+    assert_eq!(vjoy_boxes(&profile).len(), 2);
+    assert_eq!(profile.inputs().next().unwrap().bindings.len(), 2);
+}

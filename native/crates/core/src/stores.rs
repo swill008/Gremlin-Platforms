@@ -790,10 +790,7 @@ impl PackMembers {
         if nested_too_deep(&value) {
             return Err(bad(
                 "pack",
-                &format!(
-                    "{} (its {name})",
-                    crate::error::NESTED_TOO_DEEPLY_SENTENCE
-                ),
+                &format!("{} (its {name})", crate::error::NESTED_TOO_DEEPLY_SENTENCE),
             ));
         }
         Ok(value)
