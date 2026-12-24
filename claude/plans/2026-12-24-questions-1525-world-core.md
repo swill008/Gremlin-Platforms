@@ -65,3 +65,4 @@ Pictures first: the labelled frame and the mode tag, on a real screenshot of the
     16 grid settings (show, size, snap) are program-wide like Follow Presses / Fade Highlights; ruler guides are saved
        with the profile's layout like box places (a move is an Undo step; History skips it);
     17 Tidy leaves one empty row between modes.
+CLOCK NOTE: the times in this file's ANSWERED/APPROVED lines ('~15:25' to '~16:28') ran ~70 min ahead of the PC clock (real: ~14:15-15:20).
