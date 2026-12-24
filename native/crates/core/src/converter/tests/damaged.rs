@@ -175,8 +175,6 @@ fn the_report_lists_a_new_layout_file_that_says_an_old_version() {
 /// words, from one sentence (`crate::error::already_new_layout_sentence`), and the file is the
 /// same, byte for byte, afterwards.
 #[test]
-#[ignore = "needs W1's reader change (the reader says this sentence for H6); the merger \
-            un-ignores it once both land"]
 fn opening_and_converting_a_new_layout_file_that_says_an_old_version_say_the_same() {
     let dir = Dir::new();
     let data = DataFolders::new(dir.0.join("home"), None);

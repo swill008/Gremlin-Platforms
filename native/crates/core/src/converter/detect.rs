@@ -8,42 +8,27 @@
 use super::convert::wires_root;
 use super::ConvertError;
 use crate::device_zip::WIRES_ENTRY;
-use crate::flow;
 use crate::profile_xml::{self, parse_element, Element};
 use crate::stores::{PackMembers, RecoveryCopy};
-
-/// ONE-TIME (OT-8): the profile versions of the old layout. A profile with one of them and no
-/// shape either way (an empty old profile) is found and converted, as the reader refuses it.
-const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
 
 /// The version 14, 15 or 16 a profile root says it is, if it says one.
 fn says_old_version(root: &Element) -> Option<u32> {
     let version = root.attribute("version")?.trim().parse::<u32>().ok()?;
-    (root.tag == "profile" && OLD_VERSIONS.contains(&version)).then_some(version)
-}
-
-/// True when the root has the new layout's shape: a start (`<binding>`) in an input, or a
-/// connection or a lane in a box.
-fn has_new_shape(root: &Element) -> bool {
-    let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
-    let starts = sections("inputs")
-        .flat_map(|s| s.elements().filter(|e| e.tag == "input"))
-        .any(|input| input.elements().any(|e| e.tag == "binding"));
-    starts
-        || sections("library")
-            .flat_map(|l| l.elements().filter(|a| a.tag == "action"))
-            .any(|a| !flow::connections_of(a).is_empty() || flow::lane_of(a).is_some())
+    (root.tag == "profile" && profile_xml::OLD_VERSIONS.contains(&version)).then_some(version)
 }
 
 /// ONE-TIME (OT-8): Ok for an old profile root (16 S279): the old shape
-/// (`profile_xml::is_old_layout`), or version 14, 15 or 16 without the new shape. A root in the
+/// (`profile_xml::is_old_layout`), or version 14, 15 or 16 (`profile_xml::OLD_VERSIONS`) without
+/// the new shape (`profile_xml::is_new_layout`, the one rule the reader uses too). A root in the
 /// new layout that says version 14, 15 or 16 is not converted, and says so (Q3 F6).
 pub(super) fn check_old_root(root: &Element) -> Result<(), ConvertError> {
     if profile_xml::is_old_layout(root) {
         return Ok(());
     }
     match says_old_version(root) {
-        Some(version) if has_new_shape(root) => Err(ConvertError::AlreadyNewLayout(version)),
+        Some(version) if profile_xml::is_new_layout(root) => {
+            Err(ConvertError::AlreadyNewLayout(version))
+        }
         Some(_) => Ok(()),
         None => Err(ConvertError::NotOldLayout),
     }
