@@ -134,6 +134,8 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
             osc_targets,
             boxes,
             open_ends,
+            // open end 1's stick: the Save as Flow rule sets it (`FlowEditor::save_flow`)
+            stick: None,
             texts: None,
         },
         ends,
