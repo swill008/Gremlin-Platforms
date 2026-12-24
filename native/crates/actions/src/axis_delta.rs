@@ -87,7 +87,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "axis-delta",
@@ -105,7 +107,20 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/axis_delta/AxisDeltaAction.qml",
         icon: "\u{f303}",
         modes: None,
-        box_values: &[],
+        box_values: &[BoxValue {
+            key: "threshold",
+            label: "Change threshold",
+            line: 1,
+            editor: ValueEditor::Number {
+                step: 0.05,
+                min: 0.0001,
+                max: 2.0,
+                decimals: 4,
+                scale: 1.0,
+                unit: "",
+            },
+            shared: None,
+        }],
     }
 }
 

@@ -289,7 +289,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "double-tap",
@@ -307,7 +309,29 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/double_tap/DoubleTapAction.qml",
         icon: "\u{f26f}",
         modes: None,
-        box_values: &[],
+        box_values: &[
+            BoxValue {
+                key: "threshold",
+                label: "Double-tap threshold",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 0.05,
+                    min: 0.0,
+                    max: 100.0,
+                    decimals: 2,
+                    scale: 1000.0,
+                    unit: " ms",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "activate_on",
+                label: "Single/Double tap",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+        ],
     }
 }
 

@@ -159,13 +159,19 @@ fn numbers_carry_a_step_inside_their_range() {
             numbers += 1;
             let at = format!("{tag}.{}", v.key);
             assert!(step.is_finite() && step > 0.0, "{at}: step {step}");
-            assert!(min.is_finite() && max.is_finite() && min < max, "{at}: {min}..{max}");
-            assert!(step <= max - min, "{at}: step {step} is wider than the range");
+            assert!(
+                min.is_finite() && max.is_finite() && min < max,
+                "{at}: {min}..{max}"
+            );
+            assert!(
+                step <= max - min,
+                "{at}: step {step} is wider than the range"
+            );
             assert!(scale.is_finite() && scale > 0.0, "{at}: scale {scale}");
             assert!(decimals <= 6, "{at}: decimals {decimals}");
         }
     }
-    assert!(numbers >= 20, "only {numbers} numbers declared");
+    assert_eq!(numbers, 16, "the contract declares 16 numbers (3.2)");
 }
 
 /// 3.2: a value is a Number, a List, a Text or a Card; only the three shared values are shared, each with its item.
@@ -293,7 +299,12 @@ fn a_shared_value_is_kept_outside_the_box_and_a_box_value_is_not() {
             .find(|(t, k, _)| *t == tag && *k == v.key)
             .map(|(_, _, p)| *p);
         if v.shared.is_some() && v.key != "target" {
-            assert_eq!(property, Some(""), "{tag}.{}: a shared item has no box property", v.key);
+            assert_eq!(
+                property,
+                Some(""),
+                "{tag}.{}: a shared item has no box property",
+                v.key
+            );
         }
     }
 }
@@ -307,8 +318,16 @@ const CONTROLS: &[(&str, &str, &str)] = &[
     ("chain", "steps", "chainSteps"),
     ("chain", "timeout", "chainTimeout"),
     ("double-tap", "threshold", "doubleTapThreshold"),
-    ("dual-axis-deadzone", "inner_deadzone", "dualAxisDeadzoneInner"),
-    ("dual-axis-deadzone", "outer_deadzone", "dualAxisDeadzoneOuter"),
+    (
+        "dual-axis-deadzone",
+        "inner_deadzone",
+        "dualAxisDeadzoneInner",
+    ),
+    (
+        "dual-axis-deadzone",
+        "outer_deadzone",
+        "dualAxisDeadzoneOuter",
+    ),
     ("map-to-mouse", "direction", "mapToMouseButtonDirection"),
     ("play-sound", "volume", "playSoundVolume"),
     ("send-osc", "min", "sendOscInputMin"),
@@ -355,12 +374,17 @@ fn setting(window: &str, names: &[&str]) -> Option<String> {
 
 fn number(text: &str) -> f64 {
     if text == "Style.decimalsPrecise" {
-        let at = STYLE.find("decimalsPrecise: ").expect("Style.decimalsPrecise");
+        let at = STYLE
+            .find("decimalsPrecise: ")
+            .unwrap_or_else(|| panic!("no decimalsPrecise in Style.qml"));
         let tail = &STYLE[at + "decimalsPrecise: ".len()..];
         let digits: String = tail.chars().take_while(char::is_ascii_digit).collect();
-        return digits.parse().expect("Style.decimalsPrecise is a number");
+        return digits
+            .parse()
+            .unwrap_or_else(|_| panic!("decimalsPrecise is not a number"));
     }
-    text.parse().unwrap_or_else(|_| panic!("not a number: {text}"))
+    text.parse()
+        .unwrap_or_else(|_| panic!("not a number: {text}"))
 }
 
 /// (step, min, max, decimals) of a form control, with the defaults of the spin box the form uses: a FloatSpinBox
@@ -376,7 +400,8 @@ fn form_numbers(form: &str, name: &str) -> (f64, f64, f64, f64) {
     let min = number(&setting(&w, low).unwrap_or_else(|| panic!("{name}: no minimum")));
     let max = number(&setting(&w, high).unwrap_or_else(|| panic!("{name}: no maximum")));
     let step = setting(&w, &["stepSize"]).map_or(if float_box { 0.1 } else { 1.0 }, |t| number(&t));
-    let decimals = setting(&w, &["decimals"]).map_or(if float_box { 2.0 } else { 0.0 }, |t| number(&t));
+    let decimals =
+        setting(&w, &["decimals"]).map_or(if float_box { 2.0 } else { 0.0 }, |t| number(&t));
     (step, min, max, decimals)
 }
 
@@ -389,7 +414,10 @@ fn the_numbers_are_their_forms_own() {
         .map(|(t, v)| (*t, v.key))
         .collect();
     let controls: BTreeSet<(&str, &str)> = CONTROLS.iter().map(|(t, k, _)| (*t, *k)).collect();
-    assert_eq!(numbers, controls, "every declared number names its form's control, and the reverse");
+    assert_eq!(
+        numbers, controls,
+        "every declared number names its form's control, and the reverse"
+    );
     for (tag, key, object) in CONTROLS {
         let (_, v) = declared
             .iter()
@@ -444,7 +472,6 @@ fn scales_and_units_are_the_contracts() {
 /// form must leave it).
 const NOT_IN_THE_FORM: &[(&str, &str)] = &[
     ("change-mode", "change_type"),
-    ("change-mode", "target"),
     ("condition", "tests"),
     ("dual-axis-deadzone", "axes"),
     ("macro", "steps"),
@@ -466,7 +493,12 @@ fn a_label_is_a_word_of_the_kinds_form() {
     for (tag, v) in declared() {
         let in_form = form_text(tag)
             .lines()
-            .filter(|l| l.contains("text:") || l.contains("Label") || l.contains("label:") || l.contains("title:"))
+            .filter(|l| {
+                l.contains("text:")
+                    || l.contains("Label")
+                    || l.contains("label:")
+                    || l.contains("title:")
+            })
             .any(|l| l.contains(v.label));
         let exempt = NOT_IN_THE_FORM.contains(&(tag, v.key));
         assert!(

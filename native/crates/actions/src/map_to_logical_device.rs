@@ -363,7 +363,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, SharedItem, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "map-to-logical-device",
@@ -386,7 +388,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml",
         icon: "\u{f6e7}",
         modes: None,
-        box_values: &[],
+        box_values: &[
+            BoxValue {
+                key: "input",
+                label: "Input",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+            BoxValue {
+                key: "name",
+                label: "Name",
+                line: 1,
+                editor: ValueEditor::Text,
+                shared: Some(SharedItem::LogicalInput),
+            },
+        ],
     }
 }
 

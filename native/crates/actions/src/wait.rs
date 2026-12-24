@@ -450,7 +450,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "wait",
@@ -468,7 +470,43 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/wait/WaitAction.qml",
         icon: "\u{f41f}",
         modes: None,
-        box_values: &[],
+        box_values: &[
+            BoxValue {
+                key: "wait_ms",
+                label: "Wait time",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 10.0,
+                    min: 10.0,
+                    max: 3600000.0,
+                    decimals: 0,
+                    scale: 1.0,
+                    unit: " ms",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "repeat_mode",
+                label: "Repeat",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+            BoxValue {
+                key: "repeat_count",
+                label: "Rounds",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 1.0,
+                    min: 1.0,
+                    max: 1000.0,
+                    decimals: 0,
+                    scale: 1.0,
+                    unit: "",
+                },
+                shared: None,
+            },
+        ],
     }
 }
 

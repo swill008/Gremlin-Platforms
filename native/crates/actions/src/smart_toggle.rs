@@ -199,7 +199,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "smart-toggle",
@@ -217,7 +219,20 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/smart_toggle/SmartToggleAction.qml",
         icon: "\u{f41e}",
         modes: None,
-        box_values: &[],
+        box_values: &[BoxValue {
+            key: "delay",
+            label: "Hold time",
+            line: 1,
+            editor: ValueEditor::Number {
+                step: 0.05,
+                min: 0.0,
+                max: 10.0,
+                decimals: 2,
+                scale: 1.0,
+                unit: " s",
+            },
+            shared: None,
+        }],
     }
 }
 

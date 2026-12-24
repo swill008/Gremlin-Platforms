@@ -890,7 +890,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "condition",
@@ -914,7 +916,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/condition/ConditionAction.qml",
         icon: "\u{f109}",
         modes: Some(mode_test::modes_named),
-        box_values: &[],
+        box_values: &[
+            BoxValue {
+                key: "tests",
+                label: "Conditions",
+                line: 1,
+                editor: ValueEditor::Card,
+                shared: None,
+            },
+            BoxValue {
+                key: "operator",
+                label: "When",
+                line: 2,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+        ],
     }
 }
 

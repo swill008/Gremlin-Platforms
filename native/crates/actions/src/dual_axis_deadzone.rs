@@ -101,7 +101,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "dual-axis-deadzone",
@@ -119,7 +121,43 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml",
         icon: "\u{f1de}",
         modes: None,
-        box_values: &[],
+        box_values: &[
+            BoxValue {
+                key: "inner_deadzone",
+                label: "Inner",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 0.1,
+                    min: 0.0,
+                    max: 1.0,
+                    decimals: 4,
+                    scale: 1.0,
+                    unit: "",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "outer_deadzone",
+                label: "Outer",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 0.1,
+                    min: 0.0,
+                    max: 1.0,
+                    decimals: 4,
+                    scale: 1.0,
+                    unit: "",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "axes",
+                label: "Axes",
+                line: 2,
+                editor: ValueEditor::Card,
+                shared: None,
+            },
+        ],
     }
 }
 

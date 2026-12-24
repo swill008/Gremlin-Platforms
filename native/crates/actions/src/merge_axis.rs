@@ -82,7 +82,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "merge-axis",
@@ -100,7 +102,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/merge_axis/MergeAxisAction.qml",
         icon: "\u{f85c}",
         modes: None,
-        box_values: &[],
+        box_values: &[
+            BoxValue {
+                key: "operation",
+                label: "Merge operation",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+            BoxValue {
+                key: "axes",
+                label: "Axes",
+                line: 2,
+                editor: ValueEditor::Card,
+                shared: None,
+            },
+        ],
     }
 }
 

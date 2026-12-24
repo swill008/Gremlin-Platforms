@@ -69,7 +69,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "split-axis",
@@ -87,7 +89,20 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/split_axis/SplitAxisAction.qml",
         icon: "\u{f859}",
         modes: None,
-        box_values: &[],
+        box_values: &[BoxValue {
+            key: "split_value",
+            label: "Split axis at",
+            line: 1,
+            editor: ValueEditor::Number {
+                step: 0.05,
+                min: -1.0,
+                max: 1.0,
+                decimals: 4,
+                scale: 1.0,
+                unit: "",
+            },
+            shared: None,
+        }],
     }
 }
 
