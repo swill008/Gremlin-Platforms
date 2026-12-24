@@ -539,7 +539,7 @@ fn a_mode_test_takes_modes_in_and_out() {
     let o = e.set_mode(0, "Combat", true);
     assert_eq!(e.modes(0), ["Default", "Combat"]);
     let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
-    assert_eq!(effects, ["edit_noted", "sig:modesChanged[0]"]);
+    assert_eq!(effects, ["sig:modesChanged[0]"]);
     let o = e.set_mode(0, "Combat", true);
     assert!(o.effects.is_empty());
     let _ = e.set_mode(0, "Default", false);

@@ -317,7 +317,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -456,7 +455,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -543,7 +541,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:liveChanged",
 "sig:curveChanged",
@@ -729,7 +726,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -922,7 +918,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -1115,7 +1110,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.lowModified"
 ],
@@ -1143,9 +1137,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -1304,7 +1296,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -1339,7 +1330,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:liveChanged",
 "sig:curveChanged",
@@ -1372,7 +1362,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -1768,7 +1757,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -1854,7 +1842,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -1915,7 +1902,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -2151,7 +2137,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -2502,7 +2487,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -2538,7 +2522,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -2663,7 +2646,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -2790,9 +2772,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -3457,7 +3437,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -3759,7 +3738,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -4054,7 +4032,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -4183,9 +4160,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -4735,9 +4710,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -4928,7 +4901,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -5284,7 +5256,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -5547,7 +5518,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -5695,7 +5665,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerLowModified"
@@ -5724,9 +5693,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -6099,9 +6066,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -6379,7 +6344,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -6558,7 +6522,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -6587,7 +6550,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -7001,7 +6963,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -7064,7 +7025,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -7498,7 +7458,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -7592,9 +7551,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -7835,7 +7792,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -8062,9 +8018,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -8090,7 +8044,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -8255,9 +8208,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -8446,7 +8397,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -8510,7 +8460,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -8983,9 +8932,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -9457,9 +9404,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -9656,7 +9601,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -9976,7 +9920,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -10461,9 +10404,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -10489,7 +10430,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerLowModified"
@@ -10572,7 +10512,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -10658,7 +10597,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -10758,7 +10696,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -11338,9 +11275,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -11535,7 +11470,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -12034,9 +11968,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -12112,7 +12044,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -12141,7 +12072,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -12175,9 +12105,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -12773,9 +12701,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -12801,7 +12727,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -12861,7 +12786,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:liveChanged",
 "sig:curveChanged",
@@ -13021,7 +12945,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -13510,7 +13433,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -13546,7 +13468,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -13747,9 +13668,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -13799,9 +13718,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -13911,9 +13828,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -13939,7 +13854,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -13995,7 +13909,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -14118,7 +14031,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -14253,7 +14165,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -14289,7 +14200,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -14864,7 +14774,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -15772,9 +15681,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -15858,7 +15765,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -15887,9 +15793,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -16300,7 +16204,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -16425,7 +16328,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Spline",
 "sig:edited",
 "sig:liveChanged",
@@ -16879,9 +16781,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -17123,7 +17023,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -17313,7 +17212,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.lowModified"
@@ -17787,9 +17685,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -17842,7 +17738,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -17929,7 +17824,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -18146,7 +18040,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -18592,7 +18485,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -18759,9 +18651,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -18846,7 +18736,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -19494,7 +19383,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Piecewise Linear",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -19608,7 +19496,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -19863,9 +19750,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -20212,9 +20097,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -20647,7 +20530,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -21400,7 +21282,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -22124,7 +22005,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -22246,9 +22126,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -22309,7 +22187,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerLowModified"
@@ -22417,7 +22294,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -22683,7 +22559,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -22719,7 +22594,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -22755,7 +22629,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Cubic Bezier Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -22791,7 +22664,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -22909,7 +22781,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -22969,9 +22840,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -22996,9 +22865,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -23091,9 +22958,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -23644,9 +23509,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -23697,7 +23560,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -23832,7 +23694,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -24144,7 +24005,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -24550,7 +24410,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -24999,7 +24858,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -25130,7 +24988,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -25370,7 +25227,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -25398,9 +25254,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -25488,7 +25342,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -25722,7 +25575,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -25793,7 +25645,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.lowModified"
 ],
@@ -25857,7 +25708,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -26699,7 +26549,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -26979,7 +26828,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -27174,9 +27022,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -27201,9 +27047,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -27459,9 +27303,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -27512,7 +27354,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "sig:edited",
 "sig:selectedPointChanged",
 "sig:edited",
@@ -27911,7 +27752,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -28000,7 +27840,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -28036,7 +27875,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -28162,7 +28000,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerHighModified"
@@ -28748,7 +28585,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Piecewise Linear",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -28926,7 +28762,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -29043,7 +28878,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -29355,7 +29189,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -29561,7 +29394,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -29829,7 +29661,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -29863,9 +29694,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -29977,7 +29806,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:liveChanged",
 "sig:curveChanged",
@@ -30310,7 +30138,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -30345,7 +30172,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -30908,7 +30734,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -30978,9 +30803,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -31005,9 +30828,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -31638,7 +31459,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -31744,7 +31564,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -32468,7 +32287,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerLowModified"
@@ -32795,9 +32613,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -32823,7 +32639,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerHighModified"
@@ -32917,7 +32732,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.lowModified"
@@ -33624,7 +33438,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerHighModified"
@@ -33832,7 +33645,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Cubic Bezier Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -34132,9 +33944,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -34644,7 +34454,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -34707,9 +34516,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -34762,7 +34569,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerLowModified"
@@ -35343,9 +35149,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -35371,7 +35175,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -35515,7 +35318,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -35766,7 +35568,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -36463,9 +36264,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -36868,7 +36667,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -37918,7 +37716,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerHighModified"
@@ -38263,9 +38060,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -39322,7 +39117,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -39403,9 +39197,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -39431,7 +39223,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -39511,7 +39302,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.lowModified"
@@ -39710,9 +39500,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -39911,7 +39699,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -39971,9 +39758,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -40363,7 +40148,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -40688,7 +40472,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -40757,7 +40540,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerLowModified"
 ],
@@ -41480,7 +41262,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -41568,9 +41349,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -41663,7 +41442,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -42217,9 +41995,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -42561,7 +42337,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -42973,7 +42748,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -43069,7 +42843,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -43211,7 +42984,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -43407,7 +43179,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -44047,7 +43818,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -44543,9 +44313,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -44713,9 +44481,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -45427,7 +45193,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -45483,9 +45248,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -45597,7 +45360,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerLowModified"
@@ -45702,7 +45464,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerHighModified"
@@ -45875,7 +45636,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -46046,7 +45806,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Cubic Bezier Spline",
 "sig:edited",
 "sig:liveChanged",
@@ -46230,9 +45989,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -46292,7 +46049,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "sig:edited",
 "sig:liveChanged",
@@ -46701,7 +46457,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.centerHighModified"
 ],
@@ -46793,7 +46548,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -46912,7 +46666,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -47130,7 +46883,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -47190,7 +46942,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -47387,7 +47138,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -47447,7 +47197,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -47706,7 +47455,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -47741,7 +47489,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "program:actionsChanged",
 "sig:selectedPointChanged",
 "program:actionsChanged",
@@ -48176,9 +47923,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -48204,7 +47949,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -48295,7 +48039,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Cubic Bezier Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -48464,7 +48207,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.highModified"
 ],
@@ -48529,9 +48271,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -48584,7 +48324,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -48839,9 +48578,7 @@ false
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -48999,7 +48736,6 @@ false
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:deadzone.lowModified"
 ],
@@ -51010,7 +50746,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -51158,7 +50893,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.centerHighModified"
@@ -51254,7 +50988,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -51342,7 +51075,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:reset to default",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -51532,9 +51264,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -51635,7 +51365,6 @@ true
 },
 {
 "effects": [
-"note_edit",
 "sig:liveChanged",
 "sig:edited",
 "sig:deadzone.highModified"
@@ -51956,9 +51685,7 @@ true
 }
 },
 {
-"effects": [
-"edit_noted"
-],
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -52406,7 +52133,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -52442,7 +52168,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -52550,7 +52275,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -52586,7 +52310,6 @@ false
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Cubic Bezier Spline",
 "program:actionsChanged",
 "sig:liveChanged",
@@ -53131,7 +52854,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -53237,7 +52959,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Spline -> Cubic Bezier Spline",
 "program:actionsChanged",
 "sig:selectedPointChanged",
@@ -54131,7 +53852,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Cubic Bezier Spline -> Piecewise Linear",
 "sig:edited",
 "sig:selectedPointChanged",
@@ -54167,7 +53887,6 @@ true
 },
 {
 "effects": [
-"edit_noted",
 "trace:Response Curve:curve type Piecewise Linear -> Cubic Bezier Spline",
 "sig:edited",
 "sig:liveChanged",

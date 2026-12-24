@@ -106,9 +106,6 @@ pub trait EditorWorld: Send + Sync {
     fn trace(&self, control: &str, text: &str);
     /// `trace.window_on()`.
     fn trace_on(&self) -> bool;
-    /// `QTimer.singleShot(0, lambda: signal.<name>.emit(arg))`: the notice once the
-    /// current slot has returned.
-    fn later(&self, name: &str, arg: i64);
     /// Copies the sound `source` into the `sounds` folder of the device with this id (made as
     /// other saves make it) and gives the file name kept there (03 S152). `Err` is the
     /// words that say why nothing was copied.

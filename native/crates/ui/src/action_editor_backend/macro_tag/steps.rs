@@ -5,39 +5,34 @@
 use super::*;
 
 impl MacroTag {
-    /// A step the spec makes: the element and the edits its
-    /// assignments noted.
-    pub(super) fn new_step(
-        &self,
-        handle: Handle,
-        spec: &NewStep,
-    ) -> Result<(Element, usize), EditorError> {
+    /// The step element the spec makes.
+    pub(super) fn new_step(&self, handle: Handle, spec: &NewStep) -> Result<Element, EditorError> {
         let world = &*self.world;
         match spec {
             NewStep::Create { tag, fields } => {
-                let (mut f, made_edits) = created(tag, world)?;
+                let mut f = created(tag, world)?;
                 let changed: StepFields = fields
                     .iter()
                     .filter(|(k, v)| f.get(*k).is_none_or(|now| !py_eq(now, v)))
                     .map(|(k, v)| (k.clone(), v.clone()))
                     .collect();
-                let (noted, error) = set_fields(&mut f, &changed, world);
+                let (_, error) = set_fields(&mut f, &changed, world);
                 if let Some(e) = error {
                     return Err(e);
                 }
-                Ok((step_element(tag, &f), noted + made_edits))
+                Ok(step_element(tag, &f))
             }
             NewStep::Pause { duration } => {
                 let mut f = StepFields::new();
                 f.insert("duration".into(), num(*duration));
-                Ok((step_element("pause", &f), 0))
+                Ok(step_element("pause", &f))
             }
             NewStep::Recorded { token } => {
                 let token = *token;
                 let entry = self
                     .with_state(handle, |s| s.events.remove(&token))
                     .ok_or_else(|| EditorError::NotFound(token.to_string()))?;
-                Ok((self.recorded_step(entry)?, 0))
+                self.recorded_step(entry)
             }
         }
     }
@@ -117,19 +112,17 @@ impl MacroTag {
     }
 
     /// `macro_write`: the macro's settings the editor changed (by attribute name, in
-    /// the order sent), the new steps it made (kept until `insert` puts them in the list),
-    /// and the rule's edit count (`_pad`: at least `expected` edits are noted).
+    /// the order sent) and the new steps it made (kept until `insert` puts them in the list).
     pub fn write(
         &self,
         cx: &CallCx<'_>,
         fields: &StepFields,
         new: &[NewStep],
-        expected: usize,
     ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
+        // A macro whose saved settings can't be read takes no write (the read's error).
+        cx.with_settings(|_, a| read_macro(a))?;
         // The settings, in the order the editor sent them.
-        let current = cx.with_settings(|_, a| read_macro(a))?;
-        let mut noted = 0;
         let mut updates: Vec<(&'static str, &'static str, String)> = Vec::new();
         let mut failure: Option<EditorError> = None;
         for (name, value) in fields {
@@ -140,42 +133,17 @@ impl MacroTag {
                         .iter()
                         .find(|m| **m == text)
                     {
-                        Some(mode) => {
-                            if current.repeat_mode != *mode {
-                                noted += 1;
-                            }
-                            ("repeat-mode", "string", (*mode).to_owned())
-                        }
+                        Some(mode) => ("repeat-mode", "string", (*mode).to_owned()),
                         None => {
                             failure = Some(key_error(text));
                             break;
                         }
                     }
                 }
-                "count" => {
-                    if value.as_i64() != Some(current.count) {
-                        noted += 1;
-                    }
-                    ("repeat-count", "int", int_text(value))
-                }
-                "delay" => {
-                    if value.as_f64() != Some(current.delay) {
-                        noted += 1;
-                    }
-                    ("repeat-delay", "float", float_text(value))
-                }
-                "is_exclusive" => {
-                    if truthy(value) != current.exclusive {
-                        noted += 1;
-                    }
-                    ("is-exclusive", "bool", bool_text(value).to_owned())
-                }
-                "is_preemptive" => {
-                    if truthy(value) != current.preemptive {
-                        noted += 1;
-                    }
-                    ("is-preemptive", "bool", bool_text(value).to_owned())
-                }
+                "count" => ("repeat-count", "int", int_text(value)),
+                "delay" => ("repeat-delay", "float", float_text(value)),
+                "is_exclusive" => ("is-exclusive", "bool", bool_text(value).to_owned()),
+                "is_preemptive" => ("is-preemptive", "bool", bool_text(value).to_owned()),
                 other => {
                     failure = Some(EditorError::NoSuchPart(format!(
                         "no macro setting '{other}'"
@@ -189,10 +157,7 @@ impl MacroTag {
         if failure.is_none() {
             for spec in new {
                 match self.new_step(handle, spec) {
-                    Ok((element, edits)) => {
-                        noted += edits;
-                        made.push(element);
-                    }
+                    Ok(element) => made.push(element),
                     Err(e) => {
                         failure = Some(e);
                         break;
@@ -200,11 +165,6 @@ impl MacroTag {
                 }
             }
         }
-        let total = if failure.is_some() {
-            noted
-        } else {
-            noted.max(expected)
-        };
         let changed = !updates.is_empty();
         let change: Option<Change<'_>> = changed.then(|| {
             Box::new(move |a: &mut Element| {
@@ -213,7 +173,7 @@ impl MacroTag {
                 }
             }) as Change<'_>
         });
-        commit(cx, total, change)?;
+        commit(cx, change)?;
         self.with_state(handle, |s| {
             let pending = s.pending.get_or_insert_with(VecDeque::new);
             pending.extend(made);
@@ -374,14 +334,12 @@ impl MacroTag {
         Ok(step_fields(&element, world))
     }
 
-    /// `step_write`: the fields the editor changed on the step `key`, in order, and the
-    /// rule's edit count (at least `expected` edits are noted).
+    /// `step_write`: the fields the editor changed on the step `key`, in order.
     pub fn step_write(
         &self,
         cx: &CallCx<'_>,
         key: u64,
         new: &StepFields,
-        expected: usize,
     ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         let world = &*self.world;
@@ -395,20 +353,14 @@ impl MacroTag {
             Place::Gone => self.with_state(handle, |s| s.gone[&key].clone()),
         };
         let (tag, mut f) = step_fields(&element, world);
-        let (noted, failure) = set_fields(&mut f, new, world);
+        let (changed, failure) = set_fields(&mut f, new, world);
         // A step kept as saved is held whole: only its tag's fields can be set.
         let written = (tag != "unreadable").then(|| step_element(&tag, &f));
-        let total = if failure.is_some() {
-            noted
-        } else {
-            noted.max(expected)
-        };
         match (&place, written) {
-            (Place::At(p), Some(written)) if noted > 0 => {
+            (Place::At(p), Some(written)) if changed => {
                 let p = *p;
                 commit(
                     cx,
-                    total,
                     Some(Box::new(move |a: &mut Element| {
                         let at = step_positions(a)[p];
                         a.children[at] = Node::Element(written);
@@ -421,11 +373,8 @@ impl MacroTag {
                         *e = written;
                     }
                 });
-                commit(cx, total, None)?;
             }
-            _ => {
-                commit(cx, total, None)?;
-            }
+            _ => {}
         }
         match failure {
             Some(e) => Err(e),

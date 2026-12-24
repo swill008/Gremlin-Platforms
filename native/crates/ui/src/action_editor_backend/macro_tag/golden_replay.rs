@@ -170,12 +170,11 @@ pub(crate) fn golden(
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default();
-                let expected = usize::try_from(arg_i64(args, 2)?).unwrap_or(0);
                 let mut new = Vec::new();
                 for spec in &specs {
                     new.push(golden_new_step(spec)?);
                 }
-                tag.write(cx, &fields, &new, expected).map(null)
+                tag.write(cx, &fields, &new).map(null)
             }
             "macro_steps" => tag
                 .steps(cx)
@@ -199,8 +198,7 @@ pub(crate) fn golden(
                     .and_then(Value::as_object)
                     .cloned()
                     .unwrap_or_default();
-                let expected = usize::try_from(arg_i64(args, 2)?).unwrap_or(0);
-                tag.step_write(cx, key, &new, expected).map(null)
+                tag.step_write(cx, key, &new).map(null)
             }
             "macro_world" => golden_world(tag.world(), args),
             "macro_clock" => match arg_str(args, 0)? {

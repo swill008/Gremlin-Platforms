@@ -222,7 +222,7 @@ fn a_failed_read_reads_as_nothing() {
 }
 
 #[test]
-fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
+fn errors_come_after_the_effects() {
     let _g = serial();
     let o = open();
     let root = o.editor(FIRST);
@@ -230,8 +230,6 @@ fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
     let mut sink = rec();
     let outcome: Outcome<()> = Outcome {
         effects: vec![
-            Effect::EditNoted,
-            Effect::NoteEdit,
             Effect::Signal("changed"),
             Effect::ItemSignal("point.changed", 2),
         ],

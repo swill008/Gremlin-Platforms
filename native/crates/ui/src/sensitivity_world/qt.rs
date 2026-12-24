@@ -55,7 +55,6 @@ impl EditorWorld for World {
     fn trace_on(&self) -> bool {
         false
     }
-    fn later(&self, _name: &str, _arg: i64) {}
 }
 
 /// The backend the model calls: the Qt calls are `SensitivityQt`'s, everything else reads as

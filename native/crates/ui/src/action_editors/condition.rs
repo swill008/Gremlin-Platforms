@@ -20,10 +20,8 @@
 //! notify properties of the action's editor, so each is `ActionsChanged` then the signal; a
 //! condition editor's and a comparator editor's are plain signals.
 //!
-//! Counted edits: an `EditNoted` attribute set to another value inside the condition,
-//! comparator or action data (including the sets made while a new condition is made) is an
-//! [`Effect::EditNoted`]; the explicit `note_edit()` calls of the model and of
-//! `set_logical_input` are [`Effect::NoteEdit`]s. Both move the title's edit count.
+//! Nothing here counts as an edit: the dialog's OK is the one step (16 S83). The model writes
+//! back what a call really changed (the data before and after it, 16 S20-S24).
 //!
 //! Part b (the Qt model) must:
 //! - pass the same [`Env`] to every call, built on the real owners (the stick list and its
@@ -424,13 +422,6 @@ impl ConditionEditor {
         self.out.push(Effect::Signal(name));
     }
 
-    /// A comparator replaced: the attribute set is a counted edit.
-    fn counted(&mut self, changed: bool) {
-        if changed {
-            self.out.push(Effect::EditNoted);
-        }
-    }
-
     fn sig(&mut self, name: &'static str, i: usize) {
         self.out.push(Effect::ItemSignal(name, i));
     }
@@ -470,7 +461,6 @@ impl ConditionEditor {
                 Ok(n) => {
                     if n != s.logical_operator {
                         s.logical_operator = n;
-                        s.out.push(Effect::EditNoted);
                         s.emit("logicalOperatorChanged");
                     }
                 }
@@ -510,12 +500,10 @@ impl ConditionEditor {
             let mut cond = match kind {
                 Kind::Joystick | Kind::Keyboard | Kind::CurrentInput => {
                     // The type (not Current Input's own) and the states are set over
-                    // the base class's: counted edits.
+                    // the base class's.
                     let states = if kind == Kind::CurrentInput {
-                        s.out.push(Effect::EditNoted);
                         vec![State::Current]
                     } else {
-                        s.out.push(Effect::EditNoted);
                         Vec::new()
                     };
                     Cond {
@@ -546,9 +534,7 @@ impl ConditionEditor {
                         }],
                         modes: Vec::new(),
                     };
-                    s.out.push(Effect::EditNoted);
-                    s.out.push(Effect::EditNoted);
-                    s.counted(c.create_comparator(It::Button)?);
+                    c.create_comparator(It::Button)?;
                     c
                 }
                 Kind::LogicalDevice => {
@@ -558,27 +544,23 @@ impl ConditionEditor {
                         states: Vec::new(),
                         modes: Vec::new(),
                     };
-                    s.out.push(Effect::EditNoted);
                     if let Some(&(it, id)) = env.logical_controls().first() {
                         c.states = vec![logical_state(None, it, id, env)];
-                        s.out.push(Effect::EditNoted);
-                        s.counted(c.create_comparator(it)?);
+                        c.create_comparator(it)?;
                     }
                     c
                 }
             };
             if let Some((vid, it, input)) = start {
-                s.counted(cond.create_comparator(it)?);
+                cond.create_comparator(it)?;
                 cond.states = vec![State::VJoy { id: vid, it, input }];
-                s.out.push(Effect::EditNoted);
             }
             // A box nothing reaches has no input type: Current Input then starts with no test
             // and offers every type's (stage 1 Q7 a), U3 a); `comparator_kinds`).
             if kind == Kind::CurrentInput && s.behavior != It::Invalid {
-                s.counted(cond.create_comparator(s.behavior)?);
+                cond.create_comparator(s.behavior)?;
             }
             s.conds.push(cond);
-            s.out.push(Effect::NoteEdit);
             s.emit("conditionsChanged");
             Ok(())
         })
@@ -596,7 +578,6 @@ impl ConditionEditor {
                 return Err(SlotError::index_text("index out of range"));
             }
             s.conds.remove(at as usize);
-            s.out.push(Effect::NoteEdit);
             s.emit("conditionsChanged");
             Ok(())
         })
@@ -622,7 +603,6 @@ impl ConditionEditor {
     /// `_create_comparator(input_type)`, then its `comparatorChanged`.
     fn make_comparator(&mut self, i: usize, it: It, env: &dyn Env) -> Result<(), SlotError> {
         if self.conds[i].create_comparator(it)? {
-            self.out.push(Effect::EditNoted);
             self.changed(i, "comparator", env)?;
         }
         Ok(())
@@ -640,7 +620,6 @@ impl ConditionEditor {
             return Ok(());
         }
         self.conds[i].states = states;
-        self.out.push(Effect::EditNoted);
         self.changed(i, "states", env)
     }
 
@@ -856,7 +835,6 @@ impl ConditionEditor {
                 }
                 _ => return Ok(()),
             }
-            s.out.push(Effect::EditNoted);
             s.sig("modesChanged", i);
             Ok(())
         })
@@ -1043,7 +1021,6 @@ impl ConditionEditor {
             };
             if it != cur_it || id != cur_id {
                 s.conds[i].states[0] = logical_state(None, it, id, env);
-                s.out.push(Effect::NoteEdit);
                 s.changed(i, "logical-input", env)?;
                 let now = match &s.conds[i].states[0] {
                     State::Logical { it, .. } => *it,
@@ -1063,7 +1040,6 @@ impl ConditionEditor {
             if let Some(Comparator::Range { lower, .. }) = &mut s.conds[i].comparator {
                 if *lower != value {
                     *lower = value;
-                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.lowerLimitChanged", i);
                 }
             }
@@ -1077,7 +1053,6 @@ impl ConditionEditor {
             if let Some(Comparator::Range { upper, .. }) = &mut s.conds[i].comparator {
                 if *upper != value {
                     *upper = value;
-                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.upperLimitChanged", i);
                 }
             }
@@ -1091,7 +1066,6 @@ impl ConditionEditor {
             if let Some(Comparator::Pressed { is_pressed, .. }) = &mut s.conds[i].comparator {
                 if *is_pressed != value {
                     *is_pressed = value;
-                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.isPressedChanged", i);
                 }
             }
@@ -1108,7 +1082,6 @@ impl ConditionEditor {
             if let Some(Comparator::Pressed { test, .. }) = &mut s.conds[i].comparator {
                 if test != value {
                     *test = value.to_owned();
-                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.testChanged", i);
                 }
             }

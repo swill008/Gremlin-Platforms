@@ -20,13 +20,7 @@ use super::claims::{AppOutputClaims, EngineClaims};
 use super::macro_world::{OscRecording, OscSink, RecorderHooks};
 use super::testkit::{kit, FakePort};
 use super::*;
-use crate::editor_world::{EditorSources, EditorUi};
-
-struct NoUi;
-
-impl EditorUi for NoUi {
-    fn later(&self, _: &str, _: i64) {}
-}
+use crate::editor_world::EditorSources;
 
 struct NoHooks;
 
@@ -106,7 +100,6 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
         facts: engine.program_facts(),
         keys: Arc::new(KeyService::new(Arc::clone(&kit.owners.key_layout))),
         logical: Arc::clone(&kit.owners.logical),
-        ui: Arc::new(NoUi),
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
         speech: Arc::new(|| false),
         plugins_dir: kit.dir.join("action_plugins"),

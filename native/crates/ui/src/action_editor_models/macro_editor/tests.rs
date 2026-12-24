@@ -102,17 +102,6 @@ fn recorder_events_and_plain_events_read_alike() {
 }
 
 #[test]
-fn the_edit_count_is_the_rules_edit_noted_lines() {
-    let effects = vec![
-        Effect::EditNoted,
-        Effect::NoteEdit,
-        Effect::EditNoted,
-        Effect::Signal("changed"),
-    ];
-    assert_eq!(edits_noted(&effects), 2);
-}
-
-#[test]
 fn the_macro_settings_read_back() {
     let mut settings = MacroSettings {
         repeat_mode: "Count",

@@ -25,12 +25,6 @@ pub struct MacroEditor {
     out: Vec<Effect>,
 }
 
-fn note(out: &mut Vec<Effect>, changed: bool) {
-    if changed {
-        out.push(Effect::EditNoted);
-    }
-}
-
 fn lists_text(types: &[It]) -> String {
     let items: Vec<String> = types.iter().map(|t| format!("'{}'", t.short())).collect();
     format!("[{}]", items.join(", "))
@@ -204,14 +198,12 @@ impl MacroEditor {
         match (name, value) {
             ("repeatCount", Prop::I(v)) => {
                 if self.repeat_mode == Repeat::Count && v != self.count {
-                    self.out.push(Effect::EditNoted);
                     self.count = v;
                     self.changed();
                 }
             }
             ("repeatDelay", Prop::F(v)) => {
                 if self.repeat_mode != Repeat::Single && v != self.delay {
-                    self.out.push(Effect::EditNoted);
                     self.delay = v;
                     self.changed();
                 }
@@ -219,21 +211,18 @@ impl MacroEditor {
             ("repeatMode", Prop::S(v)) => {
                 let mode = Repeat::lookup(&v)?;
                 if mode != self.repeat_mode {
-                    self.out.push(Effect::EditNoted);
                     self.repeat_mode = mode;
                     self.changed();
                 }
             }
             ("isExclusive", Prop::B(v)) => {
                 if v != self.exclusive {
-                    self.out.push(Effect::EditNoted);
                     self.exclusive = v;
                     self.changed();
                 }
             }
             ("isPreemptive", Prop::B(v)) => {
                 if v != self.preemptive {
-                    self.out.push(Effect::EditNoted);
                     self.preemptive = v;
                     self.changed();
                 }
@@ -286,7 +275,6 @@ impl MacroEditor {
     fn append(&mut self, step: Step) {
         let row = self.steps.len();
         self.steps.push(step);
-        self.out.push(Effect::NoteEdit);
         self.out
             .push(Effect::Backend("list.rowsInserted", row.to_string()));
         self.out
@@ -313,10 +301,8 @@ impl MacroEditor {
                     return Ok(());
                 }
                 Some((t, id, value)) => {
-                    // the constructor sets the number, then its permanent id: both edits
-                    self.out.push(Effect::EditNoted);
+                    // the constructor sets the number, then its permanent id
                     let uid = world.logical_uid(t, id);
-                    note(&mut self.out, uid.is_some());
                     let value = if t == It::Button {
                         Pv::Bool(true)
                     } else {
@@ -361,7 +347,6 @@ impl MacroEditor {
             return false;
         };
         if input_type != step.input_type {
-            self.out.push(Effect::EditNoted);
             step.input_type = input_type;
             let new = match input_type {
                 It::Axis => Some(Pv::F(0.0)),
@@ -369,13 +354,10 @@ impl MacroEditor {
                 _ => None,
             };
             if let Some(v) = new {
-                note(&mut self.out, step.value != v);
                 step.value = v;
             }
         }
-        note(&mut self.out, step.vjoy_id != vjoy_id);
         step.vjoy_id = vjoy_id;
-        note(&mut self.out, step.input_id != Some(input_id));
         step.input_id = Some(input_id);
         true
     }
@@ -385,7 +367,6 @@ impl MacroEditor {
         self.out.clear();
         if index >= 0 && (index as usize) < self.steps.len() {
             self.steps.remove(index as usize);
-            self.out.push(Effect::NoteEdit);
             self.out
                 .push(Effect::Backend("list.rowsRemoved", index.to_string()));
         }
@@ -435,7 +416,6 @@ impl MacroEditor {
         };
         let at = (at as usize).min(self.steps.len());
         self.steps.insert(at, step);
-        self.out.push(Effect::NoteEdit);
         self.out.push(Effect::Backend(
             "list.rowsMoved",
             format!("{source}>{destination}"),
@@ -831,28 +811,24 @@ impl MacroEditor {
             }
             (Kind::Key, "isPressed", Prop::B(v)) | (Kind::MouseButton, "isPressed", Prop::B(v)) => {
                 if v != self.steps[i].pressed {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].pressed = v;
                     self.step_changed(i);
                 }
             }
             (Kind::MouseMotion, "dx", Prop::I(v)) => {
                 if v != self.steps[i].dx {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].dx = v;
                     self.step_changed(i);
                 }
             }
             (Kind::MouseMotion, "dy", Prop::I(v)) => {
                 if v != self.steps[i].dy {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].dy = v;
                     self.step_changed(i);
                 }
             }
             (Kind::Pause, "duration", Prop::F(v)) => {
                 if v != self.steps[i].duration {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].duration = v;
                     self.step_changed(i);
                 }
@@ -870,7 +846,6 @@ impl MacroEditor {
             (Kind::Logical | Kind::VJoy, "axisMode", Prop::S(v)) => {
                 let mode = Mode::from_text(&v)?;
                 if mode != self.steps[i].axis_mode {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].axis_mode = mode;
                     self.step_changed(i);
                 }
@@ -887,7 +862,6 @@ impl MacroEditor {
             (Kind::VJoy, "inputType", Prop::S(v)) => {
                 let t = It::from_text(&v)?;
                 if t != self.steps[i].input_type {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].input_type = t;
                     if let Some(start) = t.start_value() {
                         self.set_value(i, start, Some(()));
@@ -897,14 +871,12 @@ impl MacroEditor {
             }
             (Kind::VJoy, "inputId", Prop::I(v)) => {
                 if Some(v) != self.steps[i].input_id {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].input_id = Some(v);
                     self.step_changed(i);
                 }
             }
             (Kind::VJoy, "vjoyId", Prop::I(v)) => {
                 if v != self.steps[i].vjoy_id {
-                    self.out.push(Effect::EditNoted);
                     self.steps[i].vjoy_id = v;
                     self.step_changed(i);
                 }
@@ -929,18 +901,16 @@ impl MacroEditor {
         Ok(())
     }
 
-    /// Assigns the step's value (a note when it differs) and, unless `quiet`, says the
-    /// step changed.
+    /// Assigns the step's value and, unless `quiet`, says the step changed (only when it
+    /// differs).
     fn set_value(&mut self, i: usize, v: Pv, quiet: Option<()>) {
         let s = &mut self.steps[i];
         if quiet.is_some() {
-            // inside a larger setter: the value is set (noted) and the setter says changed
-            note(&mut self.out, s.value != v);
+            // inside a larger setter: the value is set and the setter says changed
             s.value = v;
             return;
         }
         if v != s.value {
-            self.out.push(Effect::EditNoted);
             s.value = v;
             self.step_changed(i);
         }
@@ -959,17 +929,14 @@ impl MacroEditor {
             return;
         }
         let s = &mut self.steps[i];
-        self.out.push(Effect::EditNoted);
         s.uid = Some(row.uid.clone());
         if row.input_type != s.input_type {
-            self.out.push(Effect::EditNoted);
             s.input_type = row.input_type;
             let value = if row.input_type == It::Axis {
                 Pv::F(0.0)
             } else {
                 Pv::Bool(true)
             };
-            note(&mut self.out, s.value != value);
             s.value = value;
         }
         self.step_changed(i);
@@ -984,26 +951,20 @@ impl MacroEditor {
             return;
         }
         // `input_id` setter: the number, then the permanent id it points at
-        note(&mut self.out, s.input_id != Some(id));
         s.input_id = Some(id);
-        let repoint = |s: &mut Step, out: &mut Vec<Effect>| {
-            let new = s.input_id.and_then(|n| world.logical_uid(s.input_type, n));
-            note(out, new != s.uid);
-            s.uid = new;
+        let repoint = |s: &mut Step| {
+            s.uid = s.input_id.and_then(|n| world.logical_uid(s.input_type, n));
         };
-        repoint(s, &mut self.out);
+        repoint(s);
         if t != s.input_type {
-            note(&mut self.out, true);
             s.input_type = t;
-            repoint(s, &mut self.out);
+            repoint(s);
             if let Some(start) = t.start_value() {
-                note(&mut self.out, s.value != start);
                 s.value = start;
             }
         }
         // `_store_logical_uid`: `uid or None`
         let stored = uid.filter(|u| !u.is_empty());
-        note(&mut self.out, stored != s.uid);
         s.uid = stored;
         self.step_changed(i);
     }
@@ -1023,14 +984,10 @@ impl MacroEditor {
                     other => (other.input_type(), None),
                 };
                 let s = &mut self.steps[i];
-                note(&mut self.out, s.device_guid != first.guid);
                 s.device_guid = first.guid.clone();
-                note(&mut self.out, s.input_type != t);
                 s.input_type = t;
-                note(&mut self.out, s.input_id != id);
                 s.input_id = id;
                 if let Some(start) = t.start_value() {
-                    note(&mut self.out, s.value != start);
                     s.value = start;
                 }
                 self.step_changed(i);
@@ -1053,7 +1010,6 @@ impl MacroEditor {
             match world.key(*scan, *ext) {
                 Ok(key) => {
                     let s = &mut self.steps[i];
-                    note(&mut self.out, s.key.as_ref() != Some(&key));
                     s.key = Some(key);
                     self.step_changed(i);
                     Ok(())
@@ -1081,7 +1037,6 @@ impl MacroEditor {
             }) = data.first()
             {
                 let s = &mut self.steps[i];
-                note(&mut self.out, s.button != *button);
                 s.button = *button;
                 self.step_changed(i);
             }

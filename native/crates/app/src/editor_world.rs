@@ -5,8 +5,8 @@
 //! worlds of the families whose owners are here (Send OSC, Map to Xbox), the feedback facts,
 //! and [`install`], which registers every family's calls and installs the backend.
 //!
-//! What no owner here answers yet is a trait the program's assembly passes: [`EditorUi`] (the Qt
-//! timer), [`OutputClaims`] (`output.first_claimed_output`) and
+//! What no owner here answers yet is a trait the program's assembly passes: [`OutputClaims`]
+//! (`output.first_claimed_output`) and
 //! the Qt-object worlds of the Condition, Macro, Response Curve, Merge Axis and Map to
 //! Logical Device editors (`FamilyWorlds`).
 
@@ -36,29 +36,6 @@ use gremlin_ui::profile_qml::ProfilePort;
 
 use crate::profile_host::ProfileHost;
 
-/// What the owners of the Qt side answer: the timer.
-pub trait EditorUi: Send + Sync {
-    /// `QTimer.singleShot(0, lambda: signal.<name>.emit(arg))`.
-    fn later(&self, name: &str, arg: i64);
-}
-
-/// The Qt owner of the timer the program gives: `QTimer.singleShot(0, ...)` then the signal's
-/// emit.
-#[cfg(feature = "qt")]
-pub type LaterFn = Arc<dyn Fn(&str, i64) + Send + Sync>;
-
-#[cfg(feature = "qt")]
-pub struct QtEditorUi {
-    pub later: LaterFn,
-}
-
-#[cfg(feature = "qt")]
-impl EditorUi for QtEditorUi {
-    fn later(&self, name: &str, arg: i64) {
-        (self.later)(name, arg);
-    }
-}
-
 /// `output.first_claimed_output(kinds, exclude)`: (vJoy id, kind, input id) of the first
 /// output a vJoy output module claims, `exclude` passed over; None when there is none.
 pub trait OutputClaims: Send + Sync {
@@ -79,7 +56,6 @@ pub struct EditorSources {
     pub keys: Arc<KeyService>,
     /// The Logical Device's controls.
     pub logical: Arc<LogicalDeviceRows>,
-    pub ui: Arc<dyn EditorUi>,
     pub claims: Arc<dyn OutputClaims>,
     /// `tts.TTSManager().speech_available()`.
     pub speech: Arc<dyn Fn() -> bool + Send + Sync>,
@@ -202,10 +178,6 @@ impl EditorWorld for AppEditorWorld {
 
     fn trace_on(&self) -> bool {
         trace::global().window_on()
-    }
-
-    fn later(&self, name: &str, arg: i64) {
-        self.src.ui.later(name, arg);
     }
 }
 

@@ -246,16 +246,6 @@ fn cmp_editor(handle: Handle, ckey: i64) -> Option<cnd::ConditionEditor> {
     ))
 }
 
-/// The counted edits (`EditNoted`) an outcome lists.
-fn counted<T>(outcome: &Outcome<T>) -> u64 {
-    let count = outcome
-        .effects
-        .iter()
-        .filter(|e| matches!(e, Effect::EditNoted))
-        .count();
-    u64::try_from(count).unwrap_or(u64::MAX)
-}
-
 /// Replays a condition's, comparator's or the list's effects on the editors' objects.
 struct CondSink {
     handle: Handle,
@@ -324,7 +314,8 @@ impl Sink for CondSink {
     }
 }
 
-/// One condition's rule: read, run on the one-item list, write back, replay.
+/// One condition's rule: read, run on the one-item list, write back what really changed
+/// (an unchanged edit changes nothing, 16 S20-S24), replay.
 fn run_cond<T>(
     handle: Handle,
     key: i64,
@@ -334,9 +325,9 @@ fn run_cond<T>(
     let mut ed = one_editor(handle, key)?;
     let before = ed.conditions()[0].clone();
     let outcome = f(&mut ed, &CondEnv(handle));
-    let edits = counted(&outcome);
     let after = ed.conditions()[0].clone();
-    if after != before || edits > 0 {
+    let changed = after != before;
+    if changed {
         editor_call(handle, slot, |cx| {
             cx.backend
                 .condition()?
@@ -348,7 +339,6 @@ fn run_cond<T>(
         key,
         ckey: None,
     };
-    let changed = after != before || edits > 0;
     host::finish_changed(handle, slot, outcome, &mut sink, changed)
 }
 
@@ -362,10 +352,9 @@ fn run_cmp<T>(
     let mut ed = cmp_editor(handle, ckey)?;
     let before = ed.conditions()[0].comparator.clone();
     let outcome = f(&mut ed);
-    let edits = counted(&outcome);
     let after = ed.conditions()[0].comparator.clone();
     if let Some(after) = &after {
-        if Some(after) != before.as_ref() || edits > 0 {
+        if Some(after) != before.as_ref() {
             editor_call(handle, slot, |cx| {
                 cx.backend.condition()?.apply_comparator(cx, ckey, after)
             });
@@ -377,7 +366,7 @@ fn run_cmp<T>(
         ckey: Some(ckey),
     };
     let changed = match (&after, &before) {
-        (Some(a), b) => Some(a) != b.as_ref() || edits > 0,
+        (Some(a), b) => Some(a) != b.as_ref(),
         _ => false,
     };
     host::finish_changed(handle, slot, outcome, &mut sink, changed)
@@ -960,8 +949,9 @@ impl qobject::ConditionModel {
         let Some(mut ed) = list_editor(h) else {
             return;
         };
+        let before = ed.logical_operator();
         let outcome = ed.set_logical_operator(&value.to_string());
-        if counted(&outcome) > 0 {
+        if ed.logical_operator() != before {
             let op = ed.logical_operator().parse::<i64>().unwrap_or(0);
             editor_call(h, "logicalOperator", |cx| {
                 cx.backend.condition()?.set_operator(cx, op)

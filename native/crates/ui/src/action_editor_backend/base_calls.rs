@@ -294,13 +294,10 @@ impl RustEditorBackend {
         // the closure answers Ok with the error beside the settings it wrote.
         let (kept, error) = self.cx_of(r).write_settings(|m, settings| {
             let first_mode = m.first_mode();
-            let has = |_: &str| true;
             let cx = fields::WriteCx {
                 first_mode: &first_mode,
-                has_action: &has,
             };
-            let (new, kept, _released, error) =
-                fields::write(m.rules(), &tag, settings, &hidden, values, &cx);
+            let (new, kept, error) = fields::write(m.rules(), &tag, settings, &hidden, values, &cx);
             *settings = new;
             Ok((kept, error))
         })?;
@@ -327,12 +324,6 @@ impl RustEditorBackend {
         }
     }
 
-    /// A rule's `NoteEdit`: nothing counts as an edit until OK, where the one step is made
-    /// (16 S83), so this changes nothing; it answers as before so the rules' lines still replay.
-    pub fn note_edit(&self, _handle: Handle) -> Result<(), EditorError> {
-        Ok(())
-    }
-
     /// `trace.window(control, text)`.
     pub fn trace(&self, handle: Handle, control: &str, text: &str) {
         if self.notices_reach(handle) {
@@ -354,12 +345,5 @@ impl RustEditorBackend {
             .ok_or_else(|| EditorError::NoSuchPart(format!("'Signal' has no '{name}'")))?;
         self.port.send(Notice::Plain(topic));
         Ok(())
-    }
-
-    /// The notice `name(arg)` once the current slot has returned.
-    pub fn later(&self, handle: Handle, name: &str, arg: i64) {
-        if self.notices_reach(handle) {
-            self.world.later(name, arg);
-        }
     }
 }

@@ -11,11 +11,9 @@
 //!
 //! Effects: `Signal`/`ItemSignal`, `Program` and model-specific `Backend` lines go to the
 //! model's [`Sink`]; the program-wide ones go to the backend (`actions_changed`,
-//! `note_edit`, `trace`, `later`, the last a notice once the current slot
-//! has returned). `EditNoted` is not replayed: the write-back counted the edit. A
-//! [`SlotError`] is logged after the replay as `<slot> raised: <error>`, the error in the
-//! program's words ([`EditorError`]; RUST-H8-SLOT-RAISE: the effects before it were
-//! already delivered).
+//! `trace`). Nothing counts as an edit until OK (16 S83). A [`SlotError`] is logged after
+//! the replay as `<slot> raised: <error>`, the error in the program's words
+//! ([`EditorError`]; RUST-H8-SLOT-RAISE: the effects before it were already delivered).
 
 use serde_json::Value;
 
@@ -104,11 +102,6 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
                     sink.feedback_changed();
                 }
             }
-            Effect::NoteEdit => {
-                typed("note_edit", |be| be.note_edit(handle).map(Some));
-            }
-            // Counted by the write-back's own attribute assignment.
-            Effect::EditNoted => {}
             Effect::Trace(control, text) => {
                 typed("trace", |be| {
                     be.trace(handle, control, &text);
@@ -116,12 +109,6 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
                 });
             }
             Effect::Program(name) => sink.program(handle, name),
-            Effect::Later(name, arg) => {
-                typed(name, |be| {
-                    be.later(handle, name, arg);
-                    Ok(Some(()))
-                });
-            }
             Effect::Backend(name, arg) => sink.backend_effect(handle, name, &arg),
             Effect::Log(level, text) => log_at(level, &text),
         }

@@ -170,12 +170,10 @@ pub fn commit(
         let mut action = settings.clone();
         edit(&mut action);
         let first_mode = m.first_mode();
-        let has = |_: &str| true;
         let wcx = super::fields::WriteCx {
             first_mode: &first_mode,
-            has_action: &has,
         };
-        let (new, kept, _released, _error) = super::fields::write(
+        let (new, kept, _error) = super::fields::write(
             m.rules(),
             tag,
             &action,

@@ -149,13 +149,7 @@ pub(super) fn step_element(tag: &str, f: &StepFields) -> Element {
 
 /// A new step as its kind's `create()` makes it (the world only for the two kinds that
 /// start on an existing control).
-pub(super) fn created(
-    tag: &str,
-    world: &dyn MacroWorld,
-) -> Result<(StepFields, usize), EditorError> {
-    // The edits the constructor itself noted (a Logical Device step on a control sets its
-    // number and uid after the first values: both are counted).
-    let mut noted = 0;
+pub(super) fn created(tag: &str, world: &dyn MacroWorld) -> Result<StepFields, EditorError> {
     let mut f = StepFields::new();
     let mut put = |k: &str, v: Value| {
         f.insert(k.to_owned(), v);
@@ -182,7 +176,6 @@ pub(super) fn created(
             }
             Some((t, id, value)) => {
                 let uid = world.logical_uid(&t, id);
-                noted = 1 + usize::from(uid.is_some());
                 put("_uid", uid.map_or(Value::Null, |u| json!(u)));
                 put("_input_type", json!(t));
                 put("_input_id", json!(id));
@@ -225,7 +218,7 @@ pub(super) fn created(
         }
         other => return Err(key_error(other)),
     }
-    Ok((f, noted))
+    Ok(f)
 }
 
 /// A field the editor sends back, as the step holds it.
@@ -305,24 +298,24 @@ pub(super) fn py_value(
     })
 }
 
-/// Sets the fields in order, as `_set_fields` does; how many changed a value (the edit
-/// count noted), and the error that stopped it.
+/// Sets the fields in order, as `_set_fields` does; whether one changed a value, and the
+/// error that stopped it.
 pub(super) fn set_fields(
     f: &mut StepFields,
     new: &StepFields,
     world: &dyn MacroWorld,
-) -> (usize, Option<EditorError>) {
-    let mut noted = 0;
+) -> (bool, Option<EditorError>) {
+    let mut changed = false;
     for (name, value) in new {
         let value = match py_value(name, value, world) {
             Ok(v) => v,
-            Err(e) => return (noted, Some(e)),
+            Err(e) => return (changed, Some(e)),
         };
-        // The first set of an attribute the step doesn't have notes no edit.
+        // The first set of an attribute the step doesn't have changes no value.
         if f.get(name).is_some_and(|old| !py_eq(old, &value)) {
-            noted += 1;
+            changed = true;
         }
         f.insert(name.clone(), value);
     }
-    (noted, None)
+    (changed, None)
 }

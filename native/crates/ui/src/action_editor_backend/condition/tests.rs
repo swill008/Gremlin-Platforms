@@ -20,6 +20,9 @@ use crate::action_editor_backend::tests::{golden_call, FakeWorld};
 use crate::profile_qml::fake::{self, FakePort};
 use crate::profile_qml::with_open;
 
+/// The saved answers of the old program's Condition editor over `actions_all.xml`.
+pub(crate) const GOLDEN: &str = include_str!("../testdata/condition.json");
+
 // ---- the recorded JSON and the typed answers ----------------------------------------
 
 fn pair_of(v: &Value) -> Option<(It, i64)> {
@@ -65,13 +68,13 @@ fn view_json(v: &CondView) -> Value {
 
 /// The program around the editor, as the generator's the old program saw it: every answer the
 /// golden recorded for a `cond_env` call, by the call's name and arguments.
-struct FakeEnv {
+pub(crate) struct FakeEnv {
     answers: HashMap<String, Result<Value, EditorError>>,
     seen: Mutex<Vec<String>>,
 }
 
 impl FakeEnv {
-    fn from_golden(golden: &Value) -> Self {
+    pub(crate) fn from_golden(golden: &Value) -> Self {
         let mut answers = HashMap::new();
         for binding in golden["bindings"].as_array().unwrap() {
             for step in binding["steps"].as_array().unwrap() {
@@ -405,7 +408,10 @@ fn xml_of(action: &Element) -> Value {
 
 /// Opens the settings draft of the file's one Condition box (the old binding's `condition`
 /// node) and the editor of that draft (05 S21): the draft's number and the editor's handle.
-fn open_the_condition(backend: &RustEditorBackend, port: &FakePort) -> (DraftId, Handle) {
+pub(crate) fn open_the_condition(
+    backend: &RustEditorBackend,
+    port: &FakePort,
+) -> (DraftId, Handle) {
     let draft = with_open(port, |m: &mut ProfileModel| {
         let id = m
             .library()
@@ -426,7 +432,7 @@ fn open_the_condition(backend: &RustEditorBackend, port: &FakePort) -> (DraftId,
 /// wrote them.
 #[test]
 fn the_condition_calls_answer_and_write_as_the_saved_answers_say() {
-    let golden_text = include_str!("../testdata/condition.json");
+    let golden_text = GOLDEN;
     let expected: Value = serde_json::from_str(golden_text).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
@@ -728,7 +734,7 @@ fn a_mode_test_round_trips_and_joins_with_all_and_any() {
 /// `get_actions`, `compatible_inputs` and the root's calls).
 #[test]
 fn the_condition_editor_has_no_child_list_calls() {
-    let golden = include_str!("../testdata/condition.json");
+    let golden = GOLDEN;
     for gone in [
         "get_actions",
         "compatible_inputs",

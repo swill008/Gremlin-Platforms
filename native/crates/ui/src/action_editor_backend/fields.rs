@@ -500,8 +500,6 @@ fn set_target_modes(action: &mut Element, modes: &[String]) {
 pub struct WriteCx<'a> {
     /// The profile's first mode (Change Mode's reset).
     pub first_mode: &'a str,
-    /// The ids in the library (the write hook reads the children through it).
-    pub has_action: &'a dyn Fn(&str) -> bool,
 }
 
 /// The action with every field present: the XML's, else kept aside, else the default.
@@ -530,7 +528,7 @@ fn write_one(
     field: &Field,
     value: &Value,
     cx: &WriteCx<'_>,
-) -> Result<Vec<String>, EditorError> {
+) -> Result<(), EditorError> {
     match field.kind {
         Kind::ChangeType => {
             let new = value.as_str().ok_or_else(|| bad_value(field))?;
@@ -576,13 +574,13 @@ fn write_one(
             set_property(action, field.property, field.xml_type, &text);
         }
     }
-    Ok(Vec::new())
+    Ok(())
 }
 
 /// The changed fields into the action, in order (an assignment
 /// that raises stops the rest; the ones before it stay), then the action as `_to_xml`
-/// writes it. Gives the new action, the properties to keep aside, the ids a list field
-/// took out (for `library.release`) and the error, if one was raised.
+/// writes it. Gives the new action, the properties to keep aside and the error, if one was
+/// raised.
 pub fn write(
     rules: Option<&gremlin_core::profile_model::ActionRules>,
     tag: &str,
@@ -590,17 +588,15 @@ pub fn write(
     hidden: &[Element],
     values: &Map<String, Value>,
     cx: &WriteCx<'_>,
-) -> (Element, Hidden, Vec<String>, Option<EditorError>) {
+) -> (Element, Hidden, Option<EditorError>) {
     let Some(table) = fields_of(tag) else {
         return (
             action.clone(),
             hidden.to_vec(),
-            Vec::new(),
             Some(EditorError::NotFound(format!("'{tag}'"))),
         );
     };
     let mut full = whole(action, hidden, table);
-    let mut released = Vec::new();
     let mut error = None;
     for (name, value) in values {
         let Some(field) = table.iter().find(|f| f.field == name) else {
@@ -609,27 +605,24 @@ pub fn write(
             )));
             break;
         };
-        match write_one(&mut full, field, value, cx) {
-            Ok(r) => released.extend(r),
-            Err(e) => {
-                error = Some(e);
-                break;
-            }
+        if let Err(e) = write_one(&mut full, field, value, cx) {
+            error = Some(e);
+            break;
         }
     }
-    let (written, kept) = canonical(rules, &full, cx);
-    (written, kept, released, error)
+    let (written, kept) = canonical(rules, &full);
+    (written, kept, error)
 }
 
-/// The action as `_to_xml` writes it, and the properties that leaves out.
+/// The action as `_to_xml` writes it, and the properties that leaves out. A box has no
+/// child actions (16 S129), so no write hook asks the library what it holds.
 pub fn canonical(
     rules: Option<&gremlin_core::profile_model::ActionRules>,
     full: &Element,
-    cx: &WriteCx<'_>,
 ) -> (Element, Hidden) {
     let env: &dyn WriteEnv = &NoWriteEnv;
     let ctx = WriteCtx {
-        has_action: cx.has_action,
+        has_action: &|_| true,
         env,
     };
     match rules.map(|r| r.write(full, &ctx)) {
