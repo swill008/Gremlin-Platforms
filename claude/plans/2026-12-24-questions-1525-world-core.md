@@ -25,3 +25,15 @@ Asked in the chat by pc-lead. Answers in the user's words, with the clock.
    the last binding." (the connection's pattern), rows hidden at the ends like the connection's today; b) as a, but both
    the connection's and the control box's rows show greyed with the reason as the tip; c) "It is already this control's
    first binding." / "...last binding.".
+   ANSWERED ~15:45: "I would like to inherit the mappijng editor snap and grids and use that for alignment, with no
+   bands. we can have a starting point and use that for a blank canvas or use the center?" = b) NO BANDS, plus the
+   Device Mapping Editor's grid and snap (a copy, per the user's earlier copy rule) for alignment. Question 1 is void.
+   The lead's plan (asked, NOT approved yet): copy qml/rig_snap.js for the Flow Editor; View: Grid > Show Grid
+   (Ctrl+'), Size; Snap to Grid (Ctrl+Shift+'); Snap to Entities (Ctrl+Shift+;) with guide lines; Ctrl during a drag
+   turns snapping off; Align/Distribute/Tidy stay; 2a restated without bands: incoming items keep their shape and land
+   as one block on the first free rows below everything. Effort rough guess 45-90 min.
+8. (asked ~15:46) Where does the map start / where do new items go? a) (recommended) top left; new rows go down below
+   the lowest item from the left edge; b) the centre. OPEN.
+9. (asked ~15:46) Without bands, how is a binding's mode shown? a) (recommended) a small mode-name tag on each control
+   box when the profile has more than one mode; b) a colour per mode with a key. OPEN.
+(Chat numbering: these were asked as questions 7 and 8; item 59's wording question is queued as the next number.)
