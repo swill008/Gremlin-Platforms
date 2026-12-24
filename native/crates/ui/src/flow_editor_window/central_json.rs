@@ -111,7 +111,7 @@ pub fn build(
                 Some((row.start.as_str(), text))
             })
             .collect();
-        let (top, words) = central_words(words_kind(gate.kind), mode_of(gate.lane), &said);
+        let (top, words) = central_words(gate.kind, mode_of(gate.lane), &said);
         for word in words.iter().filter(|w| !w.label.is_empty()) {
             differs.entry(word.start.clone()).or_default().push(format!(
                 "{}: {}",
@@ -225,15 +225,6 @@ fn own_text(gates: &Gates, kind: GateKind) -> Option<&GateText> {
     }
 }
 
-/// The words owner's name for the kind (`binding_summary::central_words`).
-fn words_kind(kind: GateKind) -> binding_summary::GateKind {
-    match kind {
-        GateKind::Mode => binding_summary::GateKind::Mode,
-        GateKind::Claim => binding_summary::GateKind::Claim,
-        GateKind::Pause => binding_summary::GateKind::Pause,
-    }
-}
-
 /// The kind as `chart_json` and `gate_places` write it.
 fn kind_word(kind: GateKind) -> &'static str {
     match kind {
@@ -265,11 +256,7 @@ fn rank(kind: GateKind) -> u8 {
 /// `lights_json` writes it, "pause" for paused, else "mode"; the path lights up to that gate
 /// (question 4 a).
 pub fn held_by(reason: &Reason) -> &'static str {
-    match binding_summary::holding_gate(reason) {
-        binding_summary::GateKind::Mode => "mode",
-        binding_summary::GateKind::Claim => "claim",
-        binding_summary::GateKind::Pause => "pause",
-    }
+    kind_word(binding_summary::holding_gate(reason))
 }
 
 /// "a", "a and b", "a, b and c".
