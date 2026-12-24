@@ -142,3 +142,6 @@ Later overnight decisions (21:45):
 - The What's New bar shows only after the Update your files window (01 S268): SHELL holds it while that window is open.
 - Edit counting in a box settings dialog: nothing counts as a profile edit until OK (16 S83).
 - The Current Mode test value is the string "6", like the other operator entries.
+- The control API (API group, 21:45): seven details the spec leaves open, taken as the writer chose them; the list is in
+  its report (section 8), e.g. `changed` is a list of names, and an inherited row reports the asked mode with
+  `inherited_from` naming its own. actions.types keeps its `type` and `settings` keys; the spec's wording is fixed.
