@@ -163,3 +163,35 @@ fn two_starts_with_one_id_in_a_device_file_are_said_once_in_the_report() {
     assert_eq!(vjoy_boxes(&profile).len(), 2);
     assert_eq!(profile.inputs().next().unwrap().bindings.len(), 2);
 }
+
+const P3: &[u8] = include_bytes!("../testdata/q3b_p3_picture_name_the_reader_refuses.gmap");
+
+/// The picture's reason (the lead: "a picture under a name the reader refuses gets the true
+/// reason", with question 7 (a)): the map's picture is in the file as "pictures/map.png " (a
+/// trailing space), a name the reader refuses, so it was never offered; the report says why.
+/// Old code: "The map uses an image you didn't select, so the image was left out."
+#[test]
+fn a_picture_under_a_name_the_reader_refuses_gets_the_true_reason() {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let mut profile = empty_profile();
+    let out = imp.apply_zip(
+        P3,
+        "Right stick",
+        &selection(&["in.checks", "in.layout", "in.image", "wire:Default"]),
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert!(
+        out.report.contains(
+            "The map uses an image whose name in the file can't be used, so the image was left \
+             out."
+        ),
+        "{}",
+        out.report
+    );
+    assert!(!out.report.contains("you didn't select"), "{}", out.report);
+}

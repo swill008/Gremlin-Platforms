@@ -299,14 +299,20 @@ impl<'a> PackImport<'a> {
         let (mut in_bg, mut incoming_nodes): (Vec<Value>, Vec<Value>) =
             copied.into_iter().partition(is_background);
         if has("layout") {
-            let mut missing_picture = false;
+            let (mut missing_picture, mut refused_name) = (false, false);
             for node in incoming_nodes.iter_mut().chain(in_bg.iter_mut()) {
                 if !is_picture(node) {
                     continue;
                 }
-                let arc = path_name(&node.get("src").map(py_str).unwrap_or_default());
+                let src = node.get("src").map(py_str).unwrap_or_default();
+                let arc = path_name(&src);
                 if !arc.is_empty() && !chosen.contains(&format!("pic:{arc}")) {
-                    missing_picture = true;
+                    // A name the reader refuses was never offered: nothing could be selected.
+                    if picture_name_refused(&src) {
+                        refused_name = true;
+                    } else {
+                        missing_picture = true;
+                    }
                     if let Some(map) = node.as_object_mut() {
                         map.shift_remove("src");
                         map.shift_remove("srcUrl");
@@ -317,6 +323,13 @@ impl<'a> PackImport<'a> {
             if missing_picture {
                 notes.push(
                     "The map uses an image you didn't select, so the image was left out.".into(),
+                );
+            }
+            if refused_name {
+                notes.push(
+                    "The map uses an image whose name in the file can't be used, so the image was \
+                     left out."
+                        .into(),
                 );
             }
             let mut covered: BTreeSet<(String, i64)> = BTreeSet::new();
@@ -393,4 +406,12 @@ impl<'a> PackImport<'a> {
         base.shift_remove("pack");
         Ok((base, notes))
     }
+}
+
+/// Whether a map picture's `src` names a file under `pictures/` by a name the pack reader
+/// refuses (a trailing space or dot, a folder, `\`, `:`, a name Windows keeps for a device;
+/// [`crate::stores::pack_safe_member`]): such a picture is never offered, so the report gives
+/// that reason, not "you didn't select" (the lead, Q3b's misleading reason).
+fn picture_name_refused(src: &str) -> bool {
+    src.starts_with("pictures/") && crate::stores::pack_safe_member(src).is_empty()
 }
