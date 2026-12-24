@@ -23,15 +23,16 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, Weak};
 
+use gremlin_core::action_registry::shown_name;
 use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::{self, PropertyType, TitleFn, Value as Setting};
 use gremlin_core::device_pack::{history_module_text, parse_guid};
 use gremlin_core::device_zip::{dumps_indent2, normal_ref, picture_ref};
 use gremlin_core::event::InputType;
-use gremlin_core::health::action_name;
 use gremlin_core::history::{Entry, History, HistoryHost, KeptFiles};
 use gremlin_core::history_modules::IMPORTED_REF;
+use gremlin_core::history_profile;
 use gremlin_core::module_file_io::{encode, write_bytes, write_bytes_unnoted, Encoding, Newline};
 use gremlin_core::module_pictures::{
     module_file_in, picture_path, ModulePicturesOwner, PictureSrc, DEVICE_PHOTO,
@@ -635,16 +636,76 @@ impl AppHistoryHost {
                 .map(|items| items.iter().map(value_str).collect())
                 .unwrap_or_default(),
         });
+        // ONE-TIME (OT-8): an input saved before the Binding Flow Editor goes back in the new
+        // layout (16 S302, 08 S145); the entry on disk is not changed.
+        let snapshot = snapshot
+            .map(|s| history_profile::old_entry::snapshot_in_new_layout(&s))
+            .transpose()?;
         let key = InputKey::new(&uid, kind, number, &mode);
-        t.profile
-            .with_open(|model| model.put_input(&key, snapshot.as_ref(), false))
+        let shared = t
+            .profile
+            .with_open(|model| {
+                model.put_input(&key, snapshot.as_ref(), false)?;
+                Ok::<_, gremlin_core::error::GremlinError>(shared_boxes(model.document(), &key))
+            })
             .map_err(|e| plain(&e))?;
         self.changed_everywhere();
-        Ok((
-            true,
-            "Restored into the open profile. Save the profile to keep it.".into(),
-        ))
+        let mut said = String::from("Restored into the open profile. Save the profile to keep it.");
+        // A box another control also reaches stays one box; the message names that control
+        // (08 S40).
+        for (name, controls) in shared {
+            let controls: Vec<String> = controls
+                .iter()
+                .map(|c| {
+                    let device = t.profile.device_name(&c.device, "");
+                    history_profile::control_title(&device, &c.input_type, &c.input_id, &c.mode)
+                })
+                .collect();
+            said += &format!(" {name} is also used by {}.", controls.join(", "));
+        }
+        Ok((true, said))
     }
+}
+
+/// The start belongs to the input `key` names.
+fn is_key(key: &InputKey, start: &gremlin_core::flow::StartRef) -> bool {
+    gremlin_core::profile_model::normalize_uuid(&start.device) == key.device_id
+        && InputType::from_name(&start.input_type).ok() == Some(key.input_type)
+        && start.input_id.trim().parse::<i64>().ok() == Some(key.input_id)
+        && start.mode == key.mode
+}
+
+/// The boxes the input's starts reach that a start of another control reaches too, each with the
+/// other controls, in the order the input reaches them (08 S40). `(box name, controls)`.
+fn shared_boxes(
+    profile: &gremlin_core::profile_xml::Profile,
+    key: &InputKey,
+) -> Vec<(String, Vec<gremlin_core::flow::StartRef>)> {
+    let graph = gremlin_core::flow::FlowGraph::of(profile);
+    let mine: Vec<&str> = graph
+        .starts()
+        .iter()
+        .filter(|s| is_key(key, s))
+        .map(|s| s.start.as_str())
+        .collect();
+    let mut out = Vec::new();
+    for id in graph.reach(&mine) {
+        let mut others: Vec<gremlin_core::flow::StartRef> = Vec::new();
+        for s in graph.starts_reaching(&id) {
+            let same = is_key(key, &s);
+            let known = others.iter().any(|o| {
+                (&o.device, &o.input_type, &o.input_id, &o.mode)
+                    == (&s.device, &s.input_type, &s.input_id, &s.mode)
+            });
+            if !same && !known {
+                others.push(s);
+            }
+        }
+        if !others.is_empty() {
+            out.push((shown_name(graph.kind(&id).unwrap_or_default()), others));
+        }
+    }
+    out
 }
 
 /// Where an import backup is put back: its own place, unless a file of that name is there
@@ -708,7 +769,7 @@ impl HistoryHost for AppHistoryHost {
 
     /// `_plugin_name(tag)`: the action type's name, the tag itself when unknown.
     fn plugin_name(&self, tag: &str) -> String {
-        action_name(tag)
+        shown_name(tag)
     }
 
     fn module_text(&self, doc: &Entry, shown: Option<&[String]>) -> String {

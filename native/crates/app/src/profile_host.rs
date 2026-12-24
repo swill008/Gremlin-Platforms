@@ -757,7 +757,10 @@ impl ProfileHost {
         })?;
         gremlin_core::trace_response::timed("profile.history", || {
             self.history.note_saved(&shown);
-            if saved.before.as_deref() != Some(saved.text.as_str()) {
+            // A save in which only places changed records nothing (08 S141).
+            if saved.before.as_deref() != Some(saved.text.as_str())
+                && !history_profile::only_places_changed(saved.before.as_deref(), &saved.text)
+            {
                 self.history.record_save(
                     &shown,
                     saved.before.as_deref(),

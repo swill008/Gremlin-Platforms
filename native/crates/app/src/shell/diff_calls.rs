@@ -68,9 +68,12 @@ fn register_with(api: &ControlApi, env: Env) {
         "profile.diff",
         CallSpec::new(
             "What differs between two profile files {a, b}, field by field: each difference \
-             has its path (e.g. modes.Default.bindings[<device>/button/20].configs[0].actions[0].button) \
+             has its path (e.g. modes.Default.bindings[<device>/button/20].configs[0].boxes[1].property) \
              and both values (null where a field is missing on that side), and how many fields \
-             are the same. Bindings, actions, modes, devices and settings are compared. Only reads.",
+             are the same. Bindings, boxes (in the order a press reaches them), connections \
+             (from where to where, with their order numbers), modes, devices and settings are \
+             compared; a box's place and every id are never a difference, and a file in the \
+             old layout is converted in memory first. Only reads.",
         )
         .reads()
         .arg("a", side("A profile file's path, or 'open' for the open profile."))
