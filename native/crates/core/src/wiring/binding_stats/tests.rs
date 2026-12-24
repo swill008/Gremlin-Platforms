@@ -186,3 +186,117 @@ fn counting_ends_when_the_profile_stops() {
     pressed(&stats, &binding("button 3"));
     assert_eq!(stats.read().bindings[0].runs, 1);
 }
+
+// ---- Through a running wiring ---------------------------------------------------------------
+
+/// The counters' own stick, so other tests' wirings are told apart.
+const COUNTED: &str = "6a6a6a6a-6a6a-4a6a-8a6a-6a6a6a6a6a6a";
+/// The stick of a wiring with observers of its own.
+const OWN: &str = "7b7b7b7b-7b7b-4b7b-8b7b-7b7b7b7b7b7b";
+
+/// A box that does nothing (a leaf: nothing leaves it).
+struct Leaf;
+
+impl crate::wiring::Action for Leaf {
+    fn process(
+        &mut self,
+        _: &crate::event::Event,
+        _: &mut crate::event::Value,
+        _: &mut crate::wiring::ActionContext<'_>,
+    ) -> bool {
+        true
+    }
+}
+
+fn leaf_factory() -> crate::wiring::ActionFactory {
+    fn leaf(
+        _: &crate::profile_xml::Element,
+        _: &crate::wiring::BuildContext<'_>,
+    ) -> crate::error::Result<Option<Box<dyn crate::wiring::Action>>> {
+        Ok(Some(Box::new(Leaf)))
+    }
+    let mut f = crate::wiring::ActionFactory::new();
+    f.register("leaf", leaf);
+    f
+}
+
+/// Button 1 of `stick` with two bindings in Default, each its own start and box.
+fn two_bindings(stick: &str) -> crate::profile_xml::Profile {
+    crate::profile_xml::read(&format!(
+        "<profile version=\"17\"><inputs><input><device-id>{stick}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"s1\"><behavior>button</behavior><connect id=\"c1\" to=\"a\"/></binding>\
+         <binding id=\"s2\"><behavior>button</behavior><connect id=\"c2\" to=\"b\"/></binding>\
+         </input></inputs><library><action id=\"a\" type=\"leaf\"/><action id=\"b\" type=\"leaf\"/>\
+         </library><modes><mode>Default</mode></modes></profile>"
+    ))
+    .unwrap()
+}
+
+fn button_1(stick: &str, pressed: bool) -> crate::event::Event {
+    crate::event::Event::new(
+        crate::event::InputType::JoystickButton,
+        crate::event::InputId::Index(1),
+        stick,
+        crate::event::InputValue::Button(pressed),
+    )
+}
+
+/// 06 S197 with S201: a control with two bindings in one mode counts each binding (a binding is
+/// a start); a press on a wiring with observers of its own (Preview's) is neither heard nor
+/// counted. Fails on the old code: there is no wiring with observers of its own
+/// (`ObserverSet`), every wiring reported to the one program-wide list.
+#[test]
+fn two_bindings_of_one_control_count_each_and_a_wiring_of_its_own_counts_nothing() {
+    let factory = leaf_factory();
+    let mut run = crate::wiring::Wiring::build(&two_bindings(COUNTED), &factory).unwrap();
+    run.start("Default");
+    let own = Arc::new(crate::wiring::Observers::new());
+    let mut preview = crate::wiring::Wiring::build_with_observers(
+        &two_bindings(OWN),
+        &factory,
+        crate::wiring::LogicalDevice::default(),
+        crate::wiring::ObserverSet::Own(Arc::clone(&own)),
+    )
+    .unwrap();
+    preview.start("Default");
+    let (_clock, stats) = counters();
+    let mut all = run.binding_ids();
+    all.extend(preview.binding_ids());
+    stats.start(all).unwrap();
+    run.process_event(button_1(COUNTED, true));
+    preview.process_event(button_1(OWN, true));
+    let snapshot = stats.read();
+    stats.stop();
+    let counted = crate::event::normalize_guid(COUNTED);
+    let own_stick = crate::event::normalize_guid(OWN);
+    let mut runs: Vec<(u32, u64)> = snapshot
+        .bindings
+        .iter()
+        .filter(|b| b.binding.device == counted)
+        .map(|b| (b.binding.n, b.runs))
+        .collect();
+    runs.sort_unstable();
+    assert_eq!(runs, [(1, 1), (2, 1)], "{:?}", snapshot.bindings);
+    assert!(
+        snapshot
+            .bindings
+            .iter()
+            .all(|b| b.binding.device != own_stick),
+        "a press on a wiring of its own was counted: {:?}",
+        snapshot.bindings
+    );
+    assert!(
+        snapshot.devices.iter().all(|d| d.device != own_stick),
+        "a press on a wiring of its own was heard: {:?}",
+        snapshot.devices
+    );
+    assert_eq!(
+        snapshot
+            .never_ran
+            .iter()
+            .filter(|b| b.device == own_stick)
+            .count(),
+        2
+    );
+}
