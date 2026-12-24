@@ -15,6 +15,8 @@ import QtQuick.Layouts
 
 import Gremlin.Menus
 
+import "flow_actions.js" as FlowActions
+
 ThemedMenuBar {
     id: _menuBar
     Layout.fillWidth: true
@@ -71,14 +73,14 @@ ThemedMenuBar {
             actionId: "flowEditor.box.duplicate"
             text: "Duplicate"
             hint: "Ctrl+D"
-            enabled: _menuBar._stopped && _menuBar._selectedBoxes === 1
+            enabled: FlowActions.canDuplicate(_win)
             onTriggered: _win.act("box.duplicate", {}, "menu-item")
         }
         ThemedMenuItem {
             actionId: "flowEditor.delete"
             text: "Delete"
             hint: "Delete"
-            enabled: _menuBar._stopped && _menuBar._selectedCount > 0
+            enabled: FlowActions.canDelete(_win)
             onTriggered: _win.act("delete", {}, "menu-item")
         }
     }
@@ -223,7 +225,7 @@ ThemedMenuBar {
         ThemedMenuItem {
             actionId: "flowEditor.tidy.selection"
             text: "Tidy Selection"
-            enabled: _menuBar._selectedBoxes > 0
+            enabled: FlowActions.canTidySelection(_win)
             onTriggered: _win.act("tidy.selection", {}, "menu-item")
         }
         ThemedMenuSeparator {}
@@ -234,7 +236,7 @@ ThemedMenuBar {
                 required property var modelData
                 actionId: "flowEditor.align"
                 text: modelData[0]
-                enabled: _menuBar._selectedBoxes > 1
+                enabled: FlowActions.canAlign(_win)
                 onTriggered: _win.act("align", { how: modelData[1] }, "menu-item")
             }
         }

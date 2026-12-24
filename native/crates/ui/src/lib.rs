@@ -323,6 +323,8 @@ pub mod device_names_model;
 mod export_import_fix_tests; // D-XI-FIXES: the Export / Import Device window loaded whole, off-screen, over a pretend backend
 #[cfg(all(test, feature = "qt_base"))]
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
+#[cfg(all(test, feature = "qt_base"))]
+mod flow_actions_qml_tests; // checkpoint C F1: the flow editor's selection rows, one rule for the menus and action.list
 #[cfg(test)]
 mod gg4_x4_gripes_tests; // GRIPES 74/71/38/32/111: check-fix QML wiring
 #[cfg(all(test, feature = "qt_base"))]
