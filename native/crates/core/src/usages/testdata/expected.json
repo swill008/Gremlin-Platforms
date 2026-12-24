@@ -657,7 +657,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
       "path": [
        "Map to vJoy"
       ],
@@ -682,7 +682,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
       "path": [
        "Map to vJoy"
       ],
@@ -890,7 +890,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [],
       "not_found": true,
       "why": "",
@@ -913,7 +913,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [],
       "not_found": true,
       "why": "",
@@ -936,7 +936,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Inherited from Default: Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [
        "Combat"
       ],
@@ -961,7 +961,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Inherited from Default: Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [
        "Cargo & <bay>"
       ],
@@ -986,7 +986,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Inherited from Default: Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [
        "Landing"
       ],
@@ -1433,7 +1433,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
       "path": [
        "Condition",
        "Map to vJoy"
@@ -1459,7 +1459,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
       "path": [
        "Condition",
        "Map to vJoy"
@@ -1794,7 +1794,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -1817,7 +1817,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -1840,7 +1840,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [
        "Combat"
       ],
@@ -1865,7 +1865,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [
        "Cargo & <bay>"
       ],
@@ -1890,7 +1890,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [
        "Landing"
       ],
@@ -3512,7 +3512,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
       "path": [
        "Hat as Buttons",
        "Map to vJoy"
@@ -3538,7 +3538,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
       "path": [
        "Hat as Buttons",
        "Map to vJoy"
@@ -3701,7 +3701,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2",
       "path": [
        "Map to vJoy"
       ],
@@ -3726,7 +3726,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+      "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2",
       "path": [
        "Map to vJoy"
       ],
@@ -3856,7 +3856,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [],
       "not_found": true,
       "why": "",
@@ -3879,7 +3879,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [],
       "not_found": true,
       "why": "",
@@ -3902,7 +3902,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Combat"
       ],
@@ -3927,7 +3927,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Cargo & <bay>"
       ],
@@ -3952,7 +3952,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Landing"
       ],
@@ -4317,7 +4317,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Map to vJoy"
        ],
@@ -4336,7 +4336,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Condition",
         "Map to vJoy"
@@ -4416,7 +4416,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Hat as Buttons",
         "Map to vJoy"
@@ -4436,7 +4436,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -4486,7 +4486,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Map to vJoy"
        ],
@@ -4505,7 +4505,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Condition",
         "Map to vJoy"
@@ -4525,7 +4525,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Hat as Buttons",
         "Map to vJoy"
@@ -4617,7 +4617,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Map to vJoy"
        ],
@@ -4636,7 +4636,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Condition",
         "Map to vJoy"
@@ -4656,7 +4656,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12",
        "path": [
         "Hat as Buttons",
         "Map to vJoy"
@@ -4676,7 +4676,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -5246,7 +5246,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Inherited from Default: Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [
         "Combat"
        ],
@@ -5265,7 +5265,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [
         "Combat"
        ],
@@ -5284,7 +5284,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Combat"
        ],
@@ -5486,7 +5486,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5503,7 +5503,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5520,7 +5520,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5620,7 +5620,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5637,7 +5637,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5681,7 +5681,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5762,7 +5762,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5779,7 +5779,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5796,7 +5796,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -5879,7 +5879,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Inherited from Default: Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [
         "Cargo & <bay>"
        ],
@@ -5898,7 +5898,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [
         "Cargo & <bay>"
        ],
@@ -5917,7 +5917,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Cargo & <bay>"
        ],
@@ -6040,7 +6040,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Inherited from Default: Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [
         "Landing"
        ],
@@ -6059,7 +6059,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [
         "Landing"
        ],
@@ -6078,7 +6078,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Landing"
        ],
@@ -7963,7 +7963,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -8962,7 +8962,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -9076,7 +9076,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -9103,7 +9103,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ Gremlin vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ Gremlin vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -9195,7 +9195,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
       "path": [
        "Map to vJoy"
       ],
@@ -9220,7 +9220,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
       "path": [
        "Map to vJoy"
       ],
@@ -9428,7 +9428,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [],
       "not_found": true,
       "why": "",
@@ -9451,7 +9451,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [],
       "not_found": true,
       "why": "",
@@ -9474,7 +9474,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [
        "Combat"
       ],
@@ -9499,7 +9499,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [
        "Cargo & <bay>"
       ],
@@ -9524,7 +9524,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
       "path": [
        "Landing"
       ],
@@ -9971,7 +9971,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
       "path": [
        "Condition",
        "Map to vJoy"
@@ -9997,7 +9997,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
       "path": [
        "Condition",
        "Map to vJoy"
@@ -10332,7 +10332,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -10355,7 +10355,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -10378,7 +10378,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [
        "Combat"
       ],
@@ -10403,7 +10403,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [
        "Cargo & <bay>"
       ],
@@ -10428,7 +10428,7 @@
       "input_label": "Button 2",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+      "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
       "path": [
        "Landing"
       ],
@@ -11195,7 +11195,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Axis Sensitivity",
        "Response Curve",
@@ -11223,7 +11223,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Axis Sensitivity",
        "Response Curve",
@@ -11505,7 +11505,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [],
       "not_found": true,
       "why": "",
@@ -11528,7 +11528,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [],
       "not_found": true,
       "why": "",
@@ -11551,7 +11551,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [
        "Combat"
       ],
@@ -11576,7 +11576,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [
        "Cargo & <bay>"
       ],
@@ -11601,7 +11601,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [
        "Landing"
       ],
@@ -11709,7 +11709,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Dual Axis Deadzone",
        "Map to vJoy"
@@ -11735,7 +11735,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Dual Axis Deadzone",
        "Map to vJoy"
@@ -11977,7 +11977,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -12000,7 +12000,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -12050,7 +12050,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
       "path": [
        "Hat as Buttons",
        "Map to vJoy"
@@ -12076,7 +12076,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
       "path": [
        "Hat as Buttons",
        "Map to vJoy"
@@ -12239,7 +12239,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
       "path": [
        "Map to vJoy"
       ],
@@ -12264,7 +12264,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
       "path": [
        "Map to vJoy"
       ],
@@ -12394,7 +12394,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [],
       "not_found": true,
       "why": "",
@@ -12417,7 +12417,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [],
       "not_found": true,
       "why": "",
@@ -12440,7 +12440,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Combat"
       ],
@@ -12465,7 +12465,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Cargo & <bay>"
       ],
@@ -12490,7 +12490,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Landing"
       ],
@@ -12520,7 +12520,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Map to vJoy"
       ],
@@ -12548,7 +12548,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Map to vJoy"
       ],
@@ -12581,7 +12581,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [],
       "not_found": true,
       "why": "",
@@ -12607,7 +12607,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [],
       "not_found": true,
       "why": "",
@@ -12633,7 +12633,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Combat"
       ],
@@ -12661,7 +12661,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Cargo & <bay>"
       ],
@@ -12689,7 +12689,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Landing"
       ],
@@ -12794,7 +12794,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Map to vJoy"
        ],
@@ -12813,7 +12813,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Dual Axis Deadzone",
         "Map to vJoy"
@@ -12833,7 +12833,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Axis Sensitivity",
         "Response Curve",
@@ -12855,7 +12855,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Map to vJoy"
        ],
@@ -12874,7 +12874,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Condition",
         "Map to vJoy"
@@ -12954,7 +12954,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Hat as Buttons",
         "Map to vJoy"
@@ -12974,7 +12974,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -13024,7 +13024,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Map to vJoy"
        ],
@@ -13043,7 +13043,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Condition",
         "Map to vJoy"
@@ -13063,7 +13063,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Hat as Buttons",
         "Map to vJoy"
@@ -13094,7 +13094,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Map to vJoy"
        ],
@@ -13113,7 +13113,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Dual Axis Deadzone",
         "Map to vJoy"
@@ -13133,7 +13133,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Axis Sensitivity",
         "Response Curve",
@@ -13155,7 +13155,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Map to vJoy"
        ],
@@ -13174,7 +13174,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Condition",
         "Map to vJoy"
@@ -13194,7 +13194,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12",
        "path": [
         "Hat as Buttons",
         "Map to vJoy"
@@ -13214,7 +13214,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -13746,7 +13746,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Combat"
        ],
@@ -13765,7 +13765,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [
         "Combat"
        ],
@@ -13784,7 +13784,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [
         "Combat"
        ],
@@ -13803,7 +13803,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [
         "Combat"
        ],
@@ -13822,7 +13822,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Combat"
        ],
@@ -13935,7 +13935,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14007,7 +14007,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14024,7 +14024,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14041,7 +14041,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14058,7 +14058,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14158,7 +14158,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14175,7 +14175,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14219,7 +14219,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14266,7 +14266,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14283,7 +14283,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14300,7 +14300,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14317,7 +14317,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14334,7 +14334,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14359,7 +14359,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14379,7 +14379,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Cargo & <bay>"
        ],
@@ -14398,7 +14398,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [
         "Cargo & <bay>"
        ],
@@ -14417,7 +14417,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [
         "Cargo & <bay>"
        ],
@@ -14436,7 +14436,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [
         "Cargo & <bay>"
        ],
@@ -14455,7 +14455,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Cargo & <bay>"
        ],
@@ -14521,7 +14521,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Landing"
        ],
@@ -14559,7 +14559,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [
         "Landing"
        ],
@@ -14578,7 +14578,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Xbox: Xbox 360 Controller · B; Pause and Resume: Label pause & <15>; Change Mode: Combat",
        "path": [
         "Landing"
        ],
@@ -14597,7 +14597,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Inherited from Default: Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [
         "Landing"
        ],
@@ -14616,7 +14616,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Landing"
        ],
@@ -14791,7 +14791,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -14978,7 +14978,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -15130,7 +15130,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -15816,7 +15816,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -15871,7 +15871,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -15918,7 +15918,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -16501,7 +16501,7 @@
        "input_label": "Button 2",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 Button 12; Macro: Label macro & <25>",
+       "text": "Map to Keyboard: A + Right Control; Map to Logical Device: Label ld-b & <6>; Play Sound: alert.wav; Run Command: tool.exe; Map to vJoy: ⚠ vJoy 1 · Button 12; Macro: Label macro & <25>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -16952,7 +16952,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Dual Axis Deadzone",
         "Map to vJoy"
@@ -16972,7 +16972,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Axis Sensitivity",
         "Response Curve",
@@ -17188,7 +17188,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -17500,7 +17500,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -17614,7 +17614,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -17641,7 +17641,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: ⚠ vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -17672,7 +17672,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Map to vJoy"
        ],
@@ -19733,7 +19733,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Axis Sensitivity",
        "Response Curve",
@@ -19761,7 +19761,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Axis Sensitivity",
        "Response Curve",
@@ -20043,7 +20043,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [],
       "not_found": true,
       "why": "",
@@ -20066,7 +20066,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [],
       "not_found": true,
       "why": "",
@@ -20089,7 +20089,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [
        "Combat"
       ],
@@ -20114,7 +20114,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [
        "Cargo & <bay>"
       ],
@@ -20139,7 +20139,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+      "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
       "path": [
        "Landing"
       ],
@@ -20247,7 +20247,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Dual Axis Deadzone",
        "Map to vJoy"
@@ -20273,7 +20273,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
       "path": [
        "Dual Axis Deadzone",
        "Map to vJoy"
@@ -20515,7 +20515,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -20538,7 +20538,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+      "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
       "path": [],
       "not_found": true,
       "why": "",
@@ -20777,7 +20777,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
       "path": [
        "Map to vJoy"
       ],
@@ -20802,7 +20802,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
       "path": [
        "Map to vJoy"
       ],
@@ -20932,7 +20932,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [],
       "not_found": true,
       "why": "",
@@ -20955,7 +20955,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [],
       "not_found": true,
       "why": "",
@@ -20978,7 +20978,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Combat"
       ],
@@ -21003,7 +21003,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Cargo & <bay>"
       ],
@@ -21028,7 +21028,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+      "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
       "path": [
        "Landing"
       ],
@@ -21058,7 +21058,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Map to vJoy"
       ],
@@ -21086,7 +21086,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Map to vJoy"
       ],
@@ -21119,7 +21119,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [],
       "not_found": true,
       "why": "",
@@ -21145,7 +21145,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [],
       "not_found": true,
       "why": "",
@@ -21171,7 +21171,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Combat"
       ],
@@ -21199,7 +21199,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Cargo & <bay>"
       ],
@@ -21227,7 +21227,7 @@
       "input_label": "A",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
       "path": [
        "Landing"
       ],
@@ -21332,7 +21332,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Map to vJoy"
        ],
@@ -21351,7 +21351,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Dual Axis Deadzone",
         "Map to vJoy"
@@ -21371,7 +21371,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Axis Sensitivity",
         "Response Curve",
@@ -21512,7 +21512,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -21632,7 +21632,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Map to vJoy"
        ],
@@ -21651,7 +21651,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Dual Axis Deadzone",
         "Map to vJoy"
@@ -21671,7 +21671,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Axis Sensitivity",
         "Response Curve",
@@ -21752,7 +21752,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -22284,7 +22284,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Combat"
        ],
@@ -22303,7 +22303,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [
         "Combat"
        ],
@@ -22360,7 +22360,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Combat"
        ],
@@ -22473,7 +22473,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22545,7 +22545,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22596,7 +22596,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22804,7 +22804,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22821,7 +22821,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22872,7 +22872,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22897,7 +22897,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -22917,7 +22917,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Cargo & <bay>"
        ],
@@ -22936,7 +22936,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [
         "Cargo & <bay>"
        ],
@@ -22993,7 +22993,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Cargo & <bay>"
        ],
@@ -23059,7 +23059,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Landing"
        ],
@@ -23097,7 +23097,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Inherited from Default: Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [
         "Landing"
        ],
@@ -23154,7 +23154,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Inherited from Default: Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [
         "Landing"
        ],
@@ -23329,7 +23329,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -23516,7 +23516,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -23668,7 +23668,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [],
        "not_found": true,
        "why": "",
@@ -24354,7 +24354,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -24409,7 +24409,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -24456,7 +24456,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
+       "text": "Axis Sensitivity: Label sens & <23>; Response Curve: Label curve & <26>; Axis Delta: Label delta & <31>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Split Axis: Label split & <32>; Map to Mouse: Motion; Map to Xbox: Xbox 360 Controller · Right Trigger; Map to Mouse: Motion",
        "path": [],
        "not_found": true,
        "why": "",
@@ -25490,7 +25490,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Dual Axis Deadzone",
         "Map to vJoy"
@@ -25510,7 +25510,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Z Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Z Axis",
        "path": [
         "Axis Sensitivity",
         "Response Curve",
@@ -25726,7 +25726,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
+       "text": "Dual Axis Deadzone: Label dual & <34>; Map to vJoy: ⚠ vJoy 1 · Z Axis; Map to Logical Device: Label ld-a & <7>; Merge Axis: Label merge & <35>; Map to Xbox: Xbox 360 Controller · Right Trigger; Axis Delta: Label delta-leaf-p & <24>",
        "path": [],
        "not_found": true,
        "why": "",
@@ -26038,7 +26038,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 2",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 2",
        "path": [
         "Map to vJoy"
        ],
@@ -26152,7 +26152,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -26179,7 +26179,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
+       "text": "Hat as Buttons: Label hatbtn & <33>; Map to vJoy: vJoy 1 · Button 12; Map to Logical Device: Label ld-b & <6>; Map to Xbox: Xbox 360 Controller · B; Map to vJoy: ⚠ vJoy 1 · Hat 2; Map to Logical Device: Label ld-h & <8>; Map to Xbox: Xbox 360 Controller · DPad",
        "path": [],
        "not_found": true,
        "why": "",
@@ -26210,7 +26210,7 @@
        "input_label": "A",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 5",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 5",
        "path": [
         "Map to vJoy"
        ],
@@ -26573,7 +26573,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Map to vJoy"
       ],
@@ -26598,7 +26598,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Map to vJoy"
       ],
@@ -26676,7 +26676,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
       "path": [],
       "not_found": true,
       "why": "",
@@ -26699,7 +26699,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
       "path": [],
       "not_found": true,
       "why": "",
@@ -26724,7 +26724,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Map to vJoy"
       ],
@@ -26749,7 +26749,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Map to vJoy"
       ],
@@ -26776,7 +26776,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [],
       "not_found": true,
       "why": "",
@@ -26799,7 +26799,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [],
       "not_found": true,
       "why": "",
@@ -26824,7 +26824,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -26849,7 +26849,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -26876,7 +26876,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -26899,7 +26899,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -27024,7 +27024,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Map to vJoy"
       ],
@@ -27049,7 +27049,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Map to vJoy"
       ],
@@ -27076,7 +27076,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [],
       "not_found": true,
       "why": "",
@@ -27099,7 +27099,7 @@
       "input_label": "Y Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [],
       "not_found": true,
       "why": "",
@@ -27463,7 +27463,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -27501,7 +27501,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -27520,7 +27520,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -27539,7 +27539,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -27716,7 +27716,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -27754,7 +27754,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -27773,7 +27773,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -27792,7 +27792,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -27971,7 +27971,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28306,7 +28306,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28340,7 +28340,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28357,7 +28357,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28512,7 +28512,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28559,7 +28559,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -28578,7 +28578,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -28597,7 +28597,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Map to vJoy"
        ],
@@ -28708,7 +28708,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28725,7 +28725,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28742,7 +28742,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28768,7 +28768,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28785,7 +28785,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28812,7 +28812,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis; Map to Xbox: Xbox 360 Controller · Left Stick Y",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28839,7 +28839,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28867,7 +28867,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -28895,7 +28895,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28922,7 +28922,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -28975,7 +28975,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -29002,7 +29002,7 @@
        "input_label": "Y Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [],
        "not_found": true,
        "why": "",
@@ -33689,7 +33689,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "Map to vJoy"
       ],
@@ -33714,7 +33714,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "Map to vJoy"
       ],
@@ -33741,7 +33741,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [],
       "not_found": true,
       "why": "",
@@ -33764,7 +33764,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [],
       "not_found": true,
       "why": "",
@@ -33787,7 +33787,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "A"
       ],
@@ -33812,7 +33812,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "C"
       ],
@@ -33837,7 +33837,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "B"
       ],
@@ -34104,7 +34104,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -35229,7 +35229,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "A"
        ],
@@ -35431,7 +35431,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "C"
        ],
@@ -36229,7 +36229,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -36464,7 +36464,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -36940,7 +36940,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -37193,7 +37193,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "B"
        ],
@@ -38368,7 +38368,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -39426,7 +39426,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -39456,7 +39456,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -39490,7 +39490,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 3",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 3",
       "path": [
        "Map to vJoy"
       ],
@@ -39515,7 +39515,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 3",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 3",
       "path": [
        "Map to vJoy"
       ],
@@ -40030,7 +40030,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
       "path": [],
       "not_found": true,
       "why": "",
@@ -40053,7 +40053,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
       "path": [],
       "not_found": true,
       "why": "",
@@ -40076,7 +40076,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
       "path": [
        "C"
       ],
@@ -40103,7 +40103,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -40128,7 +40128,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -40155,7 +40155,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -40178,7 +40178,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -40201,7 +40201,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "B"
       ],
@@ -40810,7 +40810,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Merge Axis",
        "Map to vJoy"
@@ -40836,7 +40836,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Merge Axis",
        "Map to vJoy"
@@ -41271,7 +41271,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [
        "Merge Axis",
        "Condition",
@@ -41298,7 +41298,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [
        "Merge Axis",
        "Condition",
@@ -41327,7 +41327,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -41350,7 +41350,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -41373,7 +41373,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [
        "A"
       ],
@@ -41398,7 +41398,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [
        "C"
       ],
@@ -41423,7 +41423,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
       "path": [
        "B"
       ],
@@ -41450,7 +41450,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -41475,7 +41475,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -41502,7 +41502,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -41525,7 +41525,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -41548,7 +41548,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "A"
       ],
@@ -41573,7 +41573,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "C"
       ],
@@ -41598,7 +41598,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "B"
       ],
@@ -43185,7 +43185,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "Map to vJoy"
       ],
@@ -43210,7 +43210,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "Map to vJoy"
       ],
@@ -43237,7 +43237,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [],
       "not_found": true,
       "why": "",
@@ -43260,7 +43260,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [],
       "not_found": true,
       "why": "",
@@ -43283,7 +43283,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "A"
       ],
@@ -43308,7 +43308,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "C"
       ],
@@ -43333,7 +43333,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "B"
       ],
@@ -43362,7 +43362,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [
         "Merge Axis",
         "Condition",
@@ -43383,7 +43383,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Merge Axis",
         "Map to vJoy"
@@ -43423,7 +43423,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3",
        "path": [
         "Map to vJoy"
        ],
@@ -43494,7 +43494,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3",
        "path": [
         "Map to vJoy"
        ],
@@ -43521,7 +43521,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -43540,7 +43540,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -43559,7 +43559,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [
         "Merge Axis",
         "Condition",
@@ -43580,7 +43580,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Merge Axis",
         "Map to vJoy"
@@ -43600,7 +43600,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3",
        "path": [
         "Map to vJoy"
        ],
@@ -43619,7 +43619,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -44629,7 +44629,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -44668,7 +44668,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "A"
        ],
@@ -44706,7 +44706,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [
         "A"
        ],
@@ -44763,7 +44763,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "A"
        ],
@@ -44851,7 +44851,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "C"
        ],
@@ -44889,7 +44889,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [
         "C"
        ],
@@ -44908,7 +44908,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
        "path": [
         "C"
        ],
@@ -44965,7 +44965,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "C"
        ],
@@ -45239,7 +45239,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -45256,7 +45256,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -45312,7 +45312,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
        "path": [],
        "not_found": true,
        "why": "",
@@ -45413,7 +45413,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -45430,7 +45430,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
        "path": [],
        "not_found": true,
        "why": "",
@@ -45725,7 +45725,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -45960,7 +45960,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46105,7 +46105,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46122,7 +46122,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46167,7 +46167,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46201,7 +46201,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46218,7 +46218,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 3; Map to Keyboard: A + Right Control + Space; Map to Mouse: WheelUp; Change Mode: A, C; Macro: Big macro",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46269,7 +46269,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -46295,7 +46295,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -46314,7 +46314,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -46344,7 +46344,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -46363,7 +46363,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -46412,7 +46412,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "B"
        ],
@@ -46450,7 +46450,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "B"
        ],
@@ -46469,7 +46469,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [
         "B"
        ],
@@ -46526,7 +46526,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "B"
        ],
@@ -47054,7 +47054,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -47141,7 +47141,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -47225,7 +47225,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -47339,7 +47339,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Merge Axis",
         "Map to vJoy"
@@ -47787,7 +47787,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -47929,7 +47929,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Button 1",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Button 1",
        "path": [
         "Merge Axis",
         "Condition",
@@ -47968,7 +47968,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -47995,7 +47995,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -48872,7 +48872,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -48902,7 +48902,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -49577,7 +49577,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -49602,7 +49602,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -49629,7 +49629,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -49652,7 +49652,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -49675,7 +49675,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "B"
       ],
@@ -50284,7 +50284,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Merge Axis",
        "Map to vJoy"
@@ -50310,7 +50310,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+      "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
       "path": [
        "Merge Axis",
        "Map to vJoy"
@@ -50801,7 +50801,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -50824,7 +50824,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+      "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -50847,7 +50847,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
       "path": [
        "A"
       ],
@@ -50872,7 +50872,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
       "path": [
        "C"
       ],
@@ -50897,7 +50897,7 @@
       "input_label": "X Axis",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+      "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
       "path": [
        "B"
       ],
@@ -50924,7 +50924,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -50949,7 +50949,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "Map to vJoy"
       ],
@@ -50976,7 +50976,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -50999,7 +50999,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [],
       "not_found": true,
       "why": "",
@@ -51022,7 +51022,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "A"
       ],
@@ -51047,7 +51047,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "C"
       ],
@@ -51072,7 +51072,7 @@
       "input_label": "Hat 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+      "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
       "path": [
        "B"
       ],
@@ -52659,7 +52659,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "Map to vJoy"
       ],
@@ -52684,7 +52684,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "Map to vJoy"
       ],
@@ -52711,7 +52711,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [],
       "not_found": true,
       "why": "",
@@ -52734,7 +52734,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [],
       "not_found": true,
       "why": "",
@@ -52757,7 +52757,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "A"
       ],
@@ -52782,7 +52782,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "C"
       ],
@@ -52807,7 +52807,7 @@
       "input_label": "Button 1",
       "binding_index": 0,
       "role": "inherited",
-      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+      "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
       "path": [
        "B"
       ],
@@ -52857,7 +52857,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Merge Axis",
         "Map to vJoy"
@@ -52995,7 +52995,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -53014,7 +53014,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -53033,7 +53033,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -53073,7 +53073,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Merge Axis",
         "Map to vJoy"
@@ -54103,7 +54103,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -54142,7 +54142,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "A"
        ],
@@ -54180,7 +54180,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "A"
        ],
@@ -54199,7 +54199,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [
         "A"
        ],
@@ -54325,7 +54325,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "C"
        ],
@@ -54363,7 +54363,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "C"
        ],
@@ -54382,7 +54382,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [
         "C"
        ],
@@ -54713,7 +54713,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -54730,7 +54730,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -54887,7 +54887,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55199,7 +55199,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55434,7 +55434,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55780,7 +55780,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55842,7 +55842,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55876,7 +55876,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55893,7 +55893,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -55970,7 +55970,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -55989,7 +55989,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -56019,7 +56019,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -56038,7 +56038,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "Map to vJoy"
        ],
@@ -56087,7 +56087,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Inherited from Default: Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "B"
        ],
@@ -56125,7 +56125,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from Default: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "B"
        ],
@@ -56144,7 +56144,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Inherited from A: Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [
         "B"
        ],
@@ -56163,7 +56163,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "inherited",
-       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Inherited from Default: Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [
         "B"
        ],
@@ -56729,7 +56729,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -56816,7 +56816,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
+       "text": "Merge Axis; Map to vJoy: ⚠ vJoy 1 · Y Axis; Dual Axis Deadzone: Dual label; Map to Keyboard: S; Map to vJoy: vJoy 1 · Button 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -56881,7 +56881,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -57014,7 +57014,7 @@
        "input_label": "X Axis",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 1 Y Axis",
+       "text": "Map to vJoy: ⚠ vJoy 1 · Y Axis",
        "path": [
         "Merge Axis",
         "Map to vJoy"
@@ -57338,7 +57338,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Text to Speech: The quick brown fox jumps over the lazy ; Run Command: launcher.exe; Run Command: Command; Play Sound: beep.wav; Macro; Change Mode: A; Change Mode: Mode; Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [],
        "not_found": true,
        "why": "",
@@ -57519,7 +57519,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -57546,7 +57546,7 @@
        "input_label": "Hat 1",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 5 Hat 1",
+       "text": "Map to vJoy: ⚠ vJoy 5 · Hat 1",
        "path": [],
        "not_found": true,
        "why": "",
@@ -58396,7 +58396,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -58426,7 +58426,7 @@
        "input_label": "Button 1",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Button 9",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Button 9",
        "path": [
         "Map to vJoy"
        ],
@@ -64076,7 +64076,7 @@
       "input_label": "Button 6",
       "binding_index": 0,
       "role": "sends-output",
-      "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
       "path": [
        "Map to vJoy"
       ],
@@ -64101,7 +64101,7 @@
       "input_label": "Button 6",
       "binding_index": 0,
       "role": "uses-action",
-      "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
       "path": [
        "Map to vJoy"
       ],
@@ -64128,7 +64128,7 @@
       "input_label": "Button 6",
       "binding_index": 0,
       "role": "reads-input",
-      "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
       "path": [],
       "not_found": true,
       "why": "",
@@ -64151,7 +64151,7 @@
       "input_label": "Button 6",
       "binding_index": 0,
       "role": "runs-in-mode",
-      "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+      "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
       "path": [],
       "not_found": true,
       "why": "",
@@ -64228,7 +64228,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [
         "Map to vJoy"
        ],
@@ -64258,7 +64258,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "sends-output",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [
         "Map to vJoy"
        ],
@@ -64285,7 +64285,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "uses-action",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [
         "Map to vJoy"
        ],
@@ -64312,7 +64312,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [],
        "not_found": true,
        "why": "",
@@ -64338,7 +64338,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [],
        "not_found": true,
        "why": "",
@@ -64365,7 +64365,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "reads-input",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [],
        "not_found": true,
        "why": "",
@@ -64390,7 +64390,7 @@
        "input_label": "Button 6",
        "binding_index": 0,
        "role": "runs-in-mode",
-       "text": "Map to vJoy: ⚠ vJoy 2 Z Rotation",
+       "text": "Map to vJoy: ⚠ vJoy 2 · Z Rotation",
        "path": [],
        "not_found": true,
        "why": "",

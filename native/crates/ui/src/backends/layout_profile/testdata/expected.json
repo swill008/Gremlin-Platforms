@@ -981,7 +981,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Axis"
+       "⚠ vJoy 1 · Y Axis"
       ]
      ],
      "xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <binding id=\"4aef2af2-a687-56cf-98c7-bbe7af41218a\">\n                <behavior>button</behavior>\n                <connect id=\"148ac901-8d82-8fc6-9b55-ba7708e654ea\" to=\"2551dee1-af6d-5f4d-86b3-14753aa8574b\"/>\n                <connect id=\"6c6f2d3d-a25f-87c4-94e3-a52f6ce5c3ca\" to=\"cf2893b3-3cd2-55f7-b89b-64ac6d5a002c\"/>\n                <connect id=\"4f400893-e51d-83ff-adc4-c77a3b34b2ba\" to=\"3980bffa-2ddc-5b78-a0e2-384261870236\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Alt</mode>\n            <input-id>2</input-id>\n            <binding id=\"72d41ebc-7279-5930-a37c-aca70f8f56eb\">\n                <behavior>button</behavior>\n                <connect id=\"c1b2e45e-1601-86f2-b597-5dd9a309b191\" to=\"1acc3c02-33a8-53b3-abc5-5e5486e2dd1d\"/>\n                <connect id=\"7254004a-17d6-8c4e-a8a0-8b833f4d8661\" to=\"e2d99c23-c5ca-5272-a446-ace247fd98f4\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>22222222-2222-4222-8222-222222222222</device-id>\n            <input-type>axis</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <binding id=\"b72d66de-650e-5c5b-997e-f520007ba079\">\n                <behavior>axis</behavior>\n                <connect id=\"6bb03b54-6815-8dec-b740-966aefb392af\" to=\"d3d5726a-2ad0-5619-8c43-c2a8a6f92271\"/>\n                <connect id=\"893c78d0-4b5d-8be8-abc5-27269d031805\" to=\"f078295d-2e84-5b19-8709-e34bd9d9a64f\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>22222222-2222-4222-8222-222222222222</device-id>\n            <input-type>axis</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <binding id=\"50ba6787-8eb7-527d-9744-a42873f23865\">\n                <behavior>button</behavior>\n                <virtual-button>\n                    <lower-limit>-0.30000000000000004</lower-limit>\n                    <upper-limit>1e-05</upper-limit>\n                    <axis-button-direction>below</axis-button-direction>\n                </virtual-button>\n                <connect id=\"767bdfb8-ec57-87bb-9040-7fa0175797c1\" to=\"d3d5726a-2ad0-5619-8c43-c2a8a6f92271\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>22222222-2222-4222-8222-222222222222</device-id>\n            <input-type>hat</input-type>\n            <mode>Alt two</mode>\n            <input-id>1</input-id>\n            <binding id=\"36534e73-e35f-5f66-8f45-dc8a78df9155\">\n                <behavior>button</behavior>\n                <virtual-button>\n                    <hat-direction>north</hat-direction>\n                    <hat-direction>south</hat-direction>\n                </virtual-button>\n                <connect id=\"3bd2bc77-3b28-8032-8069-51bf0449e26a\" to=\"af15b4e8-7b58-5177-a27b-be6d98196bfc\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>f0af472f-8e17-493b-a1eb-7333ee8543f2</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>5</input-id>\n            <binding id=\"c549ed19-c45f-58b3-9450-5881149c88ae\">\n                <behavior>button</behavior>\n                <connect id=\"3758c2e3-7ff8-8a89-9cd4-76487db65c06\" to=\"2551dee1-af6d-5f4d-86b3-14753aa8574b\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>f0af472f-8e17-493b-a1eb-7333ee8543f2</device-id>\n            <input-type>axis</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <binding id=\"7ebd4658-b6c6-5911-9ca2-c321636e87c2\">\n                <behavior>axis</behavior>\n                <connect id=\"7a2057fc-41aa-8d7f-95f0-8a37afabeb7e\" to=\"d3d5726a-2ad0-5619-8c43-c2a8a6f92271\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id>\n            <input-type>key</input-type>\n            <mode>Default</mode>\n            <input-id>298</input-id>\n            <binding id=\"5f5085a2-2c44-5c75-89e2-2a8d2ab3df37\">\n                <behavior>key</behavior>\n                <connect id=\"40ce7af0-52df-85fe-aa64-ad6525d24fe6\" to=\"2551dee1-af6d-5f4d-86b3-14753aa8574b\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>33333333-3333-4333-8333-333333333333</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>3</input-id>\n            <binding id=\"f465b332-706f-5fc9-b022-1cdf2682c7c7\">\n                <behavior>button</behavior>\n                <connect id=\"2c9a4968-2a52-804f-bd1a-d3743d2bb0ea\" to=\"9f1cd2f8-9b14-524f-b3d7-b2ddd2780026\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>33333333-3333-4333-8333-333333333333</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>4</input-id>\n            <binding id=\"31ab4a03-67ae-5086-896d-cb214d7d78b7\">\n                <behavior>button</behavior>\n                <connect id=\"42f45bb6-e23c-8b64-81f1-bec4d19cdb16\" to=\"2551dee1-af6d-5f4d-86b3-14753aa8574b\"/>\n            </binding>\n            <action-name>Name with ü 中 &amp;amp;</action-name>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n        <vjoy-input-id>2</vjoy-input-id>\n    </settings>\n    <library>\n        <action id=\"2551dee1-af6d-5f4d-86b3-14753aa8574b\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label v1 &amp; &lt;37&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>release</value>\n            </property>\n        </action>\n        <action id=\"cf2893b3-3cd2-55f7-b89b-64ac6d5a002c\" type=\"description\">\n            <property type=\"string\">\n                <name>description</name>\n                <value>  leading and trailing  </value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label d1 &amp; &lt;42&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"3980bffa-2ddc-5b78-a0e2-384261870236\" type=\"tempo\">\n            <property type=\"float\">\n                <name>threshold</name>\n                <value>inf</value>\n            </property>\n            <property type=\"string\">\n                <name>activate-on</name>\n                <value>release</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label t1 &amp; &lt;44&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>press</value>\n            </property>\n            <connect id=\"a441a289-b7e0-8346-a4c6-c9061ca5fbe0\" point=\"short\" to=\"2551dee1-af6d-5f4d-86b3-14753aa8574b\"/>\n            <connect id=\"45d90129-0bf9-8572-ac2f-303b0bbfb152\" point=\"long\" to=\"9f1cd2f8-9b14-524f-b3d7-b2ddd2780026\"/>\n        </action>\n        <action id=\"9f1cd2f8-9b14-524f-b3d7-b2ddd2780026\" type=\"map-to-logical-device\">\n            <property type=\"int\">\n                <name>logical-input-id</name>\n                <value>9</value>\n            </property>\n            <property type=\"input_type\">\n                <name>logical-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label l1 &amp; &lt;40&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>press</value>\n            </property>\n        </action>\n        <action id=\"1acc3c02-33a8-53b3-abc5-5e5486e2dd1d\" type=\"description\">\n            <property type=\"string\">\n                <name>description</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label d2 &amp; &lt;43&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>deactivated</value>\n            </property>\n        </action>\n        <action id=\"e2d99c23-c5ca-5272-a446-ace247fd98f4\" type=\"macro\">\n            <property type=\"bool\">\n                <name>is-exclusive</name>\n                <value>False</value>\n            </property>\n            <property type=\"bool\">\n                <name>is-preemptive</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>repeat-mode</name>\n                <value>Hold</value>\n            </property>\n            <property type=\"int\">\n                <name>repeat-count</name>\n                <value>1</value>\n            </property>\n            <property type=\"float\">\n                <name>repeat-delay</name>\n                <value>0.1</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label m1 &amp; &lt;45&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>release</value>\n            </property>\n        </action>\n        <action id=\"d3d5726a-2ad0-5619-8c43-c2a8a6f92271\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>2</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>axis</value>\n            </property>\n            <property type=\"axis_mode\">\n                <name>axis-mode</name>\n                <value>absolute</value>\n            </property>\n            <property type=\"float\">\n                <name>axis-scaling</name>\n                <value>1.0</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label v2 &amp; &lt;38&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"f078295d-2e84-5b19-8709-e34bd9d9a64f\" type=\"map-to-xbox\">\n            <property type=\"int\">\n                <name>xbox-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"string\">\n                <name>xbox-target</name>\n                <value>left_stick_y</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>trigger-range</name>\n                <value>full</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label x1 &amp; &lt;41&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>release</value>\n            </property>\n        </action>\n        <action id=\"af15b4e8-7b58-5177-a27b-be6d98196bfc\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>hat</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Label v3 &amp; &lt;39&gt;</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>deactivated</value>\n            </property>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n        <mode>Alt</mode>\n        <mode parent=\"Alt\">Alt two</mode>\n    </modes>\n    <scripts>\n        <script id=\"77232525-3827-5de7-a61f-4c323cf93491\">\n            <property type=\"path\">\n                <name>path</name>\n                <value>C:\\Scripts\\golden_a.py</value>\n            </property>\n            <property type=\"string\">\n                <name>name</name>\n                <value>Instance 1</value>\n            </property>\n            <variable type=\"bool\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>flag</value>\n                </property>\n                <property type=\"bool\">\n                    <name>value</name>\n                    <value>True</value>\n                </property>\n            </variable>\n            <variable type=\"float\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>gain</value>\n                </property>\n                <property type=\"float\">\n                    <name>value</name>\n                    <value>1e-05</value>\n                </property>\n            </variable>\n            <variable type=\"float\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>limit</value>\n                </property>\n                <property type=\"float\">\n                    <name>value</name>\n                    <value>inf</value>\n                </property>\n            </variable>\n            <variable type=\"int\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>count</value>\n                </property>\n                <property type=\"int\">\n                    <name>value</name>\n                    <value>7</value>\n                </property>\n            </variable>\n            <variable type=\"keyboard\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>hotkey</value>\n                </property>\n                <property type=\"int\">\n                    <name>scan-code</name>\n                    <value>30</value>\n                </property>\n                <property type=\"bool\">\n                    <name>is-extended</name>\n                    <value>False</value>\n                </property>\n            </variable>\n            <variable type=\"mode\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>fav-mode</value>\n                </property>\n                <property type=\"string\">\n                    <name>value</name>\n                    <value>Alt</value>\n                </property>\n            </variable>\n            <variable type=\"selection\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>kind</value>\n                </property>\n                <property type=\"int\">\n                    <name>index</name>\n                    <value>1</value>\n                </property>\n            </variable>\n            <variable type=\"string\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>title</value>\n                </property>\n                <property type=\"string\">\n                    <name>value</name>\n                    <value>Tom &amp; \"Jerry\" &lt;1&gt;\né</value>\n                </property>\n            </variable>\n        </script>\n        <script id=\"31f8894b-1a89-508b-a2f4-2a8be35185dd\">\n            <property type=\"path\">\n                <name>path</name>\n                <value>C:\\Scripts\\golden_a.py</value>\n            </property>\n            <property type=\"string\">\n                <name>name</name>\n                <value>Instance 2</value>\n            </property>\n            <variable type=\"bool\">\n                <property type=\"string\">\n                    <name>name</name>\n                    <value>flag</value>\n                </property>\n                <property type=\"bool\">\n                    <name>value</name>\n                    <value>False</value>\n                </property>\n            </variable>\n        </script>\n        <script id=\"3ba39823-c424-534b-839e-fb5dfa1f1f0c\">\n            <property type=\"path\">\n                <name>path</name>\n                <value>C:\\Scripts\\other &amp; more.py</value>\n            </property>\n            <property type=\"string\">\n                <name>name</name>\n                <value>Only one</value>\n            </property>\n        </script>\n    </scripts>\n    <devices>\n        <device>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <device-name>Stick</device-name>\n        </device>\n        <device>\n            <device-id>33333333-3333-4333-8333-333333333333</device-id>\n            <device-name>Pedals</device-name>\n        </device>\n    </devices>\n</profile>\n"
@@ -1501,7 +1501,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ],
       [
        "map-to-logical-device",
@@ -1557,7 +1557,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 2"
+       "⚠ vJoy 1 · Hat 2"
       ],
       [
        "map-to-logical-device",
@@ -1608,7 +1608,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 5"
+       "⚠ vJoy 1 · Button 5"
       ]
      ]
     },
@@ -1770,7 +1770,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Axis"
+       "⚠ vJoy 1 · Y Axis"
       ],
       [
        "map-to-xbox",
@@ -1815,7 +1815,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Axis"
+       "⚠ vJoy 1 · Y Axis"
       ]
      ]
     },
@@ -1854,7 +1854,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 1"
+       "⚠ vJoy 1 · Hat 1"
       ]
      ]
     },
@@ -1930,7 +1930,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Axis"
+       "⚠ vJoy 1 · Y Axis"
       ]
      ]
     },
@@ -2242,7 +2242,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Axis"
+       "⚠ vJoy 1 · Y Axis"
       ]
      ]
     },
@@ -2496,7 +2496,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ]
      ]
     },
@@ -2568,7 +2568,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 X Rotation"
+       "⚠ vJoy 1 · X Rotation"
       ]
      ]
     },
@@ -2723,7 +2723,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Rotation"
+       "⚠ vJoy 1 · Y Rotation"
       ],
       [
        "axis-sensitivity",
@@ -3283,7 +3283,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Rotation"
+       "⚠ vJoy 1 · Z Rotation"
       ],
       [
        "axis-sensitivity",
@@ -3536,7 +3536,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Slider 1"
+       "⚠ vJoy 1 · Slider 1"
       ]
      ]
     }
@@ -3656,7 +3656,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ Gremlin vJoy 1 · Button 12"
       ],
       [
        "map-to-xbox",
@@ -3731,7 +3731,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ Gremlin vJoy 1 · Button 12"
       ],
       [
        "macro",
@@ -4020,7 +4020,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 2"
+       "⚠ Gremlin vJoy 1 · Hat 2"
       ],
       [
        "map-to-logical-device",
@@ -4153,7 +4153,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ vJoy 1 · Button 12"
       ],
       [
        "map-to-xbox",
@@ -4228,7 +4228,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ vJoy 1 · Button 12"
       ],
       [
        "macro",
@@ -4465,7 +4465,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ],
       [
        "map-to-logical-device",
@@ -4521,7 +4521,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 2"
+       "⚠ vJoy 1 · Hat 2"
       ],
       [
        "map-to-logical-device",
@@ -4572,7 +4572,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 5"
+       "⚠ vJoy 1 · Button 5"
       ]
      ]
     },
