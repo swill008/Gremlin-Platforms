@@ -35,3 +35,7 @@ zip.workspace = true
 flate2.workspace = true
 base64.workspace = true
 fancy-regex.workspace = true
+
+[dev-dependencies]
+# The device_references golden test builds its box table with the real one.
+gremlin_actions = { path = "../actions" }
