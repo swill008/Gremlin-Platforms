@@ -275,6 +275,12 @@ fn fail(error: impl Into<String>) -> String {
     dumps(&json!({"ok": false, "error": error.into()}))
 }
 
+/// ONE-TIME (OT-8): the file is a Device Pack in the old layout (by shape, 16 S279). A file that
+/// can't be read is not one: the import says why in its own way.
+fn old_layout_pack(path: &str) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| gremlin_core::converter::is_old_layout_pack(&bytes))
+}
+
 /// Where Export writes (`pack_dest`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Dest {
@@ -608,6 +614,16 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             ));
         }
         match self.backend.describe_zip(&src)? {
+            // ONE-TIME (OT-8): the dialog reads a file before it imports it, so an old-layout
+            // pack is met here first: the failure says so with the file (10 S86, 16 S303).
+            Value::String(error) if error.contains(gremlin_core::error::OLD_LAYOUT_SENTENCE) => {
+                Ok(dumps(&json!({
+                    "ok": false,
+                    "error": error,
+                    "old_layout": true,
+                    "path": src,
+                })))
+            }
             Value::String(error) => Ok(fail(error)),
             described => Ok(dumps(&described)),
         }
@@ -753,6 +769,17 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             return Ok(fail(
                 "The program couldn't find that file. Check the file name and try again.",
             ));
+        }
+        // ONE-TIME (OT-8): a .gmap in the old layout is not imported (10 S86): the answer says so
+        // with the sentence, the flag and the file, and the page runs `mainWindow.convertOne` so
+        // the update window opens with that one file (16 S303, S304).
+        if old_layout_pack(&src) {
+            return Ok(dumps(&json!({
+                "ok": false,
+                "error": gremlin_core::error::OLD_LAYOUT_SENTENCE,
+                "old_layout": true,
+                "path": src,
+            })));
         }
         match self.import_inner(&src, target_name, selection) {
             Ok(text) => Ok(text),
@@ -967,3 +994,30 @@ fn text_or_empty(value: &Value) -> String {
 mod tests;
 #[cfg(test)]
 mod xi_fix_x5_tests;
+
+#[cfg(test)]
+mod old_layout_tests {
+    use super::old_layout_pack;
+
+    /// 10 S86, 16 S279: a Device Pack in the old layout is found by its shape; a missing file and
+    /// a file of something else are not old. Fails on the old code: `importPack` read any pack.
+    #[test]
+    fn a_pack_in_the_old_layout_is_found_by_its_shape() {
+        let dir = std::env::temp_dir().join(format!("old-pack-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = dir.join("old.gmap");
+        std::fs::write(
+            &old,
+            include_bytes!("../../core/src/converter/testdata/imp1_pack_v1.gmap"),
+        )
+        .unwrap();
+        let other = dir.join("other.gmap");
+        std::fs::write(&other, b"not a zip").unwrap();
+        assert!(old_layout_pack(&old.display().to_string()));
+        assert!(!old_layout_pack(&other.display().to_string()));
+        assert!(!old_layout_pack(
+            &dir.join("gone.gmap").display().to_string()
+        ));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

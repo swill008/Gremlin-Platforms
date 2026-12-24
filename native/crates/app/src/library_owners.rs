@@ -488,6 +488,12 @@ impl LibraryOwners for AppLibraryOwners {
         self.setup_title_of(setup_key)
     }
 
+    /// ONE-TIME (OT-8): the configuration's file, for the update window of one in the old layout
+    /// (16 S303, 10 S85).
+    fn pack_path(&self, key: &str) -> String {
+        self.host.library().pack_path(key).unwrap_or_default()
+    }
+
     fn delete(&self, key: &str) -> LibResult {
         self.host.library().delete(key)
     }

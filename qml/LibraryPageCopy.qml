@@ -8,6 +8,7 @@ import QtQuick.Window
 
 import Gremlin.Style
 import "value_helpers.js" as ValueHelpers
+import "helpers.js" as Helpers
 
 // Copy to Another Stick (10 S22-S25), as a page of the Library window: From, To (sticks
 // plugged in now), What to copy, the profiles and modes, what won't copy, and what the copy
@@ -28,6 +29,8 @@ Item {
     signal done()
 
     property string sourceKey: ""
+    // The source the old-layout sentence was said for (once, 16 S304).
+    property string _saidFor: ""
     property string sourceDevice: ""
     property string fromText: ""
     property string sourceGuid: ""
@@ -198,9 +201,30 @@ Item {
             if (res.op === "profiles" && res.ticket === _page.profileTicket) {
                 _profiles.take(res.profiles)
                 _page.replan()
+            } else if (res.op === "copy" && !res.ok && res.old_layout) {
+                // ONE-TIME (OT-8): the source configuration is in the old layout (Copy and
+                // Restore, 10 S69, S85): the update window opens with it, and the plan is made
+                // again once it is converted (16 S303, S304).
+                var main = Helpers.mainWindow()
+                if (main) {
+                    main.convertOne(res.path || "", function(done) {
+                        if (done)
+                            _page.replan()
+                        else
+                            main.sayOldLayout(res.path || "", _page.Window.window)
+                    })
+                }
             } else if (res.op === "planCopy" && res.ticket === _page.planTicket) {
                 if (res.ok && _page.isCurrent && _page.takeCurrent(res))
                     return
+                if (!res.ok && res.old_layout && _page._saidFor !== _page.sourceKey) {
+                    // The plan refuses an old source (10 S69, S85): said once, with Update Files…
+                    // (16 S304).
+                    _page._saidFor = _page.sourceKey
+                    var said = Helpers.mainWindow()
+                    if (said)
+                        said.sayOldLayout(res.path || "", _page.Window.window)
+                }
                 _page.warnings = res.ok ? (res.warnings || []) : [res.error]
                 _before.take(res.ok ? res : null)
                 _page.planned = true

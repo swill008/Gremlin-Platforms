@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Style
+import "helpers.js" as Helpers
 
 // Make Active (10 S48, S69, S76-S77), as a page of the Library window: where the bindings go,
 // what they replace, what to do with the user's edits of the active configuration, what else
@@ -26,6 +27,8 @@ Item {
     signal done()
 
     property string sourceKey: ""
+    // The configuration the old-layout sentence was said for (once, 16 S304).
+    property string _saidFor: ""
     property int planTicket: 0
     // The plan's answer; null while it is worked out.
     property var plan: null
@@ -87,11 +90,33 @@ Item {
         function onResult(res) {
             if (res.op === "makeActive") {
                 _page._changing = false
-                if (!res.ok)
+                if (!res.ok && res.old_layout) {
+                    // ONE-TIME (OT-8): the configuration is in the old layout (10 S85): the update
+                    // window opens with it, and the plan is made again once it is converted; after
+                    // Not Now it is said once (16 S303, S304).
+                    var main = Helpers.mainWindow()
+                    if (main) {
+                        main.convertOne(res.path || "", function(done) {
+                            if (done)
+                                _page.replan()
+                            else
+                                main.sayOldLayout(res.path || "", _page.Window.window)
+                        })
+                    }
+                } else if (!res.ok) {
                     _page.replan()
+                }
             }
             if (res.op !== "planActive" || res.ticket !== _page.planTicket)
                 return
+            if (!res.ok && res.old_layout && _page._saidFor !== _page.sourceKey) {
+                // The plan refuses an old configuration before the button can be pressed (10 S85):
+                // the sentence and Update Files… are said once for it (16 S304).
+                _page._saidFor = _page.sourceKey
+                var said = Helpers.mainWindow()
+                if (said)
+                    said.sayOldLayout(res.path || "", _page.Window.window)
+            }
             _page.plan = res
             _before.take(res.ok ? res : null)
         }

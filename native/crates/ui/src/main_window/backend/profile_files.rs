@@ -18,6 +18,30 @@ pub fn ntpath_dirname(path: &str) -> String {
     format!("{drive}{head}")
 }
 
+/// ONE-TIME (OT-8): whether the file at `path` is in the layout before the Binding Flow Editor
+/// (16 S303, S304): what File › Load Profile…, a Search result in another profile and Import
+/// Device… ask before they open it, so a person's open of an old file shows the update window
+/// with that one file (`MainConvert.qml`). By shape, not by number (16 S279). A file that isn't
+/// there or can't be read is not old. The API, auto-load and `--profile` never ask: they load
+/// plainly and get the sentence (16 S305).
+pub fn is_old_layout_file(path: &str) -> bool {
+    use gremlin_core::converter::{
+        is_old_layout_pack, is_old_layout_profile, is_old_layout_recovery,
+    };
+    // The page may hand over the picked `file:` address.
+    let path = crate::backends::scripts::to_local_path(path);
+    let Ok(bytes) = std::fs::read(&path) else {
+        return false;
+    };
+    if is_old_layout_pack(&bytes) {
+        return true;
+    }
+    // As the converter reads it: a stray byte doesn't hide an old profile.
+    let text = String::from_utf8_lossy(&bytes);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    is_old_layout_profile(text) || is_old_layout_recovery(text)
+}
+
 impl BackendRules {
     /// `_set_recovery_offer(offer)`.
     pub fn set_recovery_offer(&self, host: &mut dyn BackendHost, offer: Option<Value>) {
@@ -484,5 +508,39 @@ impl BackendRules {
             host.config_set("global.internal.recent-profiles", &Value::Array(kept));
             host.emit("recentProfilesChanged", &[]);
         }
+    }
+}
+
+#[cfg(test)]
+mod old_layout_tests {
+    use super::is_old_layout_file;
+
+    const OLD: &str = include_str!("../../../../core/src/converter/testdata/raw_xml_v16.xml");
+
+    /// 16 S303, S279: a profile in the old layout is found by its shape; a missing file, a file of
+    /// something else and an empty file are not old. Fails on the old code: there is no
+    /// `is_old_layout_file`.
+    #[test]
+    fn an_old_profile_is_found_by_its_shape_and_nothing_else_is() {
+        let dir = std::env::temp_dir().join(format!("old-layout-file-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (old, other, empty) = (
+            dir.join("old.xml"),
+            dir.join("other.txt"),
+            dir.join("e.xml"),
+        );
+        std::fs::write(&old, OLD).unwrap();
+        std::fs::write(&other, "not a profile").unwrap();
+        std::fs::write(&empty, "").unwrap();
+        assert!(is_old_layout_file(&old.display().to_string()));
+        // The picked address (File > Load Profile hands over a `file:` URL).
+        let url = format!("file:///{}", old.display().to_string().replace('\\', "/"));
+        assert!(is_old_layout_file(&url), "{url}");
+        assert!(!is_old_layout_file(&other.display().to_string()));
+        assert!(!is_old_layout_file(&empty.display().to_string()));
+        assert!(!is_old_layout_file(
+            &dir.join("gone.xml").display().to_string()
+        ));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -107,6 +107,8 @@ pub mod ffi {
         fn st_restore(tray: u64, cause: &QString);
         #[cxx_name = "gremlin_ui_st_show_balloon"]
         fn st_show_balloon(tray: u64, title: &QString, text: &QString);
+        #[cxx_name = "gremlin_ui_st_set_tip"]
+        fn st_set_tip(tray: u64, tip: &QString);
         #[cxx_name = "gremlin_ui_st_get"]
         fn st_get(tray: u64, key: &QString) -> i64;
         #[cxx_name = "gremlin_ui_st_calls"]
@@ -974,6 +976,12 @@ pub fn system_tray_read(tray: u64) -> String {
         serde_json::from_str(&String::from(&ffi::st_calls(tray))).unwrap_or_default();
     let get = |key: &str| ffi::st_get(tray, &QString::from(key)) == 1;
     crate::window_plumbing::tray::read_state(&calls, get("icon_present"), get("trayed")).to_string()
+}
+
+/// Sets the icon's tool tip (NIM_MODIFY with NIF_TIP): "Your files need updating." while the
+/// update window waits, the program's name again once it opens (01 S264). The Qt thread's call.
+pub fn system_tray_set_tip(tray: u64, tip: &str) {
+    ffi::st_set_tip(tray, &QString::from(tip));
 }
 
 /// Tests: a fake knob (see gremlin_ui_st_poke).

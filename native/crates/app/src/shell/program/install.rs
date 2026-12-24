@@ -207,8 +207,10 @@ impl AppProgram {
         }
     }
 
-    /// The steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
-    /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
+    /// The steps once `Main.qml` is up (the update gate, `process_cmd_args`, the update check, the
+    /// settings and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
+    /// With files in the old layout (16 S277, 01 S263) the Update your files window comes first and
+    /// everything after it is its continuation, which runs when it closes (01 S268).
     pub(super) fn after_main_loaded(
         &self,
         config: &Arc<Config>,
@@ -216,29 +218,65 @@ impl AppProgram {
         args: &StartArgs,
     ) -> Result<(), StartupError> {
         let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
-        if backend != 0 {
-            let mut window = MainBackend { backend };
-            start_steps::process_cmd_args(
-                args,
-                &self.launch_dir,
-                config,
-                self.folders.as_deref(),
-                notices.as_ref(),
-                &mut window,
-            )?;
-        }
         // `update_model.startup(self.updater)`: said after a failed update, then the check when
         // the user wants one (01 S11); called at once.
         let updater = self
             .updater_address
             .load(std::sync::atomic::Ordering::SeqCst);
-        if updater != 0 && !gremlin_ui::action_editor_models::invoke_json(updater, "startup", &[]) {
-            ::log::error!(target: "system", "Update: the model has no startup call");
-        }
-        if let Some(folders) = self.folders.as_ref() {
-            start_steps::announce_start_notices(config, folders, notices);
-        }
-        Ok(())
+        let rest = {
+            let (args, launch_dir) = (args.clone(), self.launch_dir.clone());
+            let (config, notices, folders) = (
+                Arc::clone(config),
+                Arc::clone(notices),
+                self.folders.clone(),
+            );
+            move |closed: start_steps::Closed| -> Result<(), StartupError> {
+                if backend != 0 {
+                    let mut window = MainBackend { backend };
+                    start_steps::process_cmd_args_after(
+                        trace::global(),
+                        &args,
+                        &launch_dir,
+                        &config,
+                        folders.as_deref(),
+                        notices.as_ref(),
+                        &mut window,
+                        closed,
+                    )?;
+                }
+                if updater != 0
+                    && !gremlin_ui::action_editor_models::invoke_json(updater, "startup", &[])
+                {
+                    ::log::error!(target: "system", "Update: the model has no startup call");
+                }
+                if let Some(folders) = folders.as_ref() {
+                    start_steps::announce_start_notices(&config, folders, &notices);
+                }
+                Ok(())
+            }
+        };
+        let (Some(folders), true) = (self.folders.as_ref(), backend != 0) else {
+            return rest(start_steps::Closed::Clear);
+        };
+        let mut gate = crate::converter_host::StartGate {
+            host: crate::converter_host::ConverterHost::install(
+                Arc::clone(folders),
+                Arc::clone(&self.clock),
+            ),
+            last_profile: start_steps::last_profile(config, Some(&**folders)),
+        };
+        let hub = Arc::clone(notices);
+        start_steps::convert_gate(args, &mut gate, Box::new(rest), move |error| {
+            // The start can't end any more: the person is told in a box.
+            ::log::error!(target: "system", "Start after the update window: {}", error.details);
+            hub.send(
+                gremlin_core::notices::Notice::ShowError {
+                    message: error.summary,
+                    details: error.details,
+                },
+                gremlin_core::notices::Origin::Rust,
+            );
+        })
     }
 }
 

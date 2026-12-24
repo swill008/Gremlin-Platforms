@@ -619,3 +619,22 @@ fn the_tray_reads_its_tool_tip_and_last_menu() {
         json!({"shown": false, "trayed": false, "tooltip": "", "menu": []})
     );
 }
+
+/// 01 S264: while the update window waits the icon's tip is "Your files need updating."; once it
+/// opens the program's name is back. The tray reads the last NIF_TIP of the calls, so a modify
+/// with only that flag changes what `test.read_tray` says. Fails on the old code: there is no
+/// `tray::tip` and nothing sets the tip after the icon was added.
+#[test]
+fn the_tip_says_the_files_need_updating_while_the_window_waits() {
+    use serde_json::json;
+    assert_eq!(tray::tip(true), "Your files need updating.");
+    assert_eq!(tray::tip(false), tray::PROGRAM);
+    let calls = json!([
+        {"call": "notify", "op": "add", "flags": 7, "tip": tray::PROGRAM},
+        {"call": "notify", "op": "modify", "flags": tray::NIF_TIP, "tip": tray::tip(true)},
+    ]);
+    assert_eq!(
+        tray::read_state(&calls, true, false)["tooltip"],
+        "Your files need updating."
+    );
+}

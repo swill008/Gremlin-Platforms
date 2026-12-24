@@ -11,6 +11,9 @@
 //!   then, while Response Times' Startup checkbox is selected (S230), the settings step and the one figure
 //!   from the process start to here. The later start steps (`startup.*`) are written one line
 //!   each by [`StartStep`], only while tracing is on and Startup is selected.
+//! * [`convert_gate`]: before the command line, the files in the old layout (16 S277, 01 S263): with
+//!   any, the Update your files window opens first (or waits, for a start in the tray, S264) and
+//!   the command line, the update check and the once-only messages are its continuation (S268).
 //! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
 //! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
 //!   (`--profile`, `--enable`; S7-S10, S85) then the notices of the settings owner and the
@@ -347,7 +350,7 @@ fn kind_words(what: &str) -> &str {
 /// The profile last used, as the settings hold it ("" for none). In test mode (13 S137) one
 /// outside the test home counts as none: a copied configuration never opens the user's own
 /// profile (said once in `system.log`).
-fn last_profile(config: &Config, folders: Option<&DataFolders>) -> String {
+pub(crate) fn last_profile(config: &Config, folders: Option<&DataFolders>) -> String {
     let last = match config.value("global", "internal", "last-profile") {
         Ok(Value::Text(text) | Value::Path(text)) => text,
         _ => String::new(),
@@ -366,6 +369,7 @@ fn last_profile(config: &Config, folders: Option<&DataFolders>) -> String {
 /// The window is not shown or minimized here: `--start-minimized` is the show step's
 /// ([`start_show`], S194). A call that fails ends the steps and the start (`Err`), as an exception
 /// does.
+#[cfg(test)]
 pub(crate) fn process_cmd_args(
     args: &StartArgs,
     launch_dir: &Path,
@@ -387,6 +391,7 @@ pub(crate) fn process_cmd_args(
 
 /// [`process_cmd_args`] with the tracer that gets the `startup.profile` and `startup.run` steps
 /// (01 S230).
+#[cfg(test)]
 pub(crate) fn process_cmd_args_on(
     tracer: &Tracer,
     args: &StartArgs,
@@ -395,6 +400,32 @@ pub(crate) fn process_cmd_args_on(
     folders: Option<&DataFolders>,
     notices: &dyn NoticeHub,
     window: &mut dyn StartWindow,
+) -> Result<(), StartupError> {
+    process_cmd_args_after(
+        tracer,
+        args,
+        launch_dir,
+        config,
+        folders,
+        notices,
+        window,
+        Closed::Clear,
+    )
+}
+
+/// [`process_cmd_args_on`] after the update gate (16 S282; 01 S266): with [`Closed::NotNow`] the
+/// last profile is not opened (a new empty profile stays, the last-profile setting is not
+/// touched, and no Forget It question follows, because the profile did not fail).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn process_cmd_args_after(
+    tracer: &Tracer,
+    args: &StartArgs,
+    launch_dir: &Path,
+    config: &Config,
+    folders: Option<&DataFolders>,
+    notices: &dyn NoticeHub,
+    window: &mut dyn StartWindow,
+    closed: Closed,
 ) -> Result<(), StartupError> {
     let last = || last_profile(config, folders);
     let mut profile: Option<String> = None;
@@ -406,7 +437,7 @@ pub(crate) fn process_cmd_args_on(
             let path = path.display().to_string();
             warn!(target: "system", "--profile not found: {path}");
             // No last profile: the new one stays open (04 Q16).
-            let instead = if last().is_empty() {
+            let instead = if last().is_empty() || closed == Closed::NotNow {
                 "A new profile is open."
             } else {
                 "The program opened the last profile you used instead."
@@ -421,7 +452,12 @@ pub(crate) fn process_cmd_args_on(
         }
     }
     match profile {
+        // A file in the old layout never opens the update window: the window's own load says the
+        // sentence, logs it once and leaves a new empty profile open (16 S305, 01 S267).
         Some(path) => startup_step(tracer, "startup.profile", || window.load_profile(&path))?,
+        None if closed == Closed::NotNow => {
+            info!(target: "system", "Start: Not Now in the update window; a new empty profile");
+        }
         None => {
             let last = last();
             if !last.is_empty() {
@@ -433,6 +469,58 @@ pub(crate) fn process_cmd_args_on(
     }
     if args.enable {
         startup_step(tracer, "startup.run", || window.activate_gremlin(true))?;
+    }
+    Ok(())
+}
+
+/// How the update window ended, for the start (16 S280-S282; 01 S263-S266).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Closed {
+    /// No file is in the old layout: nothing was shown.
+    Clear,
+    /// A conversion ran (or the window was closed after it): the start goes on as usual.
+    Done,
+    /// **Not Now**, or the window closed before a conversion: nothing changed, the last profile is
+    /// not opened and stays the last profile (01 S266).
+    NotNow,
+}
+
+/// What runs when the update window closes: the rest of the start.
+pub(crate) type Then = Box<dyn FnOnce(Closed) -> Result<(), StartupError> + Send>;
+
+/// The converter as the start sees it (16 S277, S281).
+pub(crate) trait StartConvert {
+    /// Looks through the folders for files in the old layout (the scan), the last profile too.
+    fn files_to_update(&mut self) -> bool;
+    /// Opens the Update your files window; `then` runs when it closes.
+    fn open_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>);
+    /// The start in the tray or minimized: the tray tip says the files need updating, and the
+    /// window opens when the main window is opened; `then` runs when it closes (01 S264).
+    fn wait_for_main_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>);
+}
+
+/// The start's gate (16 S277, S281; 01 S263, S264): with no file in the old layout `then` runs at
+/// once (`Closed::Clear`) and its result is the start's. Otherwise the window opens (a start with
+/// `--start-minimized` waits for the main window instead) and `then` runs when it closes; a late
+/// failure of `then` goes to `late_error` (the start can't end any more).
+pub(crate) fn convert_gate(
+    args: &StartArgs,
+    convert: &mut dyn StartConvert,
+    then: Then,
+    late_error: impl Fn(StartupError) + Send + 'static,
+) -> Result<(), StartupError> {
+    if !convert.files_to_update() {
+        return then(Closed::Clear);
+    }
+    let held: Box<dyn FnOnce(Closed) + Send> = Box::new(move |closed| {
+        if let Err(error) = then(closed) {
+            late_error(error);
+        }
+    });
+    if args.start_minimized {
+        convert.wait_for_main_window(held);
+    } else {
+        convert.open_window(held);
     }
     Ok(())
 }
@@ -566,7 +654,13 @@ pub(crate) fn update_action_priorities(config: &Config) {
         Ok(Value::Json(serde_json::Value::Array(rows))) => rows,
         Ok(_) | Err(_) => return,
     };
-    let names = gremlin_actions::plugin_table::plugin_names();
+    // The option stores the SHOWN names ("Map to vJoy"), not the tags the registry's
+    // `offered_order()` lists: `default_order()` (FORMS-A, the Add Action Menu's one owner) is
+    // that order as the names, so a saved list is not reset (05 S7, R-10).
+    let names: Vec<String> = gremlin_ui::options_window::default_order()
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
     let name_of = |row: &serde_json::Value| -> Option<String> {
         row.as_array()?.first()?.as_str().map(str::to_owned)
     };
@@ -667,6 +761,8 @@ pub(crate) fn apply_hidhide_on_start(config: &Config, driver: &dyn HidHide, off_
     }
 }
 
+#[cfg(test)]
+mod convert_tests;
 #[cfg(test)]
 mod show_tests;
 #[cfg(test)]

@@ -339,6 +339,9 @@ fn the_programs_start_shows_the_main_window_once_after_the_tray() {
     let at = |text: &str| program.find(text).unwrap_or_else(|| panic!("{text}"));
     assert_eq!(program.matches("start_steps::show_main_window(").count(), 1);
     assert!(at("self.after_main_loaded(") < at("start_steps::show_main_window("));
+    // The update gate is part of `after_main_loaded`, so it comes before the one show and before
+    // the tray is made; a start in the tray waits for the main window (01 S264).
+    assert!(install.contains("start_steps::convert_gate("));
     assert!(at("tray_wiring::make(") < at("start_steps::show_main_window("));
     assert!(at("start_steps::show_main_window(") < at("Ok(app)"));
     assert!(at("self.place_on_test_screen();") < at("self.root.join(MAIN_QML)"));

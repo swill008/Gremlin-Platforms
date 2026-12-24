@@ -21,6 +21,8 @@ pub const TASKBAR_CREATED_NAME: &str = "TaskbarCreated";
 /// The tray window's class and title, and the icon's tip.
 pub const CLASS_NAME: &str = "JoystickGremlinSystemTray";
 pub const PROGRAM: &str = "Gremlin-Platforms";
+/// The icon's tip while the update window waits for the main window to be opened (01 S264).
+pub const UPDATE_TIP: &str = "Your files need updating.";
 /// The icon files (resolved from the program's resource folder).
 pub const IDLE_ICON: &str = "gfx/icon.ico";
 pub const ACTIVE_ICON: &str = "gfx/icon_active.ico";
@@ -446,6 +448,16 @@ pub const CAUSE_TRAY_CLICK: &str = "tray click";
 pub const CAUSE_QUIT: &str = "quit";
 pub const REASON_VISIBILITY: &str = "visibility";
 pub const REASON_EXPOSE: &str = "expose";
+/// The tool tip the icon shows: the program's name, or while the update window waits "Your files
+/// need updating." (01 S264).
+pub fn tip(update_waiting: bool) -> &'static str {
+    if update_waiting {
+        UPDATE_TIP
+    } else {
+        PROGRAM
+    }
+}
+
 /// Shell_NotifyIcon's NIF_TIP: the notify call sets the icon's tool tip.
 pub const NIF_TIP: u64 = 0x0004;
 

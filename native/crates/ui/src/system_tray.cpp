@@ -793,6 +793,14 @@ void gremlin_ui_st_show_balloon(uint64_t tray, const QString& title, const QStri
     }
 }
 
+void gremlin_ui_st_set_tip(uint64_t tray, const QString& tip)
+{
+    if (TrayGlue* glue = tray_glue(tray)) {
+        // NIM_MODIFY with NIF_TIP only: the icon stays as it is.
+        glue->notify(kNimModify, kNifTip, false, tip, {}, {}, 0, 0);
+    }
+}
+
 int64_t gremlin_ui_st_get(uint64_t tray, const QString& key)
 {
     TrayGlue* glue = tray_glue(tray);

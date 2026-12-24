@@ -164,6 +164,11 @@ pub trait LibraryOwners: Send + Sync {
         other: bool,
         paths: &[String],
     ) -> OpResult;
+    /// ONE-TIME (OT-8): the file of a stored configuration ("" when the owner can't say), for the
+    /// update window of a configuration in the old layout (16 S303).
+    fn pack_path(&self, _key: &str) -> String {
+        String::new()
+    }
     /// What Make Active would do (10 S81, S48, S69).
     fn plan_active(&self, key: &str, choices: &Choices) -> OpResult;
     /// Make Active; `edits` is "new", "replace", "drop" or "".
@@ -298,6 +303,20 @@ impl RustLibraryBackend {
             map.insert("sizeText".into(), json!(out.size_text));
         }
         object(map)
+    }
+
+    /// ONE-TIME (OT-8): a configuration in the old layout is refused with the program's one
+    /// sentence (10 S85); the answer then also says `old_layout: true` and the configuration's
+    /// file (16 S303), so the page runs `mainWindow.convertOne(path, then)` and the update window
+    /// opens with it.
+    fn with_old_layout(out: &OpResult, path: String, mut answer: Value) -> Value {
+        if !out.ok && out.error == gremlin_core::error::OLD_LAYOUT_SENTENCE {
+            if let Value::Object(map) = &mut answer {
+                map.insert("old_layout".into(), json!(true));
+                map.insert("path".into(), json!(path));
+            }
+        }
+        answer
     }
 
     /// A Copy, Restore, Undo or Change vJoy Output answer: `autosaves`, `changed` and
@@ -602,24 +621,36 @@ impl RustLibraryBackend {
                 o.set_settings(&change)?;
                 Value::Null
             }
-            "plan_copy" => Self::plan_of_copy(&o.plan_copy(
-                &text(args, 0),
-                &text(args, 1),
-                &text(args, 2),
-                &texts(args, 3),
-                &texts(args, 4),
-                &texts(args, 5),
-                &Choices::of(args.get(6)),
-            )),
-            "copy" => Self::done(&o.copy(
-                &text(args, 0),
-                &text(args, 1),
-                &text(args, 2),
-                &texts(args, 3),
-                &texts(args, 4),
-                &texts(args, 5),
-                &Choices::of(args.get(6)),
-            )),
+            "plan_copy" => {
+                let planned = o.plan_copy(
+                    &text(args, 0),
+                    &text(args, 1),
+                    &text(args, 2),
+                    &texts(args, 3),
+                    &texts(args, 4),
+                    &texts(args, 5),
+                    &Choices::of(args.get(6)),
+                );
+                Self::with_old_layout(
+                    &planned,
+                    o.pack_path(&text(args, 0)),
+                    Self::plan_of_copy(&planned),
+                )
+            }
+            "copy" => {
+                // Copy and Restore share this path (10 S69): a source in the old layout answers
+                // with the flag and its file (16 S303).
+                let copied = o.copy(
+                    &text(args, 0),
+                    &text(args, 1),
+                    &text(args, 2),
+                    &texts(args, 3),
+                    &texts(args, 4),
+                    &texts(args, 5),
+                    &Choices::of(args.get(6)),
+                );
+                Self::with_old_layout(&copied, o.pack_path(&text(args, 0)), Self::done(&copied))
+            }
             "plan_output" => Self::plan_of_output(&o.plan_output(
                 &text(args, 0),
                 &text(args, 1),
@@ -634,15 +665,18 @@ impl RustLibraryBackend {
                 flag(args, 3),
                 &texts(args, 4),
             )),
-            "plan_active" => Self::plan_of_active(
-                &o.plan_active(&text(args, 0), &Choices::of(args.get(1))),
-                &|key| o.title_of(key),
-            ),
-            "make_active" => Self::done(&o.make_active(
-                &text(args, 0),
-                &Choices::of(args.get(1)),
-                &text(args, 2),
-            )),
+            "plan_active" => {
+                let planned = o.plan_active(&text(args, 0), &Choices::of(args.get(1)));
+                Self::with_old_layout(
+                    &planned,
+                    o.pack_path(&text(args, 0)),
+                    Self::plan_of_active(&planned, &|key| o.title_of(key)),
+                )
+            }
+            "make_active" => {
+                let made = o.make_active(&text(args, 0), &Choices::of(args.get(1)), &text(args, 2));
+                Self::with_old_layout(&made, o.pack_path(&text(args, 0)), Self::done(&made))
+            }
             "undo_change" => {
                 let change = match args.first() {
                     Some(Value::Object(m)) => Some(m),
@@ -725,4 +759,34 @@ pub fn new_model(owners: Arc<dyn LibraryOwners>) -> usize {
 #[cfg(feature = "qt_base")]
 pub fn install(history: &gremlin_core::history::History) {
     history.add_cleared_listener(crate::device_library_model::history_cleared);
+}
+
+#[cfg(test)]
+mod old_layout_tests {
+    use super::*;
+    use gremlin_core::error::OLD_LAYOUT_SENTENCE;
+
+    /// 10 S85, 16 S303: Make Active of a configuration in the old layout answers the sentence
+    /// with `old_layout: true` and the file; any other refusal and a success are left as they
+    /// were. Fails on the old code: there is no such flag.
+    #[test]
+    fn make_active_of_an_old_configuration_answers_old_layout_with_the_file() {
+        let old = OpResult::fail(OLD_LAYOUT_SENTENCE);
+        let answer = RustLibraryBackend::with_old_layout(
+            &old,
+            "C:/Data/Device Library/x.gmap".to_owned(),
+            RustLibraryBackend::done(&old),
+        );
+        assert_eq!(answer["old_layout"], true);
+        assert_eq!(answer["path"], "C:/Data/Device Library/x.gmap");
+        assert_eq!(answer["error"], OLD_LAYOUT_SENTENCE);
+        for other in [OpResult::fail("Something else."), OpResult::good()] {
+            let answer = RustLibraryBackend::with_old_layout(
+                &other,
+                "p".to_owned(),
+                RustLibraryBackend::done(&other),
+            );
+            assert!(answer.get("old_layout").is_none(), "{answer}");
+        }
+    }
 }

@@ -473,3 +473,36 @@ fn the_running_now_state_reads_the_windows_fields_through_a_bounded_hop() {
     assert!(none["unsaved"].is_null(), "{none}");
     w.finish();
 }
+
+/// 13 S185, 16 S305: a profile in the old layout answers `failed` with exactly the sentence, opens
+/// nothing and asks the window for nothing (so no update window). Fails on the old code: the
+/// answer was the longer "didn't open: ..." text, after the window had been asked to load it.
+#[test]
+fn profile_load_of_an_old_file_answers_failed_with_the_sentence_and_opens_no_window() {
+    let w = world("ctl-oldlayout");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let file = w.dir.join("old.xml");
+    std::fs::write(
+        &file,
+        include_str!("../../../../core/src/converter/testdata/raw_xml_v16.xml"),
+    )
+    .unwrap();
+    let error = profile_load(&parts, &args(&file.display().to_string())).unwrap_err();
+    assert_eq!(error.code, Code::Failed);
+    assert_eq!(
+        error.text,
+        "This file uses the old layout. Update it to open it."
+    );
+    assert!(
+        lock(&window.asked).is_empty(),
+        "the window was asked for {:?}",
+        lock(&window.asked)
+    );
+    w.finish();
+}
