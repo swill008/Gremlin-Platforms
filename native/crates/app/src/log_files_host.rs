@@ -139,4 +139,24 @@ mod tests {
             "{live:?} lacks {helper:?}"
         );
     }
+
+    /// Windows paths compare without case and with either slash.
+    #[test]
+    fn same_compares_without_case_and_with_either_slash() {
+        assert!(same(Path::new("C:/A/b.log"), Path::new(r"c:\a\B.LOG")));
+        assert!(!same(Path::new("C:/A/b.log"), Path::new("C:/A/c.log")));
+    }
+
+    /// A log that no owner holds (qt.log, the Device Helper's) is emptied by writing it empty,
+    /// in place: same path, zero bytes.
+    #[test]
+    fn empty_truncates_a_plain_file_in_place() {
+        let dir = std::env::temp_dir().join(format!("log-files-host-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("plain-not-owned.log");
+        std::fs::write(&file, b"line one\nline two\n").unwrap();
+        empty(&file, &dir, None).unwrap();
+        assert_eq!(std::fs::metadata(&file).unwrap().len(), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

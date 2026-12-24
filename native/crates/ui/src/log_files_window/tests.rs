@@ -315,6 +315,26 @@ fn the_texts_count_and_size_the_files() {
     assert!(list.empty_question("older/system.log.1").is_none());
 }
 
+/// The Recycle Bin sentence in the Clear question agrees with the count: one file "goes", more
+/// "go".
+#[test]
+fn the_recycle_bin_sentence_agrees_with_the_count() {
+    let mut list = listed(Arc::new(Fake::picture()));
+    list.select_none();
+    list.set_selected("other/crash.log", true);
+    assert_eq!(
+        list.clear_question(false)["text"],
+        "The selected file (10 KB) goes to the Recycle Bin."
+    );
+    list.set_selected("older/system.log.1", true);
+    let text = list.clear_question(false)["text"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(text.starts_with("The selected files ("), "{text}");
+    assert!(text.ends_with(") go to the Recycle Bin."), "{text}");
+}
+
 /// 01 S250: Clear moves the selected files to the Recycle Bin, deletes nothing outright, lists
 /// again and says what it did; a file the Recycle Bin refuses is named and stays selected.
 #[test]

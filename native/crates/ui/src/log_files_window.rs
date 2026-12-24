@@ -680,10 +680,12 @@ impl LogFiles {
                 plural(rows.len(), "file", "files")
             )
         } else {
-            format!(
-                "The selected {} ({size}) go to the Recycle Bin.",
-                if rows.len() == 1 { "file" } else { "files" }
-            )
+            let (noun, verb) = if rows.len() == 1 {
+                ("file", "goes")
+            } else {
+                ("files", "go")
+            };
+            format!("The selected {noun} ({size}) {verb} to the Recycle Bin.")
         };
         json!({
             "title": title,
