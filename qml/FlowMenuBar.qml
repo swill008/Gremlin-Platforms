@@ -22,15 +22,6 @@ ThemedMenuBar {
     Layout.fillWidth: true
 
     readonly property bool _stopped: !_win.editor.running
-    readonly property var _selection: {
-        try {
-            return JSON.parse(String(_win.editor.selectionJson || "{}")) || {}
-        } catch (e) {
-            return {}
-        }
-    }
-    readonly property int _selectedBoxes: (_selection.boxes || []).length
-    readonly property int _selectedCount: _selectedBoxes + (_selection.connections || []).length
 
     ThemedMenu {
         objectName: "flowMenuFile"
@@ -258,7 +249,7 @@ ThemedMenuBar {
             actionId: "flowEditor.zoomToSelection"
             text: "Zoom to Selection"
             hint: "Ctrl+2"
-            enabled: _menuBar._selectedCount > 0
+            enabled: FlowActions.canZoomToSelection(_win)
             onTriggered: _win.act("zoomToSelection", {}, "menu-item")
         }
         ThemedMenuItem {

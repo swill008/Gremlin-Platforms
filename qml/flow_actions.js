@@ -97,6 +97,10 @@ function canAlign(w) {
 function canDistribute(w) {
     return _selected(w).boxes > 2
 }
+// View › Zoom to Selection: anything selected; it works while the profile runs.
+function canZoomToSelection(w) {
+    return _selected(w).all > 0
+}
 
 function list(w) {
     function a(id, text, run, o) {
@@ -190,7 +194,9 @@ function list(w) {
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
-        a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() }, { shortcut: "Ctrl+2" }),
+        a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },
+          { shortcut: "Ctrl+2", enabled: function() { return canZoomToSelection(w) },
+            reason: function() { return "Select a box to zoom to." } }),
         a("zoomFit", "Zoom to Fit", function() { w.canvas.zoomFit() }, { shortcut: "Ctrl+1" }),
         a("panel.fold", "Show or Fold a Panel",
           function(args) { w.panels.fold(String(args.panel), args.folded) },

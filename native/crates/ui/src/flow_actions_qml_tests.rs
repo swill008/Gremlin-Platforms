@@ -2,9 +2,9 @@
 
 //! The Binding Flow Editor's rows that work on the selection have one rule (13 S127: an
 //! action's state is its control's; checkpoint C, dry-run fault F1). `qml/flow_actions.js`
-//! owns it (`canDelete`, `canDuplicate`, `canTidySelection`, `canAlign`, `canDistribute`), its
-//! declared actions read it, and `qml/FlowMenuBar.qml` binds each row's `enabled` to the same
-//! function.
+//! owns it (`canDelete`, `canDuplicate`, `canTidySelection`, `canAlign`, `canDistribute`,
+//! `canZoomToSelection`), its declared actions read it, and `qml/FlowMenuBar.qml` binds each
+//! row's `enabled` to the same function.
 //!
 //! The real `flow_actions.js` is declared through the program's real command list
 //! (`theme/Gremlin/Menus/commands.js`, the `Gremlin.Menus` module) for a stand-in window whose
@@ -28,6 +28,7 @@ use crate::qml_text_tests::src;
 
 const NAME: &str = "flow_actions_qml_tests::action_list_reads_the_menus_rule";
 const DISTRIBUTE: &str = "flow_actions_qml_tests::distribute_reads_the_menus_rule";
+const ZOOM: &str = "flow_actions_qml_tests::zoom_to_selection_reads_the_menus_rule";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
 /// A folder of the repository (from its root).
@@ -171,6 +172,61 @@ Item {
     tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
 }
 
+/// View › Zoom to Selection: anything selected (a box or a connection); it works while the
+/// profile runs.
+fn zoom_qml() -> String {
+    let tpl = r#"
+import QtQuick
+import Gremlin.Menus
+import "FLOW_ACTIONS" as FlowActions
+
+Item {
+    id: host
+    property string result: ""
+
+    QtObject {
+        id: _editor
+        property bool running: false
+        property string selectionJson: '{"boxes":[],"connections":[]}'
+    }
+    QtObject {
+        id: _w
+        property string title: "Binding Flow Editor"
+        property bool visible: true
+        property var editor: _editor
+    }
+    property bool row: FlowActions.canZoomToSelection(_w)
+
+    Component.onCompleted: result = run()
+
+    function listed() {
+        var l = Commands.listActions("Binding Flow Editor")
+        for (var j = 0; j < l.actions.length; j++)
+            if (l.actions[j].id === "flowEditor.zoomToSelection")
+                return (l.actions[j].enabled ? "on" : "off:" + l.actions[j].reason) + " row " + row
+        return "missing"
+    }
+    function run() {
+        var token = Commands.openWindow(_w, "flowEditor")
+        Commands.defineActions(token, FlowActions.list(_w))
+        var lines = []
+        lines.push("none " + listed())
+        lines.push("run " + JSON.stringify(Commands.runAction("Binding Flow Editor",
+                                                               "flowEditor.zoomToSelection", {})))
+        _editor.selectionJson = '{"boxes":[],"connections":["c1"]}'
+        lines.push("connection " + listed())
+        _editor.selectionJson = '{"boxes":["b1"],"connections":[]}'
+        lines.push("box " + listed())
+        _editor.running = true
+        lines.push("running " + listed())
+        Commands.closeWindow(token)
+        return lines.join("\n")
+    }
+}
+"#;
+    tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
+}
+
 /// Runs the test `name` alone in a child copy of the test program; the wait is bounded (2 min).
 #[allow(clippy::expect_used)] // a test helper: a failed spawn must fail the test
 fn in_own_process(name: &str) {
@@ -265,6 +321,33 @@ fn distribute_reads_the_menus_rule() {
     assert_eq!(got, want);
 }
 
+/// Zoom to Selection is listed disabled with nothing selected, as its menu row greys it, and
+/// refused by `action.run` with "Select a box to zoom to."; a box or a connection selected
+/// makes it enabled, also while the profile runs.
+#[test]
+fn zoom_to_selection_reads_the_menus_rule() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(ZOOM);
+        return;
+    }
+    if app_shim::app_platform_name().is_empty() {
+        let args = vec!["gremlin_ui_flow_actions_test.exe".to_owned()];
+        assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    }
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let got = qml_check(&zoom_qml(), &[]);
+    let want = [
+        "none off:Select a box to zoom to. row false",
+        r#"run {"ran":false,"reason":"Select a box to zoom to."}"#,
+        "connection on row true",
+        "box on row true",
+        "running on row true",
+    ]
+    .join("\n");
+    assert_eq!(got, want);
+}
+
 /// The menu rows read the same rule: each row's `enabled` is the `flow_actions.js` function.
 #[test]
 fn the_menu_rows_bind_to_the_declared_rule() {
@@ -279,6 +362,10 @@ fn the_menu_rows_bind_to_the_declared_rule() {
         ),
         ("flowEditor.align", "FlowActions.canAlign(_win)"),
         ("flowEditor.distribute", "FlowActions.canDistribute(_win)"),
+        (
+            "flowEditor.zoomToSelection",
+            "FlowActions.canZoomToSelection(_win)",
+        ),
     ] {
         let at = menu
             .find(&format!("actionId: \"{id}\""))
@@ -297,6 +384,7 @@ fn the_menu_rows_bind_to_the_declared_rule() {
         ("a(\"tidy.selection\"", "canTidySelection(w)"),
         ("a(\"align\"", "canAlign(w)"),
         ("a(\"distribute\"", "canDistribute(w)"),
+        ("a(\"zoomToSelection\"", "canZoomToSelection(w)"),
     ] {
         let at = actions.find(id).unwrap_or_else(|| panic!("{id}"));
         let next = actions[at + 1..]
