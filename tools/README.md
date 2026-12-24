@@ -75,7 +75,7 @@ These start a test copy through `test_copy.py`, so they never touch your real da
 
 Recipe for "what stays after I close a window":
 
-1. Start a test copy with `--qml-census` (or tick **Memory › QML objects** on the Trace tab).
+1. Start a test copy with `--qml-census` (or select **Memory › QML objects** on the Trace tab).
 2. `gremlin-ctl call qml.objects '{"mark": true}'`.
 3. Open and close the window a few times, then wait 30 seconds.
 4. `gremlin-ctl call perf.memory '{"release": true}'` gives memory before and after a memory release.

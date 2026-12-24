@@ -16,7 +16,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Read the program's memory from outside.** The call `perf.memory` answers the program's memory now. It can add each window, a breakdown by kind, or a memory release with the numbers before and after. The calls `facts.keep` and `facts.compare` keep what the program can read and list the differences. The calls `qml.objects` and `qml.objects.now` count QML objects by type and file.
 
-- **Find memory problems with Qt's tools.** The program can run Qt's QML debug server, with `--qml-debug` or `qml.debug.start`. It's off at first and listens on this PC only. It says so while it's on. `program.restart` can take a checked list of Qt graphics settings, for the next start only.
+- **Find memory problems with Qt's tools.** The program can run Qt's QML debug server, with `--qml-debug` or `qml.debug.start`. It's off at first and listens on this PC only. It says so while it's on. `program.restart` can take a validated list of Qt graphics settings, for the next start only.
 
 - **Test graphics savings.** The start options `--release-hidden-graphics` and `--shared-graphics-device` let you try giving back a closed tool window's graphics memory, or drawing every window through one graphics device.
 
@@ -113,3 +113,5 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 ### 🐛 Fixes
 
 - **The Out-of-step check could not be changed on the Trace tab.** Clicks now reach the right row, and each Out-of-step row is named after its stick.
+
+- **`trace.controls` names every device.** A device that is not plugged in but still has trace settings gets a name too, never an empty one.

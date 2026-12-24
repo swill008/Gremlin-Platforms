@@ -75,7 +75,7 @@ ColumnLayout {
         }
     }
     // A folder typed in can be read; Gremlin writes into it (Make Active, Rebind) only when
-    // this is ticked (33b). The standard folder needs no permission.
+    // this is selected (33b). The standard folder needs no permission.
     RowLayout {
         Layout.fillWidth: true
         spacing: Style.dp(10)

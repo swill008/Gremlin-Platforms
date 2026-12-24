@@ -18,21 +18,26 @@ text: / title: / ToolTip.text: / placeholderText: literals in qml/**/*.qml,
 theme/**/*.qml and plugins/**/*.qml, the string values in plugins/**/*.json
 (the plugins' Help text), the string literals in installer/gremlin_platforms.iss
 (the installer text people see; comments are skipped), the prose in
-qml/help/*.js, release-notes/DRAFT-next.md, the Idea and Use columns of
-claude/glossary.md and the spec statements (lines starting "- **S") in
-claude/program-map/*.md.
+qml/help/*.js, release-notes/DRAFT-next.md, RELEASING.md, tools/README.md, the
+Idea and Use columns of claude/glossary.md and the spec statements (lines
+starting "- **S") in claude/program-map/*.md. It also reads the string literals
+of tools/soak.py and tools/gremlin_mcp/*.py (Python) and of the Rust sources
+under native/crates (not the test files: tests.rs, *_tests.rs, tests/ and
+testdata/ folders). Single-line literals only; comments are skipped.
 
 Allowed: text inside backticks (internal names such as `ticked`), a
 "(was: ...)" history part, and a real timer or clock tick (a tick next to
-timer, clock, recovery, encoder, heartbeat, interval, per second or a number
-with ms). The source
+timer, clock, recovery, encoder, heartbeat, interval or per second). The source
 files are read as text; no Qt is needed.
 """
 
 from __future__ import annotations
 
+import ast
+import io
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 import pytest
@@ -58,7 +63,6 @@ _RUN_CASE = re.compile(
 # A tick of a timer or clock is a real tick: one of these words near it.
 _REAL_TICK = re.compile(
     r"\b(?:timers?|clocks?|recovery|encoders?|intervals?|heartbeat)\b"
-    r"|\b\d+(?:\.\d+)?\s*ms\b"
     r"|per second",
     re.IGNORECASE,
 )
@@ -78,7 +82,27 @@ ALLOW_NEAR: dict[str, str] = {
     '"each window remembers its own tick"': (
         "the user's own words, quoted in a list (01 S134, S141, gripe 115)"
     ),
+    "tick argument of ssm.test": "the control call's tick argument (13 S160)",
+    "seconds?, tick?}": "the Screen Saver Mode test's tick argument (13 S160)",
+    "a tick's pixels": "a lint reason in the source, not shown to people",
+    "{}: {} ticks": "OSC encoder step count (09 S109)",
+    "ticks dropped (most is": "OSC encoder pulses dropped (09)",
+    "files_changed, tick": "the program's pushed call names (15)",
+    "Screen Saver Mode tick": "the Screen Saver Mode timer's name (a timer tick)",
+    "main-loop tick": "the watchdog's heartbeat tick (a timer tick)",
+    "tick failed": "the Screen Saver Mode timer's tick (a timer tick)",
+    "{ticks}{TRUSTED": "a hash input, not text (os_win speech)",
 }
+
+# Ids and config keys that are one word in the source: not reader text (13 S160).
+_ID_LITERALS: dict[str, str] = {
+    "tick": "a method, argument or timer id (the plugin protocol, 13 S160)",
+    "ticks": "an internal config or field key (not shown)",
+}
+
+# "a Run" (the profile's Run as a noun) is wrong in the soak tool's own text
+# (W-2). "a Run Command" is an action's name and stays.
+_SOAK_RUN = re.compile(r"\ba Run\b(?! Command)")
 
 # Statements that define the rule and so name the old words.
 _RULE_STATEMENTS = (("13-control-api.md", "- **S160** "),)
@@ -173,6 +197,48 @@ def js_texts(source: str) -> list[tuple[int, str]]:
     return out
 
 
+# Rust: a comment, a char literal or a double-quoted literal. Only the double-
+# quoted ones are text; a lifetime ('a) is not a char literal, so it is skipped.
+_RUST_TOKEN = re.compile(
+    r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\[^\n]{1,10}?)'|\"((?:[^\"\\\n]|\\.)*)\"",
+    re.DOTALL,
+)
+_RUST_TEST_PARTS = ("tests", "testdata")
+
+
+def rust_texts(source: str) -> list[tuple[int, str]]:
+    """(line, text) of the double-quoted literals in a Rust source."""
+    out = []
+    for m in _RUST_TOKEN.finditer(source):
+        if m.group(1) is not None:
+            out.append((source.count("\n", 0, m.start()) + 1, _unescape(m.group(1))))
+    return out
+
+
+def py_texts(source: str) -> list[tuple[int, str]]:
+    """(line, text) of the string literals (docstrings too) in a Python source;
+    comments are skipped by the tokenizer."""
+    out = []
+    readline = io.StringIO(source).readline
+    kinds = {tokenize.STRING}
+    if hasattr(tokenize, "FSTRING_MIDDLE"):
+        kinds.add(tokenize.FSTRING_MIDDLE)
+    for tok in tokenize.generate_tokens(readline):
+        if tok.type not in kinds:
+            continue
+        if tok.type == tokenize.STRING:
+            try:
+                text = ast.literal_eval(tok.string)
+            except (ValueError, SyntaxError):
+                continue
+            if not isinstance(text, str):
+                continue
+        else:
+            text = tok.string
+        out.append((tok.start[0], text))
+    return out
+
+
 # Pascal (Inno Setup [Code]) comments, then string literals: '' is a quote in a
 # string. A ; at a line start is an Inno comment. The comments come first so an
 # apostrophe in one ("Microsoft's") does not start a string.
@@ -237,6 +303,13 @@ def scan_all() -> list[str]:
     if notes.exists():
         for n, line in enumerate(_read(notes).splitlines(), 1):
             add(f"{_rel(notes)}:{n}", line)
+    for name in ("RELEASING.md", "tools/README.md"):
+        path = _ROOT / name
+        if path.exists():
+            for n, line in enumerate(_read(path).splitlines(), 1):
+                add(f"{name}:{n}", line)
+    found.extend(scan_python_tools())
+    found.extend(scan_rust())
     glossary = _ROOT / "claude" / "glossary.md"
     for n, line in enumerate(_read(glossary).splitlines(), 1):
         cells = line.split("|")
@@ -251,6 +324,51 @@ def scan_all() -> list[str]:
             ):
                 add(f"{_rel(path)}:{n}", line)
     return found
+
+
+def _is_test_source(path: Path) -> bool:
+    if path.name.endswith("tests.rs"):
+        return True
+    return any(p in _RUST_TEST_PARTS for p in path.parts)
+
+
+def _code_hits(text: str) -> list[str]:
+    """The words of a code literal; a one-word id in _ID_LITERALS is not text."""
+    if text in _ID_LITERALS:
+        return []
+    return find_words(text)
+
+
+def scan_python_tools() -> list[str]:
+    """The Python reader text: tools/soak.py and the MCP server's package."""
+    found: list[str] = []
+    paths = [_ROOT / "tools" / "soak.py"]
+    paths += sorted((_ROOT / "tools" / "gremlin_mcp").glob("*.py"))
+    for path in paths:
+        if path.exists():
+            for n, text in py_texts(_read(path)):
+                words = _code_hits(text)
+                if path.name == "soak.py":
+                    words += [m.group(0) for m in _SOAK_RUN.finditer(text)]
+                for w in words:
+                    found.append(f"{_rel(path)}:{n}: '{w}': {text.strip()[:140]}")
+    return found
+
+
+def scan_rust() -> list[str]:
+    """The Rust string literals of the program (not its test files)."""
+    found: list[str] = []
+    crates = _ROOT / "native" / "crates"
+    if not crates.exists():
+        return found
+    for path in sorted(crates.rglob("*.rs")):
+        if _is_test_source(path):
+            continue
+        for n, text in rust_texts(_read(path)):
+            for w in _code_hits(text):
+                found.append(f"{_rel(path)}:{n}: '{w}': {text.strip()[:140]}")
+    return found
+
 
 
 # ---- tests ----------------------------------------------------------------
@@ -301,7 +419,7 @@ def test_matcher_allows_the_permitted_forms() -> None:
         "a Qt timer tick",
         "Qt's timer tick fires",
         "the tick of the clock",
-        "a 15 ms tick, then 0.5 ms ticks",
+        "a timer's 15 ms tick, then 0.5 ms ticks",
         "Select and clear instead of tick and untick.",
         "no run of the test",
         "If a run didn't end cleanly, the next start warns",
@@ -399,3 +517,61 @@ def test_no_tick_or_profile_running_words_in_reader_text() -> None:
         f"{len(found)} checkbox / profile-running words (use select, selected, "
         "clear, cleared, checkbox; the profile is running):\n" + "\n".join(found)
     )
+
+
+def test_matcher_reads_rust_and_mcp_strings() -> None:
+    """The Rust and Python readers take the literals and skip the comments."""
+    rust = (
+        'fn f() { help("Tick the box"); help("the tick argument of ssm.test"); }\n'
+        '// "Tick" in a comment, and a lifetime <\'a>\n'
+    )
+    texts = [t for _n, t in rust_texts(rust)]
+    assert texts == ["Tick the box", "the tick argument of ssm.test"], texts
+    assert find_words(texts[0]), texts[0]
+    assert find_words(texts[1]) == [], texts[1]
+    py = (
+        'def f():\n'
+        '    """Tick the box."""\n'
+        '    # tick in a comment\n'
+        '    return "ticked"\n'
+    )
+    assert [t for _n, t in py_texts(py)] == ["Tick the box.", "ticked"]
+    assert find_words("Untick Memory, 10 ms later"), "a timed tick is no longer exempt"
+
+
+def test_the_rust_strings_have_no_tick_words() -> None:
+    found = scan_rust()
+    assert found == [], (
+        f"{len(found)} tick words in Rust strings (use select, clear):\n"
+        + "\n".join(found)
+    )
+
+
+def test_the_release_draft_has_no_checked_list() -> None:
+    draft = (_ROOT / "release-notes" / "DRAFT-next.md").read_text(encoding="utf-8")
+    assert "checked list" not in draft.lower()
+
+
+def test_the_old_tick_action_ids_are_gone() -> None:
+    """Tripwire: the renamed action ids (13 S160, no aliases) never come back."""
+    old = (
+        "copyTo.tick", "drivers.tick", "liveLog.trace.tick", "osc.import.tick",
+        "resetDevices.tick", "screenSaver.wake.tick", "sensitivity.copyTo.tick",
+        "library.profiles.tickAll", "moduleSetup.tickAll", "osc.import.tickAll",
+        "osc.import.tickNone",
+    )
+    rx = re.compile(r"(?<![\w.])(?:" + "|".join(re.escape(i) for i in old) + r")(?!\w)")
+    me = Path(__file__).resolve()
+    hits: list[str] = []
+    roots = [_ROOT / "native", _ROOT / "qml", _ROOT / "tools", _ROOT / "test"]
+    for root in roots:
+        for path in sorted(root.rglob("*")):
+            if not path.is_file() or path.resolve() == me:
+                continue
+            if path.suffix not in (".rs", ".qml", ".js", ".py", ".json", ".md"):
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for n, line in enumerate(text.splitlines(), 1):
+                if rx.search(line):
+                    hits.append(f"{_rel(path)}:{n}: {line.strip()[:120]}")
+    assert hits == [], "old action ids are back:\n" + "\n".join(hits)

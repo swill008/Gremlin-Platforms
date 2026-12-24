@@ -30,7 +30,7 @@ QtObject {
     }
 
     // The number after a tab's name: its commands, or those with nothing bound while the
-    // Not bound box is ticked.
+    // Not bound box is selected.
     function tabCount(id) {
         var n = _notBound ? _unboundCounts[id] : _areaCounts[id]
         return n ? "  " + n : ""
