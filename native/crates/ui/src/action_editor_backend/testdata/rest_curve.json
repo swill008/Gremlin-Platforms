@@ -3003,42 +3003,7 @@
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#2",
      "name": "rc_state",
      "args": [],
-     "answer": {
-      "curve": {
-       "kind": "Piecewise Linear",
-       "symmetric": true,
-       "points": [
-        [
-         -1.0,
-         -1.0
-        ],
-        [
-         -0.4,
-         -0.2
-        ],
-        [
-         0,
-         0
-        ],
-        [
-         0.4,
-         0.2
-        ],
-        [
-         1.0,
-         1.0
-        ]
-       ]
-      },
-      "deadzone": [
-       -0.9,
-       -0.1,
-       0.1,
-       0.9
-      ],
-      "new_object": true,
-      "detached": false
-     },
+     "answer": null,
      "log": [],
      "props": {
       "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d": {

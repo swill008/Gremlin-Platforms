@@ -38,8 +38,8 @@ pub enum Effect {
     Trace(&'static str, String),
     /// A program-wide signal other than `actionsChanged` (`signal.reloadCurrentInputItem`).
     Program(&'static str),
-    /// A call into a backend the model uses (`library.release`, `binding.sync_data`): its
-    /// name, then its argument as text.
+    /// A call into a backend the model uses (the Macro editor's `list.rowsInserted`,
+    /// `mouse_hook.acquire` ...): its name, then its argument as text.
     Backend(&'static str, String),
     /// A log record: level name, then the message (`logging.getLogger("system")`).
     Log(&'static str, String),

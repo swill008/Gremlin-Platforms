@@ -184,10 +184,11 @@ fn a_call_made_during_the_replay_sees_the_written_state() {
     assert_eq!(sink.seen, ["sig:actionChanged", "inner sig:actionChanged"]);
 }
 
-/// A backend line the base rules no longer have (the child lists went, 16 S129) is logged, and
-/// changes nothing.
+/// A backend line the sink doesn't know (a Macro editor's `list.rowsInserted` at a base editor,
+/// whose rules have no line left since the child lists went, 16 S129) is logged, and changes
+/// nothing.
 #[test]
-fn a_backend_line_that_is_gone_changes_nothing() {
+fn a_backend_line_the_sink_does_not_know_changes_nothing() {
     let _g = serial();
     let o = open();
     let first = o.editor(FIRST);
@@ -195,7 +196,7 @@ fn a_backend_line_that_is_gone_changes_nothing() {
     let mut sink = rec();
     replay(
         first,
-        vec![Effect::Backend("binding.sync_data", String::new())],
+        vec![Effect::Backend("list.rowsInserted", "0".to_owned())],
         &mut sink,
     );
     assert!(sink.seen.is_empty());
