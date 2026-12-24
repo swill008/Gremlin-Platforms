@@ -151,6 +151,33 @@ pub(super) fn choices(cx: &CallCx<'_>, value: &BoxValue) -> Result<Vec<Choice>, 
     }
 }
 
+/// Change Mode's mode through the field `target_modes` (its setter checks only the count for the type).
+fn write_target(
+    backend: &RustEditorBackend,
+    cx: &CallCx<'_>,
+    name: &str,
+) -> Result<(), EditorError> {
+    let mut values = Map::new();
+    values.insert("target_modes".to_owned(), json!([name]));
+    backend.simple_write(cx.record.handle, &values).map(|_| ())
+}
+
+/// New Mode... (3.4, question 4 a): the box's mode is one this step makes, so the profile doesn't have it yet; the
+/// caller makes it in the same step.
+pub(super) fn write_new_mode(
+    backend: &RustEditorBackend,
+    cx: &CallCx<'_>,
+    name: &str,
+) -> Result<(), EditorError> {
+    if cx.record.tag != "change-mode" {
+        return Err(EditorError::Refused(format!(
+            "'{}' has no mode to make.",
+            cx.record.tag
+        )));
+    }
+    write_target(backend, cx, name)
+}
+
 /// One value into the draft: Change Mode's mode through the field `target_modes` (its setter's count check refuses
 /// a Previous or Unwind, which name no mode), a mode the profile doesn't have refused; Condition's all/any through
 /// its own call (`ConditionCalls::set_operator`).
@@ -169,9 +196,7 @@ pub(super) fn write(
             if !known {
                 return Err(EditorError::NotFound(format!("mode '{name}'")));
             }
-            let mut values = Map::new();
-            values.insert("target_modes".to_owned(), json!([name]));
-            backend.simple_write(cx.record.handle, &values).map(|_| ())
+            write_target(backend, cx, name)
         }
         ("condition", "operator") => {
             let n = match to.as_str() {

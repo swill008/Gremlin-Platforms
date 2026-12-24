@@ -532,7 +532,7 @@ impl FlowEditor {
                 found.value.label
             ))
         } else if let Some(name) = to.get("new").and_then(Value::as_str) {
-            self.new_mode_set(&found, name, &facts)
+            self.new_mode_set(&found, name)
         } else if let (Some((item, item_name)), Some(declared)) =
             (&found.shared, found.value.shared)
         {
@@ -604,7 +604,7 @@ impl FlowEditor {
 
     /// New Mode... (3.4; question 4 a): the mode made at the top and picked, one step "New mode
     /// <name>"; Undo takes the box back, then the mode.
-    fn new_mode_set(&mut self, found: &Found, name: &str, facts: &ValueFacts) -> String {
+    fn new_mode_set(&mut self, found: &Found, name: &str) -> String {
         // question 4 a: New Mode... makes the mode on the box, refused as Manage Modes refuses.
         let name = clean_mode_name(name);
         if name.is_empty() {
@@ -617,13 +617,9 @@ impl FlowEditor {
             Ok(session) => session,
             Err(sentence) => return self.refuse(sentence),
         };
-        // Change Mode's target setter checks only the count for the type, so a name not made
-        // yet is taken (`fields.rs`' `target_modes`).
-        let written = self.on_session(&session, |cx| {
-            session
-                .backend
-                .set_value(cx, found.value.key, &Value::String(name.clone()), facts)
-        });
+        // The mode is made in the step below, so the box takes a name not made yet
+        // (`set_new_mode`, without set_value's known-mode check).
+        let written = self.on_session(&session, |cx| session.backend.set_new_mode(cx, &name));
         self.close_session(&session, false);
         if let Err(sentence) = written {
             self.end_draft(session.draft);

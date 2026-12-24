@@ -437,6 +437,12 @@ impl RustEditorBackend {
     /// A Number's `to` is the typed text as shown ("250 ms", "0.05") or a JSON number in the shown units; it goes
     /// through [`number_of`] (the unit stripped, divided by `scale`, kept inside `min..=max` in stored units), and
     /// text that is no number is refused with "Type a number.".
+    /// New Mode... (3.4): Change Mode's box takes a mode the same step makes (the caller's `make_mode_for_box`), so
+    /// the known-mode check of [`Self::set_value`] doesn't apply.
+    pub fn set_new_mode(&self, cx: &CallCx<'_>, name: &str) -> Result<(), EditorError> {
+        modes::write_new_mode(self, cx, name)
+    }
+
     pub fn set_value(
         &self,
         cx: &CallCx<'_>,
