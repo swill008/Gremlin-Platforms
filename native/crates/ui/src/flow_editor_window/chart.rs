@@ -849,3 +849,5 @@ pub fn control_starts(graph: &FlowGraph, device: &str, control: &str, mode: &str
 mod tests;
 #[cfg(test)]
 mod tests_loop;
+#[cfg(test)]
+mod tests_modes;
