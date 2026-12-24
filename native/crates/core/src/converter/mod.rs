@@ -112,11 +112,11 @@ pub fn split_ids(kept: &Converted) -> HashMap<String, Vec<String>> {
     kept.copies.clone()
 }
 
-/// ONE-TIME (OT-8): ids made from the old content (box review E-16) for what no link names: a
-/// start that can't keep its root's id, a box nothing reaches that can't keep its own. The same
-/// old text gives the same ids every time it is converted, so History reads an old entry the same
-/// way each time. Connections and copies take their ids from their link (`link_id`). UUID form
-/// (version 8, made from SHA-256 of the text and a count).
+/// ONE-TIME (OT-8): ids made from the old content (box review E-16) for what no link names: a box
+/// nothing reaches that can't keep its own id. The same old text gives the same ids every time it
+/// is converted, so History reads an old entry the same way each time. Connections, copies and
+/// starts take their ids from their link (`link_id`). UUID form (version 8, made from SHA-256 of
+/// the text and a count).
 pub fn ids_from(old: &str) -> impl FnMut() -> String {
     use sha2::{Digest, Sha256};
     let seed = Sha256::digest(old.as_bytes());
@@ -130,11 +130,13 @@ pub fn ids_from(old: &str) -> impl FnMut() -> String {
     }
 }
 
-/// ONE-TIME (OT-8): the id of a connection, or of a box that can't keep its old id (a copy), made
-/// from the link itself (the lead's D-1 b): the ids of the boxes it joins, the point and its place
-/// in the old list. A file and another holding the same link, converted apart (an input fixture
-/// and Python's answer for it, a profile and its History entry), give it the same id. `n` counts
-/// the tries when that id is taken already in the file.
+/// ONE-TIME (OT-8): the id of a connection, of a box that can't keep its old id (a copy), or of a
+/// start that can't keep its root's, made from the link itself (the lead's D-1 b): for a
+/// connection or a box, the ids of the boxes it joins, the point and its place in the old list;
+/// for a start, its input, its place among the input's bindings and its root. A file and another
+/// holding the same link, converted apart (an input fixture and Python's answer for it, a profile
+/// and its History entry), give it the same id. `n` counts the tries when that id is taken
+/// already in the file.
 fn link_id(link: &str, n: u32) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();

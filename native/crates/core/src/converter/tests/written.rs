@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! ONE-TIME (OT-8): how the converted file is written (the lead's box job 55 decisions): a
-//! connection's and a copy's id made from the link itself (D-1 b), the boxes in the old library's
-//! order (D-B2), a Chain's steps where the Chain's writer puts them (D-B3), and the inputs and
-//! starts kept exactly as the version 17 writer keeps them (the ops_filter rule).
+//! connection's, a copy's and a start's id made from the link itself (D-1 b), the boxes in the
+//! old library's order (D-B2) and a Chain's steps where the Chain's writer puts them (D-B3). The
+//! inputs and starts the version 17 writer keeps (the ops_filter rule) are tested with E-5 in
+//! `safety.rs`.
 
 use serde_json::{json, Value};
 
 use super::*;
-use crate::converter::{convert_wires, same_meaning};
+use crate::converter::{convert_profile_text, convert_wires, ids_from, same_meaning};
 use crate::flow::OUT;
 use crate::profile_xml::parse_element;
 
@@ -136,59 +137,64 @@ fn a_chains_steps_come_before_its_label_and_activation_mode() {
     );
 }
 
-/// The ops_filter rule: the version 17 writer alone keeps an input or a start. A start whose old
-/// list named only an action the old save left out (an unfinished one) is kept with no
-/// connection, exactly what the program's save writes for a start whose unfinished box it leaves
-/// out; a start whose list was empty goes, and its input with it; a pack's blocks follow the same
-/// rule. Old code: its own rule dropped every input with no connection.
+/// D-1 b: a start that can't keep its root's id (a second binding naming the same root) takes an
+/// id made from its own link (its input, its place and the root), so it and what leaves it get
+/// the same ids in two files converted apart with the ids History, Convert and the fixture tool
+/// use (`ids_from` of each file's text). Old code: its id came from the file's text, so any other
+/// difference between the files changed it and every connection id after it.
 #[test]
-fn the_writer_keeps_a_start_whose_actions_the_old_save_left_out() {
-    let inputs = [
-        input("button", "1", "Default", &["r1"]),
-        input("button", "2", "Default", &["r2"]),
-        input("button", "3", "Default", &["r3"]),
-    ];
-    let actions = [
-        root("r1", "", &["gone"]),
-        root("r2", "", &[]),
-        root("r3", "", &["v1"]),
-        vjoy("v1", 1),
-    ];
-    let old = profile(16, &inputs, &actions);
-    let (done, new) = converted(&old);
-    let kept: Vec<(&str, Vec<&str>)> = new
-        .inputs
-        .iter()
-        .map(|i| {
-            let ids: Vec<&str> = i.bindings.iter().map(|b| b.id.as_str()).collect();
-            (i.input_id.as_str(), ids)
-        })
-        .collect();
-    assert_eq!(kept, [("1", vec!["r1"]), ("3", vec!["r3"])]);
-    assert!(new.inputs[0].bindings[0].connections.is_empty());
-    assert!(!done.text.contains("gone"), "no connection to it, no box");
-    same_meaning(&old, &done.text).expect("same meaning");
-    // The program's own save of that binding with an unfinished box writes the same file.
-    let mut model = new.clone();
-    model.library.push(
-        parse_element(&action("u1", "play-sound", &prop("string", "filename", ""))).expect("XML"),
+fn a_start_that_cant_keep_its_roots_id_gets_the_same_id_in_files_converted_apart() {
+    let shared = [root("r1", "", &["v1"]), vjoy("v1", 1)];
+    let twice = input("button", "1", "Default", &["r1", "r1"]);
+    let alone = profile(16, std::slice::from_ref(&twice), &shared);
+    let mut more_actions = shared.to_vec();
+    more_actions.extend([root("r2", "", &["v2"]), vjoy("v2", 2)]);
+    let more_inputs = [twice, input("button", "2", "Default", &["r2"])];
+    let with_more = profile(16, &more_inputs, &more_actions);
+    let read = |old: &str| {
+        let done = convert_profile_text(old, &mut ids_from(old)).expect("converts");
+        same_meaning(old, &done.text).expect("same meaning");
+        profile_xml::read(&done.text).expect("the version 17 reader reads it")
+    };
+    let (a, b) = (read(alone.as_str()), read(with_more.as_str()));
+    let (in_a, in_b) = (starts(&a), starts(&b));
+    assert_eq!(in_a[0], "r1", "the first start keeps the root's id");
+    assert_ne!(in_a[1], "r1", "the second can't");
+    assert_eq!(in_a, in_b, "the second start");
+    assert_eq!(
+        links(&a, &in_a[1], OUT),
+        links(&b, &in_b[1], OUT),
+        "what leaves it"
     );
-    model.inputs[0].bindings[0].connections.push(BoxConnection {
-        id: "c-u1".to_owned(),
-        from: "r1".to_owned(),
-        point: OUT.to_owned(),
-        to: "u1".to_owned(),
-        order: 1,
-    });
-    let saved = profile_xml::write_filtered(&model, &|a| a.attribute("id") != Some("u1"));
-    assert_eq!(saved, done.text, "the program's save of an unfinished box");
-    let wires = json!({"modes": [{"name": "Default", "inputs": inputs}], "actions": actions});
-    let (new_wires, _) = convert_wires(&wires, &mut counter()).expect("converts");
-    let blocks = new_wires["modes"][0]["inputs"]
-        .as_array()
-        .expect("the blocks");
-    assert_eq!(blocks.len(), 2, "the same inputs in a pack");
-    assert!(blocks[0]
-        .as_str()
-        .is_some_and(|b| b.contains("<binding id=\"r1\"") && !b.contains("gone")));
+}
+
+/// D-1 b: an action the file doesn't hold (the old save left an unfinished one out) makes no box
+/// and no connection, but keeps its place in the list, so the connection after it gets the id it
+/// has in a file that holds the action (an expected file and its input fixture, as
+/// `ops_filter.xml` and `ops_in.xml`). Old code: one counter, so the other file's connection to
+/// that action moved the id.
+#[test]
+fn an_action_the_file_lacks_keeps_its_place_for_the_ids_after_it() {
+    let inputs = [input("button", "1", "Default", &["r1"])];
+    let lacking = profile(16, &inputs, &[root("r1", "", &["u1", "v1"]), vjoy("v1", 1)]);
+    let holding = profile(
+        16,
+        &inputs,
+        &[root("r1", "", &["u1", "v1"]), vjoy("u1", 2), vjoy("v1", 1)],
+    );
+    let (_, a) = converted(&lacking);
+    let (_, b) = converted(&holding);
+    let to_v1 = |p: &Profile| {
+        links(p, "r1", OUT)
+            .into_iter()
+            .filter(|(_, to)| to == "v1")
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        links(&a, "r1", OUT).len(),
+        1,
+        "no connection to the missing action"
+    );
+    assert_eq!(to_v1(&a).len(), 1);
+    assert_eq!(to_v1(&a), to_v1(&b));
 }

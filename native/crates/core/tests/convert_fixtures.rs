@@ -24,10 +24,12 @@
 //! converted, what failed and why, and every file still holding old-layout text: old XML, or in a
 //! JSON file an old-layout key (`root_action`, `action-configuration`, an old list tag) or a text
 //! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids are made
-//! by the converter's own id functions: a connection's and a copy's from the link itself (the lead's
-//! D-1 b), so an input fixture and its expected file, converted apart, give the same link the same
-//! id; a start that can't keep its root's id from the text converted (`ids_from`, as History and
-//! Save Zip and Convert do). A second run on the same tree gives the same files.
+//! by the converter's own id functions: a connection's, a copy's and a start's that can't keep its
+//! root's from the link itself (the lead's D-1 b), so an input fixture and its expected file,
+//! converted apart, give the same link the same id; a box nothing reaches that can't keep its own
+//! from the text converted (`ids_from`, as History and Save Zip and Convert do; a History snapshot
+//! is read by History's own `snapshot_in_new_layout`). A second run on the same tree gives the same
+//! files.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -36,10 +38,11 @@ use std::path::{Path, PathBuf};
 
 use gremlin_core::action_registry::{self, ActionDeclaration, Heading, Points};
 use gremlin_core::converter::{
-    convert_pack, convert_profile_text, convert_snapshot, convert_wires, ids_from,
-    is_old_layout_pack, is_old_layout_profile, same_meaning,
+    convert_pack, convert_profile_text, convert_wires, ids_from, is_old_layout_pack,
+    is_old_layout_profile, same_meaning,
 };
 use gremlin_core::event::InputType;
+use gremlin_core::history_profile::old_entry::snapshot_in_new_layout;
 use gremlin_core::profile_model::InputSnapshot;
 use gremlin_core::profile_xml::Element;
 use serde_json::Value;
@@ -274,10 +277,9 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
             });
             if let (Some(input), Some(actions)) = (snapshot, actions.clone()) {
                 if OLD_MARKS.iter().any(|m| input.contains(m)) {
-                    // The seed History's own reading of an old entry uses (`old_entry.rs`).
-                    let seed = format!("{input}\n{}", actions.join("\n"));
+                    // History's own reading of an old entry, so both give the same ids.
                     let old = InputSnapshot { input, actions };
-                    match convert_snapshot(&old, &mut ids_from(&seed)) {
+                    match snapshot_in_new_layout(&old) {
                         Ok(new) => {
                             map.insert("input".into(), Value::String(new.input));
                             let new: Vec<Value> =
@@ -285,7 +287,7 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
                             map.insert("actions".into(), Value::Array(new));
                             return true;
                         }
-                        Err(e) => failed.push(e.to_string()),
+                        Err(e) => failed.push(e),
                     }
                 }
             }

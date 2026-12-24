@@ -12,24 +12,26 @@
 //! copy (16 S17), so the actions after such a box are connected from its out point, after its
 //! own; every press keeps its result (16 S314).
 //!
-//! A connection's id, and the id of a box that can't keep its old one (a copy), are made from the
-//! link (the lead's D-1 b), so the same link gets the same id in every file that holds it. The
-//! boxes are written in the old library's order (D-B2), and the version 17 writer alone decides
-//! which inputs and starts the file keeps (the lead's ops_filter rule).
+//! A connection's id, the id of a box that can't keep its old one (a copy) and the id of a start
+//! that can't keep its root's are made from the link (the lead's D-1 b), so the same link gets
+//! the same id in every file that holds it. The boxes are written in the old library's order
+//! (D-B2), and the version 17 writer alone decides which inputs and starts the file keeps (the
+//! lead's ops_filter rule); the converter adds no connection of its own.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
 use super::memory_split::{leaks_out_of_condition, MemoryRule};
 use super::old_reader::{self, OldBinding, OldLibrary, CHANGED_THE_VALUE, REFERENCE, ROOT};
 use super::{detect, link_id, ConvertError, Converted, KeptByHand, Unused};
+use crate::action_write::is_label_or_mode;
 use crate::device_zip::{dumps_indent2, GMAP_JSON, WIRES_ENTRY};
 use crate::flow::{self, BoxConnection, FlowGraph, Lane, StartRef, OUT};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::InputSnapshot;
 use crate::profile_xml::{
-    self, input_element, parse_element, write_filtered, Binding, Element, Input, Node, Profile,
+    self, input_element, parse_element, Binding, Element, Input, Node, Profile,
 };
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
@@ -53,10 +55,6 @@ pub(super) struct Parts {
     pub inputs: Vec<Input>,
     /// The new boxes in the old library's order, each copy right after the box before it (D-B2).
     pub boxes: Vec<Element>,
-    /// Each start's connections to the actions its old list named that the file doesn't hold (the
-    /// old program left an unfinished action out when it saved). Only the writer is given them
-    /// ([`written`]): it keeps such a start as it keeps one whose boxes it leaves out.
-    pub left_out: HashMap<String, Vec<BoxConnection>>,
     pub kept: Vec<KeptByHand>,
     pub copies: HashMap<String, Vec<String>>,
     pub unused: Unused,
@@ -76,7 +74,6 @@ struct Walk<'a, 'n> {
     boxes: Vec<Element>,
     at: HashMap<String, usize>,
     starts: HashMap<String, Vec<BoxConnection>>,
-    left_out: HashMap<String, Vec<BoxConnection>>,
     shared: HashMap<String, String>,
     made: Vec<Made>,
     made_at: HashMap<String, usize>,
@@ -90,6 +87,15 @@ fn link_text(what: &str, source: &Source, n: usize, to: &str) -> String {
     format!("{what}\n{}\n{}\n{n}\n{to}", source.from, source.point)
 }
 
+/// The link of a start that can't keep its root's id (D-1 b): its input (device, input type,
+/// input id, mode), its place among the input's bindings, and the root it names.
+fn start_link(input: &Input, place: usize, root: &str) -> String {
+    format!(
+        "start\n{}\n{}\n{}\n{}\n{place}\n{root}",
+        input.device_id, input.input_type, input.input_id, input.mode
+    )
+}
+
 impl<'a, 'n> Walk<'a, 'n> {
     fn new(library: &'a OldLibrary<'a>, new_id: &'n mut dyn FnMut() -> String) -> Self {
         Self {
@@ -99,7 +105,6 @@ impl<'a, 'n> Walk<'a, 'n> {
             boxes: Vec::new(),
             at: HashMap::new(),
             starts: HashMap::new(),
-            left_out: HashMap::new(),
             shared: HashMap::new(),
             made: Vec::new(),
             made_at: HashMap::new(),
@@ -108,9 +113,8 @@ impl<'a, 'n> Walk<'a, 'n> {
         }
     }
 
-    /// `wanted` when no box, start or connection has it yet. Otherwise an id made from `link`, the
-    /// link that reaches it (D-1 b), or from `new_id` when no link names it (a start, a box
-    /// nothing reaches).
+    /// `wanted` when no box, start or connection has it yet. Otherwise an id made from `link` (D-1
+    /// b), or from `new_id` when no link names it (a box nothing reaches).
     fn fresh(&mut self, wanted: &str, link: Option<&str>) -> String {
         let mut id = wanted.to_owned();
         let mut tries = 0;
@@ -141,15 +145,22 @@ impl<'a, 'n> Walk<'a, 'n> {
             bindings: Vec::new(),
             action_name: text("action-name").unwrap_or_default(),
         };
-        for old in old_reader::bindings_of(node) {
-            let binding = self.binding(&old, &input)?;
+        for (i, old) in old_reader::bindings_of(node).iter().enumerate() {
+            let binding = self.binding(old, &input, i + 1)?;
             input.bindings.push(binding);
         }
         Ok(input)
     }
 
-    /// One old binding as a start: the root's id and label, its list as connections from `out`.
-    fn binding(&mut self, old: &OldBinding, input: &Input) -> Result<Binding, ConvertError> {
+    /// One old binding, the `place`-th of `input`, as a start: the root's id and label, its list
+    /// as connections from `out`. A start that can't keep the root's id (another start or a box
+    /// has it) takes one made from its own link ([`start_link`]).
+    fn binding(
+        &mut self,
+        old: &OldBinding,
+        input: &Input,
+        place: usize,
+    ) -> Result<Binding, ConvertError> {
         let library = self.library;
         let root = library.get(&old.root).ok_or_else(|| {
             ConvertError::Unreadable(format!(
@@ -157,7 +168,8 @@ impl<'a, 'n> Walk<'a, 'n> {
                 input.input_type, input.input_id, input.mode
             ))
         })?;
-        let start = self.fresh(root.attribute("id").unwrap_or(&old.root), None);
+        let link = start_link(input, place, &old.root);
+        let start = self.fresh(root.attribute("id").unwrap_or(&old.root), Some(&link));
         self.starts.insert(start.clone(), Vec::new());
         let source = Source {
             from: start.clone(),
@@ -200,8 +212,9 @@ impl<'a, 'n> Walk<'a, 'n> {
         continues: bool,
     ) -> Result<Source, ConvertError> {
         let library = self.library;
-        // An id that names nothing and a Reference placeholder ran nothing (05 Q3). Each keeps
-        // its place in the list, so the links after it are named as in a file that holds it.
+        // An id that names nothing and a Reference placeholder ran nothing (05 Q3): no box and
+        // no connection. Each keeps its place in the list, so the links after it are named as in
+        // a file that holds it.
         let items: Vec<Option<&Element>> = ids
             .iter()
             .map(|id| {
@@ -212,12 +225,9 @@ impl<'a, 'n> Walk<'a, 'n> {
             .collect();
         let last = items.iter().rposition(Option::is_some);
         let mut current = source;
-        for (i, (old_id, item)) in ids.iter().zip(&items).enumerate() {
+        for (i, item) in items.iter().enumerate() {
             let n = i + 1;
             let Some(action) = *item else {
-                if library.get(old_id).is_none() {
-                    self.left_out_from(&current, n, old_id);
-                }
                 continue;
             };
             let later = last.is_some_and(|last| i < last) || continues;
@@ -338,25 +348,6 @@ impl<'a, 'n> Walk<'a, 'n> {
         }
     }
 
-    /// The `n`-th item of a start's old list names an action the file doesn't hold: the start
-    /// gets a connection to it that only the writer sees ([`written`]), as the program's model
-    /// holds one to an unfinished box it leaves out when it saves (04 S14). In a box's list it
-    /// is no connection: the writer would leave the box's connection out and keep the box.
-    fn left_out_from(&mut self, source: &Source, n: usize, to: &str) {
-        if !self.starts.contains_key(&source.from) {
-            return;
-        }
-        let id = self.fresh("", Some(&link_text("connect", source, n, to)));
-        let list = self.left_out.entry(source.from.clone()).or_default();
-        list.push(BoxConnection {
-            id,
-            from: source.from.clone(),
-            point: OUT.to_owned(),
-            to: to.to_owned(),
-            order: u32::try_from(n).unwrap_or(u32::MAX),
-        });
-    }
-
     /// Each unreached head as a box nothing reaches in the lane `mode`, with no binding, and what
     /// it holds after it (box review E-4).
     fn keep_unreached(&mut self, heads: &[&Element], mode: &str) -> Result<(), ConvertError> {
@@ -412,16 +403,12 @@ impl<'a, 'n> Walk<'a, 'n> {
         Parts {
             inputs,
             boxes: ordered,
-            left_out: self.left_out,
             kept,
             copies,
             unused,
         }
     }
 }
-
-/// The properties every box ends with (`validity.rs` adds them after the kind's own).
-const COMMON_PROPERTIES: [&str; 2] = ["action-label", "activation-mode"];
 
 /// The Chain's step count as its setting (16 S23), where the Chain's writer puts it (D-B3): after
 /// its own properties (`timeout`), before the label and activation mode every box ends with.
@@ -435,15 +422,10 @@ fn add_steps(element: &mut Element, steps: usize) {
         "value",
         &steps.to_string(),
     )));
-    let common = |e: &Element| {
-        e.child("name")
-            .and_then(Element::text)
-            .is_some_and(|name| COMMON_PROPERTIES.contains(&name.as_str()))
-    };
     let at = element
         .children
         .iter()
-        .position(|n| matches!(n, Node::Element(e) if e.tag == "property" && common(e)))
+        .position(|n| matches!(n, Node::Element(e) if is_label_or_mode(e)))
         .or_else(|| {
             element
                 .children
@@ -490,41 +472,10 @@ pub(super) fn convert_root(
     Ok(walk.finish(&actions, inputs, unused))
 }
 
-/// The profile as the version 17 writer writes it (the lead's ops_filter rule: the writer alone
-/// decides which inputs and starts the file keeps, 04 S14, S68). Each start is given its
-/// connections to the actions the old file left out, each such action a box the writer refuses,
-/// as the program's model holds an unfinished box its save leaves out: such a start is kept with
-/// no connection, a start whose list was empty is not, and an input with no start kept goes.
-fn written(parts: &Parts, mut profile: Profile) -> String {
-    let boxes: HashSet<&str> = parts
-        .boxes
-        .iter()
-        .filter_map(|b| b.attribute("id"))
-        .collect();
-    let mut refused = BTreeSet::new();
-    for binding in profile
-        .inputs
-        .iter_mut()
-        .flat_map(|i| i.bindings.iter_mut())
-    {
-        for connection in parts.left_out.get(&binding.id).into_iter().flatten() {
-            if !boxes.contains(connection.to.as_str()) {
-                refused.insert(connection.to.clone());
-                binding.connections.push(connection.clone());
-            }
-        }
-    }
-    for id in &refused {
-        let mut left_out = Element::new("action");
-        left_out.set_attribute("id", id);
-        profile.library.push(left_out);
-    }
-    write_filtered(&profile, &|a| {
-        !a.attribute("id").is_some_and(|id| refused.contains(id))
-    })
-}
-
-/// The ids of the starts the written profile `text` holds.
+/// The ids of the starts the written profile `text` holds. The version 17 writer alone decides
+/// which inputs and starts the file keeps (the lead's ops_filter rule; 04 S14, S68): a start
+/// whose old list ran nothing, empty or naming only actions the file doesn't hold (05 Q3), has no
+/// connection and is not written, and an input with no start written goes with it.
 fn written_starts(text: &str) -> Result<HashSet<String>, ConvertError> {
     let profile = profile_xml::read(text)
         .map_err(|e| ConvertError::CheckFailed(format!("The converted file can't be read: {e}")))?;
@@ -603,7 +554,7 @@ pub fn convert_profile_text(
     let text = et_tostring(&new_root(&root, &parts));
     let profile = profile_xml::read(&text)
         .map_err(|e| ConvertError::CheckFailed(format!("The converted file can't be read: {e}")))?;
-    let text = written(&parts, profile);
+    let text = profile_xml::write(&profile);
     let mut unused = parts.unused;
     unused.inputs = dropped_inputs(&parts.inputs, &written_starts(&text)?);
     Ok(Converted {
@@ -773,7 +724,7 @@ pub(super) fn wires_with_unused(
         library: parts.boxes.clone(),
         ..Profile::default()
     };
-    let starts = written_starts(&written(&parts, profile))?;
+    let starts = written_starts(&profile_xml::write(&profile))?;
     let mut out = wires.clone();
     let mut converted = parts.inputs.iter();
     if let Some(modes) = out.get_mut("modes").and_then(Value::as_array_mut) {
