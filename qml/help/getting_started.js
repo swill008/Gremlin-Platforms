@@ -77,7 +77,7 @@ function topics() {
                 + "<li><b>vJoy Viewer</b> opens the viewer, or closes it when it's open.</li>"
                 + "<li><b>Input Tester</b> starts the Input Tester, which shows what other programs see through HidHide.</li>"
                 + "<li><b>Search</b> finds keys, actions, names and outputs in every profile (see <a href=\"topic:tools-search\">Search your profiles</a>).</li>"
-                + "<li><b>Health</b> lists bindings that have a problem. It turns red, with a number, when outputs in the open profile can't be found or a binding has a loop with no Wait box (see <a href=\"topic:tools-health\">Find problems with Health</a>).</li>"
+                + "<li><b>Health</b> lists bindings that have a problem. It turns red when an output in the open profile is not found or a loop has no Wait box (see <a href=\"topic:tools-health\">Find problems with Health</a>).</li>"
                 + "<li><b>Mapping Editor</b> opens a blank Device Mapping Editor.</li>"
                 + "<li><b>Flow Editor</b> opens the Binding Flow Editor, where you build bindings as boxes and connections and watch them work (see <a href=\"topic:binding-flow-editor-about\">The Binding Flow Editor</a>).</li>"
                 + "<li><b>Device Library</b> shows every device and its configurations.</li>"

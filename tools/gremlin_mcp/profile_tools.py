@@ -16,7 +16,15 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 from tool_kit import Tools, _call
-from tool_types import _CHANGE_SAME, _DESTRUCTIVE, _READ, _Confirm, _Limit, _Wait
+from tool_types import (
+    _CHANGE_SAME,
+    _DESTRUCTIVE,
+    _READ,
+    _Confirm,
+    _Limit,
+    _Wait,
+    _WithoutUnfinished,
+)
 
 _TOOLS = Tools()
 _tool = _TOOLS.tool
@@ -40,11 +48,15 @@ def gremlin_profile_load(
 
 
 @_tool(_DESTRUCTIVE)
-def gremlin_profile_save() -> str:
+def gremlin_profile_save(without_unfinished: _WithoutUnfinished = None) -> str:
     """Save the open profile to its file, overwriting it. Its History entries
     are marked as made by the API. Refused for an Untitled profile (one that
-    has never been saved to a file: save it once in the program)."""
-    return _call("profile.save")
+    has never been saved to a file: save it once in the program). While the
+    profile has unfinished boxes (the save would leave them out) it answers
+    busy, naming each with its control, mode and first error, and saves
+    nothing, unless without_unfinished is true; the answer's left_out lists
+    what was left out."""
+    return _call("profile.save", without_unfinished=without_unfinished)
 
 
 @_tool(_READ)
@@ -79,10 +91,18 @@ def gremlin_profile_export(
     overwrite: Annotated[
         bool | None, Field(description="Replace a file that already exists.")
     ] = None,
+    without_unfinished: _WithoutUnfinished = None,
 ) -> str:
     """Write a copy of the open profile to a file. An existing file is
-    refused unless overwrite is true."""
-    return _call("profile.export", path=path, overwrite=overwrite)
+    refused unless overwrite is true. A profile with unfinished boxes is
+    busy, naming them, and nothing is written, unless without_unfinished is
+    true: then the copy leaves them out and the answer's left_out names them."""
+    return _call(
+        "profile.export",
+        path=path,
+        overwrite=overwrite,
+        without_unfinished=without_unfinished,
+    )
 
 
 @_tool(_DESTRUCTIVE)

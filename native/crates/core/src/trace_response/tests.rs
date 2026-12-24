@@ -323,6 +323,26 @@ fn a_freeze_with_no_step_ever_says_so() {
 }
 
 #[test]
+fn is_open_follows_the_nesting_of_timed_steps_and_the_pop_on_unwind() {
+    let (t, _clock) = tracer();
+    assert!(!is_open("dev.list"));
+    t.timed("dev.list", || {
+        assert!(is_open("dev.list"));
+        assert!(!is_open("map.load_live"));
+        t.timed("map.load_live", || {
+            assert!(is_open("dev.list") && is_open("map.load_live"));
+        });
+        assert!(is_open("dev.list") && !is_open("map.load_live"));
+    });
+    assert!(!is_open("dev.list"));
+    let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        t.timed("dev.list", || panic!("unwind through the step"));
+    }));
+    assert!(unwound.is_err());
+    assert!(!is_open("dev.list"));
+}
+
+#[test]
 fn an_end_with_no_start_and_a_leaked_start_do_no_harm() {
     let (t, clock) = tracer();
     t.set_enabled(true);

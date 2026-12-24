@@ -16,7 +16,14 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 from tool_kit import Tools, _call
-from tool_types import _CHANGE, _DESTRUCTIVE, _READ, _Confirm, _Device
+from tool_types import (
+    _CHANGE,
+    _DESTRUCTIVE,
+    _READ,
+    _Confirm,
+    _Device,
+    _WithoutUnfinished,
+)
 
 _TOOLS = Tools()
 _tool = _TOOLS.tool
@@ -165,12 +172,14 @@ def gremlin_qml_debug_start(
             "--qml-debug-ready; otherwise refused)."
         ),
     ] = None,
+    without_unfinished: _WithoutUnfinished = None,
     confirm: _Confirm = None,
 ) -> str:
     """Restart the program with Qt's QML debug server on (only for that run;
     never remembered), or with now true start it without a restart. The same
-    unsaved-changes rules as gremlin_program_restart; the restart form is
-    refused in test mode and without confirm true."""
+    unsaved-changes rules as gremlin_program_restart (save true with
+    unfinished boxes is busy, naming them, unless without_unfinished); the
+    restart form is refused in test mode and without confirm true."""
     return _call(
         "qml.debug.start",
         services=services,
@@ -178,6 +187,7 @@ def gremlin_qml_debug_start(
         save=save,
         discard=discard,
         now=now,
+        without_unfinished=without_unfinished,
         confirm=confirm,
     )
 

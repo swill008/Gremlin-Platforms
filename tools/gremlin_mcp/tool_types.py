@@ -57,3 +57,14 @@ _Device = Annotated[str, Field(description="A device id or shown name.")]
 _DeviceOpt = Annotated[
     str | None, Field(description="A device id or shown name; leave out for all.")
 ]
+
+
+_WithoutUnfinished = Annotated[
+    bool | None,
+    Field(
+        description="Leave the unfinished boxes out of the save or export, as "
+        "the window's \"Save without them\" does (the answer's left_out names "
+        "them). For the exits and the QML debug restart only together with "
+        "save true; otherwise bad_args."
+    ),
+]

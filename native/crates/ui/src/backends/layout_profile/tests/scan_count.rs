@@ -43,7 +43,7 @@ fn profile_text(bindings: usize) -> String {
 }
 
 /// `scan_counts_uses_over_connections`: one use per box the input's starts reach, so six
-/// bindings to six Map to vJoy boxes are six uses. This is `input_scan`'s walk over the new
+/// bindings to six Map to vJoy boxes are six uses. This is `details_of`'s walk over the new
 /// layout (a regression pin: the old walk gave the same count over lists, so the test does not
 /// fail on the old program except by not reading a version 17 profile).
 #[test]
@@ -59,14 +59,15 @@ fn scan_counts_uses_over_connections() {
     };
     assert_eq!(layout.start_count(&key), 6);
     assert_eq!(
-        layout.scan(Some(&key)).not_found,
+        scan_of_row(&layout, Some(&key), None).not_found,
         6,
         "six boxes to a vJoy that is off"
     );
 }
 
-/// Fails on the old code: `input_scan` walked the input with the raw facts, so a vJoy's off
-/// switch and claim were asked once per binding (6 times for 6 bindings); now once for the scan.
+/// Fails on the old code: the old per-input scan walked the input with the raw facts, so a
+/// vJoy's off switch and claim were asked once per binding (6 times for 6 bindings); now once for
+/// the scan.
 #[test]
 fn a_scan_asks_each_question_once() {
     let world = TestWorld::from_xml(&profile_text(6));
@@ -79,7 +80,7 @@ fn a_scan_asks_each_question_once() {
         id: 1,
         mode: "Default".to_owned(),
     };
-    let first = layout.scan(Some(&key));
+    let first = scan_of_row(&layout, Some(&key), None);
     assert_eq!(first.not_found, 6, "six bindings to a vJoy that is off");
     assert!(facts.total() > 0);
     assert_eq!(facts.most_asked(), 1, "{:?}", facts.repeated());
@@ -87,14 +88,14 @@ fn a_scan_asks_each_question_once() {
     let asked = facts.total();
     facts.reset();
     facts.set_vjoy_off(false);
-    let second = layout.scan(Some(&key));
+    let second = scan_of_row(&layout, Some(&key), None);
     assert!(facts.total() >= asked, "the second scan asked afresh");
     assert_ne!(first.cant, second.cant);
 }
 
 /// Fails on the old code: `scan` per input made one snapshot per input, so a vJoy's off switch
 /// was asked once per input (5 times for 5 inputs); a build makes one `AskOnce` over
-/// `build_facts` and passes it to every `scan_in` (as `rebuild_rows` does). The next build asks
+/// `build_facts` and passes it to `details_of` (as `rebuild_rows` does). The next build asks
 /// afresh and sees the change.
 #[test]
 fn a_build_of_many_inputs_asks_each_question_once() {
@@ -111,7 +112,9 @@ fn a_build_of_many_inputs_asks_each_question_once() {
     let build = |layout: &RustLayoutProfile| -> Vec<InputScan> {
         let source = layout.build_facts().expect("the world has facts");
         let once = AskOnce::new(source.as_ref());
-        (0..5).map(|_| layout.scan_in(Some(&key), &once)).collect()
+        (0..5)
+            .map(|_| scan_of_row(layout, Some(&key), Some(&once)))
+            .collect()
     };
     let first = build(&layout);
     assert!(first.iter().all(|s| s.not_found == 1));

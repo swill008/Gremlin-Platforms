@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Gremlin.Style
+import "flow_cull.js" as Cull
 
 // One connection on the Binding Flow Editor's chart (16 S68, S79, S81, S110):
 // a light line from a box's out point into the next box. Green, red and blue
@@ -56,7 +57,8 @@ Item {
         visible: _line.shown
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeWidth: _line.selected || _line.lit ? 2 : 1.5
+            // flow_cull.js keeps room for the widest (LINE_W).
+            strokeWidth: _line.selected || _line.lit ? Cull.LINE_W : Cull.LINE_W * 0.75
             strokeColor: _line.ink
             fillColor: "transparent"
             strokeStyle: _line.loopBack || _line.preview ? ShapePath.DashLine : ShapePath.SolidLine
@@ -69,16 +71,23 @@ Item {
         }
     }
 
-    // The loop mark (16 S79).
+    // The loop mark (16 S79), hanging under the line in the caption band
+    // flow_cull.js keeps for it (CAPTION_DY, CAPTION_H), whatever the font: the
+    // mark and the note shrink to fit it.
     Text {
         id: _mark
         objectName: "flowLoopMark"
         visible: _line.loopBack
         x: _line._mid.x - width / 2
-        y: _line._mid.y + 1
+        y: _line._mid.y + Cull.CAPTION_DY
+        height: Cull.CAPTION_H
+        horizontalAlignment: Text.AlignHCenter
         text: "↺"
         font.family: Style.symbolFont
         font.pixelSize: 12
+        fontSizeMode: Text.VerticalFit
+        minimumPixelSize: 6
+        verticalAlignment: Text.AlignVCenter
         color: _line.ink
     }
 
@@ -86,11 +95,15 @@ Item {
     Text {
         objectName: "flowLoopNote"
         visible: _line.loopBack && !_line.chip
-        x: _mark.x + _mark.width + 4
-        anchors.verticalCenter: _mark.verticalCenter
+        x: _mark.x + (_mark.width + _mark.contentWidth) / 2 + 4
+        y: _mark.y
+        height: Cull.CAPTION_H
         text: qsTr("loops through the Wait box")
         color: _line.lit ? Style.okText : Style.fgMuted
         font.pixelSize: 10
+        fontSizeMode: Text.VerticalFit
+        minimumPixelSize: 6
+        verticalAlignment: Text.AlignVCenter
     }
 
     // The order number beside the out point (16 S81).

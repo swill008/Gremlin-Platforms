@@ -560,11 +560,11 @@ impl ConvertFiles {
         })
     }
 
-    /// "n files · size · in your Gremlin-Platforms data folder".
+    /// "n files · size · in your Gremlin Platforms data folder".
     fn old_detail(report: &Report) -> String {
         let items = Self::old_items(report);
         format!(
-            "{} · {} · in your Gremlin-Platforms data folder",
+            "{} · {} · in your Gremlin Platforms data folder",
             plural(items.len(), "file", "files"),
             size_text(items.iter().map(|i| i.bytes).sum())
         )

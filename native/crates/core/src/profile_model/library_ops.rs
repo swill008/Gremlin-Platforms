@@ -209,12 +209,75 @@ impl ProfileModel {
         let Some(rules) = &self.rules else {
             return Vec::new();
         };
+        self.unfinished_in_scope()
+            .into_iter()
+            .filter_map(|a| rules.unfinished_text(a))
+            .collect()
+    }
+
+    /// The same boxes as [`Self::unfinished_actions`], in the same order, for the control API
+    /// (13 S61; 04 S11): "<box name> in <control> (<mode>): <first error>", naming every
+    /// binding that reaches the box; a box only its lane holds is named by the binding it came
+    /// from, else by its lane's mode alone ("<box name> (<mode>): ...").
+    pub fn unfinished_boxes(&self) -> Vec<String> {
+        let Some(rules) = &self.rules else {
+            return Vec::new();
+        };
+        let graph = FlowGraph::of(&self.doc);
+        let control = |start: &crate::flow::StartRef| {
+            missing_control_name(
+                &start.device,
+                &start.input_type,
+                &start.input_id,
+                &start.mode,
+            )
+        };
+        self.unfinished_in_scope()
+            .into_iter()
+            .filter_map(|action| {
+                let errors = rules.errors(action);
+                let first = errors.first()?;
+                let id = action.attribute("id").unwrap_or_default();
+                let mut controls: Vec<String> =
+                    graph.starts_reaching(id).iter().map(control).collect();
+                let lane = graph.lane(id);
+                if controls.is_empty() {
+                    let came_from = lane.and_then(|l| l.binding.as_deref()).and_then(|b| {
+                        graph
+                            .starts()
+                            .iter()
+                            .find(|s| s.start.eq_ignore_ascii_case(b))
+                    });
+                    controls.extend(came_from.map(control));
+                }
+                // The one box name, as the window's list says it (the rules' name when no registry
+                // is installed).
+                let name = super::box_name_or(action, |tag| {
+                    rules
+                        .name_of(tag)
+                        .map_or_else(|| tag.to_owned(), str::to_owned)
+                });
+                Some(match (controls.is_empty(), lane) {
+                    (false, _) => format!("{name} in {}: {first}", controls.join(", ")),
+                    (true, Some(lane)) => format!("{name} ({}): {first}", lane.mode),
+                    (true, None) => format!("{name}: {first}"),
+                })
+            })
+            .collect()
+    }
+
+    /// The unfinished boxes the file would get (04 S11; 05 S66), in the library's order: the one
+    /// list a save's question, the control API and the save's pruning read.
+    fn unfinished_in_scope(&self) -> Vec<&Element> {
+        let Some(rules) = &self.rules else {
+            return Vec::new();
+        };
         let scope = self.save_scope();
         self.doc
             .library
             .iter()
             .filter(|a| a.attribute("id").is_some_and(|id| scope.contains(id)))
-            .filter_map(|a| rules.unfinished_text(a))
+            .filter(|a| !rules.is_valid(a))
             .collect()
     }
 
@@ -234,18 +297,12 @@ impl ProfileModel {
     /// connections go, the boxes after them stay). While the profile is running nothing is
     /// deleted (the edit lock, 04 S49); the file still leaves them out.
     fn drop_unfinished(&mut self) {
-        let Some(rules) = self.rules.clone() else {
-            return;
-        };
-        let scope = self.save_scope();
         let held = self.draft_held();
         let doomed: Vec<String> = self
-            .doc
-            .library
-            .iter()
-            .filter(|a| !rules.is_valid(a))
+            .unfinished_in_scope()
+            .into_iter()
             .filter_map(|a| a.attribute("id"))
-            .filter(|id| scope.contains(*id) && !held.contains(*id))
+            .filter(|id| !held.contains(*id))
             .map(str::to_owned)
             .collect();
         if doomed.is_empty() {

@@ -921,15 +921,20 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
         }
         self.matches(item, &filter.search, &filter.type_filter)
     }
-    fn before_rebuild(&mut self, mode: &str) {
+    fn before_rebuild(&mut self, mode: &str, facts: Option<&dyn gremlin_core::usages::UsageFacts>) {
         let mut dests: Vec<String> = Vec::new();
         if self.b.has_profile() {
-            for item in self.store.ordered() {
-                let real = self.real_item(&item, mode);
-                for (_tag, _label, dest) in self.b.leaves(real.as_ref()) {
-                    if !dest.is_empty() && !dests.contains(&dest) {
-                        dests.push(dest);
-                    }
+            let reals: Vec<Option<InputKey>> = self
+                .store
+                .ordered()
+                .iter()
+                .map(|item| self.real_item(item, mode))
+                .collect();
+            // Every row's leaves in one ask over the build's answers: one walk of the profile's
+            // connections, not one per row, and no snapshot of the program of its own.
+            for (_tag, _label, dest) in self.b.leaves_of(&reals, facts).into_iter().flatten() {
+                if !dest.is_empty() && !dests.contains(&dest) {
+                    dests.push(dest);
                 }
             }
         }

@@ -40,6 +40,39 @@ pub(crate) fn repo_file(relative: &str) -> String {
     text.trim_start_matches('\u{feff}').to_owned()
 }
 
+/// An action id the profile reader accepts.
+pub(crate) fn action_uid(n: usize) -> String {
+    format!("00000000-0000-4000-8000-{n:012}")
+}
+
+/// A version 17 profile of `rows` button inputs of the device `device` in Default, each with one
+/// binding to its own Map to vJoy box.
+pub(crate) fn button_rows_profile(device: &str, rows: usize) -> String {
+    let (mut inputs, mut library) = (String::new(), String::new());
+    for n in 1..=rows {
+        let (a, start, connection) = (action_uid(n), action_uid(n + 1000), action_uid(n + 2000));
+        inputs.push_str(&format!(
+            "<input><device-id>{device}</device-id><input-type>button</input-type>\
+             <mode>Default</mode><input-id>{n}</input-id>\
+             <binding id=\"{start}\"><behavior>button</behavior>\
+             <connect id=\"{connection}\" to=\"{a}\"/></binding></input>"
+        ));
+        library.push_str(&format!(
+            "<action id=\"{a}\" type=\"map-to-vjoy\">\
+             <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
+             <property type=\"int\"><name>vjoy-input-id</name><value>{n}</value></property>\
+             <property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property>\
+             </action>"
+        ));
+    }
+    format!(
+        "<profile version=\"17\"><inputs>{inputs}</inputs><settings>\
+         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings>\
+         <library>{library}</library><modes><mode>Default</mode></modes></profile>"
+    )
+}
+
 type VjoyFake = (bool, Claim, BTreeMap<&'static str, BTreeSet<u32>>);
 
 /// The program's state as the saved answers fake it (`SCENARIOS`), read from the

@@ -83,7 +83,7 @@ fn positionals(command: &str) -> &'static [Pos] {
     match command {
         "run" => &[("action", &["start", "stop"], true, false)],
         "profile" => &[
-            ("action", &["load", "save"], true, false),
+            ("action", &["load", "save", "export"], true, false),
             ("file", &[], false, false),
         ],
         "run-command" => &[("id", &[], true, false)],
@@ -167,6 +167,9 @@ pub struct Args {
     pub lines: i64,
     /// `action ... --confirm`: answers a destructive action's question Yes.
     pub confirm: bool,
+    /// `profile save|export` and `program exit|restart save` with `--without-unfinished`: the
+    /// write leaves the unfinished boxes out instead of being refused (13 S20, S61, S69).
+    pub without_unfinished: bool,
 }
 
 /// What a command line parsed to.
@@ -369,6 +372,8 @@ fn parse_sub(
         &["--help", "--lines"]
     } else if command == "action" {
         &["--help", "--confirm"]
+    } else if command == "profile" || command == "program" {
+        &["--help", "--without-unfinished"]
     } else {
         &["--help"]
     };
@@ -411,6 +416,7 @@ fn parse_sub(
             match match_long(word, sub_longs) {
                 Some(("--help", None)) => return Ok(Some(help)),
                 Some(("--confirm", None)) => args.confirm = true,
+                Some(("--without-unfinished", None)) => args.without_unfinished = true,
                 Some(("--lines", attached)) => {
                     let value = match attached {
                         Some(v) => v.to_string(),
@@ -654,16 +660,24 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
         "devices" => ("devices".into(), Map::new()),
         "run" => (format!("run.{}", get(0).unwrap_or("")), Map::new()),
         "profile" => {
-            if get(0) == Some("save") {
-                ("profile.save".into(), Map::new())
+            let action = get(0).unwrap_or("");
+            if args.without_unfinished && action == "load" {
+                return Err(UsageError(
+                    "--without-unfinished goes with profile save or export".into(),
+                ));
+            }
+            let mut call_args = Map::new();
+            if args.without_unfinished {
+                call_args.insert("without_unfinished".into(), Value::Bool(true));
+            }
+            if action == "save" {
+                ("profile.save".into(), call_args)
             } else {
                 let Some(file) = get(1).filter(|f| !f.is_empty()) else {
-                    return Err(UsageError("profile load needs a file".into()));
+                    return Err(UsageError(format!("profile {action} needs a file")));
                 };
-                (
-                    "profile.load".into(),
-                    obj(&[("path", Value::String(resolve(file)))]),
-                )
+                call_args.insert("path".into(), Value::String(resolve(file)));
+                (format!("profile.{action}"), call_args)
             }
         }
         "commands" => ("commands".into(), Map::new()),
@@ -823,6 +837,17 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
         "program" => {
             let action = get(0).unwrap_or("");
             let mut call_args = Map::new();
+            if args.without_unfinished
+                && !(matches!(action, "exit" | "restart") && get(1) == Some("save"))
+            {
+                return Err(UsageError(
+                    "--without-unfinished goes with program exit save or program restart save"
+                        .into(),
+                ));
+            }
+            if args.without_unfinished {
+                call_args.insert("without_unfinished".into(), Value::Bool(true));
+            }
             match (action, get(1)) {
                 ("exit" | "restart", Some(how)) => {
                     call_args.insert(how.into(), Value::Bool(true));

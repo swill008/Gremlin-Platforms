@@ -81,7 +81,10 @@ Item {
                 delegate: FlowConnection {
                     required property var modelData
                     connectionId: modelData.id
-                    pts: modelData.pts
+                    // A loop's uprights keep clear of the live words (flow_cull.js).
+                    pts: modelData.c.loop_back
+                         ? Cull.loopClearOf(modelData.pts, _lane.canvas.wordRects, _lane.made, _lane.index, _lane.layout)
+                         : modelData.pts
                     loopBack: !!modelData.c.loop_back
                     selected: _lane.canvas.isConnectionSelected(modelData.id)
                     lit: _lane.canvas.connectionLight(modelData.id).lit
@@ -101,10 +104,12 @@ Item {
                     zoom: _lane.canvas.zoom
                     window: _lane.window
                     x: modelData.x
-                    y: modelData.y + (modelData.gate === "folded" ? layout.box.h * 0.2 : 0)
+                    y: modelData.y + rowOffset
                     lit: _lane.canvas.gateLit(modelData.start, modelData.gate)
-                    note: _lane.canvas.gateNote(modelData.start, modelData.gate)
+                    note: _lane.canvas.gateNote(modelData)
                     paused: !!modelData.pause
+                    onWordsWidthChanged: _lane.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
+                    Component.onCompleted: _lane.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
                 }
             }
 
@@ -127,6 +132,8 @@ Item {
                     target: _lane.canvas.targetOf(modelData.id)
                     zoom: _lane.canvas.zoom
                     ownLine: _lane.ownLine
+                    onWordsWidthChanged: _lane.canvas.setWords(modelData.id, wordsWidth)
+                    Component.onCompleted: _lane.canvas.setWords(modelData.id, wordsWidth)
                 }
             }
 
@@ -150,31 +157,35 @@ Item {
                         radius: Math.min(height / 2, 12 * _found.unit)
                         color: "transparent"
                         border.color: Style.okBright
-                        // About 2 px on screen at any zoom.
-                        border.width: Math.max(1, 2 * _found.unit)
+                        // About 2 px on screen; pathRect() counted it in the frame.
+                        border.width: Cull.foundEdge(_lane.canvas.zoom)
                     }
-                    // The words on the lane's own colour: another binding's loop
-                    // note or a box's live words can run in the same band (PF7
-                    // F3a), and these stay readable over them.
+                    // The words on the lane's own colour (PF7 F3a), clear of every
+                    // other label (see the y below); the chart reaches past them
+                    // (flow_cull.js chartRight(), foundWordsRight()).
                     Rectangle {
                         objectName: "flowBoxFoundBacking"
                         visible: _words.text !== ""
-                        x: parent.width + 2 * _found.unit
-                        y: -2 * _found.unit
-                        width: _words.implicitWidth + 8 * _found.unit
+                        x: parent.width + Cull.FOUND_GAP * _found.unit
+                        // Level with the start's row of boxes, not the frame's top
+                        // edge: the band between rows holds a box's words and a
+                        // loop's caption (flow_cull.js), the row's own right side
+                        // holds nothing.
+                        y: Cull.foundTop(_lane.canvas.zoom)
+                           + (_lane.layout ? _lane.layout.box.h : 0) / 2 - height / 2
+                        width: _words.implicitWidth + 2 * Cull.FOUND_PAD * _found.unit
                         height: _words.implicitHeight + 4 * _found.unit
                         radius: height / 2
                         color: Style.bgPage
                         Text {
                             id: _words
                             objectName: "flowBoxFound"
-                            x: 4 * _found.unit
+                            x: Cull.FOUND_PAD * _found.unit
                             y: 2 * _found.unit
                             text: _lane.canvas.foundText
                             color: Style.okText
-                            // 11 px on screen: readable at every zoom (picture 07).
-                            font.pixelSize: 11 * _found.unit
-                            font.bold: true
+                            // The canvas's: 11 px on screen at every zoom (picture 07).
+                            font: _lane.canvas.foundFont
                         }
                     }
                 }

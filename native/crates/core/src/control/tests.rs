@@ -1016,3 +1016,20 @@ fn a_listening_observer_is_told_and_the_call_is_timed() {
     assert_eq!(*lock(&told), 1);
     assert!(reads > none);
 }
+
+// 13 S20, S61: an error answer can carry more fields (a save that failed says what it left out),
+// but never replaces `error` or `code`.
+#[test]
+fn an_error_carries_its_extra_fields_in_the_answer() {
+    let error = CallError::new("It failed.", Code::Failed).with("left_out", json!(["a", "b"]));
+    let answer = error_answer_for(&error);
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["error"], "It failed.");
+    assert_eq!(answer["code"], "failed");
+    assert_eq!(answer["left_out"], json!(["a", "b"]));
+    let sneaky = CallError::new("No.", Code::Busy).with("code", json!("x"));
+    assert_eq!(error_answer_for(&sneaky)["code"], "busy");
+    assert!(error_answer(&error.text, error.code)
+        .get("left_out")
+        .is_none());
+}

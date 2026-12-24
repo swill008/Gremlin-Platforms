@@ -776,18 +776,33 @@ mod over_the_real_profile {
     }
 
     fn world_and_page() -> (Arc<TestWorld>, Page) {
+        let xml = repo_file("test/golden_files/profile/actions_all.xml");
+        world_over(&xml, 8, Arc::new(NoFacts))
+    }
+
+    /// The page over the profile `xml` of the device with `buttons` buttons, answered by `facts`.
+    /// The device has 4 axes and 1 hat when `buttons` is 8 (the golden profile's stick), else no
+    /// axes or hats.
+    fn world_over(
+        xml: &str,
+        buttons: i64,
+        facts: Arc<dyn gremlin_core::usages::UsageFacts + Send + Sync>,
+    ) -> (Arc<TestWorld>, Page) {
+        let (axes, hats) = if buttons == 8 { (4, 1) } else { (0, 0) };
         let devices = json!([{
-            "guid": STICK, "axes": [1, 2, 3, 4], "axis_count": 4, "button_count": 8,
-            "hat_count": 1, "nested_uuid": false, "mapping": null,
+            "guid": STICK, "axes": (1..=axes).collect::<Vec<i64>>(), "axis_count": axes,
+            "button_count": buttons, "hat_count": hats, "nested_uuid": false, "mapping": null,
         }]);
         let w = world(&devices);
         w.files.write_text(
             STICK,
-            &json!({"claim": {"axes": [1, 2, 3, 4], "buttons": [1, 2, 3, 4, 5, 6, 7, 8], "hats": [1]}})
-                .to_string(),
+            &json!({"claim": {"axes": (1..=axes).collect::<Vec<i64>>(),
+                              "buttons": (1..=buttons).collect::<Vec<i64>>(),
+                              "hats": (1..=hats).collect::<Vec<i64>>()}})
+            .to_string(),
         );
-        let tw = TestWorld::from_xml(&repo_file("test/golden_files/profile/actions_all.xml"));
-        tw.set_facts(Arc::new(NoFacts));
+        let tw = TestWorld::from_xml(xml);
+        tw.set_facts(facts);
         let notes = ProfileNotes::new(Rc::new(Open(Arc::clone(&tw))), Rc::new(NoFacts));
         // The program's wiring (app install.rs): the backend's restore is kept first (B1).
         let profile = tw.profile(STICK);
@@ -887,6 +902,42 @@ mod over_the_real_profile {
             !m.page.b.device_bound_modes().is_empty(),
             "the profile follows the device"
         );
+    }
+
+    /// Fails on the old code (2 snapshots per build, read off `CountingFacts`: `rebuild_rows` made
+    /// one `AskOnce` for the scans and `leaves_of` another for the Output choices; it compiles
+    /// there): a build of Device Bindings' rows over the real profile takes ONE snapshot of the
+    /// program, for 3 rows and for 12.
+    #[test]
+    fn a_build_takes_one_snapshot_of_the_program_for_every_row_and_the_output_choices() {
+        use crate::backends::device_map_pairing::count_facts::CountingFacts;
+        use crate::backends::layout_profile::test_world::button_rows_profile;
+        for rows in [3, 12] {
+            let facts = Arc::new(CountingFacts::new());
+            let (_tw, mut m) = world_over(
+                &button_rows_profile(STICK, rows),
+                rows as i64,
+                facts.clone(),
+            );
+            assert_eq!(m.parent_count(), rows, "a row for each button");
+            facts.reset();
+            m.rebuild();
+            assert_eq!(
+                facts.snapshots(),
+                1,
+                "{rows} rows: one snapshot for the scans, the leaves and the Output choices"
+            );
+            m.rebuild();
+            assert_eq!(
+                facts.snapshots(),
+                2,
+                "{rows} rows: the next build snapshots afresh"
+            );
+            assert!(
+                !m.page.dest_choices().is_empty(),
+                "the Output choices are still made"
+            );
+        }
     }
 
     #[test]

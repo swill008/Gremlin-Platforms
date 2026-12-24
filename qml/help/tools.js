@@ -813,7 +813,7 @@ function topics() {
                 + "<tr><td><b>Not linked</b></td><td>A Run Command or Load Profile that came in a device file and waits for you to link it. It isn't a fault.</td></tr>"
                 + "</table>"
                 + "<ul>"
-                + "<li>The toolbar button shows, in red, how many bindings in the open profile have an output that isn't found, plus the loops with no Wait box. If there are none, it's gray with no number.</li>"
+                + "<li>The toolbar button shows in red how many bindings in the open profile have an output not found, plus the loops with no Wait box. If there are none, it's gray with no number.</li>"
                 + "<li><b>Not linked</b> isn't in that number, because it isn't a fault. The line at the top counts it by itself, for example \"0 problems and 1 file not linked in 1 profile\".</li>"
                 + "<li>For a not-linked line, <b>Why</b> shows the path and arguments as they came, with <b>Link…</b>. You don't have to link it. See <a href=\"topic:device-bindings-actions-run-command\">Run Command</a>.</li>"
                 + "<li><b>Look in</b> is <b>This profile only</b> (the default) or <b>All profiles</b>. Each check shows its count.</li>"

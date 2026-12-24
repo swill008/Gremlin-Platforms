@@ -1379,6 +1379,104 @@ fn profile_get_and_state() {
     assert_eq!(state["edit_locked"], false);
 }
 
+/// 13 S61 (04 S11): profile.get's `unfinished` names each box as `left_out` and `busy` do,
+/// "<box name> (<mode>): <first error>" for a box only its lane holds, not the window's old
+/// "<name>: <error>" text. Fails on the old code: `unfinished` was the window's list
+/// (`unfinished_actions`), which has no mode in it.
+#[test]
+fn profile_get_names_the_unfinished_boxes_as_the_save_does() {
+    let desk = desk();
+    assert_eq!(desk.ok("profile.get", json!({}))["unfinished"], json!([]));
+    desk.ok("bindings.add", keyboard_add(3));
+    desk.with(|m| {
+        let lane = Lane {
+            mode: "Default".to_owned(),
+            binding: None,
+        };
+        m.add_box(
+            "text-to-speech",
+            InputType::JoystickButton,
+            lane,
+            None,
+            &CreateEnv::default(),
+        )
+        .unwrap();
+    });
+    let named = desk.with(|m| m.unfinished_boxes());
+    assert_eq!(named.len(), 1, "{named:?}");
+    assert!(
+        named[0].starts_with("Text to Speech (Default): "),
+        "{named:?}"
+    );
+    let summary = desk.ok("profile.get", json!({}));
+    assert_eq!(summary["unfinished"], json!(named));
+}
+
+/// 13 S69 (answer 2a, 2026-12-24; 04 S11): profile.export follows profile.save's rule. A profile
+/// with an unfinished box is `busy` naming it and writes nothing; with `without_unfinished: true`
+/// the copy is written without the box, `left_out` names it, and the open profile keeps it.
+/// Fails on the old code: the copy was written at once, the box dropped without a word.
+#[test]
+fn export_with_unfinished_boxes_is_busy_unless_told() {
+    let desk = desk();
+    desk.ok("bindings.add", keyboard_add(3));
+    // A Text to Speech box with no text, in Default's lane: the file would leave it out.
+    desk.with(|m| {
+        let lane = Lane {
+            mode: "Default".to_owned(),
+            binding: None,
+        };
+        m.add_box(
+            "text-to-speech",
+            InputType::JoystickButton,
+            lane,
+            None,
+            &CreateEnv::default(),
+        )
+        .unwrap();
+    });
+    let named = desk.with(|m| m.unfinished_boxes());
+    assert_eq!(named.len(), 1, "one unfinished box: {named:?}");
+    let path = desk.dir.0.join("unfinished-copy.xml");
+    let args = json!({"path": path.display().to_string()});
+    let answer = desk.call("profile.export", args.clone());
+    assert_eq!(answer["code"], "busy", "{answer}");
+    let text = answer["error"].as_str().unwrap();
+    assert!(
+        text.starts_with("The copy wasn't written: 1 box isn't finished and would be left out: "),
+        "{text}"
+    );
+    assert!(text.contains(&named[0]), "{text}");
+    assert!(
+        text.ends_with("Finish it first, or give without_unfinished: true to export without it."),
+        "{text}"
+    );
+    assert!(!path.exists(), "nothing was written");
+
+    let written = desk.ok(
+        "profile.export",
+        json!({"path": path.display().to_string(), "without_unfinished": true}),
+    );
+    assert_eq!(written["left_out"], json!(named));
+    let bytes = std::fs::read(&path).unwrap();
+    assert_eq!(written["bytes"], bytes.len());
+    assert_eq!(String::from_utf8_lossy(&bytes[3..]), desk.xml());
+    assert_eq!(
+        desk.with(|m| m.unfinished_boxes()),
+        named,
+        "the open profile keeps the box"
+    );
+    // Nothing unfinished: written at once, nothing left out.
+    let clean = desk.dir.0.join("clean-copy.xml");
+    let desk = self::desk();
+    desk.ok("bindings.add", keyboard_add(3));
+    let written = desk.ok(
+        "profile.export",
+        json!({"path": clean.display().to_string()}),
+    );
+    assert_eq!(written["left_out"], json!([]));
+}
+
 /// S69, Q5 (M2): profile.export never writes into the program's own folder, the Gremlin
 /// Platforms folder or onto the open profile's own file (a Save without History), whatever
 /// the spelling. Fails on the old code: only a relative path and an existing file without

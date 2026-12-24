@@ -136,7 +136,7 @@ fn api_in_mode(
             config: owner,
             history: None,
             logs_dir: Some(dir.to_path_buf()),
-            backend,
+            window: Arc::new(BackendAt(backend)),
             test_mode,
             options: Some(window),
             devices,
@@ -707,6 +707,17 @@ fn batch_api(
     idle_steps: Vec<waits::IdleStep>,
     test_mode: bool,
 ) -> (Arc<ControlApi>, Arc<dyn NoticeHub>) {
+    batch_api_over(dir, program, idle_steps, test_mode, Arc::new(BackendAt(0)))
+}
+
+/// [`batch_api`] over the main window `window`.
+fn batch_api_over(
+    dir: &Path,
+    program: Option<ProgramParts>,
+    idle_steps: Vec<waits::IdleStep>,
+    test_mode: bool,
+    window: Arc<dyn MainWindowCalls>,
+) -> (Arc<ControlApi>, Arc<dyn NoticeHub>) {
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),
         Arc::new(SystemClock) as Arc<dyn Clock>,
@@ -720,7 +731,7 @@ fn batch_api(
             config,
             history: None,
             logs_dir: Some(dir.to_path_buf()),
-            backend: 0,
+            window,
             test_mode,
             options: None,
             devices: None,
@@ -1223,3 +1234,5 @@ fn commands_lists_the_open_ids_beside_the_menu_commands() {
     assert!(call["summary"].as_str().unwrap().contains("open_ids"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+mod save_tests;

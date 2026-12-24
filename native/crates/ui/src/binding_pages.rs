@@ -179,23 +179,29 @@ macro_rules! forward_profile {
         ) -> Vec<$crate::binding_pages::control_layout::Leaf> {
             self.$field.leaves(real)
         }
-        fn scan(
-            &self,
-            real: Option<&$crate::binding_pages::control_layout::InputKey>,
-        ) -> $crate::binding_pages::control_layout::InputScan {
-            self.$field.scan(real)
-        }
         fn build_facts(
             &self,
         ) -> Option<std::sync::Arc<dyn gremlin_core::usages::UsageFacts + Send + Sync>> {
             self.$field.build_facts()
         }
-        fn scan_in(
+        fn leaves_of(
             &self,
-            real: Option<&$crate::binding_pages::control_layout::InputKey>,
-            facts: &dyn gremlin_core::usages::UsageFacts,
-        ) -> $crate::binding_pages::control_layout::InputScan {
-            self.$field.scan_in(real, facts)
+            reals: &[Option<$crate::binding_pages::control_layout::InputKey>],
+            facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+        ) -> Vec<Vec<$crate::binding_pages::control_layout::Leaf>> {
+            self.$field.leaves_of(reals, facts)
+        }
+        fn details_of(
+            &self,
+            guid: &str,
+            rows: &[(gremlin_core::event::InputType, i64)],
+            mode: &str,
+            facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+        ) -> Vec<(
+            $crate::binding_pages::control_layout::InputScan,
+            Vec<$crate::binding_pages::control_layout::Leaf>,
+        )> {
+            self.$field.details_of(guid, rows, mode, facts)
         }
         fn device_inputs(&self) -> Vec<$crate::binding_pages::control_layout::InputKey> {
             self.$field.device_inputs()

@@ -71,16 +71,19 @@ options:
   -h, --help    show this help message and exit
 "#;
 
-pub const HELP_PROFILE: &str = r#"usage: gremlin-ctl profile [-h] {load,save} [file]
+pub const HELP_PROFILE: &str = r#"usage: gremlin-ctl profile [-h] [--without-unfinished]
+                           {load,save,export} [file]
 
-loads or saves the profile
+loads, saves or exports the profile
 
 positional arguments:
-  {load,save}
-  file         profile file (load)
+  {load,save,export}
+  file                  profile file (load) or the copy's full path (export)
 
 options:
-  -h, --help   show this help message and exit
+  -h, --help            show this help message and exit
+  --without-unfinished  save or export without the unfinished boxes (the answer
+                        names them); otherwise they make the call busy
 "#;
 
 pub const HELP_COMMANDS: &str = r#"usage: gremlin-ctl commands [-h]
@@ -202,7 +205,8 @@ options:
   -h, --help            show this help message and exit
 "#;
 
-pub const HELP_PROGRAM: &str = r#"usage: gremlin-ctl program [-h] {exit,restart,version,paths} [{save,discard}]
+pub const HELP_PROGRAM: &str = r#"usage: gremlin-ctl program [-h] [--without-unfinished]
+                           {exit,restart,version,paths} [{save,discard}]
 
 quits or restarts the program; shows its version or paths
 
@@ -212,6 +216,9 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --without-unfinished  with save: leave the unfinished boxes out of the save
+                        (the answer names them); otherwise they make the call
+                        busy
 "#;
 
 pub const HELP_PLUGINS: &str = r#"usage: gremlin-ctl plugins [-h] {list}

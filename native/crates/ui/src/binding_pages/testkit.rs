@@ -125,10 +125,48 @@ pub(crate) struct FakePage {
     /// How often the rows asked `build_facts`, and the address of the answers each
     /// `scan_in` was given, in order (one set of answers per build is the rule).
     pub(crate) build_facts_calls: std::cell::Cell<usize>,
+    /// How many times a build asked for its rows' scans and leaves (`details_of`).
+    pub(crate) details_of_calls: std::cell::Cell<usize>,
+    /// How many times a build asked for its rows' leaves in one call (`leaves_of`).
+    pub(crate) leaves_of_calls: std::cell::Cell<usize>,
+    /// For each `leaves_of`, whether the rows' step ("list.bindings_rows") was running.
+    pub(crate) leaves_of_in_rows_step: RefCell<Vec<bool>>,
     pub(crate) scan_in_facts: RefCell<Vec<usize>>,
 }
 
 impl FakePage {
+    /// The scan `details_of` answers over the build's answers (their address noted).
+    pub(crate) fn scan_in(
+        &self,
+        real: Option<&InputKey>,
+        facts: &dyn gremlin_core::usages::UsageFacts,
+    ) -> InputScan {
+        let at = std::ptr::from_ref(facts).cast::<()>() as usize;
+        self.scan_in_facts.borrow_mut().push(at);
+        self.scan(real)
+    }
+    /// The scan the setup holds for the input.
+    pub(crate) fn scan(&self, real: Option<&InputKey>) -> InputScan {
+        let mut scan = InputScan::default();
+        let Some(at) = real.and_then(|k| self.input_pos(k)) else {
+            return scan;
+        };
+        if self.state.strict_library && self.inputs[at].seqs.is_empty() {
+            // The scan is read from the actions: none, nothing to report.
+            return scan;
+        }
+        let s = &self.inputs[at].scan;
+        if let Some(cant) = s.get("cant").and_then(Value::as_object) {
+            for (k, v) in cant {
+                scan.cant
+                    .insert(k.parse().unwrap(), v.as_str().unwrap().into());
+            }
+        }
+        scan.not_found = s.get("not_found").and_then(Value::as_i64).unwrap_or(0);
+        scan.devices = s.get("devices").map(strs).unwrap_or_default();
+        scan.condition = s.get("condition").and_then(Value::as_bool).unwrap_or(false);
+        scan
+    }
     pub(crate) fn new(sc: &Value, log: Log) -> Self {
         let guid = sc
             .get("guid")
@@ -172,6 +210,9 @@ impl FakePage {
             on_emit: Rc::default(),
             facts: None,
             build_facts_calls: std::cell::Cell::new(0),
+            details_of_calls: std::cell::Cell::new(0),
+            leaves_of_calls: std::cell::Cell::new(0),
+            leaves_of_in_rows_step: RefCell::new(Vec::new()),
             scan_in_facts: RefCell::new(Vec::new()),
         }
     }
@@ -883,41 +924,25 @@ impl ProfileAccess for FakePage {
             .map(|at| Self::leaves_of(&self.inputs[at].seqs))
             .unwrap_or_default()
     }
+    fn leaves_of(
+        &self,
+        reals: &[Option<InputKey>],
+        _facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+    ) -> Vec<Vec<Leaf>> {
+        self.leaves_of_calls.set(self.leaves_of_calls.get() + 1);
+        self.leaves_of_in_rows_step
+            .borrow_mut()
+            .push(gremlin_core::trace_response::is_open("list.bindings_rows"));
+        reals
+            .iter()
+            .map(|real| self.leaves(real.as_ref()))
+            .collect()
+    }
     fn build_facts(
         &self,
     ) -> Option<std::sync::Arc<dyn gremlin_core::usages::UsageFacts + Send + Sync>> {
         self.build_facts_calls.set(self.build_facts_calls.get() + 1);
         self.facts.clone()
-    }
-    fn scan_in(
-        &self,
-        real: Option<&InputKey>,
-        facts: &dyn gremlin_core::usages::UsageFacts,
-    ) -> InputScan {
-        let at = std::ptr::from_ref(facts).cast::<()>() as usize;
-        self.scan_in_facts.borrow_mut().push(at);
-        self.scan(real)
-    }
-    fn scan(&self, real: Option<&InputKey>) -> InputScan {
-        let mut scan = InputScan::default();
-        let Some(at) = real.and_then(|k| self.input_pos(k)) else {
-            return scan;
-        };
-        if self.state.strict_library && self.inputs[at].seqs.is_empty() {
-            // The scan is read from the actions: none, nothing to report.
-            return scan;
-        }
-        let s = &self.inputs[at].scan;
-        if let Some(cant) = s.get("cant").and_then(Value::as_object) {
-            for (k, v) in cant {
-                scan.cant
-                    .insert(k.parse().unwrap(), v.as_str().unwrap().into());
-            }
-        }
-        scan.not_found = s.get("not_found").and_then(Value::as_i64).unwrap_or(0);
-        scan.devices = s.get("devices").map(strs).unwrap_or_default();
-        scan.condition = s.get("condition").and_then(Value::as_bool).unwrap_or(false);
-        scan
     }
     fn start_count(&self, real: &InputKey) -> usize {
         self.input_pos(real)
@@ -951,6 +976,33 @@ impl ProfileAccess for FakePage {
                     paths: serde_json::to_value(&paths).unwrap_or(Value::Null),
                     hover: json!({"bindings": starts}),
                 }
+            })
+            .collect()
+    }
+    /// Each row's scan and leaves as `scan_in` (or `scan`) and `leaves` answer them, found by the
+    /// fake's own lookup (no logged `find`), and counted in `details_of_calls`.
+    fn details_of(
+        &self,
+        guid: &str,
+        rows: &[(InputType, i64)],
+        mode: &str,
+        facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+    ) -> Vec<(InputScan, Vec<Leaf>)> {
+        self.details_of_calls.set(self.details_of_calls.get() + 1);
+        rows.iter()
+            .map(|(kind, id)| {
+                let key = InputKey {
+                    device: guid.into(),
+                    kind: *kind,
+                    id: *id,
+                    mode: mode.into(),
+                };
+                let real = self.input_pos(&key).map(|_| key);
+                let scan = match facts {
+                    Some(facts) => self.scan_in(real.as_ref(), facts),
+                    None => self.scan(real.as_ref()),
+                };
+                (scan, self.leaves(real.as_ref()))
             })
             .collect()
     }

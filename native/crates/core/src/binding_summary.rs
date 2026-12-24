@@ -102,6 +102,8 @@ pub struct SummaryView<'a> {
 
 impl<'a> SummaryView<'a> {
     pub fn of(profile: &'a Profile) -> Self {
+        #[cfg(any(test, feature = "count-graph-builds"))]
+        crate::flow::build_count::view_built();
         let mut boxes: HashMap<String, &'a Element> = HashMap::new();
         for element in &profile.library {
             let Some(id) = element.attribute("id") else {
@@ -494,13 +496,20 @@ pub fn binding_leaves(
     Some(SummaryView::of(profile).leaves_up_to_actions(facts, &[start.id.as_str()]))
 }
 
-/// `item_leaves(item)`: every action of every binding of an input.
+/// `item_leaves(item)`: every action of every binding of an input. A page that asks it for
+/// many inputs makes one [`SummaryView`] and asks [`SummaryView::item_leaves`] for each.
 pub fn item_leaves(facts: &dyn UsageFacts, profile: &Profile, item: &Input) -> Vec<Leaf> {
-    let view = SummaryView::of(profile);
-    item.bindings
-        .iter()
-        .flat_map(|start| view.leaves_up_to_actions(facts, &[start.id.as_str()]))
-        .collect()
+    SummaryView::of(profile).item_leaves(facts, item)
+}
+
+impl SummaryView<'_> {
+    /// [`item_leaves`] over this view's graph.
+    pub fn item_leaves(&self, facts: &dyn UsageFacts, item: &Input) -> Vec<Leaf> {
+        item.bindings
+            .iter()
+            .flat_map(|start| self.leaves_up_to_actions(facts, &[start.id.as_str()]))
+            .collect()
+    }
 }
 
 /// `binding_targets(leaves)`: one target text per action; an action with no target has

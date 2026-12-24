@@ -165,7 +165,8 @@ function shownBindings(lane, frame, scroll, layout) {
 }
 
 // The line of one connection from its out point to its target's in point; a
-// Wait box's loop back runs under both boxes (16 S79).
+// Wait box's loop back runs under both boxes, LOOP_Y below the lower one, clear
+// of their live words (16 S79).
 function pathOf(c, from, to, layout) {
     var pts = Hit.outPoints(from, layout)
     var p = pts[0]
@@ -177,8 +178,8 @@ function pathOf(c, from, to, layout) {
     if (!p)
         return []
     if (c.loop_back) {
-        var low = Math.max(from.y, to.y) + layout.box.h + layout.box.h / 4
-        var g = layout.box.h / 4
+        var low = Math.max(from.y, to.y) + layout.box.h + LOOP_Y
+        var g = loopSide(layout)
         return [{ x: p.x, y: p.y }, { x: p.x + g, y: p.y }, { x: p.x + g, y: low },
                 { x: q.x - g, y: low }, { x: q.x - g, y: q.y }, { x: q.x, y: q.y }]
     }
@@ -238,9 +239,14 @@ function windowsInside(now, made) {
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "folded", mode, text, state, pause, x, y, w}] (16 S70-S72, S75, S102). `mode`
-// is the lane's: a binding is drawn in its own mode's lane (16 S69), and the
-// Mode gate is titled by it.
+// "folded", mode, text, state, pause, words, x, y, w}] (16 S70-S72, S75,
+// S102). `mode` is the lane's: a binding is drawn in its own mode's lane (16
+// S69), and the Mode gate is titled by it. `words` names the gates of
+// lights_json whose "not run: ..." words this gate draws (16 S109; lights_json
+// gives them to the Mode gate): the gate that carries the Pause gate draws
+// them after it, one line in the band, as a folded chip does (a Mode gate's
+// words would run under a Pause gate on the Claim gate); else each gate its
+// own, and a Mode gate with no Claim gate drawn both.
 function gatesOf(b, mode, layout, chips) {
     if (b.pending || !b.gates || !b.gate_places)
         return []
@@ -250,15 +256,19 @@ function gatesOf(b, mode, layout, chips) {
     if (chips) {
         var right = claim ? claim.x + w : at.x + w
         return [{ start: b.start, gate: "folded", mode: mode, text: "", state: b.gates.mode.state,
-                  pause: !!b.gates.pause, claim: !!claim, x: at.x, y: at.y, w: right - at.x }]
+                  pause: !!b.gates.pause, words: ["mode", "claim"], claim: !!claim, x: at.x, y: at.y,
+                  w: right - at.x }]
     }
     var pause = !!b.gates.pause
+    var both = !!(claim && b.gates.claim)
     // The Pause gate goes under the last gate drawn (16 S75).
     var out = [{ start: b.start, gate: "mode", mode: mode, text: b.gates.mode.text, state: b.gates.mode.state,
-                 pause: pause && !(claim && b.gates.claim), x: at.x, y: at.y, w: w }]
-    if (claim && b.gates.claim)
+                 pause: pause && !both, words: !both ? ["mode", "claim"] : pause ? [] : ["mode"],
+                 x: at.x, y: at.y, w: w }]
+    if (both)
         out.push({ start: b.start, gate: "claim", mode: mode, text: b.gates.claim.text,
-                   state: b.gates.claim.state, pause: pause, x: claim.x, y: claim.y, w: w })
+                   state: b.gates.claim.state, pause: pause, words: pause ? ["mode", "claim"] : ["claim"],
+                   x: claim.x, y: claim.y, w: w })
     return out
 }
 
@@ -443,10 +453,139 @@ function bringRectsIntoView(frames, scrolls, rects, titleRow) {
     return { scrolls: next, rect: Zoom.bounds(shown) }
 }
 
+// The band under a row of boxes (16 S79, S105, S108, S109), in chart units
+// from the boxes' bottom edge: the one owner of where what is drawn there sits
+// and how far it reaches, down and across. From the top: the live words of a
+// box or a gate (FlowBox.qml, FlowGate.qml: a count, values, "stopped here:
+// ...", a gate's Pause gate and "not run: ..."), a found frame's bottom edge
+// (pathRect()), a Wait box's loop line and its caption, the mark and "loops
+// through the Wait box" (pathOf(), FlowConnection.qml), then the next row's
+// found frame top. The heights are fixed: the words shrink to fit them
+// (Text.VerticalFit), the band never grows with the font. Across, live words
+// are one line as long as they are (never cut, 16 S109): a found frame and a
+// loop's uprights keep clear of them by their drawn widths (wordRects()), a
+// binding's gate words follow its Pause gate (gatesOf()), and the chart
+// reaches past all of them (chartRight()).
+// UNDER_ROW is the gap flow_layout's ROW leaves between two rows (ROW less the
+// box height; test/unit/test_flow_under_row.py holds the two together).
+var UNDER_ROW = 52
+// Live words: their frame's top and its fixed height.
+var NOTE_TOP = 2
+var NOTE_H = 15
+// How far live words reach below their row.
+var NOTE_BAND = NOTE_TOP + NOTE_H
+// A found frame's border: 2 px on screen, at most EDGE_MAX chart units (2 px
+// down to 33%).
+var EDGE_MAX = 6
+// The room a found frame's edge has between the words and a loop's line, and
+// between a loop's caption and the next row's boxes; the edge sits in its
+// middle (edgeGap()).
+var EDGE_ROOM = 9
+// The widest line a connection draws (FlowConnection.qml).
+var LINE_W = 2
+// A loop's line, under the words and that room; its mark and note hang just
+// under it (CAPTION_DY below the line's middle), CAPTION_H high, down to
+// LOOP_BAND.
+var LOOP_Y = NOTE_BAND + EDGE_ROOM + LINE_W / 2
+var CAPTION_DY = LINE_W / 2 + 1
+var CAPTION_H = 14
+var LOOP_BAND = LOOP_Y + CAPTION_DY + CAPTION_H
+
+// A found frame's border width in chart units at `zoom`.
+function foundEdge(zoom) {
+    return Math.min(EDGE_MAX, 2 / Math.max(0.01, zoom))
+}
+
+// The gap each side of a found frame's edge at `zoom`: what the border leaves
+// of its room (EDGE_ROOM), halved, so it widens on screen as the zoom grows:
+// 1 px or more down to 45% (3.5 at 100%, 0.6 px at 35%).
+function edgeGap(zoom) {
+    return (EDGE_ROOM - foundEdge(zoom)) / 2
+}
+
+// How far a found frame's outside reaches above its boxes at `zoom`.
+function foundTop(zoom) {
+    return edgeGap(zoom) + foundEdge(zoom)
+}
+
+// How far a loop's uprights run beside its boxes (pathOf()).
+function loopSide(layout) {
+    return layout.box.h / 4
+}
+
+// The found words' backing beside a found frame (FlowLane.qml), px on screen:
+// FOUND_GAP right of the frame, FOUND_PAD each side of the words.
+var FOUND_GAP = 2
+var FOUND_PAD = 4
+// The room the chart keeps right of the furthest part drawn (chartRight()):
+// a box's out point reaches 4 units past its edge; clear of the lane's border.
+var RIGHT_ROOM = 8
+
+// How far right the found words reach beside found frame `path` (pathRect())
+// at `zoom`, the words `wordsW` wide (chart units).
+function foundWordsRight(path, wordsW, zoom) {
+    return path.x + path.w + (FOUND_GAP + 2 * FOUND_PAD) / Math.max(0.01, zoom) + wordsW
+}
+
+// How far right the chart reaches, in chart units (16 S105, S109): its boxes
+// (chart_json's size), the live words drawn (`words`, wordRects()), the found
+// frames (`found`, pathRect()s) and the found words beside them (`foundW`
+// wide; 0: none), and the lines made (`made`, visible(); a loop's uprights
+// where loopClearOf() moves them), with RIGHT_ROOM past them. The chart
+// scrolls this far (FlowCanvas.qml chartWidth), so nothing drawn is cut at its
+// right edge: live words are never cut (16 S109).
+function chartRight(chart, made, words, found, foundW, layout, zoom) {
+    var right = chart.size.w
+    for (var i = 0; i < words.length; i++)
+        right = Math.max(right, words[i].x + words[i].w)
+    for (var f = 0; f < found.length; f++)
+        right = Math.max(right, foundW > 0 ? foundWordsRight(found[f], foundW, zoom) : found[f].x + found[f].w)
+    for (var l = 0; l < made.length; l++) {
+        var cs = made[l].connections
+        for (var k = 0; k < cs.length; k++) {
+            var pts = cs[k].c.loop_back ? loopClearOf(cs[k].pts, words, made[l], l, layout) : cs[k].pts
+            for (var p = 0; p < pts.length; p++)
+                right = Math.max(right, pts[p].x + LINE_W / 2)
+        }
+    }
+    return right + RIGHT_ROOM
+}
+
+// Where the live words are drawn under the boxes and gates that are made
+// (`made`, visible()'s answer), from their drawn widths `widths` (chart units,
+// by box id or "<start>/<gate>"; FlowCanvas.qml's liveWords): [{lane, start,
+// x, y, w, h}] in chart places, each its words' line in the band.
+function wordRects(made, widths, layout) {
+    var out = []
+    var bh = layout.box.h
+    for (var i = 0; i < made.length; i++) {
+        var L = made[i]
+        for (var j = 0; j < L.nodes.length; j++) {
+            var n = L.nodes[j]
+            var w = widths[n.id] || 0
+            if (w > 0)
+                out.push({ lane: i, start: n.kind === "box" ? n.box.binding : n.id,
+                           x: n.x, y: n.y + bh + NOTE_TOP, w: w, h: NOTE_H })
+        }
+        for (var k = 0; k < L.gates.length; k++) {
+            var g = L.gates[k]
+            var gw = widths[g.start + "/" + g.gate] || 0
+            if (gw > 0)
+                out.push({ lane: i, start: g.start, x: g.x, y: g.y + bh + NOTE_TOP, w: gw, h: NOTE_H })
+        }
+    }
+    return out
+}
+
 // The rectangle round one binding's path in its lane (16 S105): its control's
-// box, its gates and the boxes of its band, in chart places, `pad` round them:
-// {lane, x, y, w, h}, or null when the start is not drawn.
-function pathRect(chart, all, start, layout, pad) {
+// box, its gates and the boxes of its band, and their live words (`words`,
+// wordRects()), in chart places. Inside its border (`foundEdge(zoom)` wide,
+// counted here): at the sides a loop's uprights (pathOf()) and edgeGap() past
+// the boxes or their words, whichever reaches further; foundTop() above and
+// the band of live words below, so those words sit inside the frame, and the
+// row above's band and a loop's run under the row stay outside it. {lane, x,
+// y, w, h}, or null when the start is not drawn.
+function pathRect(chart, all, start, layout, zoom, words) {
     var n = all[start]
     if (!n)
         return null
@@ -462,5 +601,70 @@ function pathRect(chart, all, start, layout, pad) {
             rects.push({ x: b.x, y: b.y, w: bw, h: bh })
     }
     var r = Zoom.bounds(rects)
-    return { lane: n.lane, x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
+    var right = r.x + r.w
+    for (var i = 0; words && i < words.length; i++) {
+        if (words[i].start === start && words[i].lane === n.lane)
+            right = Math.max(right, words[i].x + words[i].w)
+    }
+    var side = loopSide(layout) + LINE_W / 2 + edgeGap(zoom) + foundEdge(zoom)
+    var top = foundTop(zoom)
+    var below = NOTE_BAND + foundTop(zoom)
+    return { lane: n.lane, x: r.x - side, y: r.y - top, w: right - r.x + 2 * side, h: r.h + top + below }
+}
+
+// A Wait box's loop (pathOf()'s six points) with its two uprights moved out
+// past any live words (`words`, wordRects()) they would cross in lane `lane`:
+// the right one right of them, the left one left of them (16 S79, S109). An
+// upright moves only where its way and its run in stay clear of the boxes and
+// gates made there (`made`, visible()'s part for the lane).
+function loopClearOf(pts, words, made, lane, layout) {
+    if (pts.length !== 6 || !words || !words.length)
+        return pts
+    var right = _uprightOut(pts[1].x, pts[0], pts[2].y, 1, words, made, lane, layout)
+    var left = _uprightOut(pts[4].x, pts[5], pts[3].y, -1, words, made, lane, layout)
+    if (right === pts[1].x && left === pts[4].x)
+        return pts
+    return [pts[0], { x: right, y: pts[1].y }, { x: right, y: pts[2].y },
+            { x: left, y: pts[3].y }, { x: left, y: pts[4].y }, pts[5]]
+}
+
+// Where an upright at `x`, from its run in at `end` (a box's out or in point)
+// down to `low`, keeps clear of the words; `x` when the way out is not clear.
+function _uprightOut(x, end, low, dir, words, made, lane, layout) {
+    var top = Math.min(end.y, low)
+    var bottom = Math.max(end.y, low)
+    var at = x
+    for (var tries = 0; tries <= words.length; tries++) {
+        var moved = false
+        for (var i = 0; i < words.length; i++) {
+            var w = words[i]
+            if (w.lane !== lane || w.y >= bottom || w.y + w.h <= top)
+                continue
+            if (at + LINE_W <= w.x || at - LINE_W >= w.x + w.w)
+                continue
+            at = dir > 0 ? w.x + w.w + loopSide(layout) : w.x - loopSide(layout)
+            moved = true
+        }
+        if (!moved)
+            return _wayBlocked(at, end, top, bottom, made, layout) ? x : at
+    }
+    return x
+}
+
+// Whether an upright at `x` (from `top` to `bottom`), or its run in from
+// `end`, meets a made box or gate.
+function _wayBlocked(x, end, top, bottom, made, layout) {
+    var bh = layout.box.h
+    var up = { x: x - LINE_W / 2, y: top, w: LINE_W, h: bottom - top }
+    var run = { x: Math.min(x, end.x) + 1, y: end.y - LINE_W / 2, w: Math.abs(x - end.x) - 2, h: LINE_W }
+    var parts = []
+    for (var i = 0; made && i < made.nodes.length; i++)
+        parts.push({ x: made.nodes[i].x, y: made.nodes[i].y, w: layout.box.w, h: bh })
+    for (var k = 0; made && k < made.gates.length; k++)
+        parts.push({ x: made.gates[k].x, y: made.gates[k].y, w: made.gates[k].w, h: bh })
+    for (var j = 0; j < parts.length; j++) {
+        if (Hit.intersects(parts[j], up) || (run.w > 0 && Hit.intersects(parts[j], run)))
+            return true
+    }
+    return false
 }

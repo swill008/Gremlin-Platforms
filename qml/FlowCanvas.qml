@@ -58,7 +58,11 @@ Item {
     readonly property real titleRow: _titleProbe.implicitHeight + 8
     readonly property var frames: Cull.laneFrames(chart, _view.height / zoom, titleRow)
     readonly property real stackHeight: Cull.stackHeight(chart, frames)
-    readonly property real chartWidth: Math.max(chart.size.w, _view.width / zoom)
+    // How far the chart scrolls across: as far as anything drawn reaches
+    // (flow_cull.js chartRight(): the boxes, the live words, a found frame and
+    // its words, a loop's moved uprights), so nothing is cut at its right edge
+    // (16 S105, S109), and at least the view.
+    readonly property real chartWidth: _widthAt(zoom)
     // Where the control boxes start: the inherited chips line up with them.
     readonly property real leftEdge: Cull.leftEdge(chart)
 
@@ -94,12 +98,21 @@ Item {
     // The live layer's record and found control (FlowLive.qml).
     readonly property var shownLights: _live.shown
     readonly property string foundText: _live.foundText
+    // The live words' drawn widths, chart units, by box id or "<start>/<gate>"
+    // (the lane's boxes and gates set them, setWords()), and where they are
+    // drawn (flow_cull.js wordRects(): a found frame and a loop's uprights keep
+    // clear of them, 16 S79, S105, S109).
+    property var _setWords
+    readonly property var liveWords: _setWords || ({})
+    readonly property var wordRects: Cull.wordRects(made, liveWords, layout)
     // The found control's paths (16 S105): [{start, lane, x, y, w, h}], chart
-    // places, a little room round each (flow_cull.js pathRect()).
+    // places, each the outside of its frame at this zoom; flow_cull.js
+    // pathRect() owns the room round the boxes and their words and the border
+    // inside it.
     readonly property var foundPaths: {
         var out = []
         for (var id in _live.foundIds) {
-            var r = Cull.pathRect(chart, nodes, id, layout, layout.box.h / 6)
+            var r = Cull.pathRect(chart, nodes, id, layout, zoom, wordRects)
             if (r) {
                 r.start = id
                 out.push(r)
@@ -107,6 +120,16 @@ Item {
         }
         return out
     }
+    // The found words' font and width, chart units, as the lanes draw them
+    // beside a found frame (FlowLane.qml).
+    readonly property font foundFont: _foundProbe.font
+    readonly property real foundWordsWidth: foundText !== "" ? _foundProbe.implicitWidth : 0
+    // flow_cull.js chartRight(), set a moment after what it reads changes
+    // (_measureReach), never bound: a narrower chart can move the view, the
+    // view remakes what is made, and the reach reads what is made.
+    property real _setReach: 0
+    readonly property var _reachReads: [chart, made, wordRects, foundPaths, foundWordsWidth]
+    on_ReachReadsChanged: Qt.callLater(_measureReach)
     // The zoom the view was last placed for (assigned, never bound).
     property real _zoomWas: 0
 
@@ -207,9 +230,19 @@ Item {
         return start - 2 * titleRow
     }
 
+    // chartWidth at zoom `z`; what a zoom change reads before the binding has
+    // followed it.
+    function _widthAt(z) {
+        return Math.max(chart.size.w, _setReach, _view.width / z)
+    }
+
+    function _measureReach() {
+        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, foundWordsWidth, layout, zoom)
+    }
+
     // The view's place, kept inside the chart as it is drawn at this zoom.
     function _scrollTo(x, y) {
-        var w = Math.max(chart.size.w, _view.width / zoom) * zoom
+        var w = _widthAt(zoom) * zoom
         var h = Cull.stackHeight(chart, Cull.laneFrames(chart, _view.height / zoom, titleRow)) * zoom
         _view.contentX = Math.max(0, Math.min(Math.max(0, w - _view.width), x))
         _view.contentY = Math.max(0, Math.min(Math.max(0, h - _view.height), y))
@@ -254,12 +287,20 @@ Item {
     function boxNote(id) { return Lights.boxNote(shownLights, id) }
     function connectionLight(id) { return Lights.connection(shownLights, id) }
     function gateLit(start, gate) { return Lights.gateLit(shownLights, start, gate === "folded" ? "mode" : gate) }
-    function gateNote(start, gate) {
-        if (gate === "folded")
-            return Lights.gateText(shownLights, start, "mode") || Lights.gateText(shownLights, start, "claim")
-        return Lights.gateText(shownLights, start, gate)
-    }
+    // The "not run: ..." words drawn gate `g` (flow_cull.js gatesOf()) shows.
+    function gateNote(g) { return Lights.gateWords(shownLights, g.start, g.words) }
     function isFound(id) { return !!_live.foundIds[id] }
+    // A box's or gate's live words are `w` wide now (0: none).
+    function setWords(key, w) {
+        if ((liveWords[key] || 0) === w)
+            return
+        var next = _copy(liveWords)
+        if (w > 0)
+            next[key] = w
+        else
+            delete next[key]
+        _setWords = next
+    }
 
     // The order number on a connection whose point has two or more (16 S81).
     function numberOf(c) { return Cull.numberOf(nodes, c) }
@@ -474,6 +515,16 @@ Item {
         visible: false
         text: "Mode"
         font.pixelSize: _canvas.titlePx
+    }
+
+    // The found words (16 S105): 11 px on screen, readable at every zoom
+    // (picture 07); the lanes draw them in this font.
+    Text {
+        id: _foundProbe
+        visible: false
+        text: _canvas.foundText
+        font.pixelSize: 11 / _canvas.zoom
+        font.bold: true
     }
 
     FlowLive {

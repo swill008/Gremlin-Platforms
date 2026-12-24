@@ -335,7 +335,7 @@ fn delete_asks_the_second_question_first_and_cancel_changes_nothing() {
     converted(&mut window, &env, report(&["a.xml", "b.xml"], &[], true));
     assert_eq!(
         window.cleanup_json()["detail"],
-        "2 files · 4 KB · in your Gremlin-Platforms data folder"
+        "2 files · 4 KB · in your Gremlin Platforms data folder"
     );
     assert!(
         window.delete_old_files().is_err(),
@@ -390,7 +390,7 @@ fn a_failed_file_keeps_its_original_and_the_window_says_so() {
     let cleanup = window.cleanup_json();
     assert_eq!(
         cleanup["detail"],
-        "1 file · 2 KB · in your Gremlin-Platforms data folder"
+        "1 file · 2 KB · in your Gremlin Platforms data folder"
     );
     assert!(cleanup["failed_note"]
         .as_str()

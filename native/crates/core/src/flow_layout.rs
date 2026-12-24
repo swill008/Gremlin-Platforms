@@ -155,8 +155,12 @@ pub const ZOOM_MIN: f64 = 0.1;
 pub const ZOOM_MAX: f64 = 4.0;
 /// From one column's left edge to the next: a box and the room for its connections.
 pub const COLUMN: i32 = 200;
+/// The gap between two rows: the band the canvas draws under a row's boxes, their live words,
+/// a found frame's edges and a Wait box's loop line with its caption (16 S79, S105, S109), sized
+/// by `qml/flow_cull.js` (`UNDER_ROW`; `test/unit/test_flow_under_row.py` holds the two together).
+pub const UNDER_ROW: i32 = 52;
 /// From one row's top to the next.
-pub const ROW: i32 = 80;
+pub const ROW: i32 = BOX.h + UNDER_ROW;
 /// The left edge of the first column (the controls).
 pub const LEFT: i32 = 24;
 /// The columns of a start's two gates, between the start and its first box.

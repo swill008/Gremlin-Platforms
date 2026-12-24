@@ -12,7 +12,7 @@
 //! inside one step: [`ProfileAccess::edit_step`] runs it over [`ProfileEdits`] (`edits.rs`),
 //! then announces the change once the profile's lock is let go (R6). The rows' small paths and
 //! hover pictures come from `paths.rs`. This file only maps the page's key and answers onto
-//! them, and adds `input_scan` (the one walk of an input's uses).
+//! them, and adds `details_of` (one walk of the rows' inputs' uses).
 //!
 //! A keyboard key's id is the page's `key_id` (scan code, extended flag in bit 16); the
 //! profile holds `extended << 8 | scan code`, so the id is converted at this edge. Scan codes
@@ -22,7 +22,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::binding_summary::{binding_leaves, item_leaves, item_note};
+use gremlin_core::binding_summary::{binding_leaves, item_leaves, item_note, SummaryView};
 use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
 use gremlin_core::layout_world::LayoutWorld;
 use gremlin_core::modules::guid_key;
@@ -33,7 +33,7 @@ use gremlin_core::profile_model::{
 use gremlin_core::profile_xml::Input;
 use gremlin_core::references::Target;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::{item_usages_for, Ref, UsageFacts};
+use gremlin_core::usages::{item_usages_for, AskOnce, Ref, UsageFacts};
 use serde_json::Value;
 
 use crate::action_editors::offered::{offered_kinds, OfferedKinds};
@@ -135,14 +135,7 @@ fn output_device(found: &Ref) -> String {
     }
 }
 
-/// `input_scan(real)`: one walk over an input's uses, each question asked of the program once
-/// for it (`item_usages_for`).
-fn input_scan(facts: &dyn UsageFacts, model: &ProfileModel, item: &Input) -> InputScan {
-    let found = item_usages_for(model.document(), facts, &[item]);
-    scan_of(found.into_iter().flatten())
-}
-
-/// What an input's uses say of it (`input_scan`).
+/// What an input's uses say of it (`details_of`; the uses come from `item_usages_for`).
 fn scan_of(uses: impl Iterator<Item = Ref>) -> InputScan {
     let mut scan = InputScan::default();
     let mut texts: BTreeMap<usize, Vec<String>> = BTreeMap::new();
@@ -330,26 +323,100 @@ impl ProfileAccess for RustLayoutProfile {
         .unwrap_or_default()
     }
 
-    fn scan(&self, real: Option<&InputKey>) -> InputScan {
-        let Some(facts) = self.world.facts() else {
-            return InputScan::default();
-        };
-        self.scan_in(real, facts.as_ref())
-    }
-
     /// The program's facts, for a build of the rows to ask through one `AskOnce`.
     fn build_facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
         self.world.facts()
     }
 
-    /// `input_scan(real)` over the build's answers `facts` (`item_usages_for` asks them, not a
-    /// snapshot of its own), so a question is asked once for all the rows, not once per row.
-    fn scan_in(&self, real: Option<&InputKey>, facts: &dyn UsageFacts) -> InputScan {
-        self.on_item(real, |model, key| {
-            model.input(key).map(|item| input_scan(facts, model, item))
+    /// Every row's leaves under one lock, over one [`SummaryView`] of the profile and the build's
+    /// one set of answers `facts` (or one of its own, made only when the build passes none): a
+    /// build of the rows makes the profile's graph once, not per row, and one snapshot of the
+    /// program, not one per ask.
+    fn leaves_of(
+        &self,
+        reals: &[Option<InputKey>],
+        facts: Option<&dyn UsageFacts>,
+    ) -> Vec<Vec<Leaf>> {
+        let none = || reals.iter().map(|_| Vec::new()).collect::<Vec<_>>();
+        let Some(program) = self.world.facts() else {
+            return none();
+        };
+        let own;
+        let facts: &dyn UsageFacts = match facts {
+            Some(facts) => facts,
+            None => {
+                own = AskOnce::new(program.as_ref());
+                &own
+            }
+        };
+        self.run(|model| {
+            let model = &*model;
+            let view = SummaryView::of(model.document());
+            reals
+                .iter()
+                .map(|real| {
+                    real.as_ref()
+                        .and_then(|real| model.input(&to_core(real)))
+                        .map(|item| view.item_leaves(facts, item))
+                        .unwrap_or_default()
+                })
+                .collect::<Vec<_>>()
         })
-        .flatten()
-        .unwrap_or_default()
+        .unwrap_or_else(none)
+    }
+
+    /// Every row's scan (what its bindings use and lack) and leaves under one lock: one walk of
+    /// the profile's uses (`item_usages_for` over all the rows' inputs at once) and one
+    /// [`SummaryView`] for the leaves, so a build of the rows makes the profile's graph twice,
+    /// not twice per row.
+    fn details_of(
+        &self,
+        guid: &str,
+        rows: &[(InputType, i64)],
+        mode: &str,
+        facts: Option<&dyn UsageFacts>,
+    ) -> Vec<(InputScan, Vec<Leaf>)> {
+        let none = || {
+            rows.iter()
+                .map(|_| (InputScan::default(), Vec::new()))
+                .collect::<Vec<_>>()
+        };
+        let Some(program) = self.world.facts() else {
+            return none();
+        };
+        // The scans and the leaves ask the build's one set of answers (or one of their own,
+        // made only when the build passes none).
+        let own;
+        let facts: &dyn UsageFacts = match facts {
+            Some(facts) => facts,
+            None => {
+                own = AskOnce::new(program.as_ref());
+                &own
+            }
+        };
+        self.run(|model| {
+            let model = &*model;
+            let items: Vec<Option<&Input>> = rows
+                .iter()
+                .map(|(kind, id)| {
+                    model.input(&CoreKey::new(guid, *kind, core_id(*kind, *id), mode))
+                })
+                .collect();
+            let found: Vec<&Input> = items.iter().flatten().copied().collect();
+            let mut uses = item_usages_for(model.document(), facts, &found).into_iter();
+            let view = SummaryView::of(model.document());
+            items
+                .iter()
+                .map(|item| match item {
+                    Some(item) => (
+                        scan_of(uses.next().unwrap_or_default().into_iter()),
+                        view.item_leaves(facts, item),
+                    ),
+                    None => (InputScan::default(), Vec::new()),
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_else(none)
     }
 
     fn device_inputs(&self) -> Vec<InputKey> {

@@ -11,14 +11,19 @@ import "flow_cull.js" as Cull
 // fold into one dashed "Mode · Claim" chip. Each gate is titled like a box:
 // "Mode: <name>" (the path's mode) or "Claim" on top, and its line under it,
 // chart_json's (`gates`: "active", "claimed: T.16000M"; contract 3.14). The
-// note is lights_json's ("not run: …", 16 S109). While the profile is paused
-// (chart_json's `gates.pause`) a Pause gate is drawn under the last gate of the
-// path (16 S75).
+// note is lights_json's ("not run: …", 16 S109), on the gate flow_cull.js
+// gatesOf() gives it to (`words`). While the profile is paused (chart_json's
+// `gates.pause`) a Pause gate is drawn under the last gate of the path (16
+// S75), and that gate carries the note. The Pause gate and the note are one
+// line in the band under the row that flow_cull.js keeps for live words
+// (NOTE_TOP, NOTE_H), the note after the Pause gate, as long as its words
+// (never cut).
 Item {
     id: _gate
     objectName: "flowGate:" + (gate ? gate.start + "/" + gate.gate : "")
 
-    // flow_cull.js gatesOf(): {start, gate, mode, text, state, x, y, w, claim?}.
+    // flow_cull.js gatesOf(): {start, gate, mode, text, state, pause, words, x,
+    // y, w, claim?}.
     property var gate: null
     property var layout: null
     property bool lit: false
@@ -37,6 +42,14 @@ Item {
                                    : gate.gate === "mode" ? qsTr("Mode: %1").arg(gate.mode || "") : qsTr("Claim")
     readonly property string shownText: folded ? (gate.claim ? qsTr("Mode · Claim") : qsTr("Mode")) : (gate ? gate.text : "")
     readonly property bool _muted: !!gate && gate.state === "not active"
+    // How far below the row's top the lane draws this gate: a folded chip sits
+    // in the middle of the two gates' row.
+    readonly property real rowOffset: folded && layout ? layout.box.h * 0.2 : 0
+    // The row's band under the boxes, in this gate's places.
+    readonly property real _bandTop: layout ? layout.box.h - rowOffset : 0
+    // How wide the live words are drawn (0: none), chart units from the gate's
+    // left edge: flow_cull.js keeps a found frame and a loop clear of them.
+    readonly property real wordsWidth: note !== "" ? _noteText.x + _noteText.contentWidth : paused ? _pause.width : 0
 
     width: gate ? gate.w : 0
     // Placed by the lane; a folded chip sits in the middle of the two gates' row.
@@ -100,24 +113,15 @@ Item {
         horizontalAlignment: _gate.folded ? Text.AlignHCenter : Text.AlignLeft
     }
 
-    Text {
-        objectName: "flowGateNote"
-        visible: _gate.note !== ""
-        y: parent.height + 2
-        width: parent.width
-        text: _gate.note
-        color: Style.dangerText
-        font.pixelSize: 10
-        wrapMode: Text.WordWrap
-    }
-
-    // The Pause gate (16 S75): only while the profile is paused.
+    // The Pause gate (16 S75): only while the profile is paused, as wide as
+    // its word.
     Item {
+        id: _pause
         objectName: "flowGatePause"
         visible: _gate.paused
-        y: parent.height + (_gate.note !== "" ? 16 : 4)
-        width: parent.width
-        height: 18
+        y: _gate._bandTop + Cull.NOTE_TOP
+        width: _pauseText.contentWidth + 12
+        height: Cull.NOTE_H
         Shape {
             anchors.fill: parent
             visible: _gate._inView(parent.y, parent.height)
@@ -127,14 +131,38 @@ Item {
                 strokeStyle: ShapePath.DashLine
                 dashPattern: [4, 3]
                 fillColor: Style.bgWell
-                PathRectangle { x: 0.5; y: 0.5; width: _gate.width - 1; height: 17; radius: 4 }
+                PathRectangle { x: 0.5; y: 0.5; width: _pause.width - 1; height: _pause.height - 1; radius: 4 }
             }
         }
         Text {
-            anchors.centerIn: parent
+            id: _pauseText
+            objectName: "flowGatePauseText"
+            x: 6
+            y: 1
+            height: parent.height - 2
             text: qsTr("Pause")
             color: Style.fg
             font.pixelSize: 10
+            fontSizeMode: Text.VerticalFit
+            minimumPixelSize: 6
+            verticalAlignment: Text.AlignVCenter
         }
+    }
+
+    // Why the binding didn't run (16 S109): one line, after the Pause gate.
+    Text {
+        id: _noteText
+        objectName: "flowGateNote"
+        visible: _gate.note !== ""
+        x: _gate.paused ? _pause.width + 4 : 0
+        y: _gate._bandTop + Cull.NOTE_TOP + 1
+        height: Cull.NOTE_H - 2
+        text: _gate.note
+        color: Style.dangerText
+        font.pixelSize: 10
+        fontSizeMode: Text.VerticalFit
+        minimumPixelSize: 6
+        verticalAlignment: Text.AlignVCenter
+        wrapMode: Text.NoWrap
     }
 }

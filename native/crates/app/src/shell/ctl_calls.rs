@@ -86,8 +86,10 @@ pub(crate) struct Parts {
     pub history: Option<Arc<History>>,
     /// The logs folder (`log`).
     pub logs_dir: Option<PathBuf>,
-    /// The main window's `Backend` object (0 before `Main.qml` is up).
-    pub backend: usize,
+    /// The main window's `Backend` rules by name, as the command and save calls reach them (the
+    /// program's: [`BackendAt`], the one place the `Backend` object's address lives; 0 before
+    /// `Main.qml` is up).
+    pub window: Arc<dyn MainWindowCalls>,
     /// Test mode (`--test-api`): the `test.*` calls join.
     pub test_mode: bool,
     /// The Options window's backend (installed before the calls register).
@@ -115,7 +117,7 @@ impl Parts {
             config,
             history,
             logs_dir,
-            backend,
+            window: Arc::new(BackendAt(backend)),
             test_mode,
             options: options::backend(),
             devices: None,
@@ -230,9 +232,14 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     );
     add(
         "profile.save",
-        main_spec("Saves the open profile to its file.")
-            .timeout(gremlin_core::control::LONG_TIMEOUT)
-            .wait_flag(),
+        main_spec(
+            "Saves the open profile to its file {without_unfinished?}; busy, naming them, while \
+             the profile has unfinished boxes (the save would leave them out), unless \
+             without_unfinished. The answer lists what was left out (left_out).",
+        )
+        .arg(WITHOUT_UNFINISHED, without_unfinished_arg())
+        .timeout(gremlin_core::control::LONG_TIMEOUT)
+        .wait_flag(),
         profile_save,
     );
     add(
@@ -349,6 +356,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             "discard",
             Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
         )
+        .arg(WITHOUT_UNFINISHED, without_unfinished_arg())
     };
     // The exits leave their quit to the API, to start after the answer (M11); in api.batch
     // only as the last call.
@@ -370,8 +378,10 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             main_spec(
                 "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the \
                  window's place is saved) after answering; busy, naming them, while the profile \
-                 or a window has unsaved changes, unless discard {save?, discard?}. In api.batch \
-                 only as the last call.",
+                 or a window has unsaved changes, unless discard {save?, discard?, \
+                 without_unfinished?}; save is busy, naming them, while the profile has \
+                 unfinished boxes, unless without_unfinished. In api.batch only as the last \
+                 call.",
             )
             .timeout(LONG_TIMEOUT),
         )
@@ -388,7 +398,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         save_args(
             main_spec(
                 "Ends the program and starts it again, as program.exit {save?, discard?, \
-                 qt_env?}; refused in test mode.",
+                 without_unfinished?, qt_env?}; refused in test mode.",
             )
             .timeout(LONG_TIMEOUT),
         )
@@ -414,7 +424,12 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             program_calls::restart_with(&parts, args, "qml.debug.start", next, &api)
         })
     };
-    super::qml_debug_calls::register(api, parts.test_mode, restart_with, parts.backend);
+    super::qml_debug_calls::register(
+        api,
+        parts.test_mode,
+        restart_with,
+        Arc::clone(&parts.window),
+    );
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")
@@ -675,10 +690,25 @@ fn read_tray() -> Value {
 
 // --- commands, command.run, profile.save -------------------------------------------------
 
+/// The main window's `Backend` rules by name (main thread): the answer, or the call error it
+/// raised.
+pub(crate) trait MainWindowCalls: Send + Sync {
+    fn call(&self, name: &str, args: &Value) -> Result<Value, CallError>;
+}
+
+/// The `Backend` object at an address (the program's window).
+pub(crate) struct BackendAt(pub(crate) usize);
+
+impl MainWindowCalls for BackendAt {
+    fn call(&self, name: &str, args: &Value) -> Result<Value, CallError> {
+        backend_call_at(self.0, name, args)
+    }
+}
+
 /// A Backend call by name on the main window's rules (main thread): its answer, or the call
 /// error it raised.
 fn backend_call(p: &Parts, name: &str, args: &Value) -> Result<Value, CallError> {
-    backend_call_at(p.backend, name, args)
+    p.window.call(name, args)
 }
 
 /// [`backend_call`] for the `Backend` at `address`.
@@ -752,43 +782,6 @@ pub(crate) fn is_refused_command(name: &str) -> bool {
         .collect::<String>()
         .to_lowercase();
     plain.contains("displaysoff") || plain.contains("displayoff")
-}
-
-fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallError> {
-    let path = backend_call(p, "profile_path", &json!([]))?
-        .as_str()
-        .unwrap_or_default()
-        .to_owned();
-    if path.is_empty() {
-        return Err(CallError::new(
-            "The open profile has no file yet, so save it in the program first (File \u{203a} Save As).",
-            Code::NotReady,
-        ));
-    }
-    // Not grouped in History: a profile save is several entries; each is marked "(by API)".
-    let saved =
-        gremlin_core::history::made_by("api", || backend_call(p, "save_profile", &json!([path])))?;
-    if saved.as_bool() != Some(true) {
-        let state = backend_call(p, "state", &json!([]))?;
-        let problem = |key: &str| {
-            state[key]
-                .as_str()
-                .unwrap_or_default()
-                .trim()
-                .trim_end_matches('.')
-                .to_owned()
-        };
-        let mut reason = problem("last_save_problem");
-        if reason.is_empty() {
-            reason = problem("save_problem");
-        }
-        return Err(failed(if reason.is_empty() {
-            "The profile wasn't saved.".to_owned()
-        } else {
-            format!("The profile wasn't saved: {reason}")
-        }));
-    }
-    Ok(json!({"profile": path, "saved": true}))
 }
 
 // --- devices ---------------------------------------------------------------------------
@@ -1335,10 +1328,13 @@ fn log_lines(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
 mod events;
 mod log_calls;
 mod program_calls;
+mod save_calls;
 mod waits;
 
 pub(crate) use events::{send_event, DeviceWatch, WindowWatch};
 pub(crate) use program_calls::{iso_utc, real_unsaved, ProgramParts};
+use save_calls::profile_save;
+pub(crate) use save_calls::{save_checked, without_unfinished_arg, WITHOUT_UNFINISHED};
 
 #[cfg(test)]
 mod tests;

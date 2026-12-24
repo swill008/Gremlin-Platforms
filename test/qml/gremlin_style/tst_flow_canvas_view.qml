@@ -105,7 +105,8 @@ TestCase {
     // Mode Default with `n0` bindings (Button 1..n0), each a control, two gates
     // and Map to vJoy; Mode Combat (inherits from Default) with an inherited
     // chip and `n1` bindings of its own (Button 40, then Button 101...). Box
-    // places as flow_layout's (LEFT 24, COLUMN 200, ROW 80, LANE_HEAD 40).
+    // places as flow_layout's (LEFT 24, COLUMN 200, LANE_HEAD 40), rows 80 apart:
+    // the view's cases need no more room under a row than that.
     function chart(n0, n1, wide) {
         var lanes = []
         var boxes = []

@@ -512,3 +512,41 @@ fn the_sensitivity_curve_is_read_from_its_connections() {
         "Sensitivity (Advanced)"
     );
 }
+
+/// 05 S45; 04 S11: an unfinished box's warning on its tag names the box the way the window's
+/// list and the API do: its own label, else its kind's shown name (the rules' own name when no
+/// registry is installed).
+#[test]
+fn an_unfinished_boxs_warning_names_it_by_its_label() {
+    use crate::profile_model::ActionRules;
+    let mut rules = ActionRules::new();
+    rules.register(
+        "test-probe",
+        "Probe",
+        |_| vec!["Fill the probe.".to_owned()],
+    );
+    let labelled = "<action id=\"p1\" type=\"test-probe\"><property type=\"string\">\
+                    <name>action-label</name><value>Alarm</value></property></action>";
+    let plain = "<action id=\"p2\" type=\"test-probe\"/>";
+    let text = format!(
+        "<profile version=\"17\"><inputs>{}{}</inputs><settings/><library>{labelled}{plain}\
+         </library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        input("button", 1, "Default", &[("b1", &["p1"])]),
+        input("button", 2, "Default", &[("b2", &["p2"])]),
+    );
+    let profile = read(&text).unwrap();
+    let warning = |number: &str| {
+        let row = row_paths(
+            &facts(),
+            Some(&rules),
+            &profile,
+            DEV,
+            "button",
+            number,
+            "Default",
+        );
+        row.paths[0].tags[0].warning.clone()
+    };
+    assert_eq!(warning("1").as_deref(), Some("Alarm: Fill the probe."));
+    assert_eq!(warning("2").as_deref(), Some("Probe: Fill the probe."));
+}
