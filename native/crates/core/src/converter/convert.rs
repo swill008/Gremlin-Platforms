@@ -239,6 +239,9 @@ impl<'a, 'n> Walk<'a, 'n> {
             if let Some(why) = carry::now_and_then(library, action, later) {
                 return Err(ConvertError::CheckFailed(why));
             }
+            if let Some(why) = carry::chain_decides(library, action, &self.behavior) {
+                return Err(ConvertError::CheckFailed(why));
+            }
             let carried = later && carry::carries(library, action);
             if carried {
                 let why = carry::refused(

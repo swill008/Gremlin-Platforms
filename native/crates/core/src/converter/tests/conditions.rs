@@ -206,26 +206,15 @@ fn a_condition_inside_a_condition_converts_by_the_same_rule() {
     same_meaning(&old, &done.text).expect("same meaning");
 }
 
-/// (d) 16 S314, S296: a nested case the rule can't show the same is still refused with the
-/// reason: in a Chain's step, a Tempo after the Condition keeps a memory, and each branch would
-/// get its own Tempo.
+/// (d) 16 S314, S296: a case the rule can't show the same is still refused with the reason: a
+/// Tempo after the Condition keeps a memory, and each branch would get its own Tempo.
 #[test]
-fn a_nested_condition_with_a_memory_after_it_is_still_refused() {
-    let chain = action(
-        "c1",
-        "chain",
-        &format!(
-            "{}{}",
-            list("chain-0", &["k1", "t1"]),
-            prop("float", "timeout", "0.0")
-        ),
-    );
+fn a_condition_with_a_memory_after_it_is_still_refused() {
     let old = profile(
         16,
         &[input("axis", "1", "Default", &["r1"])],
         &[
-            root("r1", "", &["c1"]),
-            chain,
+            root("r1", "", &["k1", "t1"]),
             held("k1", 2, &["precision"], &["normal"], "both"),
             sensitivity("precision", 40, 50),
             sensitivity("normal", 10, 100),
