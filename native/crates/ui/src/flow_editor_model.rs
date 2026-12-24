@@ -228,6 +228,41 @@ pub mod qobject {
         fn move_binding(self: Pin<&mut FlowEditor>, start: &QString, earlier: bool) -> QString;
         #[qinvokable]
         fn gate_device(self: &FlowEditor, start: &QString) -> QString;
+
+        // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames' declared actions
+        // (`qml/flow_frames.js`); every rule is `flow_editor_window/frames.rs`'.
+        #[qinvokable]
+        fn select_frame(self: Pin<&mut FlowEditor>, id: &QString, add: bool) -> QString;
+        #[qinvokable]
+        fn add_frame(
+            self: Pin<&mut FlowEditor>,
+            x: i32,
+            y: i32,
+            width: i32,
+            height: i32,
+            label: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn move_frame(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            x: i32,
+            y: i32,
+            alone: bool,
+        ) -> QString;
+        #[qinvokable]
+        fn resize_frame(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            x: i32,
+            y: i32,
+            width: i32,
+            height: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn rename_frame(self: Pin<&mut FlowEditor>, id: &QString, label: &QString) -> QString;
+        #[qinvokable]
+        fn delete_frame(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
     }
 
     impl cxx_qt::Initialize for FlowEditor {}
@@ -743,6 +778,52 @@ impl qobject::FlowEditor {
     fn gate_device(&self, start: &QString) -> QString {
         let start = start.to_string();
         qs(&self.read(|r| r.gate_device(&start)))
+    }
+
+    // ---- FRAMES hook (pf9/frames): the labelled frames ------------------------------------
+
+    fn select_frame(self: Pin<&mut Self>, id: &QString, add: bool) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.select_frame(&id, add))
+    }
+
+    fn add_frame(
+        self: Pin<&mut Self>,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        label: &QString,
+    ) -> QString {
+        let label = label.to_string();
+        self.step(|r| r.add_frame(x, y, width, height, &label))
+    }
+
+    fn move_frame(self: Pin<&mut Self>, id: &QString, x: i32, y: i32, alone: bool) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.move_frame(&id, x, y, alone))
+    }
+
+    fn resize_frame(
+        self: Pin<&mut Self>,
+        id: &QString,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    ) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.resize_frame(&id, x, y, width, height))
+    }
+
+    fn rename_frame(self: Pin<&mut Self>, id: &QString, label: &QString) -> QString {
+        let (id, label) = (id.to_string(), label.to_string());
+        self.step(|r| r.rename_frame(&id, &label))
+    }
+
+    fn delete_frame(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.delete_frame(&id))
     }
 }
 

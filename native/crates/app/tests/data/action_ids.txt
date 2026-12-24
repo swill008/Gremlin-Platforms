@@ -437,6 +437,12 @@ flowEditor.delete
 flowEditor.distribute
 flowEditor.flow.insert
 flowEditor.followPresses
+flowEditor.frame.add
+flowEditor.frame.delete
+flowEditor.frame.move
+flowEditor.frame.rename
+flowEditor.frame.resize
+flowEditor.frame.select
 flowEditor.gate.open
 flowEditor.help
 flowEditor.library.filter

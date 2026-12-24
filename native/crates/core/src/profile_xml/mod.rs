@@ -210,6 +210,9 @@ pub struct Profile {
     /// The control boxes put on the chart with no binding yet, in the order put there (16 S63,
     /// D-16-FREE-CONTROL): layout entries at the end of `<inputs>`, never bindings (04 S68).
     pub free_controls: Vec<crate::flow::FreeControl>,
+    /// FRAMES (pf9/frames, D-16-FRAMES): the chart's labelled frames, in the order drawn, each a
+    /// rectangle on the chart's world plane (`<frames>`, written only when there is one).
+    pub frames: Vec<crate::flow::Frame>,
     /// `<scripts>` kept as read.
     pub scripts: Element,
     pub devices: Vec<Device>,
@@ -229,6 +232,7 @@ impl Default for Profile {
             }],
             lane_places: std::collections::BTreeMap::new(),
             free_controls: Vec::new(),
+            frames: Vec::new(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),
         }

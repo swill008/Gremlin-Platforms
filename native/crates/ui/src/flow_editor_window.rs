@@ -14,12 +14,15 @@
 
 mod chart;
 mod edits;
+mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
 mod library_panel;
 mod lights;
 mod setup;
 mod status;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_frames; // FRAMES (pf9/frames)
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]
@@ -79,6 +82,9 @@ pub enum View {
 pub struct Selection {
     pub boxes: Vec<String>,
     pub connections: Vec<String>,
+    /// FRAMES (pf9/frames): the selected labelled frames, by id; a frame is selected alone
+    /// (`frames.rs` `select_frame`), and selecting a box clears them.
+    pub frames: Vec<String>,
 }
 
 /// What the control box dialog holds at OK (USER 1 a; CONTROLBOX's `HeldBindingEdits`): each
@@ -281,6 +287,8 @@ impl FlowEditor {
                 .connections
                 .retain(|id| connections.contains(id));
         }
+        // FRAMES hook (pf9/frames): a frame deleted elsewhere (Undo, another window) leaves it.
+        self.keep_selected_frames();
     }
 
     /// `f` over the chart last made (made now when there is none).
@@ -343,8 +351,12 @@ impl FlowEditor {
     }
 
     pub fn selection_json(&self) -> String {
-        json!({"boxes": self.selection.boxes, "connections": self.selection.connections})
-            .to_string()
+        json!({
+            "boxes": self.selection.boxes,
+            "connections": self.selection.connections,
+            "frames": self.selection.frames,
+        })
+        .to_string()
     }
 
     pub fn selection(&self) -> &Selection {
@@ -671,6 +683,8 @@ impl FlowEditor {
         if !add {
             self.selection = Selection::default();
         }
+        // FRAMES hook (pf9/frames): a box selection has no frame, Ctrl+click included.
+        self.selection.frames.clear();
         if let Some(at) = self.selection.boxes.iter().position(|b| b == id) {
             if add {
                 self.selection.boxes.remove(at);
@@ -691,6 +705,7 @@ impl FlowEditor {
         self.selection = Selection {
             boxes: Vec::new(),
             connections: vec![id.to_owned()],
+            frames: Vec::new(), // FRAMES hook: a box selection has no frame
         };
         String::new()
     }
@@ -720,7 +735,11 @@ impl FlowEditor {
                 })
                 .filter_map(|c| c["id"].as_str().map(str::to_owned))
                 .collect();
-            Selection { boxes, connections }
+            Selection {
+                boxes,
+                connections,
+                frames: Vec::new(), // FRAMES hook: a box selection has no frame
+            }
         });
         if let Some(selection) = picked {
             self.selection = selection;
@@ -736,6 +755,7 @@ impl FlowEditor {
             Selection {
                 boxes,
                 connections: connection_ids(chart),
+                frames: Vec::new(), // FRAMES hook: a box selection has no frame
             }
         });
         if let Some(selection) = all {

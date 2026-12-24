@@ -3,6 +3,7 @@
 
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
+.import "flow_frames.js" as FlowFrames
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -79,11 +80,12 @@ function _pointAnswer(text) {
     return answer(t)
 }
 
-// The selection's counts, from the editor's selectionJson ({boxes, connections}).
+// The selection's counts, from the editor's selectionJson ({boxes, connections, frames}).
 function _selected(w) {
     var s = _json(String(w.editor.selectionJson || "{}")) || {}
     var boxes = (s.boxes || []).length
-    return { boxes: boxes, all: boxes + (s.connections || []).length }
+    // FRAMES hook (pf9/frames): selected frames count for Delete only (16 S337).
+    return { boxes: boxes, all: boxes + (s.connections || []).length, frames: (s.frames || []).length }
 }
 
 // When the rows that work on the selection can be used: the one rule that both the menus
@@ -93,7 +95,8 @@ function _selected(w) {
 // and work while it is running (16 S93, S100, S101). A duplicate of a named box (the box's
 // right-click menu) needs no selection.
 function canDelete(w) {
-    return !w.editor.running && _selected(w).all > 0
+    var s = _selected(w)
+    return !w.editor.running && (s.all > 0 || s.frames > 0)
 }
 function canDuplicate(w, box) {
     return !w.editor.running && (box !== undefined || _selected(w).boxes === 1)
@@ -426,5 +429,6 @@ function list(w) {
                          arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
                          arg("y", "number", false, "Where it is dropped."),
                          arg("onto", "string", false, "The box it is dropped on.") ] }))
-    ]
+    // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames' actions (flow_frames.js).
+    ].concat(FlowFrames.actions(w, answer))
 }

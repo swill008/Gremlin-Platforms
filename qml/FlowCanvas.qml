@@ -9,6 +9,7 @@ import "flow_select.js" as Select
 import "flow_zoom.js" as Zoom
 import "flow_drag.js" as FlowDrag
 import "flow_lights.js" as Lights
+import "flow_frames.js" as Frames // FRAMES hook (pf9/frames)
 
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203):
 // the rulers, the mode lanes, the boxes, gates and connections, the right-click
@@ -173,6 +174,11 @@ Item {
 
     // ---- what the window's actions call -------------------------------------
 
+    // FRAMES hook (pf9/frames, 16 S336): Insert › Frame; the next drag on the chart draws it.
+    function startFrame() {
+        _frames.startDrawing()
+    }
+
     function zoomStep(sign) {
         _zoomTo(Zoom.step(percent, sign, layout), _view.width / 2, _view.height / 2)
     }
@@ -294,7 +300,8 @@ Item {
 
     function isBoxSelected(id) { return Select.hasBox(selection, id) }
     // Where an item a drag moves is drawn now (a box, a gate, a chip: D-16-MOVE-ANY).
-    function movedPlace(id, x, y) { return FlowDrag.movedPlace(drag, id, x, y) }
+    // FRAMES hook (pf9/frames): a frame's drag carries what is inside it (16 S337).
+    function movedPlace(id, x, y) { return _frames.movedPlace(id, x, y) || FlowDrag.movedPlace(drag, id, x, y) }
     function isConnectionSelected(id) { return Select.hasConnection(selection, id) }
     function boxLight(id) { return Lights.boxState(shownLights, id) }
     function boxNote(id) { return Lights.boxNote(shownLights, id) }
@@ -542,9 +549,13 @@ Item {
 
     Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape) {
-            if (!cancelDrag())
+            // FRAMES hook (pf9/frames): Esc drops a frame's drawing, drag or rename first.
+            if (!_frames.cancel() && !cancelDrag())
                 run("select.none", {})
             event.accepted = true
+        } else if (event.key === Qt.Key_F2) {
+            // FRAMES hook (pf9/frames, 16 S337): F2 renames the selected frame.
+            event.accepted = _frames.renameSelected()
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             if (selection.boxIds.length === 1)
                 run("box.edit", { box: selection.boxIds[0] })
@@ -653,6 +664,19 @@ Item {
             height: _canvas.stackHeight
             scale: _canvas.zoom
             transformOrigin: Item.TopLeft
+
+            // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames, first, so every lane, box
+            // and connection is drawn over them. The lead sets `origin` to the world point at
+            // this item's top left when the world chart lands (WMERGE).
+            FlowFrames {
+                id: _frames
+                anchors.fill: parent
+                canvas: _canvas
+                frames: Frames.framesOf(_canvas.chart)
+                selectedIds: Frames.selectedOf(_canvas.editor ? _canvas.editor.selectionJson : "")
+                zoom: _canvas.zoom
+                minSize: _canvas.layout.box
+            }
 
             // By count: a resize or a lane scroll changes `frames`, not the lanes.
             Repeater {

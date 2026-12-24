@@ -79,6 +79,9 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
             modes.children.push(Node::Element(node));
         }
     }
+    // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames, after the modes, only when there is
+    // one (a profile with none is written as it was).
+    let frames = crate::flow::frames::frames_element(&profile.frames);
     let mut devices = Element::new("devices");
     for device in &profile.devices {
         let mut node = Element::new("device");
@@ -87,13 +90,17 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
         devices.children.push(Node::Element(node));
     }
     for section in [
-        inputs,
-        profile.settings.clone(),
-        library,
-        modes,
-        profile.scripts.clone(),
-        devices,
-    ] {
+        Some(inputs),
+        Some(profile.settings.clone()),
+        Some(library),
+        Some(modes),
+        frames,
+        Some(profile.scripts.clone()),
+        Some(devices),
+    ]
+    .into_iter()
+    .flatten()
+    {
         root.children.push(Node::Element(section));
     }
     qualify_namespaces(&mut root);

@@ -58,7 +58,9 @@ STAGE1_IDS = {
         "box.set.label box.set.activateOnPress box.set.activateOnRelease "
         "binding.add binding.moveEarlier binding.moveLater shortcuts.open "
         # D-16-FREE-CONTROL (user, 2026-12-24): a Setup control let go on empty chart.
-        "control.place"
+        "control.place "
+        # D-16-FRAMES (user, 2026-12-24): the labelled frames (flow_frames.js, 16 S340).
+        "frame.add frame.select frame.move frame.resize frame.rename frame.delete"
     ).split()
 }
 # Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
@@ -139,7 +141,11 @@ def _prop(block: str, name: str) -> str | None:
 def _declared() -> list[str]:
     src = _code(_text("flow_actions.js"))
     assert 'id: "flowEditor." + id' in src, "the helper a(id, ...) declares the window's ids"
-    return ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    ids = ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    # D-16-FRAMES: the frames' specs, which list() puts in the same one list.
+    assert "FlowFrames.actions(w, answer)" in src
+    frames = _code(_text("flow_frames.js"))
+    return ids + re.findall(r'\bid:\s*"(flowEditor\.[A-Za-z.]+)"', frames)
 
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:

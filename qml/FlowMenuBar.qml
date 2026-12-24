@@ -201,6 +201,14 @@ ThemedMenuBar {
                 onObjectRemoved: (index, object) => _actionMenu.removeMenu(object)
             }
         }
+        // FRAMES hook (pf9/frames, 16 S336): Frame draws a labelled frame with the next drag on
+        // the chart.
+        ThemedMenuItem {
+            objectName: "flowMenuInsertFrame"
+            property string noAction: "Starts drawing a frame on the chart; letting go of the drag runs flowEditor.frame.add."
+            text: "Frame"
+            onTriggered: _win.canvas.startFrame()
+        }
     }
     ThemedMenu {
         objectName: "flowMenuArrange"

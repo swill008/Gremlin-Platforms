@@ -11,12 +11,14 @@
 
 #[cfg(any(test, feature = "count-graph-builds"))]
 pub mod build_count; // ROWS-PERF-2: test-only counts of graph builds
+pub mod frames; // FRAMES (pf9/frames, D-16-FRAMES): labelled frames, layout like places
 pub mod graph;
 pub mod items;
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
 pub mod xml;
 
+pub use frames::Frame;
 pub use graph::{FlowGraph, Holder};
 pub use items::{chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
 pub use places::{strip_places, strip_places_text};

@@ -23,7 +23,8 @@ _EDITOR_TOPICS = {
     "binding-flow-editor-start-binding", "binding-flow-editor-connections",
     "binding-flow-editor-share-box", "binding-flow-editor-box-settings",
     "binding-flow-editor-control-box", "binding-flow-editor-loops", "binding-flow-editor-lanes",
-    "binding-flow-editor-move-and-tidy", "binding-flow-editor-running", "binding-flow-editor-live",
+    "binding-flow-editor-move-and-tidy", "binding-flow-editor-frames", "binding-flow-editor-running",
+    "binding-flow-editor-live",
     "binding-flow-editor-undo", "binding-flow-editor-library-panel", "binding-flow-editor-small-path",
 }
 

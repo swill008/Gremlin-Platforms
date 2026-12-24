@@ -383,7 +383,8 @@ impl FlowEditor {
             .collect();
         selection.boxes.retain(|id| !flow::is_drawn_only(id));
         if selection.boxes.is_empty() && selection.connections.is_empty() {
-            return String::new();
+            // FRAMES hook (pf9/frames, 16 S337): selected frames go, nothing inside them.
+            return self.delete_selected_frames();
         }
         // A free control box goes by its own rule (16 S63, D-16-FREE-CONTROL).
         let is_free = |id: &str| matches!(flow::item_of(id), flow::Item::Free { .. });
@@ -428,7 +429,7 @@ impl FlowEditor {
         if result.is_ok() {
             self.selection = super::Selection {
                 boxes: kept,
-                connections: Vec::new(),
+                ..super::Selection::default()
             };
         }
         answer(result)

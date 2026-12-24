@@ -19,7 +19,7 @@ use std::sync::Arc;
 use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::xml::{connections_of, lane_of};
-use crate::flow::{self, BoxConnection, FlowGraph, FreeControl, Place};
+use crate::flow::{self, BoxConnection, FlowGraph, Frame, FreeControl, Place};
 use crate::profile_xml::{input_element, Element, Input, Profile};
 
 use super::refusal::Refusal;
@@ -66,6 +66,9 @@ pub struct ModelChange {
     lanes: Vec<Changed<String, Place>>,
     /// The free control boxes it put, moved or took away (16 S63, D-16-FREE-CONTROL), by id.
     free: Vec<Changed<String, FreeControl>>,
+    /// FRAMES (pf9/frames, D-16-FRAMES): the labelled frames it added, changed or took away, by
+    /// id. A frame belongs to no mode, so it names none.
+    frames: Vec<Changed<String, Frame>>,
     modes: Vec<String>,
     /// The inputs it changed and those whose starts reach a box it changed, each once: what
     /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
@@ -120,6 +123,7 @@ struct Capture {
     library: Vec<Element>,
     lane_places: BTreeMap<String, Place>,
     free_controls: Vec<FreeControl>,
+    frames: Vec<Frame>,
     obj_gen: HashMap<String, u64>,
     made_types: HashMap<String, InputType>,
     bound_types: HashMap<String, InputType>,
@@ -132,6 +136,7 @@ impl Capture {
             library: model.doc.library.clone(),
             lane_places: model.doc.lane_places.clone(),
             free_controls: model.doc.free_controls.clone(),
+            frames: model.doc.frames.clone(),
             obj_gen: model.obj_gen.clone(),
             made_types: model.made_types.clone(),
             bound_types: model.bound_types.clone(),
@@ -277,6 +282,15 @@ fn listed_free(free: &[FreeControl]) -> Vec<(String, usize, &FreeControl)> {
     free.iter()
         .enumerate()
         .map(|(at, f)| (flow::free_id(f), at, f))
+        .collect()
+}
+
+/// The labelled frames, by id, each with its place in the list (FRAMES, D-16-FRAMES).
+fn listed_frames(frames: &[Frame]) -> Vec<(String, usize, &Frame)> {
+    frames
+        .iter()
+        .enumerate()
+        .map(|(at, f)| (f.id.clone(), at, f))
         .collect()
 }
 
@@ -431,6 +445,10 @@ impl ModelChange {
             listed_free(&before.free_controls),
             listed_free(&model.doc.free_controls),
         );
+        let frames = changes(
+            listed_frames(&before.frames),
+            listed_frames(&model.doc.frames),
+        );
         let mut found: Vec<String> = inputs
             .iter()
             .flat_map(|c| {
@@ -482,6 +500,7 @@ impl ModelChange {
             boxes,
             lanes,
             free,
+            frames,
             modes: each_once(found),
             marked: each_once(marked),
             tables,
@@ -501,6 +520,7 @@ impl ModelChange {
             && self.boxes.is_empty()
             && self.lanes.is_empty()
             && self.free.is_empty()
+            && self.frames.is_empty()
     }
 
     /// The modes the change names, each once: those of the inputs it changed, and those whose
@@ -987,6 +1007,12 @@ impl ProfileModel {
                 return Err(NotPlayed::mode_gone(&held.item.mode));
             }
         }
+        for c in &change.frames {
+            if self.frame(&c.key) != c.side(!back).map(|h| &h.item) {
+                let why = format!("the frame {} was changed since", c.key);
+                return Err(NotPlayed::changed(why));
+            }
+        }
         self.leaves_no_loose_connection(change, back)
     }
 
@@ -1244,6 +1270,16 @@ impl ProfileModel {
         for held in free {
             let at = held.at.min(self.doc.free_controls.len());
             self.doc.free_controls.insert(at, held.item.clone());
+        }
+        self.doc
+            .frames
+            .retain(|f| !change.frames.iter().any(|c| c.key == f.id));
+        let mut frames: Vec<&Held<Frame>> =
+            change.frames.iter().filter_map(|c| c.side(back)).collect();
+        frames.sort_by_key(|h| h.at);
+        for held in frames {
+            let at = held.at.min(self.doc.frames.len());
+            self.doc.frames.insert(at, held.item.clone());
         }
         self.sync();
         self.note_edit();

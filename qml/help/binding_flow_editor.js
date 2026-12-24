@@ -292,6 +292,28 @@ function topics() {
             related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes"]
         },
         {
+            id: "binding-flow-editor-frames",
+            section: watch,
+            title: "Frames",
+            body: "<p>A frame is a labelled rectangle you draw round part of the chart, to keep its boxes together and give them a name, for example \"Throttle\". A frame is drawn behind the boxes and belongs to no mode, so you see it in every view.</p>"
+                + _how([
+                    "Choose <b>Insert › Frame</b>, then drag on the chart where the frame goes. Type its label and press <b>Enter</b>.",
+                    "Drag the frame by its label or its edge. Every box that is fully inside it moves with it.",
+                    "Hold <b>Ctrl</b> while you drag to move the frame alone, without the boxes.",
+                    "Select the frame and drag one of its eight handles to change its size. Nothing else moves.",
+                    "Double-click the label, or select the frame and press <b>F2</b>, to rename it.",
+                    "Select the frame and press <b>Delete</b> to take it away. The boxes inside it stay where they are."
+                ])
+                + _good([
+                    "Nothing is put into a frame for you. A box belongs to a frame only while it sits fully inside it.",
+                    "Each change to a frame is one Undo step. It also works while the profile is running.",
+                    "A frame is saved with the profile's layout. It makes no History entry, and Compare doesn't count it.",
+                    "<b>Tidy Everything</b> and <b>Tidy Selection</b> never move a frame.",
+                    "Frames stay in the profile: an export of a device or a Device Library configuration doesn't take them."
+                ]),
+            related: ["binding-flow-editor-move-and-tidy", "binding-flow-editor-undo"]
+        },
+        {
             id: "binding-flow-editor-running",
             section: watch,
             title: "While the profile is running",
