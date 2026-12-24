@@ -903,9 +903,9 @@ impl FlowEditor {
         .flatten()
     }
 
-    /// Where a drawn item is now as a move names it (13 S125, answer 3a): its drawn point on the
-    /// world plane, a gate's less its control box's (the gate's saved place).
-    /// `id` is a path's Mode or Claim gate that a central box the chart draws joins (16 S70).
+    /// `id` is a path's Mode or Claim gate that a central box the chart draws joins (16 S70): the
+    /// chart's own gates drawn once, so in a view that draws no central box (one control's) the
+    /// path's gate is its own and moves.
     fn joined_gate(&self, id: &str) -> bool {
         let flow::Item::Gate { start, gate } = flow::item_of(id) else {
             return false;
@@ -923,6 +923,8 @@ impl FlowEditor {
         .unwrap_or(false)
     }
 
+    /// Where a drawn item is now as a move names it (13 S125, answer 3a): its drawn point on the
+    /// world plane, a gate's less its control box's (the gate's saved place).
     fn moved_from(&self, id: &str) -> Option<Place> {
         self.with_chart(|c| {
             let drawn = c.laid.drawn_place(id)?;

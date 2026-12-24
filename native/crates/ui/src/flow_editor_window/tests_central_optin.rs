@@ -290,6 +290,25 @@ fn a_joined_path_gate_is_not_moved_by_its_id() {
     );
 }
 
+/// The check's case: in one control's view (Show Only the Picked Control) the central box isn't
+/// drawn, so the path's Mode gate is its own there and moves by its id; the refusal reads the
+/// chart's drawn central boxes, not the profile's joined gates. The view is set as Show Only the
+/// Picked Control leaves it (the Setup tree lists only claimed controls, 03 S13).
+#[test]
+fn in_one_controls_view_a_joined_gate_is_the_paths_own_and_moves() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    ed.view = super::View::Control {
+        device: STICK.to_owned(),
+        control: "button 1".to_owned(),
+    };
+    ed.refresh();
+    let one = lane(&chart_of(&ed), "Default").clone();
+    assert!(one.get("central").is_none(), "{one}");
+    assert_eq!(ed.move_box("s1/mode", 230, 20), "");
+    assert_eq!(ed.undo_text(), "Undo Move Mode gate");
+}
+
 /// Guard (the lead: "a joined gate gets no per-path item"): with the Mode gate joined, no path
 /// of the lane has a Mode gate item of its own in the chart JSON (no `gate_places.mode`) or
 /// among the chart's drawn items, while each keeps its own Claim gate item.
