@@ -155,7 +155,7 @@ ApplicationWindow {
             textFormat: Text.PlainText
             text: "The program's log files, its Input Tester logs and crash dumps. Select what to "
                 + "clear: cleared files go to the Recycle Bin. A log the program is writing now "
-                + "can't be deleted, but Empty clears it. Show opens a file."
+                + "can't be deleted, but Empty clears it. Show opens File Explorer with the file selected."
         }
 
         RowLayout {
@@ -332,7 +332,7 @@ ApplicationWindow {
                     anchors.fill: parent
                     enabled: !!row.foldable
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Commands.runOwn(_win._actions, "logFiles.group.fold", { row: row.name })
+                    onClicked: Commands.runOwn(_win._actions, "logFiles.group.fold", { row: row.key })
                 }
             }
             Item {
@@ -347,7 +347,7 @@ ApplicationWindow {
                         : row.check === "some" ? Qt.PartiallyChecked : Qt.Unchecked
                     nextCheckState: function() { return row.check === "all" ? Qt.Unchecked : Qt.Checked }
                     onToggled: Commands.runOwn(_win._actions, "logFiles.group.select",
-                                               { row: row.name, checked: row.check !== "all" })
+                                               { row: row.key, checked: row.check !== "all" })
                 }
                 Label {
                     anchors.centerIn: parent

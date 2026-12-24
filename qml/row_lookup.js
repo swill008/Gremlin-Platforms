@@ -7,8 +7,8 @@
 //   var row = RowLookup.find(rows, wanted, keyOf, nameOf)
 //
 // A window's named action (the action list) matches a row by its key or by its
-// shown name, without case. A key is exact: a row whose key is `wanted` is the
-// answer even when another row has that text as a name. Otherwise the shown
+// shown name, without case. A key matches without case, like a name: a row whose key is
+// `wanted` is the answer even when another row has that text as a name. Otherwise the shown
 // names are compared, and a name that fits several rows is refused, listing
 // their keys, so a click never lands on "the first one". No window finds its
 // rows its own way (test/unit/test_row_lookup.py fails on one that does).
@@ -28,6 +28,17 @@ function _fold(text) {
     return String(text === undefined || text === null ? "" : text).trim().toLowerCase()
 }
 
+// The row's key as text: "" when there is none (an undefined or null key is not the text
+// "undefined" or "null").
+function _key(keyOf, row) {
+    var k = keyOf ? keyOf(row) : ""
+    return k === undefined || k === null ? "" : String(k)
+}
+
+function _hasName(n) {
+    return n !== undefined && n !== null && String(n).length > 0
+}
+
 function _names(row, nameOf) {
     var n = nameOf ? nameOf(row) : ""
     return Array.isArray(n) ? n : [n]
@@ -41,7 +52,7 @@ function _names(row, nameOf) {
 function _bareHeading(list, want, keyOf) {
     var hits = []
     for (var i = 0; keyOf && i < list.length; i++) {
-        var key = String(keyOf(list[i]))
+        var key = _key(keyOf, list[i])
         if (key.slice(0, 8).toLowerCase() === "heading:"
                 && _fold(key.slice(8).replace(/#\d+$/, "")) === want)
             hits.push(list[i])
@@ -55,14 +66,14 @@ function all(rows, wanted, keyOf, nameOf) {
     var byKey = []
     var byName = []
     for (var i = 0; i < list.length; i++) {
-        var key = keyOf ? String(keyOf(list[i])) : ""
+        var key = _key(keyOf, list[i])
         if (key.length && key.toLowerCase() === want) {
             byKey.push(list[i])
             continue
         }
         var names = _names(list[i], nameOf)
         for (var j = 0; j < names.length; j++) {
-            if (String(names[j]).length && _fold(names[j]) === want) {
+            if (_hasName(names[j]) && _fold(names[j]) === want) {
                 byName.push(list[i])
                 break
             }
@@ -82,9 +93,9 @@ function lookup(rows, wanted, keyOf, nameOf) {
         return { error: "No row called '" + wanted + "'.", code: "not_found" }
     return { error: "Several rows are called '" + wanted + "': "
                     + hits.map(function(r) {
-                          var key = keyOf ? String(keyOf(r)) : ""
+                          var key = _key(keyOf, r)
                           return key.length ? key : String(_names(r, nameOf)[0])
-                      }).join(", ") + ".",
+                      }).filter(function(k, i, a) { return a.indexOf(k) === i }).join(", ") + ".",
              code: "bad_args" }
 }
 
@@ -156,26 +167,32 @@ function _only(list, row, word, keyOf, nameOf) {
 function choices(rows, keyOf, nameOf) {
     var list = rows || []
     return list.map(function(r) {
-        var first = _names(r, nameOf)[0]
-        var n = String(first === undefined || first === null ? "" : first)
-        var key = keyOf ? String(keyOf(r)) : ""
-        if (n.length && _only(list, r, n, keyOf, nameOf))
-            return n
+        var names = _names(r, nameOf)
+        var key = _key(keyOf, r)
+        if (_hasName(names[0]) && _only(list, r, String(names[0]), keyOf, nameOf))
+            return String(names[0])
         if (key.length && _only(list, r, key, keyOf, nameOf))
             return key
-        return key.length ? key : n
+        // Neither finds this row alone: a later name that does, else the key, else the first name.
+        for (var j = 1; j < names.length; j++) {
+            if (_hasName(names[j]) && _only(list, r, String(names[j]), keyOf, nameOf))
+                return String(names[j])
+        }
+        if (key.length)
+            return key
+        return _hasName(names[0]) ? String(names[0]) : ""
     })
 }
 
 // The names that more than one row has (without case): what a test of a whole tree
 // asks, since a tree whose rows share a name has no row a click can name.
 function duplicates(rows, nameOf) {
-    var seen = {}
+    var seen = Object.create(null)
     var out = []
     var list = rows || []
     for (var i = 0; i < list.length; i++) {
         var names = _names(list[i], nameOf)
-        var mine = {}
+        var mine = Object.create(null)
         for (var j = 0; j < names.length; j++) {
             var n = _fold(names[j])
             if (!n.length || mine[n])

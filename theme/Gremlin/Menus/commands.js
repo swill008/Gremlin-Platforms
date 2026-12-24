@@ -621,7 +621,7 @@ function _checkArgs(a, args) {
 // Whether a thrown value is a refusal: fail(), or the lookup's "not_found: ..." / "bad_args: ...".
 function _isRefusal(e) {
     if (e && e.actionError)
-        return true
+        return e.code === "not_found" || e.code === "bad_args"
     var text = String(e && e.message !== undefined ? e.message : e)
     return /^(not_found|bad_args):/.test(text.trim())
 }

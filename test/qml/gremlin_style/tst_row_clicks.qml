@@ -68,4 +68,15 @@ TestCase {
         compare(Commands.runOwn(own, "rowClicks.go", { row: "Pick" }), "Pick")
         Commands.closeWindow(own)
     }
+
+    // Two sticks with one shown title (HidHide's device rows): a click passes the second
+    // one's instance id and gets that row; its title alone is refused as several rows.
+    function test_a_click_on_the_second_of_two_same_title_rows_gets_that_row() {
+        var win = createTemporaryObject(harness, testCase)
+        var own = openOwner(win)
+        ignoreWarning(new RegExp("Commands.runOwn: 'rowClicks.go' refused"))
+        compare(Commands.runOwn(own, "rowClicks.go", { row: "a:2" }), "a:2")
+        compare(Commands.runOwn(own, "rowClicks.go", { row: "Button 1" }).code, "bad_args")
+        Commands.closeWindow(own)
+    }
 }

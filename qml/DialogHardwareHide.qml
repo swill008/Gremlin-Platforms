@@ -54,8 +54,13 @@ ApplicationWindow {
         var n = String(name || "").toLowerCase()
         for (var i = 0; i < _hh.deviceCount; i++) {
             var r = _hh.deviceAt(i)
-            if (r && (titleOf(r).toLowerCase() === n || String(r.instanceId).toLowerCase() === n))
+            if (r && String(r.instanceId).toLowerCase() === n)
                 return r
+        }
+        for (var j = 0; j < _hh.deviceCount; j++) {
+            var t = _hh.deviceAt(j)
+            if (t && titleOf(t).toLowerCase() === n)
+                return t
         }
         return null
     }
@@ -699,7 +704,7 @@ ApplicationWindow {
                                 Button {
                                     actionId: "hidhide.device.setImage"
                                     text: row.photo ? "Change Image" : "Add Image"
-                                    onClicked: _win._act("hidhide.device.setImage", { row: _win.titleOf(row) })
+                                    onClicked: _win._act("hidhide.device.setImage", { row: String(row.instanceId) })
                                 }
                                 Switch {
                                     id: hideSwitch
@@ -708,7 +713,7 @@ ApplicationWindow {
                                     property bool shown: !!(row && row.session)
                                     onShownChanged: if (!pressed) checked = shown
                                     Component.onCompleted: checked = shown
-                                    onClicked: _win._act("hidhide.device.hide", { row: _win.titleOf(row), on: checked })
+                                    onClicked: _win._act("hidhide.device.hide", { row: String(row.instanceId), on: checked })
                                 }
                             }
                             Text {
