@@ -170,21 +170,21 @@ fn each_box_line_says_its_own_settings_never_its_title() {
 fn the_inherited_chip_names_buttons_then_axes_in_number_order() {
     let chart = chart();
     assert_eq!(
-        chart["lanes"][1]["inherited"]["text"],
+        chart["modes"][1]["inherited"]["text"],
         "Button 2, Button 3, Button 6, Button 7, Button 8, Button 9, X Axis · inherited from Default"
     );
 }
 
-/// Picture 03, CHECK-PF-VIEW nit: each lane sends its mode's parent ("" for none), which the
-/// control box's line keys on ("Combat's own" in a child's lane, "your control" in a root's).
+/// Picture 03, CHECK-PF-VIEW nit: each mode sends its parent ("" for none), which the control
+/// box's line keys on ("Combat's own" in a child mode, "your control" in a root's).
 /// Fails on the old code: no lane had a parent.
 #[test]
-fn each_lane_names_its_modes_parent() {
+fn each_mode_names_its_parent() {
     let chart = chart();
-    assert_eq!(chart["lanes"][0]["mode"], "Default");
-    assert_eq!(chart["lanes"][0]["parent"], "");
-    assert_eq!(chart["lanes"][1]["mode"], "Combat");
-    assert_eq!(chart["lanes"][1]["parent"], "Default");
+    assert_eq!(chart["modes"][0]["mode"], "Default");
+    assert_eq!(chart["modes"][0]["parent"], "");
+    assert_eq!(chart["modes"][1]["mode"], "Combat");
+    assert_eq!(chart["modes"][1]["parent"], "Default");
 }
 
 fn start(kind: &str, id: &str) -> StartRef {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The connections drawn going back round a loop (16 S79, [`Laid::loop_backs`]): the layout's
-//! own walk marks them, in the view it lays out, and History reads the same walk
+//! own walk marks them, in the view of everything (every view is it with the rest left out,
+//! D-16-NO-BANDS: a view keeps the marks of the connections it draws), and History reads the same walk
 //! ([`loop_backs_of`]). They are not the Run's and the Wait box's rule (16 S31, S108,
 //! `FlowGraph::loop_returns`), which every Wait box of a loop has, whichever box the loop is
 //! entered at. The profiles are written here as in `tests.rs`.
@@ -119,6 +120,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &HashMap::new(),
+            central: &[],
         })
     }
 
@@ -322,12 +324,12 @@ fn no_mark_on_a_loop_without_a_wait_box() {
     assert_eq!(chart.marks(), set(&["w-w"]));
 }
 
-/// 16 S63, S79, map gap BF-W1-25 (a): Buttons 1 and 2 enter the loop w1 -> w2 -> w1 at
-/// different boxes. The view of everything walks Button 1 first and draws w2 -> w1 going back;
-/// the view of Button 2 walks only its own binding, enters at w2 and draws w1 -> w2 going back,
-/// so that is its mark, and so in Button 2's hover picture (16 S121). Old code: one mark for
-/// every view, from a walk over every start in the profile's order: w2 -> w1, which Button 2's
-/// view draws going forward.
+/// 16 S63, S79, map gap BF-W1-25 (a), D-16-NO-BANDS: Buttons 1 and 2 enter the loop w1 -> w2
+/// -> w1 at different boxes. The view of everything walks Button 1 first and draws w2 -> w1
+/// going back; every view is that layout with the rest left out, so the view of Button 2 and its
+/// hover picture draw the loop at the same places, w2 -> w1 going back, and that is their mark
+/// too. (Before no bands each view walked only its own bindings, and Button 2's marked w1 ->
+/// w2.)
 #[test]
 fn the_view_of_one_control_marks_the_connection_it_draws_going_back() {
     let chart = Chart::new(in_default(
@@ -336,22 +338,22 @@ fn the_view_of_one_control_marks_the_connection_it_draws_going_back() {
     ));
     assert_eq!(chart.marks(), set(&["w2-w1"]));
     let button2 = chart.laid(control(2));
-    assert_eq!(button2.loop_backs, set(&["w1-w2"]));
-    assert_eq!(chart.leftward(&button2), set(&["w1-w2"]));
+    assert_eq!(button2.loop_backs, set(&["w2-w1"]));
+    assert_eq!(chart.leftward(&button2), set(&["w2-w1"]));
     assert_eq!(chart.laid(control(1)).loop_backs, set(&["w2-w1"]));
     let hover = chart.laid(Shown::Binding {
         start: "s2".to_owned(),
     });
-    assert_eq!(hover.loop_backs, set(&["w1-w2"]));
+    assert_eq!(hover.loop_backs, set(&["w2-w1"]));
 }
 
-/// 16 S69, S79: the lanes are walked in Manage Modes' order, not in the order the file lists
+/// 16 S69, S79: the modes are walked in Manage Modes' order, not in the order the file lists
 /// the bindings in. Button 1's binding (Combat, listed first) enters the loop at w1, Button 2's
-/// (Default, the first lane) at w2: Default's lane draws the loop, so w1 -> w2 is drawn going
+/// (Default, the first mode) at w2: Default's binding draws the loop, so w1 -> w2 is drawn going
 /// back and is the mark. Old code: the mark followed the file's order and stayed on w2 -> w1,
 /// drawn going forward.
 #[test]
-fn the_lanes_are_walked_in_manage_modes_order_for_the_mark() {
+fn the_modes_are_walked_in_manage_modes_order_for_the_mark() {
     let chart = Chart::new(profile(
         &[
             ("s1", 1, "Combat", &["w1"][..]),

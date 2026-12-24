@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The gates drawn once of the chart (16 S70-S73, S75, S107, S109; the central box, D-6): a
-//! lane's `central` list and a binding's `through` list in `chart_json`. Only a gate the person
+//! The gates drawn once of the chart (16 S70-S73, S75, S107, S109; the central box, D-6): the
+//! chart's one flat `central` list (each gate with its `mode`, D-16-NO-BANDS) and a binding's
+//! `through` list in `chart_json`. Only a gate the person
 //! joined is drawn once (the user, 2026-12-24: "make a central box only when I choose it"; the
 //! profile's `<flow-layout>`, `flow_layout::joined`); a binding's `joinable` names its own gates
 //! that Make a Central Box can join. LAYOUT places them (`flow_layout::central::gather`, which
@@ -29,25 +30,23 @@ use super::setup::{device_name, held_name};
 
 /// The gates drawn once of one chart, made with it (`chart::build_with`).
 pub struct CentralJson {
-    /// Each lane's gates as `chart_json` writes them, by the lane's index; a lane with none is
-    /// left out.
-    lanes: HashMap<usize, Vec<Value>>,
+    /// The gates drawn once as `chart_json` writes them, one flat list in drawing order (mode by
+    /// mode: Mode, Claim, Pause), each with its `mode`.
+    gates: Vec<Value>,
     /// The gates each start passes once, in drawing order (Mode, Claim, Pause).
     through: HashMap<String, Vec<(GateKind, Value)>>,
     /// The Pause gate place of a path in no Claim gate drawn once, while paused: it keeps a gate
     /// of its own.
     pause: HashMap<String, Value>,
     /// The kinds of each start's own gates that Make a Central Box can join: another drawn path
-    /// of its lane passes the same gate, and that gate isn't drawn once.
+    /// of its mode passes the same gate, and that gate isn't drawn once.
     joinable: HashMap<String, Vec<&'static str>>,
 }
 
 impl CentralJson {
-    /// The lane's `central` list; None when the lane draws no gate once.
-    pub fn lane(&self, lane: usize) -> Option<Value> {
-        self.lanes
-            .get(&lane)
-            .map(|gates| Value::Array(gates.clone()))
+    /// The chart's `central` list (`[]` when it draws no gate once).
+    pub fn all(&self) -> Value {
+        Value::Array(self.gates.clone())
     }
 
     /// Takes the kinds `start` passes once out of its `gate_places`, gives a device's one path
@@ -73,8 +72,9 @@ impl CentralJson {
     }
 }
 
-/// Each drawn path of `laid` (a binding's start drawn in its own lane) with its own gates
-/// (`gates_in`, as the chart's `gates_json` does), in each lane's drawing order (by band top).
+/// Each drawn path of `laid` (a binding's start drawn as its own block's control box) with its
+/// own gates (`gates_in`, as the chart's `gates_json` does), mode by mode in each mode's drawing
+/// order (by its control box's drawn y).
 pub fn paths_of<'a>(
     model: &ProfileModel,
     graph: &'a FlowGraph,
@@ -86,10 +86,10 @@ pub fn paths_of<'a>(
     let mut drawn: Vec<&StartRef> = graph
         .starts()
         .iter()
-        .filter(|s| band_of(laid, &s.start).is_some())
+        .filter(|s| path_of(laid, &s.start).is_some())
         .collect();
-    // A stable sort: two starts of one band top keep the profile's order.
-    drawn.sort_by_key(|s| band_of(laid, &s.start));
+    // A stable sort: two starts at one height keep the profile's order (as `gather` numbers them).
+    drawn.sort_by_key(|s| path_of(laid, &s.start));
     drawn
         .into_iter()
         .map(|s| {
@@ -114,7 +114,7 @@ pub fn rows_of(paths: &[(&StartRef, Gates)]) -> Vec<GateRow> {
 }
 
 /// Reads each drawn path's gates (`gates_in`, as the chart's `gates_json` does), hands LAYOUT
-/// the paths in each lane's drawing order (by band top) to place the gates drawn once in
+/// the paths in each mode's drawing order (by control box y) to place the gates drawn once in
 /// `laid.central` (while paused also the Pause column and the boxes one column right), and
 /// makes their words.
 pub fn build(
@@ -136,7 +136,7 @@ pub fn build(
     flow_layout::central::gather(laid, &rows, &joined, run.paused);
     let laid: &Laid = laid;
     let joinable = joinable_of(laid, &rows);
-    let mode_of = |lane: usize| laid.lanes.get(lane).map_or("", |l| l.mode.as_str());
+    let mode_of = |mode: usize| laid.modes.get(mode).map_or("", |m| m.mode.as_str());
 
     // Each gate's top and its paths' words, and what each path says that differs from a top.
     let mut tops = Vec::new();
@@ -150,7 +150,7 @@ pub fn build(
                 Some((row.start.as_str(), text))
             })
             .collect();
-        let (top, words) = central_words(gate.kind, mode_of(gate.lane), &said);
+        let (top, words) = central_words(gate.kind, mode_of(gate.mode), &said);
         for word in words.iter().filter(|w| !w.label.is_empty()) {
             differs.entry(word.start.clone()).or_default().push(format!(
                 "{}: {}",
@@ -163,7 +163,7 @@ pub fn build(
 
     let starts: HashMap<&str, &StartRef> = drawn.iter().map(|s| (s.start.as_str(), *s)).collect();
     let mut out = CentralJson {
-        lanes: HashMap::new(),
+        gates: Vec::new(),
         through: HashMap::new(),
         pause: laid
             .pause_gates
@@ -173,7 +173,7 @@ pub fn build(
         joinable,
     };
     for (gate, (top, words)) in laid.central.iter().zip(tops) {
-        let index = out.lanes.get(&gate.lane).map_or(0, Vec::len);
+        let index = out.gates.len();
         let words: HashMap<&str, &CentralWords> =
             words.iter().map(|w| (w.start.as_str(), w)).collect();
         let mut rows = Vec::new();
@@ -188,7 +188,7 @@ pub fn build(
                     graph,
                     start,
                     gates,
-                    mode_of(gate.lane),
+                    mode_of(gate.mode),
                     differs.get(&row.start).map(Vec::as_slice),
                 ),
                 _ => String::new(),
@@ -213,10 +213,7 @@ pub fn build(
                 }),
             ));
         }
-        out.lanes
-            .entry(gate.lane)
-            .or_default()
-            .push(gate_json(gate, index, &top, rows));
+        out.gates.push(gate_json(gate, index, &top, rows));
     }
     for passed in out.through.values_mut() {
         passed.sort_by_key(|(kind, _)| rank(*kind));
@@ -225,7 +222,8 @@ pub fn build(
 }
 
 /// One gate drawn once as `chart_json` writes it (3.3): its id (the joined gate's, which Split
-/// into Gates and a move name), kind, device and index in the lane's list, its place (a world
+/// into Gates and a move name), kind, device, index in the chart's list, mode (an index into
+/// `modes`), its place (a world
 /// point, D-16-WORLD-CANVAS: a move sends the drawn place as it is) and size, its top on three
 /// lines (D-7) and its paths.
 fn gate_json(
@@ -239,6 +237,7 @@ fn gate_json(
         "kind": kind_word(gate.kind),
         "device": gate.device,
         "gate": index,
+        "mode": gate.mode,
         "place": place_json(gate.place),
         "size": {"w": gate.size.w, "h": gate.size.h},
         "title": top.title,
@@ -250,32 +249,32 @@ fn gate_json(
 }
 
 /// Each drawn start's own gates that Make a Central Box can join (16 S70): its Mode gate when
-/// another path of its lane is drawn and the lane's Mode gate isn't drawn once; its Claim gate
-/// when another path of its lane and device has one and that device's isn't drawn once.
+/// another path of its mode is drawn and the mode's Mode gate isn't drawn once; its Claim gate
+/// when another path of its mode and device has one and that device's isn't drawn once.
 fn joinable_of(laid: &Laid, rows: &[GateRow]) -> HashMap<String, Vec<&'static str>> {
-    let lane_of = |start: &str| band_of(laid, start).map(|(lane, _)| lane);
-    let once = |lane: usize, kind: GateKind, device: Option<&str>| {
+    let mode_of = |start: &str| path_of(laid, start).map(|(mode, _)| mode);
+    let once = |mode: usize, kind: GateKind, device: Option<&str>| {
         laid.central.iter().any(|g| {
-            g.lane == lane
+            g.mode == mode
                 && g.kind == kind
                 && (kind == GateKind::Mode || g.device.as_deref() == device)
         })
     };
     let mut out: HashMap<String, Vec<&'static str>> = HashMap::new();
     for row in rows {
-        let Some(lane) = lane_of(&row.start) else {
+        let Some(mode) = mode_of(&row.start) else {
             continue;
         };
         let others = rows
             .iter()
-            .filter(|r| r.start != row.start && lane_of(&r.start) == Some(lane));
+            .filter(|r| r.start != row.start && mode_of(&r.start) == Some(mode));
         let mut kinds = Vec::new();
-        if others.clone().next().is_some() && !once(lane, GateKind::Mode, None) {
+        if others.clone().next().is_some() && !once(mode, GateKind::Mode, None) {
             kinds.push("mode");
         }
         let claimed = row.claim
             && others.clone().any(|r| r.claim && r.device == row.device)
-            && !once(lane, GateKind::Claim, Some(&row.device));
+            && !once(mode, GateKind::Claim, Some(&row.device));
         if claimed {
             kinds.push("claim");
         }
@@ -286,13 +285,14 @@ fn joinable_of(laid: &Laid, rows: &[GateRow]) -> HashMap<String, Vec<&'static st
     out
 }
 
-/// A drawn start's lane and band top (its drawing order); None for a start this chart doesn't
-/// draw as a path of its own lane (a parent's start under the inherited chip, 16 S74).
-fn band_of(laid: &Laid, start: &str) -> Option<(usize, i32)> {
-    laid.members
+/// A drawn start's mode and control box y (its drawing order); None for a start this chart
+/// doesn't draw as a path of its own (a parent's start under the inherited chip, 16 S74).
+fn path_of(laid: &Laid, start: &str) -> Option<(usize, i32)> {
+    let member = laid
+        .members
         .get(start)
-        .filter(|m| m.binding.as_deref() == Some(start))
-        .map(|m| (m.lane, m.band_top))
+        .filter(|m| m.binding.as_deref() == Some(start))?;
+    Some((member.mode, laid.places.get(start)?.y))
 }
 
 /// A path's own words on a gate of this kind: None when the path has no such gate (an Xbox-only

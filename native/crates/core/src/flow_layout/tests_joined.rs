@@ -116,7 +116,7 @@ fn a_joined_gate_stands_at_its_saved_world_place() {
 }
 
 /// A joined gate is drawn once only while two or more of its paths are drawn; one path keeps
-/// its own gates, and a joined gate of a mode this chart has no lane for draws nothing.
+/// its own gates, and a joined gate of a mode this chart doesn't have draws nothing.
 #[test]
 fn a_joined_gate_of_one_path_draws_its_own_gates() {
     let mut chart = chart_of(&[of(DEV, "s", 1, 1)], "<mode>Default</mode>");
@@ -267,7 +267,7 @@ impl Joined {
 
 /// One plane for the whole canvas (the lead's ruling; D-16-WORLD-CANVAS): a joined box saved at
 /// a world point is drawn at that same world point whatever the view: the view of everything,
-/// one control's view, and a chart whose first lane is another mode with an inherited chip
+/// one control's view, and a chart whose first mode is another mode with an inherited chip
 /// (Combat, a child of Default, handed to the layout first). Fails on the code that measured
 /// the origin from the drawn chart's first lane (the chip's row moved every saved box down by
 /// `ROW`) and on the code before the world merge (drawn at the point plus `LEFT`, `LANE_HEAD`).
@@ -293,21 +293,21 @@ fn a_saved_box_is_drawn_at_the_same_place_in_every_view() {
         for view in shown {
             let laid = chart.gathered_in(view.clone(), &[], false);
             assert_eq!(
-                laid.lanes[0].mode,
+                laid.modes[0].mode,
                 if combat_first { "Combat" } else { "Default" }
             );
             assert_eq!(
-                laid.lanes[0].inherited_top.is_some(),
+                laid.modes[0].inherited_place.is_some(),
                 combat_first,
                 "{:?}",
-                laid.lanes[0]
+                laid.modes[0]
             );
-            let lane = laid
-                .lanes
+            let index = laid
+                .modes
                 .iter()
-                .position(|l| l.mode == "Default")
-                .expect("a Default lane");
-            let mode = only(&laid, lane, GateKind::Mode);
+                .position(|m| m.mode == "Default")
+                .expect("a Default mode");
+            let mode = only(&laid, index, GateKind::Mode);
             assert_eq!(mode.place, world, "Combat first {combat_first}, {view:?}");
         }
     }

@@ -44,9 +44,6 @@ fn refused(sentence: &str) -> String {
     json!({"refused": sentence}).to_string()
 }
 
-/// A new box's given point the chart can't place (13 S174).
-pub(super) const NOT_ON_A_ROW: &str = "That point isn't on the chart.";
-
 /// What a point passes (16 S6): a start its Treat as; a box's point its declared type, else
 /// what reaches the box.
 fn sent_type(m: &ProfileModel, from: &str) -> Option<InputType> {
@@ -494,25 +491,20 @@ impl FlowEditor {
             });
         }
         let run = self.env.run_state();
-        // A point is given unless both are below 0 (-1, -1: none, laid out). One the chart
-        // can't place (a coordinate off the chart, or no lane drawn) is refused, never put
-        // after the shown control's first binding (13 S174).
+        // A point is given unless both are below 0 (-1, -1: none, laid out, 13 S174). Any other
+        // point is a world point (D-16-NO-BANDS): the box goes there, in the status bar's mode
+        // (16 S66, answer 13 a), in no binding until it is connected.
         if x >= 0 || y >= 0 {
-            let Some(laid) = self.with_chart(|c| c.laid.clone()) else {
+            if self.with_chart(|_| ()).is_none() {
                 return Err(Refusal(NO_PROFILE.to_owned()));
-            };
-            let placed = if x >= 0 && y >= 0 {
-                chart::band_at(&laid, Place { x, y })
-            } else {
-                None
-            };
-            // The box lives in the band the point is in, at that point (D-16-WORLD-CANVAS).
-            return placed
-                .map(|lane| Target::Lane {
-                    lane,
-                    place: Some(Place { x, y }),
-                })
-                .ok_or_else(|| Refusal(NOT_ON_A_ROW.to_owned()));
+            }
+            return Ok(Target::Lane {
+                lane: Lane {
+                    mode: self.status_mode(&run),
+                    binding: None,
+                },
+                place: Some(Place { x, y }),
+            });
         }
         if let View::Control { device, control } = &self.view {
             if let Some((kind, id)) = parse_control(control) {
@@ -632,7 +624,7 @@ impl FlowEditor {
     /// Insert › Action… and the canvas menu's Insert (13 S174; USER 12 a): `after` is "" or
     /// `{"box": id, "point": name}`; no point (`x` and `y` below 0) lays the box out (connected
     /// after the shown control's first binding when one control is shown, else in the current
-    /// mode's lane); a given point the chart can't place is refused [`NOT_ON_A_ROW`].
+    /// mode on the next free row); a given point is a world point, in the status bar's mode.
     pub fn add_box(&mut self, kind: &str, x: i32, y: i32, after: &str) -> String {
         let after = serde_json::from_str::<Value>(after).ok().and_then(|v| {
             let from = v["box"].as_str()?.to_owned();
@@ -717,23 +709,16 @@ impl FlowEditor {
 
     /// `flowEditor.control.place {device, control, x, y}` (16 S63, D-16-FREE-CONTROL): a control
     /// dragged from the Setup tree onto empty chart at the point (x, y) of the world plane. With
-    /// a binding in the mode of the band there it shows the control, as picking it does; else its
-    /// free control box goes there, in that mode, one step "Place <control>". A point the chart
-    /// can't place is refused.
+    /// a binding in the status bar's mode (16 S66, answer 13 a) it shows the control, as picking
+    /// it does; else its free control box goes there, in that mode, one step "Place <control>".
     pub fn place_control(&mut self, device: &str, control: &str, x: i32, y: i32) -> String {
         let Some((input_type, id)) = parse_control(control) else {
             return self.refuse(format!("No control {control}."));
         };
-        let Some(laid) = self.with_chart(|c| c.laid.clone()) else {
+        if self.with_chart(|_| ()).is_none() {
             return self.refuse(NO_PROFILE.to_owned());
-        };
-        let lane = (x >= 0 && y >= 0)
-            .then(|| chart::band_at(&laid, Place { x, y }))
-            .flatten()
-            .map(|lane| lane.mode);
-        let Some(mode) = lane else {
-            return self.refuse(NOT_ON_A_ROW.to_owned());
-        };
+        }
+        let mode = self.status_mode(&self.env.run_state());
         let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
         if self
             .read(|m| !m.starts_of(&key).is_empty())
@@ -980,7 +965,7 @@ impl FlowEditor {
 
     fn tidy(&mut self, which: Option<Vec<String>>, label: &str) -> String {
         let view = self.view.clone();
-        // Each box as tall as the chart draws it (16 S324), so Tidy's rows are its bands' rows
+        // Each box as tall as the chart draws it (16 S324), so Tidy's rows are the chart's rows
         // (16 S100).
         let heights = self.with_chart(|c| c.heights.clone()).unwrap_or_default();
         answer(self.edit(StepKind::Move, label, |m| {
@@ -988,6 +973,8 @@ impl FlowEditor {
             let doc = m.document();
             let graph = FlowGraph::of(doc);
             let lanes = flow_layout::lanes_of(doc);
+            // The central boxes the person placed: Tidy keeps off them (LEAD ADDENDUM 3, 2 a).
+            let central = flow_layout::central::joined_rects(&graph, doc);
             let input = LayoutInput {
                 graph: &graph,
                 modes: m.mode_list(),
@@ -995,6 +982,7 @@ impl FlowEditor {
                 placed: &placed,
                 lanes: &lanes,
                 heights: &heights,
+                central: &central,
             };
             let ids: Option<Vec<&str>> = which
                 .as_ref()

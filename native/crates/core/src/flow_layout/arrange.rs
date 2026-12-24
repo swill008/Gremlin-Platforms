@@ -1,32 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Where the boxes of each band go (16 S99), and the Arrange menu's Align and Distribute
+//! Where the boxes of each block go (16 S99, S100), and the Arrange menu's Align and Distribute
 //! (16 S101), which work as the Device Mapping Editor's do (`qml/rig_align.js`).
 //!
-//! The bands are stacked in Manage Modes' order on the one world plane (16 S69,
-//! D-16-WORLD-CANVAS), each as tall as its rows when no item has a place: [`place`] with no
-//! `bands` stacks them so, and with `bands` (that layout) draws every lane where `bands` has
-//! it. An item with a saved place is drawn at it, wherever that is. Every other item is laid out
-//! in its band, a grid of cells: a column for each depth (the control, its two gates, then its
-//! boxes) and a row for each way out. A box goes on the row of the box it came from when that
-//! box is still the last one on its row, else on the first free row below; so the first way out
-//! of a box goes straight on and every other starts a row of its own, and the connections of a
-//! tree never cross. A cell is free when nothing on the world plane covers it: no item with a
-//! place (of any band, a start's gate moved off its column, a free control box and an inherited
-//! chip with a place included; never a place kept for an item since deleted) and no item laid
-//! out before it (D-16-MOVE-ANY).
+//! The chart is one blank world plane with no mode bands (D-16-WORLD-CANVAS, D-16-NO-BANDS). An
+//! item with a saved place is drawn at it, wherever that is. Every other item is laid out in its
+//! block (a binding's, or a mode's boxes that belong to none), a grid of cells from the block's
+//! origin: a column for each depth (the control, its two gates, then its boxes) and a row for
+//! each way out. A box goes on the row of the box it came from when that box is still the last
+//! one on its row, else on the first free row below; so the first way out of a box goes straight
+//! on and every other starts a row of its own, and the connections of a tree never cross. A cell
+//! is free when nothing on the world plane covers it: no item with a place (a start's gate moved
+//! off its column, a free control box, an inherited chip with a place and a central box the
+//! person joined included; never a place kept for an item since deleted) and no item laid out
+//! before it (D-16-MOVE-ANY).
 //!
-//! A band's rows are as tall as its tallest box plus the gap between rows (`row_step`): a box
+//! Where a block's origin is ([`Start`]): a block whose control box has a place starts at that
+//! control box; every other block, in walk order, on the next free row below the lowest drawn
+//! item from the left edge (the first layout, 16 S99), or from Tidy's cursor (16 S100). A mode's
+//! inherited chip with no place goes the same way, first in its mode's rows.
+//!
+//! A block's rows are as tall as its tallest box plus the gap between rows (`row_step`): a box
 //! that shows more value lines (16 S324) moves the rows below it down. Every box sits at the top
 //! of its row, so its way in and a control's way out stay at `BOX.h / 2` from its top.
 
 use std::collections::{HashMap, HashSet};
 
-use super::lanes::{control_text_of, ShownLane};
-use super::order::{Band, LanePlan, Plan};
+use super::lanes::{control_text_of, ShownMode};
+use super::order::{Block, Plan};
 use super::{
-    gate_home, Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, CHIP, COLUMN,
-    GATES, LANE_FOOT, LANE_GAP, LANE_HEAD, LEFT, ROW,
+    gate_home, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP, COLUMN,
+    GATES, LEFT, ROW, TOP, UNDER_ROW,
 };
 use crate::flow::{self, BoxId, Gate, Item, Place};
 
@@ -34,84 +38,136 @@ use crate::flow::{self, BoxId, Gate, Item, Place};
 /// number can't overflow the sums below.
 const FAR: i32 = 1_000_000;
 
-/// The chart of `lanes`, and every drawn box and start in the order it was placed. `bands` is the
-/// layout whose bands the lanes are drawn in (one with no places); None stacks them here, each
-/// as tall as the rows its items are laid out in.
+/// Where the blocks whose control box has no place start their rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Start {
+    /// The first layout (16 S99): each on the next free row below the lowest drawn item, from
+    /// the left edge, so adding, connecting or deleting other items moves nothing.
+    BelowAll,
+    /// Tidy (16 S100): from this point down, each on the first rows from the cursor that no kept
+    /// item covers, one empty row between one mode and the next (answer 17 a).
+    At(Place),
+}
+
+/// The chart of `modes` (the view of everything's), and every drawn box and start in the order
+/// it was placed: first the blocks whose control box has a place, from that control box; then,
+/// in walk order, each mode's inherited chip with no place and its other blocks, from `from`.
 pub(super) fn place(
     input: &LayoutInput,
-    lanes: &[ShownLane],
+    modes: &[ShownMode],
     plan: &Plan,
-    bands: Option<&Laid>,
+    from: Start,
 ) -> (Laid, Vec<BoxId>) {
-    // The modes whose inherited chip the world draws: `bands`' lanes', else these (the view of
-    // everything's).
-    let chips: HashSet<String> = match bands {
-        Some(laid) => laid
-            .lanes
-            .iter()
-            .filter(|lane| !lane.inherited.is_empty())
-            .map(|lane| lane.mode.clone())
-            .collect(),
-        None => lanes
-            .iter()
-            .filter(|lane| !lane.inherited.is_empty())
-            .map(|lane| lane.mode.clone())
-            .collect(),
-    };
+    let chips: HashSet<String> = modes
+        .iter()
+        .filter(|mode| !mode.inherited.is_empty())
+        .map(|mode| mode.mode.clone())
+        .collect();
     let mut sheet = Sheet {
         laid: Laid::default(),
         order: Vec::new(),
-        taken: None,
-        chips,
+        taken: Taken::of(input, &chips),
     };
-    // A lane `bands` doesn't have (none does when it is None) goes below the ones it has.
-    let mut top = bands
-        .and_then(|laid| laid.lanes.iter().map(|l| l.top + l.height + LANE_GAP).max())
-        .unwrap_or(0);
-    for (index, (lane, lane_plan)) in lanes.iter().zip(&plan.lanes).enumerate() {
-        let from = bands.and_then(|laid| {
-            let at = laid.lanes.iter().find(|l| l.mode == lane.mode)?;
-            Some((laid, at))
-        });
-        let mut lane_box = match from {
-            Some((laid, at)) => {
-                for band in &lane_plan.bands {
-                    let band_top = band
-                        .start
-                        .as_deref()
-                        .and_then(|start| laid.members.get(start))
-                        .map_or(at.rest_top, |member| member.band_top);
-                    sheet.band(input, plan, band, index, band_top);
-                }
-                sheet.band(input, plan, &lane_plan.rest, index, at.rest_top);
-                LaneBox {
-                    mode: lane.mode.clone(),
-                    top: at.top,
-                    height: at.height,
-                    inherited: lane.inherited.clone(),
-                    inherited_top: (!lane.inherited.is_empty())
-                        .then(|| at.inherited_top.unwrap_or(at.top + LANE_HEAD)),
-                    inherited_place: None,
-                    rest_top: at.rest_top,
-                }
-            }
-            None => {
-                let stacked = sheet.stack(input, plan, lane, lane_plan, index, top);
-                top = stacked.top + stacked.height + LANE_GAP;
-                stacked
-            }
-        };
-        // The lane's free control boxes (16 S63), each at its place.
-        for (id, saved) in free_in(input, &lane.mode) {
+    for mode in modes {
+        // The mode's free control boxes (16 S63), each at its place.
+        for (id, saved) in free_in(input, &mode.mode) {
             sheet.laid.free.insert(id, saved);
         }
-        lane_box.inherited_place = lane_box.inherited_top.map(|row| {
-            input
-                .placed
-                .get(&flow::chip_id(&lane.mode))
-                .map_or(Place { x: LEFT, y: row }, |place| near(*place))
+        let inherited_place = (!mode.inherited.is_empty())
+            .then(|| {
+                input
+                    .placed
+                    .get(&flow::chip_id(&mode.mode))
+                    .map(|p| near(*p))
+            })
+            .flatten();
+        sheet.laid.modes.push(ModeGroup {
+            mode: mode.mode.clone(),
+            inherited: mode.inherited.clone(),
+            inherited_place,
         });
-        sheet.laid.lanes.push(lane_box);
+    }
+    let control_at = |block: &Block| {
+        block
+            .start
+            .as_deref()
+            .and_then(|start| input.placed.get(start))
+            .map(|p| near(*p))
+    };
+    // Pass 1: the blocks whose control box sits, from it.
+    for (index, mode_plan) in plan.modes.iter().enumerate() {
+        for block in &mode_plan.blocks {
+            if let Some(origin) = control_at(block) {
+                sheet.block(input, plan, block, index, origin);
+            }
+        }
+    }
+    // Pass 2: the rest in walk order.
+    let mut cursor = match from {
+        Start::BelowAll => None,
+        Start::At(anchor) => Some(anchor),
+    };
+    let mut gap_due = false;
+    for (index, (mode, mode_plan)) in modes.iter().zip(&plan.modes).enumerate() {
+        let chip_due =
+            !mode.inherited.is_empty() && sheet.laid.modes[index].inherited_place.is_none();
+        let blocks: Vec<&Block> = mode_plan
+            .blocks
+            .iter()
+            .filter(|block| control_at(block).is_none())
+            .chain(std::iter::once(&mode_plan.rest))
+            .collect();
+        let lays = chip_due
+            || blocks.iter().any(|block| {
+                block
+                    .visits
+                    .iter()
+                    .any(|v| !input.placed.contains_key(&v.id))
+            });
+        if !lays {
+            for block in blocks {
+                sheet.block(input, plan, block, index, Place { x: LEFT, y: TOP });
+            }
+            continue;
+        }
+        if let (Some(at), true) = (cursor.as_mut(), gap_due) {
+            at.y = at.y.saturating_add(ROW);
+        }
+        gap_due = true;
+        let origin = |sheet: &Sheet, cursor: Option<Place>| match cursor {
+            Some(at) => at,
+            None => Place {
+                x: LEFT,
+                y: sheet.taken.next_y(),
+            },
+        };
+        if chip_due {
+            let at = origin(&sheet, cursor);
+            let mut y = at.y;
+            let rect = |y: i32| Rect {
+                x: at.x,
+                y,
+                w: CHIP.w,
+                h: ROW,
+            };
+            while sheet.taken.covers(rect(y)) {
+                y = y.saturating_add(ROW);
+            }
+            sheet.taken.add(rect(y));
+            sheet.taken.reach(y.saturating_add(CHIP.h));
+            sheet.laid.modes[index].inherited_place = Some(Place { x: at.x, y });
+            if let Some(c) = cursor.as_mut() {
+                c.y = y.saturating_add(ROW);
+            }
+        }
+        for block in blocks {
+            let at = origin(&sheet, cursor);
+            if let (Some(bottom), Some(c)) =
+                (sheet.block(input, plan, block, index, at), cursor.as_mut())
+            {
+                c.y = c.y.max(bottom.saturating_add(UNDER_ROW));
+            }
+        }
     }
     (sheet.laid, sheet.order)
 }
@@ -120,69 +176,34 @@ pub(super) fn place(
 struct Sheet {
     laid: Laid,
     order: Vec<BoxId>,
-    /// What covers the world plane, made when the first item with no place is laid out.
-    taken: Option<Taken>,
-    /// The modes whose inherited chip the world draws.
-    chips: HashSet<String>,
+    /// What covers the world plane and how low it reaches.
+    taken: Taken,
 }
 
 impl Sheet {
-    /// One lane stacked from `top`: its title, its chip's row, its bindings' bands, then its
-    /// other boxes' rows.
-    fn stack(
+    /// Places one block's boxes, its rows from `origin.y` down and its columns from `origin.x`;
+    /// answers the lowest bottom of the items it laid out (None: every one had a place).
+    fn block(
         &mut self,
         input: &LayoutInput,
         plan: &Plan,
-        lane: &ShownLane,
-        lane_plan: &LanePlan,
-        index: usize,
-        top: i32,
-    ) -> LaneBox {
-        let inherited_top = (!lane.inherited.is_empty()).then_some(top.saturating_add(LANE_HEAD));
-        let first = top
-            .saturating_add(LANE_HEAD)
-            .saturating_add(if inherited_top.is_some() { ROW } else { 0 });
-        let mut y = first;
-        for band in &lane_plan.bands {
-            let height = self.band(input, plan, band, index, y);
-            y = y.saturating_add(height);
-        }
-        let rest_top = y;
-        let height = self.band(input, plan, &lane_plan.rest, index, y);
-        y = y.saturating_add(height);
-        LaneBox {
-            mode: lane.mode.clone(),
-            top,
-            height: (y - top).max(first - top + ROW).saturating_add(LANE_FOOT),
-            inherited: lane.inherited.clone(),
-            inherited_top,
-            inherited_place: None,
-            rest_top,
-        }
-    }
-
-    /// Places one band's boxes, its rows from `band_top` down; answers the height of the rows
-    /// its items with no place were laid out in.
-    fn band(
-        &mut self,
-        input: &LayoutInput,
-        plan: &Plan,
-        band: &Band,
-        lane: usize,
-        band_top: i32,
-    ) -> i32 {
+        block: &Block,
+        mode: usize,
+        origin: Place,
+    ) -> Option<i32> {
         let saved_of = |id: &str| input.placed.get(id).map(|place| near(*place));
-        let step = row_step(input, band);
+        let step = row_step(input, block);
         // Each member's row and last column; the last column used on each row.
         let mut at: HashMap<&str, (i32, i32)> = HashMap::new();
         let mut row_end: HashMap<i32, i32> = HashMap::new();
         let mut next_row = 0;
-        for visit in &band.visits {
+        let mut bottom: Option<i32> = None;
+        for visit in &block.visits {
             let width = span(visit.is_start);
             let (row, col, drawn) = match saved_of(visit.id.as_str()) {
                 Some(saved) => (
-                    (saved.y - band_top + step / 2).div_euclid(step),
-                    (saved.x - LEFT + COLUMN / 2).div_euclid(COLUMN),
+                    (saved.y - origin.y + step / 2).div_euclid(step),
+                    (saved.x - origin.x + COLUMN / 2).div_euclid(COLUMN),
                     saved,
                 ),
                 None => {
@@ -191,9 +212,8 @@ impl Sheet {
                     } else {
                         GATES + plan.depth.get(&visit.id).copied().unwrap_or(1)
                     };
-                    let chips = &self.chips;
-                    let taken = self.taken.get_or_insert_with(|| Taken::of(input, chips));
-                    let cells = |row: i32| cells_of(band_top, row, col, width, step);
+                    let taken = &mut self.taken;
+                    let cells = |row: i32| cells_of(origin, row, col, width, step);
                     let straight_on = visit
                         .parent
                         .as_deref()
@@ -213,13 +233,17 @@ impl Sheet {
                     taken.add(cells(row));
                     next_row = next_row.max(row + 1);
                     let drawn = Place {
-                        x: LEFT + col * COLUMN,
-                        y: band_top.saturating_add(row.saturating_mul(step)),
+                        x: origin.x.saturating_add(col.saturating_mul(COLUMN)),
+                        y: origin.y.saturating_add(row.saturating_mul(step)),
                     };
+                    let low = drawn.y.saturating_add(height_of(input, &visit.id));
+                    taken.reach(low);
+                    bottom = Some(bottom.map_or(low, |b| b.max(low)));
                     if visit.is_start {
                         // A moved gate of a start laid out here keeps the boxes off it too.
                         for gate in moved_gates(input, &visit.id, drawn) {
                             taken.add(box_rect(gate, 1, BOX.h));
+                            taken.reach(gate.y.saturating_add(BOX.h));
                         }
                     }
                     (row, col, drawn)
@@ -229,37 +253,30 @@ impl Sheet {
             let last = row_end.entry(row).or_insert(end);
             *last = (*last).max(end);
             at.insert(&visit.id, (row, end));
-            self.put(
-                input,
-                &visit.id,
-                visit.is_start,
-                drawn,
-                lane,
-                band,
-                band_top,
-            );
+            self.put(input, &visit.id, visit.is_start, drawn, mode, block);
         }
-        next_row.saturating_mul(step)
+        bottom
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn put(
         &mut self,
         input: &LayoutInput,
         id: &str,
         is_start: bool,
         drawn: Place,
-        lane: usize,
-        band: &Band,
-        band_top: i32,
+        mode: usize,
+        block: &Block,
     ) {
         self.laid.places.insert(id.to_owned(), drawn);
+        let height = height_of(input, id);
+        if height > BOX.h {
+            self.laid.heights.insert(id.to_owned(), height);
+        }
         self.laid.members.insert(
             id.to_owned(),
             Member {
-                lane,
-                binding: band.start.clone(),
-                band_top,
+                mode,
+                binding: block.start.clone(),
             },
         );
         if is_start {
@@ -278,10 +295,10 @@ impl Sheet {
     }
 }
 
-/// A band's row step: its tallest box (a box `heights` doesn't name is `BOX.h`) plus the gap
-/// between rows (`ROW - BOX.h`). A band of boxes of today's size steps by [`ROW`].
-fn row_step(input: &LayoutInput, band: &Band) -> i32 {
-    let tallest = band
+/// A block's row step: its tallest box (a box `heights` doesn't name is `BOX.h`) plus the gap
+/// between rows (`ROW - BOX.h`). A block of boxes of today's size steps by [`ROW`].
+fn row_step(input: &LayoutInput, block: &Block) -> i32 {
+    let tallest = block
         .visits
         .iter()
         .map(|visit| height_of(input, &visit.id))
@@ -324,20 +341,23 @@ impl Rect {
 }
 
 /// What covers the world plane: every item with a place and every item laid out so far, kept by
-/// the rows of [`ROW`] they reach, so a look-up reads only the few near it.
+/// the rows of [`ROW`] they reach, so a look-up reads only the few near it; and the lowest
+/// bottom of what is drawn (`bottom`).
 struct Taken {
     by_row: HashMap<i32, Vec<Rect>>,
+    low: Option<i32>,
 }
 
 impl Taken {
     /// The items of `input` with a place: boxes and starts (a start with its two gate columns),
-    /// a start's moved gates, the inherited chips the world draws (`chips`, their modes) and
-    /// free control boxes. A place kept for an item the profile no longer has covers nothing:
+    /// a start's moved gates, the inherited chips the world draws (`chips`, their modes), free
+    /// control boxes and the central boxes the person joined (`input.central`). A place kept for an item the profile no longer has covers nothing:
     /// the model keeps a deleted item's first place (`ProfileModel::first_places`), so its Undo
     /// brings it back where it was.
     fn of(input: &LayoutInput, chips: &HashSet<String>) -> Self {
         let mut taken = Taken {
             by_row: HashMap::new(),
+            low: None,
         };
         let starts: HashSet<&str> = input
             .graph
@@ -350,26 +370,58 @@ impl Taken {
             let place = near(*place);
             match flow::item_of(id) {
                 Item::Box(id) if starts.contains(id) => {
-                    taken.add(box_rect(place, span(true), height_of(input, id)));
+                    taken.drawn(box_rect(place, span(true), height_of(input, id)));
                     for gate in moved_gates(input, id, place) {
-                        taken.add(box_rect(gate, 1, BOX.h));
+                        taken.drawn(box_rect(gate, 1, BOX.h));
                     }
                 }
                 Item::Box(id) if boxes.contains(id) => {
-                    taken.add(box_rect(place, 1, height_of(input, id)));
+                    taken.drawn(box_rect(place, 1, height_of(input, id)));
                 }
-                Item::Chip { mode } if chips.contains(mode) => taken.add(Rect {
+                Item::Chip { mode } if chips.contains(mode) => taken.drawn(Rect {
                     x: place.x,
                     y: place.y,
                     w: CHIP.w,
                     h: CHIP.h,
                 }),
-                Item::Free { .. } => taken.add(box_rect(place, 1, BOX.h)),
+                Item::Free { .. } => taken.drawn(box_rect(place, 1, BOX.h)),
                 // A gate with a place is taken with its start, from the start's place.
                 _ => {}
             }
         }
+        for (place, size) in input.central {
+            let place = near(*place);
+            taken.drawn(Rect {
+                x: place.x,
+                y: place.y,
+                w: size.w.clamp(1, FAR),
+                h: size.h.clamp(1, FAR),
+            });
+        }
         taken
+    }
+
+    /// An item drawn at `rect`: it covers it and reaches its bottom.
+    fn drawn(&mut self, rect: Rect) {
+        self.add(rect);
+        self.reach(rect.y.saturating_add(rect.h));
+    }
+
+    /// Something drawn reaches down to `y`.
+    fn reach(&mut self, y: i32) {
+        self.low = Some(self.low.map_or(y, |low| low.max(y)));
+    }
+
+    /// The lowest bottom of what is drawn; None when nothing is.
+    fn bottom(&self) -> Option<i32> {
+        self.low
+    }
+
+    /// The top of the next free row below the lowest drawn item (`bottom` + [`UNDER_ROW`]),
+    /// [`TOP`] when nothing is drawn (16 S99, `Laid::next_row`'s rule while placing).
+    fn next_y(&self) -> i32 {
+        self.bottom()
+            .map_or(TOP, |bottom| bottom.saturating_add(UNDER_ROW))
     }
 
     fn add(&mut self, rect: Rect) {
@@ -387,12 +439,12 @@ impl Taken {
     }
 }
 
-/// The cells from column `col`, `width` wide, of row `row` of a band whose rows start at
-/// `band_top` and step by `step` ([`row_step`]).
-fn cells_of(band_top: i32, row: i32, col: i32, width: i32, step: i32) -> Rect {
+/// The cells from column `col`, `width` wide, of row `row` of a block whose rows start at
+/// `origin` and step by `step` ([`row_step`]).
+fn cells_of(origin: Place, row: i32, col: i32, width: i32, step: i32) -> Rect {
     Rect {
-        x: LEFT + col * COLUMN,
-        y: band_top.saturating_add(row.saturating_mul(step)),
+        x: origin.x.saturating_add(col.saturating_mul(COLUMN)),
+        y: origin.y.saturating_add(row.saturating_mul(step)),
         w: width * COLUMN,
         h: step,
     }
@@ -432,7 +484,12 @@ fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
     out
 }
 
-fn shows_free(shown: &super::Shown, device: &str, input_type: &str, input_id: &str) -> bool {
+pub(super) fn shows_free(
+    shown: &super::Shown,
+    device: &str,
+    input_type: &str,
+    input_id: &str,
+) -> bool {
     use crate::profile_model::normalize_uuid;
     match shown {
         super::Shown::Everything => true,

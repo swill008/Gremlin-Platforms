@@ -226,13 +226,25 @@ pub(super) fn chart_of(ed: &FlowEditor) -> Value {
     serde_json::from_str(&ed.chart_json()).expect("JSON")
 }
 
-pub(super) fn lane<'a>(chart: &'a Value, mode: &str) -> &'a Value {
-    chart["lanes"]
+/// One mode's part of the chart (D-16-NO-BANDS: the chart has one flat `bindings` and one flat
+/// `central` list, each entry with its `mode`): `{mode, bindings, central}`, as a lane was.
+pub(super) fn lane(chart: &Value, mode: &str) -> Value {
+    let index = chart["modes"]
         .as_array()
         .into_iter()
         .flatten()
-        .find(|l| l["mode"] == mode)
-        .unwrap_or_else(|| panic!("no lane {mode}: {chart}"))
+        .position(|m| m["mode"] == mode)
+        .unwrap_or_else(|| panic!("no mode {mode}: {chart}"));
+    let of = |list: &str| -> Vec<Value> {
+        chart[list]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["mode"] == index)
+            .cloned()
+            .collect()
+    };
+    json!({"mode": mode, "bindings": of("bindings"), "central": of("central")})
 }
 
 /// The lane's gates drawn once of this kind.
@@ -361,7 +373,7 @@ fn lights_after(env: &Env, ed: &mut FlowEditor, record: PathRecord) -> Value {
 fn six_bindings_in_a_lane_draw_one_mode_and_one_claim_gate() {
     let env = env_of(&SIX, "Default");
     let chart = chart_of(&editor(&env));
-    let default = lane(&chart, "Default");
+    let default = &lane(&chart, "Default");
     let mode = only(default, "mode");
     let claim = only(default, "claim");
     for gate in [mode, claim] {
@@ -410,8 +422,11 @@ fn six_bindings_in_a_lane_draw_one_mode_and_one_claim_gate() {
 fn a_lane_with_one_binding_draws_todays_gates() {
     let env = env_of(&[Path("s1", STICK, "Default", 1)], "Default");
     let chart = chart_of(&editor(&env));
-    let default = lane(&chart, "Default");
-    assert!(default.get("central").is_none(), "{default}");
+    let default = &lane(&chart, "Default");
+    assert!(
+        default["central"].as_array().is_some_and(Vec::is_empty),
+        "{default}"
+    );
     let b = binding(default, "s1");
     assert!(b["gate_places"].get("mode").is_some(), "{b}");
     assert!(b["gate_places"].get("claim").is_some(), "{b}");
@@ -429,7 +444,7 @@ fn the_top_and_path_words_while_a_child_mode_is_current() {
     paths.push(Path("x4", STICK, "Combat", 4));
     let env = env_of(&paths, "Combat");
     let chart = chart_of(&editor(&env));
-    let default = lane(&chart, "Default");
+    let default = &lane(&chart, "Default");
     let mode = only(default, "mode");
     assert_eq!(
         mode["state"],
@@ -447,8 +462,11 @@ fn the_top_and_path_words_while_a_child_mode_is_current() {
     assert_eq!(row(mode, "s3")["state"], "inherited");
     let tip = four["tip"].as_str().unwrap_or_default();
     assert!(tip.ends_with("\nMode: not active"), "{tip}");
-    let combat = lane(&chart, "Combat");
-    assert!(combat.get("central").is_none(), "{combat}");
+    let combat = &lane(&chart, "Combat");
+    assert!(
+        combat["central"].as_array().is_some_and(Vec::is_empty),
+        "{combat}"
+    );
 }
 
 /// 16 S71 (answer 5; L1, L2): a lane's paths are drawn grouped by device, the devices in the
@@ -468,7 +486,7 @@ fn two_devices_get_a_claim_gate_each_and_paths_grouped() {
         "Default",
     );
     let chart = chart_of(&editor(&env));
-    let default = lane(&chart, "Default");
+    let default = &lane(&chart, "Default");
     let ys: Vec<i64> = ["a1", "a2", "b1", "b2"]
         .iter()
         .filter_map(|s| binding(default, s)["place"]["y"].as_i64())
@@ -504,7 +522,7 @@ fn two_devices_get_a_claim_gate_each_and_paths_grouped() {
 fn the_path_tip_names_where_it_goes() {
     let env = env_of(&SIX, "Default");
     let chart = chart_of(&editor(&env));
-    let default = lane(&chart, "Default");
+    let default = &lane(&chart, "Default");
     let three = row(only(default, "mode"), "s3");
     assert_eq!(
         three["tip"],
@@ -526,7 +544,7 @@ fn paused_draws_a_pause_gate_and_a_move_keeps_the_saved_place() {
     let before = ed.saved_now("ks3").expect("drawn");
     env.paused.store(true, Ordering::SeqCst);
     let chart = chart_of(&ed);
-    let default = lane(&chart, "Default");
+    let default = &lane(&chart, "Default");
     let pause = only(default, "pause");
     assert_eq!(numbers(pause), [1, 2, 3, 4, 5, 6], "{pause}");
     assert_eq!(pause["title"], "Pause");

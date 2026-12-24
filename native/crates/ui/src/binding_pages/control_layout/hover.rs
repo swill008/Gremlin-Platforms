@@ -12,7 +12,9 @@ use std::collections::HashMap;
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{gates_in, Gates};
 use gremlin_core::flow::{BoxId, FlowGraph, Lane, Place, StartRef};
-use gremlin_core::flow_layout::{lanes_of, lay_out_in, places_of, Bands, Laid, LayoutInput, Shown};
+use gremlin_core::flow_layout::{
+    keep_shown, lanes_of, lay_out, places_of, Laid, LayoutInput, Shown,
+};
 use gremlin_core::health::Facts;
 use gremlin_core::profile_model::{box_name, normalize_uuid};
 use gremlin_core::profile_xml::{Element, Profile};
@@ -31,9 +33,9 @@ pub struct PictureSource<'a> {
     lanes: HashMap<BoxId, Lane>,
     /// Every box `BOX.h` high: a picture shows no value lines.
     heights: HashMap<BoxId, i32>,
-    /// The chart's bands, made once for every picture: each binding is drawn where the view of
-    /// everything draws it, its placed and laid-out boxes in one frame (D-16-WORLD-CANVAS).
-    bands: Bands,
+    /// The view of everything, laid out once for every picture: each binding is drawn where it
+    /// draws it, its placed and laid-out boxes in one frame (D-16-WORLD-CANVAS, D-16-NO-BANDS).
+    everything: Laid,
 }
 
 impl<'a> PictureSource<'a> {
@@ -46,14 +48,25 @@ impl<'a> PictureSource<'a> {
     ) -> Self {
         let lanes = lanes_of(profile);
         let heights = HashMap::new();
+        let placed = places_of(profile);
+        let central = gremlin_core::flow_layout::central::joined_rects(graph, profile);
+        let everything = lay_out(&LayoutInput {
+            graph,
+            modes: &profile.modes,
+            shown: Shown::Everything,
+            placed: &placed,
+            lanes: &lanes,
+            heights: &heights,
+            central: &central,
+        });
         Self {
             profile,
             graph,
             facts,
             active_mode,
             paused,
-            placed: places_of(profile),
-            bands: Bands::of(graph, &profile.modes, &lanes, &heights),
+            placed,
+            everything,
             lanes,
             heights,
         }
@@ -65,7 +78,8 @@ impl<'a> PictureSource<'a> {
         json!({"bindings": starts.iter().map(|s| self.binding_picture(s)).collect::<Vec<_>>()})
     }
 
-    /// One binding's picture: its chart laid out alone (`Shown::Binding`) in the chart's bands,
+    /// One binding's picture: the view of everything with the rest left out (`Shown::Binding`,
+    /// `keep_shown`, no second layout),
     /// its gates (Claim left out on an Xbox-only path, 3.9) and the boxes and connections it
     /// reaches.
     pub fn binding_picture(&self, start: &StartRef) -> Value {
@@ -78,8 +92,10 @@ impl<'a> PictureSource<'a> {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            central: &[],
         };
-        let laid = lay_out_in(&input, &self.bands);
+        let mut laid = self.everything.clone();
+        keep_shown(&mut laid, &input);
         let gates = gates_in(
             self.graph,
             self.profile,

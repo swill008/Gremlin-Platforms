@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The gates drawn once for several paths of a lane (16 S70-S72, S75, S99; the central gates
+//! The gates drawn once for several paths of a mode (16 S70-S72, S75, S99; the central gates
 //! contract 2.1-2.3, 2.9 and 6.1), on version 17 profiles written here. Each path is a button
 //! binding into one Map to vJoy box. The placing rules are checked with every gate of the
 //! chart joined and placed by the rules (`Chart::joined`, as Make a Central Box asks for a new
@@ -21,8 +21,6 @@ pub(super) const DEV: &str = "11111111-1111-4111-8111-111111111111";
 /// Test Stick.
 pub(super) const OTHER: &str = "22222222-2222-4222-8222-222222222222";
 const THIRD: &str = "33333333-3333-4333-8333-333333333333";
-const FOURTH: &str = "44444444-4444-4444-8444-444444444444";
-const FIFTH: &str = "55555555-5555-4555-8555-555555555555";
 
 const TWO_MODES: &str = r#"<mode>Default</mode><mode parent="Default">Combat</mode>"#;
 
@@ -155,6 +153,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            central: &[],
         }
     }
 
@@ -171,7 +170,8 @@ impl Chart {
     }
 }
 
-/// The drawn paths of `laid`, in each lane's drawing order (by band top), as the chart makes them.
+/// The drawn paths of `laid`, mode by mode in each mode's drawing order (by control box y), as
+/// the chart makes them.
 pub(super) fn rows_of(graph: &FlowGraph, laid: &Laid, xbox: &[&str]) -> Vec<GateRow> {
     let mut drawn: Vec<(usize, i32, GateRow)> = graph
         .starts()
@@ -179,8 +179,8 @@ pub(super) fn rows_of(graph: &FlowGraph, laid: &Laid, xbox: &[&str]) -> Vec<Gate
         .filter_map(|start| {
             let member = laid.members.get(&start.start)?;
             Some((
-                member.lane,
-                member.band_top,
+                member.mode,
+                laid.places.get(&start.start)?.y,
                 GateRow {
                     start: start.start.clone(),
                     device: start.device.clone(),
@@ -189,7 +189,7 @@ pub(super) fn rows_of(graph: &FlowGraph, laid: &Laid, xbox: &[&str]) -> Vec<Gate
             ))
         })
         .collect();
-    drawn.sort_by_key(|(lane, top, _)| (*lane, *top));
+    drawn.sort_by_key(|(mode, y, _)| (*mode, *y));
     drawn.into_iter().map(|(_, _, row)| row).collect()
 }
 
@@ -204,16 +204,24 @@ pub(super) fn place(x: i32, y: i32) -> Place {
     Place { x, y }
 }
 
-pub(super) fn gates(laid: &Laid, lane: usize, kind: GateKind) -> Vec<&CentralGate> {
-    laid.central
+/// The places `laid` drew its boxes and starts at, as saved (the model's first places).
+pub(super) fn first_places(laid: &Laid) -> HashMap<BoxId, Place> {
+    laid.places
         .iter()
-        .filter(|gate| gate.lane == lane && gate.kind == kind)
+        .map(|(id, drawn)| (id.clone(), laid.saved_place(id, *drawn).unwrap()))
         .collect()
 }
 
-pub(super) fn only(laid: &Laid, lane: usize, kind: GateKind) -> &CentralGate {
-    let found = gates(laid, lane, kind);
-    assert_eq!(found.len(), 1, "{kind:?} gates in lane {lane}: {found:?}");
+pub(super) fn gates(laid: &Laid, mode: usize, kind: GateKind) -> Vec<&CentralGate> {
+    laid.central
+        .iter()
+        .filter(|gate| gate.mode == mode && gate.kind == kind)
+        .collect()
+}
+
+pub(super) fn only(laid: &Laid, mode: usize, kind: GateKind) -> &CentralGate {
+    let found = gates(laid, mode, kind);
+    assert_eq!(found.len(), 1, "{kind:?} gates in mode {mode}: {found:?}");
     found[0]
 }
 
@@ -234,11 +242,6 @@ pub(super) fn point_y(gate: &CentralGate, number: u32) -> i32 {
         .unwrap_or_else(|| panic!("no point {number} on {gate:?}"));
     assert_eq!(row.left.y, row.right.y);
     row.left.y
-}
-
-/// The bottom of the lane's last row.
-fn last_row(laid: &Laid, lane: usize) -> i32 {
-    laid.lanes[lane].top + laid.lanes[lane].height - LANE_FOOT
 }
 
 pub(super) fn bottom(gate: &CentralGate) -> i32 {
@@ -345,8 +348,8 @@ fn an_xbox_only_path_has_no_claim_point() {
 }
 
 /// 2.2 (answer 5, L1): the paths are drawn grouped by device, the devices in the order of
-/// their first binding; a saved place 17 below its binding's band is drawn there, a point on
-/// the world plane (D-16-WORLD-CANVAS), and its box still lives in that band. Uses only
+/// their first binding; a saved place 17 below its binding's row is drawn there, a point on
+/// the world plane (D-16-WORLD-CANVAS), and its box still lives with that binding. Uses only
 /// `lay_out`, so it builds on the old code and fails there (the profile's order is kept).
 #[test]
 fn paths_are_grouped_by_device() {
@@ -358,7 +361,10 @@ fn paths_are_grouped_by_device() {
         ],
         "<mode>Default</mode>",
     ));
-    let band = at(&lay_out(&chart.input(Shown::Everything)), "b1").y;
+    let first = lay_out(&chart.input(Shown::Everything));
+    let band = at(&first, "b1").y;
+    // Every item kept where it was first laid out (as the profile's model keeps it).
+    chart.placed = first_places(&first);
     let saved = place(LEFT + 5 * COLUMN, band + 17);
     chart.placed.insert("bb1".to_owned(), saved);
     let laid = lay_out(&chart.input(Shown::Everything));
@@ -369,7 +375,6 @@ fn paths_are_grouped_by_device() {
     );
     let member = &laid.members["bb1"];
     assert_eq!(member.binding.as_deref(), Some("b1"));
-    assert_eq!(member.band_top, b1);
     assert_eq!(b1, band);
     assert_eq!(at(&laid, "bb1"), saved);
     assert_eq!(laid.saved_place("bb1", at(&laid, "bb1")), Some(saved));
@@ -381,6 +386,7 @@ fn paths_are_grouped_by_device() {
 fn gates_follow_the_rightmost_moved_control() {
     let mut chart = chart_of(&[of(DEV, "s", 1, 3)], "<mode>Default</mode>");
     let before = chart.gathered(&[], false);
+    chart.placed = first_places(&lay_out(&chart.input(Shown::Everything)));
     // Moved 40 right on its row: a point on the world plane (D-16-WORLD-CANVAS).
     let s2 = at(&before, "s2");
     chart.placed.insert("s2".to_owned(), place(s2.x + 40, s2.y));
@@ -436,7 +442,7 @@ fn paused_adds_a_pause_column_and_saved_places_do_not_move() {
             "{kind:?} moved"
         );
     }
-    assert_eq!(paused.lanes, unpaused.lanes);
+    assert_eq!(paused.modes, unpaused.modes);
     assert_eq!(paused.gates, unpaused.gates);
     for (id, was) in &unpaused.places {
         let now = at(&paused, id);
@@ -496,11 +502,10 @@ fn later_gates_keep_each_paths_height() {
     }
 }
 
-/// 2.3, risk 7: a second device's Claim gate at the lane's foot stands 8 below the first and
-/// not past the last row; with many such devices the last is clamped to the last row, so the
-/// lane never grows.
+/// 2.3, risk 7 (D-16-NO-BANDS: no lane's last row clamps it any more): a second device's Claim
+/// gate stands 8 below the first, wherever that ends.
 #[test]
-fn a_gate_moved_down_stays_inside_its_lane() {
+fn a_second_devices_claim_gate_stands_clear_below_the_first() {
     let chart = chart_of(
         &[of(DEV, "a", 1, 2), of(OTHER, "b", 1, 2)],
         "<mode>Default</mode>",
@@ -509,37 +514,10 @@ fn a_gate_moved_down_stays_inside_its_lane() {
     let claims = gates(&laid, 0, GateKind::Claim);
     assert_eq!(claims.len(), 2);
     assert_eq!(claims[1].place.y, bottom(claims[0]) + 8);
-    assert!(bottom(claims[1]) <= last_row(&laid, 0));
-
-    let devices = [DEV, OTHER, THIRD, FOURTH, FIFTH];
-    let groups: Vec<_> = devices
-        .into_iter()
-        .zip(["a", "b", "c", "d", "e"])
-        .map(|(device, prefix)| of(device, prefix, 1, 2))
-        .collect();
-    let chart = chart_of(&groups, "<mode>Default</mode>");
-    let today = lay_out(&chart.input(Shown::Everything));
-    let laid = chart.gathered(&[], false);
-    assert_eq!(laid.lanes, today.lanes, "the lane grew");
-    let claims = gates(&laid, 0, GateKind::Claim);
-    assert_eq!(claims.len(), 5);
-    let limit = last_row(&laid, 0);
-    for gate in laid.central.iter() {
-        assert!(
-            bottom(gate) <= limit,
-            "{gate:?} is past the last row {limit}"
-        );
-    }
-    let (fourth, fifth) = (claims[3], claims[4]);
-    assert!(
-        bottom(fourth) + 8 + fifth.size.h > limit,
-        "the case doesn't reach the foot"
-    );
-    assert_eq!(bottom(fifth), limit);
 }
 
 /// 2.2 (16 S63): "Show Only the Picked Control" numbers that control's paths 1-n, and the
-/// Mode gate stands no higher than its first path's band.
+/// Mode gate stands no higher than its first path's control box (answer 3 a).
 #[test]
 fn numbers_follow_the_filter() {
     let paths = [
@@ -562,7 +540,7 @@ fn numbers_follow_the_filter() {
     assert_eq!(starts(mode), vec!["s3a", "s3b"]);
     assert_eq!(numbers(mode), vec![1, 2]);
     assert_eq!(numbers(only(&one, 0, GateKind::Claim)), vec![1, 2]);
-    assert!(mode.place.y >= one.members["s3a"].band_top);
+    assert!(mode.place.y >= one.places["s3a"].y);
 }
 
 /// 2.3 (16 S99): the same chart gives the same gates, paused or not.
@@ -605,16 +583,18 @@ fn gates_in_one_column_never_overlap() {
         ],
         "<mode>Default</mode>",
     );
-    // Every item kept where it was first laid out (as the profile's model keeps it), then
-    // Button 1 of the third device moved 20 up (world points, D-16-WORLD-CANVAS).
+    // Every item kept where it was first laid out (as the profile's model keeps it).
     let first = lay_out(&chart.input(Shown::Everything));
-    chart.placed = first
-        .places
-        .iter()
-        .map(|(id, drawn)| (id.clone(), first.saved_place(id, *drawn).unwrap()))
-        .collect();
+    chart.placed = first_places(&first);
+    // Its own Claim gate moved up to 20 above the second Claim gate's foot (D-16-NO-BANDS: the
+    // paths are numbered by their control boxes' heights, so the control box stays and its gate
+    // is moved; the case is measured, not assumed).
+    let unmoved = chart.gathered(&[], false);
+    let foot = bottom(gates(&unmoved, 0, GateKind::Claim)[1]);
     let c1 = chart.placed["c1"];
-    chart.placed.insert("c1".to_owned(), place(LEFT, c1.y - 20));
+    chart
+        .placed
+        .insert("c1/claim".to_owned(), place(2 * COLUMN, foot - 20 - c1.y));
     let today = lay_out(&chart.input(Shown::Everything));
     let laid = chart.gathered(&[], false);
     let claims = gates(&laid, 0, GateKind::Claim);

@@ -4,17 +4,13 @@
 //! `tests_box_lines` rows), read through the window's own `chart_json`. Every test fails on the
 //! code before EDIT-RULES: there was no `box_lines` module and `box_json` wrote one `"line"`.
 
-use std::collections::HashMap;
-
 use gremlin_core::event::InputType;
-use gremlin_core::flow::Place;
 use gremlin_core::flow_layout::BOX;
 use serde_json::Value;
 
 use super::box_lines::{height_of, joined_text, LINE_H};
 use super::tests::parsed;
 use super::tests_values::{editor, env};
-use super::FlowEditor;
 
 fn chart_box<'a>(chart: &'a Value, id: &str) -> &'a Value {
     chart["boxes"]
@@ -24,11 +20,10 @@ fn chart_box<'a>(chart: &'a Value, id: &str) -> &'a Value {
 }
 
 fn chart_control<'a>(chart: &'a Value, start: &str) -> &'a Value {
-    chart["lanes"]
+    chart["bindings"]
         .as_array()
         .into_iter()
         .flatten()
-        .flat_map(|lane| lane["bindings"].as_array().into_iter().flatten())
         .find(|b| b["start"] == start)
         .map_or(&Value::Null, |b| &b["control"])
 }
@@ -98,31 +93,45 @@ fn chart_control_boxes_carry_lines_and_heights() {
     assert_eq!(chart["layout"]["box"]["h"], BOX.h);
 }
 
-/// Each drawn item's place, by the chart last made.
-fn drawn(ed: &FlowEditor) -> HashMap<String, Place> {
-    ed.with_chart(|c| c.items.iter().map(|(id, p, _)| (id.clone(), *p)).collect())
-        .unwrap()
-}
-
-/// 16 S100, S324 (the check of trial 9's world merge): Tidy Everything lays every item out with
-/// each box as tall as the chart draws it (Send OSC 88), so every item goes back to the row its
-/// band first drew it on and each box is inside its band. Fails on the old code: Tidy laid out
-/// with every box `BOX.h` high, so each binding below a Send OSC box went 32 higher than its
-/// band's row, up into the band above.
+/// 16 S100, S324 (the check of trial 9's world merge; D-16-NO-BANDS): Tidy Everything lays every
+/// item out with each box as tall as the chart draws it (Send OSC 88), so the rows step by the
+/// drawn heights: each block starts below the lowest box of the one before (the tall boxes
+/// included) and no two drawn items meet. Fails on d30865f7a's rule with `BOX.h` heights: a block
+/// below a Send OSC box started 32 too high, over it.
 #[test]
 fn tidy_everything_lays_out_with_the_drawn_heights() {
     let env = env();
     let mut ed = editor(&env);
-    let first = drawn(&ed);
     assert_eq!(ed.tidy_everything(), "");
-    assert_eq!(drawn(&ed), first, "Tidy moved items off their bands' rows");
     let chart = parsed(&ed.chart_json());
     let at = |v: &Value, key: &str| v[key].as_i64().unwrap();
+    let mut rects: Vec<(String, i64, i64, i64)> = Vec::new();
     for b in chart["boxes"].as_array().into_iter().flatten() {
-        let lane = usize::try_from(at(b, "lane")).unwrap();
-        let rect = &chart["lanes"][lane]["rect"];
-        let (top, bottom) = (at(rect, "y"), at(rect, "y") + at(rect, "h"));
-        let y = at(&b["place"], "y");
-        assert!(top <= y && y + at(b, "h") <= bottom, "{b} outside {rect}");
+        rects.push((
+            b["id"].as_str().unwrap().to_owned(),
+            at(&b["place"], "x"),
+            at(&b["place"], "y"),
+            at(b, "h"),
+        ));
+    }
+    for b in chart["bindings"].as_array().into_iter().flatten() {
+        let h = b["control"]["h"].as_i64().unwrap_or(i64::from(BOX.h));
+        rects.push((
+            b["start"].as_str().unwrap().to_owned(),
+            at(&b["place"], "x"),
+            at(&b["place"], "y"),
+            h,
+        ));
+    }
+    assert!(
+        rects.iter().any(|r| r.3 > i64::from(BOX.h)),
+        "a tall box: {rects:?}"
+    );
+    let w = i64::from(BOX.w);
+    for (i, a) in rects.iter().enumerate() {
+        for b in &rects[i + 1..] {
+            let meets = a.1 < b.1 + w && b.1 < a.1 + w && a.2 < b.2 + b.3 && b.2 < a.2 + a.3;
+            assert!(!meets, "{a:?} meets {b:?}");
+        }
     }
 }

@@ -227,6 +227,7 @@ fn laid(m: &mut ProfileModel) -> flow_layout::Laid {
         placed: &placed,
         lanes: &lanes,
         heights: &Default::default(),
+        central: &[],
     })
 }
 

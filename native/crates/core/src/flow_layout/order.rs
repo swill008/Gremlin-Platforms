@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Which band each box is drawn in, in what order, and how deep it sits (16 S69, S99).
+//! Which block each box is laid out in, in what order, and how deep it sits (16 S69, S99): a
+//! block is one binding's rows, or one mode's rows of boxes that belong to no binding.
 //!
-//! The walk goes through the lanes in Manage Modes' order and through each lane's bindings in
+//! The walk goes through the modes in Manage Modes' order and through each mode's bindings in
 //! the profile's order, following connections in run order (16 S19): a box is drawn once, in
-//! the band of the first binding that reaches it (16 S69, answer 17). After a binding's own
+//! the block of the first binding that reaches it (16 S69, answer 17). After a binding's own
 //! boxes come the lane boxes whose `<lane binding>` names it (04 S14), with what they reach: a
 //! lane box is one with a `<lane>`, which a box a connection reaches may have too (a parked Wait
-//! loop, 16 S24). In the view of everything, the other lane boxes go to the rows below the
-//! bindings of the lane their `<lane mode>` names (the first lane when it names none), and last
+//! loop, 16 S24). In the view of everything, the other lane boxes go to the block after the
+//! bindings of the mode their `<lane mode>` names (the first mode when it names none), and last
 //! any box still not drawn (one on a loop no binding enters, or one nothing holds).
 //!
 //! The walk follows every connection, a Wait loop's return (16 S31) included, so a loop entered
@@ -24,43 +25,43 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use super::lanes::ShownLane;
+use super::lanes::ShownMode;
 use super::{LayoutInput, Shown};
 use crate::action_registry::WAIT;
 use crate::flow::{BoxConnection, BoxId, ConnectionId, FlowGraph};
 
-/// One box or start of a band, in the order the walk met it.
+/// One box or start of a block, in the order the walk met it.
 pub(super) struct Visit {
     pub(super) id: BoxId,
-    /// The box or start the walk came from; None for a band's start and for a box nothing
+    /// The box or start the walk came from; None for a block's start and for a box nothing
     /// reaches.
     pub(super) parent: Option<BoxId>,
     pub(super) is_start: bool,
 }
 
-/// The boxes of one band: a binding's, or the lane's boxes that belong to no shown binding.
-pub(super) struct Band {
+/// The boxes of one block: a binding's, or the mode's boxes that belong to no shown binding.
+pub(super) struct Block {
     pub(super) start: Option<BoxId>,
     pub(super) visits: Vec<Visit>,
 }
 
-/// One lane's bands: its bindings' in order, then its other boxes'.
-pub(super) struct LanePlan {
-    pub(super) bands: Vec<Band>,
-    pub(super) rest: Band,
+/// One mode's blocks: its bindings' in order, then its other boxes'.
+pub(super) struct ModePlan {
+    pub(super) blocks: Vec<Block>,
+    pub(super) rest: Block,
 }
 
-/// The bands of every lane a view draws, every drawn box's depth and the view's loop marks.
+/// The blocks of every mode a view walks, every drawn box's depth and the view's loop marks.
 pub(super) struct Plan {
-    pub(super) lanes: Vec<LanePlan>,
+    pub(super) modes: Vec<ModePlan>,
     /// A start's is 0.
     pub(super) depth: HashMap<BoxId, i32>,
     /// The connections the walk found leading back round a loop with a Wait box (16 S79).
     pub(super) loop_backs: HashSet<ConnectionId>,
 }
 
-/// The bands and depths of the lanes `lanes` of `input`.
-pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
+/// The blocks and depths of the modes `modes` of `input`.
+pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
     let graph = input.graph;
     let mut walk = Walk {
         graph,
@@ -68,8 +69,8 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
         forward: Vec::new(),
         loop_backs: HashSet::new(),
     };
-    // The lane boxes, in box order: a box with a `<lane>` heads its part of its binding's band
-    // or of its mode's lane, whether or not a connection reaches it (04 S14; 16 S24).
+    // The lane boxes, in box order: a box with a `<lane>` heads its part of its binding's block
+    // or of its mode's rest, whether or not a connection reaches it (04 S14; 16 S24).
     let heads: Vec<&BoxId> = graph
         .boxes()
         .iter()
@@ -81,23 +82,23 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
             kept_by.entry(binding).or_default().push(id);
         }
     }
-    let mut plans = Vec::with_capacity(lanes.len());
-    for lane in lanes {
-        let mut bands = Vec::with_capacity(lane.starts.len());
-        for start in &lane.starts {
+    let mut plans = Vec::with_capacity(modes.len());
+    for mode in modes {
+        let mut blocks = Vec::with_capacity(mode.starts.len());
+        for start in &mode.starts {
             let mut visits = Vec::new();
             walk.walk_from(&start.start, true, &mut visits);
             for id in kept_by.get(start.start.as_str()).into_iter().flatten() {
                 walk.walk_from(id, false, &mut visits);
             }
-            bands.push(Band {
+            blocks.push(Block {
                 start: Some(start.start.clone()),
                 visits,
             });
         }
-        plans.push(LanePlan {
-            bands,
-            rest: Band {
+        plans.push(ModePlan {
+            blocks,
+            rest: Block {
                 start: None,
                 visits: Vec::new(),
             },
@@ -108,17 +109,17 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
             if walk.drawn.contains(id) {
                 continue;
             }
-            let lane = input
+            let mode = input
                 .lanes
                 .get(id)
-                .and_then(|lane| lanes.iter().position(|shown| shown.mode == lane.mode))
+                .and_then(|lane| modes.iter().position(|shown| shown.mode == lane.mode))
                 .unwrap_or(0);
-            walk.walk_from(id, false, &mut plans[lane].rest.visits);
+            walk.walk_from(id, false, &mut plans[mode].rest.visits);
         }
     }
     let depth = depths(&plans, &walk.forward);
     Plan {
-        lanes: plans,
+        modes: plans,
         depth,
         loop_backs: walk.loop_backs,
     }
@@ -198,12 +199,12 @@ impl<'g> Walk<'g> {
 }
 
 /// Each drawn box's longest way from its control over the connections that go forward.
-fn depths(plans: &[LanePlan], forward: &[(BoxId, BoxId)]) -> HashMap<BoxId, i32> {
+fn depths(plans: &[ModePlan], forward: &[(BoxId, BoxId)]) -> HashMap<BoxId, i32> {
     let mut depth: HashMap<BoxId, i32> = HashMap::new();
     let mut order: Vec<&str> = Vec::new();
-    for lane in plans {
-        for band in lane.bands.iter().chain(std::iter::once(&lane.rest)) {
-            for visit in &band.visits {
+    for mode in plans {
+        for block in mode.blocks.iter().chain(std::iter::once(&mode.rest)) {
+            for visit in &block.visits {
                 depth.insert(visit.id.clone(), if visit.is_start { 0 } else { 1 });
                 order.push(&visit.id);
             }

@@ -2,8 +2,9 @@
 
 //! The chart (16 S67-S76, S99-S103): `chart_json`, made from LAYOUT's `lay_out` of the open
 //! profile, SUMMARY's gates and the registry. Every place is a point on the chart's one world
-//! plane in chart units (R4, D-16-WORLD-CANVAS); every word is made here (the band titles, the
-//! inherited chip, the points' labels, the marks), QML only lays them out.
+//! plane in chart units with no mode bands (R4, D-16-WORLD-CANVAS, D-16-NO-BANDS); every word is
+//! made here (the mode tags, the inherited chip, the points' labels, the marks), QML only lays
+//! them out.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -13,7 +14,7 @@ use gremlin_actions::condition::mode_test;
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{self, gates_in};
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{self, FlowGraph, Gate, Lane, Place, StartRef};
+use gremlin_core::flow::{self, FlowGraph, Gate, Place, StartRef};
 use gremlin_core::flow_insert::lacks::lacks;
 use gremlin_core::flow_insert::plan_facts::PlanFacts;
 use gremlin_core::flow_layout::{
@@ -126,7 +127,7 @@ pub struct Chart {
     /// The drawn starts, in the profile's order.
     pub starts: Vec<StartRef>,
     /// Each box's and control box's height on the chart (`lines_of_boxes`, 16 S324), the ones
-    /// its layout took: Tidy lays out with them too, so its rows are the bands' rows (16 S100).
+    /// its layout took: Tidy lays out with them too, so its rows are the chart's rows (16 S100).
     pub heights: HashMap<String, i32>,
     /// The Run's mode and pause its gates were made for (R8).
     made_for: (String, bool),
@@ -203,7 +204,7 @@ pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
 }
 
 /// The layout of `graph`, each box as tall as `heights` says (16 S324; a box not named is
-/// `BOX.h`): a band's row step is its tallest box plus the gap.
+/// `BOX.h`): a block's row step is its tallest box plus the gap.
 fn lay_out_graph(
     model: &ProfileModel,
     view: &View,
@@ -213,6 +214,7 @@ fn lay_out_graph(
     let doc = model.document();
     let placed = kept_places(model);
     let lanes = flow_layout::lanes_of(doc);
+    let central = flow_layout::central::joined_rects(graph, doc);
     flow_layout::lay_out(&LayoutInput {
         graph,
         modes: model.mode_list(),
@@ -220,6 +222,7 @@ fn lay_out_graph(
         placed: &placed,
         lanes: &lanes,
         heights,
+        central: &central,
     })
 }
 
@@ -391,21 +394,13 @@ pub fn starts_by_id(profile: &Profile) -> HashMap<&str, (&Input, &Binding)> {
 }
 
 /// The mode's parent, None for a mode that inherits from none.
-fn mode_parent(model: &ProfileModel, mode: &str) -> Option<String> {
+pub(super) fn mode_parent(model: &ProfileModel, mode: &str) -> Option<String> {
     model
         .mode_list()
         .iter()
         .find(|m| m.name == mode)
         .and_then(|m| m.parent.clone())
         .filter(|p| !p.is_empty())
-}
-
-/// The lane's title (16 S69): "Mode <name>", or "Mode <name> · inherits from <parent>".
-pub fn lane_heading(model: &ProfileModel, mode: &str) -> String {
-    match mode_parent(model, mode) {
-        Some(parent) => format!("Mode {mode} · inherits from {parent}"),
-        None => format!("Mode {mode}"),
-    }
 }
 
 /// The names of the boxes and starts of one profile, for labels and step names.
@@ -430,7 +425,7 @@ impl<'a> Names<'a> {
     }
 
     /// A start's control as it is shown ("Button 3", "X Axis"); a box's name; a gate's or a
-    /// lane's inherited chip's ("Mode gate", "Claim gate", "inherited chip", for step names).
+    /// mode's inherited chip's ("Mode gate", "Claim gate", "inherited chip", for step names).
     pub fn name(&self, id: &str) -> String {
         match flow::item_of(id) {
             flow::Item::Gate {
@@ -476,7 +471,7 @@ impl<'a> Names<'a> {
     }
 }
 
-/// The JSON of a lane's gates (3.9's `Gates`, as serialised).
+/// The JSON of a binding's gates (3.9's `Gates`, as serialised).
 fn gates_json(
     graph: &FlowGraph,
     profile: &Profile,
@@ -502,24 +497,52 @@ pub(super) fn place_json(place: Place) -> Value {
 /// The chart of `view` (2.1's `chart_json`). `picked` is the mode a picked control with no
 /// binding is drawn in (16 S63): its box with an empty out point, `pending`.
 ///
-/// Its shape (D-16-WORLD-CANVAS): one world plane in chart units, its origin the top left of
-/// the first band; every `place` is a point on it, a gate's too.
-/// - `layout`: `box {w, h}`, `chip_below`, `zoom {min, max}`.
-/// - `bounds {x, y, w, h}`: the world rectangle holding the origin, every band and every drawn
-///   item, the gates drawn once included (`x` or `y` is below 0 only when an item was moved
-///   above or left of the origin).
-/// - `lanes`: the bands, top to bottom in Manage Modes' order (16 S69), each with all of its
-///   bindings: `mode`, `parent`, `title`, `active`, `rect {x, y, w, h}` (its title row, chip
-///   row and laid-out rows, as wide as `bounds`), `bindings`, `central`? (the gates drawn once,
-///   `central_json`), and for a child mode `inherited {text, sub, id, place}`.
-/// - a `bindings` entry: `start`, `n`, `control` (with its `lines`, `values`, `h`), `place`,
-///   `placed`, `gates`, `gate_places {mode?, claim?, pause?}`, `through`?; a free control box:
-///   `start` "", `pending`, `free` (its id), `control`, `place`, `placed`; a picked control with
-///   no binding: `start` "", `pending`, `control`, `place`, `placed` false.
-/// - `boxes`: `id`, `kind`, `name`, `lines`, `values`, `h`, `lane` (the band it lives in, an
-///   index into `lanes`, wherever it is drawn), `binding`?, `place`, `placed`, `points`,
-///   `keeps_running_while_paused`, `mark`?, `shared`?.
-/// - `connections`: `id`, `from`, `point`, `to`, `order`, `loop_back`, `number`?.
+/// Its shape (D-16-WORLD-CANVAS, D-16-NO-BANDS): one blank world plane in chart units with no
+/// mode bands, its origin (0, 0) the top left of the map (the first row's top is
+/// `flow_layout::TOP`, the first column's left `LEFT`); every `place` is a point `{x, y}` (ints)
+/// on it, a gate's and a central gate's too. Any point is a world point, a negative one too.
+/// - `layout`: `box {w, h}` (ints), `chip_below` (number, the zoom below which a box is a chip),
+///   `zoom {min, max}` (ints, percent). Unchanged.
+/// - `bounds {x, y, w, h}` (ints): the world rectangle holding the origin and every drawn item
+///   (boxes, control boxes, gates, chips, the gates drawn once, the Pause gates); `x` or `y` is
+///   below 0 only when an item was moved above or left of the origin.
+/// - `modes`: the modes in Manage Modes' order (16 S69; a mode a binding or a `<lane mode>`
+///   names that the list doesn't, after them), each `{mode, parent, inherited?}`: `mode` (text,
+///   its name), `parent` (text, "" for none); for a child mode that runs bindings of its parents,
+///   `inherited {text, sub, id, place, tag}`: the dashed chip (16 S74), `text` ("Button 2 ·
+///   inherited from Default"), `sub` ("they run Default's paths above"), `id` (its item id,
+///   `inherited/<mode>`), `place` (its drawn point), `tag` (as below). A mode entry is NOT a
+///   strip: it has no `title`, `rect`, `active`, `bindings` or `central`.
+/// - `bindings` (top level; the drawn order: the modes in order, in each its bindings in the
+///   walk's order, then its free control boxes, then a pending one). Every entry has `mode` (int,
+///   an index into `modes`) and `tag` (text). A binding: `{mode, tag, start, n, control, place,
+///   placed, gates, gate_places {mode?, claim?, pause?}, through?, joinable?}`: `start` (its
+///   start id), `n` (int), `control` (`device`, `device_name`, `control`, `label`,
+///   `treat_as`?, `lines`, `values`, `h`), `place` (the control box's drawn point), `placed`
+///   (bool: it has a saved place), `gates` (the gates' words), `gate_places` (drawn points of its
+///   own gates; a gate joined into a central gate is left out), `through` (the gates drawn once
+///   it passes: `{kind, gate (int, an index into the top-level central), number, left, right}`),
+///   `joinable` (["mode", "claim"]: what Make a Central Box can join). A free control box:
+///   `{mode, tag, start "", n 0, pending true, free (its item id), control, place, placed
+///   true}`. A picked control with no binding (16 S63): `{mode, tag, start "", n 0, pending
+///   true, control, place (= `Laid::next_row`, the next free row below the lowest item), placed
+///   false}`.
+/// - `tag` (text): the mode's name ("Combat") when the profile has more than one mode
+///   (`ProfileModel::mode_list` holds 2 or more), else "". Made here; QML draws the tag only when
+///   it is not "". On every control box (binding, free, pending) and on the chip.
+/// - `central` (top level, one flat list; a profile with no gate drawn once has `[]`): each gate
+///   drawn once `{id, kind, device, gate, mode, place, size {w, h}, title, state {text, state},
+///   count, tip, rows}`: `gate` (int, its index in this list), `mode` (int, an index into
+///   `modes`: the mode whose paths it joins), `rows` each `{start, number, left, right, state,
+///   label, tip}` (`central_json`).
+/// - `boxes`: `{id, kind, name, lines, values, h, mode, binding?, place, placed, points,
+///   keeps_running_while_paused, mark?, shared?}`: `mode` (int, an index into `modes`: the mode
+///   it lives in, wherever it is drawn; was `lane`), `binding` (the start whose block it was laid
+///   out in), `place` (its drawn point).
+/// - `connections`: `{id, from, point, to, order, loop_back, number?}`. Unchanged.
+///
+/// Gone (D-16-NO-BANDS): `lanes` (now `modes`), a lane's `title`, `active` and `rect`, the
+/// per-lane `bindings` and `central` (now top level), `boxes[].lane` (now `mode`).
 ///
 /// No item carries an `origin`: `flowEditor.box.move` takes an item's drawn `place` as it is, and
 /// a gate's less its start's (13 S125, answer 3a). While paused every action box is drawn one
@@ -577,17 +600,29 @@ pub fn build_with(
         }
     }
 
-    let mut lanes_json = Vec::new();
+    // 16 S69, D-16-NO-BANDS: a control box shows its mode's name when the profile has 2+ modes.
+    let tagged = model.mode_list().len() > 1;
+    let tag_of = |mode: &str| {
+        if tagged {
+            mode.to_owned()
+        } else {
+            String::new()
+        }
+    };
+    let mut modes_json = Vec::new();
+    let mut bindings = Vec::new();
     let mut starts = Vec::new();
-    for (index, lane) in laid.lanes.iter().enumerate() {
-        let mut bindings = Vec::new();
+    for (index, group) in laid.modes.iter().enumerate() {
+        let tag = tag_of(&group.mode);
         for start in graph.starts().iter().filter(|s| {
             laid.members
                 .get(&s.start)
-                .is_some_and(|m| m.lane == index && m.binding.as_deref() == Some(s.start.as_str()))
+                .is_some_and(|m| m.mode == index && m.binding.as_deref() == Some(s.start.as_str()))
         }) {
             starts.push(start.clone());
             let mut entry = binding_json(model, &graph, &laid, &names, known, &saved, start);
+            entry["mode"] = json!(index);
+            entry["tag"] = json!(tag);
             let through = entry
                 .get_mut("gate_places")
                 .and_then(Value::as_object_mut)
@@ -617,54 +652,52 @@ pub fn build_with(
             }
             bindings.push(entry);
         }
-        // The lane's free control boxes (16 S63, D-16-FREE-CONTROL): drawn as a picked control
+        // The mode's free control boxes (16 S63, D-16-FREE-CONTROL): drawn as a picked control
         // with no binding is, at their own places, each an item.
         let mut free: Vec<(&String, &Place)> = laid
             .free
             .iter()
-            .filter(|(id, _)| free_mode(id) == Some(lane.mode.as_str()))
+            .filter(|(id, _)| free_mode(id) == Some(group.mode.as_str()))
             .collect();
         free.sort_by(|a, b| a.0.cmp(b.0));
         for (id, place) in free {
-            if let Some(entry) = free_json(&names, id, *place) {
+            if let Some(mut entry) = free_json(&names, id, *place) {
+                entry["mode"] = json!(index);
+                entry["tag"] = json!(tag);
                 drawn.insert(id.clone());
                 items.push((id.clone(), *place, BOX));
                 bindings.push(entry);
             }
         }
-        if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {
+        if let Some(mut pending) =
+            pending_json(model, &graph, &laid, &group.mode, &names, view, picked)
+        {
+            pending["mode"] = json!(index);
+            pending["tag"] = json!(tag);
             bindings.push(pending);
         }
-        let heading = lane_heading(model, &lane.mode);
-        // The mode's parent ("" for none): a control box in a child's lane is the mode's own
-        // (picture 03, "Combat's own"), in a root's lane "your control".
-        let parent = mode_parent(model, &lane.mode).unwrap_or_default();
+        // The mode's parent ("" for none): a control box of a child mode is the mode's own
+        // (picture 03, "Combat's own"), of a root mode "your control".
+        let parent = mode_parent(model, &group.mode).unwrap_or_default();
         let mut entry = json!({
-            "mode": lane.mode,
+            "mode": group.mode,
             "parent": parent,
-            "title": heading,
-            "active": lane.mode == known.run.mode,
-            "bindings": bindings,
         });
-        if !lane.inherited.is_empty() {
-            entry["inherited"] = inherited_json(&names, &lane.inherited);
-            // The chip is an item (D-16-MOVE-ANY): its id and its place. Laid out once, it stays
-            // there as the boxes do (16 S99), whatever the bands above it gain.
-            if let Some(place) = lane.inherited_place {
-                let id = flow::chip_id(&lane.mode);
-                entry["inherited"]["id"] = json!(id);
-                entry["inherited"]["place"] = place_json(place);
-                if !saved.contains_key(&id) && !first.contains_key(&id) {
-                    fresh.push((id.clone(), place));
-                }
-                drawn.insert(id.clone());
-                items.push((id, place, CHIP));
+        if let (false, Some(place)) = (group.inherited.is_empty(), group.inherited_place) {
+            entry["inherited"] = inherited_json(&names, &group.inherited);
+            // The chip is an item (D-16-MOVE-ANY): its id, its place and its mode's tag. Laid
+            // out once, it stays there as the boxes do (16 S99).
+            let id = flow::chip_id(&group.mode);
+            entry["inherited"]["id"] = json!(id);
+            entry["inherited"]["place"] = place_json(place);
+            entry["inherited"]["tag"] = json!(tag);
+            if !saved.contains_key(&id) && !first.contains_key(&id) {
+                fresh.push((id.clone(), place));
             }
+            drawn.insert(id.clone());
+            items.push((id, place, CHIP));
         }
-        if let Some(gates) = central.lane(index) {
-            entry["central"] = gates;
-        }
-        lanes_json.push(entry);
+        modes_json.push(entry);
     }
 
     let mut boxes = Vec::new();
@@ -686,7 +719,7 @@ pub fn build_with(
             lines: lines.remove(id.as_str()),
             id,
             action,
-            lane: member.lane,
+            mode: member.mode,
             binding: member.binding.as_deref(),
             // Its drawn point (while paused one column right of its place, 16 S75).
             place: laid.places.get(id).copied(),
@@ -726,9 +759,6 @@ pub fn build_with(
     }
 
     let bounds = bounds_of(&laid, &items);
-    for (entry, lane) in lanes_json.iter_mut().zip(&laid.lanes) {
-        entry["rect"] = json!({"x": bounds.0, "y": lane.top, "w": bounds.2, "h": lane.height});
-    }
     let json = json!({
         "layout": {
             "box": {"w": BOX.w, "h": BOX.h},
@@ -736,7 +766,9 @@ pub fn build_with(
             "zoom": {"min": (ZOOM_MIN * 100.0).round() as i32, "max": (ZOOM_MAX * 100.0).round() as i32},
         },
         "bounds": {"x": bounds.0, "y": bounds.1, "w": bounds.2, "h": bounds.3},
-        "lanes": lanes_json,
+        "modes": modes_json,
+        "bindings": bindings,
+        "central": central.all(),
         "boxes": boxes,
         "connections": connections,
     });
@@ -752,9 +784,9 @@ pub fn build_with(
     }
 }
 
-/// The world rectangle (x, y, w, h) that holds the origin, every band and every drawn item (each
-/// box as tall as `heights` says, the gates drawn once included): the canvas grows to wherever
-/// its items are (16 S104 removed, D-16-WORLD-CANVAS).
+/// The world rectangle (x, y, w, h) that holds the origin and every drawn item (each box as tall
+/// as `heights` says, the gates drawn once included): the canvas grows to wherever its items are
+/// (16 S104, D-16-WORLD-CANVAS, D-16-NO-BANDS).
 fn bounds_of(laid: &Laid, items: &[(String, Place, Size)]) -> (i32, i32, i32, i32) {
     let (mut left, mut top, mut right, mut bottom) = (0, 0, 0, 0);
     // Every drawn item, the gates drawn once at their own sizes and a device's one path's Pause
@@ -768,15 +800,11 @@ fn bounds_of(laid: &Laid, items: &[(String, Place, Size)]) -> (i32, i32, i32, i3
         right = right.max(place.x.saturating_add(size.w));
         bottom = bottom.max(place.y.saturating_add(size.h));
     }
-    for lane in &laid.lanes {
-        top = top.min(lane.top);
-        bottom = bottom.max(lane.top.saturating_add(lane.height));
-    }
     (left, top, right - left, bottom - top)
 }
 
 /// Starts as the chip names them: buttons first, then axes, hats and the rest, each by number
-/// ("Button 2, Button 3, X Axis", 16 S74), not the order the lane drew them in. The type is read
+/// ("Button 2, Button 3, X Axis", 16 S74), not the order the chart drew them in. The type is read
 /// as everywhere else ([`InputType::from_name`]).
 fn in_control_order(starts: &[StartRef]) -> Vec<&StartRef> {
     let rank = |start: &StartRef| match InputType::from_name(start.input_type.trim()) {
@@ -886,11 +914,13 @@ fn binding_json(
 }
 
 /// A picked control with no binding in the picked mode (16 S63): its box with an empty out
-/// point, in that mode's lane, below the lane's bindings.
+/// point, in that mode, on the next free row below the lowest item (`Laid::next_row`, on the
+/// grid while Snap to Grid is on). `mode` is the mode whose entries are being made.
 fn pending_json(
     model: &ProfileModel,
     graph: &FlowGraph,
-    lane: &flow_layout::LaneBox,
+    laid: &Laid,
+    mode: &str,
     names: &Names,
     view: &View,
     picked: &str,
@@ -898,7 +928,7 @@ fn pending_json(
     let View::Control { device, control } = view else {
         return None;
     };
-    if control.is_empty() || lane.mode != picked {
+    if control.is_empty() || mode != picked {
         return None;
     }
     if !starts_of_control(graph, device, control, picked).is_empty() {
@@ -924,7 +954,7 @@ fn pending_json(
         "n": 0,
         "pending": true,
         "control": control_json(names, &input, None),
-        "place": place_json(Place { x: LEFT, y: lane.rest_top }),
+        "place": place_json(laid.next_row(model.new_item_grid())),
         "placed": false,
     }))
 }
@@ -978,7 +1008,7 @@ struct BoxParts<'a> {
     lines: Option<(Value, i32)>,
     id: &'a str,
     action: &'a Element,
-    lane: usize,
+    mode: usize,
     binding: Option<&'a str>,
     place: Option<Place>,
     placed: bool,
@@ -1006,7 +1036,7 @@ fn box_json(p: BoxParts) -> Value {
         "id": p.id,
         "kind": kind,
         "name": p.names.name(p.id),
-        "lane": p.lane,
+        "mode": p.mode,
         "place": place_json(p.place.unwrap_or(Place { x: LEFT, y: 0 })),
         "placed": p.placed,
         "points": points,
@@ -1052,32 +1082,6 @@ fn box_json(p: BoxParts) -> Value {
         entry["shared"] = json!(SHARED_TEXT);
     }
     entry
-}
-
-/// The band a point on the world plane falls in (R4, 04 S14): a shown binding's rows (its
-/// lane with that binding) or the lane's rest rows; the band nearest the point when it is above
-/// the first or below the last. A box put there lives in that band, at that point.
-pub fn band_at(laid: &Laid, drawn: Place) -> Option<Lane> {
-    let index = laid
-        .lanes
-        .iter()
-        .position(|l| drawn.y < l.top + l.height)
-        .unwrap_or(laid.lanes.len().checked_sub(1)?);
-    let lane = &laid.lanes[index];
-    let binding = (drawn.y < lane.rest_top)
-        .then(|| {
-            laid.members
-                .iter()
-                .filter(|(id, m)| m.lane == index && m.binding.as_deref() == Some(id.as_str()))
-                .filter(|(_, m)| m.band_top <= drawn.y)
-                .max_by_key(|(_, m)| m.band_top)
-                .map(|(start, _)| start.clone())
-        })
-        .flatten();
-    Some(Lane {
-        mode: lane.mode.clone(),
-        binding,
-    })
 }
 
 /// The starts of one control in one mode, in order (16 S21).

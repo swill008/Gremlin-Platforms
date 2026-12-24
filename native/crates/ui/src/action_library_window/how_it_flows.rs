@@ -3,7 +3,7 @@
 //! How it flows (16 S163, S165; B-Q2 a): a flow's boxes and connections in the Binding Flow
 //! Editor's look, for looking only, as JSON for `LibraryFlowChart.qml`. Laid out by the one
 //! layout rule (`flow_layout::lay_out`, 16 S99): one made-up start per open end, connected to
-//! its box, in one lane, with every box shown; an open end is drawn where its start lands. A
+//! its box, in one mode, with every box shown, its rows from the top left (`lay_out_at`); an open end is drawn where its start lands. A
 //! box keeps its saved place (relative, from A's `normalized`): the saved places move as one,
 //! so the leftmost sits in the first box column after an open end and its two gate columns, and
 //! their shape is kept. A built-in's notes give the number badges (their places in
@@ -16,20 +16,20 @@ use gremlin_actions::condition::mode_test;
 use gremlin_core::action_library::{NoteTarget, SavedFlow};
 use gremlin_core::action_registry;
 use gremlin_core::flow::{place_of, BoxConnection, BoxId, FlowGraph, Place, StartRef};
-use gremlin_core::flow_layout::{self, LayoutInput, Shown, BOX, COLUMN, GATES, LANE_HEAD, LEFT};
+use gremlin_core::flow_layout::{self, LayoutInput, Shown, BOX, COLUMN, GATES, LEFT, TOP};
 use gremlin_core::profile_model::box_name;
 use gremlin_core::usages::UsageFacts;
 use serde_json::{json, Value};
 
 use crate::flow_editor_window::chart::lone_box_line;
 
-/// The one lane's mode (any name that is not empty makes a lane of its own).
-const LANE: &str = "flow";
+/// The one mode (any name that is not empty makes a mode of its own).
+const MODE: &str = "flow";
 /// Where the leftmost saved box goes: the first box column after an open end's two gates.
 const FIRST_BOX_X: i32 = LEFT + (1 + GATES) * COLUMN;
-/// Where the topmost saved box goes: the one lane's first row, below its title (a saved place is
-/// a point on the layout's world plane, D-16-WORLD-CANVAS).
-const FIRST_BOX_Y: i32 = LANE_HEAD;
+/// Where the topmost saved box goes: the first row (a saved place is a point on the layout's
+/// world plane, D-16-WORLD-CANVAS, D-16-NO-BANDS).
+const FIRST_BOX_Y: i32 = TOP;
 
 /// The made-up start of open end `n`: an id no box of a kept flow has (A's ids are `b1..`).
 pub fn open_end_id(n: u32) -> String {
@@ -47,7 +47,7 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
                 device: String::new(),
                 input_type: "button".to_owned(),
                 input_id: end.n.to_string(),
-                mode: LANE.to_owned(),
+                mode: MODE.to_owned(),
                 start: id.clone(),
                 n: end.n,
             };
@@ -64,14 +64,18 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
     let graph = FlowGraph::from_parts(starts, &flow.boxes);
     let placed = saved_places(flow);
     let lanes = HashMap::new();
-    let laid = flow_layout::lay_out(&LayoutInput {
-        graph: &graph,
-        modes: &[],
-        shown: Shown::Everything,
-        placed: &placed,
-        lanes: &lanes,
-        heights: &Default::default(),
-    });
+    let laid = flow_layout::lay_out_at(
+        &LayoutInput {
+            graph: &graph,
+            modes: &[],
+            shown: Shown::Everything,
+            placed: &placed,
+            lanes: &lanes,
+            heights: &Default::default(),
+            central: &[],
+        },
+        Place { x: LEFT, y: TOP },
+    );
 
     let (box_badges, end_badges, notes) = badges(flow);
     let mut boxes = Vec::new();

@@ -14,6 +14,7 @@ use crate::device_zip::tests::{Env, BRACED, LEFT, LEFT_ID};
 use crate::device_zip::{collect_wires, gmap_members, GmapOptions};
 use crate::flow::xml::place_of;
 use crate::flow::FlowGraph;
+use crate::flow_layout::{self, LayoutInput, Shown, LEFT as MAP_LEFT, TOP};
 use crate::profile_model::LoadContext;
 use crate::profile_xml::read;
 use crate::stores::PackMembers;
@@ -168,12 +169,12 @@ struct Shape {
 }
 
 fn shape(text: &str) -> Shape {
-    shape_moved(text, 0)
+    shape_moved(text, 0, 0)
 }
 
-/// [`shape`] with every place `dy` lower: the shape an incoming flow has once it lands `dy` lower
-/// (16 S97: the block keeps its shape and moves as one).
-fn shape_moved(text: &str, dy: i32) -> Shape {
+/// [`shape`] with every place `dx` right and `dy` lower: the shape an incoming flow has once it
+/// lands there (16 S97, D-16-NO-BANDS: the block keeps its shape and moves as one).
+fn shape_moved(text: &str, dx: i32, dy: i32) -> Shape {
     let profile = read(text).unwrap_or_else(|e| panic!("{e}"));
     let graph = FlowGraph::of(&profile);
     let mut label: HashMap<String, String> = HashMap::new();
@@ -181,7 +182,7 @@ fn shape_moved(text: &str, dy: i32) -> Shape {
         for binding in &input.bindings {
             let place = binding
                 .place
-                .map_or_else(String::new, |p| format!("@{},{}", p.x, p.y + dy));
+                .map_or_else(String::new, |p| format!("@{},{}", p.x + dx, p.y + dy));
             label.insert(
                 binding.id.clone(),
                 format!("start {}{place}", input.input_id),
@@ -189,8 +190,10 @@ fn shape_moved(text: &str, dy: i32) -> Shape {
         }
     }
     for element in &profile.library {
-        let place = place_of(element)
-            .map_or_else(|| "@none".to_owned(), |p| format!("@{},{}", p.x, p.y + dy));
+        let place = place_of(element).map_or_else(
+            || "@none".to_owned(),
+            |p| format!("@{},{}", p.x + dx, p.y + dy),
+        );
         label.insert(
             element.attribute("id").unwrap_or_default().to_owned(),
             format!("{}{place}", element.attribute("type").unwrap_or_default()),
@@ -298,6 +301,26 @@ fn ids_of(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The y of the next free row below everything `profile` draws (`Laid::next_row`): where an
+/// incoming block's top lands (D-16-NO-BANDS).
+fn next_free_row(profile: &ProfileModel) -> i32 {
+    let doc = profile.document();
+    let graph = FlowGraph::of(doc);
+    let placed = flow_layout::places_of(doc);
+    let lanes = flow_layout::lanes_of(doc);
+    flow_layout::lay_out(&LayoutInput {
+        graph: &graph,
+        modes: profile.mode_list(),
+        shown: Shown::Everything,
+        placed: &placed,
+        lanes: &lanes,
+        heights: &Default::default(),
+        central: &[],
+    })
+    .next_row(None)
+    .y
+}
+
 /// Two profiles' shapes as one: what a profile holding both flows has.
 fn both(a: &Shape, b: &Shape) -> Shape {
     let mut boxes: Vec<String> = a.boxes.iter().chain(&b.boxes).cloned().collect();
@@ -317,7 +340,7 @@ fn both(a: &Shape, b: &Shape) -> Shape {
 /// holds every one of the file's ids: each start, box and connection the import adds gets a new
 /// id (its own is taken, S69), the new connections lead to the new boxes, and the flow has the
 /// same boxes, the same connections in the same order and the same places relative to each other
-/// (the block lands on the band's first row, 16 S97). Fails on the old code: the old reader finds
+/// (the block lands below everything from the left edge, 16 S97, D-16-NO-BANDS). Fails on the old code: the old reader finds
 /// no list in a version 17 file.
 #[test]
 fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
@@ -343,6 +366,7 @@ fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
         ..FLOW
     });
     let mut profile = model_of(&here);
+    let row = next_free_row(&profile);
     let out = imp.apply_zip(
         &pack,
         "Right stick",
@@ -353,10 +377,13 @@ fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
     );
     assert!(out.ok, "{}", out.error);
     let got = profile.xml_text();
-    // The file's places are its profile's world points (16 S97): the whole flow moves as one block
-    // so its top (the box at y 60) is on the Default band's first row (y 40: the band's title is
-    // 40 high, nothing else is there at that height), 20 up, every offset the same.
-    assert_eq!(shape(&got), both(&shape(&here), &shape_moved(&source, -20)));
+    // The file's places are its profile's world points (16 S97, D-16-NO-BANDS): the whole flow
+    // moves as one block so its top (the box at y 60) is on the next free row below everything
+    // here and its left (the start at x 0) on the left edge, every offset the same.
+    assert_eq!(
+        shape(&got),
+        both(&shape(&here), &shape_moved(&source, MAP_LEFT, row - 60))
+    );
     // Ids: each one in the profile once; the file's are the Left stick's only, so all 13 the
     // import added (2 starts, 4 boxes, 7 connections) are new.
     let mut old_ids: HashSet<String> = ids(FLOW).into_iter().collect();
@@ -441,9 +468,11 @@ fn the_same_file_again_is_unchanged_even_when_a_box_moved() {
         swapped_actions.concat()
     );
     assert_eq!(again(&swapped), Value::Bool(false), "the order is a change");
+    // The block landed from the left edge (D-16-NO-BANDS): the file's x 400 and 40 are here
+    // `MAP_LEFT` further right.
     let moved = saved
-        .replace("x=\"400\"", "x=\"431\"")
-        .replace("x=\"40\"", "x=\"77\"");
+        .replace(&format!("x=\"{}\"", 400 + MAP_LEFT), "x=\"431\"")
+        .replace(&format!("x=\"{}\"", 40 + MAP_LEFT), "x=\"77\"");
     assert_ne!(moved, saved, "the places are in the saved text");
     assert_eq!(again(&moved), Value::Bool(true), "a moved box is no change");
 }
@@ -483,7 +512,13 @@ fn restore_import_takes_the_starts_boxes_and_connections_back() {
     );
     assert!(out.ok, "{}", out.error);
     assert_ne!(profile.xml_text(), before);
-    check_fixture_shape(&shape(&profile.xml_text()));
+    // The fixture's flow, landed as one block at the top left of the empty profile (D-16-NO-BANDS).
+    let landed = flow_xml(FLOW);
+    check_fixture_shape(&shape(&landed));
+    assert_eq!(
+        shape(&profile.xml_text()),
+        shape_moved(&landed, MAP_LEFT, TOP - 60)
+    );
     let done = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
     assert!(done.ok, "{}", done.error);
     assert_eq!(
@@ -562,9 +597,15 @@ fn a_free_control_box_travels_with_its_device() {
         (free[0].input_type.as_str(), free[0].input_id.as_str()),
         ("button", "3")
     );
-    // It comes with the wires' block (16 S97: the flow's top, y 60, lands on the band's first row,
-    // y 40), so it is 20 up from where the file had it.
-    assert_eq!(free[0].place, crate::flow::Place { x: 700, y: 44 });
+    // It comes with the wires' block (16 S97, D-16-NO-BANDS: the flow's top, y 60, lands on the
+    // empty profile's first row, `TOP`, and its left, x 0, on the left edge).
+    assert_eq!(
+        free[0].place,
+        crate::flow::Place {
+            x: 700 + MAP_LEFT,
+            y: 64 + TOP - 60
+        }
+    );
     assert!(
         profile
             .document()

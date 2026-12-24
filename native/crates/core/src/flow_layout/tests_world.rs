@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The chart's one world plane (16 S69, S96, S99, S100; D-16-WORLD-CANVAS, user 2026-12-24:
-//! "use the mapping editor's world system, build it in trial 9"): every saved place is a point
-//! on it, an item may be moved anywhere, out of its band too, and keeps its mode; the bands are
-//! where items with no place are laid out and where Tidy puts them back. Every test here fails on
-//! the old code, where a place was measured from its binding's band: a placed box was drawn that
-//! band's top lower, and moved with its band.
+//! "use the mapping editor's world system, build it in trial 9"; D-16-NO-BANDS, "I would like to
+//! inherit the mappijng editor snap and grids and use that for alignment, with no bands"): every
+//! saved place is a point on it, an item may be moved anywhere and keeps its mode; there are no
+//! mode bands: items with no place are laid out in rows going down from the top left, a new
+//! block on the next free row below the lowest item, and Tidy lays them out from the top left
+//! (Tidy Everything) or from where the tidied items are (Tidy Selection).
 
 use std::collections::HashMap;
 
@@ -53,6 +54,7 @@ fn laid_with(profile: &Profile, placed: &HashMap<BoxId, Place>) -> Laid {
         placed,
         lanes: &lanes,
         heights: &HashMap::new(),
+        central: &[],
     })
 }
 
@@ -60,22 +62,43 @@ fn laid(profile: &Profile) -> Laid {
     laid_with(profile, &places_of(profile))
 }
 
-fn lane<'a>(laid: &'a Laid, mode: &str) -> &'a LaneBox {
-    laid.lanes.iter().find(|lane| lane.mode == mode).unwrap()
+fn tidy_with(
+    profile: &Profile,
+    placed: &HashMap<BoxId, Place>,
+    which: Option<&[&str]>,
+) -> Vec<(BoxId, Place)> {
+    let graph = FlowGraph::of(profile);
+    let lanes = lanes_of(profile);
+    let input = LayoutInput {
+        graph: &graph,
+        modes: &profile.modes,
+        shown: Shown::Everything,
+        placed,
+        lanes: &lanes,
+        heights: &HashMap::new(),
+        central: &[],
+    };
+    tidy(&input, which)
 }
 
-/// 16 S69, S96 (D-16-WORLD-CANVAS): a box moved below the next mode's band is drawn at its point,
-/// still lives in its own mode's band (only connections change an item's mode), leaves the bands
-/// as they were, and keeps its point through a save and a load. Fails on the old code: the box
-/// was drawn its band's top lower than its saved place.
+/// Every drawn box's and start's place as saved.
+fn saved_of(laid: &Laid) -> HashMap<BoxId, Place> {
+    laid.places
+        .iter()
+        .map(|(id, drawn)| (id.clone(), laid.saved_place(id, *drawn).unwrap()))
+        .collect()
+}
+
+/// 16 S69, S96 (D-16-WORLD-CANVAS): a box moved far down is drawn at its point, still lives in
+/// its own mode (only connections change an item's mode), changes no mode, and keeps its point
+/// through a save and a load.
 #[test]
-fn a_box_moved_below_another_band_keeps_its_world_point_through_save_and_load() {
+fn a_box_moved_far_down_keeps_its_world_point_through_save_and_load() {
     let mut profile = profile_of(false);
     let before = laid(&profile);
-    let combat = lane(&before, "Combat");
     let below = Place {
         x: LEFT + 3 * COLUMN,
-        y: combat.top + combat.height + 200,
+        y: 2000,
     };
     let at = profile
         .library
@@ -86,88 +109,241 @@ fn a_box_moved_below_another_band_keeps_its_world_point_through_save_and_load() 
     let back = read(&write(&profile)).unwrap();
     let after = laid(&back);
     assert_eq!(after.places["vj"], below);
-    assert_eq!(
-        after.members["vj"].lane, 0,
-        "it still lives in Default's band"
-    );
+    assert_eq!(after.members["vj"].mode, 0, "it still lives in Default");
     assert_eq!(after.members["vj"].binding.as_deref(), Some("s1"));
-    assert_eq!(after.lanes, before.lanes, "a move changes no band");
+    assert_eq!(after.modes, before.modes, "a move changes no mode");
 }
 
-/// 16 S96, S99: the places items were first laid out at are kept (as the profile's model keeps
-/// them); a new binding in the first band then moves none of them, in its own band or the next.
-/// It lives in its own mode's band, is laid out in straight rows (its control at the left, its
-/// box straight on) and over none of them. Fails on the old code: the next band's items were
-/// measured from their bands, which the new binding pushed a row lower.
+/// 16 S99 (D-16-NO-BANDS, new test 1): with two modes laid out and one box moved far down (y
+/// 2000), a new Default binding goes on the next free row below the lowest item, from the left
+/// edge, and moves no placed item; its box straight on, over none of them. Fails on d30865f7a:
+/// it landed on Default's band's first free row.
 #[test]
-fn a_new_binding_in_an_earlier_band_moves_no_placed_item() {
+fn a_new_binding_goes_on_the_next_free_row_below_the_lowest_item() {
     let first = laid(&profile_of(false));
-    let placed: HashMap<BoxId, Place> = first
-        .places
-        .iter()
-        .map(|(id, drawn)| (id.clone(), first.saved_place(id, *drawn).unwrap()))
-        .collect();
+    let mut placed = saved_of(&first);
+    placed.insert(
+        "y".to_owned(),
+        Place {
+            x: LEFT + 3 * COLUMN,
+            y: 2000,
+        },
+    );
+    let before = laid_with(&profile_of(false), &placed);
     let grown = laid_with(&profile_of(true), &placed);
-    for (id, drawn) in &first.places {
+    for (id, drawn) in &before.places {
         assert_eq!(grown.places[id], *drawn, "{id} moved");
     }
-    assert_eq!(grown.places["s0"].x, LEFT);
-    assert_eq!(grown.places["w"].y, grown.places["s0"].y, "straight on");
-    for id in ["s0", "w"] {
-        let at = grown.places[id];
-        assert_eq!(grown.members[id].lane, 0, "{id} lives in Default's band");
-        for (other, place) in &first.places {
-            let meets = at.x < place.x + BOX.w
-                && place.x < at.x + BOX.w
-                && at.y < place.y + BOX.h
-                && place.y < at.y + BOX.h;
-            assert!(!meets, "{id} is laid over {other}");
+    assert_eq!(
+        grown.places["s0"],
+        Place {
+            x: LEFT,
+            y: 2000 + BOX.h + UNDER_ROW
         }
-    }
+    );
+    assert_eq!(grown.places["w"].y, grown.places["s0"].y, "straight on");
+    assert_eq!(grown.members["s0"].mode, 0, "it lives in Default");
 }
 
-/// 16 S100: Tidy Selection puts a box moved into another band back on its row in its own mode's
-/// band, where it is laid out with no place, as a point on the world plane. Fails on the old
-/// code: Tidy answered the place measured from the band's top.
+/// 16 S99 (D-16-NO-BANDS, new test 2): the map starts at its top left with no title row: the
+/// first control at `{LEFT, TOP}`, and an empty chart's next free row is there too. Fails on
+/// d30865f7a: the first row was a band title (`LANE_HEAD`, 40) below 0.
 #[test]
-fn tidy_puts_a_moved_item_back_in_its_own_bands_row() {
+fn an_empty_profile_starts_at_the_top_left_with_no_title_row() {
+    let profile = profile_of(false);
+    let laid = laid(&profile);
+    assert_eq!(laid.places["s1"], Place { x: LEFT, y: 24 });
+    assert_eq!(TOP, 24);
+    assert_eq!(Laid::default().next_row(None), Place { x: LEFT, y: TOP });
+    // Combat follows on the next rows, no title row between.
+    assert_eq!(
+        laid.places["s2"],
+        Place {
+            x: LEFT,
+            y: TOP + ROW
+        }
+    );
+    assert_eq!(
+        laid.places["s3"],
+        Place {
+            x: LEFT,
+            y: TOP + 2 * ROW
+        }
+    );
+}
+
+/// 16 S100: Tidy Selection puts a box moved far away back on its row beside its control (its
+/// block starts at its control box, which Tidy keeps), as a point on the world plane.
+#[test]
+fn tidy_puts_a_moved_item_back_on_its_row() {
     let profile = profile_of(false);
     let home = laid(&profile);
-    let combat = lane(&home, "Combat");
-    let mut placed = places_of(&profile);
-    let inside_combat = Place {
+    let mut placed = saved_of(&home);
+    let away = Place {
         x: LEFT + 5 * COLUMN,
-        y: combat.top + LANE_HEAD + 10,
+        y: home.places["s3"].y + 10,
     };
-    placed.insert("vj".to_owned(), inside_combat);
+    placed.insert("vj".to_owned(), away);
     let moved = laid_with(&profile, &placed);
-    assert_eq!(moved.places["vj"], inside_combat);
+    assert_eq!(moved.places["vj"], away);
+    assert_eq!(moved.members["vj"].mode, 0, "a move keeps its mode");
+    let tidied = tidy_with(&profile, &placed, Some(&["vj"][..]));
+    assert_eq!(tidied, [("vj".to_owned(), home.places["vj"])]);
+    assert_eq!(tidied[0].1.y, home.places["s1"].y, "on its control's row");
+}
+
+/// 16 S100 (answers 15 a, 17 a; new test 5): after a scramble, Tidy Everything lays the rows out
+/// from the top left, Default's then Combat's, one empty row between the modes; a free control
+/// box is not moved and nothing is laid over it. Fails on d30865f7a: Combat's block started at
+/// its band's top below its title (`LANE_HEAD`), with no empty row.
+#[test]
+fn tidy_everything_lays_modes_out_in_order_from_the_top_left() {
+    let profile = profile_of(false);
+    let free = format!("free/{DEV}/button/5/Combat");
+    let mut placed = HashMap::from([
+        ("s1".to_owned(), Place { x: 900, y: 3000 }),
+        ("vj".to_owned(), Place { x: 40, y: 2500 }),
+        ("s2".to_owned(), Place { x: 1300, y: 10 }),
+        ("x".to_owned(), Place { x: 2000, y: 2000 }),
+        ("s3".to_owned(), Place { x: 7, y: 7 }),
+        ("y".to_owned(), Place { x: 500, y: 900 }),
+    ]);
+    // The free box sits where Combat's first row goes (after Default's row and the empty row).
+    let on_combat = Place {
+        x: LEFT,
+        y: TOP + 2 * ROW,
+    };
+    placed.insert(free.clone(), on_combat);
+    let tidied: HashMap<BoxId, Place> = tidy_with(&profile, &placed, None).into_iter().collect();
+    assert!(!tidied.contains_key(&free), "the free box stays");
+    assert_eq!(tidied["s1"], Place { x: LEFT, y: TOP });
     assert_eq!(
-        moved.members["vj"].lane, 0,
-        "a move into another band keeps its mode"
+        tidied["vj"],
+        Place {
+            x: LEFT + 3 * COLUMN,
+            y: TOP
+        }
     );
+    assert_eq!(
+        tidied["s2"],
+        Place {
+            x: LEFT,
+            y: TOP + 3 * ROW
+        },
+        "past the free box"
+    );
+    assert_eq!(
+        tidied["x"],
+        Place {
+            x: LEFT + 3 * COLUMN,
+            y: TOP + 3 * ROW
+        }
+    );
+    assert_eq!(
+        tidied["s3"],
+        Place {
+            x: LEFT,
+            y: TOP + 4 * ROW
+        }
+    );
+    assert_eq!(
+        tidied["y"],
+        Place {
+            x: LEFT + 3 * COLUMN,
+            y: TOP + 4 * ROW
+        }
+    );
+}
+
+/// 16 S100 (answer 15 a; new test 6): Tidy Selection lines the selected items up in rows from
+/// the top left of where they are drawn now, moving nothing else. Fails on d30865f7a: the
+/// selection went back to its band's rows.
+#[test]
+fn tidy_selection_lines_up_from_the_selections_top_left() {
+    let profile = profile_of(false);
+    let first = laid(&profile);
+    let mut placed = saved_of(&first);
+    for (id, at) in [
+        ("s2", (900, 700)),
+        ("x", (1500, 650)),
+        ("s3", (1000, 900)),
+        ("y", (300, 1000)),
+    ] {
+        placed.insert(id.to_owned(), Place { x: at.0, y: at.1 });
+    }
+    let which = ["s2", "x", "s3", "y"];
+    let tidied: HashMap<BoxId, Place> = tidy_with(&profile, &placed, Some(&which[..]))
+        .into_iter()
+        .collect();
+    let corner = Place { x: 300, y: 650 };
+    assert_eq!(tidied["s2"], corner);
+    assert_eq!(
+        tidied["x"],
+        Place {
+            x: 300 + 3 * COLUMN,
+            y: 650
+        }
+    );
+    assert_eq!(
+        tidied["s3"],
+        Place {
+            x: 300,
+            y: 650 + ROW
+        }
+    );
+    assert_eq!(
+        tidied["y"],
+        Place {
+            x: 300 + 3 * COLUMN,
+            y: 650 + ROW
+        }
+    );
+    assert!(
+        !tidied.contains_key("s1") && !tidied.contains_key("vj"),
+        "nothing else moves"
+    );
+}
+
+/// 16 S63, S121 (D-16-NO-BANDS, new test 8): the view of one control draws its unplaced boxes
+/// where the view of everything draws them (one path: everything laid out, the rest left out).
+/// A guard, not a proof: it passes on d30865f7a too (the shared `Bands`).
+#[test]
+fn a_view_of_one_control_draws_its_unplaced_boxes_where_everything_does() {
+    let profile = profile_of(false);
+    let first = laid(&profile);
+    let mut placed = HashMap::new();
+    placed.insert("s2".to_owned(), Place { x: 700, y: 1200 });
+    let world = laid_with(&profile, &placed);
     let graph = FlowGraph::of(&profile);
     let lanes = lanes_of(&profile);
-    let input = LayoutInput {
+    let one = lay_out(&LayoutInput {
         graph: &graph,
         modes: &profile.modes,
-        shown: Shown::Everything,
+        shown: Shown::Control {
+            device: DEV.to_owned(),
+            control: "button 3".to_owned(),
+        },
         placed: &placed,
         lanes: &lanes,
         heights: &HashMap::new(),
-    };
-    let tidied = tidy(&input, Some(&["vj"][..]));
-    assert_eq!(tidied, [("vj".to_owned(), home.places["vj"])]);
-    let default = lane(&home, "Default");
-    assert!(tidied[0].1.y >= default.top && tidied[0].1.y < default.top + default.height);
-    assert_eq!(tidied[0].1.y, home.places["s1"].y, "on its control's row");
+        central: &[],
+    });
+    let mut ids: Vec<&str> = one.places.keys().map(String::as_str).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, ["s3", "y"]);
+    for id in ids {
+        assert_eq!(one.places[id], world.places[id], "{id}");
+    }
+    assert_ne!(
+        world.places["s3"], first.places["s3"],
+        "the case moves s3 below s2"
+    );
 }
 
 /// 16 S99, S100: a place kept for an item the profile no longer has covers nothing (the model
 /// keeps a deleted item's first place, `ProfileModel::first_places`, so its Undo brings it back
-/// there): a binding or a box since deleted, the chip of a lane that draws none, a chip of a mode
-/// that is gone. Default's Button 1 is laid out on its band's first row past each. Fails on the
-/// old code: every kept place covered its cell, so Button 1 went a row lower.
+/// there): a binding or a box since deleted, the chip of a mode that draws none, a chip of a mode
+/// that is gone. Default's Button 1 is laid out on the first row past each.
 #[test]
 fn a_place_kept_for_an_item_the_profile_no_longer_has_covers_nothing() {
     let profile = profile_of(false);
@@ -182,12 +358,10 @@ fn a_place_kept_for_an_item_the_profile_no_longer_has_covers_nothing() {
     }
 }
 
-/// 16 S121 (D-16-WORLD-CANVAS): a row's hover picture is drawn in the chart's bands, one world:
-/// Combat's Button 3, its control box placed where the chart drew it and its box with no place,
-/// keeps them straight on one row, each where the view of everything draws it, in its own lane
-/// only; the same with the bands made once (`lay_out_in`, as a page's pictures share them).
-/// Fails on the old code: the picture laid its box out in its own bands (its lane's top at 0),
-/// rows away from its placed control box.
+/// 16 S121 (D-16-WORLD-CANVAS, D-16-NO-BANDS): a row's hover picture is the view of everything
+/// with the rest left out, one world: Combat's Button 3, its control box placed where the chart
+/// drew it and its box with no place, keeps them straight on one row, each where the view of
+/// everything draws it.
 #[test]
 fn a_hover_picture_draws_placed_and_unplaced_boxes_in_one_frame() {
     let profile = profile_of(false);
@@ -204,23 +378,18 @@ fn a_hover_picture_draws_placed_and_unplaced_boxes_in_one_frame() {
         placed: &placed,
         lanes: &lanes,
         heights: &HashMap::new(),
+        central: &[],
     };
-    let bands = Bands::of(&graph, &profile.modes, &lanes, &HashMap::new());
-    for hover in [lay_out(&input), lay_out_in(&input, &bands)] {
-        assert_eq!(hover.places["s3"], world.places["s3"]);
-        assert_eq!(hover.places["y"], world.places["y"], "one frame");
-        assert_eq!(hover.places["y"].y, hover.places["s3"].y, "straight on");
-        let modes: Vec<&str> = hover.lanes.iter().map(|l| l.mode.as_str()).collect();
-        assert_eq!(modes, ["Combat"]);
-        assert_eq!(hover.lanes[0].top, lane(&world, "Combat").top);
-    }
+    let hover = lay_out(&input);
+    assert_eq!(hover.places["s3"], world.places["s3"]);
+    assert_eq!(hover.places["y"], world.places["y"], "one frame");
+    assert_eq!(hover.places["y"].y, hover.places["s3"].y, "straight on");
+    assert_eq!(hover.places.len(), 2);
 }
 
 /// 16 S100 (D-16-FREE-CONTROL: Tidy leaves free boxes where they are): Tidy Everything lays
 /// nothing over a free control box. Default's Button 1, moved away, goes back to the first row
-/// of its band that the free box (on its old cell) leaves free, and the free box gets no place
-/// from Tidy. Fails on the old code: a shown free box was left out of what Tidy keeps, so Button
-/// 1 was laid on top of it.
+/// that the free box (on its old cell) leaves free, and the free box gets no place from Tidy.
 #[test]
 fn tidy_everything_lays_nothing_over_a_free_control_box() {
     let profile = profile_of(false);
@@ -229,17 +398,7 @@ fn tidy_everything_lays_nothing_over_a_free_control_box() {
     let mut placed = places_of(&profile);
     placed.insert(free.clone(), home);
     placed.insert("s1".to_owned(), Place { x: LEFT, y: 5000 });
-    let graph = FlowGraph::of(&profile);
-    let lanes = lanes_of(&profile);
-    let input = LayoutInput {
-        graph: &graph,
-        modes: &profile.modes,
-        shown: Shown::Everything,
-        placed: &placed,
-        lanes: &lanes,
-        heights: &HashMap::new(),
-    };
-    let tidied: HashMap<BoxId, Place> = tidy(&input, None).into_iter().collect();
+    let tidied: HashMap<BoxId, Place> = tidy_with(&profile, &placed, None).into_iter().collect();
     assert!(
         !tidied.contains_key(&free),
         "the free box stays where it is"

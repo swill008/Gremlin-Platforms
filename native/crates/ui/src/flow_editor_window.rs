@@ -744,11 +744,10 @@ impl FlowEditor {
     /// drawn for the start.
     pub fn gate_device(&self, start: &str) -> String {
         self.with_chart(|chart| {
-            chart.json["lanes"]
+            chart.json["bindings"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .flat_map(|lane| lane["bindings"].as_array().into_iter().flatten())
                 .find(|b| b["start"] == start && b["gates"].get("claim").is_some())
                 .and_then(|b| b["control"]["device"].as_str().map(str::to_owned))
         })

@@ -825,13 +825,16 @@ fn press_found_sets_found_json() {
     );
 }
 
-/// R4, 04 S14: a Plain action dropped inside a shown binding's band belongs to that binding,
-/// its saved place the point it was dropped at (D-16-WORLD-CANVAS).
+/// R4, 04 S14 (D-16-NO-BANDS, answer 13 a; new test 3): a Plain action dropped on empty canvas
+/// belongs to the status bar's mode (here Default: no Run, the first mode) and to no binding
+/// until it is connected, even dropped on the row of Combat's Button 2; its saved place is the
+/// point it was dropped at (D-16-WORLD-CANVAS). Fails on d30865f7a: it went in the band under
+/// the point, Combat, with Button 2's binding.
 #[test]
-fn a_drop_inside_a_band_belongs_to_that_binding() {
+fn a_box_dropped_on_empty_canvas_is_in_the_current_mode_with_no_binding() {
     let env = fake();
     let mut ed = editor(&env);
-    let band_top = ed.with_chart(|c| c.laid.members["s1"].band_top).unwrap();
+    let band_top = ed.with_chart(|c| c.laid.places["s3"].y).unwrap();
     let made = parsed(&ed.insert_item("Map to Keyboard", 700, band_top + 10, ""));
     let id = made["box"]
         .as_str()
@@ -843,7 +846,7 @@ fn a_drop_inside_a_band_belongs_to_that_binding() {
         flow::lane_of(action),
         Some(Lane {
             mode: "Default".to_owned(),
-            binding: Some("s1".to_owned())
+            binding: None
         })
     );
     assert_eq!(
@@ -874,41 +877,33 @@ fn a_drop_inside_a_band_belongs_to_that_binding() {
     assert_eq!(ed.check_insert("Map to Keyboard", "s1"), "");
 }
 
-/// 13 S174 (the lead's call, 2026-12-24): `flowEditor.box.add {x, y}` at a given point the chart
-/// can't place (left of it, above it) is refused "That point isn't on the chart." and
-/// changes nothing. A point on a binding's band is still placed in it, and no point still lays
-/// the box out after the shown control's first binding. Fails on the old code: the given point
-/// fell through to the shown control, and the box was made and connected after Button 1's
-/// binding (ran: true).
+/// 13 S174 (D-16-NO-BANDS: "a point is any world point"): `flowEditor.box.add {x, y}` at a given
+/// point, left of the origin or above it too, makes the box there, in the status bar's mode and in
+/// no binding, connected to nothing; no point (-1, -1) still lays the box out after the shown
+/// control's first binding. Replaces the refusal "That point isn't on the chart." (no such point
+/// now). Fails on d30865f7a: the two points were refused.
 #[test]
-fn a_box_added_at_a_point_the_chart_cant_place_is_refused() {
+fn a_box_added_at_any_world_point_is_placed_there() {
     let env = fake();
     let mut ed = editor(&env);
     ed.show_control(STICK, "button 1", "");
-    let boxes = || env.model.lock().unwrap().document().library.len();
-    let before = boxes();
     for (x, y) in [(-40, 100), (200, -10)] {
+        let made = parsed(&ed.add_box("map-to-keyboard", x, y, ""));
+        let id = made["box"]
+            .as_str()
+            .unwrap_or_else(|| panic!("({x}, {y}): {made}"));
+        let model = env.model.lock().unwrap();
+        let action = model.document().action(id).unwrap();
+        assert_eq!(flow::place_of(action), Some(flow::Place { x, y }));
         assert_eq!(
-            parsed(&ed.add_box("map-to-keyboard", x, y, "")),
-            json!({"refused": "That point isn't on the chart."}),
-            "({x}, {y})"
+            flow::lane_of(action),
+            Some(Lane {
+                mode: "Default".to_owned(),
+                binding: None
+            })
         );
-        assert_eq!(ed.refusal(), "That point isn't on the chart.");
+        assert!(FlowGraph::of(model.document()).ins(id).is_empty());
     }
-    assert_eq!(boxes(), before, "nothing was made");
-    assert_eq!(undo_label(&env), None, "no step");
-
-    // On Button 1's band: placed there, nothing connected.
-    let made = parsed(&ed.add_box("map-to-keyboard", 200, 100, ""));
-    let id = made["box"].as_str().unwrap_or_else(|| panic!("{made}"));
-    let model = env.model.lock().unwrap();
-    let action = model.document().action(id).unwrap();
-    assert_eq!(
-        flow::lane_of(action).and_then(|l| l.binding).as_deref(),
-        Some("s1")
-    );
-    assert!(FlowGraph::of(model.document()).ins(id).is_empty());
-    drop(model);
     // No point: laid out after the shown control's first binding (wave 2 question 12 a).
     let made = parsed(&ed.add_box("map-to-keyboard", -1, -1, ""));
     let id = made["box"].as_str().unwrap_or_else(|| panic!("{made}"));
@@ -1128,7 +1123,7 @@ fn a_new_binding_and_its_box_are_one_step() {
     let mut ed = editor(&env);
     ed.show_control(STICK, "button 3", "Default");
     let chart = parsed(&ed.chart_json());
-    let pending: Vec<&Value> = chart["lanes"][0]["bindings"]
+    let pending: Vec<&Value> = chart["bindings"]
         .as_array()
         .unwrap()
         .iter()
@@ -1195,19 +1190,20 @@ fn the_control_box_dialog_writes_its_edits_at_ok() {
 /// the inherited chip; boxes carry their names and points; a point with one connection shows
 /// no number.
 #[test]
-fn the_chart_names_lanes_boxes_and_points() {
+fn the_chart_names_modes_boxes_and_points() {
     let env = fake();
     let ed = editor(&env);
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["layout"]["box"], json!({"w": 160, "h": 56}));
     assert_eq!(chart["layout"]["zoom"], json!({"min": 10, "max": 400}));
-    assert_eq!(chart["lanes"][0]["title"], "Mode Default");
+    // D-16-NO-BANDS: no band titles; each control box has its mode's tag.
+    assert_eq!(chart["modes"][0]["mode"], "Default");
+    assert_eq!(chart["modes"][1]["mode"], "Combat");
+    assert!(chart["modes"][0].get("title").is_none(), "{chart}");
+    assert_eq!(chart["bindings"][0]["tag"], "Default");
+    assert_eq!(chart["bindings"][2]["tag"], "Combat");
     assert_eq!(
-        chart["lanes"][1]["title"],
-        "Mode Combat · inherits from Default"
-    );
-    assert_eq!(
-        chart["lanes"][1]["inherited"]["text"],
+        chart["modes"][1]["inherited"]["text"],
         "Button 1, X Axis · inherited from Default"
     );
     let tempo = chart["boxes"]
@@ -1271,12 +1267,13 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     env.running.store(true, Ordering::SeqCst);
     *env.mode.lock().unwrap() = "Default".to_owned();
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["active"], true);
+    // 16 S95 (D-16-NO-BANDS: a mode has no "active" field; its Mode gates say it).
+    let mode_gate = |chart: &Value, n: usize| chart["bindings"][n]["gates"]["mode"]["text"].clone();
+    assert_eq!(mode_gate(&chart, 0), "active", "{chart}");
+    assert_eq!(chart["bindings"][2]["start"], "s3");
+    assert_eq!(mode_gate(&chart, 2), "not active", "{chart}");
     // 16 S75: no Pause gate while the profile runs (the key is left out).
-    assert!(
-        chart["lanes"][0]["bindings"][0]["gates"]["pause"].is_null(),
-        "{chart}"
-    );
+    assert!(chart["bindings"][0]["gates"]["pause"].is_null(), "{chart}");
 
     *env.mode.lock().unwrap() = "Combat".to_owned();
     env.paused.store(true, Ordering::SeqCst);
@@ -1285,10 +1282,14 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
         "the whole window moves"
     );
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["active"], false);
-    assert_eq!(chart["lanes"][1]["active"], true);
     assert_eq!(
-        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        mode_gate(&chart, 0),
+        "active (inherited by Combat)",
+        "{chart}"
+    );
+    assert_eq!(mode_gate(&chart, 2), "active", "{chart}");
+    assert_eq!(
+        chart["bindings"][0]["gates"]["pause"],
         json!({"text": "paused", "state": "not active"})
     );
     assert!(
@@ -1308,10 +1309,7 @@ fn a_pause_with_no_press_redraws_the_gates() {
     let mut ed = editor(&env);
     env.running.store(true, Ordering::SeqCst);
     let chart = parsed(&ed.chart_json());
-    assert_eq!(
-        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
-        Value::Null
-    );
+    assert_eq!(chart["bindings"][0]["gates"]["pause"], Value::Null);
 
     env.paused.store(true, Ordering::SeqCst);
     assert!(
@@ -1320,7 +1318,7 @@ fn a_pause_with_no_press_redraws_the_gates() {
     );
     let chart = parsed(&ed.chart_json());
     assert_eq!(
-        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        chart["bindings"][0]["gates"]["pause"],
         json!({"text": "paused", "state": "not active"})
     );
     assert!(
@@ -1334,10 +1332,7 @@ fn a_pause_with_no_press_redraws_the_gates() {
         "Resume moves it back"
     );
     let chart = parsed(&ed.chart_json());
-    assert_eq!(
-        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
-        Value::Null
-    );
+    assert_eq!(chart["bindings"][0]["gates"]["pause"], Value::Null);
 }
 
 /// REV should-fix 4: one name for a control in the whole window: the Logical Device's first
