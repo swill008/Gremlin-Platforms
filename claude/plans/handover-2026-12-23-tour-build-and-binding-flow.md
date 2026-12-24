@@ -877,3 +877,4 @@ History restore); the page-golden checker. The VM is managed dynamically (add a 
 3. The install on the user's PC (backup, Not Now at the first start, wait for the setup log), then the check-every-function loop
    (scratch stage1/CHECK-EVERY-FUNCTION.md); then Windows Update back on in the box's VM.
 4. Batch lists to the user about every 2 hours (scratch stage1/SPEC-PENDING.md holds the items).
+- (07:20 addendum) spec/stage2-answers is at 15d909410; its recheck found my Before-box-id call wrong: revert 13 S177 to question 28 a) (the editor's own four new ids flowEditor.before.*), and mark the now-approved words table's words as approved (scratch SPEC-PENDING.md 07:2x line, READY-QUEUE "DOCS (now)").
