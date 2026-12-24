@@ -307,3 +307,46 @@ fn a_step_inside_a_step_is_one_step() {
     assert_eq!(m.binding_redo(), MODEL);
     assert_eq!(lists(&m), after);
 }
+
+/// F1 (c-regen-pages-check; the hardware page's "Delete actions of Fire" after Delete Mode
+/// "Default"): a step that deleted a control's actions in mode M (its starts and the boxes only
+/// they held, as the page's Delete actions plays `remove_start` on each) goes with M when M is
+/// deleted, so no Undo puts them back into the deleted mode (16 S91: the parts that name it go,
+/// a step left with no part goes).
+#[test]
+fn a_step_deleting_a_control_s_actions_goes_with_its_mode() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Alt").unwrap();
+    let mut a = a_box("a");
+    add_connection(&mut a, "a-b", OUT, "b", None);
+    m.doc.library.extend([a, a_box("b")]);
+    let fire = Input {
+        bindings: vec![a_start("s1", &["a"])],
+        ..an_input(1, "Default", "Fire")
+    };
+    let other = Input {
+        bindings: vec![a_start("s2", &["b"])],
+        ..an_input(2, "Alt", "Other")
+    };
+    m.group_mut(STICK).extend([fire, other]);
+    m.sync();
+    m.record_step(
+        StepPlace::DeviceBindings,
+        StepKind::Wiring,
+        "Delete actions of Fire",
+        |m| {
+            for start in m.starts_of(&key(1, "Default")) {
+                m.remove_start(&start)?;
+            }
+            Ok(())
+        },
+    )
+    .unwrap();
+    assert!(m.doc.action("a").is_none(), "only Fire's start held a");
+    assert!(m.can_binding_undo());
+    m.delete_mode("Default").unwrap();
+    assert!(!m.can_binding_undo(), "the step went with Default");
+    assert_eq!(m.binding_undo(), Ok(None));
+    assert!(m.input(&key(1, "Default")).is_none());
+    assert!(m.doc.action("a").is_none());
+}
