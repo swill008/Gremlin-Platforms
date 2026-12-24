@@ -497,8 +497,10 @@ fn later_gates_keep_each_paths_height() {
 }
 
 /// 2.3, risk 7: a second device's Claim gate at the lane's foot stands 8 below the first and
-/// not past the last row; with many such devices the last is clamped to the last row, so the
-/// lane never grows.
+/// not past the last row; with many such devices stacked down to the foot the last is clamped
+/// to the last row, so the lane never grows. Rows are `ROW` apart, more than a path's share of a
+/// Claim box, so the rules alone never stack five devices' boxes down to the foot: the person's
+/// Mode box is saved low (a world point), and the Claim boxes follow its points' heights.
 #[test]
 fn a_gate_moved_down_stays_inside_its_lane() {
     let chart = chart_of(
@@ -517,8 +519,14 @@ fn a_gate_moved_down_stays_inside_its_lane() {
         .zip(["a", "b", "c", "d", "e"])
         .map(|(device, prefix)| of(device, prefix, 1, 2))
         .collect();
-    let chart = chart_of(&groups, "<mode>Default</mode>");
+    let mut chart = chart_of(&groups, "<mode>Default</mode>");
     let today = lay_out(&chart.input(Shown::Everything));
+    // The fourth Claim box ends 64 above the last row; the fifth, 8 below it, would end past it.
+    let two = HEAD + 2 * POINT_GAP + FOOT;
+    let low = last_row(&today, 0) - 4 * (two + 8) - two / 2;
+    for gate in chart.joined.iter_mut().filter(|j| j.kind == GateKind::Mode) {
+        gate.place = Some(place(LEFT + COLUMN, low));
+    }
     let laid = chart.gathered(&[], false);
     assert_eq!(laid.lanes, today.lanes, "the lane grew");
     let claims = gates(&laid, 0, GateKind::Claim);
@@ -606,7 +614,8 @@ fn gates_in_one_column_never_overlap() {
         "<mode>Default</mode>",
     );
     // Every item kept where it was first laid out (as the profile's model keeps it), then
-    // Button 1 of the third device moved 20 up (world points, D-16-WORLD-CANVAS).
+    // Button 1 of the third device moved a row and 20 up (world points, D-16-WORLD-CANVAS), so
+    // its own Claim gate starts inside the second Claim box's reach (rows are `ROW` apart).
     let first = lay_out(&chart.input(Shown::Everything));
     chart.placed = first
         .places
@@ -614,7 +623,9 @@ fn gates_in_one_column_never_overlap() {
         .map(|(id, drawn)| (id.clone(), first.saved_place(id, *drawn).unwrap()))
         .collect();
     let c1 = chart.placed["c1"];
-    chart.placed.insert("c1".to_owned(), place(LEFT, c1.y - 20));
+    chart
+        .placed
+        .insert("c1".to_owned(), place(LEFT, c1.y - ROW - 20));
     let today = lay_out(&chart.input(Shown::Everything));
     let laid = chart.gathered(&[], false);
     let claims = gates(&laid, 0, GateKind::Claim);
