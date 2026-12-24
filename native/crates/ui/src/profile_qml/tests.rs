@@ -12,9 +12,11 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use gremlin_core::event::{HatDirection, InputType};
+use gremlin_core::flow::OUT;
 use gremlin_core::notices::{Notice, Topic};
-use gremlin_core::profile_model::library_ops::{CommitAt, ItemRef};
+use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::InputKey;
+use gremlin_core::profile_model::{StepKind, StepPlace};
 use serde_json::{json, Value};
 
 use super::bindings::{BindingAt, InputItem, ItemBinding};
@@ -107,6 +109,40 @@ fn mode_rows(list: &Mutex<ModeList>) -> Value {
             .map(|r| json!([r.name, r.parent_name, r.depth]))
             .collect(),
     )
+}
+
+/// A saved text with its ids numbered by first appearance: two runs of the converter give the
+/// boxes and connections ids of their own, so the golden profile text is compared by shape.
+fn by_shape(xml: &str) -> String {
+    let mut seen: Vec<String> = Vec::new();
+    let mut out = String::new();
+    let mut rest = xml;
+    while let Some(at) = rest.find(|c: char| c.is_ascii_hexdigit()) {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let id = rest.get(..36).filter(|t| {
+            t.chars().enumerate().all(|(i, c)| match i {
+                8 | 13 | 18 | 23 => c == '-',
+                _ => c.is_ascii_hexdigit(),
+            })
+        });
+        match id {
+            Some(id) => {
+                let n = seen.iter().position(|s| s == id).unwrap_or_else(|| {
+                    seen.push(id.to_owned());
+                    seen.len() - 1
+                });
+                out.push_str(&format!("<id {n}>"));
+                rest = &rest[36..];
+            }
+            None => {
+                out.push_str(&rest[..1]);
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn check_step(section: &str, i: usize, expected: &Value, field: &str, actual: &Value) {
@@ -373,7 +409,7 @@ fn vjoy_of(gold: &Value) -> Vec<(i64, Vec<i64>)> {
 }
 
 #[test]
-fn settings_match_the_python_models_step_by_step() {
+fn settings_match_the_saved_answers_step_by_step() {
     let gold = golden();
     let mut port = FakePort::with_file("actions_all.xml");
     port.options_delay = gold["options_delay"].as_f64().expect("options delay");
@@ -504,8 +540,8 @@ fn settings_match_the_python_models_step_by_step() {
         check_step("settings", i, step, "outputs", &initial(&outs));
     }
     assert_eq!(
-        port.xml(),
-        gold["settings"]["xml"].as_str().unwrap_or_default()
+        by_shape(&port.xml()),
+        by_shape(gold["settings"]["xml"].as_str().unwrap_or_default())
     );
 }
 
@@ -591,7 +627,7 @@ fn roots_of(port: &FakePort, item: &InputItem) -> Value {
 }
 
 #[test]
-fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
+fn bindings_and_virtual_buttons_match_the_saved_answers_step_by_step() {
     let gold = golden();
     let steps = gold["bindings"]["steps"].as_array().expect("steps");
     // The ids the old program's uuid4 gave the new bindings (its load used some first).
@@ -610,7 +646,8 @@ fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
     let button9 = key(InputType::JoystickButton, 9);
     with_open(&port, |m| {
         for _ in 0..3 {
-            m.add_binding(&button9);
+            m.add_start(&button9, InputType::JoystickButton)
+                .expect("a new binding");
         }
     });
     let item = InputItem::new(ItemRef::Input(button9), 7);
@@ -619,10 +656,7 @@ fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
     let axis_key = key(InputType::JoystickAxis, 1);
     let hat_key = key(InputType::JoystickHat, 1);
     let first_root = |k: &InputKey| {
-        with_open(&port, |m| {
-            m.input(k).expect("input").bindings[0].root_action.clone()
-        })
-        .expect("profile")
+        with_open(&port, |m| m.input(k).expect("input").bindings[0].id.clone()).expect("profile")
     };
     let axis = ItemBinding::new(
         BindingAt {
@@ -737,8 +771,8 @@ fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
         check_step("bindings", i, step, "roots", &roots_of(&port, &item));
     }
     assert_eq!(
-        port.xml(),
-        gold["bindings"]["xml"].as_str().unwrap_or_default()
+        by_shape(&port.xml()),
+        by_shape(gold["bindings"]["xml"].as_str().unwrap_or_default())
     );
 }
 
@@ -797,42 +831,39 @@ fn startup_mode_is_refused_while_the_profile_runs() {
     }
 }
 
-/// 04 S49: a virtual button's limits and an action appended to a binding's tree do nothing
-/// while a Run goes (the old program's `append_action` was one of the six `_edit_refused` places).
+/// 04 S49: a virtual button's limits, the Note and Treat as do nothing while a Run goes (the old
+/// program's `_edit_refused` places); after Stop each works.
 #[test]
-fn a_virtual_button_and_the_tree_are_refused_while_the_profile_runs() {
-    use super::action_tree::BindingTree;
+fn a_virtual_button_and_the_note_are_refused_while_the_profile_runs() {
     let port = FakePort::with_file("actions_all.xml");
     let axis_key = key(InputType::JoystickAxis, 1);
     let root = with_open(&port, |m| {
-        m.input(&axis_key).expect("input").bindings[0]
-            .root_action
-            .clone()
+        m.input(&axis_key).expect("input").bindings[0].id.clone()
     })
     .expect("profile");
     let at = BindingAt {
         item: ItemRef::Input(axis_key),
         root,
     };
-    ItemBinding::new(at.clone(), None)
+    let binding = ItemBinding::new(at.clone(), None);
+    binding
         .set_behavior(&port, "button")
         .expect("treat as button");
-    let vb = VirtualButton::new(at.clone());
-    let tree = BindingTree::new(&port, at.clone());
-    let spare = with_open(&port, |m| m.create_root()).expect("profile");
+    let vb = VirtualButton::new(at);
     *port.locked.lock().unwrap() = true;
     let before = port.xml();
     assert_eq!(
         vb.set_lower_limit(&port, 0.25).expect("refused"),
         Vec::new()
     );
-    tree.insert_action(&port, 0, &spare, "children")
-        .expect("refused");
+    assert_eq!(
+        binding.set_note(&port, "Fire").expect("refused"),
+        Vec::new()
+    );
     assert_eq!(port.xml(), before);
     *port.locked.lock().unwrap() = false;
     assert!(!vb.set_lower_limit(&port, 0.25).expect("allowed").is_empty());
-    tree.insert_action(&port, 0, &spare, "children")
-        .expect("allowed");
+    assert!(!binding.set_note(&port, "Fire").expect("allowed").is_empty());
     assert_ne!(port.xml(), before);
 }
 
@@ -976,125 +1007,298 @@ fn no_open_profile_answers_empty() {
     assert!(port.take().is_empty());
 }
 
+// ---- a binding is a start (16 S85; 04 S69, S70; 05 S43, S46) ----------------------------
+
+/// The number of boxes in a saved text.
+fn boxes_in(xml: &str) -> usize {
+    xml.matches("<action ").count()
+}
+
 #[test]
-fn a_pane_copy_matches_the_python_models_step_by_step() {
-    let gold = golden();
-    let steps = gold["drafts"]["steps"].as_array().expect("steps");
-    let mut model = load("actions_all.xml");
-    // The ids the old program's uuid4 gave (its load used some first): the first new binding's.
-    let first: u64 = gold["bindings"]["steps"][0]["roots"][0]
-        .as_str()
-        .and_then(|s| s.rsplit('-').next())
-        .and_then(|n| n.parse().ok())
-        .expect("first id");
-    let mut n = first - 1;
-    model.set_id_source(move || {
-        n += 1;
-        format!("00000000-0000-4000-8000-{n:012}")
-    });
-    let port = FakePort::new(Some(model));
-    let button9 = key(InputType::JoystickButton, 9);
+fn changing_treat_as_on_a_start_removes_its_connections() {
+    let port = FakePort::with_file("actions_all.xml");
     let axis_key = key(InputType::JoystickAxis, 1);
-    let hat_key = key(InputType::JoystickHat, 1);
-    let open = |k: &InputKey| {
-        with_open(&port, |m| m.open_draft(Some(k), None, None, false))
-            .expect("profile")
-            .expect("draft")
+    let at = BindingAt {
+        item: ItemRef::Input(axis_key.clone()),
+        root: with_open(&port, |m| m.starts_of(&axis_key)[0].clone()).expect("profile"),
+    };
+    let binding = ItemBinding::new(at, None);
+    let before = boxes_in(&port.xml());
+    // What the dialog's question counts: the connections out of the start.
+    assert_eq!(binding.action_count(&port), 1);
+    let outs = binding.set_behavior(&port, "button").expect("behavior");
+    assert!(outs.contains(&Out::Signal("behaviorChanged")));
+    assert_eq!(binding.action_count(&port), 0);
+    assert_eq!(binding.behavior(&port), "button");
+    // 05 S46: the boxes stay (each with its lane).
+    assert_eq!(boxes_in(&port.xml()), before);
+}
+
+#[test]
+fn the_note_writes_the_start_note() {
+    let port = FakePort::with_file("actions_all.xml");
+    let button1 = key(InputType::JoystickButton, 1);
+    let start = with_open(&port, |m| m.starts_of(&button1)[0].clone()).expect("profile");
+    let binding = ItemBinding::new(
+        BindingAt {
+            item: ItemRef::Input(button1.clone()),
+            root: start.clone(),
+        },
+        None,
+    );
+    assert_eq!(binding.note(&port), "");
+    assert!(!port.xml().contains("Fire at will"));
+    let outs = binding.set_note(&port, "Fire at will").expect("note");
+    assert_eq!(outs, vec![Out::Signal("noteChanged")]);
+    assert_eq!(binding.note(&port), "Fire at will");
+    let written = with_open(&port, |m| {
+        m.input(&button1).expect("input").bindings[0].note.clone()
+    })
+    .expect("profile");
+    assert_eq!(written, "Fire at will");
+    assert!(port.xml().contains("Fire at will"));
+    // The same text again changes nothing; an empty Note leaves nothing behind.
+    assert!(binding
+        .set_note(&port, "Fire at will")
+        .expect("same")
+        .is_empty());
+    binding.set_note(&port, "").expect("cleared");
+    assert!(!port.xml().contains("Fire at will"));
+}
+
+#[test]
+fn a_binding_is_found_by_its_start_id() {
+    let port = FakePort::with_file("actions_all.xml");
+    let button9 = key(InputType::JoystickButton, 9);
+    let (first, second) = with_open(&port, |m| {
+        let a = m.add_start(&button9, InputType::JoystickButton).expect("a");
+        let b = m.add_start(&button9, InputType::JoystickButton).expect("b");
+        (a, b)
+    })
+    .expect("profile");
+    let at = |root: &str| BindingAt {
+        item: ItemRef::Input(button9.clone()),
+        root: root.to_owned(),
     };
     with_open(&port, |m| {
-        for _ in 0..3 {
-            m.add_binding(&button9);
-        }
+        assert_eq!(at(&first).index(m), Some(0));
+        assert_eq!(at(&second).index(m), Some(1));
+        assert_eq!(
+            at(&second).binding(m).map(|b| b.id.clone()),
+            Some(second.clone())
+        );
+        assert_eq!(at("no-such-start").index(m), None);
+        m.move_start(&second, 1).expect("move");
+        assert_eq!(at(&second).index(m), Some(0));
+        assert_eq!(at(&first).index(m), Some(1));
     });
-    let draft = open(&button9);
-    let pane = InputItem::new(ItemRef::Draft(draft), 0);
-    let mut bus = Bus::new(&port);
-    let mut drafts = Vec::new();
-    let first_root = |id| {
-        with_open(&port, |m| {
-            m.draft(id).expect("draft").item().bindings[0]
-                .root_action
-                .clone()
-        })
-        .expect("profile")
-    };
-    for (i, step) in steps.iter().enumerate() {
-        let call = step["call"].as_str().unwrap_or_default();
-        let parts: Vec<&str> = call.split('|').collect();
-        let answer: Value = match parts[0] {
-            "start" => json!(pane.row_count(&port)),
-            "drop" => {
-                if let Some(mv) = pane.plan_drop(&port, parts[1], parts[2], parts[3]) {
-                    pane.apply_drop(&port, mv).expect("drop");
-                    bus.replay(vec![Out::RowsMoved {
-                        source: mv.source,
-                        destination: mv.destination,
-                    }]);
-                }
-                Value::Null
-            }
-            "axis.lower=0.5" => {
-                let id = open(&axis_key);
-                drafts.push((id, axis_key.clone()));
-                let b = ItemBinding::new(
-                    BindingAt {
-                        item: ItemRef::Draft(id),
-                        root: first_root(id),
-                    },
-                    None,
-                );
-                b.set_behavior(&port, "button").expect("behavior");
-                port.take();
-                let vb = VirtualButton::new(b.at().clone());
-                bus.replay(vb.set_lower_limit(&port, 0.5).expect("lower"));
-                json!(vb.lower_limit(&port))
-            }
-            "axis.direction=above" => {
-                let id = drafts[0].0;
-                let vb = VirtualButton::new(BindingAt {
-                    item: ItemRef::Draft(id),
-                    root: first_root(id),
-                });
-                bus.replay(vb.set_direction(&port, "above").expect("direction"));
-                json!(vb.direction(&port))
-            }
-            "hat.west=true" => {
-                let id = open(&hat_key);
-                drafts.push((id, hat_key.clone()));
-                let b = ItemBinding::new(
-                    BindingAt {
-                        item: ItemRef::Draft(id),
-                        root: first_root(id),
-                    },
-                    None,
-                );
-                b.set_behavior(&port, "button").expect("behavior");
-                port.take();
-                let vb = VirtualButton::new(b.at().clone());
-                bus.replay(
-                    vb.set_hat_state(&port, HatDirection::West, true)
-                        .expect("hat"),
-                );
-                json!(vb.hat_state(&port, HatDirection::West))
-            }
-            "commit" => {
-                with_open(&port, |m| {
-                    m.commit(draft, &button9, CommitAt::Own)
-                        .expect("commit pane");
-                    for (id, k) in &drafts {
-                        m.commit(*id, k, CommitAt::Own).expect("commit");
-                    }
-                });
-                Value::Null
-            }
-            other => panic!("unknown step {other}"),
-        };
-        check_step("drafts", i, step, "answer", &answer);
-        check_step("drafts", i, step, "log", &json!(port.take()));
-        check_step("drafts", i, step, "roots", &roots_of(&port, &pane));
+    let item = InputItem::new(ItemRef::Input(button9), 0);
+    assert_eq!(item.roots(&port), [second, first]);
+}
+
+#[test]
+fn deleting_a_binding_row_removes_the_start_and_the_boxes_only_it_reaches() {
+    let port = FakePort::with_file("actions_all.xml");
+    let button1 = key(InputType::JoystickButton, 1);
+    let (start, reached) = with_open(&port, |m| {
+        let binding = &m.input(&button1).expect("input").bindings[0];
+        let boxes: Vec<String> = binding.connections.iter().map(|c| c.to.clone()).collect();
+        (binding.id.clone(), boxes)
+    })
+    .expect("profile");
+    assert!(reached.len() > 1);
+    // Another start of button 9 reaches the first box too: that box stays.
+    let button9 = key(InputType::JoystickButton, 9);
+    let other = with_open(&port, |m| {
+        let other = m
+            .add_start(&button9, InputType::JoystickButton)
+            .expect("start");
+        m.connect(&other, OUT, &reached[0]).expect("connect");
+        other
+    })
+    .expect("profile");
+    // A box only this start reaches is named twice (its element and the start's connection).
+    let before = port.xml();
+    let only: Vec<&String> = reached
+        .iter()
+        .filter(|b| before.matches(b.as_str()).count() == 2)
+        .collect();
+    assert!(!only.is_empty());
+    let item = InputItem::new(ItemRef::Input(button1.clone()), 7);
+    let row = item.delete_row(&port, &start).expect("a row");
+    let outs = item.delete(&port, row).expect("delete");
+    assert_eq!(outs, vec![Out::Notice(Notice::InputItemChanged(7))]);
+    assert!(!item.roots(&port).contains(&start));
+    let xml = port.xml();
+    assert!(xml.contains(&format!("id=\"{}\"", reached[0])));
+    for gone in only {
+        assert!(!xml.contains(gone.as_str()), "box {gone} should be gone");
     }
+    assert!(InputItem::new(ItemRef::Input(button9), 0)
+        .roots(&port)
+        .contains(&other));
+}
+
+#[test]
+fn dropping_a_row_moves_the_start() {
+    let port = FakePort::with_file("actions_all.xml");
+    let button9 = key(InputType::JoystickButton, 9);
+    let starts = with_open(&port, |m| {
+        (0..3)
+            .map(|_| {
+                m.add_start(&button9, InputType::JoystickButton)
+                    .expect("start")
+            })
+            .collect::<Vec<_>>()
+    })
+    .expect("profile");
+    let item = InputItem::new(ItemRef::Input(button9.clone()), 0);
+    let mv = item
+        .plan_drop(&port, &starts[2], &starts[0], "before")
+        .expect("a move");
+    assert_eq!((mv.source, mv.fin, mv.destination), (2, 0, 0));
+    item.apply_drop(&port, mv).expect("drop");
     assert_eq!(
-        port.xml(),
-        gold["drafts"]["xml"].as_str().unwrap_or_default()
+        with_open(&port, |m| m.starts_of(&button9)).expect("profile"),
+        [starts[2].clone(), starts[0].clone(), starts[1].clone()]
     );
+    let mv = item
+        .plan_drop(&port, &starts[2], &starts[0], "after")
+        .expect("a move");
+    item.apply_drop(&port, mv).expect("drop");
+    assert_eq!(
+        item.roots(&port),
+        [starts[0].clone(), starts[2].clone(), starts[1].clone()]
+    );
+}
+
+// ---- the control box dialog keeps its changes until OK (USER 1 a) ------------------------
+
+/// The axis 1 start of the golden profile and the binding at it.
+fn axis_start(port: &FakePort) -> (String, BindingAt) {
+    let axis_key = key(InputType::JoystickAxis, 1);
+    let start = with_open(port, |m| m.starts_of(&axis_key)[0].clone()).expect("profile");
+    let at = BindingAt {
+        item: ItemRef::Input(axis_key),
+        root: start.clone(),
+    };
+    (start, at)
+}
+
+#[test]
+fn the_control_box_dialog_holds_its_edits_until_ok() {
+    let port = FakePort::with_file("actions_all.xml");
+    let (start, at) = axis_start(&port);
+    let dialog = ItemBinding::held(at.clone(), None);
+    let hold = dialog.hold().expect("a hold").clone();
+    let before = port.xml();
+    assert!(!hold.has_edits());
+    // Treat as, the virtual button and the Note read back from the dialog, and write nothing.
+    let outs = dialog.set_behavior(&port, "button").expect("behavior");
+    assert_eq!(outs, vec![Out::Signal("behaviorChanged")]);
+    assert_eq!(dialog.behavior(&port), "button");
+    let vb = VirtualButton::held(at, Some(hold.clone()));
+    vb.set_lower_limit(&port, 0.5).expect("lower");
+    assert_eq!(vb.lower_limit(&port), 0.5);
+    dialog.set_note(&port, "Roll").expect("note");
+    assert_eq!(dialog.note(&port), "Roll");
+    assert_eq!(port.xml(), before);
+    assert!(hold.has_edits());
+    // OK: the held edits are written in one Undo step.
+    let held = hold.edits();
+    with_open(&port, |m| {
+        m.record_step(
+            StepPlace::FlowEditor,
+            StepKind::Settings,
+            "Edit Axis 1",
+            |m| held.apply(m, &start),
+        )
+        .expect("OK");
+        assert_eq!(m.binding_undo_label().as_deref(), Some("Edit Axis 1"));
+    });
+    let row = ItemBinding::new(dialog.at().clone(), None);
+    assert_eq!(row.action_count(&port), 0);
+    assert_eq!(row.behavior(&port), "button");
+    assert_eq!(row.note(&port), "Roll");
+    with_open(&port, |m| m.binding_undo().expect("undo"));
+    assert_eq!(port.xml(), before);
+}
+
+#[test]
+fn a_dialogs_hold_is_its_own() {
+    let port = FakePort::with_file("actions_all.xml");
+    let (_, at) = axis_start(&port);
+    let first = ItemBinding::held(at.clone(), None);
+    let before = port.xml();
+    first.set_note(&port, "Never saved").expect("note");
+    first.set_behavior(&port, "button").expect("behavior");
+    // A page row's model of the same binding sees and writes the profile, not the dialog's hold.
+    let row = ItemBinding::new(at.clone(), None);
+    assert_eq!(row.note(&port), "");
+    assert_eq!(row.behavior(&port), "axis");
+    // A dialog made for the same start while the first is still alive starts clean, and what it
+    // holds does not reach the first.
+    let second = ItemBinding::held(at, None);
+    assert_eq!(second.note(&port), "");
+    assert_eq!(second.behavior(&port), "axis");
+    second.set_note(&port, "Other").expect("note");
+    assert_eq!(first.note(&port), "Never saved");
+    // Cancel: dropping a dialog's model drops its hold and leaves the profile as it was.
+    drop((first, second));
+    assert_eq!(port.xml(), before);
+    // With no hold the same call writes at once, as a page row's model does.
+    row.set_note(&port, "Saved").expect("note");
+    assert!(port.xml().contains("Saved"));
+}
+
+#[test]
+fn the_dialog_counts_only_the_connections_still_to_go() {
+    let port = FakePort::with_file("actions_all.xml");
+    let (_, at) = axis_start(&port);
+    let dialog = ItemBinding::held(at, None);
+    let hold = dialog.hold().expect("a hold").clone();
+    assert_eq!(dialog.action_count(&port), 1);
+    dialog.set_behavior(&port, "button").expect("behavior");
+    // The cut is pending: asking again would name a connection OK does not remove.
+    assert_eq!(dialog.action_count(&port), 0);
+    // Back to where it started: nothing is held (the virtual button and Treat as are the profile's).
+    dialog.set_behavior(&port, "axis").expect("behavior");
+    assert!(!hold.has_edits());
+    assert_eq!(dialog.action_count(&port), 1);
+    // A Note equal to the profile's holds nothing.
+    dialog.set_note(&port, "x").expect("note");
+    assert!(hold.has_edits());
+    dialog.set_note(&port, "").expect("note");
+    assert!(!hold.has_edits());
+}
+
+/// 16 S85: the Treat as question's last line must not say the change can't be undone (OK writes it
+/// as one Undo step), and its words name connections.
+#[test]
+fn the_treat_as_question_does_not_say_it_cannot_be_undone() {
+    let qml = include_str!("../../../../../qml/InputBehavior.qml");
+    assert!(!qml.contains("undoable: false"));
+    assert!(qml.contains("note: \""));
+    assert!(qml.contains("connection it has now."));
+}
+
+/// 04 S49: the control box dialog's `refusal` names why an edit is refused (the profile runs), and
+/// is empty otherwise, so its Treat as row can answer a refusal instead of running.
+#[test]
+fn the_binding_model_names_why_an_edit_is_refused() {
+    let port = FakePort::with_file("actions_all.xml");
+    let (_, at) = axis_start(&port);
+    let dialog = ItemBinding::held(at, None);
+    assert_eq!(dialog.refusal(&port), "");
+    *port.locked.lock().unwrap() = true;
+    assert_eq!(
+        dialog.refusal(&port),
+        gremlin_core::profile_model::EDIT_REFUSED_TEXT
+    );
+    assert_eq!(
+        dialog.set_behavior(&port, "button").expect("refused"),
+        Vec::new()
+    );
+    *port.locked.lock().unwrap() = false;
+    assert_eq!(dialog.refusal(&port), "");
 }

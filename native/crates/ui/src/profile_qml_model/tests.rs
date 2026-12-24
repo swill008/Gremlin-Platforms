@@ -138,7 +138,9 @@ QtObject {
         out.push("bindings=" + inputItem.rowCount())
         binding = row(inputItem, 0, 257)
         out.push("binding=" + binding.inputType + ":" + binding.behavior + ":" + binding.actionCount()
-                 + ":" + binding.userFeedback.length + ":" + (binding.rootAction === null))
+                 + ":" + binding.userFeedback.length)
+        binding.note = "Fire"
+        out.push("note=" + binding.note)
         binding.behavior = "button"
         virtualButton = binding.virtualButton
         virtualButton.lowerLimit = 0.25
@@ -280,7 +282,8 @@ fn the_types_load_in_qml_and_follow_the_program_off_screen() {
             "outputsNow=0",
             "selection=1:B",
             "bindings=1",
-            "binding=axis:axis:5:0:true",
+            "binding=axis:axis:1:0",
+            "note=Fire",
             "vb=0.25:anywhere",
             "bindingsNow=0",
         ]

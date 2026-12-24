@@ -14,8 +14,8 @@ pub struct VirtualButtonModelRust {
 
 impl cxx_qt::Initialize for qobject::VirtualButtonModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        if let Some(Init::VirtualButton(at)) = take_init() {
-            self.as_mut().rust_mut().st = Some(VirtualButton::new(at));
+        if let Some(Init::VirtualButton(at, hold)) = take_init() {
+            self.as_mut().rust_mut().st = Some(VirtualButton::held(at, hold));
         }
     }
 }
@@ -52,12 +52,17 @@ impl qobject::VirtualButtonModel {
             _ => return,
         };
         match outs {
-            Ok(outs) => replay(outs, |name| match name {
-                "lowerLimitChanged" => self.as_mut().lower_limit_changed(),
-                "upperLimitChanged" => self.as_mut().upper_limit_changed(),
-                "directionChanged" => self.as_mut().direction_changed(),
-                _ => self.as_mut().hat_direction_changed(),
-            }),
+            Ok(outs) => {
+                if let Some(hold) = self.st.as_ref().and_then(VirtualButton::hold) {
+                    report_held(hold);
+                }
+                replay(outs, |name| match name {
+                    "lowerLimitChanged" => self.as_mut().lower_limit_changed(),
+                    "upperLimitChanged" => self.as_mut().upper_limit_changed(),
+                    "directionChanged" => self.as_mut().direction_changed(),
+                    _ => self.as_mut().hat_direction_changed(),
+                });
+            }
             Err(e) => raised(slot, &e),
         }
     }

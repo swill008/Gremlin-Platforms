@@ -1,0 +1,3 @@
+module Gremlin.Profile
+# What the program gives the pieces from Rust, as far as the tests need it.
+InputItemBindingModel 1.0 InputItemBindingModel.qml

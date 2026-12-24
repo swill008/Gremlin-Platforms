@@ -7,7 +7,7 @@ use super::*;
 
 // ---- InputItemModel -----------------------------------------------------------------------
 
-/// Rust state behind `InputItemModel`: one binding model per binding (by its root action),
+/// Rust state behind `InputItemModel`: one binding model per binding (by its start),
 /// reused while the binding stays (GL-254, 05 RB18).
 #[derive(Default)]
 pub struct InputItemModelRust {
@@ -135,26 +135,62 @@ impl qobject::InputItemModel {
 pub struct InputItemBindingModelRust {
     st: Option<ItemBinding>,
     virtual_button: usize,
-    /// This model's own address (its action-tree editors are its children).
+    /// This model's own address.
     me: usize,
+    /// True for the control box dialog's model (it owns a hold and is registered).
+    held: bool,
 }
 
 impl Drop for InputItemBindingModelRust {
     fn drop(&mut self) {
-        if self.me != 0 {
-            crate::action_tree_editors::detach(self.me);
+        if self.held {
+            let me = self.me;
+            let flag = HELD_MODELS.with(|h| {
+                let mut h = h.borrow_mut();
+                let flag = h
+                    .iter()
+                    .find(|m| m.address == me)
+                    .and_then(|m| m.flag.clone());
+                h.retain(|m| m.address != me);
+                flag
+            });
+            if let Some(flag) = flag {
+                flag.store(false, Ordering::SeqCst);
+            }
         }
     }
 }
 
 impl cxx_qt::Initialize for qobject::InputItemBindingModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        if let Some(Init::Binding(at, index)) = take_init() {
+        let init = take_init();
+        let held = matches!(init, Some(Init::HeldBinding(..)));
+        if let Some(Init::Binding(at, index) | Init::HeldBinding(at, index)) = init {
             let me = qobject::profile_address_binding(&self);
-            let vb = make_child("VirtualButtonModel", me, Init::VirtualButton(at.clone()));
-            crate::action_tree_editors::attach(me, at.clone(), i64::from(index.unwrap_or(0)));
+            let st = if held {
+                ItemBinding::held(at.clone(), index)
+            } else {
+                ItemBinding::new(at.clone(), index)
+            };
+            // The virtual button model shares this model's hold.
+            let hold = st.hold().cloned();
+            if let Some(hold) = &hold {
+                HELD_MODELS.with(|h| {
+                    h.borrow_mut().push(HeldModel {
+                        address: me,
+                        hold: hold.clone(),
+                        flag: None,
+                    });
+                });
+            }
+            let vb = make_child(
+                "VirtualButtonModel",
+                me,
+                Init::VirtualButton(at.clone(), hold),
+            );
             let mut state = self.as_mut().rust_mut();
-            state.st = Some(ItemBinding::new(at, index));
+            state.held = held;
+            state.st = Some(st);
             state.virtual_button = vb;
             state.me = me;
         }
@@ -176,18 +212,10 @@ impl qobject::InputItemBindingModel {
         };
         match b.set_behavior(p.as_ref(), &value.to_string()) {
             Ok(outs) => {
-                if !outs.is_empty() {
-                    // The tree changed: its editors are made again first (the action models
-                    // are made before the signals go out).
-                    if let Some(backend) = crate::action_editor_backend::installed() {
-                        backend.sync_tree(b.at());
-                    }
-                    crate::action_tree_editors::remake(self.me);
+                if let Some(hold) = b.hold() {
+                    report_held(hold);
                 }
-                replay(outs, |name| match name {
-                    "behaviorChanged" => self.as_mut().behavior_changed(),
-                    _ => self.as_mut().root_action_changed(),
-                })
+                replay(outs, |_| self.as_mut().behavior_changed())
             }
             Err(e) => raised("behavior", &e),
         }
@@ -204,10 +232,33 @@ impl qobject::InputItemBindingModel {
         self.virtual_button as *mut cxx_qt::QObject
     }
 
-    /// The root action's editor object (`action_tree_editors`: one editor per node of the
-    /// binding's tree, made on first read; null without an editor backend).
-    pub(super) fn get_root_action(&self) -> *mut cxx_qt::QObject {
-        crate::action_tree_editors::root_editor(self.me) as *mut cxx_qt::QObject
+    pub(super) fn get_note(&self) -> QString {
+        match (&self.st, port()) {
+            (Some(b), Some(p)) => QString::from(b.note(p.as_ref()).as_str()),
+            _ => QString::default(),
+        }
+    }
+
+    pub(super) fn get_refusal(&self) -> QString {
+        match (&self.st, port()) {
+            (Some(b), Some(p)) => QString::from(b.refusal(p.as_ref()).as_str()),
+            _ => QString::default(),
+        }
+    }
+
+    pub(super) fn set_note(mut self: Pin<&mut Self>, value: &QString) {
+        let (Some(b), Some(p)) = (self.st.clone(), port()) else {
+            return;
+        };
+        match b.set_note(p.as_ref(), &value.to_string()) {
+            Ok(outs) => {
+                if let Some(hold) = b.hold() {
+                    report_held(hold);
+                }
+                replay(outs, |_| self.as_mut().note_changed())
+            }
+            Err(e) => raised("note", &e),
+        }
     }
 
     pub(super) fn get_user_feedback(&self) -> QList<QVariant> {
@@ -242,6 +293,7 @@ impl qobject::InputItemBindingModel {
             Some(b) => b.on_input_item_changed(index, now),
             None => return,
         };
+        self.as_mut().refusal_changed();
         replay(outs, |_| self.as_mut().user_feedback_changed());
     }
 }
