@@ -609,7 +609,7 @@ fn a_vjoy_button_step_is_read_without_an_axis_mode_error() {
             .filter(|l| *l == missing)
             .count()
     };
-    let (backend, port, _world, _tag, h) = macro_editor();
+    let (backend, _port, _world, _tag, h) = macro_editor();
     backend
         .on_editor(h, |cx| {
             cx.write_settings(|_, a| {
