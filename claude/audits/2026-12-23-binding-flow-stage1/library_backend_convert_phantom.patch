@@ -1,0 +1,101 @@
+diff --git a/native/crates/core/tests/gh_phantom_once.rs b/native/crates/core/tests/gh_phantom_once.rs
+new file mode 100644
+index 000000000..5f5e72030
+--- /dev/null
++++ b/native/crates/core/tests/gh_phantom_once.rs
+@@ -0,0 +1,95 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! ONE-TIME (GH, job 69 checkpoint C): the Device Library replay's crafted input
++//! `<exports>/phantom.gmap` (call 92's `put`, a hex string the fixture tool could not see) converted
++//! to the version 17 layout by the converter itself, exactly as `convert_fixtures` converts a
++//! `.gmap` file (`convert_pack`, ids from `ids_from` of the pack's bytes, `same_meaning` checked).
++//! Only that hex string changes in the golden's text.
++
++#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
++
++mod common;
++use common::install_registry;
++
++use gremlin_core::converter::{convert_pack, ids_from, is_old_layout_pack, same_meaning};
++use gremlin_core::profile_xml::CURRENT_VERSION;
++use serde_json::Value;
++use gremlin_core::device_zip::WIRES_ENTRY;
++use gremlin_core::stores::PackMembers;
++
++const NAME: &str = "<exports>/phantom.gmap";
++
++fn unhex(text: &str) -> Vec<u8> {
++    (0..text.len() / 2)
++        .map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap())
++        .collect()
++}
++
++/// As `convert_fixtures::document`.
++fn document(version: Option<u32>, inputs: &[String], boxes: &[String]) -> String {
++    let version = version.map_or_else(String::new, |v| format!(" version=\"{v}\""));
++    format!(
++        "<profile{version}><inputs>{}</inputs><library>{}</library></profile>",
++        inputs.concat(),
++        boxes.concat()
++    )
++}
++
++/// As `convert_fixtures::wires_blocks`.
++fn wires_blocks(wires: &Value) -> (Vec<String>, Vec<String>) {
++    let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
++    let inputs = wires["modes"]
++        .as_array()
++        .into_iter()
++        .flatten()
++        .flat_map(|m| m["inputs"].as_array().into_iter().flatten())
++        .map(text)
++        .collect();
++    let boxes = wires["actions"]
++        .as_array()
++        .into_iter()
++        .flatten()
++        .map(text)
++        .collect();
++    (inputs, boxes)
++}
++
++fn wires(bytes: &[u8]) -> serde_json::Value {
++    let pack = PackMembers::read(bytes).unwrap();
++    let (_, member) = pack.members.iter().find(|(n, _)| n == WIRES_ENTRY).unwrap();
++    serde_json::from_slice(member).unwrap()
++}
++
++#[test]
++#[ignore = "ONE-TIME tool (GH)"]
++fn convert_the_phantom_pack_of_the_library_replay() {
++    install_registry();
++    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
++        .join("../../../test/golden_files/library_backend_expected.json");
++    let text = std::fs::read_to_string(&path).unwrap();
++    let golden: serde_json::Value = serde_json::from_str(&text).unwrap();
++    let call = &golden["calls"][92];
++    assert_eq!(call["method"], "import_pack");
++    let hex = call["put"][NAME].as_str().unwrap().to_owned();
++    let old = unhex(&hex);
++    assert!(is_old_layout_pack(&old), "the put is already new");
++    let (new, kept) = convert_pack(&old, &mut ids_from(&String::from_utf8_lossy(&old))).unwrap();
++    assert!(!is_old_layout_pack(&new));
++    // The meaning check `convert_fixtures::same_pack_meaning` makes.
++    let (o, n) = (wires(&old), wires(&new));
++    let ((oi, ob), (ni, nb)) = (wires_blocks(&o), wires_blocks(&n));
++    same_meaning(&document(None, &oi, &ob), &document(Some(CURRENT_VERSION), &ni, &nb)).unwrap();
++    eprintln!("kept by hand: {kept:?}");
++    eprintln!("old wires modes: {}", o["modes"]);
++    eprintln!("new wires: {}", n);
++    let new_hex: String = new.iter().map(|b| format!("{b:02x}")).collect();
++    assert_eq!(text.matches(&hex).count(), 1);
++    let out = text.replacen(&hex, &new_hex, 1);
++    std::fs::write(&path, out).unwrap();
++    if let Some(dir) = std::env::var_os("GH_OUT") {
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        std::fs::write(dir.join("phantom_old.gmap"), &old).unwrap();
++        std::fs::write(dir.join("phantom_new.gmap"), &new).unwrap();
++    }
++}
