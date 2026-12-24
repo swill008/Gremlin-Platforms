@@ -79,10 +79,12 @@ One tool per API call (`@_tool` in `server.py`, and `more_tools.py` for the Futu
 | gremlin_undo_list | undo.list |  |
 | gremlin_bindings_list | bindings.list | device, mode, input, limit, offset (all optional) |
 | gremlin_bindings_get | bindings.get | id |
-| gremlin_bindings_add | bindings.add | device, input, action, mode, behavior, note, replace |
-| gremlin_bindings_set | bindings.set | id, settings, note |
-| gremlin_bindings_remove | bindings.remove | id |
-| gremlin_bindings_move | bindings.move | id, to, parent, selector |
+| gremlin_bindings_add | bindings.add | device, input, action, mode, behavior, note, replace, wait |
+| gremlin_bindings_set | bindings.set | id, settings, note, treat_as, confirm, wait |
+| gremlin_bindings_remove | bindings.remove | id, wait |
+| gremlin_bindings_move | bindings.move | id, to, wait |
+| gremlin_bindings_connect | bindings.connect | from, point, to or action, order, wait |
+| gremlin_bindings_disconnect | bindings.disconnect | id, wait |
 | gremlin_actions_types | actions.types | input, details (all optional) |
 | gremlin_modes_list | modes.list |  |
 | gremlin_modes_switch | modes.switch | mode |

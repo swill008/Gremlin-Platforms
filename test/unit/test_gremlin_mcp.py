@@ -237,6 +237,16 @@ _CASES.update(
         ),
         "gremlin_bindings_remove": _same("bindings.remove", {"id": "abc"}),
         "gremlin_bindings_move": _same("bindings.move", {"id": "abc", "to": 0}),
+        "gremlin_bindings_connect": _same(
+            "bindings.connect",
+            {
+                "from": "abc",
+                "point": "long",
+                "action": {"type": "map-to-vjoy", "settings": {}},
+                "order": 1,
+            },
+        ),
+        "gremlin_bindings_disconnect": _same("bindings.disconnect", {"id": "c1"}),
         "gremlin_actions_types": _same(
             "actions.types", {"input": "axis", "details": True}
         ),
@@ -624,6 +634,8 @@ _DESTRUCTIVE = {
     "gremlin_bindings_set",
     "gremlin_bindings_remove",
     "gremlin_bindings_move",
+    "gremlin_bindings_connect",
+    "gremlin_bindings_disconnect",
     "gremlin_history_restore",
     "gremlin_library_apply",
     "gremlin_outputs_release_all",
@@ -830,6 +842,8 @@ def test_arguments_the_calls_do_not_take_are_refused_before_the_call(
         ("gremlin_program_exit", {"force": True}),
         ("gremlin_profile_import", {"path": "C:/p.xml", "discard": True}),
         ("gremlin_bindings_remove", {"id": "a", "confirm": True}),
+        ("gremlin_bindings_move", {"id": "a", "to": 0, "parent": "p"}),
+        ("gremlin_bindings_move", {"id": "a", "to": 0, "selector": "actions"}),
         ("gremlin_window_read", {"window": "H", "wait": True}),
         ("gremlin_plugins_enable", {"id": "elite"}),
         ("gremlin_window_wait", {"window": "H", "visible": True}),
@@ -865,6 +879,8 @@ _WAIT_TOOLS: dict[str, tuple[dict[str, Any], str]] = {
     "gremlin_bindings_set": ({"id": "abc", "settings": {}}, "bindings.set"),
     "gremlin_bindings_remove": ({"id": "abc"}, "bindings.remove"),
     "gremlin_bindings_move": ({"id": "abc", "to": 0}, "bindings.move"),
+    "gremlin_bindings_connect": ({"from": "abc", "to": "def"}, "bindings.connect"),
+    "gremlin_bindings_disconnect": ({"id": "c1"}, "bindings.disconnect"),
     "gremlin_modes_switch": ({"mode": "Flight"}, "modes.switch"),
 }
 
@@ -919,6 +935,57 @@ def test_bindings_set_takes_treat_as_with_confirm(
     ]
     props = _tools()["gremlin_bindings_set"].input_schema["properties"]
     assert {"treat_as", "confirm"} <= set(props)
+
+
+def test_bindings_connect_takes_from_through_the_registered_tool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """13 S187: a client calls gremlin_bindings_connect with the call's own
+    argument name `from` (a Python keyword) through the server's registered
+    tool, and the call gets `from`. Fails on the old server under the pinned
+    mcp 2.3.0: the SDK passes the field by its alias, so the tool function got
+    an unexpected keyword `from`."""
+    fake = _FakeClient(result={"id": "c1"})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(
+        server.mcp.call_tool(
+            "gremlin_bindings_connect", {"from": "abc", "to": "def", "order": 2}
+        )
+    )
+    assert fake.calls == [
+        ("bindings.connect", {"from": "abc", "to": "def", "order": 2})
+    ]
+    listed = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    schema = listed["gremlin_bindings_connect"].input_schema
+    assert "from" in schema["properties"] and "from_" not in schema["properties"]
+
+
+def test_bindings_connect_and_move_take_the_calls_own_arguments() -> None:
+    """13 S83, S187, S188: gremlin_bindings_connect takes the call's own names
+    (`from`, not a Python stand-in), gremlin_bindings_disconnect takes `id`, and
+    gremlin_bindings_move takes only `id`, `to` and `wait` (no `parent` or
+    `selector`). Fails on the old server: no connect or disconnect tool, and
+    move offered parent and selector."""
+    tools = _tools()
+    connect = tools["gremlin_bindings_connect"].input_schema
+    assert set(connect["properties"]) == {
+        "from",
+        "point",
+        "to",
+        "action",
+        "order",
+        "wait",
+    }
+    assert connect["required"] == ["from"]
+    assert set(tools["gremlin_bindings_disconnect"].input_schema["properties"]) == {
+        "id",
+        "wait",
+    }
+    assert set(tools["gremlin_bindings_move"].input_schema["properties"]) == {
+        "id",
+        "to",
+        "wait",
+    }
 
 
 def test_data_names_scripts_rename_profile_parts_treat_as_values(
@@ -1017,7 +1084,12 @@ def test_trace_set_takes_exactly_the_arguments_trace_set_declares() -> None:
     tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
     props = tools["gremlin_trace_set"].input_schema["properties"]
     assert sorted(props) == [
-        "axis_rate", "controls", "devices", "keep_on", "oos", "rows",
+        "axis_rate",
+        "controls",
+        "devices",
+        "keep_on",
+        "oos",
+        "rows",
     ]
     assert props["controls"]["anyOf"][0]["type"] == "array"
 
@@ -1033,6 +1105,8 @@ def test_log_since_help_says_older_copies() -> None:
     """13 S155 (CA-2): the saved help of log.since's `which` says the search reads every
     log and its older copies. The saved list is regenerated after the build (CA-1)."""
     root = pathlib.Path(__file__).resolve().parents[2]
-    calls = json.loads((root / "claude" / "control-api-help.json").read_text(encoding="utf-8"))
+    calls = json.loads(
+        (root / "claude" / "control-api-help.json").read_text(encoding="utf-8")
+    )
     since = next(c for c in calls if c["name"] == "log.since")
     assert "every log and its older copies" in since["args"]["which"]["help"]

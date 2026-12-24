@@ -2,18 +2,24 @@
 
 //! The control API's own Undo and Redo (13, control API batch 1, answer 7a): the binding
 //! changes the API made (`bindings.add` / `set` / `remove` / `move`, `profile.import`), one
-//! step per call. Built as the plugin Applier's Undo is (`plugin_host::apply`): each input a
-//! step touched is kept as it was before (the pages' `input_snapshot_keeping_empty` /
-//! `put_input` pair), and also as it was after, so Redo can put the change back.
+//! step per call (`bindings.connect` / `disconnect` too, 13 S187, S188). Built as the plugin
+//! Applier's Undo is (`plugin_host::apply`): a step keeps the change the model captured
+//! (`capture_change`): the inputs and boxes it touched, each as it was before and after, and
+//! plays one side back with `play_change`, so Undo and Redo put back exactly those and remove
+//! nothing by a rule: a box a step left unreached and unlaned stays through both (13 S188;
+//! 16 S8, S9). A side whose inputs or boxes were changed since is refused, nothing played
+//! (16 S90: "That change couldn't be put back.").
 //!
 //! - A step belongs to the profile it was made in (`ProfileModel::id`); another profile
 //!   open refuses it, and [`Journal::forget_other_profiles`] drops it.
-//! - While the profile runs Undo and Redo are refused and the step is kept (04 S49).
+//! - While the profile runs, or a settings dialog of the Binding Flow Editor has edits not
+//!   applied, Undo and Redo are refused and the step is kept (04 S49; 13 S58 (4)).
 //! - A new change clears Redo. At most [`STEPS`] steps are kept.
 //! - The journal never reaches a window's own Undo (the pages', Search's, Manage Modes').
 //! - A step may also hold the profile's settings as they were before and after
 //!   (`profile.settings`, answer 4 of batch 2); a mode renamed or deleted through the API
-//!   carries into the steps ([`Journal::follow_mode`], [`Journal::forget_mode`]).
+//!   carries into the steps ([`Journal::follow_mode`]: the keys, the inputs, the boxes' mode
+//!   tests, lanes and Change Mode targets; [`Journal::forget_mode`]: a step that names it goes).
 //! - A step may also carry its own play-back ([`Replay`]) for a change kept outside the
 //!   profile's inputs and settings (`scripts.set`: a script's variables, a script added or
 //!   renamed); it runs after the profile's checks, with the profile let go.
@@ -21,11 +27,12 @@
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::library_profiles::OpenProfile;
-use gremlin_core::profile_model::modes::rename_mode_in_copy;
-use gremlin_core::profile_model::{InputKey, InputSnapshot, Settings, LAST_ACTIVE};
+use gremlin_core::profile_model::modes::rename_mode_in_whole_box;
+use gremlin_core::profile_model::{ModelChange, Settings, LAST_ACTIVE};
+use gremlin_core::profile_xml::Element;
 use gremlin_core::sync::lock;
 
-use crate::binding_builder::{NO_PROFILE, RUNNING};
+use crate::binding_builder::{settings_have_edits, NO_PROFILE, PANE_OPEN, RUNNING};
 
 /// Steps kept.
 pub(crate) const STEPS: usize = 50;
@@ -33,14 +40,6 @@ pub(crate) const NOTHING_TO_UNDO: &str = "There is no change made through the AP
 pub(crate) const NOTHING_TO_REDO: &str = "There is no change made through the API to redo.";
 pub(crate) const OTHER_PROFILE: &str =
     "Another profile is open now; the API's changes can't be undone in it.";
-
-/// One input a step touched: as it was before and after (None: not in the profile).
-#[derive(Debug, Clone)]
-pub(crate) struct Touched {
-    pub key: InputKey,
-    pub before: Option<InputSnapshot>,
-    pub after: Option<InputSnapshot>,
-}
 
 /// A step's own play-back: `true` takes the change back, `false` puts it back again. Runs
 /// with the profile let go (the owner it calls lends the profile itself); the reason when
@@ -61,7 +60,8 @@ pub(crate) struct Step {
     pub profile: u64,
     /// What it did, e.g. "Add Map to Keyboard to button 3 in Default".
     pub text: String,
-    pub inputs: Vec<Touched>,
+    /// The inputs and boxes it changed, before and after (None: a settings or replay step).
+    pub change: Option<ModelChange>,
     /// The profile's settings (before, after) when the step changed them.
     pub settings: Option<(Settings, Settings)>,
     /// A change outside the inputs and settings, played by its owner.
@@ -125,21 +125,15 @@ impl Journal {
                 Err(OTHER_PROFILE.to_owned())
             } else if model.edits_locked() {
                 Err(RUNNING.to_owned())
+            } else if settings_have_edits(model) {
+                Err(PANE_OPEN.to_owned())
             } else {
-                let put = |model: &mut gremlin_core::profile_model::ProfileModel,
-                           t: &Touched|
-                 -> Result<(), String> {
-                    let snapshot = if back { &t.before } else { &t.after };
-                    model
-                        .put_input(&t.key, snapshot.as_ref(), false)
-                        .map_err(|e| e.to_string())
-                };
-                let inputs = if back {
-                    step.inputs.iter().rev().try_for_each(|t| put(model, t))
-                } else {
-                    step.inputs.iter().try_for_each(|t| put(model, t))
-                };
-                inputs.map(|()| {
+                let played = step
+                    .change
+                    .as_ref()
+                    .map_or(Ok(()), |change| model.play_change(change, back))
+                    .map_err(|refusal| refusal.0);
+                played.map(|()| {
                     if let Some((before, after)) = &step.settings {
                         let mut wanted = if back { before } else { after }.clone();
                         // A Startup Mode that is gone since is Last Active, as a load says.
@@ -169,8 +163,9 @@ impl Journal {
                 Ok(text)
             }
             Err(text) => {
-                // A refusal while running keeps the step for later (the profile may stop).
-                if text == RUNNING {
+                // A refusal while running or while a dialog holds edits keeps the step for
+                // later (the profile may stop, the dialog close).
+                if text == RUNNING || text == PANE_OPEN {
                     let mut stacks = lock(&self.stacks);
                     if back {
                         stacks.undo.push(step);
@@ -190,23 +185,16 @@ impl Journal {
         (list(&stacks.undo), list(&stacks.redo))
     }
 
-    /// A mode was renamed: the steps' inputs, kept actions (Change Mode targets) and
-    /// settings follow it (04 S44), so Undo and Redo still find the mode.
+    /// A mode was renamed: the steps' inputs, boxes (their mode tests, lanes and Change Mode
+    /// targets) and settings follow it (04 S44), so Undo and Redo still find the mode.
     pub(crate) fn follow_mode(&self, old: &str, new: &str) {
         let mut stacks = lock(&self.stacks);
         let Stacks { undo, redo } = &mut *stacks;
         for step in undo.iter_mut().chain(redo.iter_mut()) {
-            for t in &mut step.inputs {
-                if t.key.mode == old {
-                    new.clone_into(&mut t.key.mode);
-                }
-                for side in [&mut t.before, &mut t.after].into_iter().flatten() {
-                    for action in &mut side.actions {
-                        if let Some(text) = rename_mode_in_copy(action, old, new) {
-                            *action = text;
-                        }
-                    }
-                }
+            if let Some(change) = &mut step.change {
+                change.rename_mode(old, new, &|action: &mut Element| {
+                    rename_mode_in_whole_box(action, old, new);
+                });
             }
             if let Some((before, after)) = &mut step.settings {
                 for s in [before, after] {
@@ -218,12 +206,16 @@ impl Journal {
         }
     }
 
-    /// A mode was deleted: the steps that touched its inputs go (the Manage Modes Undo
-    /// brings the mode back, not the API's steps). Settings steps stay: a Startup Mode
-    /// that is gone is Last Active when they play.
+    /// A mode was deleted: the steps whose change names it go (its inputs, or boxes its
+    /// bindings reach; the Manage Modes Undo brings the mode back, not the API's steps).
+    /// Settings steps stay: a Startup Mode that is gone is Last Active when they play.
     pub(crate) fn forget_mode(&self, name: &str) {
         let mut stacks = lock(&self.stacks);
-        let keep = |s: &Step| !s.inputs.iter().any(|t| t.key.mode == name);
+        let keep = |s: &Step| {
+            !s.change
+                .as_ref()
+                .is_some_and(|c| c.modes().iter().any(|m| m == name))
+        };
         stacks.undo.retain(keep);
         stacks.redo.retain(keep);
     }
@@ -251,61 +243,97 @@ mod tests {
     use std::sync::Arc;
 
     use gremlin_core::event::InputType;
+    use gremlin_core::flow::OUT;
     use gremlin_core::library_profiles::OpenSlot;
-    use gremlin_core::profile_model::ProfileModel;
+    use gremlin_core::profile_model::{CreateEnv, InputKey, ModeEdit, ProfileModel};
 
     use super::*;
 
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
     fn slot(running: &Arc<AtomicBool>) -> OpenSlot {
+        gremlin_actions::registry::install();
         let mut model = ProfileModel::new();
         model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         let flag = Arc::clone(running);
         model.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
+        model
+            .edit_modes(&ModeEdit::Add {
+                name: "Flight".to_owned(),
+            })
+            .unwrap();
         OpenSlot::new(Some(model))
     }
 
-    /// Adds an empty binding to button `id` as a journal step.
-    fn add(slot: &OpenSlot, journal: &Journal, id: i64) {
-        let key = InputKey::new(STICK, InputType::JoystickButton, id, "Default");
+    fn vjoy() -> CreateEnv {
+        CreateEnv {
+            vjoy_first: Some((1, Some(1))),
+            ..CreateEnv::default()
+        }
+    }
+
+    fn button(id: i64, mode: &str) -> InputKey {
+        InputKey::new(STICK, InputType::JoystickButton, id, mode)
+    }
+
+    /// Adds a binding to button `id` in `mode`, one Map to vJoy box connected from its start,
+    /// as a journal step. The start and the box.
+    fn add_in(slot: &OpenSlot, journal: &Journal, id: i64, mode: &str) -> (String, String) {
+        let key = button(id, mode);
         let mut guard = lock(&slot.profile);
         let model = guard.as_mut().unwrap();
-        let before = model.input_snapshot_keeping_empty(&key);
-        let _ = model.add_binding(&key);
-        let after = model.input_snapshot_keeping_empty(&key);
+        let (made, change) = model.capture_change(|m| {
+            let start = m.add_start(&key, InputType::JoystickButton).unwrap();
+            let (made, _) = m
+                .add_box_after(&start, OUT, "map-to-vjoy", &vjoy())
+                .unwrap();
+            (start, made)
+        });
         journal.push(Step {
             profile: model.id(),
             text: format!("Add a binding to button {id}"),
-            inputs: vec![Touched { key, before, after }],
+            change: Some(change),
             settings: None,
             replay: None,
         });
+        made
+    }
+
+    fn add(slot: &OpenSlot, journal: &Journal, id: i64) -> (String, String) {
+        add_in(slot, journal, id, "Default")
+    }
+
+    fn with<T>(slot: &OpenSlot, f: impl FnOnce(&ProfileModel) -> T) -> T {
+        f(lock(&slot.profile).as_ref().unwrap())
     }
 
     fn text(slot: &OpenSlot) -> String {
-        lock(&slot.profile).as_ref().unwrap().xml_text()
+        with(slot, ProfileModel::xml_text_keeping_unfinished)
     }
 
-    /// Answer 7a: Undo puts the profile back as it was and Redo as it was after. Fails on
-    /// the old code: there was no API journal (the plugin Applier's Undo has no Redo).
+    /// Answer 7a: Undo puts the profile back as it was and Redo as it was after: the start and
+    /// its box go and come back with the same ids. Fails on the old code: a step held whole
+    /// inputs (`Touched`), not the model's captured change, so it has no `change`.
     #[test]
     fn undo_and_redo_give_the_texts_before_and_after() {
         let running = Arc::new(AtomicBool::new(false));
         let slot = slot(&running);
         let journal = Journal::default();
         let empty = text(&slot);
-        add(&slot, &journal, 3);
+        let (start, made) = add(&slot, &journal, 3);
         let added = text(&slot);
         assert_ne!(empty, added);
         assert_eq!(journal.undo(&slot).unwrap(), "Add a binding to button 3");
         assert_eq!(text(&slot), empty);
+        assert!(with(&slot, |m| m.action(&made).is_none()));
         assert_eq!(
             journal.texts(),
             (vec![], vec!["Add a binding to button 3".to_owned()])
         );
         assert_eq!(journal.redo(&slot).unwrap(), "Add a binding to button 3");
         assert_eq!(text(&slot), added);
+        assert_eq!(with(&slot, |m| m.starts_of(&button(3, "Default"))), [start]);
+        assert!(with(&slot, |m| m.action(&made).is_some()));
         assert_eq!(journal.redo(&slot).unwrap_err(), NOTHING_TO_REDO);
     }
 
@@ -326,6 +354,39 @@ mod tests {
         assert_eq!(journal.undo(&slot).unwrap_err(), NOTHING_TO_UNDO);
     }
 
+    /// 13 S58 (4): while a box's settings dialog holds edits not applied, Undo and Redo are
+    /// refused with the Applier's sentence and the step is kept; once the dialog closes they
+    /// play. Fails on the old code: the journal never read the settings dialogs, so Undo changed
+    /// the profile under an open dialog.
+    #[test]
+    fn a_settings_dialog_with_edits_holds_undo_and_redo() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let (_, made) = add(&slot, &journal, 3);
+        let draft = {
+            let mut guard = lock(&slot.profile);
+            let model = guard.as_mut().unwrap();
+            let draft = model.open_box_draft(&made).unwrap();
+            let mut held = model.draft_settings(draft).unwrap().clone();
+            crate::binding_builder::set_property(&mut held, "action-label", "string", "held");
+            model.set_draft_settings(draft, held);
+            draft
+        };
+        assert_eq!(journal.undo(&slot).unwrap_err(), PANE_OPEN);
+        assert!(
+            with(&slot, |m| m.action(&made).is_some()),
+            "nothing changed"
+        );
+        assert_eq!(journal.texts().0.len(), 1, "the step is kept");
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .discard_box_draft(draft);
+        journal.undo(&slot).unwrap();
+        assert!(with(&slot, |m| m.action(&made).is_none()));
+    }
+
     /// A step of another profile is refused and then forgotten.
     #[test]
     fn another_profile_refuses_and_forgets_the_steps() {
@@ -333,7 +394,9 @@ mod tests {
         let slot = slot(&running);
         let journal = Journal::default();
         add(&slot, &journal, 1);
-        *lock(&slot.profile) = Some(ProfileModel::new());
+        let mut other = ProfileModel::new();
+        other.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+        *lock(&slot.profile) = Some(other);
         assert_eq!(journal.undo(&slot).unwrap_err(), OTHER_PROFILE);
         add(&slot, &journal, 2);
         let current = lock(&slot.profile).as_ref().map(ProfileModel::id);
@@ -351,7 +414,7 @@ mod tests {
         journal.push(Step {
             profile: model.id(),
             text: "Change the profile's settings (macro delay)".to_owned(),
-            inputs: Vec::new(),
+            change: None,
             settings: Some((before, after)),
             replay: None,
         });
@@ -374,48 +437,170 @@ mod tests {
         assert_eq!(text(&slot), changed);
     }
 
-    /// A rename of a mode reaches the steps' keys, kept Change Mode actions and the settings;
-    /// a deleted mode takes the steps that touched it.
+    /// A rename of a mode reaches the steps' keys, inputs and boxes and the settings, so Undo
+    /// still finds the binding; a deleted mode takes the steps that name it. Fails on the old
+    /// code: a step held `Touched` inputs, not a `change` that follows the rename.
     #[test]
     fn a_renamed_mode_is_followed_and_a_deleted_one_forgotten() {
         let running = Arc::new(AtomicBool::new(false));
-        let _slot = slot(&running);
+        let slot = slot(&running);
         let journal = Journal::default();
-        let key = InputKey::new(STICK, InputType::JoystickButton, 3, "Flight");
-        let kept = InputSnapshot {
-            input: "<input/>".to_owned(),
-            actions: Vec::new(),
-        };
-        let settings = gremlin_core::profile_model::Settings {
+        let (_, made) = add_in(&slot, &journal, 3, "Flight");
+        let settings = Settings {
             startup_mode: "Flight".to_owned(),
             ..Default::default()
         };
-        journal.push(Step {
-            profile: 1,
-            text: "step".to_owned(),
-            inputs: vec![Touched {
-                key,
-                before: None,
-                after: Some(kept),
-            }],
-            settings: Some((settings.clone(), settings)),
-            replay: None,
-        });
+        {
+            let profile = with(&slot, ProfileModel::id);
+            journal.push(Step {
+                profile,
+                text: "settings".to_owned(),
+                change: None,
+                settings: Some((settings.clone(), settings)),
+                replay: None,
+            });
+        }
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .rename_mode("Flight", "Air")
+            .unwrap();
         journal.follow_mode("Flight", "Air");
         {
             let stacks = lock(&journal.stacks);
-            let step = &stacks.undo[0];
-            assert_eq!(step.inputs[0].key.mode, "Air");
-            let (before, after) = step.settings.as_ref().unwrap();
+            let (before, after) = stacks.undo[1].settings.as_ref().unwrap();
             assert_eq!(
                 (before.startup_mode.as_str(), after.startup_mode.as_str()),
                 ("Air", "Air")
             );
+            assert_eq!(stacks.undo[0].change.as_ref().unwrap().modes(), ["Air"]);
         }
+        journal.undo(&slot).unwrap();
+        journal.undo(&slot).unwrap();
+        assert!(with(&slot, |m| m.action(&made).is_none()));
+        assert!(with(&slot, |m| m.starts_of(&button(3, "Air")).is_empty()));
+        journal.redo(&slot).unwrap();
+        journal.redo(&slot).unwrap();
+        assert!(with(&slot, |m| m.action(&made).is_some()));
+
         journal.forget_mode("Other");
-        assert_eq!(journal.texts().0.len(), 1);
+        assert_eq!(journal.texts().0.len(), 2);
         journal.forget_mode("Air");
-        assert!(journal.texts().0.is_empty());
+        assert_eq!(journal.texts().0, ["settings"]);
+    }
+
+    /// 04 S44 (addendum 2.5 Q3): a held step's Change Mode target follows a rename of the mode
+    /// it targets, so Undo still finds the box as the profile has it, and Undo and Redo play.
+    /// Fails on the old code: the journal held whole inputs (`Touched`), no `ModelChange`, and a
+    /// box rename of mode tests and lanes alone (`actions::rename_mode_in_box`) leaves the held
+    /// target on the old name, so the box reads "changed since".
+    #[test]
+    fn a_journal_steps_change_mode_target_follows_a_rename() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let key = button(5, "Default");
+        let made = {
+            let mut guard = lock(&slot.profile);
+            let model = guard.as_mut().unwrap();
+            let (made, change) = model.capture_change(|m| {
+                let start = m.add_start(&key, InputType::JoystickButton).unwrap();
+                let (made, _) = m
+                    .add_box_after(&start, OUT, "change-mode", &CreateEnv::default())
+                    .unwrap();
+                let mut settings = gremlin_core::flow::settings_of(m.action(&made).unwrap());
+                let first = m.first_mode();
+                gremlin_core::profile_model::actions::rename_target_modes(
+                    &mut settings,
+                    &first,
+                    "Flight",
+                );
+                m.set_box_settings(&made, &settings).unwrap();
+                made
+            });
+            journal.push(Step {
+                profile: model.id(),
+                text: "Add Change Mode".to_owned(),
+                change: Some(change),
+                settings: None,
+                replay: None,
+            });
+            made
+        };
+        let target = |slot: &OpenSlot| {
+            with(slot, |m| {
+                let action = m.action(&made)?.clone();
+                action
+                    .elements()
+                    .find(|e| e.tag == "target-mode")
+                    .and_then(|t| gremlin_core::action_write::first_property(t, "name"))
+                    .and_then(|p| p.child("value"))
+                    .and_then(Element::text)
+            })
+        };
+        assert_eq!(target(&slot).as_deref(), Some("Flight"));
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .rename_mode("Flight", "Air")
+            .unwrap();
+        assert_eq!(target(&slot).as_deref(), Some("Air"));
+        journal.follow_mode("Flight", "Air");
+        journal.undo(&slot).unwrap();
+        assert_eq!(target(&slot), None, "the box went with Undo");
+        journal.redo(&slot).unwrap();
+        assert_eq!(target(&slot).as_deref(), Some("Air"));
+    }
+
+    /// 13 S188, C-3: a step keeps the boxes it touched. A disconnect leaves the box after it
+    /// with nothing reaching it; Undo and Redo play exactly that connection, and the box stays
+    /// in the library through both. Fails on the old code: a step had no `change` (whole
+    /// inputs were put back, and a box only the input's snapshot held was not kept).
+    #[test]
+    fn a_step_keeps_the_boxes_it_touched() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let key = InputKey::new(STICK, InputType::JoystickAxis, 1, "Default");
+        let (curve, after, connection) = {
+            let mut guard = lock(&slot.profile);
+            let m = guard.as_mut().unwrap();
+            let start = m.add_start(&key, InputType::JoystickAxis).unwrap();
+            let (curve, _) = m
+                .add_box_after(&start, OUT, "response-curve", &vjoy())
+                .unwrap();
+            let (after, connection) = m
+                .add_box_after(&curve, OUT, "map-to-vjoy", &vjoy())
+                .unwrap();
+            (curve, after, connection)
+        };
+        let library = with(&slot, |m| m.library().len());
+        {
+            let mut guard = lock(&slot.profile);
+            let model = guard.as_mut().unwrap();
+            let (done, change) = model.capture_change(|m| m.disconnect(&connection));
+            done.unwrap();
+            journal.push(Step {
+                profile: model.id(),
+                text: "Disconnect".to_owned(),
+                change: Some(change),
+                settings: None,
+                replay: None,
+            });
+        }
+        let kept =
+            |slot: &OpenSlot| with(slot, |m| (m.library().len(), m.action(&after).is_some()));
+        assert_eq!(kept(&slot), (library, true));
+        journal.undo(&slot).unwrap();
+        assert_eq!(kept(&slot), (library, true));
+        let reached = with(&slot, |m| {
+            gremlin_core::flow::connections_of(m.action(&curve).unwrap())
+                .iter()
+                .any(|c| c.id == connection && c.to == after)
+        });
+        assert!(reached, "Undo put the connection back");
+        journal.redo(&slot).unwrap();
+        assert_eq!(kept(&slot), (library, true));
     }
 
     /// A step's own play-back runs on Undo (true) and Redo (false), after the profile's
@@ -432,7 +617,7 @@ mod tests {
         journal.push(Step {
             profile,
             text: "Set script variables".to_owned(),
-            inputs: Vec::new(),
+            change: None,
             settings: None,
             replay: Some(Replay(Arc::new(move |back| {
                 lock(&seen).push(back);

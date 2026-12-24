@@ -2,29 +2,32 @@
 
 //! A plugin's binding requests applied to the OPEN profile (15 S9, S10, S16, S18; CONTRACT
 //! sections 3 and 4). A plugin never changes the profile itself: its window hands Gremlin a
-//! request, and Gremlin makes the binding through the open profile's owner, the same calls the
-//! Auto Mapping Tool makes (`auto_mapping::create_mapping`: `create_action`, the properties,
-//! `add_binding`, `insert_action`) through the same port the Device Library's changes use
+//! request, and Gremlin makes the binding through the open profile's owner, by the one binding
+//! builder the control API's `bindings.add` uses too (`binding_builder::build`: a start, one box
+//! per action connected from it, 16 S4) through the same port the Device Library's changes use
 //! (`library_profiles::OpenProfile`, `ProfileHost` in the program). Nothing here is a second
 //! owner of the profile.
 //!
-//! - Refused while the profile runs (04 S49) or while an action pane has edits not applied
-//!   (05 S31-S34), and on the input an open pane holds.
+//! - Refused while the profile runs (04 S49) or while a settings dialog of the Binding Flow
+//!   Editor has edits not applied (15 PLG-PANE-CHECK; `settings_have_edits`).
 //! - Map to Keyboard (modifiers first) and Map to vJoy (a hat direction or the end of an axis
-//!   from a button, 05 S185, S186); the root's Note is the request's note and its
-//!   `plugin-command` property the link.
+//!   from a button, 05 S185, S186); the start's Note is the request's note and its
+//!   `plugin-command` attribute the link (15 S10, 3.1).
 //! - Beside what the control does, or replacing it (S18); a vJoy output its output module
 //!   doesn't claim is selected there, as the Auto Mapping Tool's "Also claim the matching
 //!   outputs" does (`MapperWorld::write_claim`).
-//! - Undo of the plugin's own changes: the inputs are kept as they were before (the pages'
-//!   `input_snapshot_keeping_empty` / `put_input` pair), one step per add, for this profile.
-//!   The profile is then unsaved; History records it at the next Save Profile, as any edit.
+//! - Undo of the plugin's own changes: the model's captured change (`capture_change`), played
+//!   back with `play_change`, one step per add or removal, for this profile: exactly the inputs
+//!   and boxes it touched go back, and a box is never dropped by a rule (13 S188). The profile
+//!   is then unsaved; History records it at the next Save Profile, as any edit.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::binding_summary::{action_name, binding_note};
+use gremlin_core::action_registry::shown_name;
+use gremlin_core::binding_summary::binding_note;
 use gremlin_core::event::InputType;
+use gremlin_core::flow::FlowGraph;
 use gremlin_core::keys::KeyTables;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::modules::Kind;
@@ -33,21 +36,19 @@ use gremlin_core::plugins::{
     PreviewAnswer,
 };
 use gremlin_core::profile_model::{
-    default_virtual_button, CreateEnv, InputKey, InputSnapshot, ProfileModel,
+    default_virtual_button, CreateEnv, InputKey, ModelChange, ProfileModel,
 };
-use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::profile_xml::{Binding, Element, Node};
 use gremlin_core::references::type_number;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::walk_actions;
+use gremlin_core::usages::reached_boxes_in;
 use serde_json::{json, Map, Value};
 
 use crate::binding_builder::{
-    build, drop_property, property_text, set_property, write_keys, NewAction, NewBinding,
+    build, drop_property, property_text, set_property, settings_have_edits, write_keys, NewAction,
+    NewBinding, NewBoxes, ProgramBoxes,
 };
-pub(crate) use crate::binding_builder::{NO_PROFILE, PANE_ON_INPUT, PANE_OPEN, RUNNING};
-
-/// The root's property holding the link (CONTRACT section 4).
-pub(crate) const LINK_PROPERTY: &str = "plugin-command";
+pub(crate) use crate::binding_builder::{NO_PROFILE, PANE_OPEN, RUNNING};
 /// Map to vJoy, hat output from a button (05 S185).
 pub(crate) const HAT_DIRECTION_PROPERTY: &str = "vjoy-hat-direction";
 /// Map to vJoy, axis output in Absolute mode from a button (05 S186).
@@ -76,8 +77,8 @@ pub(crate) struct ApplyWorld {
     pub key_name: Arc<dyn Fn(u16, bool) -> String + Send + Sync>,
     /// The mode shown in Device Bindings; None: the profile's first mode.
     pub current_mode: ShownMode,
-    /// An action pane has edits not applied (05 S31-S34).
-    pub pane_dirty: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// What a new box reads and its own start (L5; the editor backend's in the program).
+    pub boxes: Arc<dyn NewBoxes>,
 }
 
 /// The mode Device Bindings shows; None: none (the profile's first mode is used).
@@ -85,36 +86,37 @@ pub(crate) type ShownMode = Arc<dyn Fn() -> Option<String> + Send + Sync>;
 
 impl ApplyWorld {
     /// The world over the running program: the open profile, the vJoy output modules'
-    /// `claims`, this PC's key names, the mode the main window shows (15 S16, PLG-MODE) and
-    /// the action panes' check.
+    /// `claims`, this PC's key names and the mode the main window shows (15 S16, PLG-MODE).
     pub(crate) fn program(
         open: Arc<dyn OpenProfile>,
         claims: Arc<dyn ClaimPort>,
         shown_mode: ShownMode,
     ) -> Self {
-        let layout = crate::program_key_layout::key_layout();
-        let tables = Arc::new(Mutex::new(KeyTables::new()));
         Self {
             open,
             claims,
-            key_name: Arc::new(move |scan, extended| {
-                lock(&tables)
-                    .key_from_code(&*layout, u32::from(scan), extended)
-                    .map(|k| k.name().to_owned())
-                    .unwrap_or_else(|_| format!("Scan code {scan}"))
-            }),
+            key_name: {
+                let layout = crate::program_key_layout::key_layout();
+                let tables = Arc::new(Mutex::new(KeyTables::new()));
+                Arc::new(move |scan, extended| {
+                    lock(&tables)
+                        .key_from_code(&*layout, u32::from(scan), extended)
+                        .map(|k| k.name().to_owned())
+                        .unwrap_or_else(|_| format!("Scan code {scan}"))
+                })
+            },
             current_mode: shown_mode,
-            pane_dirty: Arc::new(gremlin_ui::plugins_port::pane_has_changes),
+            boxes: Arc::new(ProgramBoxes),
         }
     }
 }
 
-/// One add, as it can be taken back.
+/// One add or removal, as it can be taken back.
 struct UndoStep {
     /// The profile it was made in (`ProfileModel::id`).
     profile: u64,
-    /// Each input as it was (None: it wasn't in the profile).
-    inputs: Vec<(InputKey, Option<InputSnapshot>)>,
+    /// The inputs and boxes it changed, before and after.
+    change: ModelChange,
 }
 
 /// The plugins' changes of the open profile and their Undo.
@@ -170,19 +172,25 @@ impl Applier {
             Ok(request) => request,
             Err(reason) => return refused(&reason),
         };
+        // What each new box's template reads, asked before the profile is lent (R7, L5).
+        let envs = self.envs(&request);
         let mut outcome: Result<(Plan, UndoStep), String> = Err(NO_PROFILE.to_owned());
         self.world.open.with(&mut |model| {
             if let Some(model) = model {
                 outcome = self.plan(model, &request).and_then(|plan| {
-                    let before = model.input_snapshot_keeping_empty(&plan.key);
-                    if let Err(reason) = make(model, &request, &plan) {
+                    let boxes = self.world.boxes.as_ref();
+                    let (made, change) =
+                        model.capture_change(|m| make(m, &request, &plan, &envs, boxes));
+                    if let Err(reason) = made {
                         // Half a binding is never left behind.
-                        let _ = model.put_input(&plan.key, before.as_ref(), false);
+                        if let Err(refusal) = model.play_change(&change, true) {
+                            ::log::warn!(target: "system", "Plugin: a refused add was not put back: {refusal}");
+                        }
                         return Err(reason);
                     }
                     let step = UndoStep {
                         profile: model.id(),
-                        inputs: vec![(plan.key.clone(), before)],
+                        change,
                     };
                     Ok((plan, step))
                 });
@@ -253,12 +261,12 @@ impl Applier {
                 Err(OTHER_PROFILE.to_owned())
             } else if model.edits_locked() {
                 Err(RUNNING.to_owned())
+            } else if settings_have_edits(model) {
+                Err(PANE_OPEN.to_owned())
             } else {
-                step.inputs.iter().rev().try_for_each(|(key, snapshot)| {
-                    model
-                        .put_input(key, snapshot.as_ref(), false)
-                        .map_err(|e| e.to_string())
-                })
+                model
+                    .play_change(&step.change, true)
+                    .map_err(|refusal| refusal.0)
             };
         });
         match outcome {
@@ -267,8 +275,9 @@ impl Applier {
                 json!({"ok": true, "text": "The plugin's last change was taken back."})
             }
             Err(text) => {
-                // A refusal keeps the step for later (the profile may stop running).
-                if text == RUNNING {
+                // A refusal keeps the step for later (the profile may stop running, the
+                // dialog close).
+                if text == RUNNING || text == PANE_OPEN {
                     lock(&self.undo)
                         .entry(plugin.to_owned())
                         .or_default()
@@ -291,7 +300,7 @@ impl Applier {
         }
     }
 
-    /// `linkedBindings`: the bindings of the open profile whose root links to this plugin.
+    /// `linkedBindings`: the bindings of the open profile whose start links to this plugin.
     pub(crate) fn linked(&self, plugin: &str) -> Value {
         let mut out: Vec<Value> = Vec::new();
         self.world.open.with(&mut |model| {
@@ -303,8 +312,8 @@ impl Applier {
     }
 
     /// `controlTargets` (G7): the vJoy inputs a heard control sends to in `mode` ("" = the one
-    /// shown, else the profile's first). Read only: it works while the profile runs and with
-    /// an action pane open. A mode with no binding for the control takes its parent's, as the
+    /// shown, else the profile's first), through the boxes its starts' connections reach. Read
+    /// only: it works while the profile runs and with a settings dialog open. A mode with no binding for the control takes its parent's, as the
     /// engine does (`wiring`'s lookup: per input, the nearest mode in `mode_chain` that has
     /// one); `fromMode` names the mode that supplied it.
     /// `{ok, mode, fromMode, targets: [{vjoy, kind, id, direction?, buttonEnd?}]}` or
@@ -351,6 +360,7 @@ impl Applier {
                 .into_iter()
                 .map(str::to_owned)
                 .collect();
+            let graph = FlowGraph::of(model.document());
             let mut found: Option<(String, Vec<Value>)> = None;
             for name in &chain {
                 let key = InputKey::new(&device, kind, id, name);
@@ -373,10 +383,7 @@ impl Applier {
                             continue;
                         }
                     }
-                    let Some(root) = model.action(&binding.root_action) else {
-                        continue;
-                    };
-                    for action in walk_actions(model.document(), root) {
+                    for action in reached_boxes_in(&graph, model.document(), &binding.id) {
                         let Some(target) = action_json(action) else {
                             continue;
                         };
@@ -428,9 +435,6 @@ impl Applier {
     /// `add`'s. `{ok, text, removed, undo}`.
     pub(crate) fn remove(&self, plugin: &str, command: &str) -> Value {
         let refused = |text: &str| json!({"ok": false, "text": text, "removed": 0, "undo": false});
-        if (self.world.pane_dirty)() {
-            return refused(PANE_OPEN);
-        }
         let mut outcome: Result<(usize, UndoStep), String> = Err(NO_PROFILE.to_owned());
         self.world.open.with(&mut |model| {
             let Some(model) = model else { return };
@@ -464,9 +468,6 @@ impl Applier {
         if request.link.plugin != plugin {
             return Err("A plugin can only make bindings linked to itself.".to_owned());
         }
-        if (self.world.pane_dirty)() {
-            return Err(PANE_OPEN.to_owned());
-        }
         Ok(request)
     }
 
@@ -475,16 +476,12 @@ impl Applier {
         if model.edits_locked() {
             return Err(RUNNING.to_owned());
         }
+        if settings_have_edits(model) {
+            return Err(PANE_OPEN.to_owned());
+        }
         let key = request_key(request, model, &self.world);
         if !model.mode_exists(&key.mode) {
             return Err(format!("The profile has no mode \"{}\".", key.mode));
-        }
-        if model
-            .drafts()
-            .iter()
-            .any(|d| d.real().is_some_and(|real| *real == key))
-        {
-            return Err(PANE_ON_INPUT.to_owned());
         }
         let (behavior, virtual_button) = behavior_of(request)?;
         let mut will_add = Vec::new();
@@ -522,6 +519,25 @@ impl Applier {
             },
             ticks,
         })
+    }
+
+    /// Each action's new box env (`NewBoxes::env` for its kind and the binding's Treat as); a Map
+    /// to vJoy names the vJoy and output the request asks for, so its template can be made.
+    fn envs(&self, request: &BindingRequest) -> Vec<CreateEnv> {
+        let input = behavior_of(request).map_or(InputType::JoystickButton, |(b, _)| b);
+        request
+            .actions
+            .iter()
+            .map(|action| match action {
+                ActionRequest::MapToKeyboard { .. } => {
+                    self.world.boxes.env("map-to-keyboard", input)
+                }
+                ActionRequest::MapToVjoy { vjoy, id, .. } => CreateEnv {
+                    vjoy_first: Some((i64::from(*vjoy), Some(i64::from(*id)))),
+                    ..self.world.boxes.env("map-to-vjoy", input)
+                },
+            })
+            .collect()
     }
 
     /// "Map to Keyboard: Left Control + L", "Map to vJoy: vJoy 1 Hat 1 North-East".
@@ -717,23 +733,21 @@ fn behavior_of(request: &BindingRequest) -> Result<(InputType, Option<Element>),
     }
 }
 
-/// What the control does now in that mode: each binding's Note, else its actions' names.
+/// What the control does now in that mode: each binding's Note, else the names of the boxes
+/// it reaches.
 fn does_now(model: &ProfileModel, key: &InputKey) -> String {
     let Some(input) = model.input(key) else {
         return String::new();
     };
+    let graph = FlowGraph::of(model.document());
     let parts: Vec<String> = input
         .bindings
         .iter()
         .map(|binding| {
-            let root = model.action(&binding.root_action);
-            let note = binding_note(root);
-            let names: Vec<String> = model
-                .container(&binding.root_action, "actions")
-                .unwrap_or_default()
+            let note = binding_note(Some(binding));
+            let names: Vec<String> = reached_boxes_in(&graph, model.document(), &binding.id)
                 .iter()
-                .filter_map(|id| model.action(id))
-                .map(|a| action_name(a.attribute("type").unwrap_or_default()))
+                .map(|a| shown_name(a.attribute("type").unwrap_or_default()))
                 .collect();
             let names = if names.is_empty() {
                 "No actions".to_owned()
@@ -750,18 +764,26 @@ fn does_now(model: &ProfileModel, key: &InputKey) -> String {
     parts.join("; ")
 }
 
-/// Makes the binding in the model (the profile's lock is held by the caller), through the
-/// one binding builder the control API's `bindings.add` uses too.
-fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Result<(), String> {
+/// Makes the binding in the model (the profile's lock is held by the caller, the change is
+/// captured by `add`), through the one binding builder the control API's `bindings.add` uses
+/// too: each box gets its own start, then the request's settings (L5).
+fn make(
+    model: &mut ProfileModel,
+    request: &BindingRequest,
+    plan: &Plan,
+    envs: &[CreateEnv],
+    boxes: &dyn NewBoxes,
+) -> Result<(), String> {
     let mut actions = Vec::new();
-    for action in &request.actions {
+    for (action, env) in request.actions.iter().zip(envs) {
+        let env = env.clone();
         actions.push(match action {
             ActionRequest::MapToKeyboard { keys } => {
                 let keys: Vec<(u16, bool)> =
                     keys.iter().map(|k| (k.scan_code, k.extended)).collect();
                 NewAction {
                     tag: "map-to-keyboard".to_owned(),
-                    env: CreateEnv::default(),
+                    env,
                     fill: Box::new(move |a: &mut Element| write_keys(a, &keys)),
                 }
             }
@@ -776,10 +798,7 @@ fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Resu
                     (*vjoy, *kind, *id, *direction, *button_end);
                 NewAction {
                     tag: "map-to-vjoy".to_owned(),
-                    env: CreateEnv {
-                        vjoy_first: Some((i64::from(vjoy), Some(i64::from(id)))),
-                        ..CreateEnv::default()
-                    },
+                    env,
                     fill: Box::new(move |a: &mut Element| {
                         set_property(a, "vjoy-device-id", "int", &vjoy.to_string());
                         set_property(a, "vjoy-input-id", "int", &id.to_string());
@@ -828,17 +847,24 @@ fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Resu
             replace: request.replace,
             actions,
             note: request.note.clone(),
-            root_properties: vec![(
-                LINK_PROPERTY.to_owned(),
-                "string".to_owned(),
-                request.link.property_value(),
-            )],
+            plugin_command: Some(request.link.property_value()),
         },
+        boxes,
     )
     .map(|_| ())
+    .map_err(|refusal| refusal.0)
 }
 
-/// The linked bindings of `command` taken out of the model, with the step that puts them back.
+/// The link a start was made from, when it is a plugin's.
+fn link_of(binding: &Binding) -> Option<Link> {
+    binding
+        .plugin_command
+        .as_deref()
+        .and_then(Link::from_property)
+}
+
+/// The linked bindings of `command` taken out of the model (`remove_start`: with the boxes
+/// only they reach), with the step that puts them back.
 fn remove_linked(
     model: &mut ProfileModel,
     plugin: &str,
@@ -847,75 +873,51 @@ fn remove_linked(
     if model.edits_locked() {
         return Err(RUNNING.to_owned());
     }
-    // (input, binding indexes), found first: nothing is changed while the model is read.
-    let mut found: Vec<(InputKey, Vec<usize>)> = Vec::new();
-    for input in model.inputs() {
-        let mut indexes = Vec::new();
-        for (index, binding) in input.bindings.iter().enumerate() {
-            let link = model
-                .action(&binding.root_action)
-                .and_then(|root| property_text(root, LINK_PROPERTY))
-                .and_then(|v| Link::from_property(&v));
-            if link.is_some_and(|l| l.plugin == plugin && l.command == command) {
-                indexes.push(index);
-            }
-        }
-        if !indexes.is_empty() {
-            found.push((InputKey::of(input), indexes));
-        }
+    if settings_have_edits(model) {
+        return Err(PANE_OPEN.to_owned());
     }
+    // The starts, found first: nothing is changed while the model is read.
+    let found: Vec<String> = model
+        .inputs()
+        .flat_map(|input| input.bindings.iter())
+        .filter(|b| link_of(b).is_some_and(|l| l.plugin == plugin && l.command == command))
+        .map(|b| b.id.clone())
+        .collect();
     if found.is_empty() {
         return Err("Nothing in this profile is linked to that command.".to_owned());
     }
-    if model.drafts().iter().any(|d| {
-        d.real()
-            .is_some_and(|real| found.iter().any(|(key, _)| key == real))
-    }) {
-        return Err(PANE_ON_INPUT.to_owned());
-    }
-    let step = UndoStep {
-        profile: model.id(),
-        inputs: found
+    let (removed, change) = model.capture_change(|m| {
+        found
             .iter()
-            .map(|(key, _)| (key.clone(), model.input_snapshot_keeping_empty(key)))
-            .collect(),
-    };
-    let mut removed = 0;
-    let mut roots: Vec<String> = Vec::new();
-    for (key, indexes) in &found {
-        for index in indexes.iter().rev() {
-            if let Some(root) = model
-                .input(key)
-                .and_then(|i| i.bindings.get(*index))
-                .map(|b| b.root_action.clone())
-            {
-                roots.push(root);
+            .try_for_each(|start| m.remove_start(start))
+            .map(|()| found.len())
+    });
+    match removed {
+        Ok(removed) => Ok((
+            removed,
+            UndoStep {
+                profile: model.id(),
+                change,
+            },
+        )),
+        Err(refusal) => {
+            // Half a removal is never left behind.
+            if let Err(not) = model.play_change(&change, true) {
+                ::log::warn!(target: "system", "Plugin: a refused removal was not put back: {not}");
             }
-            if let Err(error) = model.remove_binding(key, *index) {
-                // Half a removal is never left behind.
-                for (key, snapshot) in step.inputs.iter().rev() {
-                    let _ = model.put_input(key, snapshot.as_ref(), false);
-                }
-                return Err(error.to_string());
-            }
-            removed += 1;
+            Err(refusal.0)
         }
     }
-    model.release(&roots);
-    Ok((removed, step))
 }
 
-/// The bindings whose root links to `plugin`, as `linkedBindings` lists them.
+/// The bindings whose start links to `plugin`, as `linkedBindings` lists them: each with the
+/// boxes its start reaches.
 fn linked_bindings(model: &ProfileModel, plugin: &str) -> Vec<Value> {
+    let graph = FlowGraph::of(model.document());
     let mut out = Vec::new();
     for input in model.inputs() {
         for (binding_index, binding) in input.bindings.iter().enumerate() {
-            let Some(root) = model.action(&binding.root_action) else {
-                continue;
-            };
-            let Some(link) =
-                property_text(root, LINK_PROPERTY).and_then(|v| Link::from_property(&v))
-            else {
+            let Some(link) = link_of(binding) else {
                 continue;
             };
             if link.plugin != plugin {
@@ -934,11 +936,8 @@ fn linked_bindings(model: &ProfileModel, plugin: &str) -> Vec<Value> {
             if let (Some(direction), InputType::JoystickHat) = (direction, key.input_type) {
                 input_json.insert("direction".into(), json!(direction));
             }
-            let actions: Vec<Value> = model
-                .container(&binding.root_action, "actions")
-                .unwrap_or_default()
-                .iter()
-                .filter_map(|id| model.action(id))
+            let actions: Vec<Value> = reached_boxes_in(&graph, model.document(), &binding.id)
+                .into_iter()
                 .filter_map(action_json)
                 .collect();
             out.push(json!({
@@ -948,7 +947,7 @@ fn linked_bindings(model: &ProfileModel, plugin: &str) -> Vec<Value> {
                 "bindingIndex": binding_index,
                 "inputType": type_number(key.input_type),
                 "inputId": key.input_id,
-                "note": binding_note(Some(root)),
+                "note": binding_note(Some(binding)),
                 "actions": actions,
             }));
         }

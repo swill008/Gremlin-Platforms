@@ -13,7 +13,7 @@
 //! - `scripts.set` `set`, `add` and `rename` are API Undo steps (S111), played back through the
 //!   Scripts list ([`Replay`]); `remove` is not (the answer says so). `add` runs the file's
 //!   top-level code, `remove` drops the script's saved values: both need `confirm: true` (2a).
-//!   Like every write, they are refused while an action pane has edits not applied.
+//!   Like every write, they are refused while a settings dialog has edits not applied.
 //! - `scripts.list {wait_started}` waits on the API's thread in short steps and reads on the
 //!   main thread (M10): the window thread never waits for a script to start.
 
@@ -283,11 +283,10 @@ fn profile_settings(w: &World, args: &Map<String, Value>) -> Result<Value, CallE
         .as_object()
         .filter(|s| !s.is_empty())
         .ok_or_else(|| bad("set is an object with at least one setting."))?;
-    pane_check(w)?;
     follow_profile(w);
     let devices = (w.vjoy_axes)();
     let (step, clamped) = with_model(w, |model| {
-        edit_check(model, &[])?;
+        edit_check(model)?;
         let before = model.settings().clone();
         let mut after = before.clone();
         let clamped = apply_set(&devices, model, set, &mut after)?;
@@ -306,7 +305,7 @@ fn profile_settings(w: &World, args: &Map<String, Value>) -> Result<Value, CallE
             Some(Step {
                 profile: model.id(),
                 text,
-                inputs: Vec::new(),
+                change: None,
                 settings: Some((before, after)),
                 replay: None,
             }),
@@ -468,13 +467,10 @@ fn find_script(
 }
 
 /// `scripts.set` needs a profile that isn't running (the owner would answer "ok" and do
-/// nothing) and no action pane with edits not applied (S58 (4), S111). The profile's id.
+/// nothing) and no settings dialog with edits not applied (S58 (4), S111). The profile's id.
 fn scripts_edit_check(w: &World) -> Result<u64, CallError> {
-    pane_check(w)?;
     with_model(w, |m| {
-        if m.edits_locked() {
-            return Err(not_ready(RUNNING));
-        }
+        edit_check(m)?;
         Ok(m.id())
     })
 }
@@ -504,7 +500,7 @@ fn script_step(
         Step {
             profile,
             text,
-            inputs: Vec::new(),
+            change: None,
             settings: None,
             replay: Some(Replay(Arc::new(replay))),
         },
@@ -849,15 +845,10 @@ fn scripts_remove(
 
 // ---- modes -------------------------------------------------------------------------------
 
-/// Edits of modes are refused while a Run goes (the owner would stay silent).
+/// Edits of modes are refused while a Run goes (the owner would stay silent) or a settings
+/// dialog has edits not applied (S58 (4)).
 fn modes_check(w: &World) -> Result<(), CallError> {
-    pane_check(w)?;
-    with_model(w, |m| {
-        if m.edits_locked() {
-            return Err(not_ready(RUNNING));
-        }
-        Ok(())
-    })
+    with_model(w, |m| edit_check(m))
 }
 
 /// A failed edit as the API says it.
