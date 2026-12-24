@@ -21,11 +21,16 @@ Page line endings (LF or CRLF) are kept."""
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import sys
 from pathlib import Path
 
 _SECTIONS = ("2", "3", "4", "5", "10", "11")
+
+
+# A section's last line that needs no blank line before a following entry.
+_LIST_OR_TABLE = re.compile(r"([-*+]\s|\d+[.)]\s|\|)")
 
 
 class FragmentError(Exception):
@@ -38,7 +43,7 @@ def _fragment_dir(repo: Path) -> Path:
 
 def _parse(path: Path) -> list[tuple[str, str, str, str]]:
     """The (source, page, section, entry) blocks of one fragment file."""
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     blocks = [b for b in re.split(r"\n\s*\n", text.strip("\n")) if b.strip()]
     out = []
     for n, block in enumerate(blocks, 1):
@@ -54,7 +59,15 @@ def _parse(path: Path) -> list[tuple[str, str, str, str]]:
             raise FragmentError(
                 f"{where}: section {section.group(1)} is not one of {', '.join(_SECTIONS)}"
             )
-        entry = "\n".join(line.rstrip() for line in lines[2:]).strip("\n")
+        for line in lines[2:]:
+            if re.match(r"\s*(page|section):\s*\d", line):
+                raise FragmentError(
+                    f"{where}: a 'page:' or 'section:' line inside an entry "
+                    "(a blank line is missing between two blocks)"
+                )
+            if line.startswith("#"):
+                raise FragmentError(f"{where}: an entry line starts with '#' (a heading)")
+        entry = "\n".join(lines[2:]).strip("\n")
         out.append((where, page.group(1).zfill(2), section.group(1), entry))
     return out
 
@@ -107,11 +120,15 @@ def plan(repo: Path) -> tuple[list[Path], dict[Path, str], list[str]]:
         if span is None:
             raise FragmentError(f"{where}: page {page} has no section {section}")
         start, end = span
-        flat = " ".join(entry.split())
-        for line in lines[start:end]:
-            if flat and " ".join(line.split()) == flat:
+        want = [" ".join(line.split()) for line in entry.split("\n")]
+        have = [" ".join(line.split()) for line in lines[start:end]]
+        for i in range(len(have) - len(want) + 1):
+            if any(want) and have[i:i + len(want)] == want:
                 raise FragmentError(f"{where}: already in section {section} of {path.name}")
         new = [line + eol for line in entry.split("\n")]
+        last = lines[end - 1].strip()
+        if last and not _LIST_OR_TABLE.match(last) and not last.startswith("#"):
+            new.insert(0, eol)
         lines[end:end] = new
         texts[path] = "\n".join(lines)
         report.append(
@@ -153,8 +170,22 @@ def main(argv: list[str]) -> int:
     if check:
         print(f"{len(report)} entr(ies) in {len(files)} fragment file(s); nothing written.")
         return 0
-    for path, text in texts.items():
-        path.write_bytes(text.encode("utf-8"))
+    # All or nothing: every page to a temp file first, then replace them all.
+    temps = {}
+    try:
+        for path, text in texts.items():
+            temp = path.with_name(path.name + ".tmp")
+            temp.write_bytes(text.encode("utf-8"))
+            temps[path] = temp
+        for path, temp in temps.items():
+            os.replace(temp, path)
+            temps[path] = None
+    except OSError as err:
+        for temp in temps.values():
+            if temp is not None:
+                temp.unlink(missing_ok=True)
+        print(f"refused: could not write the pages: {err}", file=sys.stderr)
+        return 1
     for path in files:
         path.unlink()
     print(f"{len(report)} entr(ies) applied, {len(files)} fragment file(s) deleted.")

@@ -140,3 +140,75 @@ def test_fragments_folder_is_not_a_page() -> None:
 def test_help_prints_usage(capsys: pytest.CaptureFixture[str]) -> None:
     assert apply_tool.main(["--help"]) == 0
     assert "fragment" in capsys.readouterr().out
+
+
+def test_missing_blank_line_between_blocks_is_refused(tmp_path: Path, capsys) -> None:
+    repo = _repo(tmp_path)
+    before = _page(repo, "01-first.md")
+    _fragment(repo, "br-a.md", "page: 01\nsection: 2\n- one\npage: 01\nsection: 10\n- two\n")
+    assert apply_tool.main(["--check", str(repo)]) == 1
+    assert "blank line is missing" in capsys.readouterr().err
+    assert _page(repo, "01-first.md") == before
+
+
+def test_heading_line_in_an_entry_is_refused(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    _fragment(repo, "br-a.md", "page: 01\nsection: 2\n- one\n## 3. What it owns\n")
+    assert apply_tool.main([str(repo)]) == 1
+    assert (repo / "claude/program-map/fragments/br-a.md").exists()
+
+
+def test_two_line_entry_applied_twice_is_refused(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    frag = "page: 01\nsection: 2\n- two\n  lines\n"
+    _fragment(repo, "br-a.md", frag)
+    assert apply_tool.main([str(repo)]) == 0
+    once = _page(repo, "01-first.md")
+    _fragment(repo, "br-b.md", frag)
+    assert apply_tool.main([str(repo)]) == 1
+    assert _page(repo, "01-first.md") == once
+
+
+def test_bom_fragment_is_read(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    (repo / "claude/program-map/fragments/br-a.md").write_bytes(
+        b"\xef\xbb\xbfpage: 01\nsection: 2\n- bom entry\n")
+    assert apply_tool.main([str(repo)]) == 0
+    assert b"- bom entry\n" in _page(repo, "01-first.md")
+
+
+def test_failed_write_leaves_pages_and_fragments(tmp_path: Path, monkeypatch) -> None:
+    repo = _repo(tmp_path)
+    before = (_page(repo, "01-first.md"), _page(repo, "02-second.md"))
+    _fragment(repo, "br-a.md", "page: 01\nsection: 2\n- a\n\npage: 02\nsection: 2\n- b\n")
+    real = apply_tool.os.replace
+    calls = []
+
+    def flaky(src, dst):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("disk")
+        real(src, dst)
+
+    monkeypatch.setattr(apply_tool.os, "replace", flaky)
+    # The first replace succeeds, the second fails: fragments stay, temp files go.
+    assert apply_tool.main([str(repo)]) == 1
+    assert (repo / "claude/program-map/fragments/br-a.md").exists()
+    assert not list((repo / "claude/program-map").glob("*.tmp"))
+    assert _page(repo, "02-second.md") == before[1]
+
+
+def test_blank_line_before_entry_after_a_closing_paragraph(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    page = repo / "claude/program-map/01-first.md"
+    page.write_bytes(page.read_bytes().replace(b"- own\n", b"- own\n\nClosing note.\n"))
+    _fragment(repo, "br-a.md", "page: 01\nsection: 3\n- new\n\npage: 01\nsection: 3\n- newer\n")
+    assert apply_tool.main([str(repo)]) == 0
+    assert b"Closing note.\n\n- new\n- newer\n\n## 8." in page.read_bytes()
+
+
+def test_trailing_double_space_is_kept(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    _fragment(repo, "br-a.md", "page: 01\nsection: 2\n- line one  \n  line two\n")
+    assert apply_tool.main([str(repo)]) == 0
+    assert b"- line one  \n  line two\n" in _page(repo, "01-first.md")

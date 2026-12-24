@@ -36,6 +36,8 @@ line of that section, in file order, with the page's own line endings.
 
 ## What the tool refuses
 
+- an entry line that looks like `page: N` or `section: N` (a blank line is missing between blocks), or that starts with `#`;
+- an entry already on the page as the same run of lines;
 - a page number with no `NN-*.md` page, or a section the page does not have;
 - a section other than 2, 3, 4, 5, 10, 11;
 - an entry that appears twice in the fragments, or is already in that
@@ -45,3 +47,6 @@ If anything is refused nothing is written. `python -I tools/apply_map_fragments.
 lists what would be done and writes nothing. After applying, the tool prints the
 S and Q recount (`tools/count_s_q.py`) and any README table cell that differs;
 `python -I tools/count_s_q.py --update-readme` rewrites those cells.
+
+The guard test `test_program_map_covers_files.py` also counts the section 2 entries in these
+files, so a branch passes before the map owner applies them.
