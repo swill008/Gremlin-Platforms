@@ -22,6 +22,8 @@ struct FakeWindow {
     problem: Mutex<String>,
     /// What the open profile's read noted (`load_warnings`).
     warnings: Mutex<Vec<String>>,
+    /// Makes the `load_warnings` call itself fail.
+    warnings_fail: Mutex<bool>,
     asked: Mutex<Vec<String>>,
     /// The window's Starting, Paused and mode.
     starting: Mutex<bool>,
@@ -48,7 +50,12 @@ impl Window for FakeWindow {
                 "load_problem": lock(&self.problem).clone(),
                 "starting": *lock(&self.starting),
             }),
-            "load_warnings" => json!(lock(&self.warnings).clone()),
+            "load_warnings" => {
+                if *lock(&self.warnings_fail) {
+                    return Err(CallError::failed("load_warnings failed"));
+                }
+                json!(lock(&self.warnings).clone())
+            }
             "gremlin_paused" => json!(*lock(&self.paused)),
             "current_mode" => json!(lock(&self.mode).clone()),
             other => panic!("unexpected call {other}"),
@@ -414,6 +421,30 @@ fn profile_load_says_what_the_read_noted_in_load_warnings() {
     assert_eq!(
         profile_load(&parts, &args(&path)).unwrap(),
         json!({"profile": path, "load_warnings": [sentence]})
+    );
+    w.finish();
+}
+
+/// A failed `load_warnings` call counts as "no warnings": a profile that opened never answers
+/// `failed`. Fails on the old code: the `?` made `profile.load` fail for an opened profile.
+#[test]
+fn a_failed_load_warnings_call_does_not_fail_an_opened_profile() {
+    let w = world("ctl-warnings-fail");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.takes) = true;
+    *lock(&window.warnings_fail) = true;
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let file = w.dir.join("warnfail.xml");
+    std::fs::write(&file, "<profile/>").unwrap();
+    let path = file.display().to_string();
+    assert_eq!(
+        profile_load(&parts, &args(&path)).unwrap(),
+        json!({"profile": path})
     );
     w.finish();
 }

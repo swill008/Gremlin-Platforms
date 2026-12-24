@@ -271,7 +271,8 @@ fn profile_load(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
         log::warn!(target: "system", "The engine did not follow the loaded profile in time.");
     }
     // What the read noted (replaced characters), in the same field and form as `profile.import`'s.
-    let warnings = p.call("load_warnings", &json!([]))?;
+    // A failed call counts as "no warnings": the profile did open.
+    let warnings = p.call("load_warnings", &json!([])).unwrap_or(Value::Null);
     if warnings.as_array().is_some_and(|w| !w.is_empty()) {
         return Ok(json!({"profile": path, "load_warnings": warnings}));
     }
