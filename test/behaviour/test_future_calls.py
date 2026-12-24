@@ -237,10 +237,8 @@ def test_devices_history_lists_a_plug_and_an_unplug(program: Program) -> None:
     plugged = program.call(
         "test.plug", name=name, axes=1, buttons=2, hats=0, settle=True
     )
-    # The program's device list follows a plug 0.2 s later, once per burst, so a plug
-    # and an
-    # unplug inside that wait are no change; devices.rescan runs that update now (13
-    # S102).
+    # test.plug and test.unplug answer once the program's device list has followed the
+    # change (13 S47); devices.rescan reads the list again at once as well (13 S102).
     program.call("devices.rescan", settle=True)
     program.call("test.unplug", device=plugged["device"], settle=True)
     program.call("devices.rescan", settle=True)

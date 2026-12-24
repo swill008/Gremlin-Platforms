@@ -1055,10 +1055,22 @@ pub(crate) struct HotPlug {
     list: Arc<DeviceList>,
     sink: Arc<dyn HotPlugSink>,
     timer: Mutex<Option<TimerHandle>>,
+    /// The driver events told so far and how many of them a finished update has followed.
+    events: Mutex<Followed>,
+    /// Woken when an update has finished.
+    followed: Condvar,
     /// `terminate` was called: no more updates.
     closed: AtomicBool,
     delay: Duration,
     me: std::sync::Weak<HotPlug>,
+}
+
+/// [`HotPlug`]'s count of driver events: the list is current when `followed` has caught up
+/// with `told`.
+#[derive(Default)]
+struct Followed {
+    told: u64,
+    followed: u64,
 }
 
 impl HotPlug {
@@ -1075,6 +1087,8 @@ impl HotPlug {
             list,
             sink,
             timer: Mutex::new(None),
+            events: Mutex::default(),
+            followed: Condvar::new(),
             closed: AtomicBool::new(false),
             delay,
             me: me.clone(),
@@ -1103,6 +1117,7 @@ impl HotPlug {
         if self.closed.load(Ordering::SeqCst) {
             return;
         }
+        lock(&self.events).told += 1;
         match threads::timer("device list update", self.delay, move || {
             if let Some(me) = weak.upgrade() {
                 me.run_update();
@@ -1140,11 +1155,42 @@ impl HotPlug {
         }
     }
 
-    /// Runs the device list update.
+    /// Waits (real time, at most `limit`) until a finished update has followed every driver
+    /// event told so far and the device list has (`present`) or hasn't the device (`guid` in
+    /// any spelling): what `test.plug` and `test.unplug` wait for (13 S47). False if that took
+    /// longer.
+    pub(crate) fn wait_listed(&self, guid: &str, present: bool, limit: Duration) -> bool {
+        let wanted = guid_key(guid);
+        let listed = || {
+            lock(&self.list.state)
+                .devices
+                .iter()
+                .any(|d| guid_key(&d.guid) == wanted)
+        };
+        let (_events, waited) = self
+            .followed
+            .wait_timeout_while(lock(&self.events), limit, |events| {
+                events.followed < events.told || listed() != present
+            })
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        !waited.timed_out()
+    }
+
+    /// Runs the device list update; it follows every driver event told before it starts (the
+    /// driver's list it reads already has them).
     pub(crate) fn run_update(&self) {
         if self.closed.load(Ordering::SeqCst) {
             return;
         }
+        let told = lock(&self.events).told;
+        self.update();
+        let mut events = lock(&self.events);
+        events.followed = events.followed.max(told);
+        self.followed.notify_all();
+    }
+
+    /// The update's steps: the list read again, then the listeners told what changed.
+    fn update(&self) {
         let ids = |list: &[DeviceInfo]| -> BTreeSet<String> {
             list.iter().map(|d| d.guid.clone()).collect()
         };

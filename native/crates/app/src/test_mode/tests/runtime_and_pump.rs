@@ -413,6 +413,66 @@ fn plug_unplug_and_driver_states_through_the_test_calls() {
     let _ = fs::remove_dir_all(dir);
 }
 
+/// `test.plug` answers once the program's device list has the stick (13 S47, TRACE-PLUG-LIST):
+/// right after the answer the list `devices.info` reads (`DeviceList::information_devices`)
+/// has it by its name and by its id, with or without `settle`, and right after `test.unplug`
+/// it is gone. The fake goes through the hot-plug's own 0.2 s update, as a real plug does.
+/// Fails on the old code: `listed` was the driver's list, which the device list follows only
+/// after that update, so `devices.info` right after the answer was `not_found`.
+#[test]
+fn the_device_list_has_a_stick_as_soon_as_test_plug_answers() {
+    use gremlin_core::modules::guid_key;
+    let (runtime, engine, dir) = runtime_engine("plug-list");
+    let api = control_api(&engine, "test");
+    let devices = Arc::clone(runtime.devices().unwrap());
+    // What `devices.info {device}` finds (shell/device_calls.rs): a row by its name or its id.
+    let info = |asked: &str| {
+        devices
+            .information_devices()
+            .into_iter()
+            .filter(|(d, _)| d.name == asked || guid_key(&d.guid) == guid_key(asked))
+            .map(|(d, _)| d.name)
+            .collect::<Vec<_>>()
+    };
+    let main = engine.main_thread();
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let running = Arc::clone(&stop);
+    // The main thread's loop (the headless program's `main`): `settle` waits for it.
+    let pump = std::thread::spawn(move || {
+        while !running.load(Ordering::SeqCst) {
+            main.wait(Duration::from_millis(20));
+            main.run_pending();
+        }
+    });
+    for (name, settle) in [("Listed Stick", false), ("Settled Stick", true)] {
+        let plugged = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": name, "axes": 2, "buttons": 4, "hats": 1, "settle": settle})),
+        );
+        assert_eq!(plugged["result"]["listed"], json!(true), "{plugged}");
+        let id = plugged["result"]["device"].as_str().unwrap().to_owned();
+        for asked in [name, id.as_str()] {
+            assert_eq!(
+                info(asked),
+                vec![name.to_owned()],
+                "{asked} after {plugged}"
+            );
+        }
+        let gone = api.dispatch(
+            "test.unplug",
+            Some(&json!({"device": id, "settle": settle})),
+        );
+        assert_eq!(gone["result"]["listed"], json!(false), "{gone}");
+        for asked in [name, id.as_str()] {
+            assert!(info(asked).is_empty(), "{asked} after {gone}");
+        }
+    }
+    stop.store(true, Ordering::SeqCst);
+    let _ = pump.join();
+    runtime.shutdown(Duration::from_secs(2));
+    let _ = fs::remove_dir_all(dir);
+}
+
 /// `test.set_windows` / `test.set_scans` (13 S51): what Windows reports and what the window's
 /// scans find are what a test set, and a bad name or type is `bad_args`.
 #[test]

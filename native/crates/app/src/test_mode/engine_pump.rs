@@ -332,24 +332,13 @@ impl Engine {
         handled
     }
 
-    /// Waits (real time, bounded by [`INPUT_WAIT`]) until the module layer's device list
-    /// has (`present`) or hasn't the device: the pump has handed the driver's event on.
+    /// Waits (real time, bounded by [`INPUT_WAIT`]) until the program's device list has
+    /// (`present`) or hasn't the device (13 S47): the pump has handed the driver's event on and
+    /// the hot-plug's update has followed it, as for a real plug. False if that took longer,
+    /// or before the event listener's hot-plug exists.
     pub(super) fn wait_listed(&self, guid: Guid, present: bool) -> bool {
-        let step = Duration::from_millis(10);
-        let mut left = INPUT_WAIT;
-        loop {
-            self.pump_done_signal.clear();
-            let listed = self.sources.devices().iter().any(|d| d.device_guid == guid);
-            if listed == present {
-                return true;
-            }
-            if left.is_zero() {
-                return false;
-            }
-            self.wake_pump();
-            self.pump_done_signal.wait_timeout(step);
-            left = left.saturating_sub(step);
-        }
+        let hot_plug = lock(&self.hot_plug).clone();
+        hot_plug.is_some_and(|h| h.wait_listed(&guid_text(&guid), present, INPUT_WAIT))
     }
 
     /// `test.plug` {name, axes, buttons, hats} (13 S47): a new fake stick, as a hot plug.
@@ -386,8 +375,8 @@ impl Engine {
     }
 
     /// `settle: true` on `test.plug` / `test.unplug` (13 S62, the approved device.fake_add /
-    /// fake_remove): `settled` is true once the main thread has run what the plug queued
-    /// before the answer (the device list, Library and windows follow it there); false if
+    /// fake_remove): `settled` is true once the main thread has run what the device list's
+    /// update queued before the answer (the Library and windows follow it there); false if
     /// that took longer than the input wait (real time).
     pub(super) fn with_settled(&self, mut answer: Value, args: &Map<String, Value>) -> Value {
         if args.get("settle").and_then(Value::as_bool) != Some(true) {
