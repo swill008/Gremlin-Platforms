@@ -50,3 +50,7 @@ when the profile has more than one mode. Questions 4, 5 and item 59's wording st
     waits for them. OPEN.
 12. (chat 11) Moving a frame: a) (recommended) boxes fully inside at drag start move with it; Ctrl moves the frame
     alone; b) the frame moves alone. OPEN.
+APPROVED ~15:58: "ok approved as recommended" = the five-step plan (question 10), question 11 a) frames join trial 9
+if ready before its build, else trial 10; question 12 a) boxes fully inside a frame at drag start move with it, Ctrl
+moves the frame alone. (The user's ~15:56 "addd these as well" pasted the three extras already in the plan.)
+Pictures first: the labelled frame and the mode tag, on a real screenshot of the user's editor.
