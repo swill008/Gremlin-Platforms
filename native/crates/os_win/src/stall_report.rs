@@ -8,6 +8,11 @@
 //! never fails: a call that doesn't work gives "... not available (reason)" in that block's
 //! place. Waits are real and bounded ([`Event::wait_timeout`]).
 //!
+//! Several threads may read at once (two Save Diagnostics "Running now" reads, `program.stacks`,
+//! the watchdog): wait-chain reads take turns across the process (`WAIT_CHAIN_TURN`, at most
+//! [`WAIT_CHAIN_WAIT`]; Windows' wait-chain set-up is not safe beside another open session),
+//! and one thread at a time stops another for a stack copy (`SUSPEND_LOCK`).
+//!
 //! The native stack (Windows x64): the thread is suspended only to copy its registers and
 //! stack; walking and naming happen after it is resumed, on the copy, so nothing that may take
 //! a lock runs while it is stopped. The old `faulthandler` stacks of every thread were interpreter
@@ -23,7 +28,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use windows::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, HLOCAL, HMODULE, HWND, LPARAM};
@@ -145,9 +150,67 @@ pub fn format_wait_chain(
     lines.join("\n")
 }
 
+/// One holder at a time across the process, taken with a bounded wait (real time).
+struct Turn {
+    busy: Mutex<bool>,
+    free: Condvar,
+}
+
+/// Held while a [`Turn`] is had; dropping it frees the turn.
+struct TurnGuard<'a>(&'a Turn);
+
+impl Turn {
+    const fn new() -> Self {
+        Self {
+            busy: Mutex::new(false),
+            free: Condvar::new(),
+        }
+    }
+
+    /// The turn within `wait`; None while another thread keeps it that long.
+    fn take(&self, wait: Duration) -> Option<TurnGuard<'_>> {
+        let busy = lock(&self.busy);
+        let (mut busy, _) = self
+            .free
+            .wait_timeout_while(busy, wait, |b| *b)
+            .unwrap_or_else(PoisonError::into_inner);
+        if *busy {
+            return None;
+        }
+        *busy = true;
+        Some(TurnGuard(self))
+    }
+}
+
+impl Drop for TurnGuard<'_> {
+    fn drop(&mut self) {
+        *lock(&self.0.busy) = false;
+        // Every waiter checks again; one takes the turn, the rest wait on.
+        self.0.free.notify_all();
+    }
+}
+
+/// Windows' wait-chain calls, one session at a time in the process. OpenThreadWaitChainSession
+/// runs advapi32's set-up until its two calibrations have both worked (the first open of the
+/// process, and every open after one failed: a calibration fails when its helper thread is seen
+/// waiting for anything else, e.g. suspended by a stack sample), and the set-up empties the table
+/// of open sessions. Another thread's open session is then lost: its GetThreadWaitChain fails
+/// and its CloseThreadWaitChainSession writes through a null pointer (0xC0000005, the crash of
+/// two overlapping Save Diagnostics reads, 2026-12-23; `tests/wait_chain_threads.rs`).
+static WAIT_CHAIN_TURN: Turn = Turn::new();
+/// How long a wait-chain read waits for another one to end (a read takes a few ms, the first of
+/// the process about 0.2 s).
+pub const WAIT_CHAIN_WAIT: Duration = Duration::from_secs(5);
+
 fn query_wait_chain(thread_id: u32) -> Result<(Vec<WaitNode>, bool), String> {
+    let Some(_turn) = WAIT_CHAIN_TURN.take(WAIT_CHAIN_WAIT) else {
+        return Err(format!(
+            "another wait-chain read is still running after {} s",
+            WAIT_CHAIN_WAIT.as_secs()
+        ));
+    };
     // SAFETY: the session handle is closed on every path; the node array is sized to the
-    // count passed in.
+    // count passed in. No other session is open meanwhile (`WAIT_CHAIN_TURN`).
     unsafe {
         let session = OpenThreadWaitChainSession(OPEN_THREAD_WAIT_CHAIN_SESSION_FLAGS(0), None);
         if session.is_null() {
@@ -241,6 +304,7 @@ fn capture(tid: u32) -> Result<Capture, String> {
     let mut start = 0u64;
     let mut length = 0usize;
     let mut got_context = false;
+    let stopping = lock(&SUSPEND_LOCK);
     // SAFETY: the thread is resumed on every path; only syscalls run while it is stopped.
     let suspended = unsafe { SuspendThread(handle) };
     if suspended != u32::MAX {
@@ -275,6 +339,7 @@ fn capture(tid: u32) -> Result<Capture, String> {
             ResumeThread(handle);
         }
     }
+    drop(stopping);
     // SAFETY: the handle came from OpenThread.
     unsafe {
         let _ = CloseHandle(handle);
@@ -303,6 +368,11 @@ thread_local! {
 
 /// dbghelp is single-threaded.
 pub(crate) static WALK_LOCK: Mutex<()> = Mutex::new(());
+
+/// One thread at a time stops another: two samplers (two Running now reads, `program.stacks`,
+/// the freeze report) that suspend each other at the same moment would both stay suspended.
+/// Held only across one capture's syscalls; no sampler stops the thread holding it.
+static SUSPEND_LOCK: Mutex<()> = Mutex::new(());
 
 pub(crate) fn module_of(address: u64) -> usize {
     let mut handle = HMODULE::default();
@@ -882,6 +952,52 @@ mod tests {
             describe("m.dll", &addrs, &names, 0x800, 0x900),
             "m.dll+0x100"
         );
+    }
+
+    #[test]
+    fn a_turn_held_elsewhere_is_refused_after_the_wait_and_had_once_it_is_freed() {
+        static TURN: Turn = Turn::new();
+        let held = TURN.take(Duration::ZERO);
+        assert!(held.is_some());
+        let (tx, rx) = mpsc::channel();
+        let other = std::thread::Builder::new()
+            .name("stall-report-turn".to_owned())
+            .spawn(move || {
+                let refused = TURN.take(Duration::from_millis(50)).is_none();
+                let _ = tx.send(refused);
+                let had = TURN.take(Duration::from_secs(10)).is_some();
+                let _ = tx.send(had);
+            });
+        assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(true));
+        drop(held);
+        assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(true));
+        if let Ok(h) = other {
+            let _ = h.join();
+        }
+    }
+
+    #[test]
+    fn a_wait_chain_read_waits_while_another_has_the_turn() {
+        let held = WAIT_CHAIN_TURN.take(WAIT_CHAIN_WAIT);
+        assert!(held.is_some());
+        let (tx, rx) = mpsc::channel();
+        let me = current_thread_id();
+        let reader = std::thread::Builder::new()
+            .name("stall-report-wait-chain-reader".to_owned())
+            .spawn(move || {
+                let _ = tx.send(wait_chain_block(me, &HashMap::new()));
+            });
+        // Still waiting for the turn while it is held here.
+        assert!(rx.recv_timeout(Duration::from_millis(300)).is_err());
+        drop(held);
+        let text = rx.recv_timeout(Duration::from_secs(10)).unwrap_or_default();
+        assert!(
+            text.starts_with("Main thread wait chain (Windows):\n"),
+            "{text}"
+        );
+        if let Ok(h) = reader {
+            let _ = h.join();
+        }
     }
 
     #[test]
