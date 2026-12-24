@@ -344,3 +344,25 @@ def test_the_window_keeps_the_grid_rows_and_tells_rust_the_snap_grid() -> None:
     assert opened.index("_restoreView()") < opened.index("_tellGrid()")
     for key in ("gridOn", "gridSize", "snapOn", "snapEntOn", "guidesOn"):
         assert f"{key}: {key}," in window and f"kept.{key}" in window, key
+
+
+def test_the_snap_keys_also_take_the_shifted_sign_as_the_mapping_editor_does() -> None:
+    """07 S133 (the Device Mapping Editor's DeviceMapStatusBar.qml): on a US keyboard Qt can
+    report Ctrl+Shift+' as Ctrl+" and Ctrl+Shift+; as Ctrl+:, so Snap to Grid and Snap to
+    Entities bind both forms and run on an ambiguous match too. Fails on the old code: the
+    keys did not exist (and the first copy had the Shift form only)."""
+    keys = _code(_text("FlowKeys.qml"))
+    want = {
+        "flowEditor.snap.grid": ('sequences: ["Ctrl+Shift+\'", "Ctrl+\\""]', '"snap.grid"'),
+        "flowEditor.snap.entities": ('sequences: ["Ctrl+Shift+;", "Ctrl+:"]', '"snap.entities"'),
+    }
+    found = {}
+    for block in _blocks(keys, "Shortcut"):
+        action = _prop(block, "actionId")
+        if action in want:
+            found[action] = block
+    assert sorted(found) == sorted(want)
+    for action, (sequences, run) in want.items():
+        block = found[action]
+        assert sequences in block, (action, block)
+        assert "onActivatedAmbiguously:" in block and block.count(run) == 2, (action, block)

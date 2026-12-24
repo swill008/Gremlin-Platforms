@@ -131,15 +131,18 @@ Item {
     }
     Shortcut {
         property string actionId: "flowEditor.snap.grid"
-        sequence: "Ctrl+Shift+'"
+        // The shifted key also comes as its sign (Ctrl+"), as in the Device Mapping Editor.
+        sequences: ["Ctrl+Shift+'", "Ctrl+\""]
         enabled: _keys.here
         onActivated: if (_keys.ok()) _win.act("snap.grid", {}, "shortcut")
+        onActivatedAmbiguously: if (_keys.ok()) _win.act("snap.grid", {}, "shortcut")
     }
     Shortcut {
         property string actionId: "flowEditor.snap.entities"
-        sequence: "Ctrl+Shift+;"
+        sequences: ["Ctrl+Shift+;", "Ctrl+:"]
         enabled: _keys.here
         onActivated: if (_keys.ok()) _win.act("snap.entities", {}, "shortcut")
+        onActivatedAmbiguously: if (_keys.ok()) _win.act("snap.entities", {}, "shortcut")
     }
     Shortcut {
         property string actionId: "flowEditor.panel.fold"
