@@ -204,10 +204,13 @@ def start(ui: Ui, program: Program, profile: Path) -> str:
 def osc_boxes(ui: Ui, start: str) -> list[str]:
     """Three Send OSC boxes side by side behind the start, each sending to Mixer (the mock-ups'
     profile: one target shared by three boxes). Each is connected from the start's `out`: an
-    output box has no point of its own to chain the next from (16 S48)."""
+    output box has no point of its own to chain the next from (16 S48). Each gets an address
+    of its own, so none is unfinished: a save leaves unfinished boxes out of the file and the
+    open profile (04 S11)."""
     boxes = [new_box(ui, "send-osc", after={"box": start, "point": "out"}) for _ in range(3)]
-    for box in boxes:
+    for n, box in enumerate(boxes, start=1):
         assert set_value(ui, box, "target", MIXER)["ran"] is True
+        assert set_value(ui, box, "address", f"/mixer/{n}")["ran"] is True
     return boxes
 
 
