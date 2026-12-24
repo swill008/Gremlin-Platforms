@@ -291,6 +291,37 @@ fn esc_and_a_refusal_change_nothing() {
     assert_eq!(missing["code"], "not_found");
 }
 
+/// 3.4 (C-3's red frame): `value_check` answers "" for a typed text that is right and the owner's
+/// sentence for one that isn't, as the in-place editor and `flowEditor.box.value.check` read it, a
+/// shared value too; it changes nothing. Fails on the old code: it answered `{"ok": ...}` JSON,
+/// which both readers took as no refusal, so a bad value was never named.
+#[test]
+fn a_typed_value_check_is_empty_or_the_owners_sentence() {
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.value_check("osc1", "max", "0.5"), "");
+    let bad = ed.value_check("osc1", "max", "not a number");
+    assert!(
+        !bad.is_empty() && serde_json::from_str::<Value>(&bad).is_err(),
+        "{bad}"
+    );
+    assert_eq!(env.undo_label(), None);
+    assert_eq!(shown(&mut ed, "osc1", "max"), "1.00");
+    with_shared(|_| {
+        let ed = editor(&env);
+        assert_eq!(
+            ed.value_check("osc1", "target_address", "10.0.0.1:9100"),
+            ""
+        );
+        let bad = ed.value_check("osc1", "target_address", "not an address");
+        assert!(
+            !bad.is_empty() && serde_json::from_str::<Value>(&bad).is_err(),
+            "{bad}"
+        );
+    });
+    assert_eq!(env.undo_label(), None);
+}
+
 /// 16 S92: while the profile runs nothing is edited in place; the list still answers (13 S169).
 /// Fails on the old code: no `value_set`, `value_edit` or `value_choices`.
 #[test]
