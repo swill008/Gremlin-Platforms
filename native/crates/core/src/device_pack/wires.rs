@@ -436,13 +436,21 @@ impl<'a> PackImport<'a> {
             .into_iter()
             .filter(|block| block_id(block).is_none_or(|id| !shared.contains(&id)))
             .collect();
+        // The device's free control boxes in those modes are the file's (16 S63, S97): the old
+        // ones go first, so the places that come land beside what stays.
+        undo.free = Some(profile.document().free_controls.clone());
+        profile.replace_free_controls_of(&uid, &plan.modes, &[]);
+        // The places are the file's profile's world points: the incoming items of each mode move
+        // as one block onto the first free row of that mode's band here (16 S97; 08 S148).
+        let mut free = plan.free.clone();
+        let (osc_inputs, fresh) = profile
+            .place_arrivals(&osc_inputs, &fresh, &mut free)
+            .map_err(|e| e.to_string())?;
         let added = profile
             .add_inputs(&uid, &osc_inputs, &fresh, &shared)
             .map_err(|e| e.to_string())?;
         undo.added = added.keys;
-        // The device's free control boxes in those modes are the file's (16 S63, S97).
-        undo.free = Some(profile.document().free_controls.clone());
-        profile.replace_free_controls_of(&uid, &plan.modes, &plan.free);
+        profile.replace_free_controls_of(&uid, &plan.modes, &free);
         if !profile
             .document()
             .devices

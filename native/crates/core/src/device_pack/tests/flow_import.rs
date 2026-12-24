@@ -27,7 +27,7 @@ fn every_id(profile: &ProfileModel) -> Vec<String> {
 
 /// 08 S69, 04 S72, 08 S148: a file imported onto a second device whose ids are all taken (the
 /// same file is on another device already) gives every box, connection and start a new id, so
-/// none clashes, and the boxes keep their places; each copy's connections lead to its own
+/// none clashes, and the boxes keep their shape on the band's rows; each copy's connections lead to its own
 /// copies. Old code: the file's `<connect>`s and `<binding>`s couldn't be read, and only box ids
 /// were looked at, so a connection or start id was added twice.
 #[test]
@@ -58,9 +58,13 @@ fn an_import_gives_taken_boxes_connections_and_starts_new_ids_and_keeps_places()
         .filter(|a| a.attribute("type") == Some("smart-toggle"))
         .collect();
     assert_eq!(toggles.len(), 2);
-    for toggle in &toggles {
-        assert_eq!(place_of(toggle), Some(Place { x: 40, y: 120 }));
-    }
+    // The file's place is its profile's world point (16 S97): each import's block lands on a free
+    // row of the Default band (the first on its first row, y 40), the second below the first.
+    let at: Vec<Place> = toggles.iter().map(|t| place_of(t).unwrap()).collect();
+    assert_eq!(at[0], Place { x: 40, y: 40 }, "{at:?}");
+    assert_eq!(at[1].x, 40, "{at:?}");
+    assert!(at[1].y >= 40 + crate::flow_layout::ROW, "{at:?}");
+    assert_eq!((at[1].y - 40) % crate::flow_layout::ROW, 0, "{at:?}");
     // Each device's starts lead to its own toggle, and each toggle to its own Map to vJoy.
     let right = parse_guid(RIGHT).unwrap();
     let third = parse_guid(THIRD).unwrap();

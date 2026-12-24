@@ -19,12 +19,16 @@
 //! gates follow their control box (D-16-MOVE-ANY); [`Laid::saved_place`] turns a drawn place
 //! into the saved one (the same point for every other item); [`tidy`] answers saved places.
 //!
+//! Items that come from another profile ([`arrival_shifts`]) keep their shape and move as one
+//! block onto the first free row of their mode's band.
+//!
 //! Parts: `lanes` which lanes and bindings a view draws and what a lane inherits, `order`
 //! which band each box is drawn in, how deep it sits and which connections lead back round a
 //! loop (the chart's and History's loop mark, 16 S79), `arrange` the rows of a band, Align and
 //! Distribute.
 
 mod arrange;
+mod arrival;
 mod lanes;
 mod order;
 
@@ -34,6 +38,7 @@ use crate::flow::{self, BoxId, ConnectionId, FlowGraph, Gate, Item, Lane, Place,
 use crate::profile_xml::{Mode, Profile};
 
 pub use arrange::{align, distribute};
+pub use arrival::{arrival_shifts, Arriving};
 
 /// A size in chart units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

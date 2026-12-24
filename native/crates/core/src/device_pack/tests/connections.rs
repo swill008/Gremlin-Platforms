@@ -168,6 +168,12 @@ struct Shape {
 }
 
 fn shape(text: &str) -> Shape {
+    shape_moved(text, 0)
+}
+
+/// [`shape`] with every place `dy` lower: the shape an incoming flow has once it lands `dy` lower
+/// (16 S97: the block keeps its shape and moves as one).
+fn shape_moved(text: &str, dy: i32) -> Shape {
     let profile = read(text).unwrap_or_else(|e| panic!("{e}"));
     let graph = FlowGraph::of(&profile);
     let mut label: HashMap<String, String> = HashMap::new();
@@ -175,7 +181,7 @@ fn shape(text: &str) -> Shape {
         for binding in &input.bindings {
             let place = binding
                 .place
-                .map_or_else(String::new, |p| format!("@{},{}", p.x, p.y));
+                .map_or_else(String::new, |p| format!("@{},{}", p.x, p.y + dy));
             label.insert(
                 binding.id.clone(),
                 format!("start {}{place}", input.input_id),
@@ -184,7 +190,7 @@ fn shape(text: &str) -> Shape {
     }
     for element in &profile.library {
         let place =
-            place_of(element).map_or_else(|| "@none".to_owned(), |p| format!("@{},{}", p.x, p.y));
+            place_of(element).map_or_else(|| "@none".to_owned(), |p| format!("@{},{}", p.x, p.y + dy));
         label.insert(
             element.attribute("id").unwrap_or_default().to_owned(),
             format!("{}{place}", element.attribute("type").unwrap_or_default()),
@@ -310,8 +316,9 @@ fn both(a: &Shape, b: &Shape) -> Shape {
 /// profile (collect, build, zip) imports onto another stick of a profile whose Left stick still
 /// holds every one of the file's ids: each start, box and connection the import adds gets a new
 /// id (its own is taken, S69), the new connections lead to the new boxes, and the flow has the
-/// same boxes, the same connections in the same order and the same places. Fails on the old
-/// code: the old reader finds no list in a version 17 file.
+/// same boxes, the same connections in the same order and the same places relative to each other
+/// (the block lands on the band's first row, 16 S97). Fails on the old code: the old reader finds
+/// no list in a version 17 file.
 #[test]
 fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
     let source = flow_xml(FLOW);
@@ -346,7 +353,10 @@ fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
     );
     assert!(out.ok, "{}", out.error);
     let got = profile.xml_text();
-    assert_eq!(shape(&got), both(&shape(&here), &shape(&source)));
+    // The file's places are its profile's world points (16 S97): the whole flow moves as one block
+    // so its top (the box at y 60) is on the Default band's first row (y 40: the band's title is
+    // 40 high, nothing else is there at that height), 20 up, every offset the same.
+    assert_eq!(shape(&got), both(&shape(&here), &shape_moved(&source, -20)));
     // Ids: each one in the profile once; the file's are the Left stick's only, so all 13 the
     // import added (2 starts, 4 boxes, 7 connections) are new.
     let mut old_ids: HashSet<String> = ids(FLOW).into_iter().collect();
@@ -546,7 +556,9 @@ fn a_free_control_box_travels_with_its_device() {
     assert_eq!(free.len(), 1, "{}", profile.xml_text());
     assert_eq!(crate::profile_model::normalize_uuid(&free[0].device_id), right);
     assert_eq!((free[0].input_type.as_str(), free[0].input_id.as_str()), ("button", "9"));
-    assert_eq!(free[0].place, crate::flow::Place { x: 700, y: 64 });
+    // It comes with the wires' block (16 S97: the flow's top, y 60, lands on the band's first row,
+    // y 40), so it is 20 up from where the file had it.
+    assert_eq!(free[0].place, crate::flow::Place { x: 700, y: 44 });
     assert!(
         profile.document().inputs.iter().all(|i| i.input_id.trim() != "9"),
         "no binding is made for it"
