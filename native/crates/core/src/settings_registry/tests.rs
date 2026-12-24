@@ -259,7 +259,7 @@ fn the_logs_settings_are_the_log_rotation_owners_numbers() {
     assert!(!SPECS
         .iter()
         .any(|s| (s.section, s.group, s.name) == ("debug", "trace", "max-mb")));
-    // A saved value out of range reads as the default.
+    // A saved value in range is read.
     let config = config();
     register_with(&config, "D", "P").expect("registered");
     config
@@ -267,4 +267,30 @@ fn the_logs_settings_are_the_log_rotation_owners_numbers() {
         .expect("set");
     let limits = crate::log_file::Limits::from_config(&config);
     assert_eq!((limits.max_bytes, limits.copies), (1024 * 1024, 3));
+}
+
+/// Options › Logs (01 S248): a saved Logs value outside its range is never used. Each of the
+/// four is set out of range in the program's settings, and the readers give the defaults (1 MB
+/// and one older copy; crash dumps 5; trace 5 MB), not a clamped value. Fails if `pick` clamps
+/// instead of defaulting (for example `copies` 99 would read as 10).
+#[test]
+fn a_saved_value_out_of_range_reads_as_the_default() {
+    use crate::log_file::limits::{crash_dumps_kept, CRASH_DUMPS, TRACE_MAX_MB};
+    let config = config();
+    register_with(&config, "D", "P").expect("registered");
+    for (name, value) in [
+        ("copies", 99),
+        ("max-mb", 0),
+        ("trace-max-mb", 5000),
+        ("crash-dumps", 0),
+    ] {
+        config
+            .set(SECTION, GROUP, name, Value::Int(value))
+            .expect("set");
+    }
+    let limits = crate::log_file::Limits::from_config(&config);
+    assert_eq!((limits.max_bytes, limits.copies), (1024 * 1024, 1));
+    assert_eq!(crash_dumps_kept(&config), 5);
+    assert_eq!(TRACE_MAX_MB.read(&config), 5);
+    assert_eq!(CRASH_DUMPS.read(&config), 5);
 }
