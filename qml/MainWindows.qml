@@ -18,9 +18,15 @@ QtObject {
         Helpers.toggleComponent("DialogInputViewer.qml")
     }
 
+    // The component Module Setup is made from (the QML test swaps in a stand-in window).
+    property url _configureModuleSource: "DialogConfigureModule.qml"
+
     // card: the card a card command came from; menu commands leave it out
-    // and get the selected card.
-    function openConfigureModule(direction, card) {
+    // and get the selected card. opener: the window that asked (the Binding Flow
+    // Editor's Claim gate, 16 S72); Module Setup then belongs to that window, so it
+    // comes forward on its own and the main window stays where it is. Left out, the
+    // main window owns it.
+    function openConfigureModule(direction, card, opener) {
         if (!card || !card.slug)
             card = _moduleModel.focusedCardMap()
         // Tools > Output (Input) Module Setup on a card of the other kind
@@ -49,6 +55,7 @@ QtObject {
         if (configureWin) {
             var old = configureWin
             if (old.deviceName === name && old.deviceGuid === guid && old.direction === want) {
+                _ownedBy(old, opener)
                 old.raise()
                 old.requestActivate()
                 return
@@ -59,10 +66,11 @@ QtObject {
             // answering that question; leave it in front and open the asked
             // one once it closes (Discard, or Save then OK). Cancel drops
             // the request (03 S40).
-            _setupRequest = { "from": old, "direction": direction, "card": card }
+            _setupRequest = { "from": old, "direction": direction, "card": card, "opener": opener }
             old.close()
             if (old.visible) {
                 _dropSetupRequestOnCancel(old)
+                _ownedBy(old, opener)
                 old.raise()
                 old.requestActivate()
                 return
@@ -78,15 +86,21 @@ QtObject {
             windowTrace.responseBegin("window.open", "Module Setup")
         }
         try {
-            _makeConfigureModule(want, name, guid, timing)
+            _makeConfigureModule(want, name, guid, timing, opener)
         } finally {
             if (timing)
                 windowTrace.responseEnd("window.open")
         }
     }
 
-    function _makeConfigureModule(want, name, guid, timing) {
-        var comp = Qt.createComponent("DialogConfigureModule.qml")
+    // Raising a window raises its owner too, so the window that asked owns Module Setup.
+    function _ownedBy(win, opener) {
+        if (opener && win.transientParent !== opener)
+            win.transientParent = opener
+    }
+
+    function _makeConfigureModule(want, name, guid, timing, opener) {
+        var comp = Qt.createComponent(_configureModuleSource)
         if (comp.status !== Component.Ready) {
             if (timing)
                 windowTrace.responseDrop("window.first_frame", "Module Setup")
@@ -108,6 +122,7 @@ QtObject {
                 windowTrace.responseDrop("window.first_frame", "Module Setup")
             return
         }
+        _ownedBy(win, opener)
         configureWin = win
         if (timing) {
             var painted = function() {
@@ -135,7 +150,7 @@ QtObject {
                 if (typeof memoryRelease !== "undefined" && memoryRelease)
                     memoryRelease.request()
                 if (next)
-                    _root.openConfigureModule(next.direction, next.card)
+                    _root.openConfigureModule(next.direction, next.card, next.opener)
             })
         })
         win.show()
