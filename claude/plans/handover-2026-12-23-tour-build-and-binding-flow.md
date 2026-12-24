@@ -1151,3 +1151,71 @@ approved heavy work when it does). The status window (DISPLAY6) and the agent lo
 - 17:30 ctl Pause follow-up FETCHED (s2/central-optin b50d7af6d: Run while paused tells the window; wiring test; drop-based watch for tests; fail-first). Asked: make the wiring test exact (serial/test-only sink). Merge b50d7af6d (+ tighten delta) after CTLMERGE.
 - 17:32 FIX-LIST 68 DONE (box/libflake 96e195f48, fetched): apply_open checks the open path inside its own lock, else apply_saved(path); fail-first core + app (a real load in the gap); library_host race 5/5 under load. Plans/audits README index lines added for today's files (26136acd8). STARTED workflow trial9-prep-2 (wf_1c6d1057-aaa): MAPCHECK, WORDS2, CHECK9B.
 - 17:33 Sent the box e2e2: behaviour tests for 37 a (central box selectable; Delete splits) and 36 a (Swap backup keeps places; another profile lands as a block; Restore Import keeps) -> src\box-e2e2.bundle.
+
+## 27. COMPACTION HAND-OVER, PC clock ~17:35 (2026-12-24): read this first (supersedes 26's "next")
+
+**Where we are:** trial 8b is INSTALLED on the user's PC (14:37) and was CHECKED (what-to-check list filled,
+claude/audits/2026-12-24-trial8-what-to-check.md); its faults became FIX-LIST 56-68, all fixed (see below).
+Trial 9 = "move to stage 2 ... test the full product" + everything the user added today. The user: "then include
+the labled frames as well. wait until its all done before we build it." => NO trial 9 build until EVERY piece below
+is merged, compiled and tested. Every answer of the day: claude/plans/2026-12-24-questions-1525-world-core.md
+(1-37, all "approved as recommended"; clock note: its times ran ~70 min ahead). Prep files:
+claude/plans/2026-12-24-trial9-prep/ (merge dry run, NOBANDS-CONTRACT.md + addenda 1-3 + ANSWERS,
+MODEFILTER-CONTRACT.md, SPEC-DRAFTS-T9.md, TRIAL9-WHAT-TO-CHECK.md (box-checked), WORDS-T9.md (approved 30 a),
+WHATSNEW-T9-DRAFT.md, ocp-t9.md). Scratch copies of the same in E:/RustBuild/tmp/check-stage1/.
+
+**The final line:** pf9/t9 (worktree E:/RustBuild/wt/pf9-t9) at 22d5692b0 = final A (int9 [fix round 57/57B,
+58, 60, 62-64, 66, keys, gestfix; box post-C 5+6; s2 docs; f8b 66] + box t9fix + pinfix + the world plane
+(pf9/t9world) + world2 (2a/3a) + central-box opt-in 63bc19484, world_origin turn removed, joined gate has no item;
+fixes 783063de3, 03abd3458, d97ff1e4c) + final B early (box post-C 7-9, glossary 39df22cb1, f8b 59/61/65,
+ctl test fixes ad38974aa; merge fix 4c9df9f90) + qflake. Compiles clean on all 4 clippy lines. Clean suites on
+t9b (= the same minus FINAL-A's 3 commits): ws 7313/7, ui 1958/2, app 1822/2, qt_tools 9/0, QML 47/47.
+Known reds left: library_store x2 + device_pack restore_import (=> 36 a, nbcore), tests_central_optin guard
+(=> 3175fc1a2), profile_qml (OLD). Behaviour on t9-deploy: 342/11/7 (central gates 5/7; 16 s2beh reds).
+Bundle for the box: src\pc-t9-final.bundle (d30865f7a..22d5692b0).
+
+**Running now (never stop them; each reports):**
+- PC workflows: trial9-final-c (wf_b9a2df69-15b: FINALC Opus, pf9/t9c = t9 + pf9/nbqml b135cea7a (no-bands
+  QML) + pf9/frames 918c1ba89 (labelled frames, 31 a) + the frames hooks wired; j3); ctl-merge-t9d (wf_e149cb26-738:
+  CTLMERGE, pf9/t9d = t9 + s2/central-optin 3175fc1a2 (Pause/Resume at once); j3b); grid-merge-t9g
+  (wf_469dab5e-ca7: GRIDMERGE, pf9/t9g = t9 + box/grid a4a400880; s2-ui2); modefilter-qml-and-help
+  (wf_e256488c-1c6: MODEQML Opus on pf9/modeqml off pf9/nbqml, Show Only a Mode QML against the contract's names
+  dim/modeFocus/setModeFocus/flowEditor.show.mode/allModes; HELP9 on pf9/helpt9 off pf9/frames, the Help for no
+  bands/tags/mode filter); trial9-prep-2 (wf_1c6d1057-aaa: MAPCHECK -> MAP-CHECK-T9.md, WORDS2 -> WORDS-T9b.md
+  (new words since 30 a: ASK the user to approve them), CHECK9B -> updates TRIAL9-WHAT-TO-CHECK.md and
+  WHATSNEW-T9-DRAFT.md in E:/RustBuild/tmp/check-stage1/).
+- Monitors: PC UTILISATION (util_monitor.sh, task bwr0y2rnr) and SLOT-CHECK (scratch 919146358888/
+  slot_check2.py, task b98ba2gns; reads Z review\box-load.md and READY-QUEUE.md); re-arm each every 30 min.
+- The box (bridge:session_019nw5XxvFxnXPWh3C7nd3pd): nbcore (no-bands RUST core on box/nobands-core, + 36 a
+  (the Swap's automatic backup and Restore Import keep places), 13 S171/S125 per 3a, arrival heights, snap_up;
+  then the mode-filter RUST side queued: dim, modeFocus, setModeFocus); s2beh (the 16 Stage 2 behaviour reds;
+  question 23 a: a "value" arg type); ctl (37 a: a central box selectable, Delete splits; the wiring test made
+  exact); flowread (35 a: window.read's flowEditor key; FRAMES-API-READ stays open for the wiring merge);
+  grid's drop/Ctrl change (07 S142); e2e2 (behaviour tests for 36 a, 37 a). Box VM disk: clean-up rule is the
+  LEAD's (I decide whether data is needed; the user is told after); target-ocpt9 approved, not yet cleared.
+- FETCHED box pieces waiting for the merge: box/grid a4a400880 (in GRIDMERGE), s2/central-optin b50d7af6d
+  (3175fc1a2 in CTLMERGE, then b50d7af6d + the tighten delta), box/ctl-gatemove 2a33f8177 (+ d96606e9b
+  nothing_saved test fix), box/panelflake 00e4a253b, box/libflake 96e195f48 (FIX-LIST 68), box/e2e 536fa0735
+  (31 behaviour tests for frames/grid/no bands/mode filter; read through chart() = window.read flowEditor).
+
+**Next, in order (the ready queue: scratch 919146358888/READY-QUEUE.md):**
+1. As FINALC lands: one writer for the 3 small no-bands QML gaps (WORLD-ABOVE-ORIGIN: items above/left of the
+   origin must be reachable; a found path at the view's top cuts its tag; box culling ignores the tag's room).
+2. When nbcore lands: merge nbcore into pf9/t9c, then CTLMERGE's t9d, GRIDMERGE's t9g (the pending box's first
+   place: nbcore's next_row is the one owner; chart.rs:918's snap goes), the ctl follow-ups, gatemove, panelflake,
+   libflake, flowread, e2e, then MODEQML + the box's mode-filter Rust, HELP9. Renumber any S-number clash
+   (frames S336-S340, grid S339/S340). Apply map fragments (MAP-CHECK-T9.md). Compile, full suites ONE run at a
+   time (two runs at once broke plugin_elite), QML, guards, behaviour incl. the e2e files.
+3. Then: tools/control_api_reference.py --refresh; DRAFT-next.md lines from WHATSNEW-T9-DRAFT.md; the words
+   round 2 (WORDS-T9b.md) to the user; set WT=<final worktree> and run E:/RustBuild/stage1-trial9-build.sh,
+   postbuild-s1-trial9.sh (scratch 386170182178; it has a behaviour step 8 and the fixed tour test),
+   stage1-inst-t9.sh (installer to E:/RustBuild/installers/trial9/). Install only when the user says (they
+   said for 8b "install trial 8b when the checks pass"; ask for 9), backup first (stage1-backup.ps1).
+4. After the install: the live check with the check list, plus FIX-LIST 6/56 (the Keyboard Shortcuts keys) on the
+   real window, item 53 (Stage 2's Library drag) live, item 50 (the main window stays behind) with the user.
+
+**The user's rules today (memory has them):** plan with the user before any NEW change; first line of a reply
+says when the user's message answers a question ("That answers question N ..."); one subject per message;
+questions numbered, recommended a), with effort; no wrap_up buttons; keep both machines loaded (the user asked
+twice: run compile jobs and prep in parallel, never idle-wait); the clean-up rule is the LEAD's; never 'poetry run'
+on C: (a checker made a venv there; deleted at the user's word).
