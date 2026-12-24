@@ -26,7 +26,7 @@ Reading what is dim: contract 1 says Rust writes `"dim": true` on the chart
 entries and `modeFocus` in the chart JSON, read through `window.read`. The
 contract names no object or key for it, so ONE seam, `chart()`, reads it (assumed
 a top-level `flowEditor` key of the `window.read` answer holding the chart JSON;
-asked of main, option a). Frames are read from `chart["frames"]` entries
+question 35 a, approved). Frames are read from `chart["frames"]` entries
 `{id, rect {x, y, w, h}, inside [item ids]}` (pf9/frames 918c1ba89
 flow_frames.js).
 
@@ -38,7 +38,7 @@ Needs:
 - NOT YET MERGED: `flowEditor.frame.add {x, y, width, height, label}` and
   `flowEditor.frame.move {frame, x, y, alone}` (pf9/frames 918c1ba89);
   `chart["frames"]` (assumed shape above).
-- ASSUMED (asked of main): the `window.read` key `flowEditor` of the seam `chart()`.
+- NOT YET BUILT (box/flowread; question 35 a, approved): the `flowEditor` key of `window.read`, read by the seam `chart()`.
 - Not here, the QML tests' (a click cannot be sent through the control API): a faint
   box cannot be clicked, selected or dragged; area select and Select All take no
   dim item (contract 7, test 6).
@@ -183,11 +183,11 @@ def open_editor(ui: Ui) -> str:
 
 
 def chart(ui: Ui, title: str) -> dict[str, Any]:
-    """The chart JSON. THE ONE SEAM (assumed, asked of main): the `flowEditor`
-    key of the `window.read` answer. NOT YET BUILT for `modeFocus` and `dim`."""
-    answer = ui.call("window.read", window=title, details=True)
-    assert "flowEditor" in answer, f"window.read has no chart: {sorted(answer)}"
-    return dict(answer["flowEditor"])
+    """The chart JSON. THE ONE SEAM (the user, ~17:03 PC clock, "approved as
+    recommended" to question 35 a): `window.read` on the Binding Flow Editor answers
+    one `flowEditor` key with the chart data (read-only, 13 S42). NOT YET BUILT
+    (box/flowread); `modeFocus` and `dim` are NOT YET BUILT too."""
+    return dict(ui.call("window.read", window=title)["flowEditor"])
 
 
 def mode_name(c: dict[str, Any], entry: dict[str, Any]) -> str:
