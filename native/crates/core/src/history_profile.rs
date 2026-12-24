@@ -136,7 +136,13 @@ fn qualified(namespace: Option<&str>, local: &str) -> String {
     }
 }
 
-fn convert(node: roxmltree::Node<'_, '_>) -> XElem {
+/// One element and what it holds, `depth` levels down (the root is 1); None when an element is
+/// deeper than the profile reader's [`crate::profile_xml::MAX_DEPTH`] (N4, the same limit as F7):
+/// the text is refused as XML that can't be read, and the walk never runs out of stack.
+fn convert(node: roxmltree::Node<'_, '_>, depth: usize) -> Option<XElem> {
+    if depth > crate::profile_xml::MAX_DEPTH {
+        return None;
+    }
     let tag = node.tag_name();
     let mut element = XElem {
         tag: qualified(tag.namespace(), tag.name()),
@@ -158,7 +164,7 @@ fn convert(node: roxmltree::Node<'_, '_>) -> XElem {
                     None => element.text = Some(text),
                 }
             }
-            element.children.push(convert(child));
+            element.children.push(convert(child, depth + 1)?);
         } else if child.is_text() {
             pending.push_str(child.text().unwrap_or(""));
         }
@@ -169,10 +175,11 @@ fn convert(node: roxmltree::Node<'_, '_>) -> XElem {
             None => element.text = Some(pending),
         }
     }
-    element
+    Some(element)
 }
 
-/// `_parse(text)`: the profile's root; `None` for no text or XML that can't be read.
+/// `_parse(text)`: the profile's root; `None` for no text or XML that can't be read (nested
+/// too deeply included).
 fn parse(text: Option<&str>) -> Option<XElem> {
     let text = text.filter(|t| !t.is_empty())?;
     let text = text.trim_start_matches('\u{feff}');
@@ -181,7 +188,7 @@ fn parse(text: Option<&str>) -> Option<XElem> {
         ..roxmltree::ParsingOptions::default()
     };
     let doc = roxmltree::Document::parse_with_options(text, options).ok()?;
-    Some(convert(doc.root_element()))
+    convert(doc.root_element(), 1)
 }
 
 // ---- String helpers ---------------------------------------------------------
