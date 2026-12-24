@@ -17,8 +17,10 @@ use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use gremlin_core::facts::Facts;
+use gremlin_core::health::Finding;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::script_list::ScriptView;
+use gremlin_core::trace::Tracer;
 use gremlin_os_win::diagnostics::RunningSection;
 use gremlin_ui::main_thread_qt::QtMainThread;
 use serde_json::{json, Value};
@@ -135,7 +137,7 @@ impl RunningNow {
             out.push(threads(engine));
         }
         out.push(stacks(&self.reads.stacks));
-        out.push(memory());
+        out.push(memory(gremlin_core::trace::global()));
         out.push(health());
         out.push(last_run(logs, &self.diagnostics));
         out.push(hidhide(&self.reads.hidhide));
@@ -252,12 +254,17 @@ fn stacks(read: &CallRead) -> RunningSection {
     })
 }
 
-/// The `perf.memory` read (the same lines state.txt ends with).
-fn memory() -> RunningSection {
-    let lines = crate::shell::memory_calls::diagnostics_lines(gremlin_core::trace::global());
+/// `tracer`'s `perf.memory` read (the same lines state.txt ends with), one line each.
+fn memory(tracer: &Tracer) -> RunningSection {
+    let lines = crate::shell::memory_calls::diagnostics_lines(tracer);
+    let mut full = String::new();
+    for line in &lines {
+        full.push_str(line);
+        full.push('\n');
+    }
     RunningSection {
         id: "memory",
-        full: Ok(lines.concat()),
+        full: Ok(full),
         short: plural(lines.len(), "line", "lines"),
     }
 }
@@ -266,23 +273,34 @@ fn memory() -> RunningSection {
 fn health() -> RunningSection {
     let found = crate::main_health::program_health()
         .ok_or_else(|| "Health isn't installed yet.".to_owned())
-        .and_then(|health| health.open_findings());
+        .and_then(|health| health.open_findings())
+        .map(|rows| {
+            rows.into_iter()
+                .map(|(row, findings)| {
+                    let binding = format!(
+                        "{} / {} / {} ({})",
+                        row.device_name, row.mode, row.input_label, row.action_name
+                    );
+                    (binding, findings)
+                })
+                .collect()
+        });
+    health_section(found)
+}
+
+/// The Health section from the findings of each binding (named "device / mode / input
+/// (action)"), or why they weren't read: the count, then one line per binding with each
+/// finding's check and why.
+fn health_section(found: Result<Vec<(String, Vec<Finding>)>, String>) -> RunningSection {
     let (full, count) = match found {
         Ok(rows) => {
             let mut text = format!("{}\n", plural(rows.len(), "binding", "bindings"));
-            for (row, findings) in &rows {
+            for (binding, findings) in &rows {
                 let checks: Vec<String> = findings
                     .iter()
                     .map(|f| format!("{}: {}", f.check, f.why))
                     .collect();
-                text.push_str(&format!(
-                    "{} / {} / {} ({}): {}\n",
-                    row.device_name,
-                    row.mode,
-                    row.input_label,
-                    row.action_name,
-                    checks.join("; ")
-                ));
+                text.push_str(&format!("{binding}: {}\n", checks.join("; ")));
             }
             (Ok(text), rows.len())
         }

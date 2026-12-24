@@ -15,6 +15,7 @@ use gremlin_core::device_pack::PackExport;
 use gremlin_core::device_zip;
 use gremlin_core::doctor::{self, Scope};
 use gremlin_core::modules::read_modules;
+use gremlin_core::notices::MainThread;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
 use gremlin_os_win::diagnostics::{
@@ -24,6 +25,7 @@ use gremlin_os_win::diagnostics::{
 use gremlin_ui::backends::device_pack::PackOwners;
 use gremlin_ui::main_thread_qt::QtMainThread;
 use gremlin_ui::window_plumbing::tools::{qt::QtSeam, Seam};
+use gremlin_ui_shim::pictures_ffi::{png_bytes, QImage};
 use serde_json::{Map, Value};
 
 use crate::pack_owners::AppPackOwners;
@@ -50,9 +52,8 @@ pub(crate) fn window_state() -> WindowStateFn {
     })
 }
 
-/// How long the main thread gets to take the window pictures (or count the windows).
+/// How long the main thread gets to take the window pictures.
 const SHOTS_LIMIT: Duration = Duration::from_secs(20);
-const COUNT_LIMIT: Duration = Duration::from_secs(3);
 
 /// A zip file name from a device or window name: no character Windows refuses, never empty,
 /// and different from the names in `taken` (a twin gets " (2)"); the name joins `taken`.
@@ -150,27 +151,61 @@ fn vjoy_report_text(devices: &[DeviceInfo]) -> String {
     out
 }
 
-/// A picture of every shown window through the window tools' own grab, on the main thread
-/// (`dir` holds the pictures for a moment).
-fn grab_windows(dir: &Path) -> Vec<Item> {
+/// The shown windows' pictures as the window's thread took them: each one's zip name and its
+/// picture (None: the window couldn't be pictured).
+type Grabbed<P> = Vec<(String, Option<P>)>;
+
+/// On the window's thread: a picture of every shown window through the window tools' own grab,
+/// kept in memory. No encoding and no file work here (after-checkpoint question 27 a).
+fn grab_windows() -> Grabbed<QImage> {
     let seam = QtSeam;
-    let _ = std::fs::create_dir_all(dir);
     let mut taken = Vec::new();
-    let mut out = Vec::new();
-    for (i, win) in seam.windows().into_iter().filter(|w| w.visible).enumerate() {
-        let name = unique_name(&win.title, &mut taken);
-        let file = dir.join(format!("window-{i}.png"));
-        let grabbed = seam.grab(win.ptr, &file.display().to_string());
-        let result = match grabbed.as_str() {
-            "null" => Err("the window couldn't be pictured".to_owned()),
-            "nosave" => Err("the picture couldn't be written".to_owned()),
-            _ => std::fs::read(&file).map_err(|e| format!("the picture couldn't be read: {e}")),
-        };
-        let _ = std::fs::remove_file(&file);
-        out.push((name, result));
-    }
-    let _ = std::fs::remove_dir(dir);
-    out
+    seam.windows()
+        .into_iter()
+        .filter(|w| w.visible)
+        .map(|win| {
+            (
+                unique_name(&win.title, &mut taken),
+                seam.grab_image(win.ptr),
+            )
+        })
+        .collect()
+}
+
+/// The window pictures for the zip: `grab` takes them on `main` within `limit`, then `encode`
+/// makes each a PNG file's bytes on the calling thread (the save's worker), so the window's
+/// thread only grabs.
+fn pictures<P: Send + 'static>(
+    main: &dyn MainThread,
+    limit: Duration,
+    grab: impl FnOnce() -> Grabbed<P> + Send + 'static,
+    encode: impl Fn(&P) -> Option<Vec<u8>>,
+) -> Vec<Item> {
+    let Ok(grabbed) = crate::shell::window_calls::hop(main, limit, grab) else {
+        return vec![(
+            "windows".to_owned(),
+            Err("the program's window thread didn't answer in time".to_owned()),
+        )];
+    };
+    grabbed
+        .into_iter()
+        .map(|(name, picture)| {
+            let png = match picture {
+                None => Err("the window couldn't be pictured".to_owned()),
+                Some(p) => encode(&p).ok_or_else(|| "the picture couldn't be written".to_owned()),
+            };
+            (name, png)
+        })
+        .collect()
+}
+
+/// How many shown windows `main` counts within `limit`; `None` when it doesn't answer in time
+/// (a busy window thread is never read as no window open, after-checkpoint question 19 a).
+fn count_windows(main: &dyn MainThread, limit: Duration) -> Option<usize> {
+    crate::shell::window_calls::hop(main, limit, || {
+        QtSeam.windows().iter().filter(|w| w.visible).count()
+    })
+    .ok()
 }
 
 /// The program's facts for Save Diagnostics.
@@ -345,11 +380,8 @@ impl DiagSource for ProgramDiagSource {
         vjoy_report_text(&self.devices.joystick_devices())
     }
 
-    fn window_count(&self) -> usize {
-        crate::shell::window_calls::hop(&QtMainThread, COUNT_LIMIT, || {
-            QtSeam.windows().iter().filter(|w| w.visible).count()
-        })
-        .unwrap_or(0)
+    fn window_count(&self) -> Option<usize> {
+        count_windows(&QtMainThread, diagnostics::WINDOW_COUNT_LIMIT)
     }
 
     /// Any thread (the save collects the zip on a worker): every read in [`running`] is safe
@@ -360,15 +392,7 @@ impl DiagSource for ProgramDiagSource {
     }
 
     fn window_screenshots(&self) -> Vec<Item> {
-        let data = self.tester.parent().unwrap_or(&self.logs);
-        let dir = data.join(format!(".diagnostics-shots-{}", std::process::id()));
-        crate::shell::window_calls::hop(&QtMainThread, SHOTS_LIMIT, move || grab_windows(&dir))
-            .unwrap_or_else(|_| {
-                vec![(
-                    "windows".to_owned(),
-                    Err("the program's window thread didn't answer in time".to_owned()),
-                )]
-            })
+        pictures(&QtMainThread, SHOTS_LIMIT, grab_windows, png_bytes)
     }
 }
 
@@ -511,6 +535,90 @@ mod tests {
             settings: false,
         };
         assert!(doctor_list(off).starts_with("Doctor:"));
+    }
+
+    /// A window's thread that never takes a job.
+    struct Busy;
+
+    impl MainThread for Busy {
+        fn is_main(&self) -> bool {
+            false
+        }
+        fn post(&self, _job: Box<dyn FnOnce() + Send>) {}
+    }
+
+    /// 01 S254 (after-checkpoint question 19 a): a window's thread that doesn't count the
+    /// windows in time gives no count, not 0. Fails on the old code: `window_count` answered 0
+    /// (`unwrap_or(0)`), so a busy window thread read as no window open.
+    #[test]
+    fn a_busy_window_thread_gives_no_count_not_zero() {
+        assert_eq!(count_windows(&Busy, Duration::from_millis(20)), None);
+    }
+
+    /// A window's thread that is never the caller's: each job runs on a thread of its own.
+    struct Elsewhere;
+
+    impl MainThread for Elsewhere {
+        fn is_main(&self) -> bool {
+            false
+        }
+        fn post(&self, job: Box<dyn FnOnce() + Send>) {
+            std::thread::spawn(job);
+        }
+    }
+
+    /// After-checkpoint question 27 a (01 S251): the window's thread only takes the pictures;
+    /// each is encoded on the save's own thread, and a window that couldn't be pictured or a
+    /// picture that couldn't be encoded says so in the zip. Fails on the old code: the encode,
+    /// write, read and delete of every picture ran inside the hop, on the window's thread
+    /// (`grab_windows` saved each picture to a file there and read it back).
+    #[test]
+    fn the_pictures_are_encoded_off_the_window_thread() {
+        use std::sync::Mutex;
+        use std::thread::{self, ThreadId};
+
+        let grabbed_on = Arc::new(Mutex::new(None::<ThreadId>));
+        let on = Arc::clone(&grabbed_on);
+        let encoded_on = Mutex::new(Vec::new());
+        let items = pictures(
+            &Elsewhere,
+            Duration::from_secs(10),
+            move || {
+                *on.lock().unwrap() = Some(thread::current().id());
+                vec![
+                    ("Main".to_owned(), Some(7_u8)),
+                    ("Gone".to_owned(), None),
+                    ("Blank".to_owned(), Some(0)),
+                ]
+            },
+            |p: &u8| {
+                encoded_on.lock().unwrap().push(thread::current().id());
+                (*p != 0).then(|| vec![*p])
+            },
+        );
+        let window_thread = *grabbed_on.lock().unwrap();
+        let encoded_on = encoded_on.into_inner().unwrap();
+        let here = thread::current().id();
+        assert_ne!(
+            window_thread.expect("the grab ran"),
+            here,
+            "the grab ran on the window's thread"
+        );
+        assert_eq!(encoded_on, vec![here, here]);
+        assert_eq!(
+            items,
+            vec![
+                ("Main".to_owned(), Ok(vec![7])),
+                (
+                    "Gone".to_owned(),
+                    Err("the window couldn't be pictured".to_owned())
+                ),
+                (
+                    "Blank".to_owned(),
+                    Err("the picture couldn't be written".to_owned())
+                ),
+            ]
+        );
     }
 
     /// Fails on the old code: no zip file names were made from device and window names.

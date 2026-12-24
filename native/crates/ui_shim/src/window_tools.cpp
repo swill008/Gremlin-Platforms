@@ -1039,22 +1039,35 @@ rust::String folder_of(rust::Str path)
                  folder.absolutePath());
 }
 
+namespace {
+
+// The window tools' one grab: grabWindow() with the debug frame hidden
+// (debug_mode.hidden_frames: the red frame is not in a picture).
+QImage grab_hidden(QQuickWindow* w)
+{
+    gremlin_debug_frame::HiddenFrames hidden(w);
+    return w->grabWindow();
+}
+
+}  // namespace
+
 rust::String grab_window(std::size_t window, rust::Str path)
 {
     QQuickWindow* w = window_of(window);
     if (w == nullptr)
         return rust::String("null");
-    QImage image;
-    {
-        // debug_mode.hidden_frames: the red frame is not in a screenshot.
-        gremlin_debug_frame::HiddenFrames hidden(w);
-        image = w->grabWindow();
-    }
+    const QImage image = grab_hidden(w);
     if (image.isNull())
         return rust::String("null");
     if (!image.save(qtext(path)))
         return rust::String("nosave");
     return rtext(QStringLiteral("%1x%2").arg(image.width()).arg(image.height()));
+}
+
+QImage grab_window_image(std::size_t window)
+{
+    QQuickWindow* w = window_of(window);
+    return w == nullptr ? QImage() : grab_hidden(w);
 }
 
 rust::String grab_window_rect(std::size_t window, rust::Str path, std::int32_t x,
@@ -1063,11 +1076,7 @@ rust::String grab_window_rect(std::size_t window, rust::Str path, std::int32_t x
     QQuickWindow* w = window_of(window);
     if (w == nullptr)
         return rust::String("null");
-    QImage image;
-    {
-        gremlin_debug_frame::HiddenFrames hidden(w);
-        image = w->grabWindow();
-    }
+    const QImage image = grab_hidden(w);
     if (image.isNull())
         return rust::String("null");
     // The rectangle is in the window's own pixels; the picture may have more per pixel.

@@ -2,12 +2,16 @@
 
 //! The control API's window tools, Qt half (13 S38-S45, D-RUST-J-WINDOW-TOOLS): the bridge to
 //! `src/window_tools.cpp`. Windows and items cross as pointer-sized integers / walk ids, each
-//! checked on the C++ side before use. The rules (naming, picking, key names, answers) are in
-//! `gremlin_ui::window_plumbing::tools`; both programs call them. Main (Qt) thread only.
+//! checked on the C++ side before use; a window picture comes back as `cxx_qt_lib::QImage`. The
+//! rules (naming, picking, key names, answers) are in `gremlin_ui::window_plumbing::tools`; both
+//! programs call them. Main (Qt) thread only.
 
 #[cxx_qt::bridge(namespace = "gremlin_window_tools")]
 pub mod ffi {
     unsafe extern "C++" {
+        include!("cxx-qt-lib/qimage.h");
+        #[namespace = ""]
+        type QImage = cxx_qt_lib::QImage;
         include!("gremlin_window_tools_shim.h");
 
         /// The QQuickWindows as JSON [{"ptr", "title", "visible", "main"}].
@@ -62,6 +66,10 @@ pub mod ffi {
         fn folder_of(path: &str) -> String;
         /// `window.screenshot`: "null", "nosave" or "<width>x<height>".
         fn grab_window(window: usize, path: &str) -> String;
+        /// Save Diagnostics' window picture: `grab_window`'s grab kept in memory (nothing
+        /// saved), a null picture when the window is gone. The picture may go to another
+        /// thread to be encoded.
+        fn grab_window_image(window: usize) -> QImage;
         /// `window.screenshot` with an item: the window grab cropped to the rectangle:
         /// "null", "nosave", "empty" or "<width>x<height>".
         fn grab_window_rect(
@@ -103,10 +111,10 @@ pub mod ffi {
 pub use ffi::{
     activate, animations_set, click_held, clipboard_set_text, clipboard_text, close_window,
     dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers, focus_item,
-    focused_id, folder_of, grab_window, grab_window_rect, help_book_json, hold_item, items_json,
-    key, menu_read, mouse, move_window, platform_name, resize, screens_json, scroll_item, set_text,
-    set_value, set_window_state, type_keys, ui_effects_enabled, unsaved_windows_json,
-    window_geometry, window_source, windows_json,
+    focused_id, folder_of, grab_window, grab_window_image, grab_window_rect, help_book_json,
+    hold_item, items_json, key, menu_read, mouse, move_window, platform_name, resize, screens_json,
+    scroll_item, set_text, set_value, set_window_state, type_keys, ui_effects_enabled,
+    unsaved_windows_json, window_geometry, window_source, windows_json,
 };
 
 use std::collections::VecDeque;

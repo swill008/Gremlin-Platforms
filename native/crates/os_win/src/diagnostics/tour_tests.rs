@@ -112,7 +112,7 @@ fn a_part_the_plan_leaves_out_is_not_listed_and_windows_are_one_estimated_row() 
     let dir = temp("left");
     let mut plan = plan_in(&dir);
     plan.unticked = vec!["history".into(), "windows-errors".into(), "profile".into()];
-    plan.window_count = 3;
+    plan.window_count = Some(3);
     let parts = files_by_part(&plan);
     assert!(parts.iter().all(|p| p.id != "history" && p.id != "profile"));
     let shots = parts.iter().find(|p| p.id == "screenshots").expect("shots");
@@ -438,8 +438,8 @@ impl DiagSource for Running {
         Ok("state".into())
     }
     fn log_exception(&self, _: &str) {}
-    fn window_count(&self) -> usize {
-        2
+    fn window_count(&self) -> Option<usize> {
+        Some(2)
     }
     fn running_now(&self) -> Vec<RunningSection> {
         vec![section("memory", Ok("100 MB"))]
@@ -463,7 +463,7 @@ fn the_running_now_file_comes_from_the_program_and_belongs_to_the_logs_part() {
         .find(|(n, _)| n == "running-now.txt")
         .expect("file");
     assert!(file.1.contains("== Memory ==\n100 MB"));
-    assert_eq!(with.window_count, 2);
+    assert_eq!(with.window_count, Some(2));
     let listed = files_by_part(&with);
     let logs = listed.iter().find(|p| p.id == "logs").expect("logs");
     assert!(names(logs).contains(&"running-now.txt"));
@@ -477,6 +477,72 @@ fn the_running_now_file_comes_from_the_program_and_belongs_to_the_logs_part() {
         .expect("entries")
         .iter()
         .any(|(n, _)| n == "running-now.txt"));
+}
+
+/// A program whose window's thread did not count the windows in time.
+struct Busy;
+
+impl DiagSource for Busy {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
+        Err(DiagError::Failed("none".into()))
+    }
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
+        Err(DiagError::Failed("none".into()))
+    }
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
+        Err(DiagError::Failed("none".into()))
+    }
+    fn devices(&self) -> serde_json::Value {
+        serde_json::json!({})
+    }
+    fn versions(&self) -> serde_json::Value {
+        serde_json::json!({})
+    }
+    fn profile(&self) -> Option<ProfileFacts> {
+        None
+    }
+    fn window_state(&self) -> Result<String, DiagError> {
+        Ok("Main: shown".into())
+    }
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
+        Ok(Vec::new())
+    }
+    fn snapshot_text(&self) -> Result<String, DiagError> {
+        Ok("state".into())
+    }
+    fn log_exception(&self, _: &str) {}
+    fn window_count(&self) -> Option<usize> {
+        None
+    }
+}
+
+/// 01 S254 (after-checkpoint question 19 a): a window count the window's thread did not give in
+/// time is unknown, never 0: window-state.txt starts by saying so, and the screenshots get no
+/// estimated row. Fails on the old code: the count was a plain number, so a busy window thread
+/// read as no window open and the zip said nothing about it.
+#[test]
+fn an_unknown_window_count_is_said_so_not_written_as_none() {
+    let clock = gremlin_core::clock::program();
+    let now = now_local(clock.as_ref()).expect("clock");
+    let plan = collect_parts(&["logs", "screenshots"], &Busy, vec![], &now).expect("plan");
+    assert_eq!(plan.window_count, None);
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    let state = texts
+        .iter()
+        .find(|(n, _)| n == "window-state.txt")
+        .expect("window-state.txt");
+    assert_eq!(
+        state.1,
+        "Open windows: unknown (the window thread did not answer in 3 s)\nMain: shown"
+    );
+    let listed = files_by_part(&plan);
+    assert!(
+        listed
+            .iter()
+            .filter(|p| p.id == "screenshots")
+            .all(|p| p.files.is_empty()),
+        "no estimate without a count"
+    );
 }
 
 /// 01 S251, T19: choosing the screenshots' one row takes every window's picture (they are taken

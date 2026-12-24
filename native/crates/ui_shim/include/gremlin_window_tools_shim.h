@@ -7,6 +7,7 @@
 // The rules (names, picking, key names, answers) are Rust: native/crates/ui/src/
 // window_plumbing/tools.rs.
 #pragma once
+#include <QtGui/QImage>
 #include <cstddef>
 #include <cstdint>
 
@@ -89,6 +90,10 @@ void finish_edit(std::int32_t id, bool in_spin_box);
 rust::String folder_of(rust::Str path);
 // window.screenshot: grabWindow() saved to `path`: "null", "nosave" or "<width>x<height>".
 rust::String grab_window(std::size_t window, rust::Str path);
+// Save Diagnostics' window picture: the same grab as grab_window (the debug frame hidden), kept
+// in memory and saved nowhere; a null picture when the window is gone. Main thread; the picture
+// may then be encoded on any thread (QImage is reentrant, its sharing counted atomically).
+QImage grab_window_image(std::size_t window);
 
 // window.screenshot with an item: the window's grab cropped to (x, y, width, height) in window
 // pixels, saved to `path`: "null", "nosave", "empty" or "<width>x<height>".

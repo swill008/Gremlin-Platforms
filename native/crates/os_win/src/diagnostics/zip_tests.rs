@@ -82,8 +82,8 @@ impl DiagSource for ZipSource {
             .push((scope.profile, scope.settings));
         self.doctor.clone()
     }
-    fn window_count(&self) -> usize {
-        3
+    fn window_count(&self) -> Option<usize> {
+        Some(3)
     }
 }
 
@@ -247,7 +247,7 @@ fn the_rows_give_the_report_first_then_each_file_with_its_size() {
         .expect("the estimate");
     assert_eq!(
         shots.bytes,
-        source.window_count() as u64 * SHOT_ESTIMATE_BYTES
+        source.window_count().expect("a count") as u64 * SHOT_ESTIMATE_BYTES
     );
     assert!(shots.estimated);
     assert!(
