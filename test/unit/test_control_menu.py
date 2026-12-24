@@ -133,6 +133,7 @@ def _smoke(capture: bool) -> None:
                     obj.setProperty(prop, value)
             entry = {"new": json.loads(ev("dump(newMenu())"))}
             entry["ids"] = json.loads(ev("idsOf(newMenu())"))
+            entry["hints"] = json.loads(ev("hintsOf(newMenu())"))
             if capture:
                 entry["old"] = json.loads(ev("dump(oldMenu())"))
             res[name] = entry
@@ -254,13 +255,54 @@ def test_device_bindings_row_menu_in_full(tmp_path: pathlib.Path) -> None:
 
 def test_rows_run_declared_ids(tmp_path: pathlib.Path) -> None:
     # 13 S163: Edit in Flow Editor runs <page>.row.editInFlow; the old
-    # <page>.row.addAction is not declared. (The Insert rows' own id,
-    # <page>.row.insertItem, depends on how ROWS-QML builds the submenu.)
+    # <page>.row.addAction is not declared. Each Insert row runs
+    # <page>.row.insertItem (control_menu_insert.js sets that actionId).
     out = _run(tmp_path)
     for page in _FILES:
         ids = out[page]["row"]["ids"]
         assert ids.get("Edit in Flow Editor", "").endswith(".row.editInFlow"), (page, ids)
         assert not any(v.endswith(".row.addAction") for v in ids.values()), page
+        for kind in ("Tempo", "Wait"):
+            got = ids.get(f"Insert > {kind}", "")
+            assert got.endswith(".row.insertItem"), (page, kind, ids)
+
+
+def test_insert_submenu_holds_the_offered_kinds(tmp_path: pathlib.Path) -> None:
+    """16 S134, S135: the Insert row is a submenu of the stand-in's OfferedKinds:
+    the quick kind (Tempo), then one section per group (Other: Wait). Fails if
+    the submenu is empty, flat, or built from the wrong object."""
+    out = _run(tmp_path)
+    for page in _FILES:
+        for name in ("row", "row-axis"):
+            rows = _flat(out[page][name]["new"])[0]
+            assert "Insert" in rows, (page, name)
+            lines = [
+                r
+                for section in out[page][name]["new"]["sections"]
+                for r in section[1:]
+            ] + out[page][name]["new"]["quick"]
+            insert = next(r for r in lines if r.startswith("submenu|Insert|"))
+            assert insert.endswith("|sub:Tempo/Other:Wait"), (page, name, insert)
+
+
+def test_edit_in_flow_shows_ctrl_e(tmp_path: pathlib.Path) -> None:
+    # 16 S115: the key is shown beside the menu item.
+    out = _run(tmp_path)
+    for page in _FILES:
+        hints = out[page]["row"]["hints"]
+        assert hints.get("Edit in Flow Editor") == "Ctrl+E", (page, hints)
+
+
+def test_a_running_profile_leaves_a_row_menu_read_only(tmp_path: pathlib.Path) -> None:
+    # 13 Q5: while the profile runs, a row's menu has no Insert, Rename, Clear
+    # Name, History, Find uses… or Group rows; Edit in Flow Editor stays.
+    out = _run(tmp_path)
+    for page in _FILES:
+        rows, keys = _flat(out[page]["row-locked"]["new"])
+        assert "Edit in Flow Editor" in rows, (page, rows)
+        for gone in ("Insert", "Rename", "Clear Name", "History", "Find uses…"):
+            assert gone not in rows, (page, gone, rows)
+        assert "group" not in keys, (page, keys)
 
 
 def test_rows_run_the_page_handlers(tmp_path: pathlib.Path) -> None:

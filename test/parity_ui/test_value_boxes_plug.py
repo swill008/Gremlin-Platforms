@@ -83,10 +83,9 @@ def open_editor(
     editor = next_title(ui, "Binding Flow Editor")
     start = next(
         b
-        for b in program.call("bindings.list")["bindings"]
-        if b.get("device_name") == stick.name
-        and b["input"]["type"] == kind
-        and b["input"]["id"] == number
+        for b in program.call(
+            "bindings.list", device=stick.id, input={"type": kind, "id": number}
+        )["bindings"]
     )
     box = next(
         x

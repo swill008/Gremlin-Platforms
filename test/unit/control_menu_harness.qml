@@ -47,13 +47,13 @@ Item {
         function setUserName(k, v) { _root.log("setUserName " + k + "=" + v) }
         // The row calls the pages' bridges declare (16 S149, ROWS-BRIDGE:
         // edit_in_flow, insert_kinds, insert_item).
-        function editInFlow(k) { _root.log("editInFlow " + k) }
+        function editInFlow(row) { _root.log("editInFlow " + row) }
         // insert_kinds(row): the JSON OfferedKinds the Insert submenu reads.
         function insertKinds(row) {
             return JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }],
                                     groups: [{ title: "Other", kinds: [{ tag: "wait", name: "Wait" }] }] })
         }
-        function insertItem(k, item) { _root.log("insertItem " + k + " " + item) }
+        function insertItem(row, tag) { _root.log("insertItem " + row + " " + tag) }
         function findQuery(k) { return { kind: "input", deviceGuid: "dev", inputType: 3, inputId: k } }
     }
     QtObject {
@@ -135,6 +135,12 @@ Item {
                 s += "|" + [it.value, it.min, it.max, it.step, it.go, it.integer].join(",")
             if (it.kind === "entry")
                 s += "|" + it.placeholder + (it.keepOpen ? "|keepOpen" : "")
+            // A submenu's own rows: "sub:" quick names, then each section.
+            if (it.kind === "submenu")
+                s += "|sub:" + it.quick.map(function(q) { return q.text }).join(",")
+                    + "/" + it.sections.map(function(g) {
+                        return g.title + ":" + g.items.map(function(q) { return q.text }).join(",")
+                    }).join(";")
             return s
         }
         return JSON.stringify({
@@ -189,7 +195,26 @@ Item {
             all = all.concat(m.sections[s].items)
         var out = {}
         all.forEach(function(it) {
-            if (it) out[it.text !== undefined ? it.text : it.label] = it.actionId || ""
+            if (!it) return
+            out[it.text !== undefined ? it.text : it.label] = it.actionId || ""
+            // A submenu's rows by "Insert > Tempo".
+            if (it.kind === "submenu") {
+                var inner = it.quick
+                it.sections.forEach(function(g) { inner = inner.concat(g.items) })
+                inner.forEach(function(q) { if (q) out[it.text + " > " + q.text] = q.actionId || "" })
+            }
+        })
+        return JSON.stringify(out)
+    }
+
+    // The hint (shortcut) shown beside each row by its text (16 S115).
+    function hintsOf(m) {
+        var all = m.quick.concat(m.header)
+        for (var s = 0; s < m.sections.length; s++)
+            all = all.concat(m.sections[s].items)
+        var out = {}
+        all.forEach(function(it) {
+            if (it && it.hint) out[it.text !== undefined ? it.text : it.label] = it.hint
         })
         return JSON.stringify(out)
     }

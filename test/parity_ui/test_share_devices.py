@@ -193,9 +193,11 @@ def add_binding(
     body: str,
     activation: str = "press",
 ) -> None:
-    """A button of `device` in `mode` with one action of this kind."""
+    """A button of `device` in `mode` with one action of this kind, in the
+    version 17 layout (a start with a connection to the box, no root action)."""
     seed = f"{device}{mode}{button}"
-    top = str(uuid.uuid5(uuid.NAMESPACE_DNS, "root" + seed))
+    top = str(uuid.uuid5(uuid.NAMESPACE_DNS, "start" + seed))
+    wire = str(uuid.uuid5(uuid.NAMESPACE_DNS, "connect" + seed))
     leaf = str(uuid.uuid5(uuid.NAMESPACE_DNS, "leaf" + seed))
     inputs = root.find("inputs")
     library = root.find("library")
@@ -203,20 +205,9 @@ def add_binding(
     inputs.append(
         ET.fromstring(
             f"<input><device-id>{device}</device-id><input-type>button</input-type>"
-            f"<mode>{mode}</mode><input-id>{button}</input-id><action-configuration>"
-            f"<root-action>{top}</root-action><behavior>button</behavior>"
-            "</action-configuration></input>"
-        )
-    )
-    library.append(
-        ET.fromstring(
-            f'<action id="{top}" type="root"><actions><action-id>{leaf}</action-id>'
-            "</actions>"
-            + _props(
-                ("string", "action-label", "Root"),
-                ("activation-mode", "activation-mode", "disallowed"),
-            )
-            + "</action>"
+            f"<mode>{mode}</mode><input-id>{button}</input-id>"
+            f'<binding id="{top}"><behavior>button</behavior>'
+            f'<connect id="{wire}" to="{leaf}"/></binding></input>'
         )
     )
     library.append(
@@ -426,11 +417,10 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
     # The Play Sound box of that control: its id comes from the control API.
     start = next(
         b
-        for b in program.call("bindings.list")["bindings"]
+        for b in program.call(
+            "bindings.list", device=A_ID, input={"type": "button", "id": 21}
+        )["bindings"]
         if "Play Sound" in [str(x) for x in b.get("actions", [])]
-        and b.get("device_name") == NAME
-        and b["input"]["type"] == "button"
-        and b["input"]["id"] == 21
     )
     box = next(
         x
