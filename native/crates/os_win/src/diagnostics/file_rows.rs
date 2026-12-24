@@ -46,6 +46,9 @@ pub struct FileRow {
     pub older: bool,
     /// The size is a guess ([`SHOTS_ROW`]: the pictures aren't taken yet).
     pub estimated: bool,
+    /// The file is longer than [`MAX_LOG_BYTES`]: the zip holds only its last part, and `bytes`
+    /// is that part's size (the dialog shows "last 8 MB", after-checkpoint question 20).
+    pub capped: bool,
     /// A file on disk: its modified time as read (a rotation keeps it, so a chosen copy that is
     /// renamed before the save is found by it, [`Plan::follow_renamed`]); `None` for a text made
     /// now.
@@ -147,6 +150,7 @@ fn row(plan: &Plan, name: &str, bytes: u64, modified: &str) -> FileRow {
         bytes,
         older,
         estimated: false,
+        capped: false,
         at: None,
     }
 }
@@ -158,6 +162,7 @@ fn disk_row(plan: &Plan, zip_name: &str, path: &Path) -> Option<FileRow> {
     let modified = at.map(stamp_of).unwrap_or_default();
     Some(FileRow {
         at,
+        capped: meta.len() > MAX_LOG_BYTES,
         ..row(plan, zip_name, meta.len().min(MAX_LOG_BYTES), &modified)
     })
 }

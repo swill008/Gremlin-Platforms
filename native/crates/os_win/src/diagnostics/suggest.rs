@@ -22,13 +22,29 @@ pub fn suggested(parts: &[PartFiles], last_run_clean: bool) -> Vec<(&'static str
     out
 }
 
-/// Zip bytes per original byte, by kind. Logs were measured (all logs 12.6 MB became 0.73 MB,
-/// about 17 times smaller); `.gmap` files are zips already and pictures are compressed, so
-/// they don't shrink. The text kinds are estimates between the two.
+/// Original bytes per zip byte for a log. Measured 2026-12-23 with the zip writer's deflate
+/// (zlib level 6, [`super::zip_write`]): the program's logs together, 12.6 MB became 0.73 MB
+/// (17.3 times smaller), and one `system.log` of 515,340 bytes became 28,104 (18.3 times).
+/// Rounded down, so the estimate stays at or above the real zip.
+pub(super) const LOG_RATIO: u64 = 17;
+
+/// The same for a profile file. Measured 2026-12-23: the repo's `test/unit/xml/profile_simple.xml`
+/// of 3,538 bytes became 618 (5.7 times smaller); rounded down. One small sample: a big profile
+/// is likely to shrink more.
+pub(super) const PROFILE_RATIO: u64 = 5;
+
+/// The same for JSON lines, JSON and text made now. Not measured (2026-12-23: no real sample of
+/// these kinds was approved for reading); the repo's tiny README files shrank only 2 to 2.5
+/// times and `device_db.json` (16,404 bytes) 5.9 times, so 5 is a guess for the larger ones.
+pub(super) const TEXT_RATIO: u64 = 5;
+
+/// Zip bytes for `bytes` of a kind; `.gmap` files are zips already and pictures are compressed,
+/// so they don't shrink.
 fn packed(kind: &str, bytes: u64) -> u64 {
     match kind {
-        "Log" | "Older log" => bytes.div_ceil(17),
-        "JSON lines" | "JSON" | "Text" | "Profile" => bytes.div_ceil(5),
+        "Log" | "Older log" => bytes.div_ceil(LOG_RATIO),
+        "Profile" => bytes.div_ceil(PROFILE_RATIO),
+        "JSON lines" | "JSON" | "Text" => bytes.div_ceil(TEXT_RATIO),
         // "Device export", "Picture", "Marker" and anything unknown: stored as they are.
         _ => bytes,
     }
