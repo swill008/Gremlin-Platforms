@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use gremlin_core::action_library::{
-    read_gflow, write_gflow, FileUse, ItemOrigin, NameClash, SavedAt, SavedFlow,
+    read_gflow, write_gflow, FileUse, ItemOrigin, LibraryItem, NameClash, SavedAt, SavedFlow,
 };
 use gremlin_core::notices::{Delivery, Topic};
 
@@ -56,6 +56,16 @@ fn changes(count: &AtomicUsize) -> usize {
     count.load(Ordering::SeqCst)
 }
 
+/// The store's Mine and Imported items: the folder's files, without E's built-in flows, which
+/// every store lists from the start (16 S165).
+fn folder_items(store: &ActionLibrary) -> Vec<LibraryItem> {
+    store
+        .items()
+        .into_iter()
+        .filter(|item| item.origin != ItemOrigin::BuiltIn)
+        .collect()
+}
+
 /// 10 S84, 16 S170: the program's store is over the folder beside the Device Library's; a file
 /// put there by hand shows after `reload()`. Fails on the old code: no store was installed
 /// (`ProgramLibrary` had no `action_library`).
@@ -66,10 +76,10 @@ fn the_installed_store_reads_the_folder_beside_the_device_library() {
     let folder = w.folders.action_library_dir();
     assert_eq!(library.action_library.folder(), folder);
     assert_eq!(folder.parent(), w.folders.library_dir().parent());
-    assert!(library.action_library.items().is_empty());
+    assert!(folder_items(&library.action_library).is_empty());
     put_file(&folder, "Mine one");
     assert!(library.action_library.reload());
-    let items = library.action_library.items();
+    let items = folder_items(&library.action_library);
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].flow.name, "Mine one");
     w.finish();
@@ -151,7 +161,7 @@ fn moving_the_device_library_moves_the_action_library() {
     assert_eq!(std::fs::read(new.join("Mine one.gflow")).unwrap(), bytes);
     assert!(!old.exists(), "the old Action Library folder is gone");
     assert_eq!(library.action_library.folder(), new);
-    let items = library.action_library.items();
+    let items = folder_items(&library.action_library);
     assert_eq!(items.len(), 1, "{items:?}");
     assert_eq!(items[0].flow.name, "Mine one");
     assert_eq!(
@@ -260,10 +270,10 @@ fn every_call(store: &ActionLibrary, dir: &Path) {
     store.export(&copy, &out).unwrap();
     let report = store.import_files(&[out]);
     assert!(report.refused.is_empty(), "{report:?}");
-    for item in store.items() {
+    for item in folder_items(store) {
         store.delete(&item.key).unwrap();
     }
-    assert!(store.items().is_empty());
+    assert!(folder_items(store).is_empty());
 }
 
 /// A listing of a folder's files with their sizes (a folder that is not there is empty).
