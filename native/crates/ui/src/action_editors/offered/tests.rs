@@ -82,13 +82,14 @@ fn offered_kinds_does_not_repeat_the_quick_three_and_leaves_out_empty_headings()
 fn offered_kinds_puts_wait_under_logic_and_timing_and_never_reference() {
     registry();
     let button = offered_kinds(Some(InputType::JoystickButton), false, &json!([]));
+    let quick = OfferedGroup {
+        title: "Quick".to_owned(),
+        kinds: button.quick.clone(),
+    };
     let logic = button
         .groups
         .iter()
-        .chain(std::iter::once(&OfferedGroup {
-            title: "Quick".to_owned(),
-            kinds: button.quick.clone(),
-        }))
+        .chain(std::iter::once(&quick))
         .find(|g| g.kinds.iter().any(|k| k.tag == "wait"))
         .expect("Wait is offered to a button");
     assert!(
