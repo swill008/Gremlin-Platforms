@@ -288,7 +288,6 @@
      "answer": [
       "Release",
       "Label desc & <1>",
-      null,
       false
      ],
      "log": [],
@@ -417,7 +416,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -556,7 +554,6 @@
      "answer": [
       "Deactivated",
       "Label tempo & <27>",
-      null,
       false
      ],
      "log": [],
@@ -676,7 +673,6 @@
      "answer": [
       "Press",
       "Label dtap & <28>",
-      null,
       false
      ],
      "log": [],
@@ -796,7 +792,6 @@
      "answer": [
       "Release",
       "Label xbox-b & <9>",
-      null,
       false
      ],
      "log": [],
@@ -929,7 +924,6 @@
      "answer": [
       "Release",
       "Label desc & <1>",
-      null,
       false
      ],
      "log": [],
@@ -1058,7 +1052,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -1197,7 +1190,6 @@
      "answer": [
       "Deactivated",
       "Label pause & <15>",
-      null,
       false
      ],
      "log": [],
@@ -1321,7 +1313,6 @@
      "answer": [
       "Press",
       "Label mode-sw & <16>",
-      null,
       false
      ],
      "log": [],
@@ -1676,7 +1667,6 @@
      "answer": [
       "Release",
       "Label toggle & <29>",
-      null,
       false
      ],
      "log": [],
@@ -1794,7 +1784,6 @@
      "answer": [
       "Both",
       "Label chain & <30>",
-      null,
       false
      ],
      "log": [],
@@ -1899,17 +1888,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 2.0,
-       "chain_sequences": [
-        [
-         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-        ],
-        [],
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ]
-       ]
+       "timeout": 2.0
       },
       "first_mode": "Default"
      },
@@ -1923,7 +1902,6 @@
      "answer": [
       "Press",
       "Label cond & <36>",
-      null,
       false
      ],
      "log": [],
@@ -2024,7 +2002,6 @@
      "answer": [
       "Release",
       "Label macro & <25>",
-      null,
       false
      ],
      "log": [],
@@ -2125,7 +2102,6 @@
      "answer": [
       "Both",
       "Label keys & <14>",
-      null,
       false
      ],
      "log": [],
@@ -2232,7 +2208,6 @@
      "answer": [
       "Both",
       "Label ld-b & <6>",
-      null,
       false
      ],
      "log": [],
@@ -2369,7 +2344,6 @@
      "answer": [
       "Deactivated",
       "Label sound & <19>",
-      null,
       false
      ],
      "log": [],
@@ -2494,7 +2468,6 @@
      "answer": [
       "Press",
       "Label run & <20>",
-      null,
       false
      ],
      "log": [],
@@ -2614,7 +2587,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -2753,7 +2725,6 @@
      "answer": [
       "Press",
       "New & <label>",
-      null,
       false
      ],
      "log": [],
@@ -2887,7 +2858,6 @@
      "answer": [
       "Both",
       "Label keys & <14>",
-      null,
       false
      ],
      "log": [],
@@ -2994,7 +2964,6 @@
      "answer": [
       "Deactivated",
       "Label pause & <15>",
-      null,
       false
      ],
      "log": [],
@@ -3118,7 +3087,6 @@
      "answer": [
       "Release",
       "Label mode-cycle & <17>",
-      null,
       false
      ],
      "log": [],
@@ -3242,7 +3210,6 @@
      "answer": [
       "Both",
       "Label load & <18>",
-      null,
       false
      ],
      "log": [],
@@ -3365,7 +3332,6 @@
      "answer": [
       "Release",
       "Label tts & <21>",
-      null,
       false
      ],
      "log": [],
@@ -3491,7 +3457,6 @@
      "answer": [
       "Both",
       "Label osc & <22>",
-      null,
       false
      ],
      "log": [],
@@ -3592,7 +3557,6 @@
      "answer": [
       "Release",
       "Label xbox-b & <9>",
-      null,
       false
      ],
      "log": [],
@@ -3725,7 +3689,6 @@
      "answer": [
       "Press",
       "Label mouse-b & <12>",
-      null,
       false
      ],
      "log": [],
@@ -3853,7 +3816,6 @@
      "answer": [
       "Both",
       "Label ld-b & <6>",
-      null,
       false
      ],
      "log": [],
@@ -3995,7 +3957,6 @@
      "answer": [
       "Press",
       "Label mode-sw & <16>",
-      null,
       false
      ],
      "log": [],
@@ -4128,7 +4089,6 @@
      "answer": [
       "Deactivated",
       "Label sens & <23>",
-      null,
       false
      ],
      "log": [],
@@ -4252,7 +4212,6 @@
      "answer": [
       "Both",
       "Label curve & <26>",
-      null,
       false
      ],
      "log": [],
@@ -4353,7 +4312,6 @@
      "answer": [
       "Deactivated",
       "Label delta & <31>",
-      null,
       false
      ],
      "log": [],
@@ -4471,7 +4429,6 @@
      "answer": [
       "Press",
       "Label split & <32>",
-      null,
       false
      ],
      "log": [],
@@ -4589,7 +4546,6 @@
      "answer": [
       "Release",
       "Label mouse-a & <13>",
-      null,
       false
      ],
      "log": [],
@@ -4717,7 +4673,6 @@
      "answer": [
       "Deactivated",
       "Label vjoy-a & <3>",
-      null,
       false
      ],
      "log": [],
@@ -4851,7 +4806,6 @@
      "answer": [
       "Deactivated",
       "Label ld-a & <7>",
-      null,
       false
      ],
      "log": [],
@@ -4983,7 +4937,6 @@
      "answer": [
       "Release",
       "Label mouse-a & <13>",
-      null,
       false
      ],
      "log": [],
@@ -5111,7 +5064,6 @@
      "answer": [
       "Both",
       "Label xbox-a & <10>",
-      null,
       false
      ],
      "log": [],
@@ -5244,7 +5196,6 @@
      "answer": [
       "Both",
       "Label dual & <34>",
-      null,
       false
      ],
      "log": [],
@@ -5366,7 +5317,6 @@
      "answer": [
       "Deactivated",
       "Label merge & <35>",
-      null,
       false
      ],
      "log": [],
@@ -5486,7 +5436,6 @@
      "answer": [
       "Deactivated",
       "Label vjoy-a & <3>",
-      null,
       false
      ],
      "log": [],
@@ -5620,7 +5569,6 @@
      "answer": [
       "Deactivated",
       "Label ld-a & <7>",
-      null,
       false
      ],
      "log": [],
@@ -5752,7 +5700,6 @@
      "answer": [
       "Both",
       "Label xbox-a & <10>",
-      null,
       false
      ],
      "log": [],
@@ -5880,7 +5827,6 @@
      "answer": [
       "Press",
       "Label delta-leaf-p & <24>",
-      null,
       false
      ],
      "log": [],
@@ -5998,7 +5944,6 @@
      "answer": [
       "Deactivated",
       "Label vjoy-a & <3>",
-      null,
       false
      ],
      "log": [],
@@ -6132,7 +6077,6 @@
      "answer": [
       "Deactivated",
       "Label ld-a & <7>",
-      null,
       false
      ],
      "log": [],
@@ -6264,7 +6208,6 @@
      "answer": [
       "Both",
       "Label xbox-a & <10>",
-      null,
       false
      ],
      "log": [],
@@ -6397,7 +6340,6 @@
      "answer": [
       "Release",
       "Label hatbtn & <33>",
-      null,
       false
      ],
      "log": [],
@@ -6515,7 +6457,6 @@
      "answer": [
       "Press",
       "Label vjoy-h & <4>",
-      null,
       false
      ],
      "log": [],
@@ -6643,7 +6584,6 @@
      "answer": [
       "Press",
       "Label ld-h & <8>",
-      null,
       false
      ],
      "log": [],
@@ -6769,7 +6709,6 @@
      "answer": [
       "Deactivated",
       "Label xbox-h & <11>",
-      null,
       false
      ],
      "log": [],
@@ -6891,7 +6830,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -7030,7 +6968,6 @@
      "answer": [
       "Both",
       "Label ld-b & <6>",
-      null,
       false
      ],
      "log": [],
@@ -7167,7 +7104,6 @@
      "answer": [
       "Release",
       "Label xbox-b & <9>",
-      null,
       false
      ],
      "log": [],
@@ -7300,7 +7236,6 @@
      "answer": [
       "Press",
       "New & <label>",
-      null,
       false
      ],
      "log": [],
@@ -7434,7 +7369,6 @@
      "answer": [
       "Release",
       "Label vjoy-k & <5>",
-      null,
       false
      ],
      "log": [],
@@ -8728,6 +8662,10 @@
         "float",
         "1.5"
        ],
+       "steps": [
+        "int",
+        "3"
+       ],
        "action-label": [
         "string",
         "Label chain & <30>"
@@ -8751,17 +8689,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 1.5,
-       "chain_sequences": [
-        [
-         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-        ],
-        [],
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ]
-       ]
+       "timeout": 1.5
       },
       "first_mode": "Default"
      },
@@ -8787,7 +8715,7 @@
        "chain_sequences"
       ]
      ],
-     "answer": null,
+     "error": "no such part: the action has no field 'chain_sequences'",
      "log": [],
      "box": "30b0b50b-7349-5a0e-ad2d-d8b926a78168"
     },
@@ -8802,16 +8730,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 1.5,
-       "chain_sequences": [
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ],
-        [
-         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-        ]
-       ]
+       "timeout": 1.5
       },
       "first_mode": "Default"
      },
@@ -8834,7 +8753,7 @@
        "chain_sequences"
       ]
      ],
-     "answer": null,
+     "error": "no such part: the action has no field 'chain_sequences'",
      "log": [],
      "box": "30b0b50b-7349-5a0e-ad2d-d8b926a78168"
     },
@@ -8849,13 +8768,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 1.5,
-       "chain_sequences": [
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ]
-       ]
+       "timeout": 1.5
       },
       "first_mode": "Default"
      },

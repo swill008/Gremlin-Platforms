@@ -1,0 +1,56 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes each replay step's answer, edits, log and props instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/ui/src/action_editor_backend/tests.rs b/native/crates/ui/src/action_editor_backend/tests.rs
+index 11a5a995d..7eb7b87ee 100644
+--- a/native/crates/ui/src/action_editor_backend/tests.rs
++++ b/native/crates/ui/src/action_editor_backend/tests.rs
+@@ -373,7 +373,9 @@ pub(crate) fn replay_with(
+     let mut handles: HashMap<String, Handle> = HashMap::new();
+     let mut drafts: HashMap<String, DraftId> = HashMap::new();
+     let mut calls = 0;
+-    for binding in expected["bindings"].as_array().unwrap() {
++    let capture = std::env::var("GOLDEN_CAPTURE").ok();
++    let mut cap: Vec<Value> = Vec::new();
++    for (b, binding) in expected["bindings"].as_array().unwrap().iter().enumerate() {
+         for (i, step) in binding["steps"].as_array().unwrap().iter().enumerate() {
+             let who = step["who"].as_str().unwrap().to_owned();
+             let name = step["name"].as_str().unwrap();
+@@ -395,6 +397,28 @@ pub(crate) fn replay_with(
+             before(handle, step);
+             let edits_before = with_open(&*port, |m| m.edit_count()).unwrap();
+             let got = golden_call(&backend, handle, name, args);
++            if capture.is_some() {
++                let now = with_open(&*port, |m| m.edit_count()).unwrap();
++                let mut rec = serde_json::Map::new();
++                rec.insert("b".into(), json!(b));
++                rec.insert("i".into(), json!(i));
++                match &got {
++                    Ok(v) => rec.insert("answer".into(), v.clone()),
++                    Err(e) => rec.insert("error".into(), json!(e.to_string())),
++                };
++                rec.insert("edits".into(), json!(now - edits_before));
++                rec.insert("log".into(), json!(port.take()));
++                if let Some(want) = step.get("props").and_then(Value::as_object) {
++                    let mut props_got = serde_json::Map::new();
++                    for id in want.keys() {
++                        props_got.insert(id.clone(), with_open(&*port, |m| props(m, &drafts, id)).unwrap());
++                    }
++                    rec.insert("props".into(), Value::Object(props_got));
++                }
++                cap.push(Value::Object(rec));
++                calls += 1;
++                continue;
++            }
+             if let Some(want) = step.get("edits").and_then(Value::as_u64) {
+                 let now = with_open(&*port, |m| m.edit_count()).unwrap();
+                 assert_eq!(now - edits_before, want, "{what}: edits");
+@@ -416,6 +440,9 @@ pub(crate) fn replay_with(
+             calls += 1;
+         }
+     }
++    if let Some(path) = capture {
++        std::fs::write(path, serde_json::to_string(&cap).unwrap()).unwrap();
++    }
+     calls
+ }
+ 
