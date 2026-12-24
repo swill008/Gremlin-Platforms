@@ -44,9 +44,13 @@ def test_the_style_shows_the_bar_whenever_there_is_more_to_scroll() -> None:
 
 # A policy that waits for use (as needed, by name or alias) or that re-decides the
 # style's rule with its own size test and a pixel of slack ("... height + 1").
+# Any policy that is not plainly AlwaysOn or AlwaysOff decides for itself (a condition,
+# a property, a call, a binding): the old words stay as well.
 _BAR_HIDERS = re.compile(
     r"\bAsNeeded\b|scrollbarAlwaysVisible|policy\s*:[^\n]*[+]\s*1\b"
     r"|policy\s*:[^\n{}]*\?|policy\s*:[^\n]*\n\s*\?"
+    r"|policy\s*:(?!\s*(?:T\.)?ScrollBar\.(?:AlwaysOn|AlwaysOff)[ \t]*(?:$|\}|;))",
+    re.M,
 )
 
 
@@ -89,6 +93,13 @@ def test_the_scrolling_views_name_no_bar_policy_with_a_pixel_of_slack() -> None:
     )
     assert not _BAR_HIDERS.search("ScrollBar.vertical: ScrollBar {}")
     assert not _BAR_HIDERS.search("policy: ScrollBar.AlwaysOff")
+    # A policy that is neither of the two fixed words decides for itself (GF-5).
+    assert _BAR_HIDERS.search("policy: root.barPolicy")
+    assert _BAR_HIDERS.search("policy: f()")
+    assert _BAR_HIDERS.search("policy: Qt.binding(function() { return 1 })")
+    assert _BAR_HIDERS.search("policy: x + 2")
+    assert not _BAR_HIDERS.search("policy: ScrollBar.AlwaysOn }")
+    assert not _BAR_HIDERS.search("policy: ScrollBar.AlwaysOn\n other: 1")
     # Any policy that decides for itself (a condition) is caught, whatever it tests.
     assert _BAR_HIDERS.search(
         "ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight\n"
@@ -114,6 +125,13 @@ _CONTROL = re.compile(
 _LITERAL = re.compile(
     r'^\s*(?:qsTr\(\s*)?"(?:[^"\\]|\\.)*"\s*\)?\s*;?\s*$|^\s*-?[\d.]+\s*$|^\s*$'
 )
+# Fixed words that are not a quoted literal on their own: a choice of two literals, a
+# count written beside a literal, or an icon name (all from a fixed set).
+_FIXED = re.compile(
+    r'^\s*[^"]*\?\s*"(?:[^"\\]|\\.)*"\s*:\s*"(?:[^"\\]|\\.)*"\s*;?\s*$'
+    r'|^\s*[\w.]+\.length\s*\+\s*"(?:[^"\\]|\\.)*"\s*;?\s*$'
+    r"|^\s*[\w.]*icons\??\.\w+\s*;?\s*$|^\s*iconName\s*;?\s*$"
+)
 _NAMING = re.compile(r"(?i)name|title|\.join\(|\.map\(|modelData|\blabel\b")
 _TEXT_LINE = re.compile(r"^\s*(?:text|displayText|model)\s*:(.*)$", re.M)
 # A real limit is a maximum width, or a width taken from the parent (a label's limit is
@@ -124,6 +142,8 @@ _LIMIT = re.compile(
     r"Layout\.maximumWidth|(?<![\w.])maximumWidth\b"
     r"|(?<![\w.])width\s*:\s*(parent\.|Math\.min)"
 )
+# A label's room may be the fill the layout gives it.
+_FILL = re.compile(r"Layout\.fillWidth\s*:\s*true")
 # A label has to cut or wrap its text, else it runs past its room.
 _CUT = re.compile(r"\belide\s*:|\bwrapMode\s*:|\bmaximumLineCount\s*:")
 
@@ -160,7 +180,9 @@ def _own_lines(block: str) -> str:
 def _block_problems(kind: str, block: str, where: str, line: int = 0) -> list[str]:
     own = _own_lines(block)
     if not any(
-        not _LITERAL.match(m.group(1)) and _NAMING.search(m.group(1))
+        not _LITERAL.match(m.group(1))
+        and not _FIXED.match(m.group(1))
+        and _NAMING.search(m.group(1))
         for m in _TEXT_LINE.finditer(own)
     ):
         return []
@@ -168,8 +190,12 @@ def _block_problems(kind: str, block: str, where: str, line: int = 0) -> list[st
     label = name.group(1) if name else block.splitlines()[0].strip()
     problems = []
     if kind.endswith("Label"):
+        # A cut with no width limit cuts nothing in a layout; a label may take its
+        # limit from Layout.fillWidth (only a label: a fill is no limit for a button).
         if not _CUT.search(own):
             problems.append(f"{where}:{line}: {label}: no elide or wrap")
+        elif not (_LIMIT.search(own) or _FILL.search(own)):
+            problems.append(f"{where}:{line}: {label}: cut, but no width limit")
     elif not _LIMIT.search(own):
         problems.append(f"{where}:{line}: {label}: no width limit")
     return problems
@@ -183,16 +209,19 @@ def _grow_problems(path: pathlib.Path) -> list[str]:
     ]
 
 
-# Controls the strict check found when it was widened (T26, 2026-12-23), not
+# Controls the strict check found when it was widened (T26, 2026-12-23; a label needs a
+# cut and a width limit, fixed words are not counted: GF-4), not
 # fixed yet, per file: a ratchet. A file may not get MORE of them; when one is fixed
 # its count here must go down (the test fails on a stale number): the list only shrinks.
 # Not this job's files (LiveLogTrace*, WindowLogFiles, the Save Diagnostics pieces) have
 # their own fix jobs; their entries go when those land.
 _KNOWN_UNFIXED = {
+    "ActionPane.qml": 1,
+    "ActionSelector.qml": 1,
     "ConditionAction.qml": 1,
     "ConfigGroup.qml": 1,
     "ConfigSection.qml": 1,
-    "ControlTree.qml": 1,
+    "ControlTree.qml": 2,
     "DeviceBindingsPage.qml": 1,
     "DevicePackImportPage.qml": 1,
     "DevicePackWarnDialog.qml": 1,
@@ -205,7 +234,7 @@ _KNOWN_UNFIXED = {
     "DialogOptions.qml": 2,
     "DialogResetDevices.qml": 2,
     "DialogSearch.qml": 1,
-    "DualAxisDeadzoneAction.qml": 3,
+    "DualAxisDeadzoneAction.qml": 2,
     "ErrorDialog.qml": 1,
     "InputViewerCard.qml": 2,
     "LabelValueComboBox.qml": 1,
@@ -215,29 +244,29 @@ _KNOWN_UNFIXED = {
     "LibraryListPane.qml": 2,
     "LibraryPageActive.qml": 1,
     "LibraryPageCopy.qml": 1,
-    "LibraryPageImport.qml": 2,
-    "LibraryPageOutput.qml": 3,
-    "LibraryPageSave.qml": 2,
+    "LibraryPageImport.qml": 1,
+    "LibraryPageOutput.qml": 2,
+    "LibraryPageSave.qml": 1,
     "LibraryPageSwap.qml": 1,
     "LibraryPageTidy.qml": 1,
     "ListAppearancePanel.qml": 2,
-    "LogicalPage.qml": 2,
-    "MacroAction.qml": 1,
-    "MergeAxisAction.qml": 1,
+    "LogicalPage.qml": 1,
     "OptionActionSequenceOrdering.qml": 2,
     "OptionDeviceMapLibrary.qml": 1,
     "OptionHighlightSpeed.qml": 1,
     "OptionLogLevel.qml": 1,
     "OptionVoiceSettings.qml": 2,
     "OscAddDialog.qml": 2,
-    "OscFeedbackSection.qml": 2,
-    "OscImportDialog.qml": 1,
-    "OscOutputTab.qml": 1,
+    "OscDiscoveryTab.qml": 1,
+    "OscFeedbackSection.qml": 1,
+    "OscImportDialog.qml": 2,
+    "OscOutputTab.qml": 2,
     "OscSetupTabs.qml": 1,
     "OutputModuleView.qml": 3,
     "PrintExportWindow.qml": 1,
-    "RigLayersPanel.qml": 2,
-    "RigPropsPanel.qml": 2,
+    "ProfileSettingsVJoy.qml": 1,
+    "RigLayersPanel.qml": 3,
+    "RigPropsPanel.qml": 3,
     "ScriptConfiguration.qml": 2,
     "ScriptManager.qml": 1,
     "SearchBox.qml": 1,
@@ -252,10 +281,10 @@ _KNOWN_UNFIXED = {
     "StatusDoneDialog.qml": 1,
     "StatusPane.qml": 1,
     "WhatsNewBanner.qml": 1,
-    "WindowDrivers.qml": 3,
+    "WindowDrivers.qml": 4,
     "WindowScreenSaverMode.qml": 6,
     "WindowWhatsNew.qml": 1,
-    "XboxPadCard.qml": 1,
+    "XboxPadCard.qml": 2,
 }
 
 
@@ -341,25 +370,49 @@ def test_copy_title_is_cut_and_a_greyed_remove_has_its_tip() -> None:
     )
 
 
-_SCROLLING_VIEWS = (
-    ("qml/tester/InputTester.qml", 4),
-    ("qml/tester/LogsView.qml", 1),
-    ("theme/Gremlin/Menus/CommandPalette.qml", 1),
-    ("qml/DeviceMapChipsSide.qml", 1),
-    ("qml/LogicalPage.qml", 1),
-    ("qml/SearchBox.qml", 1),
+# Every scrolling view (a flick area or a list/grid/table/tree view) declares a bar, or
+# does not scroll by itself (09 S195). A ratchet for the future: none known today.
+_VIEW = re.compile(r"^(\s*)(Flickable|ListView|GridView|TableView|TreeView)\s*\{", re.M)
+_BAR_OR_NO_SCROLL = re.compile(
+    r"\bScrollBar\b|\binteractive\s*:\s*false\b"
+    r"|\b(?:implicitHeight|Layout\.preferredHeight|preferredHeight)\s*:\s*contentHeight\b"
 )
+_NO_BAR_KNOWN: dict[str, int] = {}
 
 
-def test_the_scrolling_views_have_the_shared_scroll_bar() -> None:
-    for name, count in _SCROLLING_VIEWS:
-        src = _code(_ROOT / name)
-        bars = len(
-            re.findall(
-                r"ScrollBar\.(vertical|horizontal)\s*:\s*ScrollBar\s*\{\s*\}", src
-            )
-        )
-        assert bars >= count, f"{name}: {bars} bars, wants {count}"
+def _views_without_a_bar(src: str) -> list[tuple[str, int]]:
+    out = []
+    for match in _VIEW.finditer(src):
+        depth, i = 0, match.end() - 1
+        while i < len(src):
+            if src[i] == "{":
+                depth += 1
+            elif src[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        if not _BAR_OR_NO_SCROLL.search(src[match.start() : i + 1]):
+            out.append((match.group(2), src.count("\n", 0, match.start()) + 1))
+    return out
+
+
+def test_every_scrolling_view_declares_a_bar() -> None:
+    found: dict[str, int] = {}
+    for path in _QML + sorted((_ROOT / "theme").glob("**/*.qml")):
+        if hits := _views_without_a_bar(_code(path)):
+            found[path.relative_to(_ROOT).as_posix()] = len(hits)
+    worse = {n: c for n, c in found.items() if c > _NO_BAR_KNOWN.get(n, 0)}
+    assert not worse, f"a scrolling view with no scroll bar: {worse}"
+    stale = {n: c for n, c in _NO_BAR_KNOWN.items() if found.get(n, 0) < c}
+    assert not stale, f"fixed: lower these counts in _NO_BAR_KNOWN: {stale}"
+
+
+def test_the_scrolling_view_matcher_sees_a_missing_bar() -> None:
+    assert _views_without_a_bar("ListView {\n model: 3\n}") == [("ListView", 1)]
+    assert not _views_without_a_bar("ListView {\n ScrollBar.vertical: ScrollBar {}\n}")
+    assert not _views_without_a_bar("Flickable {\n interactive: false\n}")
+    assert not _views_without_a_bar("ListView {\n implicitHeight: contentHeight\n}")
 
 
 def test_the_growth_check_catches_the_old_shapes() -> None:
@@ -388,6 +441,25 @@ def test_the_growth_check_catches_every_shape_it_missed_before() -> None:
     # The original bug: the label holds only the name, with no literal before it.
     assert _block_problems("Label", "Label {\n text: win._axisName\n}", "x")
     assert _block_problems("Label", "Label {\n text: modelData.name\n}", "x")
+    # An elide with no width limit cuts nothing in a layout (GF-4).
+    assert _block_problems(
+        "Label", "Label {\n text: win._axisName\n elide: Text.ElideRight\n}", "x"
+    )
+    assert not _block_problems(
+        "Label",
+        "Label {\n text: win._axisName\n elide: Text.ElideRight\n"
+        " Layout.fillWidth: true\n}",
+        "x",
+    )
+    # Fixed words: a choice of two literals, a count beside a literal, an icon name.
+    assert not _block_problems("Label", 'Label {\n text: _a ? "On" : "Off"\n}', "x")
+    assert not _block_problems(
+        "Label", 'Label {\n text: _name.length + " / 40"\n}', "x"
+    )
+    assert not _block_problems("Button", "Button {\n text: bsi.icons.rename\n}", "x")
+    assert not _block_problems("Button", "Button {\n text: iconName\n}", "x")
+    assert _block_problems("Label", 'Label {\n text: _a ? _name : "Off"\n}', "x")
+    assert _block_problems("Label", "Label {\n text: _row.title\n}", "x")
     assert _block_problems("Label", "Label {\n text: _row.title\n}", "x")
     assert _block_problems("ComboBox", "ComboBox {\n model: names\n}", "x")
     # Other control types: the program's own buttons, a switch, a tool button.
@@ -410,8 +482,13 @@ def test_the_growth_check_catches_every_shape_it_missed_before() -> None:
     assert not _block_problems("ComboBox", combo % "Layout.maximumWidth: 200", "x")
     label = "Label {\n text: win._axisName\n %s\n}"
     assert _block_problems("Label", label % "Layout.fillWidth: true", "x")
-    assert not _block_problems("Label", label % "elide: Text.ElideRight", "x")
-    assert not _block_problems("Label", label % "wrapMode: Text.WordWrap", "x")
+    # A label needs the cut AND a limit (a maximum, or its fill).
+    assert _block_problems("Label", label % "elide: Text.ElideRight", "x")
+    assert _block_problems("Label", label % "wrapMode: Text.WordWrap", "x")
+    cut_limit = "elide: Text.ElideRight\n Layout.maximumWidth: 100"
+    assert not _block_problems("Label", label % cut_limit, "x")
+    cut_fill = "wrapMode: Text.WordWrap\n Layout.fillWidth: true"
+    assert not _block_problems("Label", label % cut_fill, "x")
     # A literal text never grows.
     assert not _block_problems("Label", 'Label {\n text: "Save"\n}', "x")
     assert not _block_problems("Button", 'Button {\n text: qsTr("Close")\n}', "x")
