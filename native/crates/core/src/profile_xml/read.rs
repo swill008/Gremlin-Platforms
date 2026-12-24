@@ -56,7 +56,7 @@ fn read_mended(text: &str, mend: bool) -> Result<(Profile, Vec<LoadWarning>, Fre
     let version = readable_version(&root)?;
     let warnings = mode_warnings(&root);
     for warning in &warnings {
-        log::warn!(target: "system", "{warning}");
+        crate::log::open_line(warning);
     }
     let (profile, fresh) = read_root(&root, version, mend)?;
     Ok((profile, warnings, fresh))

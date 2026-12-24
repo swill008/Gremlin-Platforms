@@ -36,6 +36,15 @@ use crate::wiring::{LogicalDevice, LogicalValues};
 #[cfg(test)]
 mod tests;
 
+/// What a Logical Device file that can't be read says: its load warning, and why a save that
+/// would write over it is refused ([`LogicalDeviceRows::save`] gives false). The one sentence.
+pub fn damaged_file_sentence(path: &Path) -> String {
+    format!(
+        "The Logical Device file is damaged and can't be read: {}. It was left as it is and won't be saved over.",
+        path.display()
+    )
+}
+
 /// The Logical Device shown by the program (one per program).
 pub struct LogicalDeviceRows {
     rows: Mutex<LogicalRows>,
@@ -317,10 +326,7 @@ impl LogicalDeviceRows {
                     rows.load_dict(&Value::Object(clean_layout(None, false)), false);
                 });
                 let path = self.file.path()?;
-                vec![format!(
-                    "The Logical Device file is damaged and can't be read: {}. It was left as it is and won't be saved over.",
-                    path.display()
-                )]
+                vec![damaged_file_sentence(&path)]
             }
             Ok(layout) => self.edit(|rows| {
                 rows.load_dict(&Value::Object(layout), false);
@@ -334,7 +340,8 @@ impl LogicalDeviceRows {
     }
 
     /// `logical_device_file.save(rows, who)`: the layout into the file, keeping its other keys
-    /// and the controls the last load couldn't read. False when a damaged file was refused;
+    /// and the controls the last load couldn't read. False when a damaged file was refused
+    /// ([`damaged_file_sentence`] says why);
     /// an edit made while the file was written stays to save.
     pub fn save(&self, who: &str) -> OscResult<bool> {
         let (to_dict, unreadable, revision) =

@@ -16,6 +16,15 @@ use std::collections::BTreeMap;
 
 use super::*;
 
+/// Whether the Logical Device input a reference names is here: by its uid, else by its
+/// kind and number (none: the action names no input, nothing is missing).
+pub(crate) fn logical_is_here(world: &dyn PackWorld, uid: &str, kind: &str, number: i64) -> bool {
+    if !uid.is_empty() {
+        return world.logical_by_uid(uid);
+    }
+    number == 0 || InputType::from_name(kind).is_ok_and(|t| world.logical_exists(t, number))
+}
+
 /// The Logical Device inputs the actions name that aren't here, each once. One named
 /// without a number (an axis of a Merge Axis, by its permanent id) gets a free number.
 pub(crate) fn missing_logical(world: &dyn PackWorld, action_xml: &[String]) -> Vec<MissingLogical> {
@@ -27,12 +36,10 @@ pub(crate) fn missing_logical(world: &dyn PackWorld, action_xml: &[String]) -> V
         let PackRef::Logical { uid, kind, number } = found else {
             continue;
         };
-        let is_here = if uid.is_empty() {
-            number == 0 || here(&kind, number)
-        } else {
-            world.logical_by_uid(&uid)
-        };
-        if is_here || InputType::from_name(&kind).is_err() {
+        // A kind the Logical Device has no controls of is named by `unknown_logical` (C4), not made.
+        if logical_is_here(world, &uid, &kind, number)
+            || super::lookups::logical_kind(&kind).is_none()
+        {
             continue;
         }
         let same = missing.iter().position(|(k, n, u)| {

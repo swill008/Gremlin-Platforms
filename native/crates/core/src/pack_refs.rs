@@ -108,11 +108,48 @@ pub fn rewrite(block: &str, moves: &RefMoves) -> String {
     }
 }
 
+/// C3 (Q3c): the Logical Device uids the action names, in the one canonical (lower) case the
+/// program writes them in, so every exact lookup (the editor's, the Run's, a script's) finds the
+/// input they name. A uid's text changes only when its case or padding differs. True when one did. Called
+/// by the one duplicate-id owner of every way in ([`crate::flow::fresh_duplicate_ids`]).
+/// THE one canonical form of a Logical Device uid (C3): no spaces around it, and lower case, the
+/// way the program writes them (as the import's own reading, `id_text`, takes it). The actions'
+/// uids ([`lower_logical_uids`]) and the Logical Device file's two loads (`LogicalRows`,
+/// `wiring::LogicalDevice`) all take it from here, so an action and its row match whatever case
+/// or padding the file used. The text is the same when it already is in that form.
+pub fn canonical_logical_uid(uid: &str) -> String {
+    uid.trim().to_lowercase()
+}
+
+pub fn lower_logical_uids(action: &mut Element) -> bool {
+    let moves = RefMoves::default();
+    let mut walk = Walk::new(&moves);
+    walk.lower_logical = true;
+    walk.action(action);
+    walk.changed
+}
+
+/// [`lower_logical_uids`] on an action block's text: the block as it is when no uid's case
+/// differs, else written again. For a comparison made before the one owner runs (the import's
+/// "same box already here?").
+pub fn lower_logical_uids_in(block: &str) -> String {
+    let Ok(mut node) = parse_element(block) else {
+        return block.to_owned();
+    };
+    if lower_logical_uids(&mut node) {
+        et_tostring(&node)
+    } else {
+        block.to_owned()
+    }
+}
+
 /// One walk over an action: lists what it names and moves it, so the two never differ.
 struct Walk<'a> {
     moves: &'a RefMoves,
     found: Vec<PackRef>,
     changed: bool,
+    /// [`lower_logical_uids`]: a Logical Device uid is written in lower case.
+    lower_logical: bool,
 }
 
 impl<'a> Walk<'a> {
@@ -121,6 +158,7 @@ impl<'a> Walk<'a> {
             moves,
             found: Vec::new(),
             changed: false,
+            lower_logical: false,
         }
     }
 
@@ -137,6 +175,7 @@ impl<'a> Walk<'a> {
             "map-to-vjoy" => self.vjoy(node, "vjoy-device-id"),
             "map-to-xbox" => self.xbox(node),
             "map-to-logical-device" => {
+                self.lower_value(node, "logical-input-uid");
                 let uid = id_text(value(node, "logical-input-uid"));
                 let kind = word(node, "logical-input-type");
                 let number = number(node, "logical-input-id");
@@ -179,6 +218,29 @@ impl<'a> Walk<'a> {
 
     fn set(&mut self, node: &mut Element, name: &str, text: &str) {
         self.changed |= set_value(node, name, text);
+    }
+
+    /// [`lower_logical_uids`]: the property's text in the canonical form, when it differs.
+    fn lower_value(&mut self, node: &mut Element, name: &str) {
+        let Some(text) = value(node, name).filter(|_| self.lower_logical) else {
+            return;
+        };
+        let lower = canonical_logical_uid(&text);
+        if lower != text {
+            self.set(node, name, &lower);
+        }
+    }
+
+    /// [`lower_logical_uids`]: the attribute's text in the canonical form, when it differs.
+    fn lower_attribute(&mut self, node: &mut Element, name: &str) {
+        let Some(text) = node.attribute(name).filter(|_| self.lower_logical) else {
+            return;
+        };
+        let lower = canonical_logical_uid(text);
+        if lower != text {
+            node.set_attribute(name, &lower);
+            self.changed = true;
+        }
     }
 
     /// An axis of a stick, or of the Logical Device or OSC by number or permanent id.
@@ -238,6 +300,7 @@ impl<'a> Walk<'a> {
                 }
             }
             Some("logical_device") => {
+                self.lower_value(node, "uid");
                 let uid = id_text(value(node, "uid"));
                 let (kind, number) = (word(node, "input-type"), number(node, "input-id"));
                 self.add(PackRef::Logical { uid, kind, number });
@@ -248,6 +311,9 @@ impl<'a> Walk<'a> {
 
     fn step(&mut self, node: &mut Element) {
         let tag = node.attribute("type").unwrap_or_default().to_owned();
+        if tag == "logical-device" {
+            self.lower_attribute(node, "uid");
+        }
         let uid = id_text(node.attribute("uid").map(str::to_owned));
         let (kind, number) = (word(node, "input-type"), number(node, "input-id"));
         match tag.as_str() {

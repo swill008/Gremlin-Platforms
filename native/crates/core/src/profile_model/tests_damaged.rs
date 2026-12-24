@@ -629,3 +629,323 @@ fn one_load_line_names_a_box_one_way() {
     assert!(all.contains("left out: Map to vJoy."), "{all}");
     assert!(all.contains("was kept: Map to vJoy."), "{all}");
 }
+
+const LOGICAL_UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+/// A profile whose Condition (on Button 1) and Macro step (on Button 2) name Logical Device
+/// Button 7 by the uid `uid`, written as given.
+fn logical_uid_profile(uid: &str) -> String {
+    let on_button_7 = "<property type=\"input_type\"><name>input-type</name><value>button\
+                       </value></property><property type=\"int\"><name>input-id</name><value>7\
+                       </value></property>";
+    let condition = format!(
+        "<action id=\"33333333-3333-4333-8333-000000000000\" type=\"condition\"><condition>\
+         <property type=\"string\"><name>condition-type</name><value>logical_device</value>\
+         </property>{on_button_7}<property type=\"string\"><name>uid</name><value>{uid}\
+         </value></property></condition></action>"
+    );
+    let step = format!(
+        "<action id=\"33333333-3333-4333-8333-000000000001\" type=\"macro\"><macro-action \
+         type=\"logical-device\" uid=\"{uid}\">{on_button_7}</macro-action></action>"
+    );
+    let input = |number: u32, to: &str| {
+        format!(
+            "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button\
+             </input-type><mode>Default</mode><input-id>{number}</input-id><binding \
+             id=\"44444444-4444-4444-8444-00000000000{number}\"><behavior>button</behavior>\
+             <connect id=\"55555555-5555-4555-8555-00000000000{number}\" to=\"{to}\"/></binding>\
+             </input>"
+        )
+    };
+    format!(
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default\
+         </mode></modes><library>{condition}{step}</library><inputs>{}{}</inputs></profile>",
+        input(1, "33333333-3333-4333-8333-000000000000"),
+        input(2, "33333333-3333-4333-8333-000000000001"),
+    )
+}
+
+/// The Logical uids the profile's Condition and Macro step hold, as the Run reads them.
+fn logical_uids_held(model: &ProfileModel) -> [String; 2] {
+    let condition = model
+        .library()
+        .iter()
+        .find(|a| a.attribute("type") == Some("condition"))
+        .and_then(|a| a.child("condition"))
+        .and_then(|c| crate::action_write::first_property(c, "uid"))
+        .and_then(|p| p.child("value"))
+        .and_then(Element::text)
+        .unwrap();
+    let step = model
+        .library()
+        .iter()
+        .find(|a| a.attribute("type") == Some("macro"))
+        .and_then(|a| a.child("macro-action"))
+        .and_then(|s| s.attribute("uid"))
+        .unwrap()
+        .to_owned();
+    [condition, step]
+}
+
+/// Whether the editor's lookup (`LogicalRows::resolve_reference`) and the Run's
+/// (`wiring::LogicalDevice::resolve`) both find Button 7 by `uid`, over rows loaded from a
+/// Logical Device file whose Button 7 has the uid `row_uid`, as written.
+#[track_caller]
+fn assert_both_find(uid: &str, row_uid: &str) {
+    let button = InputType::JoystickButton;
+    let row = serde_json::json!({"type": "button", "id": 7, "label": "", "uid": row_uid});
+    let mut rows = crate::logical_rows::LogicalRows::new(
+        std::sync::Arc::new(|| "fresh".to_owned()),
+        Default::default(),
+    );
+    rows.load_dict(
+        &serde_json::json!({"controls": [row.clone()], "groups": []}),
+        true,
+    );
+    let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
+    assert_eq!(
+        rows.resolve_reference(Some(uid), Some(button), Some(7)).0,
+        Some(crate::logical_rows::Ident::new(button, 7)),
+        "the editor, {uid} against {row_uid}"
+    );
+    assert_eq!(
+        run.resolve(uid, button, 7),
+        Some((button, 7)),
+        "the Run, {uid} against {row_uid}"
+    );
+}
+
+/// C3 (Q3c, the lead: the one id owner of every way in): a profile whose Condition and Macro
+/// step name a Logical Device uid in capitals opens with the uid in the one canonical (lower)
+/// case, so the editor's lookup and the Run's find the input the Logical Device file has. Old
+/// code: the boxes kept the capitals, and both exact lookups found nothing. A uid's text changes
+/// only when its case differs; that is not a fresh id, so nothing is said.
+#[test]
+fn a_logical_uid_in_capitals_opens_in_the_canonical_case_and_finds_its_input() {
+    let capitals = LOGICAL_UID.to_uppercase();
+    let model = load(&logical_uid_profile(&capitals));
+    assert!(
+        model
+            .load_warnings()
+            .iter()
+            .all(|w| !w.contains("given a new id")),
+        "{:?}",
+        model.load_warnings()
+    );
+    for written in logical_uids_held(&model) {
+        assert_both_find(&written, LOGICAL_UID);
+        assert_eq!(written, LOGICAL_UID);
+    }
+    let saved = model.xml_text();
+    assert!(!saved.contains(&capitals), "{saved}");
+}
+
+/// C3 follow-up (the lead: "the Logical Device file's two loads lower their row uids too,
+/// through the same one owner"): an action and its row match whatever case the Logical Device
+/// file and the profile used. Fails on 2ed10b224: a row written in capitals (a hand edit) no
+/// longer matched the action the load had lowered, nor a lower-case one.
+#[test]
+fn an_action_and_its_logical_row_match_whatever_case_either_file_used() {
+    let mixed = "AaAaAaAa-0000-4000-8000-000000000001";
+    for profile_uid in [LOGICAL_UID.to_uppercase(), LOGICAL_UID.to_owned()] {
+        let model = load(&logical_uid_profile(&profile_uid));
+        for written in logical_uids_held(&model) {
+            for row_uid in [LOGICAL_UID.to_uppercase().as_str(), LOGICAL_UID, mixed] {
+                assert_both_find(&written, row_uid);
+            }
+        }
+    }
+}
+
+// ---- History input restores (the damaged-file study Q3c, findings/q3c-damaged-files.md) ------
+
+const Q3C_OPEN: &str = include_str!("testdata/q3c_h_open_profile.xml");
+const Q3C_STICK: &str = "a0a0a0a0-0000-4000-8000-0000000000a1";
+const Q3C_OTHER_STICK: &str = "b1b1b1b1-0000-4000-8000-0000000000b2";
+
+/// The "before" copy of a History input entry (one JSON line), as the Restore reads it.
+fn kept_before(line: &str) -> InputSnapshot {
+    let entry: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
+    let side = &entry["before"];
+    InputSnapshot {
+        input: side["input"].as_str().unwrap().to_owned(),
+        actions: side["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a.as_str().unwrap().to_owned())
+            .collect(),
+    }
+}
+
+/// The row the study's entries are for: the stick's Button 9 in Default.
+fn button_9() -> InputKey {
+    InputKey::new(Q3C_STICK, InputType::JoystickButton, 9, "Default")
+}
+
+/// The description text of the box `id` in the profile.
+fn description_of(model: &ProfileModel, id: &str) -> (String, String) {
+    let action = model.document().action(id).unwrap();
+    let text = action
+        .elements()
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some("description"))
+        .and_then(|p| p.child("value"))
+        .and_then(Element::text)
+        .unwrap_or_default();
+    (
+        action.attribute("type").unwrap_or_default().to_owned(),
+        text,
+    )
+}
+
+/// The control (H0): a kept copy of Button 9 goes back on Button 9, and no other input is named.
+#[test]
+fn a_kept_copy_of_its_own_control_goes_back_on_its_row() {
+    let mut model = load(Q3C_OPEN);
+    let kept = kept_before(include_str!("testdata/q3c_h0_input_entry_control.jsonl"));
+    let others = model.restore_input(&button_9(), Some(&kept)).unwrap();
+    assert!(others.is_empty(), "{others:?}");
+    assert_eq!(model.input(&button_9()).unwrap().bindings.len(), 1);
+    assert_eq!(
+        description_of(&model, "5a5a0003-0000-4000-8000-000000000009"),
+        ("description".into(), "button 9 kept".into())
+    );
+}
+
+/// C5 (H4; the lead: "Restore puts the copy back on ITS row. If the kept copy names another
+/// control, Restore refuses, saying which control. It never empties a row."): Button 9's kept
+/// copy says `<input-id>10</input-id>`. The Restore refuses, naming Button 10, and the profile
+/// is as it was: Button 9 keeps its input and nothing is put on Button 10. Old code: Button 9
+/// was emptied and the copy went on Button 10.
+#[test]
+fn a_kept_copy_that_names_another_control_is_refused_and_the_row_stays() {
+    let mut model = load(Q3C_OPEN);
+    let before = model.xml_text();
+    let kept = kept_before(include_str!(
+        "testdata/q3c_h4_kept_copy_names_button_10.jsonl"
+    ));
+    for check_only in [true, false] {
+        let error = model
+            .put_input(&button_9(), Some(&kept), check_only)
+            .expect_err("a copy of another control is refused");
+        assert_eq!(
+            error.to_string(),
+            "The kept copy is of Button 10, not Button 9."
+        );
+    }
+    assert!(model.input(&button_9()).is_some(), "the row is not emptied");
+    let ten = InputKey::new(Q3C_STICK, InputType::JoystickButton, 10, "Default");
+    assert!(model.input(&ten).is_none());
+    assert_eq!(model.xml_text(), before);
+    // Text where the number goes, and another input type, are refused the same way.
+    for (from, to) in [
+        ("<input-id>10</input-id>", "<input-id>-1</input-id>"),
+        ("<input-id>10</input-id>", "<input-id>1.5</input-id>"),
+        (
+            "<input-type>button</input-type><mode>Default</mode><input-id>10</input-id>",
+            "<input-type>key</input-type><mode>Default</mode><input-id>9</input-id>",
+        ),
+    ] {
+        let mut odd = kept.clone();
+        odd.input = odd.input.replace(from, to);
+        assert_ne!(odd.input, kept.input);
+        let error = model
+            .put_input(&button_9(), Some(&odd), false)
+            .expect_err(to);
+        assert!(
+            error.to_string().starts_with("The kept copy is of ")
+                && error.to_string().ends_with(", not Button 9."),
+            "{error}"
+        );
+        assert_eq!(model.xml_text(), before, "{to}");
+    }
+}
+
+/// C6 (H5; the lead: "a shared box may be restored (04 S74), and the notice names every other
+/// input it changed"): Button 9's kept copy holds a Smart Toggle with the id of the other
+/// stick's Description box. It is restored, one box for both, and the Restore names the other
+/// stick's Button 1, the input it changed. Old code: it was restored and nothing named it.
+#[test]
+fn a_kept_box_that_another_input_holds_is_restored_and_that_input_is_named() {
+    let mut model = load(Q3C_OPEN);
+    let kept = kept_before(include_str!(
+        "testdata/q3c_h5_box_takes_other_inputs_box_id.jsonl"
+    ));
+    let others = model.restore_input(&button_9(), Some(&kept)).unwrap();
+    let other_button_1 = InputKey::new(Q3C_OTHER_STICK, InputType::JoystickButton, 1, "Default");
+    assert_eq!(others, vec![other_button_1.clone()]);
+    assert_eq!(
+        description_of(&model, "5a5a0003-0000-4000-8000-000000000001"),
+        ("smart-toggle".into(), "button 9 kept".into()),
+        "the shared box is restored (04 S74)"
+    );
+    let binding = &model.input(&other_button_1).unwrap().bindings[0];
+    assert_eq!(
+        binding.connections[0].to,
+        "5a5a0003-0000-4000-8000-000000000001"
+    );
+    // The same copy again changes nothing more, so nothing is named.
+    let again = model.restore_input(&button_9(), Some(&kept)).unwrap();
+    assert!(again.is_empty(), "{again:?}");
+}
+
+/// V3b (rv4-S3, F1 through History; the lead: "The restored copy's ids go through W1's ONE id
+/// owner against the whole profile, so another input's id is never reused silently, and C6 then
+/// names what changed"): Button 9's kept start has the other stick's start id, or its
+/// connection has the other stick's connection id. The copy's id is given a fresh one, the other
+/// stick changes in nothing (so no one is named), and after a Save and an open the other stick's
+/// Button 1 still runs its own Description. Old code: Restore said Ok, and the Save dropped the
+/// other stick's box ("1 connection to a box this profile doesn't have was left out").
+#[test]
+fn a_kept_copy_with_another_inputs_start_or_connection_id_gets_a_fresh_one_and_nothing_is_lost() {
+    let other_button_1 = InputKey::new(Q3C_OTHER_STICK, InputType::JoystickButton, 1, "Default");
+    for (mine, theirs) in [
+        (
+            "5a5a0001-0000-4000-8000-000000000009",
+            "5a5a0001-0000-4000-8000-000000000001",
+        ),
+        (
+            "5a5a0002-0000-4000-8000-000000000009",
+            "5a5a0002-0000-4000-8000-000000000001",
+        ),
+    ] {
+        let mut model = load(Q3C_OPEN);
+        let mut kept = kept_before(include_str!("testdata/q3c_h0_input_entry_control.jsonl"));
+        kept.input = kept.input.replace(mine, theirs);
+        let others = model.restore_input(&button_9(), Some(&kept)).unwrap();
+        assert!(others.is_empty(), "{theirs}: {others:?}");
+        let nine = &model.input(&button_9()).unwrap().bindings[0];
+        assert_ne!(nine.id, "5a5a0001-0000-4000-8000-000000000001", "{theirs}");
+        assert_ne!(
+            nine.connections[0].id, "5a5a0002-0000-4000-8000-000000000001",
+            "{theirs}"
+        );
+        assert_eq!(
+            nine.connections[0].to,
+            "5a5a0003-0000-4000-8000-000000000009"
+        );
+        let again = load(&model.xml_text());
+        assert!(
+            again.load_warnings().is_empty(),
+            "{:?}",
+            again.load_warnings()
+        );
+        let theirs_now = &again.input(&other_button_1).unwrap().bindings[0];
+        assert_eq!(theirs_now.id, "5a5a0001-0000-4000-8000-000000000001");
+        assert_eq!(
+            theirs_now.connections[0].to,
+            "5a5a0003-0000-4000-8000-000000000001"
+        );
+        assert_eq!(
+            description_of(&again, "5a5a0003-0000-4000-8000-000000000001"),
+            ("description".into(), "other stick".into()),
+            "{theirs}"
+        );
+        assert_eq!(
+            description_of(&again, "5a5a0003-0000-4000-8000-000000000009"),
+            ("description".into(), "button 9 kept".into()),
+            "{theirs}"
+        );
+    }
+}

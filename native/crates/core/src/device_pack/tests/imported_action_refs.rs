@@ -5,6 +5,7 @@
 //! A child of `tests`, for its rig.
 
 use super::*;
+use crate::logical_rows::{Ident, LogicalRows};
 
 const OWN: &str = "97b77b40-07d8-11f0-8028-444553540000";
 const RIGHT_ID: &str = "12345678-1234-1234-1234-1234567890ab";
@@ -164,6 +165,13 @@ impl PackWorld for World {
         number: i64,
         uid: Option<&str>,
     ) -> Result<(String, i64), String> {
+        // As `LogicalRows::create`: the Logical Device has axes, buttons and hats only.
+        if !matches!(
+            kind,
+            InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
+        ) {
+            return Err("Key(\"there is no such control\")".to_owned());
+        }
         let uid = uid.unwrap_or("made").to_owned();
         lock(&self.logical).push((kind, number, uid.clone()));
         Ok((uid, number))
@@ -673,4 +681,279 @@ fn an_import_onto_a_twin_gets_actions_of_its_own() {
         assert!(out.ok, "{}", out.error);
     }
     assert_eq!(profile.library().len(), 4);
+}
+
+// ---- Q3c C3: a Logical uid in capitals -------------------------------------------------------
+
+const L1_CONDITION: &str = include_str!("../testdata/q3c/L1-wires-logical-uid-in-capitals.json");
+const L1_MACRO: &str = include_str!("../testdata/q3c/L1-wires-macro-logical-uid-in-capitals.json");
+const L0_LOWER: &str = include_str!("../testdata/q3c/L0-wires-logical-uid-lower.json");
+/// The uid Q3c's L files name, in the case the program writes.
+const L_UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+/// The Logical uid as the profile's boxes hold it (the text, not the read reference).
+fn uid_as_written(profile: &ProfileModel) -> String {
+    let text: String = profile.library().iter().map(et_tostring).collect();
+    let at = text
+        .to_lowercase()
+        .find(L_UID)
+        .expect("the box names the uid");
+    text[at..at + L_UID.len()].to_owned()
+}
+
+/// Fails on the old code: the import made the input with the uid in lower case while the box
+/// kept the capitals, so the editor's lookup (`LogicalRows::resolve_reference`) and the Run's
+/// (`wiring::LogicalDevice::resolve`), both exact, found no input, and the report still said
+/// "Added". Now the box holds the uid in the one canonical (lower) case, so both find it.
+#[test]
+fn a_logical_uid_in_capitals_finds_the_input_the_import_made() {
+    for (wires, form) in [
+        (L1_CONDITION, "Condition"),
+        (L1_MACRO, "Macro step"),
+        (L0_LOWER, "control"),
+    ] {
+        let wires: Value = serde_json::from_str(wires).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let mut profile = empty_profile();
+        let out = import(&world, &file(&wires, &[]), &sel, &mut profile);
+        says(&out, "Added to the Logical Device: Button 7.");
+        let (kind, number, made) = lock(&world.logical)[0].clone();
+        assert_eq!(made, L_UID, "{form}");
+        let written = uid_as_written(&profile);
+        // The editor's lookup.
+        let mut rows = LogicalRows::new(Arc::new(|| "fresh".to_owned()), Default::default());
+        rows.create(kind, Some(number), None, "", "", Some(&made))
+            .unwrap();
+        assert_eq!(
+            rows.resolve_reference(Some(&written), Some(kind), Some(number))
+                .0,
+            Some(Ident::new(kind, number)),
+            "{form}"
+        );
+        // The Run's.
+        let row = serde_json::json!({"type": "button", "id": number, "label": "", "uid": made});
+        let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
+        assert_eq!(run.resolve(&written, kind, 7), Some((kind, 7)), "{form}");
+        assert_eq!(written, L_UID, "{form}: the box keeps another case");
+    }
+}
+
+/// V2b (the lead: "Trim inside pack_refs::canonical_logical_uid"): a pack's Logical uid with
+/// spaces around it. Fails on the old code: the import made the input with the trimmed uid
+/// (`id_text` trims) and said "Added", while the box kept the spaces, so neither the editor's
+/// lookup nor the Run's found it. Now the box holds the canonical form, so both find the input the
+/// report says it added; a row in the file with spaces around its uid is found by it too.
+#[test]
+fn a_logical_uid_with_spaces_around_it_finds_the_input_the_import_made() {
+    for padded in [format!("  {L_UID} "), format!(" {} ", L_UID.to_uppercase())] {
+        let wires = L0_LOWER.replace(L_UID, &padded);
+        let wires: Value = serde_json::from_str(&wires).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let mut profile = empty_profile();
+        let out = import(&world, &file(&wires, &[]), &sel, &mut profile);
+        says(&out, "Added to the Logical Device: Button 7.");
+        let (kind, number, made) = lock(&world.logical)[0].clone();
+        assert_eq!(made, L_UID, "{padded:?}");
+        // The uid property's whole text, as the box holds it.
+        let text: String = profile.library().iter().map(et_tostring).collect();
+        let at = text
+            .find("<name>uid</name><value>")
+            .expect("the box names a uid")
+            + 23;
+        let written = text[at..at + text[at..].find("</value>").unwrap()].to_owned();
+        // The editor's lookup, of the row as the import made it and as a file with spaces holds it.
+        for row_uid in [made.clone(), padded.clone()] {
+            let mut rows = LogicalRows::new(Arc::new(|| "fresh".to_owned()), Default::default());
+            rows.load_dict(
+                &serde_json::json!({"controls": [
+                    {"type": "button", "id": number, "label": "", "uid": row_uid}
+                ], "groups": []}),
+                false,
+            );
+            assert_eq!(
+                rows.resolve_reference(Some(&written), Some(kind), Some(number))
+                    .0,
+                Some(Ident::new(kind, number)),
+                "{padded:?} / {row_uid:?}"
+            );
+            // The Run's.
+            let row =
+                serde_json::json!({"type": "button", "id": number, "label": "", "uid": row_uid});
+            let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
+            assert_eq!(
+                run.resolve(&written, kind, 7),
+                Some((kind, 7)),
+                "{padded:?} / {row_uid:?}"
+            );
+        }
+        assert_eq!(written, L_UID, "{padded:?}");
+    }
+}
+
+/// C3 follow-up (the lead: "the 'same box already here?' check, a capitals pack box against a
+/// lowered profile box"): the profile's box got its Logical uid in lower case when it came in;
+/// the same file's box, still in capitals, is the same box, so a second mode imported from that
+/// file shares it (A1-16) instead of bringing a copy.
+#[test]
+fn a_pack_box_in_capitals_is_the_same_as_the_lowered_box_here() {
+    let on_logical = kind_and_number("button", 7) + &prop("string", "uid", &L_UID.to_uppercase());
+    let sent = wires_in(
+        &["Default", "Combat"],
+        &[condition(0, "logical_device", &on_logical)],
+    );
+    let mut profile = empty_profile();
+    for mode in ["wire:Default", "wire:Combat"] {
+        let out = import(
+            &World::default(),
+            &file(&sent, &[]),
+            &selection(&[mode]),
+            &mut profile,
+        );
+        assert!(out.ok, "{}", out.error);
+    }
+    assert_eq!(uid_as_written(&profile), L_UID);
+    // The root box and the Condition, once: the second mode shares them.
+    assert_eq!(profile.library().len(), 2, "{:?}", profile.library());
+}
+
+// ---- Q3c C4: a Logical kind that isn't one ----------------------------------------------------
+
+const L3_CONDITION: &str = include_str!("../testdata/q3c/L3-wires-logical-kind-unknown.json");
+const L3_MACRO: &str = include_str!("../testdata/q3c/L3-wires-macro-logical-kind-unknown.json");
+
+/// Fails on the old code: a Logical reference of a kind that isn't one was neither made nor
+/// named; the report said only "Default: 1 action from the file.".
+#[test]
+fn a_logical_input_of_a_kind_that_is_not_one_is_named() {
+    for (wires, form) in [(L3_CONDITION, "Condition"), (L3_MACRO, "Macro step")] {
+        let wires: Value = serde_json::from_str(wires).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let out = import(&world, &file(&wires, &[]), &sel, &mut empty_profile());
+        says(
+            &out,
+            "These actions use Logical Device inputs of a type the Logical Device doesn't \
+             have, so they do nothing until you choose another input: Knob 7.",
+        );
+        assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
+        assert!(world.is_empty(), "{form}");
+    }
+}
+
+/// L3's Condition and Macro step with their type taken out, and each of `strip` the form holds.
+fn untyped_l3(strip: &[&str]) -> Vec<(Value, &'static str)> {
+    let knob =
+        r#"<property type=\"input_type\"><name>input-type</name><value>knob</value></property>"#;
+    [(L3_CONDITION, "Condition"), (L3_MACRO, "Macro step")]
+        .into_iter()
+        .map(|(wires, form)| {
+            let mut text = wires.to_owned();
+            assert!(text.contains(knob), "{form}: the fixture names its type");
+            for cut in std::iter::once(&knob).chain(strip) {
+                text = text.replace(cut, "");
+            }
+            (serde_json::from_str(&text).unwrap(), form)
+        })
+        .collect()
+}
+
+/// The import of untyped L3 wires with Create missing on: what it said, and that it made nothing.
+fn import_untyped(wires: &Value, form: &str) -> String {
+    let world = World::default();
+    let mut sel = selection(&["wire:Default"]);
+    sel.create_logical = true;
+    let out = import(&world, &file(wires, &[]), &sel, &mut empty_profile());
+    assert!(out.ok, "{form}: {}", out.error);
+    assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
+    assert!(
+        !out.report
+            .contains("of a type the Logical Device doesn't have"),
+        "{form}: {}",
+        out.report
+    );
+    assert!(world.is_empty(), "{form}");
+    out.report
+}
+
+/// rv4-N6 (the lead's call, word for word): a Logical reference with NO type has its own line,
+/// not C4's "of a type the Logical Device doesn't have". Fails on 868e66f6c: it was in C4's line
+/// ("...doesn't have, so they do nothing until you choose another input: Input 7.").
+#[test]
+fn a_logical_input_with_no_type_is_named_in_its_own_line() {
+    for (wires, form) in untyped_l3(&[]) {
+        let report = import_untyped(&wires, form);
+        assert!(
+            report.contains(
+                "These actions use Logical Device inputs with no type, so they do nothing until \
+                 you choose another input: Input 7."
+            ),
+            "{form}: {report}"
+        );
+    }
+}
+
+/// rv4-N6: one with no type, no number and no uid is "an unnamed input". Fails on 868e66f6c: it
+/// was named nowhere.
+#[test]
+fn a_logical_input_with_no_type_number_or_uid_is_an_unnamed_input() {
+    let number = r#"<property type=\"int\"><name>input-id</name><value>7</value></property>"#;
+    let uid_property =
+        format!(r#"<property type=\"string\"><name>uid</name><value>{L_UID}</value></property>"#);
+    let uid_attribute = format!(r#" uid=\"{L_UID}\""#);
+    for (wires, form) in untyped_l3(&[number, &uid_property, &uid_attribute]) {
+        let text = wires.to_string();
+        assert!(
+            !text.contains(L_UID) && !text.contains("<name>input-id</name>"),
+            "{form}: {text}"
+        );
+        let report = import_untyped(&wires, form);
+        assert!(
+            report.contains(
+                "These actions use Logical Device inputs with no type, so they do nothing until \
+                 you choose another input: an unnamed input."
+            ),
+            "{form}: {report}"
+        );
+    }
+}
+
+/// C4 follow-up (the lead: "An LD reference of a real kind the LD has no controls of (key,
+/// mouse, virtual-button) gets the same C4 sentence and is left out, and the rest of the wires
+/// import goes on."). Fails on 2ed10b224: with Create missing on, the Logical Device refused to
+/// make it, and the whole wires import failed with a technical text.
+#[test]
+fn a_logical_input_of_a_kind_the_logical_device_has_no_controls_of_is_named() {
+    for (kind, shown) in [
+        ("key", "Key 7"),
+        ("mouse", "Mouse 7"),
+        ("virtual-button", "Virtual-button 7"),
+    ] {
+        let on_logical = kind_and_number(kind, 7) + &prop("string", "uid", L_UID);
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let mut profile = empty_profile();
+        let pack = file(
+            &wires(&[condition(0, "logical_device", &on_logical), vjoy(1, 1)]),
+            &[],
+        );
+        let out = import(&world, &pack, &sel, &mut profile);
+        says(
+            &out,
+            &format!(
+                "These actions use Logical Device inputs of a type the Logical Device doesn't \
+                 have, so they do nothing until you choose another input: {shown}."
+            ),
+        );
+        assert!(out.wires.is_some(), "{kind}: {}", out.report);
+        assert!(!out.report.contains("Added to"), "{kind}: {}", out.report);
+        assert!(world.is_empty(), "{kind}");
+        // The rest of the wires went in: the root box, the Condition and the vJoy box.
+        assert_eq!(profile.library().len(), 3, "{kind}");
+    }
 }

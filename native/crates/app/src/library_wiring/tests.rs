@@ -390,3 +390,42 @@ fn a_missing_vjoy_driver_is_named_in_the_driver_notes() {
     assert_eq!(world.vjoy_driver_problem().0, "");
     w.finish();
 }
+
+/// C3 (the lead: "the report says 'Added' only when it really is"): the Device Pack's save of a
+/// damaged Logical Device file is a refusal with the store's own sentence, not a success, so the
+/// import doesn't say "Added to the Logical Device" (core takes the made inputs back out). FAILS
+/// on ea1c74c7f: the refusal (`Ok(false)`) was turned into `Ok(())`.
+#[test]
+fn a_refused_logical_device_save_is_a_refusal_with_the_stores_sentence() {
+    use gremlin_core::device_pack::PackWorld;
+    use gremlin_core::event::InputType;
+
+    let w = world("lib-ld-refused");
+    let library = w.install();
+    let engine = w.runtime.engine().unwrap();
+    let world = ProgramWorld::new(
+        engine,
+        engine.xbox_bus(),
+        Arc::clone(&library.owners),
+        Arc::clone(w.runtime.osc_files().unwrap()) as Arc<dyn OscFilesOwner>,
+    );
+    // This test damages the Logical Device's file on purpose.
+    engine.rules_off();
+    let path = library.owners.logical.file_path().unwrap();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "}{").unwrap();
+    let (uid, _) = world
+        .logical_create(InputType::JoystickButton, 7, None)
+        .unwrap();
+    assert_eq!(
+        world.logical_save(),
+        Err(gremlin_core::logical_device::damaged_file_sentence(&path))
+    );
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        "}{",
+        "never saved over"
+    );
+    world.logical_remove(&uid);
+    w.finish();
+}

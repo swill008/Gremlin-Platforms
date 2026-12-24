@@ -101,6 +101,65 @@ impl<'a> PackImport<'a> {
         super::plan_lines::missing_logical(self.world, action_xml)
     }
 
+    /// Whether the Logical Device input a reference names is here: by its uid, else by its
+    /// kind and number (none: the action names no input, nothing is missing).
+    fn logical_is_here(&self, uid: &str, kind: &str, number: i64) -> bool {
+        super::plan_lines::logical_is_here(self.world, uid, kind, number)
+    }
+
+    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one, or by a
+    /// real kind the Logical Device has no controls of ("key", "mouse", "virtual-button"), and
+    /// that aren't here by their uid; each once, as the report names them ("Knob 7"). They can't
+    /// be made, so the actions do nothing; the rest of the import goes on. A reference with no
+    /// kind at all is [`Self::untyped_logical`]'s.
+    pub(super) fn unknown_logical(&self, action_xml: &[String]) -> Vec<String> {
+        let mut named: Vec<String> = Vec::new();
+        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
+            let PackRef::Logical { uid, kind, number } = found else {
+                continue;
+            };
+            if kind.is_empty()
+                || logical_kind(&kind).is_some()
+                || self.logical_is_here(&uid, &kind, number)
+            {
+                continue;
+            }
+            let shown = match number {
+                0 => format!("{} {uid}", capitalize(&kind)),
+                number => format!("{} {number}", capitalize(&kind)),
+            };
+            if !named.contains(&shown) {
+                named.push(shown);
+            }
+        }
+        named
+    }
+
+    /// rv4-N6 (the lead's call): the Logical Device inputs the actions name with no type at all,
+    /// that aren't here by their uid; each once: "Input 7" by its number, else "Input <uid>",
+    /// else (no number and no uid) "an unnamed input". They can't be made, so the actions do
+    /// nothing; the rest of the import goes on.
+    pub(super) fn untyped_logical(&self, action_xml: &[String]) -> Vec<String> {
+        let mut named: Vec<String> = Vec::new();
+        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
+            let PackRef::Logical { uid, kind, number } = found else {
+                continue;
+            };
+            if !kind.is_empty() || (!uid.is_empty() && self.world.logical_by_uid(&uid)) {
+                continue;
+            }
+            let shown = match (number, uid.is_empty()) {
+                (0, true) => "an unnamed input".to_owned(),
+                (0, false) => format!("Input {uid}"),
+                (number, _) => format!("Input {number}"),
+            };
+            if !named.contains(&shown) {
+                named.push(shown);
+            }
+        }
+        named
+    }
+
     /// The OSC rows the input blocks are on or the actions name that OSC's
     /// file lacks.
     pub(super) fn missing_osc(
@@ -165,4 +224,15 @@ impl<'a> PackImport<'a> {
         }
         (out, left)
     }
+}
+
+/// The kind of a Logical Device control a reference names: an axis, a button or a hat, the
+/// only kinds the Logical Device has (`LogicalRows::create`); None for any other.
+pub(super) fn logical_kind(kind: &str) -> Option<InputType> {
+    InputType::from_name(kind).ok().filter(|t| {
+        matches!(
+            t,
+            InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
+        )
+    })
 }

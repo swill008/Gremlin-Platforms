@@ -37,6 +37,7 @@ pub mod qobject {
         #[qproperty(QString, filter_text, READ, NOTIFY = filter_changed)]
         #[qproperty(QList_QVariant, diff_rows, READ, NOTIFY = diff_changed)]
         #[qproperty(QList_QVariant, diff_blocks, READ, NOTIFY = diff_changed)]
+        #[qproperty(QString, read_warning, READ, NOTIFY = read_warning_changed)]
         type HistoryModel = super::HistoryModelRust;
 
         #[qsignal]
@@ -48,6 +49,10 @@ pub mod qobject {
 
         #[qsignal]
         fn new_count_changed(self: Pin<&mut HistoryModel>);
+
+        /// What the last read said of History's files changed (H2's shared sentence, or "").
+        #[qsignal]
+        fn read_warning_changed(self: Pin<&mut HistoryModel>);
 
         #[cxx_override]
         fn row_count(self: &HistoryModel, parent: &QModelIndex) -> i32;
@@ -172,6 +177,8 @@ pub struct HistoryModelRust {
     filter_text: QString,
     diff_rows: QList<QVariant>,
     diff_blocks: QList<QVariant>,
+    /// `readWarning`: what the last read said of History's files ([`HistoryWindow::read_warning`]).
+    read_warning: QString,
     /// Counts the writes seen: a timer fires only for the latest (`QTimer.start` restarts).
     later: u64,
 }
@@ -185,6 +192,7 @@ impl Default for HistoryModelRust {
             new_count: 0,
             diff_rows: QList::default(),
             diff_blocks: QList::default(),
+            read_warning: QString::default(),
             later: 0,
         }
     }
@@ -284,6 +292,16 @@ impl qobject::HistoryModel {
         }
     }
 
+    /// Copies what the last read said of History's files to its property and tells QML when it
+    /// changed.
+    fn sync_read_warning(mut self: Pin<&mut Self>) {
+        let said = QString::from(self.st.read_warning());
+        if said != self.read_warning {
+            self.as_mut().rust_mut().read_warning = said;
+            self.read_warning_changed();
+        }
+    }
+
     /// Resets the model to a list already worked out.
     fn reset_to(mut self: Pin<&mut Self>, pending: win::Pending) {
         self.as_mut().begin_reset_model();
@@ -298,7 +316,8 @@ impl qobject::HistoryModel {
         let pending = gremlin_core::trace_response::timed("list.history", || {
             self.as_mut().rust_mut().st.reload(be.as_ref())
         });
-        self.reset_to(pending);
+        self.as_mut().reset_to(pending);
+        self.sync_read_warning();
     }
 
     fn refresh(mut self: Pin<&mut Self>) {
@@ -313,7 +332,8 @@ impl qobject::HistoryModel {
             roles.append(role);
             self.as_mut().data_changed(&index, &index, &roles);
         }
-        self.sync_new(moved);
+        self.as_mut().sync_new(moved);
+        self.sync_read_warning();
     }
 
     fn show_new(mut self: Pin<&mut Self>) {

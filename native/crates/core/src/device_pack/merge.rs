@@ -60,7 +60,9 @@ impl<'a> PackImport<'a> {
         }
         let has = |piece: &str| chosen.contains(&format!("{prefix}{piece}"));
         let mut notes: Vec<String> = Vec::new();
-        // `_claim(base)` is the file's own dict, or a detached one when the file has none.
+        // `_claim(base)` is the file's own dict, or a new one when the file has none (OSC's and
+        // the Logical Device's files never hold one). Unlike the old program, a new one is
+        // written when the import brings a checked control or a name (C1: never a silent loss).
         let attached = base.get("claim").is_some_and(Value::is_object);
         let mut claim = dict_of(base.get("claim"));
         for key in ["buttons", "axes", "hats", "keys"] {
@@ -401,7 +403,7 @@ impl<'a> PackImport<'a> {
                 }
             }
         }
-        if attached {
+        if attached || holds_any(&claim) {
             base.insert("claim".into(), Value::Object(claim));
         }
         base.shift_remove("pack");
@@ -438,4 +440,14 @@ fn old_button_names_line(names: &Doc) -> Option<String> {
             "{n} buttons named in an older way weren't brought in."
         )),
     }
+}
+
+/// Whether a claim holds a checked control, a chosen key or a name.
+fn holds_any(claim: &Doc) -> bool {
+    claim.values().any(|value| match value {
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+        Value::Bool(set) => *set,
+        _ => false,
+    })
 }

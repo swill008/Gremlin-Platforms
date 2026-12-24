@@ -358,6 +358,8 @@ impl<'a> PackImport<'a> {
         let uid = undo.uid.clone();
         let moved = moved_actions(plan, &uid, steps.moves);
         let mut later: Vec<String> = Vec::new();
+        // The "Added" line, taken back when the Logical Device's file isn't saved (C3).
+        let mut added_line: Option<String> = None;
         if !plan.missing_logical.is_empty() && steps.create_logical {
             let mut made_names: Vec<String> = Vec::new();
             for (kind, number, pack_uid) in &plan.missing_logical {
@@ -368,20 +370,11 @@ impl<'a> PackImport<'a> {
                 undo.logical.push(made_uid);
                 made_names.push(format!("{} {made_id}", capitalize(kind)));
             }
-            later.push(format!(
-                "Added to the Logical Device: {}.",
-                made_names.join(", ")
-            ));
+            let line = format!("Added to the Logical Device: {}.", made_names.join(", "));
+            later.push(line.clone());
+            added_line = Some(line);
         } else if !plan.missing_logical.is_empty() {
-            later.push(format!(
-                "These actions send to Logical Device inputs that aren't here yet, so they do \
-                 nothing until you add those inputs: {}.",
-                plan.missing_logical
-                    .iter()
-                    .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ));
+            later.push(not_here_yet_line(plan));
         }
         let mut added_osc: Vec<String> = Vec::new();
         for row in &plan.missing_osc {
@@ -495,6 +488,17 @@ impl<'a> PackImport<'a> {
         notes.extend(self.not_here_notes(plan, &uid));
         if !undo.logical.is_empty() {
             if let Err(e) = self.world.logical_save() {
+                // C3 ("the report says 'Added' only when it really is"): the file wasn't saved, so
+                // nothing was added: the inputs made go back out (memory matches the file), and
+                // the actions send to inputs that aren't here yet.
+                for made in std::mem::take(&mut undo.logical) {
+                    self.world.logical_remove(&made);
+                }
+                for note in &mut notes {
+                    if added_line.as_ref() == Some(note) {
+                        *note = not_here_yet_line(plan);
+                    }
+                }
                 notes.push(e);
             }
         }
@@ -583,6 +587,20 @@ pub(super) fn moved_actions(plan: &Plan, uid: &str, moves: &RefMoves) -> Vec<Str
     }
     moves.osc_targets.clone_from(&plan.osc_target_moves);
     moved_blocks(&plan.actions, &moves)
+}
+
+/// The plan's Logical Device inputs that aren't here (not made, or made and taken back when the
+/// file wasn't saved): what their actions do until they are added.
+fn not_here_yet_line(plan: &Plan) -> String {
+    format!(
+        "These actions send to Logical Device inputs that aren't here yet, so they do nothing \
+         until you add those inputs: {}.",
+        plan.missing_logical
+            .iter()
+            .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
 }
 
 /// The inputs an import of these modes onto device `uid` replaces, and all the others.
