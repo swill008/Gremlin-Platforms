@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import Gremlin.Backend
+import Gremlin.Compact as Compact
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
@@ -167,6 +168,19 @@ Item {
                 conditionName: "Current Input"
 
                 conditionItem: RowLayout {
+                    // An untyped box (nothing reaches it) offers the test kinds to
+                    // pick from; a typed box has none to pick (comparatorKinds empty).
+                    Compact.ComboBox {
+                        objectName: "condition" + index + "ComparatorKind"
+                        visible: modelData.comparatorKinds.length > 0
+                        model: modelData.comparatorKinds
+                        currentIndex: modelData.comparator
+                            ? modelData.comparatorKinds.indexOf(modelData.comparator.typeName) : -1
+                        onActivated: (i) => {
+                            modelData.setComparatorKind(modelData.comparatorKinds[i])
+                        }
+                    }
+
                     Comparator {
                         namePrefix: "condition" + index + "Comparator"
                         comparator: modelData.comparator

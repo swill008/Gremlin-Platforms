@@ -46,6 +46,7 @@ TestCase {
 
     // A failed check skips the closeWindow calls: close what is left so it cannot leak.
     function cleanup() {
+        Commands.removeOwner("argsWindow")
         var left = Commands.windowKeys()
         for (var i = 0; i < left.length; i++)
             Commands.closeWindow(left[i].token)
@@ -150,6 +151,14 @@ TestCase {
         var bad = Commands.runAction("Args window", "args.test.open", { other: 1 }, false)
         compare(bad.code, "bad_args")
         verify(bad.error.indexOf("It takes: device.") >= 0)
+        // 13 S121/S122: action.list shows the optional arguments, and a wrong type is bad_args.
+        var listed = Commands.listActions("Args window").actions.filter(
+            function(r) { return r.id === "args.test.open" })[0]
+        compare(listed.args.length, 1)
+        compare(listed.args[0].name, "device")
+        compare(listed.args[0].required, false)
+        var wrong = Commands.runAction("Args window", "args.test.open", { device: 5 }, false)
+        compare(wrong.code, "bad_args")
         Commands.removeOwner("argsWindow")
         Commands.closeWindow(tw)
     }

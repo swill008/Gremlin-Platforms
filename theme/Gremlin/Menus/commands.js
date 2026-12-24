@@ -125,7 +125,7 @@ function shortcutOf(id) {
 // Runs a command if it can be used now. Returns whether it ran. kind says what the user
 // used, for the User actions row of Trace (01 S227): "button" (the default), "menu-item" or
 // "shortcut"; a checkable command is a "select". args go to the command's run (undefined
-// when the caller passes none, as the menus, shortcuts and palette do). Returns false when
+// from the menus, shortcuts and palette; {} from runAction when the caller passes none). Returns false when
 // the command can't be used now, the run's answer when it is an object with a string error
 // and a string code, else true (a run that answers "" reads as ran).
 function trigger(id, kind, args) {
@@ -562,8 +562,15 @@ function _record(w, a) {
     return r
 }
 
+// A menu command's optional arguments, listed as optional text arguments (13 S121).
+function _optionalArgs(c) {
+    return (c.optional || []).map(function(n) {
+        return { name: String(n), type: "string", required: false }
+    })
+}
+
 function _commandRecord(w, c) {
-    var r = { id: c.id, text: String(c.text || ""), window: w.key, args: [],
+    var r = { id: c.id, text: String(c.text || ""), window: w.key, args: _optionalArgs(c),
               enabled: isEnabled(c.id) }
     if (!r.enabled)
         r.reason = c.reason ? String(_ask(c.reason, {}, "")) || "It can't be used now."
@@ -687,13 +694,9 @@ function runAction(title, id, args, confirm) {
     if (!command && !a)
         return { error: "No action called '" + id + "' in " + w.win.title + ".", code: "not_found" }
     if (command) {
-        var optional = command.optional || []
-        var takesText = optional.length ? " It takes: " + optional.join(", ") + "." : " It takes none."
-        for (var k in given) {
-            if (optional.indexOf(k) < 0)
-                return { error: "'" + id + "' has no argument '" + k + "'." + takesText,
-                         code: "bad_args" }
-        }
+        var badCommand = _checkArgs({ id: id, args: _optionalArgs(command) }, given)
+        if (badCommand.length)
+            return { error: badCommand, code: "bad_args" }
         if (confirm && !command.destructive)
             return { error: "'" + id + "' asks no question, so confirm can't be used.",
                      code: "bad_args" }
