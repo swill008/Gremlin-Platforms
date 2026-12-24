@@ -18,8 +18,9 @@ use gremlin_core::trace::{self as core_trace, Tracer};
 
 use super::trace::{RememberValue, MAIN};
 
-/// The tray's own "hidden to the tray" flag (`set_tray_state_reader`).
-pub type TrayReader = Arc<dyn Fn() -> bool + Send + Sync>;
+/// The tray's own "hidden to the tray" flag (`set_tray_state_reader`); None when the tray did not
+/// answer in time (unknown: the dump writes "unknown", not "no").
+pub type TrayReader = Arc<dyn Fn() -> Option<bool> + Send + Sync>;
 /// The UI's Save Window State text builder (`set_state_reader`).
 pub type StateReader = Arc<dyn Fn() -> String + Send + Sync>;
 /// Local time as `HH:MM:SS` (`time.strftime("%H:%M:%S")`).
@@ -157,10 +158,10 @@ impl WindowState {
         lock(&self.inner).tray_reader = reader;
     }
 
-    /// What the tray says; None without a reader.
+    /// What the tray says; None without a reader, or when the reader could not tell in time.
     pub fn tray_says(&self) -> Option<bool> {
         let reader = lock(&self.inner).tray_reader.clone();
-        reader.map(|read| read())
+        reader.and_then(|read| read())
     }
 
     /// The UI's Save Window State text builder.

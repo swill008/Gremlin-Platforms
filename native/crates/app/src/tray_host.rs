@@ -28,16 +28,56 @@ use gremlin_ui::window_plumbing::tray_backend::{BackendError, ErrorContext, Repl
 /// The Window trace's name for the main window (`window_state.MAIN`).
 const MAIN: &str = "Main window";
 
-/// The tray's own "hidden to the tray" flag (a plain read, any thread).
+/// The tray's own "hidden to the tray" flag for the window state's reader (Save Window State,
+/// the Not responding dump's thread). Read under [`TRAY_GATE`] and only while `tray` is still the
+/// program's tray: a reader taken before `release_tray` and called after it answers false and
+/// never reads the tray that was let go (it answers `Some(false)`). The dump must not wait on a
+/// stuck thread: when the gate stays held past [`READER_WAIT`] the answer is `None` (unknown), and
+/// the dump writes "unknown", not "no".
 #[cfg(feature = "qt")]
-fn tray_trayed(tray: u64) -> bool {
-    gremlin_ui::system_tray::system_tray_get(tray, "trayed") == 1
+fn tray_trayed(tray: u64) -> Option<bool> {
+    let _gate = gate_within(&TRAY_GATE, READER_WAIT)?;
+    Some(
+        tray != 0
+            && CURRENT_TRAY.load(Ordering::SeqCst) == tray
+            && gremlin_ui::system_tray::system_tray_get(tray, "trayed") == 1,
+    )
+}
+
+/// How long the window state's tray reader waits for [`TRAY_GATE`].
+#[cfg(feature = "qt")]
+const READER_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// `gate` (the tray's lock), waiting at most `limit` (real time); none when it stayed held (also
+/// by this thread: the gate is not re-entrant).
+#[cfg(feature = "qt")]
+fn gate_within(
+    gate: &'static std::sync::Mutex<()>,
+    limit: std::time::Duration,
+) -> Option<std::sync::MutexGuard<'static, ()>> {
+    use gremlin_core::clock::{Clock, SystemClock};
+    use std::sync::TryLockError;
+
+    // Real time: the dump's wait must end whatever clock test mode runs on.
+    let clock = SystemClock;
+    let end = clock.monotonic() + limit;
+    loop {
+        match gate.try_lock() {
+            Ok(gate) => return Some(gate),
+            Err(TryLockError::Poisoned(gate)) => return Some(gate.into_inner()),
+            Err(TryLockError::WouldBlock) => {}
+        }
+        if clock.monotonic() >= end {
+            return None;
+        }
+        clock.sleep(std::time::Duration::from_millis(1));
+    }
 }
 
 /// Without the Qt side there is no tray object to ask.
 #[cfg(not(feature = "qt"))]
-fn tray_trayed(_tray: u64) -> bool {
-    false
+fn tray_trayed(_tray: u64) -> Option<bool> {
+    Some(false)
 }
 
 /// The tray as the control API's `tray.set` and `tray.state` see it (13 S153): whether its icon is
@@ -46,11 +86,11 @@ fn tray_trayed(_tray: u64) -> bool {
 #[cfg(feature = "qt")]
 pub(crate) trait TrayControl: Send + Sync {
     /// The tray icon is shown (the program has one and Windows took it).
-    fn shown(&self) -> bool;
+    fn shown(&self) -> Result<bool, TrayBusy>;
     /// The main window is hidden to the tray.
-    fn trayed(&self) -> bool;
+    fn trayed(&self) -> Result<bool, TrayBusy>;
     /// The icon's tool tip ("" with no icon).
-    fn tooltip(&self) -> String;
+    fn tooltip(&self) -> Result<String, TrayBusy>;
     /// Does what the menu's Show/Hide entry does so the window is in the tray (`in_tray`) or shown
     /// again; nothing when it already is. False when the request could not be handed to Qt's
     /// thread in time. The state settles a moment later: read [`TrayControl::trayed`].
@@ -60,6 +100,11 @@ pub(crate) trait TrayControl: Send + Sync {
     /// there, no tray or no icon: nothing happens.
     fn set_tooltip(&self, _tip: &str) {}
 }
+
+/// The tray's lock stayed held past [`API_WAIT`] (a stuck tray call): the API answers `busy` ("The tray is busy; try again.").
+#[cfg(feature = "qt")]
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct TrayBusy;
 
 /// True while the update window waits for the main window to be opened (01 S264): the icon's tip
 /// says so, also for a tray made after the wait began.
@@ -82,10 +127,15 @@ pub(crate) fn update_waiting(_on: bool) {}
 #[cfg(feature = "qt")]
 static CURRENT_TRAY: AtomicU64 = AtomicU64::new(0);
 
-/// Held while the API thread reads the tray and while `release_tray` frees it, so a read never
-/// runs on a tray that quit is freeing.
+/// Held only to read or clear the tray's address and to read its flags, never across a Windows
+/// tray call: a tray call that hangs (Explorer) must not hold the API thread. Readers wait for it
+/// a bounded time ([`API_WAIT`], [`READER_WAIT`]).
 #[cfg(feature = "qt")]
 static TRAY_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// How long the API's tray reads (`tray.state`, `tray.set`'s polls) wait for [`TRAY_GATE`].
+#[cfg(feature = "qt")]
+const API_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// How long a request waits for Qt's thread to pick it up.
 #[cfg(feature = "qt")]
@@ -95,6 +145,7 @@ const REQUEST_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
 #[cfg(feature = "qt")]
 pub(crate) struct QtTrayControl {
     address: fn() -> u64,
+    gate: &'static std::sync::Mutex<()>,
 }
 
 #[cfg(feature = "qt")]
@@ -103,34 +154,35 @@ impl QtTrayControl {
     pub(crate) fn new() -> Self {
         Self {
             address: || CURRENT_TRAY.load(Ordering::SeqCst),
+            gate: &TRAY_GATE,
         }
     }
 
-    fn state(&self, key: &str) -> bool {
-        let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+    fn state(&self, key: &str) -> Result<bool, TrayBusy> {
+        let _gate = gate_within(self.gate, API_WAIT).ok_or(TrayBusy)?;
         let tray = (self.address)();
-        tray != 0 && gremlin_ui::system_tray::system_tray_get(tray, key) == 1
+        Ok(tray != 0 && gremlin_ui::system_tray::system_tray_get(tray, key) == 1)
     }
 }
 
 #[cfg(feature = "qt")]
 impl TrayControl for QtTrayControl {
-    fn shown(&self) -> bool {
+    fn shown(&self) -> Result<bool, TrayBusy> {
         self.state("icon_present")
     }
 
-    fn trayed(&self) -> bool {
+    fn trayed(&self) -> Result<bool, TrayBusy> {
         self.state("trayed")
     }
 
-    fn tooltip(&self) -> String {
-        if !self.shown() {
-            return String::new();
+    fn tooltip(&self) -> Result<String, TrayBusy> {
+        if !self.shown()? {
+            return Ok(String::new());
         }
-        let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+        let _gate = gate_within(self.gate, API_WAIT).ok_or(TrayBusy)?;
         let tray = (self.address)();
         if tray == 0 {
-            return String::new();
+            return Ok(String::new());
         }
         // A tray made without its Windows icon (test mode) recorded the tip it was given; the
         // real icon's tip is the program's name.
@@ -140,20 +192,21 @@ impl TrayControl for QtTrayControl {
         .ok()
         .and_then(|v| v["tooltip"].as_str().map(str::to_owned))
         .filter(|t| !t.is_empty());
-        recorded.unwrap_or_else(|| gremlin_ui::window_plumbing::tray::PROGRAM.to_owned())
+        Ok(recorded.unwrap_or_else(|| gremlin_ui::window_plumbing::tray::PROGRAM.to_owned()))
     }
 
     fn set_tooltip(&self, tip: &str) {
         use gremlin_core::notices::MainThread;
 
         let main = gremlin_ui::main_thread_qt::QtMainThread;
-        let (address, tip) = (self.address, tip.to_owned());
+        let (address, gate, tip) = (self.address, self.gate, tip.to_owned());
         let job = move || {
-            let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
-            let tray = address();
-            if tray != 0 {
-                gremlin_ui::system_tray::system_tray_set_tip(tray, &tip);
-            }
+            set_tip_job(
+                address,
+                gate,
+                &tip,
+                gremlin_ui::system_tray::system_tray_set_tip,
+            );
         };
         if main.is_main() {
             job();
@@ -167,12 +220,18 @@ impl TrayControl for QtTrayControl {
         use gremlin_ui::window_plumbing::tray::{ID_SHOW, WM_COMMAND};
 
         let main = gremlin_ui::main_thread_qt::QtMainThread;
-        let tray = (self.address)();
+        let address = self.address;
+        let tray = address();
         if tray == 0 {
             return false;
         }
-        // The menu's entry toggles: it hides a shown window and shows a hidden one.
+        // The menu's entry toggles: it hides a shown window and shows a hidden one. On Qt's
+        // thread, where `release_tray` runs too: a tray released after the request was posted
+        // is not asked any more.
         let job = move || {
+            if address() != tray {
+                return false;
+            }
             let trayed = gremlin_ui::system_tray::system_tray_get(tray, "trayed") == 1;
             trayed == in_tray
                 || gremlin_ui::system_tray::system_tray_dispatch(
@@ -200,6 +259,25 @@ impl TrayControl for QtTrayControl {
             given_up.store(true, Ordering::SeqCst);
         }
         handled
+    }
+}
+
+/// The tool tip's job on Qt's thread: the gate is held only to read the address, and the Windows
+/// call (`call`) runs outside it. `release_tray` runs on this same thread, so the tray cannot be
+/// freed under the call, and a hung Explorer cannot keep the API's readers off the gate.
+#[cfg(feature = "qt")]
+fn set_tip_job(
+    address: fn() -> u64,
+    gate: &'static std::sync::Mutex<()>,
+    tip: &str,
+    call: impl FnOnce(u64, &str),
+) {
+    let tray = {
+        let _gate = gate.lock().unwrap_or_else(|e| e.into_inner());
+        address()
+    };
+    if tray != 0 {
+        call(tray, tip);
     }
 }
 
@@ -621,11 +699,24 @@ pub(crate) fn activity_changed(host: &TrayHost) {
 /// The program quit: the tray icon, its window and the native filter go.
 #[cfg(feature = "qt")]
 pub(crate) fn release_tray(tray: u64) {
-    let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
-    CURRENT_TRAY.store(0, Ordering::SeqCst);
-    // The reader holds the tray's address: it goes before the tray does.
-    window_state::global().set_tray_state_reader(None);
-    gremlin_ui::system_tray::system_tray_release(tray);
+    release_with(
+        &TRAY_GATE,
+        tray,
+        gremlin_ui::system_tray::system_tray_release,
+    );
+}
+
+/// The gate is held only to clear the address (it waits out a read in flight); the Windows
+/// release (`call`) runs outside it, so a hung one holds no reader.
+#[cfg(feature = "qt")]
+fn release_with(gate: &'static std::sync::Mutex<()>, tray: u64, call: impl FnOnce(u64)) {
+    {
+        let _gate = gate.lock().unwrap_or_else(|e| e.into_inner());
+        CURRENT_TRAY.store(0, Ordering::SeqCst);
+        // The reader holds the tray's address: it goes before the tray does.
+        window_state::global().set_tray_state_reader(None);
+    }
+    call(tray);
 }
 
 #[cfg(test)]
