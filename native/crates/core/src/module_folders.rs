@@ -196,7 +196,7 @@ pub fn rename_device_dir(
     if !base.is_dir() {
         return (true, String::new());
     }
-    let collapsed = new_shown.split_whitespace().collect::<Vec<_>>().join(" ");
+    let collapsed = crate::naming::clean(new_shown);
     let shown = if collapsed.is_empty() {
         ctx.shown_name_of(name, guid)
     } else {

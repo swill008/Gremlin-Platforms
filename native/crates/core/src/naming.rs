@@ -16,9 +16,15 @@ pub fn clean(name: &str) -> String {
     name.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// `clean`, lower-cased: the text names are compared by (fingerprint keys, Device Library
+/// lookups).
+pub(crate) fn clean_lower(name: &str) -> String {
+    clean(name).to_lowercase()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::clean;
+    use super::{clean, clean_lower};
 
     #[test]
     fn trims_and_squeezes_keeping_case() {
@@ -29,5 +35,10 @@ mod tests {
         );
         assert_eq!(clean("\tA \u{a0}\n B"), "A B");
         assert_eq!(clean("   "), "");
+    }
+
+    #[test]
+    fn clean_lower_cleans_then_lower_cases() {
+        assert_eq!(clean_lower(" VKB  Stick "), "vkb stick");
     }
 }

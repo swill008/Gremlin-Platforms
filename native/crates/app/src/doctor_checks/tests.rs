@@ -87,3 +87,52 @@ fn the_previous_run_line_is_shown_as_last_run() {
     assert_eq!(unclean.check, "Last run");
     assert_eq!(unclean.area, "previous-run");
 }
+
+/// 01 S236: every check is named by what it looks at. A tripwire, not a bug fix: it fails only
+/// when a name is mistyped, dropped or renamed without this list (test_naming_rule.py holds the
+/// old names that must not return). The results' names depend on the machine, so this reads
+/// the sources that give them.
+#[test]
+fn every_check_has_its_new_name() {
+    let sources = [
+        include_str!("folders.rs"),
+        include_str!("versions.rs"),
+        include_str!("copies.rs"),
+        include_str!("logs.rs"),
+        include_str!("settings_switch.rs"),
+        include_str!("profile.rs"),
+        include_str!("settings.rs"),
+        include_str!("drivers.rs"),
+        include_str!("plugins.rs"),
+        include_str!("access.rs"),
+        include_str!("../osc_diagnose.rs"),
+        include_str!("../previous_run.rs"),
+    ]
+    .join("\n");
+    for name in [
+        "Data folder location",
+        "Data folder writing",
+        "Program file versions",
+        "Other running copies",
+        "Errors in the logs since this start",
+        "Log When Not Responding",
+        "Health findings",
+        "Reachable modes",
+        "Action targets",
+        "Settings file saving",
+        "Setting limits",
+        "Changed settings",
+        "Driver list",
+        "Plugin loading",
+        "Script loading",
+        "Logs folder writing",
+        "Administrator rights",
+        "OSC",
+        "Last run",
+    ] {
+        assert!(
+            sources.contains(&format!("\"{name}\"")),
+            "no check is named {name:?}"
+        );
+    }
+}

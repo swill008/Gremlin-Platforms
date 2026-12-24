@@ -268,7 +268,7 @@ impl Copier<'_> {
         if source.built_in {
             return Err(OpResult::fail(built_in_refusal(&source.name, "Copy")));
         }
-        let mut target = target_name.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut target = crate::naming::clean(target_name);
         if target.is_empty() {
             return Err(OpResult::fail("Choose the stick to copy to."));
         }

@@ -155,7 +155,7 @@ fn store_name(dev: &OutsideDevice) -> String {
 
 /// `" ".join(text.split())`.
 fn collapsed(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    gremlin_core::naming::clean(text)
 }
 
 /// `store.guid_text`.

@@ -7,9 +7,8 @@ S154, 01 S236 and S237, tour items T4 and T5). Pure file reading; no Qt.
 
 * `gremlin_core::naming::clean` is the only place that trims a name and squeezes
   its white space. A new copy of the squeeze fails here. The files in
-  `_OTHER_OWNERS` are the copies that were there when the rule was made and belong
-  to other groups of files; each
-  moves to `naming::clean` when its group next changes it, and leaves the list then.
+  `_OTHER_OWNERS` are copies that are not device or shown names (text compares), plus
+  `core/src/history/helpers.rs`, which waits for NAMES-HISTORY-NORM.
 * Device history writes every name through the rule.
 * A doctor check is named by what it looks at; the result and the detail carry the state
   (never "X is off", "X can be written", "X is healthy", an id such as "previous-run").
@@ -22,39 +21,47 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CRATES = _ROOT / "native" / "crates"
-_SQUEEZE = 'split_whitespace().collect::<Vec<_>>().join(" ")'
-
-
-def _flat(text: str) -> str:
-    """The text without any white space, so a chain rustfmt wrapped over several
-    lines matches."""
-    return re.sub(r"\s+", "", text)
+# The squeeze with a space between words: `.join(" ")`, not a concatenation `.join("")`.
+# White space between the calls is allowed, so a chain rustfmt wrapped over several lines
+# matches.
+_SQUEEZE = re.compile(
+    r'split_whitespace\(\)\s*\.collect::<Vec<_>>\(\)\s*\.join\(" "\)'
+)
+_LINE_COMMENT = re.compile(r"//[^\n]*")
 
 
 def has_squeeze(text: str) -> bool:
-    return _flat(_SQUEEZE) in _flat(text)
+    return _SQUEEZE.search(text) is not None
 
 
-# Copies that predate the rule, in files other groups own. Shrink this list,
-# never grow it.
+def _code(text: str) -> str:
+    """The text without `//` comments (a mention in a comment is not a call)."""
+    return _LINE_COMMENT.sub("", text)
+
+
+# A call or import of `clean` or `clean_lower` by its `naming::` path.
+_USES_RULE = re.compile(r"naming::(clean(_lower)?\b|\{[^}]*\bclean(_lower)?\b)")
+
+
+def calls_clean(text: str) -> bool:
+    return _USES_RULE.search(_code(text)) is not None
+
+
+# Copies that are not a device or shown name, or wait for their own item. Shrink this
+# list, never grow it.
 _OTHER_OWNERS = {
-    "app/src/history_host.rs",
-    "app/src/history_host/library_text.rs",
-    "app/src/library_store.rs",
-    "app/src/modules_world/store_calls.rs",
-    "app/src/pack_owners.rs",
+    # a search snippet, not a name
     "app/src/shell/options_calls.rs",
-    "core/src/device_pack/values.rs",
-    "core/src/library_copy/plan.rs",
-    "core/src/module_folders.rs",
-    "core/src/history/helpers.rs",
+    # a mode name, not a device
     "core/src/profile_model/modes.rs",
-    "core/src/profile_xml.rs",
+    # search text
     "core/src/search_tags.rs",
+    # pnputil output
     "helper/src/runner.rs",
-    "input_tester/src/pytext.rs",
+    # event text
     "os_win/src/event_extract/rules.rs",
-    "ui/src/backends/modules/python_text.rs",
+    # NAMES-HISTORY-NORM: waits for the user's word on what History shows
+    "core/src/history/helpers.rs",
 }
 _OWNER = "core/src/naming.rs"
 
@@ -82,9 +89,26 @@ def test_the_squeeze_matcher_sees_a_wrapped_chain() -> None:
         "name\n    .split_whitespace()\n    .collect::<Vec<_>>()\n    .join(\" \")"
     )
     assert has_squeeze(wrapped)
-    assert has_squeeze(f"let x = {_SQUEEZE};")
+    assert has_squeeze('let x = a.split_whitespace().collect::<Vec<_>>().join(" ");')
     assert not has_squeeze("name.split_whitespace().collect::<Vec<_>>().join(\",\")")
     assert not has_squeeze("name.trim()")
+
+
+def test_a_concatenation_is_not_a_squeeze() -> None:
+    # Fails on the old matcher, which stripped all white space and so also matched
+    # the `.join("")` of a plain concatenation.
+    assert not has_squeeze('a.split_whitespace().collect::<Vec<_>>().join("")')
+    assert not has_squeeze('a.split_whitespace().collect::<Vec<_>>().join(  "" )')
+
+
+def test_a_comment_does_not_count_as_a_call() -> None:
+    # Fails on the old check, which looked for the words anywhere in the file.
+    assert calls_clean("let n = crate::naming::clean(name);")
+    assert calls_clean("let n = gremlin_core::naming::clean(&name);")
+    assert not calls_clean("// uses naming::clean(name) one day\nlet n = name;")
+    assert not calls_clean("/// see naming::clean\nfn f() {}")
+    assert calls_clean("crate::naming::clean_lower(name)")
+    assert calls_clean("use crate::naming::{clean, clean_lower as collapsed};")
 
 
 def test_the_former_squeeze_helpers_call_the_one_rule() -> None:
@@ -94,11 +118,11 @@ def test_the_former_squeeze_helpers_call_the_one_rule() -> None:
         "core/src/modules/files.rs",
         "core/src/binding_edit.rs",
     ):
-        assert "naming::clean" in _text(rel), f"{rel} must use naming::clean"
+        assert calls_clean(_text(rel)), f"{rel} must call naming::clean"
 
 
 def test_device_history_writes_names_through_the_rule() -> None:
-    assert "naming::clean" in _text("app/src/device_history.rs")
+    assert calls_clean(_text("app/src/device_history.rs"))
 
 
 _OLD_CHECK_NAMES = (
@@ -136,3 +160,13 @@ def test_doctor_checks_are_named_by_what_they_look_at() -> None:
     ]
     assert not back, f"A check named by its healthy state came back: {back}"
     assert 'check: "Last run"' in _text("app/src/previous_run.rs")
+
+
+def test_the_call_spec_says_which_name_a_script_filters_on() -> None:
+    # 13 S139 (CA-6): `check` is the name the user reads, `area` the stable id. Fails until
+    # that sentence is in the page.
+    page = (_ROOT / "claude" / "program-map" / "13-control-api.md").read_text(
+        encoding="utf-8"
+    )
+    line = next(ln for ln in page.splitlines() if ln.startswith("- **S139**"))
+    assert re.search(r"\barea\b[^.]*\bstable\b|\bstable\b[^.]*\barea\b", line), line

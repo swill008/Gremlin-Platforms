@@ -98,7 +98,7 @@ impl ExportWorld for AppPackOwners {
     /// `HardwareProfile._resolver_for(name, guid)(reference)`: the device's own pictures,
     /// else one of the program's.
     fn resolve(&self, name: &str, guid: &str, reference: &str) -> Option<PathBuf> {
-        let folded = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        let folded = gremlin_core::naming::clean(name);
         let dir = PackStore::device_dir(&*self.store, &folded, guid);
         if let Some(found) = find_picture(&dir, reference) {
             // As `Path` writes it: one separator, whichever the reference used.

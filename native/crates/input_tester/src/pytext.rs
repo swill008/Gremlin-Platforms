@@ -46,7 +46,7 @@ pub fn casefold(text: &str) -> String {
 
 /// `" ".join(str(name).split()).casefold()`.
 pub fn norm_name(text: &str) -> String {
-    casefold(&text.split_whitespace().collect::<Vec<_>>().join(" "))
+    casefold(&gremlin_core::naming::clean(text))
 }
 
 #[cfg(test)]

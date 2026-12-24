@@ -29,8 +29,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use serde_json::{json, Map, Value};
 
 use crate::file_refs::{kept, Kept, SOUNDS};
-use crate::library::{clean, SetupDraft, DAMAGED_PART, HOLDS, PARTS};
+use crate::library::{SetupDraft, DAMAGED_PART, HOLDS, PARTS};
 use crate::library_copy::{with_folder, CurrentPack, ProfilePort};
+use crate::naming::clean;
 use crate::pack_refs::{refs_of, rewrite, FileMoves, PackRef, RefMoves};
 use crate::profile_model::actions::{child_ids, et_tostring, property};
 use crate::profile_model::{normalize_uuid, ActionRules, ProfileModel, WriteCtx, Written};

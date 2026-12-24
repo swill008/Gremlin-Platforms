@@ -120,14 +120,10 @@ const GONE: &str = "That's no longer in the Device Library.";
 
 // ---- helpers ---------------------------------------------------------------
 
-/// The name cleaned by the naming rule (02 S151), lower-cased for comparing (kept: it adds the
-/// lower-casing for the many callers in this module's files).
-fn collapsed(value: &str) -> String {
-    crate::naming::clean(value).to_lowercase()
-}
-
-/// The naming rule's cleaning, case kept (the one owner is `naming`).
-pub use crate::naming::clean;
+// The naming rule's cleaning (02 S151), case kept (`clean`) and lower-cased for comparing
+// (`collapsed`); the one owner is `crate::naming`. The files of this module reach both by
+// `use super::*`.
+use crate::naming::{clean, clean_lower as collapsed};
 
 /// A device name as a file name: characters files can't hold become spaces
 /// (`store.pack_file_name`).
