@@ -12,13 +12,13 @@ folder before and after.
   \\
       --run --device "<device name>" --button 1
 
-Each round: open and close every named window; optionally start a Run, press and release
-a button on one device (made-up input through the bindings), stop the Run. After each
-round it reads the copy's private memory (perf.memory), the thread count and each thread
-name's count (threads.list), and the QML object total (qml.objects.now). Round 1 is
-apart
-(caches fill); the growth per round is the least-squares slope from round 2 on. A series
-that grows every round is a leak; a flat one is a one-time cost.
+Each round: open and close every named window; optionally, with the profile running,
+press and release a button on one device (made-up input through the bindings), then
+stop the profile. After each round it reads the copy's private memory (perf.memory),
+the thread count and each thread name's count (threads.list), and the QML object
+total (qml.objects.now). Round 1 is apart (caches fill); the growth per round is the
+least-squares slope from round 2 on. A series that grows every round is a leak; a flat
+one is a one-time cost.
 
 This is a load test: it keeps a copy busy for hours. It follows the load-test
 announcement
@@ -132,8 +132,8 @@ def visible_titles(copy: object) -> list[str]:
 
 
 def run_round(copy: object, a: object, sleep: object = time.sleep) -> None:
-    """One round of work: every window opened and closed, then optionally a Run with one
-    pressed and released button."""
+    """One round of work: every window opened and closed, then optionally the profile
+    running with one pressed and released button."""
     for window_id in a.window:
         before = visible_titles(copy)
         copy.call("window.open", {"id": window_id, "wait": True})
@@ -243,7 +243,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="stop after this many rounds (0: only the hours decide)",
     )
-    p.add_argument("--run", action="store_true", help="start and stop a Run each round")
+    p.add_argument(
+        "--run", action="store_true", help="run the profile each round, then stop it"
+    )
     p.add_argument(
         "--device",
         help="device (id or shown name) that gets a simulated button press in the Run",
@@ -278,13 +280,18 @@ def main(argv: list[str] | None = None) -> int:
     if not a.hours and not a.rounds:
         p.error("give --hours or --rounds")
     if a.device and not a.run:
-        p.error("--device needs --run (input.simulate works only while a Run is on)")
+        p.error(
+            "--device needs --run (input.simulate works only while the profile "
+            "is running)"
+        )
     a.window = a.window or ["tools.options"]
     limit = f"for {a.hours:g} h" if a.hours else f"{a.rounds} rounds"
     for _ in range(3):
         print(
             BANNER.format(
-                windows=len(a.window), run=" and a Run" if a.run else "", limit=limit
+                windows=len(a.window),
+                run=" and the profile running" if a.run else "",
+                limit=limit,
             ),
             flush=True,
         )

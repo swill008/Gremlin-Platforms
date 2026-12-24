@@ -248,7 +248,7 @@ def setup_boxes(items: list[Item]) -> list[Item]:
 
 
 def setup_rows(items: list[Item]) -> dict[str, tuple[Item, Item]]:
-    """Module Setup's rows by their label -> (tick box, name box)."""
+    """Module Setup's rows by their label -> (checkbox, name box)."""
     boxes = setup_boxes(items)
     rows: dict[str, tuple[Item, Item]] = {}
     for box in boxes:
@@ -368,7 +368,7 @@ def test_module_setup_saves_one_change_in_an_unplugged_stick(
     items = open_setup(ui, program, stick)
     assert NOTE in texts(items) and has_note(items)
     rows = setup_rows(items)
-    assert len(rows) == 6, list(rows)  # 2 axes and 4 buttons, ticked or not
+    assert len(rows) == 6, list(rows)  # 2 axes and 4 buttons, selected or not
     assert not rows[label_of(rows, "button3")][0]["checked"]
     click_row(ui, rows[label_of(rows, "button2")][0])
     wtools.click(ui, SETUP, wtools.centre(rows[label_of(rows, "button1")][1]))
@@ -504,7 +504,7 @@ def test_a_twins_map_is_saved_in_its_own_folder(
     program: Program, ui: Ui, base: None
 ) -> None:
     """Two sticks of one name, the first plugged in: the map drawn for the one
-    that isn't goes in its own folder, and its ticks stay as they were."""
+    that isn't goes in its own folder, and its checkboxes stay as they were."""
     here = make_stick(program, "Off Twin Stick")
     replug(program, here)
     away = make_stick(program, "Off Twin Stick (2)", ticked={"buttons": [3]})

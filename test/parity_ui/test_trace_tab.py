@@ -6,7 +6,7 @@
 calls (D-RUST-J-WINDOW-TESTS). The same checks as test/unit/test_trace_tab.py,
 which drives PySide6 and the trace module inside the process.
 
-The Trace tab opens by a click, a device is ticked by a click, Tracing is
+The Trace tab opens by a click, a device is selected by a click, Tracing is
 turned on by a click; then tracing is on, red debug mode shows, Debug >
 Tracing is checked, and it all stays on when the window closes. Trace lines
 show in the tab, and Save Diagnostics puts trace.log in its zip. No QML
@@ -14,7 +14,7 @@ warnings from the new files.
 
 What differs: the trace module's own state (`trace.ticked(...)`,
 `trace.osc_ticked()`) is read from what the window shows instead (the
-tick's colour, the "k of 5" count, the status line "1 device"). The probe
+checkbox's colour, the "k of 5" count, the status line "1 device"). The probe
 line the old test wrote with `trace.event` is replaced by lines the program
 writes itself when tracing starts ("Tracing on" and the State block, which the
 tab shows folded, "State (N lines) ▸", 01 S185 (1)).
@@ -54,7 +54,7 @@ MEMORY_PARTS = ("Process", "Windows", "Breakdown", "QML objects")
 QT_CATEGORIES = ("Memory", "Speed")
 # A row's object name carries its shown short name (01 S146 (4): the note in
 # "Live Log (read and draw)" moved into the tool tip, so the row reads "Live Log").
-# 01 S225 (trace-tab-future-rows.png): the two new Response Times ticks after Live Log,
+# 01 S225 (trace-tab-future-rows.png): the two new Response Times checkboxes after Live Log,
 # and the seven rows after the Qt categories row, by their names only.
 NEW_RESPONSE_PARTS = ("Calls per window open", "Startup")
 NEW_ROWS = (
@@ -132,12 +132,12 @@ def _open_trace(ui: Ui) -> list[Item]:
 
 
 def _tick(items: list[Item], prefix: str) -> Item:
-    """The first tick box whose name starts with `prefix`."""
+    """The first checkbox whose name starts with `prefix`."""
     return next(i for i in items if str(i["name"]).startswith(prefix))
 
 
 def _api_tick(ui: Ui, prefix: str, checked: bool) -> None:
-    """Ticks or unticks the row whose tick box starts with `prefix`, by its action."""
+    """Selects or clears the row whose checkbox starts with `prefix`, by its action."""
     name = str(_tick(wtools.read(ui, LOG), prefix)["name"])
     ui.act(LOG, "liveLog.trace.select", row=name.split("_", 2)[2], checked=checked)
 
@@ -145,7 +145,7 @@ def _api_tick(ui: Ui, prefix: str, checked: bool) -> None:
 def _click_tick(ui: Ui, prefix: str) -> list[Item]:
     name = str(_tick(wtools.read(ui, LOG), prefix)["name"])
     before = wtools.first(wtools.read(ui, LOG), name)["color"]
-    # real click: the tick box's click and what it shows is what is tested
+    # real click: the checkbox's click and what it shows is what is tested
     wtools.click(ui, LOG, name)
     return wtools.wait(
         ui,
@@ -213,7 +213,7 @@ def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     assert str(status).startswith("<b>1</b> plugged in · <b>0</b> not plugged in"), (
         status
     )
-    _click_tick(ui, device)  # leave it unticked
+    _click_tick(ui, device)  # leave it cleared
 
 
 def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
@@ -225,7 +225,7 @@ def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
     none = wtools.first(items, "traceTick_osc_OSC")["color"]
     assert _count_of_five(items) == "0 of 5"
     area = wtools.first(items, "traceTick_osc-area_Receive")["color"]
-    # One area: the row is partly ticked, "1 of 5"; only that area is ticked.
+    # One area: the row is partly selected, "1 of 5"; only that area is selected.
     one = _click_tick(ui, "traceTick_osc-area_Receive")
     assert _count_of_five(one) == "1 of 5"
     assert wtools.first(one, "traceTick_osc_OSC")["text"] == "\u2013"
@@ -260,7 +260,7 @@ def _count_of(items: list[Item], parent: str, total: int) -> str:
 
 def test_memory_and_qt_categories_rows_are_as_the_picture(ui: Ui) -> None:
     """trace-tab-memory-and-qt-rows.png: both rows after Response Times, nothing
-    ticked."""
+    selected."""
     items = _open_trace(ui)
     names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
     after = names.index("traceRow_response-part_Startup")
@@ -277,7 +277,7 @@ def test_memory_and_qt_categories_rows_are_as_the_picture(ui: Ui) -> None:
 def test_the_seven_rows_and_two_ticks_are_as_the_picture(ui: Ui) -> None:
     """01 S225, trace-tab-future-rows.png: Calls per window open and Startup after
     Live Log ("0 of 9"); API to Files last, after the Qt categories row; nothing
-    ticked."""
+    selected."""
     items = _open_trace(ui)
     names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
     live_log = names.index("traceRow_response-part_Live Log")
@@ -306,7 +306,7 @@ def test_a_new_row_and_a_new_tick_tick_by_click(ui: Ui) -> None:
             assert wtools.first(on, tick)["color"] == off, other
     back = _click_tick(ui, "traceTick_trace-row_User actions")
     assert wtools.first(back, "traceTick_trace-row_User actions")["color"] == off
-    # A new Response Times tick: "1 of 9", the row partly ticked; again: "0 of 9".
+    # A new Response Times checkbox: "1 of 9", the row partly selected; again: "0 of 9".
     one = _click_tick(ui, "traceTick_response-part_Startup")
     assert _count_of(one, "traceRow_response_Response Times", 9) == "1 of 9"
     assert wtools.first(one, "traceTick_response_Response Times")["text"] == "\u2013"

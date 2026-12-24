@@ -24,7 +24,7 @@ use crate::test_mode::Engine;
 
 /// The long calls' limit, as the engine's own `profile.load` has it.
 const LONG: Duration = Duration::from_secs(120);
-/// How long `profile.load` waits for the Run's engine to follow the window's new profile.
+/// How long `profile.load` waits for the engine to follow the window's new profile.
 const FOLLOW_WAIT: Duration = Duration::from_secs(10);
 /// `run.stop`'s answer when the input thread refused the Stop (its queue full).
 const STOP_REFUSED: &str = "The Stop was refused: the input thread is busy.";
@@ -262,7 +262,7 @@ fn profile_load(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
     // The window's profile change handed the engine the window's copy (the file is not read
     // again); wait, bounded, until it has taken it.
     if !p.engine.wait_input(FOLLOW_WAIT) {
-        log::warn!(target: "system", "The Run's engine did not follow the loaded profile in time.");
+        log::warn!(target: "system", "The engine did not follow the loaded profile in time.");
     }
     Ok(json!({"profile": path}))
 }

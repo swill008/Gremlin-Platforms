@@ -84,7 +84,7 @@ fn module_setup_bottom_row_matches_the_picture() {
         + save;
     let tick = src
         .find("objectName: \"moduleSelectAll\"")
-        .expect("Tick All");
+        .expect("Select All");
     assert!(save < spacer && spacer < tick);
 }
 

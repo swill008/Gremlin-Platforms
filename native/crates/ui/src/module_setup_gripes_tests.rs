@@ -68,7 +68,7 @@ fn osc_setup_has_its_own_title_intro_and_tall_size() {
 }
 
 #[test]
-fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
+fn select_all_and_clear_all_change_only_the_screen_in_one_step() {
     let src = setup();
     // The buttons run the actions; the actions' run does the one model step.
     assert!(src.contains("onClicked: _win._act(\"moduleSetup.selectAll\")"));
