@@ -162,3 +162,16 @@
 - [2026-12-24-stage1-check-every-function.md](2026-12-24-stage1-check-every-function.md) — the after-install check plan for Stage 1 (every window and function, with the MCP or gremlin-ctl call that checks it), plus 58 trial 7 additions T7.1-T7.58 (3 hands-on rows).
 - [2026-12-24-stage1-end-runbook.md](2026-12-24-stage1-end-runbook.md) — the Stage 1 end runbook: build, post-build checks, installer, backup, silent install with the setup log, first start (Not Now), the check loop.
 - [2026-12-24-fresh-session-brief.md](2026-12-24-fresh-session-brief.md) — the full brief for the fresh lead session after the 2026-12-24 swap: who the user is and how to talk to them, today's process and safety rules, where Stage 1 (ready to install) and Stage 2 stand, the box, the monitors.
+- `2026-12-24-questions-1235-check-loop.md` — the trial 7 check loop's questions (1a, 2a): how the after-install check runs and what it fixes.
+- `2026-12-24-questions-1350-fix-round.md` — the first fix round's four questions, all a.
+- `2026-12-24-questions-1325-gates.md` — gates movable; auto-arrange only by Tidy; the free control box.
+- `2026-12-24-questions-1340-replaced-characters.md` — Save asks first when a profile was opened with replaced characters.
+- `2026-12-24-questions-1350-lights.md` — the editor's lights: ends coloured, per-control lights, Fade Highlights, Setup scroll, held stays lit, the one axis rule (Significance).
+- `2026-12-24-questions-1425-wheel.md` — the plain wheel zooms.
+- `2026-12-24-questions-1540-central-box.md` — the central box only when chosen; the Pause central box after a joined Claim.
+- `2026-12-24-questions-1615-world-canvas.md` — the Flow Editor's own copy of the map editor's world view; zoom out to fit far paths.
+- `2026-12-24-questions-1525-world-core.md` — every later answer of 2026-12-24 (1-37): the world plane, no bands, the grid/snap/guides, labelled frames, Show Only a Mode, the fix-round wording questions, the control API reads (clock note inside: times ran ~70 min ahead).
+- `2026-12-24-approvals-confirmed-1420.md` — the restated list of the day's approvals, confirmed by the user ("approved").
+- `2026-12-24-fresh-pc-lead-start-prompt.md` — the start prompt for the fresh PC lead session.
+- `2026-12-24-pc-lead-tools/` — the lead's helper scripts: the 5-minute slot check, the ready queue, trial 9's build, installer and post-build scripts.
+- `2026-12-24-trial9-prep/` — trial 9's prep: the merge dry run, the no-bands and Show Only a Mode contracts, the spec/Help drafts, the what-to-check list, the new-words lists, the What's New draft, old-code proof reports.
