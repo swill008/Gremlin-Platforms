@@ -6,6 +6,7 @@
 //! Every test fails on the code before stage 1: it reads no `<binding>` and no `<connect>`.
 
 use super::*;
+use crate::event::UUID_KEYBOARD;
 use crate::flow::xml::lane_of;
 use crate::flow::FlowGraph;
 
@@ -319,6 +320,64 @@ fn the_type_warning_names_the_device_by_its_name() {
         "{clash}"
     );
     assert!(!clash.contains(STICK), "{clash}");
+}
+
+/// 16 S6; 05 S164 (CHECK-B2-MODEL should-fix 1): the load warning names an input in the Run's
+/// own words (`wiring::describe_input`): a key as `(scan, extended)`, and a device the profile
+/// keeps no name for by its GUID as the Run writes it (lower case, no braces). Fails on the old
+/// code: the load had a format of its own, "Keyboard key 284 (Default)" and the GUID as stored.
+#[test]
+fn the_type_warning_names_an_input_as_the_runs_line_does() {
+    let axis = |device: &str, n: u32, start: &str, to: &str| {
+        format!(
+            "<input><device-id>{device}</device-id><input-type>axis</input-type>\
+             <mode>Default</mode><input-id>{n}</input-id><binding id=\"{start}\">\
+             <behavior>axis</behavior><connect id=\"c{start}\" to=\"{to}\"/></binding></input>"
+        )
+    };
+    // An extended key (stored 284) after an axis into x; an axis of a device with no name,
+    // stored in braces and upper case, after a button into y.
+    let key = format!(
+        "<input><device-id>{UUID_KEYBOARD}</device-id><input-type>key</input-type>\
+         <mode>Default</mode><input-id>284</input-id><binding id=\"k1\">\
+         <behavior>button</behavior><connect id=\"ck1\" to=\"x\"/></binding></input>"
+    );
+    let unnamed = "{AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA}";
+    let inputs = format!(
+        "{}{key}{}{}",
+        axis(STICK, 1, "a1", "x"),
+        button(3, "Default", "<connect id=\"c3\" to=\"y\"/>"),
+        axis(unnamed, 2, "a2", "y"),
+    );
+    let devices = format!(
+        "<devices><device><device-id>{UUID_KEYBOARD}</device-id><device-name>Keyboard\
+         </device-name></device></devices>"
+    );
+    let library = format!(
+        "{}{}",
+        a_box("x", "test-holder", ""),
+        a_box("y", "test-holder", "")
+    );
+    let text = profile(&inputs, &library).replace("<devices/>", &devices);
+    let model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    let clashes: Vec<&String> = model
+        .load_warnings()
+        .iter()
+        .filter(|w| w.contains("is used by inputs of different types"))
+        .collect();
+    assert_eq!(clashes.len(), 2, "{:?}", model.load_warnings());
+    assert!(
+        clashes
+            .iter()
+            .any(|w| w.contains("at Keyboard key (28, True) (Default) it keeps working as axis.")),
+        "{clashes:?}"
+    );
+    assert!(
+        clashes.iter().any(|w| w.contains(
+            "at aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa axis 2 (Default) it keeps working as button."
+        )),
+        "{clashes:?}"
+    );
 }
 
 /// 04 S14, S68: Save writes the boxes a start or a lane reaches; a box nothing reaches and no lane

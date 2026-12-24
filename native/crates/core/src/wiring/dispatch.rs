@@ -724,8 +724,9 @@ pub(super) fn generate_value(event: &Event) -> std::result::Result<InputValue, S
     }
 }
 
-/// "<device> <type> <id> (<mode>)" for the log (`code_runner._where`).
-pub(super) fn describe_input(
+/// "<device> <type> <id> (<mode>)" for the log (`code_runner._where`) and the load's warning
+/// (16 S6): `device_guid` normalised ([`normalize_guid`]), a key as `(scan, extended)`.
+pub(crate) fn describe_input(
     profile: &Profile,
     device_guid: &str,
     input_type: InputType,

@@ -42,7 +42,9 @@ pub use context::{
 };
 pub use factory::{ActionBuilder, ActionFactory, BuildContext, BuildHook, DeviceNamer, KeyService};
 pub use graph::{LeftOut, LeftOutWhy};
-// The one input-type rule of the Run, for the load's warning (16 S6; 05 S164).
+// The one input-type rule of the Run, and its one way of naming an input, for the load's warning
+// (16 S6; 05 S164).
+pub(crate) use dispatch::describe_input;
 pub(crate) use graph::build::{box_types, start_behavior};
 pub use logical::{LogicalControl, LogicalDevice, LogicalValues};
 pub use modes::{Mode, ModeSequence, ModeStack, ResolutionMode, SharedModeSequence};

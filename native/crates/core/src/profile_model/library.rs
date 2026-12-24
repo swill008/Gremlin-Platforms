@@ -6,10 +6,10 @@
 use std::collections::{HashMap, HashSet};
 
 use super::*;
-use crate::event::InputType;
+use crate::event::{normalize_guid, InputId, InputType};
 use crate::flow::BoxId;
 use crate::profile_xml::Element;
-use crate::wiring::{box_types, start_behavior};
+use crate::wiring::{box_types, describe_input, start_behavior};
 
 impl ProfileModel {
     // ---- library -----------------------------------------------------------------
@@ -173,16 +173,15 @@ impl ProfileModel {
     }
 }
 
-/// Where a start's input is, for the person reading a load warning, as the Run's log names an
-/// input: the device by the name the profile keeps for it (its GUID when it keeps none), the
-/// input and its mode, e.g. "T.16000M axis 1 (Default)".
+/// Where a start's input is, for the person reading a load warning: the Run's own words for it
+/// (`wiring::describe_input`), e.g. "T.16000M axis 1 (Default)" or "Keyboard key (28, True)
+/// (Default)". Empty for an input number the Run can't read (its build refuses the profile).
 fn start_place(doc: &Profile, input: &Input, input_type: InputType) -> String {
-    let device = normalize_uuid(&input.device_id);
-    let name = doc
-        .devices
-        .iter()
-        .find(|d| normalize_uuid(&d.device_id) == device)
-        .map_or(input.device_id.as_str(), |d| d.device_name.as_str());
-    let number = InputKey::of(input).input_id;
-    format!("{name} {} {number} ({})", input_type.name(), input.mode)
+    InputId::parse(input_type, &input.input_id).map_or_else(
+        |_| String::new(),
+        |identifier| {
+            let device = normalize_guid(&input.device_id);
+            describe_input(doc, &device, input_type, identifier, &input.mode)
+        },
+    )
 }
