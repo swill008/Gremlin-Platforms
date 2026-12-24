@@ -905,6 +905,24 @@ impl FlowEditor {
 
     /// Where a drawn item is now as a move names it (13 S125, answer 3a): its drawn point on the
     /// world plane, a gate's less its control box's (the gate's saved place).
+    /// `id` is a path's Mode or Claim gate that a central box the chart draws joins (16 S70).
+    fn joined_gate(&self, id: &str) -> bool {
+        let flow::Item::Gate { start, gate } = flow::item_of(id) else {
+            return false;
+        };
+        let kind = match gate {
+            flow::Gate::Mode => flow_layout::GateKind::Mode,
+            flow::Gate::Claim => flow_layout::GateKind::Claim,
+        };
+        self.with_chart(|c| {
+            c.laid
+                .central
+                .iter()
+                .any(|g| g.kind == kind && g.rows.iter().any(|r| r.start == start))
+        })
+        .unwrap_or(false)
+    }
+
     fn moved_from(&self, id: &str) -> Option<Place> {
         self.with_chart(|c| {
             let drawn = c.laid.drawn_place(id)?;
@@ -956,6 +974,11 @@ impl FlowEditor {
     /// step. Each saves the place its new drawn point stands for (a box drawn one column right
     /// while paused one column left of it, 16 S75).
     pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
+        // A path gate joined into a drawn central box has no item of its own (16 S70; the
+        // lead, 2026-12-24): it isn't moved by its id, and nothing changes.
+        if self.joined_gate(id) {
+            return self.refuse("That gate is part of a central box.".to_owned());
+        }
         // A box the view doesn't draw (13 S171: the API may name a box of another binding)
         // moves alone: (x, y) is its saved place, and nothing selected goes with it.
         let Some(from) = self.moved_from(id) else {
