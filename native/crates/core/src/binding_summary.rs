@@ -41,7 +41,7 @@ use crate::usages::actions::{label_of, prop, prop_bool, prop_int, prop_type, tag
 use crate::usages::UsageFacts;
 
 pub use crate::usages::actions::{CHIP_JOINER, LINE_JOINER};
-pub use central::{central_words, holding_gate, CentralTop, CentralWords, GateKind};
+pub use central::{central_words, holding_gate, CentralTop, CentralWords};
 pub use gates::{gates, gates_in, GateText, Gates};
 pub use path::{row_paths, PathBranch, PathTag, RowPaths, SmallPath};
 

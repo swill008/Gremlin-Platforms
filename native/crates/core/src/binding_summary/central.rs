@@ -9,15 +9,8 @@
 
 use super::GateText;
 use crate::flow::BoxId;
+use crate::flow_layout::GateKind;
 use crate::wiring::path_record::Reason;
-
-/// Which gate: the Mode gate of a lane, a device's Claim gate, or the Pause gate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GateKind {
-    Mode,
-    Claim,
-    Pause,
-}
 
 /// The top of a gate drawn once.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]

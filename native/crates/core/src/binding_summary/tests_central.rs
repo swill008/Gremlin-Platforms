@@ -5,9 +5,10 @@
 //! words, and the gate that holds a "not run" reason. Each test fails on the code before the
 //! central box: there was no `central` module, and `Gates.pause` was a bool.
 
-use super::central::{central_words, holding_gate, GateKind};
+use super::central::{central_words, holding_gate};
 use super::*;
 use crate::flow::StartRef;
+use crate::flow_layout::GateKind;
 use crate::profile_xml::read;
 use crate::usages::tests::{fake_from, Fake};
 use crate::wiring::path_record::Reason;
