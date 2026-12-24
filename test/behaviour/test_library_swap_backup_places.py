@@ -33,7 +33,8 @@ How the chart is read. Only the seam `chart()`, the same as in test_flow_no_band
 no window pixel. Snap to Grid is off in every test, so a place is exact.
 
 Needs:
-- NOT YET MERGED (nobands 7954723e5, built on box/nobands-core, ab37b1908): a Swap's automatic backup keeps the places of its
+- NOT YET MERGED (nobands 7954723e5, box/nobands-core, ab37b1908): a Swap's
+  automatic backup keeps the places of its
   boxes and Make Active of it puts them back (the places test); the block's landing
   below everything (`Laid::next_row`, `arrival_shift`; box/nobands-core).
 - NOT YET BUILT (box/flowread): `window.read` answering the chart JSON as its
@@ -347,7 +348,8 @@ def swap_with_other(ui: Ui, program: Program) -> None:
     assert len(target) == 1, target
     ran = ui.act(lh.LIBRARY, "library.page.target", value=target[0])
     assert ran["ran"] is True, ran
-    parts = [c for c in _choices_part(ui) if c == "Bindings"]  # PART_LABELS (consts.rs)
+    # PART_LABELS in consts.rs gives "Bindings".
+    parts = [c for c in _choices_part(ui) if c == "Bindings"]
     assert len(parts) == 1, parts
     ran = ui.act(lh.LIBRARY, "library.page.part", part=parts[0], checked=True)
     assert ran["ran"] is True, ran
