@@ -3604,3 +3604,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | KEYSFIX (Sonnet, no cargo): ShortcutList key width uses advanceWidth; new QML case passes but does NOT fail on the old code offscreen (real window check in trial 9) | agent fix | 3-8 min | 1 min | 14:54-14:55 |
 | 2026-12-24 | check-trial8b workflow: C8-LIVE (6 min), C8-COPY (11 min), C8-COPY2 (8 min), each + a Sonnet verify | agent live + copy checks | 6-22 min each | 11 min wall | 14:46-14:58 |
 | 2026-12-24 | C8-LIVE2 (Sonnet): live checks with additions on the user's flowtest.xml (stop Run, add, check 20/21/24/25/26/34/35, save at the user's word, Run again) | agent live checks | 10-15 min | 2 min | 14:56-14:58 |
+| 2026-12-24 | WORLD-CORE workflow: Opus write (c6fbdef69, 26 min) + Opus check (fix-needed, 11 findings) + Opus apply (8c688a1c9, 16 min); 3 questions for the user | new design write + check + apply | rough guess 40-60 min | 56 min | 14:05-15:01 |
