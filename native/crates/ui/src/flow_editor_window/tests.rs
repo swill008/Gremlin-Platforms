@@ -227,9 +227,6 @@ impl FlowEditorEnv for Fake {
     fn clock(&self) -> Arc<dyn Clock> {
         Arc::new(self.clock.clone())
     }
-    fn controller_movement_pct(&self) -> i64 {
-        7
-    }
 }
 
 /// The address the tests give the control box dialog's model (no Qt object is made).
@@ -1013,13 +1010,37 @@ fn fade_highlights_is_on_at_first_and_can_be_switched_off() {
     assert!(ed.fade_highlights());
 }
 
-/// 16 S105, S112 (D-16-AXIS-MOVE): the editor hands QML the Options' Movement needed, read from the
-/// env (the one Options setting), not a copy. Fails on the old code: there was no such property.
+/// 16 S105, S112 (D-16-AXIS-ONE-RULE): the editor's axis decision is the program's one
+/// `Significance` (the rule Listen and the Device Bindings page use), not a rule of its own.
+/// Fails on the old code: there was no `axis_significant`; the editor counted an axis by
+/// a percentage of its own.
 #[test]
-fn the_editor_gives_the_screen_saver_movement_percentage() {
+fn the_editors_axis_decision_is_the_programs_significance() {
+    use crate::input_listener::significance;
+    use gremlin_core::event::{Event, InputId, InputType, InputValue};
     let env = fake();
     let ed = editor(&env);
-    assert_eq!(ed.controller_movement_pct(), 7);
+    let device = "{AXIS-ONE-RULE-0000-0000-0000-000000000001}";
+    let same = |v: f64| {
+        let e = Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(2),
+            device,
+            InputValue::Axis(v),
+        );
+        significance::program().should_process(&e, std::time::Duration::from_secs(1))
+    };
+    // First value seen: only starts the record.
+    assert!(!ed.axis_significant(device, 2, 0.0));
+    // A small wobble does not count.
+    assert!(!ed.axis_significant(device, 2, 0.1));
+    // More than a third of its travel does.
+    assert!(ed.axis_significant(device, 2, 0.6));
+    // The editor and any other user share one record: the 0.6 is now the last seen value,
+    // so the same reading asked another way is not a new move.
+    assert!(!same(0.6));
+    // A negative index is no axis.
+    assert!(!ed.axis_significant(device, -1, 1.0));
 }
 
 /// 04 S46, 05 S29 (B-22): deleting the mode of the open dialog closes it, discards its draft

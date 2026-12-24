@@ -52,11 +52,8 @@ Item {
     property var _setDevices
     readonly property var devices: _setDevices || []
     property var _prev
-    // Each axis's samples of the last second (flow_find.js moving), changed in place.
+    // When each axis last counted (flow_find.js tick), changed in place.
     readonly property var _track: ({})
-    // Screen Saver Mode's Movement needed, in percent (the one Options setting, read by the
-    // editor); 0 until it is known, which counts no axis.
-    readonly property int movementPct: editor && editor.controllerMovementPct > 0 ? editor.controllerMovementPct : 0
 
     onControlsChanged: _keepDevices()
     Component.onCompleted: _keepDevices()
@@ -116,6 +113,12 @@ Item {
         return reader.buttonValue(index)
     }
 
+    // Whether an axis reading counts: the program's one Significance, asked through the editor
+    // (16 S105, S112, D-16-AXIS-ONE-RULE).
+    function _significant(device, index, value) {
+        return !!editor && editor.axisSignificant(device, index, value)
+    }
+
     // The window is shown: the readers are read.
     readonly property bool _reading: !!canvas && canvas.visible && !!editor
                                      && !!Window.window && Window.window.visible
@@ -129,7 +132,7 @@ Item {
 
     function tick() {
         var was = _prev || ({})
-        var t = Find.tick(controls, read, _prev, movementPct, Date.now(), _track)
+        var t = Find.tick(controls, read, _prev, _significant, Date.now(), _track)
         _prev = t.prev
         // A held control (an axis: while it keeps moving) stays lit; its lights fade from its release (16 S112,
         // D-16-LIGHTS-PER-CONTROL).

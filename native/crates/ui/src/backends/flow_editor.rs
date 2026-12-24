@@ -48,9 +48,6 @@ pub trait FlowEditorEnv: Send + Sync {
     fn watch(&self, sink: LiveSink) -> ObserverId;
     /// Removes the observer `watch` added; an id not added does nothing.
     fn unwatch(&self, id: ObserverId);
-    /// Screen Saver Mode's Movement needed, in percent (the one Options setting
-    /// `global/screen-saver-mode/controller-movement-pct`, clamped as that window clamps it).
-    fn controller_movement_pct(&self) -> i64;
     /// The clock the live view times its events on (16 S107's quick tap): the program clock,
     /// which times the reason records too. A test's env gives its own.
     fn clock(&self) -> Arc<dyn Clock> {

@@ -41,7 +41,6 @@ pub mod qobject {
         #[qproperty(bool, can_redo, READ = get_can_redo, NOTIFY = changed)]
         #[qproperty(bool, follow_presses, READ = get_follow_presses, NOTIFY = changed)]
         #[qproperty(bool, fade_highlights, READ = get_fade_highlights, NOTIFY = changed)]
-        #[qproperty(i32, controller_movement_pct, READ = get_controller_movement_pct, NOTIFY = changed)]
         #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
@@ -63,7 +62,6 @@ pub mod qobject {
         fn get_can_redo(self: &FlowEditor) -> bool;
         fn get_follow_presses(self: &FlowEditor) -> bool;
         fn get_fade_highlights(self: &FlowEditor) -> bool;
-        fn get_controller_movement_pct(self: &FlowEditor) -> i32;
         fn get_undo_text(self: &FlowEditor) -> QString;
         fn get_redo_text(self: &FlowEditor) -> QString;
         fn get_zoom_percent(self: &FlowEditor) -> i32;
@@ -184,6 +182,10 @@ pub mod qobject {
         /// A settings dialog holds edits not applied yet (05 S26, the leave guard).
         #[qinvokable]
         fn settings_have_edits(self: &FlowEditor) -> bool;
+        /// Whether an axis reading counts (16 S105, S112; D-16-AXIS-ONE-RULE): the program's
+        /// one `Significance` answers.
+        #[qinvokable]
+        fn axis_significant(self: &FlowEditor, device: &QString, index: i32, value: f64) -> bool;
         #[qinvokable]
         fn insert_menu(self: &FlowEditor, from: &QString, point: &QString) -> QString;
         #[qinvokable]
@@ -477,6 +479,11 @@ impl qobject::FlowEditor {
         self.read(Rules::settings_have_edits)
     }
 
+    fn axis_significant(&self, device: &QString, index: i32, value: f64) -> bool {
+        let device = device.to_string();
+        self.read(|r| r.axis_significant(&device, index, value))
+    }
+
     fn get_can_undo(&self) -> bool {
         self.read(Rules::can_undo)
     }
@@ -491,10 +498,6 @@ impl qobject::FlowEditor {
 
     fn get_fade_highlights(&self) -> bool {
         self.read(Rules::fade_highlights)
-    }
-
-    fn get_controller_movement_pct(&self) -> i32 {
-        self.read(Rules::controller_movement_pct)
     }
 
     fn get_undo_text(&self) -> QString {

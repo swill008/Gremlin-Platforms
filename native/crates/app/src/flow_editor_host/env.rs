@@ -196,15 +196,6 @@ impl FlowEditorEnv for ProgramFlowEnv {
         }
     }
 
-    fn controller_movement_pct(&self) -> i64 {
-        use gremlin_ui::screen_saver_window as w;
-        let saved = match self.config.value(w::SECTION, w::GROUP, w::CONTROLLER_MOVEMENT) {
-            Ok(gremlin_core::config::Value::Int(i)) => Value::from(i),
-            _ => Value::Null,
-        };
-        w::saved_controller_movement_pct(&saved)
-    }
-
     fn panel_state(&self, id: &str) -> Map<String, Value> {
         options::side_panel_state(&*self.config, id).unwrap_or_else(|e| {
             ::log::warn!(target: "system", "Binding Flow Editor: panel {id} not read: {e}");

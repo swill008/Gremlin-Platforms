@@ -32,7 +32,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gremlin_core::event::InputType;
+use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::flow::{self, FlowGraph, Place};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{
@@ -48,6 +48,7 @@ pub use setup::{control_label, Filter, SetupState};
 
 use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, Stamp};
 use crate::device_map::options::FLOW_PANELS;
+use crate::input_listener::significance;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
 pub const WINDOW_TITLE: &str = "Binding Flow Editor";
@@ -524,11 +525,22 @@ impl FlowEditor {
         self.fade
     }
 
-    /// Screen Saver Mode's Movement needed (`global/screen-saver-mode/controller-movement-pct`),
-    /// read fresh from the Options: how far an axis must move within 1 second, in percent of its
-    /// range, to count as pressed or held (16 S105, S112; D-16-AXIS-MOVE). QML reads it.
-    pub fn controller_movement_pct(&self) -> i32 {
-        i32::try_from(self.env.controller_movement_pct()).unwrap_or(i32::MAX)
+    /// Whether an axis reading counts for press to find and the lights (16 S105, S112;
+    /// D-16-AXIS-ONE-RULE): the program's one `Significance` answers, the rule Listen and the
+    /// Device Bindings page's highlight use (it moved more than a third of its travel from where
+    /// it was last seen). QML asks once per axis per read; the answer is shared state with those
+    /// other users, so there is no copy of the rule here.
+    pub fn axis_significant(&self, device: &str, index: i32, value: f64) -> bool {
+        let Ok(index) = u32::try_from(index) else {
+            return false;
+        };
+        let event = Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(index),
+            device,
+            InputValue::Axis(value),
+        );
+        significance::program().should_process(&event, self.env.clock().monotonic())
     }
 
     pub fn zoom_percent(&self) -> i32 {

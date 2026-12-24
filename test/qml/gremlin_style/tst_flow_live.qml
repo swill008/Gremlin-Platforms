@@ -41,8 +41,23 @@ TestCase {
                 ] }] }] })
                 property bool running: false
                 property bool fadeHighlights: true
-                // Screen Saver Mode's Movement needed (the Options setting the editor reads).
-                property int controllerMovementPct: 5
+                // A stand-in for the program's Significance (Rust's axisSignificant): an axis
+                // counts when it moved more than a third from where it was last seen; the first
+                // reading only starts the record.
+                property var _last: ({})
+                function axisSignificant(device, index, value) {
+                    var key = device + "/" + index
+                    var was = _last[key]
+                    if (was === undefined) {
+                        _last[key] = value
+                        return false
+                    }
+                    if (Math.abs(was - value) > 0.33) {
+                        _last[key] = value
+                        return true
+                    }
+                    return false
+                }
                 signal found()
                 function pressFound(device, control) { _win.found.push(device + "/" + control) }
             }
@@ -193,33 +208,33 @@ TestCase {
         tryVerify(function() { return !isLit("dev/button 3") }, 2300)
     }
 
-    // 16 S105 (D-16-AXIS-MOVE, the user 2026-12-24: "I would like the axis and any activation of
-    // control to count for movement."): an axis that moves 10% of its range within a second is
-    // found. Fails on the old code: only an axis past 60% from centre was found, and 0.2 is far
-    // under it.
-    function test_an_axis_moving_ten_percent_in_a_second_is_found() {
+    // 16 S105 (D-16-AXIS-ONE-RULE, the user 2026-12-24: "we need to have one rule and it should
+    // be the Significance"): an axis that moved more than a third of its travel is found. Fails on
+    // the old code: the editor counted an axis by its own percentage within a second, and asked
+    // no Significance.
+    function test_an_axis_moving_more_than_a_third_is_found() {
         var stick = reader()
         verify(stick !== null)
-        stick.axes = { 1: 0.2 }
+        stick.axes = { 1: 0.5 }
         tryVerify(function() { return win.found.length === 1 }, 1000)
         compare(win.found, ["dev/axis 1"])
     }
 
-    // A 1% wobble is a resting axis: not found, not lit. (Under the Movement needed of 5%.)
-    function test_a_one_percent_wobble_is_not_found() {
+    // A small wobble is a resting axis under the same rule: not found, not lit.
+    function test_a_small_wobble_is_not_found() {
         var stick = reader()
         verify(stick !== null)
         for (var i = 0; i < 10; i++) {
-            stick.axes = { 1: (i % 2) * 0.02 }
+            stick.axes = { 1: (i % 2) * 0.2 }
             wait(60)
         }
         compare(win.found, [])
     }
 
-    // 16 S112 (D-16-AXIS-MOVE): an axis moved out and held still at 0.9 stays lit only while it is
-    // moving: 1 s after it stopped it is let go, and its lights fade 2 s after that. Fails on the
-    // old code: past 0.6 it counted as held for as long as it stayed there.
-    function test_an_axis_held_still_is_not_held_after_a_second() {
+    // 16 S112 (D-16-AXIS-ONE-RULE): an axis that stopped is let go at once, and its lights fade
+    // 2 s after its last significant move. Fails on the old code: it stayed held for a second
+    // (its window) after it stopped, so the lights went out later than 2 s.
+    function test_an_axis_that_stopped_is_not_lit_after_its_fade() {
         var stick = reader()
         verify(stick !== null)
         win.ed.running = true
@@ -228,6 +243,6 @@ TestCase {
         verify(isLit("dev/axis 1"))
         wait(1500)
         verify(isLit("dev/axis 1"), "1.5 s after the move: the 2 s of its event are not over")
-        tryVerify(function() { return !isLit("dev/axis 1") }, 2500, "out well before it would on the old code")
+        tryVerify(function() { return !isLit("dev/axis 1") }, 1000, "out 2 s after its last significant move")
     }
 }
