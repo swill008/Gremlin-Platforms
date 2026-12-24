@@ -1161,3 +1161,38 @@ fn settings_have_edits_counts_held_edits_and_box_drafts() {
     assert_eq!(ed.box_cancel(draft), "");
     assert!(!ed.settings_have_edits());
 }
+
+/// 16 S5: a box of a known kind whose settings can't be read (a Tempo whose threshold is gone)
+/// is drawn with an error mark saying so; the boxes that are read have none. Fails on the old
+/// code: the chart had no such mark.
+#[test]
+fn a_box_whose_settings_cant_be_read_is_marked() {
+    let env = fake();
+    env.model.lock().unwrap().edit_action("t1", |a| {
+        a.children.retain(|n| {
+            !matches!(n, gremlin_core::profile_xml::Node::Element(e)
+                if e.tag == "property"
+                    && e.child("name").and_then(|n| n.text()).as_deref() == Some("threshold"))
+        });
+    });
+    let ed = editor(&env);
+    let chart = parsed(&ed.chart_json());
+    let mark = |id: &str| {
+        chart["boxes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["id"] == id)
+            .unwrap()
+            .get("mark")
+            .cloned()
+    };
+    assert_eq!(
+        mark("t1"),
+        Some(json!({
+            "kind": "error",
+            "text": "This box's settings can't be read, so the profile doesn't run it."
+        }))
+    );
+    assert_eq!(mark("k1"), None);
+}
