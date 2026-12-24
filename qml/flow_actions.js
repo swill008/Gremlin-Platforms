@@ -130,6 +130,15 @@ function moveWhy(w, args, earlier) {
     return String(w.editor.connectionMoveReason(String(args.connection), earlier) || "")
 }
 
+// Move Earlier / Move Later on a control box already first / last among its control's bindings in
+// its mode (16 S21): the editor says why, "" when it can move. A list with no binding named is not
+// greyed.
+function bindingMoveWhy(w, args, earlier) {
+    if (!args || args.binding === undefined || args.binding === null)
+        return ""
+    return String(w.editor.bindingMoveReason(String(args.binding), earlier) || "")
+}
+
 function list(w) {
     function a(id, text, run, o) {
         var s = { id: "flowEditor." + id, text: text, run: run }
@@ -358,9 +367,13 @@ function list(w) {
                          arg("x", "number", true, "Left, a drawn place on the chart."),
                          arg("y", "number", true, "Top.") ] })),
         a("binding.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveBinding(String(args.binding), true)) },
-          edit({ args: [ bindingArg ] })),
+          edit({ args: [ bindingArg ],
+                 enabled: function(args) { return stopped() && !bindingMoveWhy(w, args, true).length },
+                 reason: function(args) { return w.editor.running ? RUNNING : bindingMoveWhy(w, args, true) } })),
         a("binding.moveLater", "Move Later", function(args) { return answer(w.editor.moveBinding(String(args.binding), false)) },
-          edit({ args: [ bindingArg ] })),
+          edit({ args: [ bindingArg ],
+                 enabled: function(args) { return stopped() && !bindingMoveWhy(w, args, false).length },
+                 reason: function(args) { return w.editor.running ? RUNNING : bindingMoveWhy(w, args, false) } })),
 
         // ---- Boxes (13 S174) ---------------------------------------------------------------
         a("box.add", "Insert an Action",

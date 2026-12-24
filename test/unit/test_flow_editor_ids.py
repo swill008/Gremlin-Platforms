@@ -167,7 +167,7 @@ def _prop(block: str, name: str) -> str | None:
 def _actions_src() -> str:
     """flow_actions.js and the insert actions it adds (`.concat(InsertActions.actions(...))`)."""
     src = _code(_text("flow_actions.js"))
-    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in src
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint)" in src
     return src + "\n" + _code(_text("flow_insert_actions.js"))
 
 
@@ -177,7 +177,7 @@ def _declared() -> list[str]:
     out: list[str] = []
     files = sorted(p.name for p in QML.glob("flow_*actions.js"))
     assert {"flow_actions.js", "flow_insert_actions.js", "flow_library_actions.js", "flow_make_actions.js"} <= set(files)
-    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in _code(_text("flow_actions.js"))
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint)" in _code(_text("flow_actions.js"))
     for name in files:
         src = _code(_text(name))
         assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"

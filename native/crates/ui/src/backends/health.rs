@@ -471,13 +471,9 @@ impl HealthBackend for RustHealthBackend {
                             .unwrap_or_default(),
                         check: f.check.to_owned(),
                         why: f.why,
-                        // The Why panel's own words for a loop (01 S271); the API's `fix`
-                        // is the check's (13 S74).
-                        fix: if f.check == loops::CHECK {
-                            loops::panel()
-                        } else {
-                            f.fix.to_owned()
-                        },
+                        // The check's one fix text: the Why panel's words and the API's
+                        // `fix` alike (01 S271; 13 S74).
+                        fix: f.fix.to_owned(),
                     })
                     .collect(),
                 None => {

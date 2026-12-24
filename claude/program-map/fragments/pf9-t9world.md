@@ -40,7 +40,7 @@ section: 10
 
 page: 13
 section: 10
-- **S125-WORLD-WORDING** (open, 2026-12-24, pf9/t9world; 13 S125, S171): the code follows the user's answer 3a (a move sends the drawn point, a gate's less its control box's; no `origin`), but 13 S125's text still says "every box in the chart's data carries its `origin`, and the canvas sends the drawn point minus the origin for a move" and 13 S171 "the box's saved place as data" (the same as the drawn point except a box drawn one column right while paused, 16 S75). The statements take 3a's wording through change control (the lead).
+- **S125-WORLD-WORDING** (open, 2026-12-24, pf9/t9world; S125 done, S171 left; 13 S125, S171): the code follows the user's answer 3a (a move sends the drawn point, a gate's less its control box's; no `origin`: `ui/flow_editor_window/edits.rs` `move_box` takes the drawn point of a drawn item). S125 done: 13 S125 carries 3a's words since pf9/world2 (merged into trial 9 by ad1bf7acf, whose message's "3a (13 S125/S171 wording)" is right for S125 only). S171 left: 13 S171 still says `flowEditor.box.move` takes "the box's saved place as data", S125's own "(`bindings.get` shows it, `flowEditor.box.move` takes it)" names the saved place too, and `qml/flow_actions.js` `box.move`'s `x` help says "as bindings.get gives its place (a saved place)". They differ from the code only for a box drawn one column right while paused (16 S75): a `flowEditor.box.move` of its saved place moves it one column left. 3a's answer names only S125, so 13 S171 (and that S125 clause) take 3a's wording through change control (the lead), and the `box.move` help follows the reworded statement.
 
 page: 16
 section: 11
