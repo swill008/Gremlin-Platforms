@@ -46,7 +46,7 @@ section: 10
 
 page: 16
 section: 11
-- API-SAVE-4 (2026-12-24, 05 S45; 04 S11): `rs:core::binding_summary::tests_paths::an_unfinished_boxs_warning_names_it_by_its_label` (a labelled and a plain unfinished Play Sound box on two controls, over rules registered with no action registry installed). Old-code proof: on the code before the fallback, the plain box (no registry installed) read "play-sound: ..." instead of "Play Sound: ...".
+- API-SAVE-4 (2026-12-24, 05 S45; 04 S11): `rs:core::binding_summary::tests_paths::an_unfinished_boxs_warning_names_it_by_its_label` (a labelled and a plain unfinished box of a kind, "test-probe" as "Probe", that only the rules know: no action registry and no golden-table entry). Old-code proof (API-SAVE-5, run): with `unfinished_text` naming the box by `box_name` alone (the code before the rules' name fallback) the plain box read "test-probe: Fill the probe." instead of "Probe: Fill the probe."; the first version of this test used Play Sound, which the core test table names, so it passed on that code too.
 
 
 page: 13
@@ -57,3 +57,19 @@ page: 13
 section: 11
 - API-SAVE-4 (2026-12-24): `rs:ui::main_window::backend::tests::api_save_backend::*` (whole, no path, partial, failed, file missing after the write, over the Backend's own rules); `rs:ui::main_window::backend::api_save_tests::a_failed_write_whose_text_already_says_it_wasnt_saved_does_not_say_it_twice`, `...::a_failed_write_whose_second_look_fails_claims_no_removed_boxes`; `rs:app::shell::ctl_calls::tests::save_tests::restart_and_qml_debug_start_refuse_the_stray_save_flags_as_bad_args`. The earlier API-SAVE test gap for the Backend's `api_save` line is closed for its steps (the one dispatch line `"api_save" => ...` in `backend_model.rs` still has no Backend QObject test).
 
+page: 16
+section: 5
+- API-SAVE-5 (2026-12-24): `profile_model::box_name_or` is re-exported beside `box_name` (`profile_model/mod.rs`), so `library_ops.rs` `unfinished_boxes` and `validity.rs` `unfinished_text` call the one function with the rules' name as the fallback.
+
+page: 13
+section: 2
+- API-SAVE-5 (2026-12-24; Spec: 13 S20, S61, S69; 04 S11): `ProfileModel::unfinished_boxes` (`library_ops.rs`) names a box by `box_name_or` with the rules' name (`name_of`, else the tag), as `unfinished_text` does, so the window's list, `left_out`, `busy` and `profile.get`'s `unfinished` name a box the same way with no registry installed. `api_save` is not in `backend_model.rs` `main_only`, on purpose: it touches only the host's own thread-safe state (`ProfileHost` path, unfinished list, save), no Qt object, as the calls it replaced (`unfinished_boxes`, `save_profile` through the Backend rules, and `contains_unsaved`) were not main-only either. Help texts: `qml.debug.start`'s says `now: true` takes none of `save`, `discard`, `without_unfinished`; `without_unfinished_arg`'s says the "only with save: true" rule is for the exit and the restart forms.
+
+page: 13
+section: 10
+- API-SAVE-5, restart form order (2026-12-24, recorded, not a gap): in `program.restart` and `qml.debug.start` without `now`, a stray `without_unfinished` is answered `refused` (test mode, or no `confirm`) before `bad_args`; `bad_args` comes first only in the `now` form and in the restart form once it is allowed to run. The refusal is the more basic answer; it is tested for the allowed case only.
+- API-SAVE-5, `every_scenario_matches` red (2026-12-24, open, not this branch's): the profile_host golden test's `new_edit_save_load` step 5 (the recovery copy's `xml_sha1`) fails on this base because its regenerated `expected.json` (`e148afe75`, cfix-gi) is not in it; the merger takes that commit. The unfinished expectations of that scenario are checked once `e148afe75` is merged. The golden is not changed here.
+
+page: 13
+section: 11
+- API-SAVE-5 (2026-12-24): `rs:core::profile_model::tests_ops::a_plain_box_is_named_by_the_rules_name_in_the_window_and_in_the_api` (no registry; the rules know "test-probe" as "Probe"; window list and `unfinished_boxes` both say "Probe"). Old-code run: with `unfinished_boxes` back on `box_name`, it fails (the API said "test-probe in ..."). `rs:app::shell::data_calls::tests::profile_get_names_the_unfinished_boxes_as_the_save_does` (`profile.get`'s `unfinished` equals `unfinished_boxes`, "Text to Speech (Default): ..."); old-code run: with `unfinished_actions` back in `profile.get`, it fails. `left_out` and `busy` read the same list (`save_tests`).

@@ -106,7 +106,8 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
              checks for unsaved work as program.restart; refused in test mode and without \
              confirm: true. With now: true it starts the server in this running copy instead \
              (13 S157): only in a copy started with --qml-debug-ready, still with confirm: \
-             true, allowed in a test copy, tcp on 127.0.0.1 only; it answers as \
+             true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard \
+             or without_unfinished (bad_args); it answers as \
              qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what \
              was made before the start.",
         )

@@ -1347,6 +1347,39 @@ fn profile_get_and_state() {
     assert_eq!(state["edit_locked"], false);
 }
 
+/// 13 S61 (04 S11): profile.get's `unfinished` names each box as `left_out` and `busy` do,
+/// "<box name> (<mode>): <first error>" for a box only its lane holds, not the window's old
+/// "<name>: <error>" text. Fails on the old code: `unfinished` was the window's list
+/// (`unfinished_actions`), which has no mode in it.
+#[test]
+fn profile_get_names_the_unfinished_boxes_as_the_save_does() {
+    let desk = desk();
+    assert_eq!(desk.ok("profile.get", json!({}))["unfinished"], json!([]));
+    desk.ok("bindings.add", keyboard_add(3));
+    desk.with(|m| {
+        let lane = Lane {
+            mode: "Default".to_owned(),
+            binding: None,
+        };
+        m.add_box(
+            "text-to-speech",
+            InputType::JoystickButton,
+            lane,
+            None,
+            &CreateEnv::default(),
+        )
+        .unwrap();
+    });
+    let named = desk.with(|m| m.unfinished_boxes());
+    assert_eq!(named.len(), 1, "{named:?}");
+    assert!(
+        named[0].starts_with("Text to Speech (Default): "),
+        "{named:?}"
+    );
+    let summary = desk.ok("profile.get", json!({}));
+    assert_eq!(summary["unfinished"], json!(named));
+}
+
 /// 13 S69 (answer 2a, 2026-12-24; 04 S11): profile.export follows profile.save's rule. A profile
 /// with an unfinished box is `busy` naming it and writes nothing; with `without_unfinished: true`
 /// the copy is written without the box, `left_out` names it, and the open profile keeps it.

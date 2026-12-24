@@ -495,12 +495,14 @@ fn the_sensitivity_curve_is_read_from_its_connections() {
 fn an_unfinished_boxs_warning_names_it_by_its_label() {
     use crate::profile_model::ActionRules;
     let mut rules = ActionRules::new();
-    rules.register("play-sound", "Play Sound", |_| {
-        vec!["Choose a sound file.".to_owned()]
-    });
-    let labelled = "<action id=\"p1\" type=\"play-sound\"><property type=\"string\">\
+    rules.register(
+        "test-probe",
+        "Probe",
+        |_| vec!["Fill the probe.".to_owned()],
+    );
+    let labelled = "<action id=\"p1\" type=\"test-probe\"><property type=\"string\">\
                     <name>action-label</name><value>Alarm</value></property></action>";
-    let plain = "<action id=\"p2\" type=\"play-sound\"/>";
+    let plain = "<action id=\"p2\" type=\"test-probe\"/>";
     let text = format!(
         "<profile version=\"17\"><inputs>{}{}</inputs><settings/><library>{labelled}{plain}\
          </library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
@@ -520,9 +522,6 @@ fn an_unfinished_boxs_warning_names_it_by_its_label() {
         );
         row.paths[0].tags[0].warning.clone()
     };
-    assert_eq!(warning("1").as_deref(), Some("Alarm: Choose a sound file."));
-    assert_eq!(
-        warning("2").as_deref(),
-        Some("Play Sound: Choose a sound file.")
-    );
+    assert_eq!(warning("1").as_deref(), Some("Alarm: Fill the probe."));
+    assert_eq!(warning("2").as_deref(), Some("Probe: Fill the probe."));
 }

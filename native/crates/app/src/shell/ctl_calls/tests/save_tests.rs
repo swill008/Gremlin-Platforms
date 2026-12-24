@@ -289,15 +289,12 @@ fn without_unfinished_without_save_or_with_discard_is_bad_args() {
         true,
         Arc::clone(&window) as _,
     );
-    for (call, args) in [
-        ("program.exit", json!({"without_unfinished": true})),
-        (
-            "program.exit",
-            json!({"discard": true, "without_unfinished": true}),
-        ),
+    for args in [
+        json!({"without_unfinished": true}),
+        json!({"discard": true, "without_unfinished": true}),
     ] {
-        let got = api.dispatch(call, Some(&args));
-        assert_eq!(got["code"], "bad_args", "{call} {args}: {got}");
+        let got = api.dispatch("program.exit", Some(&args));
+        assert_eq!(got["code"], "bad_args", "program.exit {args}: {got}");
         assert!(
             got["error"]
                 .as_str()
@@ -318,10 +315,10 @@ fn without_unfinished_without_save_or_with_discard_is_bad_args() {
 }
 
 // 13 S61: program.restart and qml.debug.start are the exit with a next start, so the same flag
-// rules hold: in the
-// restart form (not in test mode, with confirm) and in the `now` form, which ends nothing and
+// rules hold in the restart form (not in test mode, with confirm). The `now` form ends nothing and
 // saves nothing, so it takes none of save, discard, without_unfinished (bad_args, before any
-// other refusal).
+// other refusal). In the restart form without confirm, or in test mode, the refusal comes first:
+// that order is recorded in the fragment (section 10), not tested here.
 #[test]
 fn restart_and_qml_debug_start_refuse_the_stray_save_flags_as_bad_args() {
     let dir = temp_dir("qml-flag-args");

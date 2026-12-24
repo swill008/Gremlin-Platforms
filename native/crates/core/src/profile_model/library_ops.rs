@@ -250,8 +250,13 @@ impl ProfileModel {
                     });
                     controls.extend(came_from.map(control));
                 }
-                // The one box name, as the window's list says it.
-                let name = super::box_name(action);
+                // The one box name, as the window's list says it (the rules' name when no registry
+                // is installed).
+                let name = super::box_name_or(action, |tag| {
+                    rules
+                        .name_of(tag)
+                        .map_or_else(|| tag.to_owned(), str::to_owned)
+                });
                 Some(match (controls.is_empty(), lane) {
                     (false, _) => format!("{name} in {}: {first}", controls.join(", ")),
                     (true, Some(lane)) => format!("{name} ({}): {first}", lane.mode),

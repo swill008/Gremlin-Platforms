@@ -29,7 +29,7 @@ fn host_at(path: Option<&str>) -> Host {
 }
 
 /// A save that writes everything answers the path the host has and keeps the path.
-/// Guard: the Backend's `ApiSave` had no test of its own.
+/// Guard: the Backend's `BackendSave` had no test of its own.
 #[test]
 fn a_whole_save_answers_the_hosts_path() {
     let rules = BackendRules::new();

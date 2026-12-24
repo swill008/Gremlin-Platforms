@@ -15,8 +15,9 @@ pub(crate) const WITHOUT_UNFINISHED: &str = "without_unfinished";
 pub(crate) fn without_unfinished_arg() -> Arg {
     Arg::new(ArgType::Bool).help(
         "true: save without the unfinished boxes, as the window's \"Save without them\" does \
-         (the answer's left_out names them). On program.exit, program.restart and \
-         qml.debug.start only with save: true (not with discard), else bad_args.",
+         (the answer's left_out names them). On program.exit, and on program.restart and \
+         qml.debug.start without now, only with save: true (not with discard), else bad_args; \
+         qml.debug.start with now: true takes none of save, discard, without_unfinished.",
     )
 }
 

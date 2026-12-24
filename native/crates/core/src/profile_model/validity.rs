@@ -273,13 +273,13 @@ impl ActionRules {
         self.errors(action).is_empty()
     }
 
-    /// "<name>: <first error>" for an unfinished action; the name is the box's own ([`super::box_name`]).
+    /// "<name>: <first error>" for an unfinished action; the name is the box's own ([`super::box_name_or`]; the rules' name when no registry is installed).
     pub fn unfinished_text(&self, action: &Element) -> Option<String> {
         let errors = self.errors(action);
         let first = errors.first()?;
         Some(format!(
             "{}: {first}",
-            super::flow_edit::box_name_or(action, |tag| {
+            super::box_name_or(action, |tag| {
                 self.name_of(tag)
                     .map_or_else(|| tag.to_owned(), str::to_owned)
             })

@@ -1042,6 +1042,41 @@ fn a_labelled_unfinished_box_is_named_by_its_label_in_the_window_and_in_the_api(
 }
 
 #[test]
+fn a_plain_box_is_named_by_the_rules_name_in_the_window_and_in_the_api() {
+    // 04 S11; 13 S61: no registry is installed, and the box has no label of its own: the
+    // window's list (`unfinished_actions`) and the API's (`unfinished_boxes`, which `left_out`,
+    // `busy` and `profile.get` all carry) both name it by the rules' own name, never by its tag.
+    // Fails on the old code: `unfinished_boxes` named the box by `box_name` alone, which falls
+    // back to the tag ("test-probe in ...") where the window said "Probe".
+    let mut rules = ActionRules::new();
+    rules.register(
+        "test-probe",
+        "Probe",
+        |_| vec!["Fill the probe.".to_owned()],
+    );
+    let probe = a_box(3, "test-probe", "");
+    let plain = a_box(3, "play-sound", &prop("string", "filename", ""));
+    let text = ops_text();
+    assert!(text.contains(&plain));
+    let context = LoadContext {
+        rules: Some(Arc::new(rules)),
+        ..LoadContext::default()
+    };
+    let mut model = ProfileModel::load(&text.replace(&plain, &probe), None, &context).unwrap();
+    python_ids(&mut model, 1);
+    assert_eq!(
+        model.unfinished_actions().first().map(String::as_str),
+        Some("Probe: Fill the probe.")
+    );
+    let named = model.unfinished_boxes();
+    assert!(
+        named[0].starts_with("Probe in ") && named[0].ends_with(": Fill the probe."),
+        "{named:?}"
+    );
+    assert!(!named.iter().any(|n| n.contains("test-probe")), "{named:?}");
+}
+
+#[test]
 fn the_save_question_passes_unfinished_boxes_only_when_told_and_names_each_when_not() {
     // 04 S11; 13 S20, S61, S69: one check for every write.
     let boxes = vec![
