@@ -30,6 +30,8 @@ struct Fake {
     scrolled: Value,
     menu: Option<Value>,
     source: Option<String>,
+    /// The `FlowEditor`'s `chartJson` (None: the window has no editor object).
+    chart: Option<String>,
     /// How many windows `close_window` answers "stayed" for (by title: the History one).
     stuck_title: Option<String>,
 }
@@ -130,6 +132,7 @@ fn fake() -> Fake {
         scrolled: json!({"contentY": 120, "atStart": false, "atEnd": false}),
         menu: None,
         source: Some("WindowHistory.qml".into()),
+        chart: None,
         stuck_title: None,
     }
 }
@@ -271,6 +274,9 @@ impl Seam for Fake {
     }
     fn window_source(&self, _window: usize) -> Option<String> {
         self.source.clone()
+    }
+    fn flow_chart_json(&self, _window: usize) -> Option<String> {
+        self.chart.clone()
     }
     fn animations_off(&self, off: bool) {
         self.sent.borrow_mut().push(format!("animations {off}"));
@@ -1917,4 +1923,41 @@ fn wait_for_a_popup_by_its_kind() {
     assert!(looks(&mut w, &f, 1).is_some());
     let mut w = waiter(json!({"window": "main", "popup": "palette"}));
     assert!(looks(&mut w, &f, 1).is_none());
+}
+
+/// 13 S42 (D-13-FLOW-READ): the Binding Flow Editor's `window.read` also answers `flowEditor`,
+/// its chart JSON parsed; another window has no such key.
+#[test]
+fn window_read_on_the_flow_editor_adds_its_chart_and_no_other_window_does() {
+    let mut f = fake();
+    f.windows[1].key = "flowEditor".into();
+    f.chart =
+        Some(r#"{"lanes":[{"mode":"Default","bindings":[]}],"boxes":[],"connections":[]}"#.into());
+    let want =
+        json!({"lanes": [{"mode": "Default", "bindings": []}], "boxes": [], "connections": []});
+    for args in [
+        json!({"window": "flowEditor"}),
+        json!({"window": "History", "details": true}),
+    ] {
+        let done = run(&f, "window.read", args).unwrap();
+        assert_eq!(done.result["flowEditor"], want);
+        assert_eq!(done.result["title"], json!("History"));
+    }
+    let main = run(
+        &f,
+        "window.read",
+        json!({"window": "Main", "details": true}),
+    )
+    .unwrap();
+    assert!(main.result.get("flowEditor").is_none());
+    let main = run(&f, "window.read", json!({"window": "Main"})).unwrap();
+    assert!(main.result.get("flowEditor").is_none());
+}
+
+#[test]
+fn window_read_on_a_flow_editor_with_no_chart_object_fails() {
+    let mut f = fake();
+    f.windows[1].key = "flowEditor".into();
+    let e = run(&f, "window.read", json!({"window": "flowEditor"})).unwrap_err();
+    assert_eq!(e.code, "failed");
 }
