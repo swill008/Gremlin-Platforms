@@ -40,17 +40,18 @@ Needs:
 - NOT YET BUILT (box/flowread): `window.read` answering the chart JSON as its
   `flowEditor` key (the seam `chart()`).
 - NOT YET MERGED (grid, box/grid): `flowEditor.snap.grid {on?}`,
-  `flowEditor.grid.size {size}` (13 S169).
+  `flowEditor.grid.size {size}` (13 S169); both are used by `snapped_off`.
 - On 2d460a1f1: `flowEditor.box.move`, `flowEditor.show.everything`,
   `library.select`, `library.toggle`, `library.swap`, `library.makeActive`,
   `library.save`, `library.page.target`, `library.page.part`, `library.page.accept`,
   `devicePack.chooseFile`, `devicePack.import`, `devicePack.warn.confirm`,
-  `devicePack.restoreImport`, `test.plug`.
+  `devicePack.restoreImport`, `test.plug`, `test.unplug`.
 """
 
 from __future__ import annotations
 
 import time
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -223,7 +224,10 @@ def drawn(ui: Ui, title: str) -> dict[str, Rect]:
     out: dict[str, Rect] = {}
     for b in c["bindings"]:
         key = b["start"] or str(b.get("free", "pending"))
-        out[key] = (b["place"]["x"], b["place"]["y"], box_w, b["control"]["h"])
+        # `control.h` only on a binding (control_json with a binding, chart.rs); a
+        # pending or free control box has none, so the box height stands for it.
+        high = (b.get("control") or {}).get("h", box_h)
+        out[key] = (b["place"]["x"], b["place"]["y"], box_w, high)
         for gate, p in (b.get("gate_places") or {}).items():
             out[f"gate:{b['start']}/{gate}"] = (p["x"], p["y"], box_w, box_h)
     for box in c.get("boxes", []):
@@ -231,7 +235,7 @@ def drawn(ui: Ui, title: str) -> dict[str, Rect]:
             box["place"]["x"],
             box["place"]["y"],
             box_w,
-            box["h"],
+            box.get("h", box_h),  # box_lines::put sets `h` with the lines
         )
     for g in c["central"]:
         out[f"central:{g['id']}"] = (
@@ -450,7 +454,10 @@ def test_a_configuration_from_another_profile_lands_as_one_block_below_everythin
     the configuration was saved (the stick's record has it), Make Active ran
     (Buttons 5 and 6 are in, 1 and 2 are out). Fails on a build that carries the
     other profile's places over (the boxes at (700, 200) and (860, 360)) or lays
-    them out from the top again (the topmost y is not below the second stick's box)."""
+    them out from the top again (the topmost y is not below the second stick's box).
+    A guard, not a 36 a test: an "own" configuration never keeps places (`keep_places`
+    is for an autosave only), so it also passes on a build before 36 a that has the
+    no-bands landing; it guards 2a against the 36 a change leaking into it."""
     other_places = {5: (700, 200), 6: (860, 360)}
     # The other profile: the stick's Buttons 5 and 6, placed; saved as a configuration.
     path = rig.tmp / "Swap Backup Elsewhere.xml"
@@ -466,8 +473,9 @@ def test_a_configuration_from_another_profile_lands_as_one_block_below_everythin
     ui.close_all()
     lh.open_library(ui)
     lh.select_device(ui, STICK)
-    lh.save_configuration(ui, "From Elsewhere")
-    saved = lh.key_named(lh.record_of(program, STICK_ID), "From Elsewhere")
+    name = f"From Elsewhere {uuid.uuid4().hex[:8]}"  # the Library outlives a test
+    lh.save_configuration(ui, name)
+    saved = lh.key_named(lh.record_of(program, STICK_ID), name)
 
     # This profile, arranged; the configuration made active.
     need(program, "profile.load", path=str(rig.path))
