@@ -57,8 +57,8 @@ impl DiagSource for Facts {
         Ok("state".to_owned())
     }
     fn log_exception(&self, _text: &str) {}
-    fn window_count(&self) -> usize {
-        2
+    fn window_count(&self) -> Option<usize> {
+        Some(2)
     }
     fn window_screenshots(&self) -> Vec<Item> {
         self.shots_taken.fetch_add(1, Ordering::SeqCst);

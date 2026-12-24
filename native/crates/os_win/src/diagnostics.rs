@@ -31,6 +31,7 @@
 
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::dumps_indent2;
@@ -98,6 +99,18 @@ const NOT_EXPORTED: &str = ".not-exported.txt";
 /// What one window's picture is counted as before it is taken (the size shown for the
 /// screenshots part is an estimate).
 pub const SHOT_ESTIMATE_BYTES: u64 = 250 * 1024;
+/// How long the window's thread gets to count the open windows ([`DiagSource::window_count`]).
+pub const WINDOW_COUNT_LIMIT: Duration = Duration::from_secs(3);
+
+/// window-state.txt's first line when the window's thread did not count the open windows in
+/// [`WINDOW_COUNT_LIMIT`] (after-checkpoint question 19 a): an unknown count is said so, never
+/// written as no window open.
+pub fn windows_unknown() -> String {
+    format!(
+        "Open windows: unknown (the window thread did not answer in {} s)",
+        WINDOW_COUNT_LIMIT.as_secs()
+    )
+}
 
 // ---------------------------------------------------------------- the parts
 
@@ -455,8 +468,9 @@ pub struct Plan {
     pub description: String,
     /// The Running now file's sections (01 S254); empty leaves the file out.
     pub running_now: Vec<RunningSection>,
-    /// How many windows are open (the screenshots' one estimated row before they are taken).
-    pub window_count: usize,
+    /// How many windows are open (the screenshots' one estimated row before they are taken);
+    /// `None` when the window's thread did not count them in time.
+    pub window_count: Option<usize>,
     /// The files of the zip chosen one by one (their zip names, as [`files_by_part`] lists
     /// them); `None` is every file of every part the plan has. The report (README.txt,
     /// versions.json) is always in. [`SHOTS_ROW`] stands for every window picture (they are
@@ -652,9 +666,10 @@ pub trait DiagSource {
     fn vjoy_report(&self) -> String {
         String::new()
     }
-    /// How many windows are open (the screenshots' size estimate).
-    fn window_count(&self) -> usize {
-        0
+    /// How many windows are open (the screenshots' size estimate); `None` when the window's
+    /// thread did not count them within [`WINDOW_COUNT_LIMIT`] (never read as none open).
+    fn window_count(&self) -> Option<usize> {
+        Some(0)
     }
     /// One picture of every open window, taken on the window's thread through a bounded hop.
     fn window_screenshots(&self) -> Vec<Item> {
@@ -738,6 +753,11 @@ pub fn collect_parts(
     let window_state = source
         .window_state()
         .unwrap_or_else(|e| format!("The window state isn't available: {e}"));
+    let window_count = source.window_count();
+    let window_state = match window_count {
+        Some(_) => window_state,
+        None => format!("{}\n{window_state}", windows_unknown()),
+    };
     let recent = source.recent_lines().unwrap_or_default();
     let recent_events = if recent.is_empty() {
         "No recent window events.".to_owned()
@@ -803,7 +823,7 @@ pub fn collect_parts(
         description: String::new(),
         // Read apart, off the window's thread ([`Plan::read_running_now`]).
         running_now: Vec::new(),
-        window_count: source.window_count(),
+        window_count,
         only_files: None,
     })
 }

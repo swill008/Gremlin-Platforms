@@ -3,12 +3,18 @@
 //! `support.bundle`: one zip of Save Diagnostics into `<data folder>/diagnostics`.
 
 use super::{bad, flag, not_ready, Parts};
-use gremlin_core::control::{CallError, Code, ControlApi, Handler};
-use gremlin_core::sync::lock;
+use gremlin_core::control::{CallError, Code, ControlApi, Handler, DEFAULT_TIMEOUT};
+use gremlin_core::sync::{lock, Event};
+use gremlin_core::threads::Registry;
 use gremlin_ui::diagnostics_window::{BundleSaved, DiagnosticsBackend, Plan};
 use serde_json::{json, Map, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
+
+/// The answer when the worker is still gathering or writing at the call's limit (after-checkpoint
+/// question 18 a); the worker goes on and owns what it writes.
+const TOO_LONG: &str =
+    "Diagnostics: collecting the facts took longer than the call allows; try again.";
 
 /// A file name for the zip: only a name (no folder), ending `.zip`, no control characters or
 /// characters Windows refuses, no name Windows keeps for a device (`CON.zip`, `nul.zip`), no
@@ -119,52 +125,17 @@ pub(super) fn support_bundle(
             Code::Refused,
         ));
     }
-    let plan = collect(&api, &backend, include_profile)?;
-    let profile_included = plan_has_profile(&plan);
-    let shown = dest.display().to_string();
-    // The folder is made only now that there is something to put in it.
-    std::fs::create_dir_all(&folder).map_err(|e| {
-        log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", folder.display());
-        CallError::failed(gremlin_core::os_errors::plain_file_problem(
-            "Could not make the folder",
-            &e,
-            &folder,
-        ))
-    })?;
-    reserve_new(&dest)?;
-    // The zip's texts are read once, checked and written as checked (01 S240): the counts and the
-    // file list below are of what the zip holds, not of an earlier read.
-    let saved = backend.save_bundle(plan, &shown);
-    if !matches!(saved, Some(BundleSaved { ok: true, .. })) {
-        // Nothing was written: the empty file this call made goes again.
-        let _ = std::fs::remove_file(&dest);
-    }
-    match saved {
-        Some(BundleSaved {
-            ok: true,
-            message: text,
-            files,
-            privacy,
-        }) => Ok(json!({
-            "path": shown,
-            "bytes": std::fs::metadata(&dest).map_or(0, |m| m.len()),
-            "files": files,
-            "profile_included": profile_included,
-            "profile": if profile_included { json!("open, with unsaved changes") } else { Value::Null },
-            "scrubbed": SCRUBBED,
-            "privacy": privacy,
-            "text": text,
-        })),
-        Some(BundleSaved { message, .. }) => Err(CallError::failed(message)),
-        None => Err(CallError::failed(backend.failure_text(&shown))),
-    }
+    let order = collect(&api, &backend, include_profile)?;
+    let job = Bundle {
+        backend,
+        folder,
+        dest,
+    };
+    on_worker(p.threads, &api, job, order)
 }
 
-/// What the zip holds: only the window's thread's part is taken on that thread (the window
-/// state, no file read), then the backend gathers the plan here, after the hop: the module files,
-/// History, the device exports, the doctor checks (two make and delete a probe file) and Running
-/// now (a stack sample of every thread, HidHide, OSC) all do file I/O or wait, and the window's
-/// thread is never held by them (01 S254, 01 S212).
+/// The window's thread's part of the zip, taken there in one bounded hop (the window state, no
+/// file read); [`Bundle::write`] gathers the plan from it off that thread (01 S254, 01 S212).
 fn collect(
     api: &ControlApi,
     backend: &Arc<dyn DiagnosticsBackend>,
@@ -183,14 +154,117 @@ fn collect(
             )),
         })
     };
-    let left = api.time_left(gremlin_core::control::DEFAULT_TIMEOUT);
+    let left = api.time_left(DEFAULT_TIMEOUT);
     api.on_main("support.bundle", hop, Map::new(), left)?;
-    let order = lock(&slot)
-        .take()
-        .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
-    backend
-        .gather_bundle(order)
-        .ok_or_else(|| CallError::failed("Diagnostics: collecting the facts failed."))
+    let order = lock(&slot).take();
+    order.ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))
+}
+
+/// The zip `dest` in `folder`, written over `backend`.
+struct Bundle {
+    backend: Arc<dyn DiagnosticsBackend>,
+    folder: PathBuf,
+    dest: PathBuf,
+}
+
+impl Bundle {
+    /// On the worker: the plan is gathered from the window's part (the module files, History,
+    /// the device exports, the doctor checks and Running now all do file I/O or wait), the
+    /// folder is made only once there is something to put in it, the name is reserved and the
+    /// zip is written. The file reserved here is the worker's own, whether or not the call still
+    /// waits: kept when the zip is written, removed again when it isn't.
+    fn write(&self, order: Plan) -> Result<Value, CallError> {
+        let plan = self
+            .backend
+            .gather_bundle(order)
+            .ok_or_else(|| CallError::failed("Diagnostics: collecting the facts failed."))?;
+        let profile_included = plan_has_profile(&plan);
+        let shown = self.dest.display().to_string();
+        let folder = &self.folder;
+        std::fs::create_dir_all(folder).map_err(|e| {
+            log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", folder.display());
+            CallError::failed(gremlin_core::os_errors::plain_file_problem(
+                "Could not make the folder",
+                &e,
+                folder,
+            ))
+        })?;
+        reserve_new(&self.dest)?;
+        // The zip's texts are read once, checked and written as checked (01 S240): the counts and
+        // the file list below are of what the zip holds, not of an earlier read.
+        let saved = self.backend.save_bundle(plan, &shown);
+        if !matches!(saved, Some(BundleSaved { ok: true, .. })) {
+            // Nothing was written: the empty file this worker made goes again.
+            let _ = std::fs::remove_file(&self.dest);
+        }
+        match saved {
+            Some(BundleSaved {
+                ok: true,
+                message: text,
+                files,
+                privacy,
+            }) => Ok(json!({
+                "path": shown,
+                "bytes": std::fs::metadata(&self.dest).map_or(0, |m| m.len()),
+                "files": files,
+                "profile_included": profile_included,
+                "profile": profile_included.then_some("open, with unsaved changes"),
+                "scrubbed": SCRUBBED,
+                "privacy": privacy,
+                "text": text,
+            })),
+            Some(BundleSaved { message, .. }) => Err(CallError::failed(message)),
+            None => Err(CallError::failed(self.backend.failure_text(&shown))),
+        }
+    }
+}
+
+/// Sets the event when dropped: the waiting call learns that the worker ended, also when it
+/// ended by a panic (its answer is then missing).
+struct Ended(Arc<Event>);
+
+impl Drop for Ended {
+    fn drop(&mut self) {
+        self.0.set();
+    }
+}
+
+/// Runs `job` on one worker and waits for its answer at most the time left of the call's own
+/// limit, on the control API's clock (every wait bounded). At the limit the call answers
+/// [`TOO_LONG`] and removes nothing: the worker goes on, and what it writes stays its own.
+fn on_worker(
+    threads: &'static Registry,
+    api: &ControlApi,
+    job: Bundle,
+    order: Plan,
+) -> Result<Value, CallError> {
+    let backend = Arc::clone(&job.backend);
+    let shown = job.dest.display().to_string();
+    let slot: Arc<Mutex<Option<Result<Value, CallError>>>> = Arc::default();
+    let done = Arc::new(Event::new());
+    let (answer, ended) = (Arc::clone(&slot), Ended(Arc::clone(&done)));
+    let started = threads.start(
+        "Support bundle",
+        move || {
+            let _ended = ended;
+            let written = job.write(order);
+            *lock(&answer) = Some(written);
+        },
+        None,
+    );
+    if let Err(e) = started {
+        backend.log_start_failed(&e.to_string());
+        return Err(CallError::failed(backend.failure_text(&shown)));
+    }
+    let limit = api.time_left(DEFAULT_TIMEOUT);
+    api.clock().wait_timeout(&done, limit);
+    let written = lock(&slot).take();
+    match written {
+        Some(answer) => answer,
+        // The worker ended with no answer: it panicked (the thread list logs that).
+        None if done.is_set() => Err(CallError::failed(backend.failure_text(&shown))),
+        None => Err(CallError::new(TOO_LONG, Code::Timeout)),
+    }
 }
 
 fn plan_has_profile(plan: &Plan) -> bool {

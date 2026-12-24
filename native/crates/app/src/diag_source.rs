@@ -15,6 +15,7 @@ use gremlin_core::device_pack::PackExport;
 use gremlin_core::device_zip;
 use gremlin_core::doctor::{self, Scope};
 use gremlin_core::modules::read_modules;
+use gremlin_core::notices::MainThread;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
 use gremlin_os_win::diagnostics::{
@@ -50,9 +51,8 @@ pub(crate) fn window_state() -> WindowStateFn {
     })
 }
 
-/// How long the main thread gets to take the window pictures (or count the windows).
+/// How long the main thread gets to take the window pictures.
 const SHOTS_LIMIT: Duration = Duration::from_secs(20);
-const COUNT_LIMIT: Duration = Duration::from_secs(3);
 
 /// A zip file name from a device or window name: no character Windows refuses, never empty,
 /// and different from the names in `taken` (a twin gets " (2)"); the name joins `taken`.
@@ -171,6 +171,15 @@ fn grab_windows(dir: &Path) -> Vec<Item> {
     }
     let _ = std::fs::remove_dir(dir);
     out
+}
+
+/// How many shown windows `main` counts within `limit`; `None` when it doesn't answer in time
+/// (a busy window thread is never read as no window open, after-checkpoint question 19 a).
+fn count_windows(main: &dyn MainThread, limit: Duration) -> Option<usize> {
+    crate::shell::window_calls::hop(main, limit, || {
+        QtSeam.windows().iter().filter(|w| w.visible).count()
+    })
+    .ok()
 }
 
 /// The program's facts for Save Diagnostics.
@@ -345,11 +354,8 @@ impl DiagSource for ProgramDiagSource {
         vjoy_report_text(&self.devices.joystick_devices())
     }
 
-    fn window_count(&self) -> usize {
-        crate::shell::window_calls::hop(&QtMainThread, COUNT_LIMIT, || {
-            QtSeam.windows().iter().filter(|w| w.visible).count()
-        })
-        .unwrap_or(0)
+    fn window_count(&self) -> Option<usize> {
+        count_windows(&QtMainThread, diagnostics::WINDOW_COUNT_LIMIT)
     }
 
     /// Any thread (the save collects the zip on a worker): every read in [`running`] is safe
@@ -511,6 +517,24 @@ mod tests {
             settings: false,
         };
         assert!(doctor_list(off).starts_with("Doctor:"));
+    }
+
+    /// A window's thread that never takes a job.
+    struct Busy;
+
+    impl MainThread for Busy {
+        fn is_main(&self) -> bool {
+            false
+        }
+        fn post(&self, _job: Box<dyn FnOnce() + Send>) {}
+    }
+
+    /// 01 S254 (after-checkpoint question 19 a): a window's thread that doesn't count the
+    /// windows in time gives no count, not 0. Fails on the old code: `window_count` answered 0
+    /// (`unwrap_or(0)`), so a busy window thread read as no window open.
+    #[test]
+    fn a_busy_window_thread_gives_no_count_not_zero() {
+        assert_eq!(count_windows(&Busy, Duration::from_millis(20)), None);
     }
 
     /// Fails on the old code: no zip file names were made from device and window names.

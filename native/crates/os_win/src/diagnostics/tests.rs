@@ -754,8 +754,8 @@ impl DiagSource for PartsSource {
     fn vjoy_report(&self) -> String {
         "vJoy 1: 8 axes, 32 buttons, 1 hat\n".into()
     }
-    fn window_count(&self) -> usize {
-        3
+    fn window_count(&self) -> Option<usize> {
+        Some(3)
     }
     fn window_screenshots(&self) -> Vec<Item> {
         vec![("Main".into(), Ok(vec![0x89, b'P', b'N', b'G']))]

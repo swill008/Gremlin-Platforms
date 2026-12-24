@@ -449,3 +449,58 @@ fn the_screens_section_keeps_the_readers_reason() {
     );
     assert_eq!(screens_read(&facts), Ok(json!([{"name": "DISPLAY1"}])));
 }
+
+/// 01 S254: the Memory section keeps the memory read's lines, one line each, as state.txt
+/// writes them. Fails on the old code: the lines were joined with no line end, so the section
+/// was one long line.
+#[test]
+fn the_memory_section_keeps_its_lines() {
+    let tracer = gremlin_core::trace::global();
+    let section = memory(tracer);
+    let full = section.full.expect("the memory read");
+    let lines: Vec<&str> = full.lines().collect();
+    assert!(lines.len() > 1, "{full}");
+    assert_eq!(
+        lines[0],
+        "Memory (read when the zip was saved, as perf.memory answers it):"
+    );
+    assert!(full.ends_with('\n'), "{full}");
+    assert_eq!(section.short, format!("{} lines", lines.len()));
+}
+
+/// 01 S254 (TC-7): the Health section over findings that were read: the count, then one line
+/// per binding with each finding's check and why; none read is "0 bindings", and a failed read
+/// keeps its reason. Fails on the old code: the section was made only from the program's own
+/// Health, which no test installs, so the path with findings had no test (`health_section` did
+/// not exist).
+#[test]
+fn the_health_section_lists_each_binding_with_its_findings() {
+    let finding = |check: &'static str, why: &str| Finding {
+        check,
+        why: why.to_owned(),
+        fix: "",
+    };
+    let found = health_section(Ok(vec![(
+        "Stick / Default / Button 1 (Remap)".to_owned(),
+        vec![
+            finding("missing-target", "vJoy 2 isn't there"),
+            finding("unbound", "no output"),
+        ],
+    )]));
+    assert_eq!(found.id, "health");
+    assert_eq!(
+        found.full,
+        Ok(
+            "1 binding\nStick / Default / Button 1 (Remap): missing-target: vJoy 2 isn't there; \
+             unbound: no output\n"
+                .to_owned()
+        )
+    );
+    assert_eq!(found.short, "1 binding with findings");
+    let none = health_section(Ok(Vec::new()));
+    assert_eq!(none.full, Ok("0 bindings\n".to_owned()));
+    assert_eq!(none.short, "0 bindings with findings");
+    let failed = health_section(Err("Health isn't installed yet.".to_owned()));
+    assert_eq!(failed.full, Err("Health isn't installed yet.".to_owned()));
+    assert_eq!(failed.short, "0 bindings with findings");
+}
