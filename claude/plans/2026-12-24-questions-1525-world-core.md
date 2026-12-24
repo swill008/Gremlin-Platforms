@@ -54,3 +54,7 @@ APPROVED ~15:58: "ok approved as recommended" = the five-step plan (question 10)
 if ready before its build, else trial 10; question 12 a) boxes fully inside a frame at drag start move with it, Ctrl
 moves the frame alone. (The user's ~15:56 "addd these as well" pasted the three extras already in the plan.)
 Pictures first: the labelled frame and the mode tag, on a real screenshot of the user's editor.
+13. (chat 12, ~16:03) Are the two pictures right (claude/audits/2026-12-24-no-bands-pictures/)? ANSWERED ~16:08:
+    "approved" = a) build them as shown: no band, the Mapping Editor's grid, the mode tag on a control box when 2+
+    modes; a labelled frame you draw (Insert > Frame), selected with resize handles, dragging carries the boxes fully
+    inside it, Ctrl+drag moves the frame alone, double-click the label renames it, nothing is forced into a frame.
