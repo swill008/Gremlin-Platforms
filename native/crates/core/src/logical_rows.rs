@@ -261,6 +261,17 @@ enum LoadFail {
     Gremlin(RowError),
 }
 
+/// What a layout's control holds, read but not made.
+struct ReadControl {
+    kind: InputType,
+    id: i64,
+    label: String,
+    user_label: String,
+    group: String,
+    uid: String,
+    hidden: bool,
+}
+
 impl LoadFail {
     fn shown(&self) -> String {
         match self {
@@ -966,6 +977,11 @@ impl LogicalRows {
     /// `load_dict(data, keep_unreadable)`: the rows from a `to_dict()` layout, then saved. A
     /// control that can't be read is skipped, named in `load_warnings` and kept in
     /// `unreadable` (or the ones already held stay, `keep_unreadable`).
+    ///
+    /// Numbers (C2): each control keeps its own number while no earlier row has it. One whose
+    /// number an earlier row has takes the lowest number no row and no control of the file
+    /// has, so no later control is moved; each one moved is named in one load warning
+    /// ([`crate::osc_rows::renumbered_line`]).
     pub fn load_dict(&mut self, data: &Value, keep_unreadable: bool) {
         let held = std::mem::take(&mut self.unreadable);
         self.reset();
@@ -983,25 +999,93 @@ impl LogicalRows {
             Some(Value::Array(items)) => items,
             _ => &[],
         };
+        let claimed: Vec<(InputType, i64)> = {
+            let _quiet = crate::error::Quiet::enter();
+            controls
+                .iter()
+                .filter_map(|entry| Self::read_control(entry).ok())
+                .map(|read| (read.kind, read.id))
+                .collect()
+        };
         let mut skipped = Vec::new();
         let mut warnings = Vec::new();
+        let mut moved = Vec::new();
         for (index, entry) in controls.iter().enumerate() {
-            if let Err(error) = self.load_entry(entry) {
-                skipped.push((index, entry.clone()));
-                warnings.push(format!(
-                    "Logical Device control {} skipped: {}. It is kept in the file as it is.",
-                    skipped_name(index, entry),
-                    error.shown()
-                ));
+            match self.load_entry(entry, &claimed) {
+                Ok(Some(line)) => moved.push(line),
+                Ok(None) => {}
+                Err(error) => {
+                    skipped.push((index, entry.clone()));
+                    warnings.push(format!(
+                        "Logical Device control {} skipped: {}. It is kept in the file as it is.",
+                        skipped_name(index, entry),
+                        error.shown()
+                    ));
+                }
             }
         }
+        warnings.extend(crate::osc_rows::renumbered_line(
+            "Logical Device control",
+            "Logical Device controls",
+            &moved,
+        ));
         self.unreadable = if keep_unreadable { held } else { skipped };
         self.load_warnings = warnings;
         self.mark_saved();
     }
 
-    /// `_load_entry(entry)`: one control, nothing changed when it can't be read.
-    fn load_entry(&mut self, entry: &Value) -> Result<(), LoadFail> {
+    /// `_load_entry(entry)`: one control, nothing changed when it can't be read. `Some(name)`:
+    /// it was given a new number, named for the load warning ("<label> (Button 1 is now
+    /// Button 3)", or "Button 1 is now Button 3" when the file gave it no label).
+    fn load_entry(
+        &mut self,
+        entry: &Value,
+        claimed: &[(InputType, i64)],
+    ) -> Result<Option<String>, LoadFail> {
+        let read = Self::read_control(entry)?;
+        if !read.uid.is_empty() && self.by_uid(&read.uid).is_some() {
+            return Err(LoadFail::Value(
+                "a control with the same uid is already there".to_owned(),
+            ));
+        }
+        let taken =
+            |rows: &Self, n: i64| rows.inputs.iter().any(|r| r.kind == read.kind && r.id == n);
+        let id = if taken(self, read.id) {
+            (1..)
+                .find(|n| !taken(self, *n) && !claimed.contains(&(read.kind, *n)))
+                .unwrap_or(read.id)
+        } else {
+            read.id
+        };
+        let made = self
+            .create(
+                read.kind,
+                Some(id),
+                (!read.label.is_empty()).then_some(read.label.as_str()),
+                &read.user_label,
+                &read.group,
+                (!read.uid.is_empty()).then_some(read.uid.as_str()),
+            )
+            .map_err(|e| match e {
+                RowsError::Gremlin(e) => LoadFail::Gremlin(e),
+                RowsError::Key(text) => LoadFail::Value(text),
+            })?;
+        let show = read.hidden && !made.second_name().is_empty();
+        let _ = self.set_hide_system(Ref::Ident(made.ident()), show);
+        Ok((id != read.id).then(|| {
+            let kind = kind_title(made.kind);
+            let moved = format!("{kind} {} is now {kind} {id}", read.id);
+            if read.label.is_empty() {
+                moved
+            } else {
+                format!("{} ({moved})", made.label)
+            }
+        }))
+    }
+
+    /// `_load_entry`'s reading half: the control's type, number and texts, as the file has
+    /// them.
+    fn read_control(entry: &Value) -> Result<ReadControl, LoadFail> {
         let value_fail = |text: &str| LoadFail::Value(text.to_owned());
         let Value::Object(entry) = entry else {
             return Err(value_fail("not a control"));
@@ -1062,28 +1146,17 @@ impl LogicalRows {
             }
         }
         let [label, user_label, group, uid] = texts;
-        if !uid.is_empty() && self.by_uid(&uid).is_some() {
-            return Err(value_fail("a control with the same uid is already there"));
-        }
         #[allow(clippy::cast_possible_truncation)]
         let id = number as i64;
-        let made = self
-            .create(
-                kind,
-                Some(id),
-                (!label.is_empty()).then_some(label.as_str()),
-                &user_label,
-                &group,
-                (!uid.is_empty()).then_some(uid.as_str()),
-            )
-            .map_err(|e| match e {
-                RowsError::Gremlin(e) => LoadFail::Gremlin(e),
-                RowsError::Key(text) => LoadFail::Value(text),
-            })?;
-        let hidden = crate::history_modules::truthy(entry.get("hide-system"));
-        let show = hidden && !made.second_name().is_empty();
-        let _ = self.set_hide_system(Ref::Ident(made.ident()), show);
-        Ok(())
+        Ok(ReadControl {
+            kind,
+            id,
+            label,
+            user_label,
+            group,
+            uid,
+            hidden: crate::history_modules::truthy(entry.get("hide-system")),
+        })
     }
 
     // -- live values (06 RB11: written by the Run's threads under the one value lock) ----

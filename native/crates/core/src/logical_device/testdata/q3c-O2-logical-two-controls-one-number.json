@@ -1,0 +1,4 @@
+{"kind": "control.hardware", "device": "Logical Device", "direction": "source", "logical-device": {"controls": [
+ {"type": "button", "id": 1, "label": "Button 1", "uid": "cccc0000000000000000000000000001"},
+ {"type": "button", "id": 1, "label": "Button 1 copy", "uid": "cccc0000000000000000000000000002"},
+ {"type": "button", "id": 2, "label": "Button 2", "uid": "cccc0000000000000000000000000003"}], "groups": []}}

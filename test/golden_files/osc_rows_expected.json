@@ -19194,7 +19194,7 @@
       {
        "uid": "l",
        "type": "button",
-       "id": 1,
+       "id": 2,
        "label": "/l",
        "mode": "button",
        "cmd_mode": "message",
@@ -19263,7 +19263,7 @@
       {
        "uid": "p",
        "type": "button",
-       "id": 2,
+       "id": 1,
        "label": "/p",
        "mode": "button",
        "cmd_mode": "message",
@@ -19286,7 +19286,7 @@
       {
        "uid": "s",
        "type": "button",
-       "id": 3,
+       "id": 4,
        "label": "/s",
        "mode": "button",
        "cmd_mode": "message",
@@ -19309,7 +19309,7 @@
       {
        "uid": "t",
        "type": "button",
-       "id": 4,
+       "id": 5,
        "label": "/t",
        "mode": "button",
        "cmd_mode": "message",
@@ -19401,7 +19401,7 @@
       {
        "uid": "z",
        "type": "button",
-       "id": 5,
+       "id": 3,
        "label": "/z",
        "mode": "button",
        "cmd_mode": "message",
@@ -19548,7 +19548,8 @@
       "OSC input 17 (address /q) skipped: the id [1] isn't a whole number. It is kept in the file as it is.",
       "OSC input 18 (address /r) skipped: the id {} isn't a whole number. It is kept in the file as it is.",
       "OSC input 24 (address /x) skipped: the id '1e3' isn't a whole number. It is kept in the file as it is.",
-      "OSC input 25 (address /y) skipped: the id nan isn't a whole number. It is kept in the file as it is."
+      "OSC input 25 (address /y) skipped: the id nan isn't a whole number. It is kept in the file as it is.",
+      "1 OSC input had the same number as another; it was given a new number and kept: /s (Button 1 is now Button 4)."
      ]
     },
     "logs": [

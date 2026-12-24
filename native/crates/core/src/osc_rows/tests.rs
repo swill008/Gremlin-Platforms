@@ -110,6 +110,93 @@ fn skipped_entries_come_back_in_file_order_with_their_place() {
     );
 }
 
+// -- C2 (Q3c): a number two entries have -----------------------------------------------------
+
+fn loaded(data: &Value) -> OscRows {
+    let mut rows = OscRows::new(Arc::new(String::new));
+    rows.load_dict(data, false);
+    rows
+}
+
+fn numbers(rows: &OscRows) -> Vec<(String, i64)> {
+    rows.to_dict()["inputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e["label"].as_str().unwrap().to_owned(),
+                e["id"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+/// Q3c's O1: `/a` and `/b` are both Button 1, `/c` is Button 2. `/b` gets a number no entry
+/// has, once, and the load warning names it; `/c` keeps 2, so the Save writes it as it was.
+#[test]
+fn a_duplicate_number_is_renumbered_once_and_named_and_no_later_input_moves() {
+    let file = crate::pyjson::parse(include_str!(
+        "testdata/q3c-O1-osc-two-inputs-one-number.json"
+    ))
+    .expect("the file reads");
+    let rows = loaded(&file);
+    let want = [("/a", 1), ("/b", 3), ("/c", 2)].map(|(a, n)| (a.to_owned(), n));
+    assert_eq!(numbers(&rows), want);
+    assert_eq!(
+        rows.load_warnings,
+        [
+            "1 OSC input had the same number as another; it was given a new number and kept: \
+          /b (Button 1 is now Button 3)."
+        ]
+    );
+    assert!(rows.unreadable.is_empty());
+}
+
+/// Several copies, of two types, and an entry with no number before the number it would have
+/// taken: each copy is named once, in file order; no entry that was fine moves.
+#[test]
+fn every_renumbered_input_is_named_and_an_input_with_no_number_takes_none_a_later_one_has() {
+    let rows = loaded(&json!({"inputs": [
+        {"uid": "a", "type": "button", "id": 1, "label": "/a"},
+        {"uid": "n", "type": "button", "label": "/none"},
+        {"uid": "b", "type": "button", "id": 1, "label": "/b"},
+        {"uid": "x", "type": "axis", "id": 1, "label": "/x", "mode": "axis"},
+        {"uid": "y", "type": "axis", "id": 1, "label": "/y", "mode": "axis"},
+        {"uid": "c", "type": "button", "id": 2, "label": "/c"},
+        {"uid": "d", "type": "button", "id": 3, "label": "/d"},
+    ]}));
+    let want = [
+        ("/a", 1),
+        ("/none", 4),
+        ("/b", 5),
+        ("/x", 1),
+        ("/y", 2),
+        ("/c", 2),
+        ("/d", 3),
+    ]
+    .map(|(a, n)| (a.to_owned(), n));
+    assert_eq!(numbers(&rows), want);
+    assert_eq!(
+        rows.load_warnings,
+        [
+            "2 OSC inputs had the same number as others; they were given new numbers and kept: \
+          /b (Button 1 is now Button 5), /y (Axis 1 is now Axis 2)."
+        ]
+    );
+}
+
+/// A file with no number twice gives no line.
+#[test]
+fn a_file_with_no_shared_number_gives_no_line() {
+    let rows = loaded(&json!({"inputs": [
+        {"uid": "a", "type": "button", "id": 1, "label": "/a"},
+        {"uid": "b", "type": "button", "id": 2, "label": "/b"},
+    ]}));
+    assert!(rows.load_warnings.is_empty());
+    assert_eq!(renumbered_line("OSC input", "OSC inputs", &[]), None);
+}
+
 // -- the editable rows against what the old program's OscRows did (osc_rows_expected.json) ----
 
 mod golden {
