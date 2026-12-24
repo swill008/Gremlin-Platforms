@@ -128,6 +128,20 @@ pub fn lower_logical_uids(action: &mut Element) -> bool {
     walk.changed
 }
 
+/// [`lower_logical_uids`] on an action block's text: the block as it is when no uid's case
+/// differs, else written again. For a comparison made before the one owner runs (the import's
+/// "same box already here?").
+pub fn lower_logical_uids_in(block: &str) -> String {
+    let Ok(mut node) = parse_element(block) else {
+        return block.to_owned();
+    };
+    if lower_logical_uids(&mut node) {
+        et_tostring(&node)
+    } else {
+        block.to_owned()
+    }
+}
+
 /// One walk over an action: lists what it names and moves it, so the two never differ.
 struct Walk<'a> {
     moves: &'a RefMoves,

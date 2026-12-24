@@ -318,9 +318,14 @@ pub fn parse_guid(text: &str) -> Option<String> {
     ok.then_some(n)
 }
 
-/// The actions with everything they name moved.
+/// The actions with everything they name moved, their Logical Device uids in the one canonical
+/// case (C3) as the profile's boxes hold them, so "the same box already here?" compares like
+/// with like.
 pub(super) fn moved_blocks(blocks: &[String], moves: &RefMoves) -> Vec<String> {
-    blocks.iter().map(|block| rewrite(block, moves)).collect()
+    blocks
+        .iter()
+        .map(|block| crate::pack_refs::lower_logical_uids_in(&rewrite(block, moves)))
+        .collect()
 }
 
 /// Moves everything the profile's actions name.

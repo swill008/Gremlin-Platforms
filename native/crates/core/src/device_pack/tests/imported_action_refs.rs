@@ -733,6 +733,32 @@ fn a_logical_uid_in_capitals_finds_the_input_the_import_made() {
     }
 }
 
+/// C3 follow-up (the lead: "the 'same box already here?' check, a capitals pack box against a
+/// lowered profile box"): the profile's box got its Logical uid in lower case when it came in;
+/// the same file's box, still in capitals, is the same box, so a second mode imported from that
+/// file shares it (A1-16) instead of bringing a copy.
+#[test]
+fn a_pack_box_in_capitals_is_the_same_as_the_lowered_box_here() {
+    let on_logical = kind_and_number("button", 7) + &prop("string", "uid", &L_UID.to_uppercase());
+    let sent = wires_in(
+        &["Default", "Combat"],
+        &[condition(0, "logical_device", &on_logical)],
+    );
+    let mut profile = empty_profile();
+    for mode in ["wire:Default", "wire:Combat"] {
+        let out = import(
+            &World::default(),
+            &file(&sent, &[]),
+            &selection(&[mode]),
+            &mut profile,
+        );
+        assert!(out.ok, "{}", out.error);
+    }
+    assert_eq!(uid_as_written(&profile), L_UID);
+    // The root box and the Condition, once: the second mode shares them.
+    assert_eq!(profile.library().len(), 2, "{:?}", profile.library());
+}
+
 // ---- Q3c C4: a Logical kind that isn't one ----------------------------------------------------
 
 const L3_CONDITION: &str = include_str!("../testdata/q3c/L3-wires-logical-kind-unknown.json");
