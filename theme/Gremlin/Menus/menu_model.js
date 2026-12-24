@@ -102,12 +102,14 @@ function number(text, value, min, max, suffix, set, enabled, opts) {
     }
 }
 
-// Text to type; Enter runs it. opts: placeholder, keepOpen, actionId.
+// Text to type; Enter runs it. opts: placeholder, keepOpen, tip (a hover tooltip, a greyed
+// row's reason), shownOff (shown greyed out where unavailable items are hidden), actionId.
 function entry(text, run, enabled, opts) {
     var o = opts || {}
     return {
         kind: "entry", text: text, run: run, enabled: _on(enabled),
-        placeholder: o.placeholder || "", keepOpen: !!o.keepOpen, actionId: o.actionId || ""
+        placeholder: o.placeholder || "", keepOpen: !!o.keepOpen,
+        tip: o.tip || "", shownOff: !!o.shownOff, actionId: o.actionId || ""
     }
 }
 
