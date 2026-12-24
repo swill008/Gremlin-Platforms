@@ -572,7 +572,7 @@ impl FlowEditor {
             })
             .flatten()
         };
-        offered(input).to_json().to_string()
+        serde_json::to_string(&offered(input)).unwrap_or_else(|_| "{}".to_owned())
     }
 
     // ---- bindings (16 S21, S63; 13 S172; USER 6 a) ------------------------------------------
