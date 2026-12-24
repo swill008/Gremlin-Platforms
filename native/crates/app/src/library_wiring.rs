@@ -9,11 +9,13 @@
 //! ([`crate::program_history::bind`]).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
+use gremlin_core::action_library::FolderMove;
 use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
+use gremlin_core::data_folder::action_library_dir;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::device_forget::{self, ForgetPort, Key};
 use gremlin_core::device_pack::{LiveDevice, OscIdent, PackImport, PackWorld};
@@ -29,6 +31,7 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::osc_rows::SETTING_KEYS;
 use gremlin_core::owners::{Doc, OscFilesOwner};
 use gremlin_core::store_host::StoreHost;
+use gremlin_core::sync::lock;
 use gremlin_ui::backends::device_pack::Changed;
 use gremlin_ui::backends::hidhide::{PlacementSplits, SplitShares};
 use gremlin_ui::window_placement::BackendStore;
@@ -673,6 +676,10 @@ pub(crate) struct ProgramLibraryOs {
     root: LibraryRoot,
     config: Arc<Config>,
     forget: ProgramForget,
+    /// The Action Library's store: its folder follows the Device Library's on Move... (10 S84).
+    action_library: Arc<gremlin_core::action_library::ActionLibrary>,
+    /// The data folder, where the Action Library goes when the Device Library is at a drive's root.
+    data_folder: PathBuf,
 }
 
 impl LibraryOs for ProgramLibraryOs {
@@ -705,21 +712,50 @@ impl LibraryOs for ProgramLibraryOs {
     }
 
     /// `device_library._move_to(target)`: the Library's owner copies its files, then the
-    /// folder setting and the files' root switch.
+    /// folder setting and the files' root switch. The Action Library's files go with them
+    /// (10 S36, S84; contract A 3.7): copied and switched before the folder setting is kept,
+    /// taken back when it is not, and the old copies removed once the whole move is kept.
     fn move_folder(&self, target: &str) -> Result<(), MoveError> {
         let config = Arc::clone(&self.config);
-        self.host
-            .library()
-            .move_to(&self.root, Path::new(target), &move |folder: &Path| {
-                config
-                    .set(
-                        "global",
-                        "files",
-                        "device-library-folder",
-                        gremlin_core::config::Value::path(&folder.display().to_string()),
-                    )
-                    .map_err(|error| error.to_string())
-            })
+        let action = &self.action_library;
+        // What step 1 copied leaves the `remember` closure here, for `finish_move`.
+        let copied: Mutex<Option<FolderMove>> = Mutex::new(None);
+        let answer =
+            self.host
+                .library()
+                .move_to(&self.root, Path::new(target), &|folder: &Path| {
+                    let new_folder = action_library_dir(folder, &self.data_folder);
+                    let moved = action
+                        .follow_move(&new_folder)
+                        .map_err(|error| match error {
+                            MoveError::FolderRefused(text) | MoveError::Disk(text) => text,
+                        })?;
+                    let kept = config
+                        .set(
+                            "global",
+                            "files",
+                            "device-library-folder",
+                            gremlin_core::config::Value::path(&folder.display().to_string()),
+                        )
+                        .map_err(|error| error.to_string());
+                    match kept {
+                        Ok(()) => {
+                            *lock(&copied) = Some(moved);
+                            Ok(())
+                        }
+                        Err(text) => {
+                            action.undo_move(moved);
+                            Err(text)
+                        }
+                    }
+                });
+        if answer.is_ok() {
+            let moved = lock(&copied).take();
+            if let Some(moved) = moved {
+                action.finish_move(moved);
+            }
+        }
+        answer
     }
 }
 
@@ -915,6 +951,8 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
             library_dir,
             photo_cache,
             Arc::new(ProgramLibraryOs {
+                action_library: Arc::clone(&action_library),
+                data_folder: PathBuf::from(parts.folders.data_folder()),
                 engine: Arc::downgrade(parts.engine),
                 splits: Arc::new(PlacementSplits(Arc::new(BackendStore(Arc::new(
                     AppPlacement::new(Arc::clone(parts.config)),
