@@ -17,6 +17,7 @@ use crate::device_pack::{
 };
 use crate::event::InputType;
 use crate::flow::{Lane, Place};
+use crate::flow_insert::lacks::lacks;
 use crate::flow_insert::plan::{plan_flow, FlowPlan};
 use crate::flow_insert::plan_facts::PlanFacts;
 use crate::flow_insert::{InsertAt, InsertChoices};
@@ -906,4 +907,68 @@ fn other_devices_are_named_but_not_the_one_dropped_on() {
         &InsertChoices::default(),
     );
     assert_eq!(plan.other_devices.len(), 2);
+}
+
+// ---- D-Q12 a: the red marks ---------------------------------------------------------------------
+
+/// S196, S197, 09 S200, D-Q12 a: each of the five sentences (words table D19-D23), and none for
+/// a box that names nothing missing (a Change Mode target is no reason, 08 S149).
+#[test]
+fn a_box_naming_a_missing_mode_or_input_is_marked_red() {
+    with_mode_kinds(|| {
+        let boxes: Vec<Element> = [
+            mode_test("b1", &["Default", "Landing"]),
+            logical_box("b2", "button", 3),
+            input_test("b3", UUID_OSC, "button", 5),
+            send_osc("b4", "t9", "Mixer"),
+            sound_box("b5", "C:\\Sounds\\boom.wav"),
+            vjoy_box("b6", 1, "button", 1),
+            mode_test("b7", &["Default"]),
+            change_mode("b8", "Landing"),
+            send_osc("b9", "h1", "Desk"),
+        ]
+        .iter()
+        .map(|b| element(b))
+        .collect();
+        let (mut world, store) = pc(&[1]);
+        world.targets = vec![target("h1", "Desk", "10.0.0.9", 8001)];
+        let facts = PlanFacts::gather_boxes(&boxes, &[], &world, &store);
+        let model = default_only();
+        let marks: Vec<Option<String>> = boxes.iter().map(|b| lacks(b, &model, &facts)).collect();
+        let want = [
+            Some("The mode Landing isn't in this profile. Add it, or change the test."),
+            Some("The Logical Device has no Button 3."),
+            Some("OSC has no input Button 5."),
+            Some("OSC has no target Mixer."),
+            Some("The sound C:\\Sounds\\boom.wav isn't on this PC."),
+            None,
+            None,
+            None,
+            None,
+        ];
+        let want: Vec<Option<String>> = want.iter().map(|w| w.map(str::to_owned)).collect();
+        assert_eq!(marks, want);
+        // An OSC input named by its address in OSC's rows reads by it.
+        let mut named = facts.clone();
+        named.osc_missing[0].insert("label".into(), "/fader/1".into());
+        assert_eq!(
+            lacks(&boxes[2], &model, &named).as_deref(),
+            Some("OSC has no input /fader/1.")
+        );
+        // Made here, they are no longer red.
+        let world = World {
+            vjoys: vec![1],
+            logical: vec![(InputType::JoystickButton, 3)],
+            osc: vec![(InputType::JoystickButton, 5)],
+            targets: vec![target("t9", "Mixer", "10.0.0.5", 9000)],
+        };
+        let facts = PlanFacts::gather_boxes(&boxes, &[], &world, &store);
+        let mut with_landing = default_only();
+        with_landing.add_mode("Landing").unwrap();
+        let marks: Vec<Option<String>> = boxes[..4]
+            .iter()
+            .map(|b| lacks(b, &with_landing, &facts))
+            .collect();
+        assert_eq!(marks, [None, None, None, None]);
+    });
 }
