@@ -113,6 +113,9 @@ impl BackendRules {
                 UiEmit::RoomChanged => "ui:roomChanged",
             };
             host.emit(name, &[]);
+            if emit == UiEmit::ModeChanged {
+                super::super::ui_state::tell_mode_followers();
+            }
         }
     }
 }

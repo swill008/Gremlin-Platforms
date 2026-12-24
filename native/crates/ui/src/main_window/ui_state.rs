@@ -87,6 +87,33 @@ fn same_key(a: &Option<String>, b: &Option<String>) -> bool {
     }
 }
 
+/// What follows the main window's shown mode (`UiEmit::ModeChanged`): the program's notice
+/// `ModeShown` (app's `main_window`). Called on the thread that flushed the signal.
+type ModeFollower = std::sync::Arc<dyn Fn() + Send + Sync>;
+
+static MODE_FOLLOWERS: std::sync::Mutex<Vec<ModeFollower>> = std::sync::Mutex::new(Vec::new());
+
+/// `follower` is called each time the mode the main window shows changed, after the window's
+/// own `modeChanged` went out (both ways it is sent: the UIState object's, and the Backend's),
+/// for the program's life.
+pub fn follow_mode(follower: ModeFollower) {
+    MODE_FOLLOWERS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push(follower);
+}
+
+/// Tells the followers the shown mode changed (copied first: a follower may add another).
+pub fn tell_mode_followers() {
+    let followers: Vec<ModeFollower> = MODE_FOLLOWERS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    for follower in followers {
+        follower();
+    }
+}
+
 impl UiStateRules {
     pub fn new() -> Self {
         Self {

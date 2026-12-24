@@ -89,6 +89,13 @@ pub enum Topic {
     /// Not an old signal and not a program event: in neither [`Topic::ALL`] nor
     /// [`Topic::EVENTS`] (the pages pass it on as their own Qt signal).
     SettingsHaveEditsChanged,
+    /// `modeShown()`: the mode the main window's Mode box shows changed (a pick in the box, a
+    /// Go To, a profile load; `UiStateRules::set_current_mode`), whether or not a Run is
+    /// going. Sent once the main window's own signals are out, queued to the main thread, so a
+    /// reader (the Binding Flow Editor's gates, which show the main window's mode while the
+    /// profile is stopped) may ask the window for the mode. Not an old signal and not a
+    /// program event: in neither [`Topic::ALL`] nor [`Topic::EVENTS`].
+    ModeShown,
     // The program events (13 S62): sent on the hub for the control API's event feed
     // (`events.tail`), never Qt signals (not in [`Topic::ALL`]; see [`Topic::EVENTS`]). Each
     // is a [`Notice::Event`] with its data as a JSON object.
@@ -195,6 +202,7 @@ impl Topic {
             Topic::ShowNotification => "showNotification",
             Topic::GoToBinding => "goToBindingAt",
             Topic::SettingsHaveEditsChanged => "settingsHaveEditsChanged",
+            Topic::ModeShown => "modeShown",
             Topic::RunStarted => "runStarted",
             Topic::RunStopped => "runStopped",
             Topic::DevicePlugged => "devicePlugged",
@@ -368,6 +376,20 @@ mod contract_tests {
     fn settings_have_edits_changed_is_plain_and_neither_a_signal_nor_an_event() {
         let topic = Topic::SettingsHaveEditsChanged;
         assert_eq!(topic.name(), "settingsHaveEditsChanged");
+        assert!(!Topic::ALL.contains(&topic) && !Topic::EVENTS.contains(&topic));
+        assert!(Topic::ALL
+            .into_iter()
+            .chain(Topic::EVENTS)
+            .all(|t| t.name() != topic.name()));
+        assert!(Notice::is_plain(topic) && !topic.is_event());
+        assert_eq!(Notice::Plain(topic).topic(), topic);
+    }
+
+    /// Fails on the old code: no notice reported the mode the main window shows.
+    #[test]
+    fn mode_shown_is_plain_and_neither_a_signal_nor_an_event() {
+        let topic = Topic::ModeShown;
+        assert_eq!(topic.name(), "modeShown");
         assert!(!Topic::ALL.contains(&topic) && !Topic::EVENTS.contains(&topic));
         assert!(Topic::ALL
             .into_iter()
