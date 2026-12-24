@@ -174,7 +174,6 @@ impl HistoryBackend for RustHistoryBackend {
             shown.insert("canRestoreBefore".into(), d.can_restore_before.into());
             shown.insert("canRestoreAfter".into(), d.can_restore_after.into());
             shown.insert("note".into(), d.note.into());
-            shown.insert("closesPanes".into(), d.closes_panes.into());
             shown.insert("diffRows".into(), Value::Array(rows.clone()));
             shown.insert("diffBlocks".into(), Value::Array(blocks.clone()));
             shown.insert("effect".into(), d.effect.into());

@@ -199,13 +199,6 @@ fn describe_and_helpers_match_python() {
             &py["canRestoreAfter"],
         );
         check(&mut bad, name, "note", &rust(&d.note), &py["note"]);
-        check(
-            &mut bad,
-            name,
-            "closesPanes",
-            &json!(d.closes_panes),
-            &py["closesPanes"],
-        );
         check(&mut bad, name, "effect", &rust(&d.effect), &py["effect"]);
         check(
             &mut bad,

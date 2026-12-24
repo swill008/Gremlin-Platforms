@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 
 use super::refusal::{Refusal, PROFILE_RUNNING};
 use super::undo_list::{
-    PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
+    PagePart, PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
 };
 use super::*;
 use crate::flow::xml::{add_connection, lane_of, place_of, remove_connection, set_lane, set_place};
@@ -124,6 +124,23 @@ fn restore_into(seen: &Arc<Mutex<Vec<Value>>>) -> PageRestore {
 
 fn page(place: StepPlace) -> std::result::Result<Option<UndoOutcome>, Refusal> {
     Ok(Some(UndoOutcome::Page { place }))
+}
+
+/// A page's part of a step naming `modes`.
+fn layout(modes: &[&str], before: Value, after: Value) -> PagePart {
+    PagePart {
+        modes: modes.iter().map(|m| (*m).to_owned()).collect(),
+        before,
+        after,
+    }
+}
+
+/// A Change Mode box switching to `mode`.
+fn change_mode(mode: &str) -> Element {
+    parse_element(&format!(
+        r#"<action id="cm" type="change-mode"><target-mode><property type="string"><name>name</name><value>{mode}</value></property></target-mode></action>"#
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -840,4 +857,211 @@ fn a_box_put_back_as_another_type_is_a_new_object() {
     assert_ne!(curve, tempo);
     assert_eq!(m.binding_redo(), MODEL);
     assert_ne!(m.object_generation("a"), curve);
+}
+
+// ---- a profile change and a page's layout in one step (`record_step_with_page`) -------------
+// Each test fails on the old code: there was no `record_step_with_page` or `PagePart`, so a
+// page's Delete made two steps.
+
+/// 16 S88, S89; 09 S26: a page's Delete changes its layout and the profile in one gesture: one
+/// step, undone and redone whole from the page or from the editor, the page's half put back
+/// through its restore after the profile's.
+#[test]
+fn a_combined_step_is_one_undo_from_either_place() {
+    let mut m = ProfileModel::new();
+    m.group_mut(STICK).push(an_input(1, "Default", "fire"));
+    m.sync();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (editor, bindings) = (StepPlace::FlowEditor, StepPlace::DeviceBindings);
+    m.set_page_restore(bindings, Some(restore_into(&seen)));
+    let before = lists(&m);
+    let (shown, gone) = (json!({"rows": ["Button 1"]}), json!({"rows": []}));
+    let part = layout(&[], shown.clone(), gone.clone());
+    let label = "Delete Button 1";
+    let answer = m.record_step_with_page(bindings, StepKind::Wiring, label, part, |m| {
+        m.groups[0].1.clear();
+        Ok(3)
+    });
+    assert_eq!(answer, Ok(3));
+    let after = lists(&m);
+    let elsewhere = "Delete Button 1 (Device Bindings)";
+    assert_eq!(m.binding_undo_label_in(bindings).as_deref(), Some(label));
+    assert_eq!(m.binding_undo_label_in(editor).as_deref(), Some(elsewhere));
+    // Ctrl+Z on the page: both halves.
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(lists(&m), before);
+    assert_eq!(*lock(&seen), [shown.clone()]);
+    assert!(!m.can_binding_undo(), "one step");
+    // Ctrl+Y, then Ctrl+Z in the editor: the same step, whole.
+    assert_eq!(m.binding_redo_label_in(editor).as_deref(), Some(elsewhere));
+    assert_eq!(m.binding_redo(), page(bindings));
+    assert_eq!(lists(&m), after);
+    assert_eq!(
+        m.last_change_in(editor),
+        Some(format!("Last change: {elsewhere}"))
+    );
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(lists(&m), before);
+    assert_eq!(*lock(&seen), [shown.clone(), gone, shown]);
+}
+
+/// 06 S83; 16 S90: a combined step plays nothing when one half can't be put back: its page has
+/// no restore (the profile is left as it is), or its input was changed since (the restore isn't
+/// called). The step is dropped and the older ones stay.
+#[test]
+fn a_combined_step_plays_nothing_when_a_half_cant_be_put_back() {
+    let mut m = ProfileModel::new();
+    add(&mut m, a_box("a"));
+    let keyboard = StepPlace::Keyboard;
+    let add_key = |m: &mut ProfileModel, n: i64| {
+        let part = layout(&[], json!(n), json!(n + 1));
+        m.record_step_with_page(keyboard, StepKind::Wiring, "Add key", part, |m| {
+            m.group_mut(STICK).push(an_input(n, "Default", "key"));
+            Ok(())
+        })
+        .unwrap();
+    };
+    let cant: std::result::Result<Option<UndoOutcome>, Refusal> =
+        Err(Refusal(CANT_PUT_BACK.to_owned()));
+    add_key(&mut m, 1);
+    assert_eq!(m.binding_undo(), cant, "no restore");
+    assert!(m.input(&key(1, "Default")).is_some());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    m.set_page_restore(keyboard, Some(restore_into(&seen)));
+    add_key(&mut m, 2);
+    "api".clone_into(&mut m.groups[0].1[1].action_name);
+    assert_eq!(m.binding_undo(), cant, "changed since");
+    assert!(lock(&seen).is_empty());
+    let name = m.input(&key(2, "Default")).map(|i| i.action_name.clone());
+    assert_eq!(name.as_deref(), Some("api"));
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
+}
+
+/// 16 S89, S80; 04 S49: a gesture that changed only the page's layout is a page step; a refused
+/// one makes no step and puts the profile back; while the profile is running it is refused
+/// before it runs; a Move given with a page part is kept as a wiring step.
+#[test]
+fn a_combined_step_with_only_a_layout_change_is_a_page_step() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let osc = StepPlace::Osc;
+    m.set_page_restore(osc, Some(restore_into(&seen)));
+    let part = layout(&[], json!("a"), json!("b"));
+    m.record_step_with_page(osc, StepKind::Wiring, "Rename group", part, |_| Ok(()))
+        .unwrap();
+    let before = lists(&m);
+    let refusal = Refusal("Not deleted.".to_owned());
+    let part = layout(&[], json!("b"), json!("c"));
+    let answer = m.record_step_with_page(osc, StepKind::Wiring, "Delete", part, |m| {
+        m.doc.library.push(a_box("half"));
+        Err::<(), _>(refusal.clone())
+    });
+    assert_eq!(answer, Err(refusal));
+    assert_eq!(lists(&m), before);
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Rename group"));
+    let running = lock_of(&mut m);
+    running.store(true, Ordering::SeqCst);
+    let mut ran = false;
+    let part = layout(&[], json!(1), json!(2));
+    let answer = m.record_step_with_page(osc, StepKind::Move, "Move", part, |_| {
+        ran = true;
+        Ok(())
+    });
+    assert_eq!(answer, Err(Refusal::running()));
+    assert!(!ran);
+    running.store(false, Ordering::SeqCst);
+    let part = layout(&[], json!("b"), json!("c"));
+    m.record_step_with_page(osc, StepKind::Move, "Tidy", part, |m| {
+        set_place(&mut m.doc.library[0], Some(Place { x: 1, y: 2 }));
+        Ok(())
+    })
+    .unwrap();
+    running.store(true, Ordering::SeqCst);
+    assert!(!m.can_binding_undo(), "kept as a wiring step");
+    running.store(false, Ordering::SeqCst);
+    assert_eq!(m.binding_undo(), page(osc));
+    assert_eq!(m.binding_undo(), page(osc));
+    assert_eq!(*lock(&seen), [json!("b"), json!("a")]);
+}
+
+/// 06 S83; 16 S91: a page's Discard drops the page's half of a combined step and keeps the
+/// profile's; a combined step goes with a mode its page part names.
+#[test]
+fn a_page_s_discard_keeps_the_profile_half_of_a_combined_step() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Combat").unwrap();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let logical = StepPlace::LogicalDevice;
+    m.set_page_restore(logical, Some(restore_into(&seen)));
+    for (id, modes) in [("a", &[][..]), ("b", &["Combat"][..])] {
+        let part = layout(modes, json!(1), json!(2));
+        m.record_step_with_page(logical, StepKind::Wiring, &format!("Add {id}"), part, |m| {
+            m.doc.library.push(a_box(id));
+            Ok(())
+        })
+        .unwrap();
+    }
+    m.forget_mode_in_binding_steps("Combat");
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
+    m.forget_page_steps(logical);
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(lock(&seen).is_empty());
+    assert_eq!(ids(&m), ["b"]);
+}
+
+/// 04 S44: a held step's Change Mode target follows a rename made through the one per-box
+/// rename (`actions::rename_mode_in_box`, as every caller makes it), so Undo finds the box as
+/// the rename left it and puts back its settings with the new target. Fails on the old code:
+/// the per-box rename skipped Change Mode targets, so the step's copies kept the old mode.
+#[test]
+fn a_held_step_s_change_mode_target_follows_a_rename() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(change_mode("Combat"));
+    m.record_step(StepPlace::FlowEditor, StepKind::Settings, "Edit", |m| {
+        m.doc.library[0].set_attribute("gain", "2");
+        Ok(())
+    })
+    .unwrap();
+    let rename_box = |b: &mut Element| {
+        actions::rename_mode_in_box(b, "Combat", "Air");
+    };
+    rename_box(&mut m.doc.library[0]);
+    m.rename_mode_in_binding_steps("Combat", "Air", &rename_box);
+    assert_eq!(m.binding_undo(), MODEL);
+    let text = actions::et_tostring(&m.doc.library[0]);
+    assert!(text.contains("<value>Air</value>"), "{text}");
+    assert_eq!(m.doc.library[0].attribute("gain"), None);
+}
+
+/// 13 S7: a change names the inputs it changed and those whose starts reach a box it changed,
+/// before or after, each once; an input reaching only boxes it left alone is not named. Fails on
+/// the old code: there was no `ModelChange::inputs`.
+#[test]
+fn model_change_inputs_lists_a_reaching_input() {
+    let mut m = ProfileModel::new();
+    let mut c = a_box("c");
+    add_connection(&mut c, "ce", OUT, "e", None);
+    m.doc.library.extend([a_box("d"), c, a_box("e")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["d"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["c"])],
+        ..an_input(2, "Default", "two")
+    };
+    m.group_mut(STICK)
+        .extend([one, two, an_input(3, "Default", "three")]);
+    m.sync();
+    let ((), change) = m.capture_change(|m| {
+        "renamed".clone_into(&mut m.groups[0].1[2].action_name);
+        // Two reaches e only before: c no longer connects to it.
+        assert!(remove_connection(&mut m.doc.library[1], "ce"));
+        m.doc.library[2].set_attribute("gain", "2");
+    });
+    assert_eq!(change.inputs(), [key(3, "Default"), key(2, "Default")]);
+    let mut renamed = change.clone();
+    renamed.rename_mode("Default", "Air", &|_: &mut Element| {});
+    assert_eq!(renamed.inputs(), [key(3, "Air"), key(2, "Air")]);
 }

@@ -369,7 +369,6 @@ fn describe_texts_for_cleared_group_input_and_module() {
         d.after,
         "Map to vJoy (vJoy 1 \u{b7} Button 3, button inverted Off)"
     );
-    assert!(d.closes_panes);
     assert_eq!(d.effect_after, "Puts this input's actions in P back as it was after this change, into the open profile. Save the profile to keep it.");
     let bad = entry(
         json!({"id": "i", "area": "profile", "kind": "input", "before": {"input": "<a", "actions": []}, "after": 5}),

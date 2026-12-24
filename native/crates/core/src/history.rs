@@ -375,7 +375,6 @@ pub struct Described {
     pub can_restore_before: bool,
     pub can_restore_after: bool,
     pub note: String,
-    pub closes_panes: bool,
     pub effect: String,
     pub effect_after: String,
 }

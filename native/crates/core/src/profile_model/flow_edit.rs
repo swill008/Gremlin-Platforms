@@ -153,6 +153,20 @@ impl ProfileModel {
         Ok(())
     }
 
+    /// Sets or clears the link of a binding made from a plugin: `<plugin id>:<command id>`, kept
+    /// as plain data (15 S10). Checked as [`set_note`](Self::set_note).
+    pub fn set_plugin_command(&mut self, start: &str, link: Option<&str>) -> Result<(), Refusal> {
+        self.refuse_running()?;
+        let at = self.start_at(start).ok_or_else(|| no_such(start))?;
+        let binding = self.start_mut(at);
+        if binding.plugin_command.as_deref() == link {
+            return Ok(());
+        }
+        binding.plugin_command = link.map(str::to_owned);
+        self.edited();
+        Ok(())
+    }
+
     /// The input's starts, in order: a start's index + 1 is its `BindingId.n`.
     pub fn starts_of(&self, key: &InputKey) -> Vec<BoxId> {
         self.input(key)
@@ -479,8 +493,9 @@ impl ProfileModel {
 
     // ---- modes ------------------------------------------------------------------------
 
-    /// A mode renamed (16 S44; 04 S44; 05 S71): every **current mode is …** test that names it
-    /// and every `<lane mode>` follow. The caller notes the edit.
+    /// A mode renamed (16 S44; 04 S44; 05 S71): every Change Mode target, **current mode is …**
+    /// test and `<lane mode>` that names it follows ([`rename_mode_in_box`]). The caller notes
+    /// the edit.
     pub fn rename_mode_in_mode_tests(&mut self, old: &str, new: &str) {
         for action in &mut self.doc.library {
             rename_mode_in_box(action, old, new);
