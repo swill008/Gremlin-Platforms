@@ -384,25 +384,23 @@ fn another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back() {
         })
     };
 
-    // Qt's thread starts moving the window only once the reader has done a read (bounded wait:
-    // under load the reader thread may not be scheduled for a while), and keeps going until the
-    // reader has done enough reads, or a deadline passes, so the reads cross the window's moves.
-    let start_deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-    while reads.load(Ordering::SeqCst) == 0 && std::time::Instant::now() < start_deadline {
-        std::thread::sleep(std::time::Duration::from_millis(1));
+    // Qt's thread starts moving the window only once the reader has done a read (a bounded
+    // count of yields: under load the reader thread may not be scheduled for a while), and keeps
+    // going until the reader has done enough reads, or a bounded number of steps passes, so the
+    // reads cross the window's moves.
+    let mut yields = 0_u32;
+    while reads.load(Ordering::SeqCst) == 0 && yields < 20_000_000 {
+        std::thread::yield_now();
+        yields += 1;
     }
     assert!(reads.load(Ordering::SeqCst) > 0, "the reader never read");
     let reads_before = reads.load(Ordering::SeqCst);
-    let end_deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
 
     // Qt's thread: the menu's Show/Hide (what `tray.set` asks for), then the queued steps.
     let mut went_in = 0;
     let mut came_out = 0;
     let mut steps = 0;
-    while steps < 150
-        || (reads.load(Ordering::SeqCst) < reads_before + 20
-            && std::time::Instant::now() < end_deadline)
-    {
+    while steps < 150 || (reads.load(Ordering::SeqCst) < reads_before + 20 && steps < 20_000) {
         steps += 1;
         let before = system_tray_get(tray, "trayed");
         let answer = system_tray_dispatch(tray, r::WM_COMMAND, u64::from(r::ID_SHOW), 0);
