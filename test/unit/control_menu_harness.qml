@@ -48,13 +48,20 @@ Item {
         // The row calls the pages' bridges declare (16 S149, ROWS-BRIDGE:
         // edit_in_flow, insert_kinds, insert_item).
         function editInFlow(k) { _root.log("editInFlow " + k) }
-        function insertKinds() { return JSON.stringify([{ tag: "tempo", name: "Tempo" }]) }
+        // insert_kinds(row): the JSON OfferedKinds the Insert submenu reads.
+        function insertKinds(row) {
+            return JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }],
+                                    groups: [{ title: "Other", kinds: [{ tag: "wait", name: "Wait" }] }] })
+        }
         function insertItem(k, item) { _root.log("insertItem " + k + " " + item) }
         function findQuery(k) { return { kind: "input", deviceGuid: "dev", inputType: 3, inputId: k } }
     }
     QtObject {
         id: _tree
         property var picked: []
+        // ControlTree's members the row menu reads (16 S137, S134).
+        property string firstPickedKey: picked.length > 0 ? String(picked[0]) : ""
+        function _rowOf(key) { return 0 }
         // A row or group is found by the key or title the menu gives it.
         function rowNamed(name, kinds) {
             return { key: String(name), title: "Button 1", userName: "Fire",

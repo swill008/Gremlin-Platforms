@@ -429,6 +429,8 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
         for b in program.call("bindings.list")["bindings"]
         if "Play Sound" in [str(x) for x in b.get("actions", [])]
         and b.get("device_name") == NAME
+        and b["input"]["type"] == "button"
+        and b["input"]["id"] == 21
     )
     box = next(
         x

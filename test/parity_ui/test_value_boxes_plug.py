@@ -85,8 +85,8 @@ def open_editor(
         b
         for b in program.call("bindings.list")["bindings"]
         if b.get("device_name") == stick.name
-        and kind in str(b.get("input"))
-        and str(b.get("input")).endswith(str(number))
+        and b["input"]["type"] == kind
+        and b["input"]["id"] == number
     )
     box = next(
         x

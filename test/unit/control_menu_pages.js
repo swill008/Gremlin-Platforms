@@ -8,7 +8,7 @@
 
 // == logical ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "logical", pageTitle: "Logical Device", manyNoun: "rows",
+            layout: _layout, tree: _tree, kind: "logical", pageTitle: "Logical Device", manyNoun: "rows",
             quickBeforeHistory: function(st) { return [MenuModel.action("Assign Hardware", _assignHardware)] },
             rowItems: function(st) {
                 return [MenuModel.action(st.many ? "Delete " + st.count + " rows" : "Delete", function() {
@@ -27,7 +27,7 @@
 
 // == device-bindings ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "device-bindings",
+            layout: _layout, tree: _tree, kind: "device-bindings",
             pageTitle: deviceName.length ? deviceName : "Device Bindings", manyNoun: "inputs",
             quickEnd: function(st) { return [MenuModel.action("Module Setup…", function() { openModuleSetup() })] },
             rowItems: function(st) {
@@ -40,7 +40,7 @@
 
 // == keyboard ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
+            layout: _layout, tree: _tree, kind: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
             picked: _tree.picked,
             renameGroup: function() { _groupDialog.text = _groupName; _groupDialog.visible = true },
             clearName: function() { _layout.setUserName(_menuKey, "") },
@@ -60,7 +60,7 @@
 
 // == osc ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
+            layout: _layout, tree: _tree, kind: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
             quickAfterAdd: function(st) {
                 return st.many ? [] : [MenuModel.action("Add Feedback", function() { addFeedback(_menuKey) })]
             },

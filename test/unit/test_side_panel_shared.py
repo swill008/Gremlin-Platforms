@@ -16,14 +16,14 @@ import re
 
 QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
 FLOW_EDITOR_FILES = sorted(
-    p
-    for p in QML.glob("*.qml")
-    if re.match(r"(Window|Dialog)?(Binding)?Flow", p.name)
+    p for p in QML.glob("*.qml") if re.match(r"(Window|Dialog)?(Binding)?Flow", p.name)
 )
 
 
 def test_side_panel_is_not_worded_for_one_editor() -> None:
-    head = "\n".join((QML / "SidePanel.qml").read_text(encoding="utf-8").splitlines()[:12])
+    head = "\n".join(
+        (QML / "SidePanel.qml").read_text(encoding="utf-8").splitlines()[:12]
+    )
     assert "Device Mapping Editor" not in head
 
 
@@ -36,5 +36,7 @@ def test_the_flow_editor_uses_the_shared_panel_not_a_copy() -> None:
     assert FLOW_EDITOR_FILES, "no qml/*Flow*.qml: the Binding Flow Editor is not there"
     text = "\n".join(p.read_text(encoding="utf-8") for p in FLOW_EDITOR_FILES)
     assert "SidePanel {" in text
-    copies = [p.name for p in QML.glob("*Panel*.qml") if "Flow" in p.name and "Side" in p.name]
+    copies = [
+        p.name for p in QML.glob("*Panel*.qml") if "Flow" in p.name and "Side" in p.name
+    ]
     assert copies == [], copies
