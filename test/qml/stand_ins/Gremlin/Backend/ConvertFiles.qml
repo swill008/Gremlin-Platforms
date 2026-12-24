@@ -14,7 +14,7 @@ QtObject {
     // Plain values (no binding), so a test can set them.
     property string checkStepText: "Convert and check every file (each one is opened again and compared with the original)."
     property string historyNote: "History keeps its entries as they are; an old entry is converted when you restore it."
-    property string elsewhereNote: "A file elsewhere (a Device Pack on your desktop) is converted when you open it, the same way."
+    property string elsewhereNote: "A file elsewhere (a device file on your desktop) is converted when you open it, the same way."
     property string filesJson: JSON.stringify([{ heading: "Profiles (1)",
                                                  files: [{ shown: "old one.xml", size: "4 KB" }] }])
     property string zipPath: "E:\\home\\Documents\\Gremlin Platforms old layout 2026-12-24.zip"
@@ -34,7 +34,7 @@ QtObject {
     // Like the Rust window: no elsewhere line when one file was opened (16 S303).
     function openFor(path) {
         calls.push("openFor " + path)
-        elsewhereNote = path === "" ? "A file elsewhere (a Device Pack on your desktop) is converted when you open it, the same way." : ""
+        elsewhereNote = path === "" ? "A file elsewhere (a device file on your desktop) is converted when you open it, the same way." : ""
     }
     function chooseZip(path) { calls.push("chooseZip " + path) }
     function saveZipAndConvert() { calls.push("saveZipAndConvert"); return "" }

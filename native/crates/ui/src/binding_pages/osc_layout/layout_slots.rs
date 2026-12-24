@@ -3,6 +3,7 @@
 //! The OSC page's slots on [`ControlLayout`]: live line, Patterns, Send Test and Edit Settings.
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
@@ -97,7 +98,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
             Ok(())
         })?;
         if !done {
-            return Ok("The profile is running, so this can't change. Stop it first.".to_owned());
+            return Ok(PROFILE_RUNNING.to_owned());
         }
         Ok(error.unwrap_or_default())
     }
@@ -191,7 +192,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
             Ok(())
         })?;
         if !done {
-            return Ok("The profile is running, so this can't change. Stop it first.".to_owned());
+            return Ok(PROFILE_RUNNING.to_owned());
         }
         Ok(refused.join("\n"))
     }

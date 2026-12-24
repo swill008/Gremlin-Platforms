@@ -18,11 +18,11 @@
 use gremlin_core::action_write::{first_property, property_node};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, BoxId, OUT};
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use gremlin_core::profile_model::{CreateEnv, InputKey, ProfileModel, Refusal};
 use gremlin_core::profile_xml::{py_bool, Element, Node};
 
-pub(crate) const RUNNING: &str =
-    "The profile is running. Stop it first: nothing in it can change while it runs.";
+pub(crate) const RUNNING: &str = PROFILE_RUNNING;
 pub(crate) const PANE_OPEN: &str =
     "The action editor has changes not applied yet. Apply or discard them first.";
 pub(crate) const NO_PROFILE: &str = "No profile is open.";

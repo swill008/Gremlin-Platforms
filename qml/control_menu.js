@@ -208,7 +208,7 @@ function standardActions(page, key, o) {
     // shown; the reason is the model's sentence (a refusal of the control API too).
     var layoutOn = function() { return _unlocked(page) && !layoutOff(L).length }
     var needLayout = function() {
-        return page.editorLocked ? "The profile is running; stop it to edit." : layoutOff(L)
+        return page.editorLocked ? "The profile is running." : layoutOff(L)
     }
     var group = { name: "group", type: "string", required: true,
                   about: "The group's name.",

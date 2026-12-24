@@ -27,6 +27,7 @@ use std::time::Duration;
 use gremlin_core::control::{
     Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT,
 };
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use gremlin_ui::device_pack_window::{self as win, DevicePackRules, Event, PackBackend};
 use gremlin_ui::main_thread_qt::QtMainThread;
 use serde_json::{json, Map, Value};
@@ -34,7 +35,7 @@ use serde_json::{json, Map, Value};
 use crate::test_mode::Engine;
 
 /// The words of the rule that nothing is imported while a Run goes (08 S118).
-const RUNNING_TEXT: &str = "The profile is running.";
+const RUNNING_TEXT: &str = PROFILE_RUNNING;
 /// The call looks at a running export this long before it answers `running`.
 const EXPORT_WAIT: Duration = Duration::from_secs(24);
 /// One look at the export is one hop: the main thread must answer within this.
@@ -289,7 +290,7 @@ fn refused_by(answer: &Value) -> CallError {
         .as_str()
         .filter(|t| !t.is_empty())
         .unwrap_or("The device pack couldn't do that.");
-    let code = if text.contains("profile is running") {
+    let code = if text == RUNNING_TEXT {
         Code::NotReady
     } else if text.contains("couldn't find that file") {
         Code::NotFound
@@ -563,7 +564,7 @@ fn device_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErro
         }));
     }
     if (w.running)() {
-        return Err(not_ready("The profile is running. Stop it first."));
+        return Err(not_ready(RUNNING_TEXT));
     }
     let done =
         gremlin_core::history::made_by("api", || parsed(w.port.import(path, device, &selection)))?;

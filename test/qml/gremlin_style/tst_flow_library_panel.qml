@@ -3,7 +3,7 @@
 // qml/FlowLibraryPanel.qml, the Binding Flow Editor's Action Library panel (16 S156, S157; contract
 // 3.14), over a stand-in window with the `editor.libraryJson` the Rust backend gives. Plain actions
 // shows a heading line (Map to, Axis and Hat, Logic and Timing, Other) before the first row under
-// it, and the Find box says "Find an action or a flow...". Before this the rows were one flat list
+// it, and the Find box says "Find an action or a flow…". Before this the rows were one flat list
 // and the box said "Find an action...".
 import QtQuick
 import QtQuick.Controls
@@ -89,6 +89,6 @@ TestCase {
     }
 
     function test_find_placeholder_names_actions_and_flows() {
-        compare(findChild(win.contentItem, "flowLibraryFind").placeholderText, "Find an action or a flow...")
+        compare(findChild(win.contentItem, "flowLibraryFind").placeholderText, "Find an action or a flow…")
     }
 }

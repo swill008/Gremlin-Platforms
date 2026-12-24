@@ -30,6 +30,7 @@ use std::sync::{LazyLock, Mutex};
 
 use crate::event::InputType;
 use crate::flow::{remove_connection, settings_of, FlowGraph};
+use crate::profile_model::refusal::PROFILE_RUNNING;
 use crate::profile_model::{actions, normalize_uuid, InputKey, InputSnapshot, ProfileModel};
 use crate::profile_xml::{Binding, Element, Node, Profile};
 
@@ -299,7 +300,7 @@ fn check_editable(row: &RowRef, env: &dyn EditEnv) -> Result<(), EditError> {
         return fail("A Device Library setup can't be changed from Search.");
     }
     if env.editing_locked() {
-        return fail("The profile is running: stop it to change its bindings.");
+        return fail(PROFILE_RUNNING);
     }
     Ok(())
 }
@@ -843,7 +844,7 @@ pub fn undo(
         return fail("That change was already undone.");
     }
     if env.editing_locked() {
-        return fail("The profile is running: stop it to undo.");
+        return fail(PROFILE_RUNNING);
     }
     match record.kind {
         UndoKind::Target => {

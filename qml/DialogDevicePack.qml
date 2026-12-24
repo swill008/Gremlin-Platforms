@@ -652,7 +652,7 @@ ApplicationWindow {
         _importing = false
         // The profile runs (04 S49): nothing was done; say why.
         if (info.silent) {
-            sayResult("The profile is running. Stop the profile to import.", true)
+            sayResult("The profile is running.", true)
             return
         }
         if (info.ok && info.partial) {
@@ -686,7 +686,7 @@ ApplicationWindow {
     function _showUndo(info) {
         // The profile runs (04 S49): nothing was done; say why.
         if (info.silent) {
-            sayResult("The profile is running. Stop the profile first.", true)
+            sayResult("The profile is running.", true)
             return
         }
         sayResult(info.ok ? (info.report || "Restored the device as it was before the import.") : (info.error || "Restore Import failed."), !info.ok)

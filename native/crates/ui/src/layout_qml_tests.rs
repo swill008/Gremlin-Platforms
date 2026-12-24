@@ -3,7 +3,7 @@
 //! W-LAYOUT (window audit 2026-12-13, layout findings 3 and 5): two rows drew past the
 //! window's right edge. The Device Library footer ("Library folder: ..." sat at x=563, 380
 //! wide, in a 760 px window: the status text and the last-change bar never shrank, the folder
-//! label was only capped) and the Find bar's "Stop the profile to edit." note on the
+//! label was only capped) and the Find bar's "The profile is running." note on the
 //! control pages (x=695, 194 wide in 800 px: a plain label with no room to give). This test
 //! cuts the real rows out of `qml/WindowDeviceLibrary.qml` and `qml/ControlFindBar.qml` (so an
 //! old or new source is what runs), puts them in an off-screen item of a narrow width, forces

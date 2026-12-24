@@ -103,7 +103,7 @@ Item {
             objectName: "flowLibraryFind"
             property string actionId: "flowEditor.library.filter"
             Layout.fillWidth: true
-            placeholderText: "Find an action or a flow..."
+            placeholderText: "Find an action or a flow…"
             selectByMouse: true
             onTextEdited: _findTimer.restart()
             Timer {
