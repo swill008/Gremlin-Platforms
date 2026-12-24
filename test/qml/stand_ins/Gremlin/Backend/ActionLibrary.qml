@@ -38,4 +38,7 @@ QtObject {
     function deleteQuestion(row) { return _call("deleteQuestion", [row]) }
     function deleteRow(row) { return _call("deleteRow", [row]) }
     function showInFolder(row) { return _call("showInFolder", [row]) }
+    function importFlows(pathsJson) { return _call("importFlows", [pathsJson]) }
+    function exportFlow(key, path) { return _call("exportFlow", [key, path]) }
+    function exportName(key) { return _call("exportName", [key]) }
 }

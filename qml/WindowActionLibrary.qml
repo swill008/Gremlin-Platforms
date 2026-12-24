@@ -46,6 +46,7 @@ ApplicationWindow {
     readonly property alias details: _details
     readonly property alias itemMenu: _itemMenu
     readonly property alias findField: _find
+    readonly property alias files: _files
 
     ActionLibrary {
         id: _lib
@@ -178,6 +179,13 @@ ApplicationWindow {
         Commands.closeWindow(t)
     }
 
+    // C's shared file boxes over this window's element (16 S184-S187): the Open and Save boxes and
+    // the one message of refused files; the import selects the last added row (Rust).
+    FlowFileBoxes {
+        id: _files
+        backend: _lib
+    }
+
     ActionLibraryItemMenu {
         id: _itemMenu
         run: function(id, args) { return _win.runAction(id, args, "menu-item") }
@@ -226,12 +234,18 @@ ApplicationWindow {
         anchors.margins: Style.dp(10)
         spacing: Style.dp(8)
 
-        // The top row: Import Flow… sits at its right end (it comes with C's file boxes).
+        // The top row: Import Flow… at its right end (16 S152).
         RowLayout {
             id: _top
             objectName: "actionLibraryTop"
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
+            Button {
+                objectName: "actionLibraryImport"
+                actionId: "actionLibrary.importFlow"
+                text: "Import Flow…"
+                onClicked: _win.act("importFlow", {}, "button")
+            }
         }
 
         RowLayout {
@@ -317,6 +331,12 @@ ApplicationWindow {
                 run: function(id, args) { return _win.runAction(id, args, "button") }
             }
         }
+    }
+
+    // .gflow files dropped from Explorer anywhere on the window are imported (16 S187, S206).
+    GflowDrop {
+        anchors.fill: parent
+        host: _files
     }
 
     // Rename… on the selected row (01 S135: F2 opens the Rename box).

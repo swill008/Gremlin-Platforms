@@ -19,7 +19,8 @@
 //   Commands.defineActions(_actions, LibraryActions.list(_win))
 //
 // w is the window (WindowActionLibrary.qml): its `library` (the ActionLibrary element), and
-// the window functions named below (focusList, setFindText, openRename, openDescription).
+// the window functions named below (focusList, setFindText, openRename, openDescription) and
+// `files`, C's shared FlowFileBoxes (the Open and Save boxes, the one import message).
 
 function _json(text) {
     try {
@@ -46,6 +47,16 @@ function answer(text) {
 function _refusedChange(w, row) {
     var r = answer(w.library.deleteQuestion(String(row)))
     return r && typeof r.title === "string" ? null : r
+}
+
+// 16 S164 (B-Q9 a): Export Flow… of a Plain action.
+var ONLY_A_FLOW = "Only a flow can be exported."
+
+// The key of a row named by its key or its shown name: the item menu's own lookup (the rules',
+// read-only), or its {error, code} (not_found, bad_args) as the run's answer.
+function _keyOf(w, row) {
+    var r = answer(w.library.menuJson(String(row), "window"))
+    return r && typeof r.row === "string" ? r.row : r
 }
 
 function list(w) {
@@ -129,6 +140,39 @@ function list(w) {
           { args: [ rowArg ], destructive: true, undoable: false }),
         a("showInFolder", "Show in Folder",
           function(args) { return answer(w.library.showInFolder(String(args.row))) },
-          { args: [ rowArg ] })
+          { args: [ rowArg ] }),
+        // Export Flow… (16 S164, S184): a flow, built-ins too; with a path it is written there and
+        // no box opens, without one C's Save box opens on `<name>.gflow`.
+        a("export", "Export Flow…",
+          function(args) {
+              var found = _keyOf(w, args.row)
+              if (typeof found !== "string")
+                  return found
+              if (found.indexOf("plain:") === 0)
+                  return Menus.Commands.refused(ONLY_A_FLOW)
+              if (args.path === undefined) {
+                  w.files.exportPick(found)
+                  return undefined
+              }
+              var r = w.files.exportTo(found, String(args.path))
+              if (r.refused !== undefined)
+                  return Menus.Commands.refused(String(r.refused))
+              return { path: r.path }
+          },
+          { args: [ rowArg, arg("path", "string", false, "Where to write it; left out, the Save box opens.") ] }),
+        // Import Flow… (16 S185-S187; 13 S180): with a path that file is imported and no box opens,
+        // without one C's Open box opens; a .gflow drop on the window runs the same import.
+        a("importFlow", "Import Flow…",
+          function(args) {
+              if (args.path === undefined) {
+                  w.files.importPick()
+                  return undefined
+              }
+              var r = w.files.importPaths([String(args.path)])
+              if ((r.refused || []).length)
+                  return Menus.Commands.refused(String(r.refused[0]))
+              return { added: (r.added || []).map(function(item) { return item.name }) }
+          },
+          { args: [ arg("path", "string", false, "A .gflow file; left out, the Open box opens.") ] })
     ]
 }

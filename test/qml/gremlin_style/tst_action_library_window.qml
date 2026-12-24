@@ -116,11 +116,11 @@ TestCase {
         compare(find.text, "", "Find starts empty (16 S155)")
     }
 
-    function test_the_declared_ids_are_the_windows_seven_before_c() {
+    function test_the_declared_ids_are_the_windows_nine() {
         var ids = LibraryActions.list({}).map(function(a) { return a.id })
         compare(ids, ["actionLibrary.select", "actionLibrary.filter", "actionLibrary.duplicateToMine",
                       "actionLibrary.rename", "actionLibrary.describe", "actionLibrary.delete",
-                      "actionLibrary.showInFolder"])
+                      "actionLibrary.showInFolder", "actionLibrary.export", "actionLibrary.importFlow"])
         verify(ids.indexOf("actionLibrary.useInFlowEditor") < 0, "Use in Flow Editor lands at D2")
     }
 
@@ -266,6 +266,35 @@ TestCase {
         keyClick(Qt.Key_X)
         field.editingFinished()
         compare(called(win, "describe"), ["describe file:Toggle.gflow Toggles.x"])
+    }
+
+    function test_import_flow_with_a_path_imports_through_c_s_file_boxes() {
+        var win = open()
+        var button = named(win.contentItem, "actionLibraryImport")
+        compare([button.text, button.actionId], ["Import Flow…", "actionLibrary.importFlow"])
+        var drop = findChild(win.contentItem, "gflowDrop")
+        verify(drop !== null, "C's GflowDrop is placed in the window (16 S187)")
+        verify(drop.host === win.files)
+        win.library.answers.importFlows = JSON.stringify({
+            added: [{ key: "file:Toggle (2).gflow", name: "Toggle (2)" }], refused: [], message: "" })
+        compare(win.act("importFlow", { path: "E:\\in\\Toggle.gflow" }).added, ["Toggle (2)"])
+        compare(called(win, "importFlows"), ["importFlows [\"E:\\\\in\\\\Toggle.gflow\"]"])
+        win.library.answers.importFlows = JSON.stringify({
+            added: [], refused: ["x.zip: Only .gflow files can be added here."], message: "" })
+        compare(win.act("importFlow", { path: "E:\\x.zip" }).reason, "x.zip: Only .gflow files can be added here.")
+    }
+
+    function test_export_with_a_path_writes_the_flow_and_a_plain_action_is_refused() {
+        var win = open()
+        win.library.answers.menuJson = function(row) {
+            return JSON.stringify({ row: row === "Tempo" ? "plain:tempo" : "file:Toggle.gflow", rows: [] }) }
+        win.library.answers.exportFlow = JSON.stringify({ path: "E:\\out\\Toggle.gflow" })
+        compare(win.act("export", { row: "Toggle", path: "E:\\out\\Toggle.gflow" }).path, "E:\\out\\Toggle.gflow")
+        compare(called(win, "exportFlow"), ["exportFlow file:Toggle.gflow E:\\out\\Toggle.gflow"])
+        compare(win.act("export", { row: "Tempo", path: "E:\\t.gflow" }).reason, "Only a flow can be exported.")
+        compare(called(win, "exportFlow").length, 1)
+        win.library.answers.menuJson = JSON.stringify({ error: "Nothing in the Action Library is called Nope.", code: "not_found" })
+        compare(win.act("export", { row: "Nope", path: "E:\\n.gflow" }).code, "not_found")
     }
 
     function test_select_row_selects_through_the_action() {
