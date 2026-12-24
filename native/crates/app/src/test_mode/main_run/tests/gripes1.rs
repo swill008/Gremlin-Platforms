@@ -355,7 +355,12 @@ fn a_latched_smart_toggle_ignores_the_other_mode() {
 /// release after the mode change never reaches it: vJoy 7 stays pressed and the log reads "p".
 #[test]
 fn a_script_gets_the_release_after_a_mode_change_once() {
-    let rig = Rig::new("g1-script6", PROFILE);
+    script_gets_the_release_once("g1-script6", &|| {});
+}
+
+/// The body of the test above: `before_run` is called just before the Run starts.
+fn script_gets_the_release_once(tag: &str, before_run: &dyn Fn()) {
+    let rig = Rig::new(tag, PROFILE);
     let log = rig.dir.join("script_log.txt");
     let script = rig.dir.join("follow.py");
     let source = FOLLOW_SCRIPT
@@ -372,6 +377,7 @@ fn a_script_gets_the_release_after_a_mode_change_once() {
         );
     fs::write(&script, source).unwrap();
     let text = SCRIPT_PROFILE.replace("SCRIPT_PATH", &script.display().to_string());
+    before_run();
     rig.run_of("script6.xml", &text);
     rig.button(1, true);
     assert_eq!(rig.buttons(), json!([7]));
@@ -385,6 +391,31 @@ fn a_script_gets_the_release_after_a_mode_change_once() {
     );
     rig.activate(false);
     rig.heard();
+}
+
+/// 6: Runs of several engines starting together in one process (the test process has many) each
+/// call their own script: a press reaches the script of the Run it came to, once. FAILS on the
+/// old code: `scripts::ACTIVE`, which the wiring is built against, was one slot for the whole
+/// process, so a Run built while another was starting got that Run's script (the press reached
+/// the other script, and its own was never called).
+#[test]
+fn runs_starting_together_each_call_their_own_script() {
+    for round in 0..4 {
+        let together = Arc::new(std::sync::Barrier::new(3));
+        let runs: Vec<_> = (0..3)
+            .map(|n| {
+                let together = Arc::clone(&together);
+                std::thread::spawn(move || {
+                    script_gets_the_release_once(&format!("g1-script6-{round}-{n}"), &|| {
+                        together.wait();
+                    });
+                })
+            })
+            .collect();
+        for run in runs {
+            run.join().unwrap();
+        }
+    }
 }
 
 // ---- 22: a script that can't load ------------------------------------------------------------------
