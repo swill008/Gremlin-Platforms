@@ -206,6 +206,62 @@ impl LogicalDeviceRows {
         self.edit(|rows| rows.restore(memo))
     }
 
+    // -- made in memory, not saved (an insert's Create; 16 S197, S198; 09 S200; D-Q10 a) --------
+
+    /// A Logical Device input made in memory: the rows change, so `dirty()` is true (the title shows `*`) and the
+    /// Logical page hears the rows' notice; the next File › Save Profile writes it (`save_if_dirty`). `uid` "" takes a
+    /// fresh one; `number` is kept when free, else the lowest free. The Device Pack makes its inputs here too (and
+    /// saves after, as it always has).
+    pub fn add_unsaved(&self, kind: InputType, number: i64, uid: &str) -> RowsResult<LogicalRow> {
+        let uid = (!uid.is_empty()).then_some(uid);
+        self.edit(|rows| rows.create(kind, Some(number), None, "", "", uid))
+    }
+
+    /// An insert's Redo: the control again as `row` holds it (`LogicalRow::to_json()`), in memory, with its uid,
+    /// number (when free), label, user label, group and hide-system. When another control took its label meanwhile,
+    /// it comes back with the next free label (`Some(label)` answers it, so the caller can say so); else `None`.
+    /// Ok(None) and nothing changes when a control with its uid is there already.
+    pub fn put_back_unsaved(&self, row: &Value) -> RowsResult<Option<String>> {
+        let text = |key: &str| row.get(key).and_then(Value::as_str).unwrap_or_default();
+        let Some(kind) = kind_of(text("type")) else {
+            return Err(RowsError::Key("there is no such control".to_owned()));
+        };
+        let uid = text("uid");
+        let number = row.get("id").and_then(Value::as_i64);
+        let hide = row.get("hide-system").and_then(Value::as_bool) == Some(true);
+        self.edit(|rows| {
+            if !uid.is_empty() && rows.by_uid(uid).is_some() {
+                return Ok(None);
+            }
+            let wanted = text("label");
+            let taken = rows.label_lookup().iter().any(|(label, _)| label == wanted);
+            let label = (!wanted.is_empty() && !taken).then_some(wanted);
+            let made = rows.create(
+                kind,
+                number,
+                label,
+                text("user-label"),
+                text("group"),
+                (!uid.is_empty()).then_some(uid),
+            )?;
+            if hide {
+                rows.set_hide_system(Ref::Ident(made.ident()), true)?;
+            }
+            Ok((taken && !wanted.is_empty()).then_some(made.label))
+        })
+    }
+
+    /// An insert's Undo: the control with this uid taken out, in memory. False, and nothing changes, when it isn't
+    /// there.
+    pub fn take_out_unsaved(&self, uid: &str) -> bool {
+        self.edit(|rows| {
+            let Some(ident) = rows.by_uid(uid).map(LogicalRow::ident) else {
+                return false;
+            };
+            rows.delete(Ref::Ident(ident)).is_ok()
+        })
+    }
+
     // -- live values ----------------------------------------------------------------------
 
     /// The Run's Logical Device now: the controls as the rows hold them, the values shared

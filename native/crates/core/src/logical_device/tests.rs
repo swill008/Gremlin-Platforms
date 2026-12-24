@@ -894,3 +894,94 @@ fn the_notice_is_one_per_burst_and_none_after_a_hand_sent_one() {
     fx.owner.edit(LogicalRows::sort_groups);
     assert_eq!(fx.notices(), 1);
 }
+
+// -- made in memory, not saved (an insert's Create; contract D-OWNERS 1.1) ------------------
+// Each fails on f8c8078d3: there is no `add_unsaved`, `take_out_unsaved` or `put_back_unsaved`.
+
+/// The Logical Device's file as it is now (None: no file yet).
+fn file_controls(fx: &Fixture) -> Option<Value> {
+    let path = fx.owner.file_path().expect("a path");
+    read_json(&path).map(Value::Object)
+}
+
+/// 16 S197, 09 S200, D-Q10 a: an input an insert makes is in memory only (the title's `*`), the Logical page is
+/// told, and the next save writes it.
+#[test]
+fn a_logical_input_added_unsaved_is_dirty_and_written_by_the_next_save() {
+    let fx = Fixture::new();
+    fx.owner.load_file().expect("reads");
+    let uid = "4f1c0000000000000000000000000abc";
+    let made = fx
+        .owner
+        .add_unsaved(InputType::JoystickButton, 3, uid)
+        .expect("made");
+    assert_eq!((made.id, made.uid.as_str()), (3, uid));
+    assert!(fx.owner.dirty());
+    assert_eq!(fx.notices(), 1);
+    assert_eq!(file_controls(&fx), None, "nothing is saved yet");
+    assert!(fx.owner.save_if_dirty("").expect("saved"));
+    assert!(!fx.owner.dirty());
+    let held = file_controls(&fx).expect("the file");
+    assert!(held.to_string().contains(uid), "{held}");
+}
+
+/// The insert's Undo takes it out in memory, its Redo puts the same control back; each a second time changes
+/// nothing.
+#[test]
+fn an_inserts_logical_input_goes_with_undo_and_comes_back_with_redo() {
+    let fx = Fixture::new();
+    let uid = "4f1c0000000000000000000000000abc";
+    let made = fx
+        .owner
+        .add_unsaved(InputType::JoystickButton, 3, uid)
+        .expect("made");
+    fx.owner
+        .edit(|rows| rows.set_user_label(Ref::Label(&made.label), "Gear"))
+        .expect("named");
+    let row = fx.owner.by_uid(uid).expect("there").to_json();
+    assert!(fx.owner.save("").expect("saved"));
+    fx.notices();
+    assert!(fx.owner.take_out_unsaved(uid));
+    assert!(fx.owner.by_uid(uid).is_none());
+    assert!(fx.owner.dirty(), "taken out in memory, to save");
+    assert!(!fx.owner.take_out_unsaved(uid), "not there: nothing");
+    assert_eq!(fx.owner.put_back_unsaved(&row), Ok(None));
+    assert_eq!(fx.owner.by_uid(uid).expect("back").to_json(), row);
+    assert_eq!(
+        fx.owner.put_back_unsaved(&row),
+        Ok(None),
+        "there already: nothing"
+    );
+    assert_eq!(fx.owner.ordered().len(), 1);
+    assert!(fx.notices() >= 1);
+}
+
+/// The lead's Q4 d: a Redo whose label another control took meanwhile gets the next free label, and says which.
+#[test]
+fn a_logical_input_put_back_whose_label_was_taken_comes_back_under_the_next_free_label() {
+    let fx = Fixture::new();
+    let uid = "4f1c0000000000000000000000000abc";
+    let made = fx
+        .owner
+        .add_unsaved(InputType::JoystickButton, 3, uid)
+        .expect("made");
+    let row = made.to_json();
+    assert!(fx.owner.take_out_unsaved(uid));
+    fx.owner
+        .edit(|rows| {
+            rows.create(
+                InputType::JoystickButton,
+                Some(7),
+                Some(&made.label),
+                "",
+                "",
+                None,
+            )
+        })
+        .expect("another takes the label");
+    let came_back = fx.owner.put_back_unsaved(&row).expect("put back");
+    let back = fx.owner.by_uid(uid).expect("back");
+    assert_ne!(back.label, made.label);
+    assert_eq!(came_back, Some(back.label.clone()));
+    assert_eq!(back.id, 3);
+}
