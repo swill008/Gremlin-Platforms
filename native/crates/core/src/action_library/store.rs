@@ -156,7 +156,7 @@ pub enum StoreError {
     NameInImported(String),
     /// A flow handed to Save that breaks the rules of a kept flow (`SavedFlow::check`; e.g. a box
     /// of a kind this program doesn't have).
-    #[error("That flow can't be kept: {0}.")]
+    #[error("That flow can't be saved: {0}.")]
     Broken(FlowFault),
     /// A file couldn't be written or removed: `library_build::write_problem`'s words.
     #[error("{0}")]
