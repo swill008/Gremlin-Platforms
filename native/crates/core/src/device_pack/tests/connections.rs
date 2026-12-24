@@ -493,7 +493,7 @@ fn a_free_control_box_travels_with_its_device() {
     let source = flow_xml(FLOW).replace(
         "</inputs>",
         &format!(
-            "<place device=\"{LEFT_ID}\" input-type=\"button\" input-id=\"9\" mode=\"Default\" \
+            "<place device=\"{LEFT_ID}\" input-type=\"button\" input-id=\"3\" mode=\"Default\" \
              x=\"700\" y=\"64\"/></inputs>"
         ),
     );
@@ -502,7 +502,7 @@ fn a_free_control_box_travels_with_its_device() {
     let wires = collect_wires(&model, LEFT_ID, None, &Env::new());
     assert_eq!(
         wires["modes"][0]["free"],
-        serde_json::json!([{"inputType": "button", "inputId": "9", "x": 700, "y": 64}]),
+        serde_json::json!([{"inputType": "button", "inputId": "3", "x": 700, "y": 64}]),
         "{wires}"
     );
     let members = gmap_members(
@@ -550,7 +550,7 @@ fn a_free_control_box_travels_with_its_device() {
     );
     assert_eq!(
         (free[0].input_type.as_str(), free[0].input_id.as_str()),
-        ("button", "9")
+        ("button", "3")
     );
     assert_eq!(free[0].place, crate::flow::Place { x: 700, y: 64 });
     assert!(
@@ -558,7 +558,7 @@ fn a_free_control_box_travels_with_its_device() {
             .document()
             .inputs
             .iter()
-            .all(|i| i.input_id.trim() != "9"),
+            .all(|i| i.input_id.trim() != "3"),
         "no binding is made for it"
     );
     let done = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
