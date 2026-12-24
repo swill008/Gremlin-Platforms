@@ -630,15 +630,20 @@ impl RustLibraryBackend {
                 &texts(args, 5),
                 &Choices::of(args.get(6)),
             )),
-            "copy" => Self::done(&o.copy(
-                &text(args, 0),
-                &text(args, 1),
-                &text(args, 2),
-                &texts(args, 3),
-                &texts(args, 4),
-                &texts(args, 5),
-                &Choices::of(args.get(6)),
-            )),
+            "copy" => {
+                // Copy and Restore share this path (10 S69): a source in the old layout answers
+                // with the flag and its file (16 S303).
+                let copied = o.copy(
+                    &text(args, 0),
+                    &text(args, 1),
+                    &text(args, 2),
+                    &texts(args, 3),
+                    &texts(args, 4),
+                    &texts(args, 5),
+                    &Choices::of(args.get(6)),
+                );
+                Self::with_old_layout(&copied, o.pack_path(&text(args, 0)), Self::done(&copied))
+            }
             "plan_output" => Self::plan_of_output(&o.plan_output(
                 &text(args, 0),
                 &text(args, 1),

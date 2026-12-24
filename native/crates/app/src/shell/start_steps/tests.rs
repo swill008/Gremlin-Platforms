@@ -731,7 +731,10 @@ fn a_first_start_fills_the_add_action_list() {
         names[..4],
         ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]
     );
-    assert_eq!(names.len(), gremlin_core::action_registry::all().len());
+    assert_eq!(
+        names.len(),
+        gremlin_ui::options_window::default_order().len()
+    );
     assert!(rows.iter().all(|r| r[1] == serde_json::json!(true)));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -761,7 +764,10 @@ fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
     assert_eq!(rows[1], serde_json::json!(["Macro", true]));
     assert!(!rows.iter().any(|r| r[0] == "Gone Action"));
     assert_eq!(rows[2], serde_json::json!(["Map to vJoy", true]));
-    assert_eq!(rows.len(), gremlin_core::action_registry::all().len());
+    assert_eq!(
+        rows.len(),
+        gremlin_ui::options_window::default_order().len()
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

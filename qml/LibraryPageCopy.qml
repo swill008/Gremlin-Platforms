@@ -8,6 +8,7 @@ import QtQuick.Window
 
 import Gremlin.Style
 import "value_helpers.js" as ValueHelpers
+import "helpers.js" as Helpers
 
 // Copy to Another Stick (10 S22-S25), as a page of the Library window: From, To (sticks
 // plugged in now), What to copy, the profiles and modes, what won't copy, and what the copy
@@ -198,6 +199,17 @@ Item {
             if (res.op === "profiles" && res.ticket === _page.profileTicket) {
                 _profiles.take(res.profiles)
                 _page.replan()
+            } else if (res.op === "copy" && !res.ok && res.old_layout) {
+                // ONE-TIME (OT-8): the source configuration is in the old layout (Copy and
+                // Restore, 10 S69, S85): the update window opens with it, and the plan is made
+                // again once it is converted (16 S303, S304).
+                var main = Helpers.mainWindow()
+                if (main) {
+                    main.convertOne(res.path || "", function(done) {
+                        if (done)
+                            _page.replan()
+                    })
+                }
             } else if (res.op === "planCopy" && res.ticket === _page.planTicket) {
                 if (res.ok && _page.isCurrent && _page.takeCurrent(res))
                     return
