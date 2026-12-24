@@ -12,7 +12,6 @@ import Gremlin.UI
 import Gremlin.Backend
 import "../../qml"
 import "../../qml/action_kinds.js" as ActionKinds
-import Gremlin.Compact as Compact
 import Gremlin.Style
 
 Item {
@@ -20,34 +19,31 @@ Item {
 
     property MergeAxisModel action
 
-    property LabelValueSelectionModel actionModel: action.mergeActionList
     property LabelValueSelectionModel operationModel: action.operationList
 
+    // First axis and Second axis are set by pressing the axis on a stick (the listener
+    // below) or, from the control API, by naming it (16 S130, 05 S120).
     Component.onCompleted: ActionKinds.attach(_root, "mergeAxis", [
-        ActionKinds.press("editor.mergeAxis.add.mergeAxis", "New",
-            function(n, a) { n.action.newMergeAxis() }),
-        ActionKinds.press("editor.mergeAxis.rename.mergeAxis", "Rename",
-            function(n, a) { n.openRename() }),
-        ActionKinds.press("editor.mergeAxis.rename.accept", "OK (Rename box)",
-            function(n, a) { n.acceptRename() },
-            { enabled: function(n) { return n.renameOpen },
-              reason: function(n) { return "The Rename box is not open." } }),
-        ActionKinds.press("editor.mergeAxis.rename.cancel", "Cancel (Rename box)",
-            function(n, a) { n.cancelRename() },
-            { enabled: function(n) { return n.renameOpen },
-              reason: function(n) { return "The Rename box is not open." } }),
-        ActionKinds.press("editor.mergeAxis.set.axis.first", "Use This Axis (first axis)",
-            function(n, a) { n.action.firstAxis = uiState.currentInput }),
-        ActionKinds.press("editor.mergeAxis.set.axis.second", "Use This Axis (second axis)",
-            function(n, a) { n.action.secondAxis = uiState.currentInput }),
+        ActionKinds.press("editor.mergeAxis.set.axis.first", "First axis",
+            function(n, a) { n.action.setFirstAxisFromInput(_root.axisInput(a)) },
+            { args: _root.axisArgs }),
+        ActionKinds.press("editor.mergeAxis.set.axis.second", "Second axis",
+            function(n, a) { n.action.setSecondAxisFromInput(_root.axisInput(a)) },
+            { args: _root.axisArgs }),
     ])
     Component.onDestruction: ActionKinds.detach(_root, "mergeAxis")
 
-    // The Rename action's own step: the name box.
-    function openRename() { _dialog.open() }
-    readonly property bool renameOpen: _dialog.opened
-    function acceptRename() { _dialog.accept() }
-    function cancelRename() { _dialog.reject() }
+    readonly property var axisArgs: [
+        { name: "device", type: "string", required: true,
+          about: "The device's name or id." },
+        { name: "axis", type: "int", required: true,
+          about: "The axis's id on that device." }
+    ]
+
+    // The listener's own shape (deviceGuid, eventType, identifier) for a named axis.
+    function axisInput(args) {
+        return [{ deviceGuid: args.device, eventType: "axis", identifier: args.axis }]
+    }
 
     implicitHeight: _content.height
 
@@ -55,59 +51,8 @@ Item {
         target: action
 
         function onModelChanged() {
-            actionModel.currentValue = _root.action.mergeAction
             operationModel.currentValue = _root.action.operation
         }
-    }
-
-    // Dialog to change the label of the current action
-    Dialog {
-        id: _dialog
-
-        anchors.centerIn: Overlay.overlay
-
-        // The program's own OK and Cancel (actions), not Qt's stock buttons.
-        footer: RowLayout {
-            Item { Layout.fillWidth: true }
-            Button {
-                objectName: "mergeAxisRenameCancel"
-                actionId: "editor.mergeAxis.rename.cancel"
-                text: "Cancel"
-                Layout.margins: Style.dp(8)
-                onClicked: _root.cancelRename()
-            }
-            Button {
-                objectName: "mergeAxisRenameOk"
-                actionId: "editor.mergeAxis.rename.accept"
-                text: "OK"
-                highlighted: true
-                Layout.margins: Style.dp(8)
-                onClicked: _root.acceptRename()
-            }
-        }
-        modal: true
-        focus: true
-
-        title: "Rename Action"
-
-        Row {
-            anchors.fill: parent
-
-            JGTextField {
-                objectName: "mergeAxisLabel"
-                id: _action_label
-
-                width: Style.dp(400)
-                focus: true
-
-                text: action.label
-                placeholderText: "Action label"
-
-                onAccepted: () => { _dialog.accept() }
-            }
-        }
-
-        onAccepted: () => { action.label = _action_label.text }
     }
 
     ColumnLayout {
@@ -116,92 +61,37 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
 
-
         // +-------------------------------------------------------------------
-        // | Instance, operation and the two axes: labels in the first column.
-        // | Too narrow for a label and a list side by side (the pane at its
+        // | The operation and the two axes: labels in the first column.
+        // | Too narrow for a label and a list side by side (the form at its
         // | default width, a large UI scale), each list goes under its label.
         // +-------------------------------------------------------------------
         GridLayout {
             id: _grid
 
-            // The lists keep at least 250 (LabelValueComboBox).
+            // The list keeps at least 250 (LabelValueComboBox).
             readonly property bool wide: _content.width >= Math.max(
-                _instanceLabel.implicitWidth, _operationLabel.implicitWidth,
-                _firstLabel.implicitWidth, _secondLabel.implicitWidth)
-                + Style.dp(250) + _instanceButtons.implicitWidth
-                + 2 * columnSpacing
+                _operationLabel.implicitWidth, _firstLabel.implicitWidth,
+                _secondLabel.implicitWidth) + Style.dp(250) + columnSpacing
 
             Layout.fillWidth: true
-            columns: 3
+            columns: 2
             columnSpacing: Style.dp(8)
 
             Label {
-                id: _instanceLabel
-                text: "Merge axis instance"
+                id: _operationLabel
+                text: "Merge operation"
                 Layout.row: 0
                 Layout.column: 0
                 Layout.columnSpan: _grid.wide ? 1 : 2
             }
             LabelValueComboBox {
-                objectName: "mergeAxisSelection"
-                id: _action_selection
-
-                Layout.row: _grid.wide ? 0 : 1
-                Layout.column: _grid.wide ? 1 : 0
-                Layout.columnSpan: _grid.wide ? 1 : 3
-                Layout.fillWidth: true
-                Layout.minimumWidth: Style.dp(250)
-
-                model: _root.actionModel
-
-                Component.onCompleted: () => {
-                    _root.actionModel.currentValue = _root.action.mergeAction
-                }
-
-                onSelectionChanged: () => {
-                    _root.action.mergeAction = _root.actionModel.currentValue
-                }
-            }
-
-            Row {
-                id: _instanceButtons
-
-                Layout.row: 0
-                Layout.column: 2
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-
-                IconButton {
-                    text: bsi.icons.add_new
-                    font.pixelSize: Style.dp(24)
-
-                    actionId: "editor.mergeAxis.add.mergeAxis"
-                    onClicked: () => ActionKinds.run(_root, actionId)
-                }
-
-                IconButton {
-                    text: bsi.icons.rename
-                    font.pixelSize: Style.dp(24)
-
-                    actionId: "editor.mergeAxis.rename.mergeAxis"
-                    onClicked: () => ActionKinds.run(_root, actionId)
-                }
-            }
-
-            Label {
-                id: _operationLabel
-                text: "Merge operation"
-                Layout.row: _grid.wide ? 1 : 2
-                Layout.column: 0
-                Layout.columnSpan: _grid.wide ? 1 : 3
-            }
-            LabelValueComboBox {
                 objectName: "mergeAxisOperation"
                 id: _operation_selection
 
-                Layout.row: _grid.wide ? 1 : 3
+                Layout.row: _grid.wide ? 0 : 1
                 Layout.column: _grid.wide ? 1 : 0
-                Layout.columnSpan: _grid.wide ? 1 : 3
+                Layout.columnSpan: _grid.wide ? 1 : 2
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.dp(250)
 
@@ -224,24 +114,22 @@ Item {
                 text: "First axis"
                 font.family: Style.uiFont
                 font.weight: 600
-                Layout.row: _grid.wide ? 2 : 4
+                Layout.row: _grid.wide ? 1 : 2
                 Layout.column: 0
+                Layout.columnSpan: _grid.wide ? 1 : 2
             }
-            Label {
-                text: _root.action.firstAxis.label
-                elide: Text.ElideRight
-                Layout.row: _grid.wide ? 2 : 4
-                Layout.column: 1
+            InputListener {
+                objectName: "mergeAxisFirstAxis"
+                actionKey: "mergeAxisFirstListener"
+                Layout.row: _grid.wide ? 1 : 3
+                Layout.column: _grid.wide ? 1 : 0
+                Layout.columnSpan: _grid.wide ? 1 : 2
                 Layout.fillWidth: true
-            }
-            Compact.RecordButton {
-                // Takes the axis whose actions are open; it listens to nothing (26).
-                description: "Use This Axis"
-                actionId: "editor.mergeAxis.set.axis.first"
-                Layout.row: _grid.wide ? 2 : 4
-                Layout.column: 2
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                onClicked: () => ActionKinds.run(_root, actionId)
+
+                text: _root.action.firstAxis.label
+                multipleInputs: false
+                eventTypes: ["axis"]
+                callback: (inputs) => { _root.action.setFirstAxisFromInput(inputs) }
             }
 
             Label {
@@ -249,64 +137,27 @@ Item {
                 text: "Second axis"
                 font.family: Style.uiFont
                 font.weight: 600
-                Layout.row: _grid.wide ? 3 : 5
+                Layout.row: _grid.wide ? 2 : 4
                 Layout.column: 0
+                Layout.columnSpan: _grid.wide ? 1 : 2
             }
-            Label {
+            InputListener {
+                objectName: "mergeAxisSecondAxis"
+                actionKey: "mergeAxisSecondListener"
+                Layout.row: _grid.wide ? 2 : 5
+                Layout.column: _grid.wide ? 1 : 0
+                Layout.columnSpan: _grid.wide ? 1 : 2
+                Layout.fillWidth: true
+
                 text: _root.action.secondAxis.label
-                elide: Text.ElideRight
-                Layout.row: _grid.wide ? 3 : 5
-                Layout.column: 1
-                Layout.fillWidth: true
-            }
-            Compact.RecordButton {
-                // Takes the axis whose actions are open; it listens to nothing (26).
-                description: "Use This Axis"
-                actionId: "editor.mergeAxis.set.axis.second"
-                Layout.row: _grid.wide ? 3 : 5
-                Layout.column: 2
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                onClicked: () => ActionKinds.run(_root, actionId)
+                multipleInputs: false
+                eventTypes: ["axis"]
+                callback: (inputs) => { _root.action.setSecondAxisFromInput(inputs) }
             }
         }
 
-        // +-------------------------------------------------------------------
-        // | Child action selection
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "mergeAxisActions"
-            Layout.fillWidth: true
-            label: "Actions"
-            actionNode: _root.action
-            callback:  (x) => { _root.action.appendAction(x, "children") }
-        }
-
-        Rectangle {
-            id: _childActionDivider
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        // Display the actions operating on the merged axis output
-        Repeater {
-            model: _root.action.getActions("children")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "children"
-
-                Layout.fillWidth: true
-            }
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the short actions
-    ActionDragDropArea {
-        target: _childActionDivider
-        dropCallback: (drop) => {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "children");
+        FormPointsNote {
+            line: "This box has one connection point, for the merged axis: connect it on the chart."
         }
     }
 }

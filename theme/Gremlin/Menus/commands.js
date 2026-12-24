@@ -271,7 +271,7 @@ function _defineRow(item, owner, path, at) {
 var _windows = []       // [{ token, key, win }] in the order they opened
 var _actions = {}       // token -> [action] (each with its owner)
 var _nextToken = 1
-var _opener = null      // function(name) -> bool: opens a closed window (window_registry)
+var _opener = null      // function(name) -> bool or {error, code}: opens a closed window (window_registry)
 var _questions = null   // confirm.js, handed over by the bridge (S123)
 
 // A window opened: its owner token. win is the QML Window (its title is read live);
@@ -302,6 +302,28 @@ function tokenOf(win) {
             return _windows[i].token
     }
     return ""
+}
+
+// The token of the window an item sits in: the first ancestor (or the item) that is a
+// registered window or its contentItem; "" when none. It walks `parent` only (an item made
+// by a Loader or createObject has its parent before it completes) and never reads
+// Window.window, so an item with no window yet answers "". A form inside the Binding Flow
+// Editor's box dialog finds the editor window in this way (13 S167).
+function tokenOfItem(item) {
+    for (var p = item; p; p = p.parent) {
+        for (var i = 0; i < _windows.length; i++) {
+            var w = _windows[i].win
+            if (w === p || w.contentItem === p)
+                return _windows[i].token
+        }
+    }
+    return ""
+}
+
+// What an action's run answers to say "not now": {actionRefused: true, reason}. runAction
+// shows it as {ran: false, reason}; runOwn returns it as it is (the editor's own runs).
+function refused(sentence) {
+    return { actionRefused: true, reason: String(sentence) }
 }
 
 function _tokenOfOwner(owner) {
@@ -456,10 +478,13 @@ function _findOrOpen(wanted) {
     if (_opener) {
         var opened = false
         try {
-            opened = !!_opener(String(wanted))
+            opened = _opener(String(wanted))
         } catch (e) {
             opened = false
         }
+        // An opener that cannot open the window now answers {error, code} (13 S161).
+        if (opened && typeof opened === "object" && typeof opened.error === "string")
+            return { error: opened.error, code: String(opened.code || "not_ready") }
         if (opened) {
             found = _findWindowObj(wanted)
             if (found)
@@ -693,6 +718,9 @@ function runAction(title, id, args, confirm) {
     }
     if (result === null && command)
         return { ran: false, reason: "It can't be used now." }
+    // A run may refuse as Commands.refused(sentence): it could not run now.
+    if (result && typeof result === "object" && result.actionRefused === true)
+        return { ran: false, reason: String(result.reason || "It can't be used now.") }
     // A run may also answer a bad row or value as {error, code} (as fail() throws it).
     if (result && typeof result === "object" && typeof result.error === "string"
             && typeof result.code === "string")

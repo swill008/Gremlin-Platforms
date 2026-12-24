@@ -19,6 +19,10 @@ Item {
 
     property ConditionModel action
 
+    // The mode the Binding Flow Editor's dialog is on: a new "current mode is" test
+    // starts on it (05 S195, 16 S45). Set by the dialog; empty when it gives none.
+    property string shownMode: ""
+
     Component.onCompleted: ActionKinds.attach(_root, "condition", [
         ActionKinds.press("editor.condition.add.condition", "Add Condition",
             function(n, a) {
@@ -36,7 +40,7 @@ Item {
                 }
                 if (v === null)
                     throw new Error("No condition kind '" + a.kind + "'.")
-                n.action.addCondition(v)
+                n.action.addCondition(v, n.shownMode)
             },
             { args: [{ name: "kind", type: "choice", required: false,
                        about: "The kind of condition; the one shown in the list when left out.",
@@ -45,6 +49,22 @@ Item {
             function(n, a) { n.action.removeCondition(a.row - 1) },
             { args: [{ name: "row", type: "int", required: true,
                        about: "The condition's number, counting from 1." }] }),
+        ActionKinds.press("editor.condition.set.mode", "Mode",
+            function(n, a) {
+                var test = n.action.conditions[a.row - 1]
+                if (!test || test.conditionType !== "current_mode")
+                    throw new Error("not_found: Condition " + a.row + " is not a current mode test.")
+                if (test.allModes.indexOf(a.mode) < 0)
+                    throw new Error("bad_args: There is no mode called '" + a.mode + "'.")
+                var on = a.on === undefined ? test.modes.indexOf(a.mode) < 0 : !!a.on
+                test.setMode(a.mode, on)
+            },
+            { args: [{ name: "row", type: "int", required: true,
+                       about: "The mode test's condition number, counting from 1." },
+                     { name: "mode", type: "string", required: true,
+                       about: "The mode's name." },
+                     { name: "on", type: "bool", required: false,
+                       about: "In the test or not; leave it out to flip it." }] }),
     ])
     Component.onDestruction: ActionKinds.detach(_root, "condition")
 
@@ -129,80 +149,8 @@ Item {
             delegate: _conditionDelegate
         }
 
-        // +-------------------------------------------------------------------
-        // | True actions
-        // +-------------------------------------------------------------------
-        // The label wraps beside Add Action; in a narrow pane the picker
-        // moves onto the line below.
-        ActionSelector {
-            objectName: "conditionTrueActions"
-            id: _trueHeader
-
-            Layout.fillWidth: true
-            labelMinimumWidth: Style.dp(100)
-            label: "When the condition is <b>TRUE</b> then"
-            actionNode: _root.action
-            callback: (x) => { _root.action.appendAction(x, "true"); }
-        }
-
-        HorizontalDivider {
-            id: _trueDivider
-
-            Layout.fillWidth: true
-
-            dividerColor: Style.lowColor
-            lineWidth: Style.dp(2)
-            spacing: Style.dp(2)
-        }
-
-        Repeater {
-            model: _root.action.getActions("true")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "true"
-
-                Layout.fillWidth: true
-            }
-        }
-
-        // +-------------------------------------------------------------------
-        // | False actions
-        // +-------------------------------------------------------------------
-        // The label wraps beside Add Action; in a narrow pane the picker
-        // moves onto the line below.
-        ActionSelector {
-            objectName: "conditionFalseActions"
-            id: _falseHeader
-
-            Layout.fillWidth: true
-            labelMinimumWidth: Style.dp(100)
-            label: "When the condition is <b>FALSE</b> then"
-            actionNode: _root.action
-            callback: (x) => { _root.action.appendAction(x, "false"); }
-        }
-
-        HorizontalDivider {
-            id: _falseDivider
-
-            Layout.fillWidth: true
-
-            dividerColor: Style.lowColor
-            lineWidth: Style.dp(2)
-            spacing: Style.dp(2)
-        }
-
-        Repeater {
-            model: _root.action.getActions("false")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "false"
-
-                Layout.fillWidth: true
-            }
+        FormPointsNote {
+            line: "True and False are this box's two connection points: connect them on the chart."
         }
     }
 
@@ -272,6 +220,44 @@ Item {
 
                     LayoutHorizontalSpacer {}
 
+                }
+            }
+        }
+
+        DelegateChoice {
+            roleValue: "current_mode"
+
+            ConditionComponent {
+                conditionName: "Current Mode"
+
+                conditionItem: Flow {
+                    id: _modeTest
+
+                    // The test's model and its condition number, taken here because the
+                    // check boxes' own delegate has its own modelData and index.
+                    property var test: modelData
+                    property int row: index
+
+                    spacing: Style.dp(10)
+
+                    Label {
+                        text: "current mode is"
+                    }
+
+                    Repeater {
+                        model: _modeTest.test.allModes
+
+                        delegate: CheckBox {
+                            objectName: "condition" + _modeTest.row + "Mode" + index
+                            width: Math.min(implicitWidth, Style.dp(220))
+                            text: modelData
+                            actionId: "editor.condition.set.mode"
+                            checked: _modeTest.test.modes.indexOf(modelData) >= 0
+
+                            onToggled: () => ActionKinds.run(_root, actionId,
+                                { row: _modeTest.row + 1, mode: modelData, on: checked })
+                        }
+                    }
                 }
             }
         }
@@ -378,22 +364,6 @@ Item {
                     LayoutHorizontalSpacer {}
                 }
             }
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the true actions
-    ActionDragDropArea {
-        target: _trueDivider
-        dropCallback: (drop) => {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "true");
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the false actions
-    ActionDragDropArea {
-        target: _falseDivider
-        dropCallback: (drop) => {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "false");
         }
     }
 

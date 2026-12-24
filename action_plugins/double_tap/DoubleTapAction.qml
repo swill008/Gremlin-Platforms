@@ -92,80 +92,8 @@ Item {
             }
         }
 
-        // +-------------------------------------------------------------------
-        // | Short press actions
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "doubleTapSingleActions"
-            Layout.fillWidth: true
-            label: "Single Tap"
-            actionNode: _root.action
-            callback: function(x) { _root.action.appendAction(x, "single"); }
-        }
-
-        Rectangle {
-            id: _singleDivider
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        Repeater {
-            model: _root.action.getActions("single")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "single"
-
-                Layout.fillWidth: true
-            }
-        }
-
-        // +-------------------------------------------------------------------
-        // | Long press actions
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "doubleTapDoubleActions"
-            Layout.fillWidth: true
-            label: "Double Tap"
-            actionNode: _root.action
-            callback: function(x) { _root.action.appendAction(x, "double"); }
-        }
-
-        Rectangle {
-            id: _doubleDivider
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        Repeater {
-            model: _root.action.getActions("double")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "double"
-
-                Layout.fillWidth: true
-            }
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the short actions
-    ActionDragDropArea {
-        target: _singleDivider
-        dropCallback: function(drop) {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "single");
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the long actions
-    ActionDragDropArea {
-        target: _doubleDivider
-        dropCallback: function(drop) {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "double");
+        FormPointsNote {
+            line: "Single tap and Double tap are this box's two connection points: connect them on the chart."
         }
     }
 }

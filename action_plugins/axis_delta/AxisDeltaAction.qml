@@ -50,84 +50,8 @@ Item {
             LayoutHorizontalSpacer {}
         }
 
-        // +-------------------------------------------------------------------
-        // | Positive change actions
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "axisDeltaPositiveActions"
-            Layout.fillWidth: true
-            label: "Positive change"
-            actionNode: _root.action
-            callback: function(x) { _root.action.appendAction(x, "positive"); }
-        }
-
-        HorizontalDivider {
-            id: _positiveDivider
-
-            Layout.fillWidth: true
-
-            dividerColor: Style.lowColor
-            lineWidth: Style.dp(2)
-            spacing: Style.dp(2)
-        }
-
-        Repeater {
-            model: _root.action.getActions("positive")
-
-            delegate: ActionNode {
-                Layout.fillWidth: true
-
-                action: modelData
-                parentAction: _root.action
-                containerName: "positive"
-            }
-        }
-
-        // +-------------------------------------------------------------------
-        // | Negative change actions
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "axisDeltaNegativeActions"
-            Layout.fillWidth: true
-            label: "Negative change"
-            actionNode: _root.action
-            callback: function(x) { _root.action.appendAction(x, "negative"); }
-        }
-
-        HorizontalDivider {
-            id: _negativeDivider
-
-            Layout.fillWidth: true
-
-            dividerColor: Style.lowColor
-            lineWidth: Style.dp(2)
-            spacing: Style.dp(2)
-        }
-
-        Repeater {
-            model: _root.action.getActions("negative")
-
-            delegate: ActionNode {
-                Layout.fillWidth: true
-
-                action: modelData
-                parentAction: _root.action
-                containerName: "negative"
-            }
-        }
-    }
-
-    ActionDragDropArea {
-        target: _positiveDivider
-        dropCallback: function(drop) {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "positive");
-        }
-    }
-
-    ActionDragDropArea {
-        target: _negativeDivider
-        dropCallback: function(drop) {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "negative");
+        FormPointsNote {
+            line: "Positive and Negative are this box's two connection points: connect them on the chart."
         }
     }
 }

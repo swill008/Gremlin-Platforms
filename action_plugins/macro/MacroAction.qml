@@ -988,7 +988,7 @@ Item {
         }
         Drag.onDragFinished: function (action) {
             // If the drop action ought to be ignored, reset the UI by calling
-            // the InputConfiguration.qml reload function.
+            // this form's own reload function.
             if (action === Qt.IgnoreAction) {
                 reload();
             }
