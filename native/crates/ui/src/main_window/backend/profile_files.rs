@@ -533,14 +533,28 @@ mod old_layout_tests {
         std::fs::write(&other, "not a profile").unwrap();
         std::fs::write(&empty, "").unwrap();
         assert!(is_old_layout_file(&old.display().to_string()));
-        // The picked address (File > Load Profile hands over a `file:` URL).
-        let url = format!("file:///{}", old.display().to_string().replace('\\', "/"));
-        assert!(is_old_layout_file(&url), "{url}");
         assert!(!is_old_layout_file(&other.display().to_string()));
         assert!(!is_old_layout_file(&empty.display().to_string()));
         assert!(!is_old_layout_file(
             &dir.join("gone.xml").display().to_string()
         ));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// 04 S107: File > Load Profile hands over the picker's `file:` address (QUrl's own text,
+    /// `file:///D:/...`); the file is read by its local path. Needs Qt's reading of a `file:`
+    /// URL (`qt_base`), as the other tests of `to_local_path` do. Fails on the old code: the
+    /// address was read as a path and the old file was not found.
+    #[cfg(feature = "qt_base")]
+    #[test]
+    fn an_old_profile_is_found_from_the_pickers_file_address() {
+        let dir = std::env::temp_dir().join(format!("old-layout-url-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = dir.join("old.xml");
+        std::fs::write(&old, OLD).unwrap();
+        // What QUrl::toString gives for a local Windows file: three slashes, then D:/...
+        let url = format!("file:///{}", old.display().to_string().replace('\\', "/"));
+        assert!(is_old_layout_file(&url), "{url}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
