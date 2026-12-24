@@ -3618,3 +3618,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | trial9-pc-pieces workflow: MERGE9 (Sonnet, 38 min, 4 merges, 17+6+1+4 conflicted files, 4 merge fixes), CHECK9 (Opus, 15 min, 2 defects), APPLY9 (Sonnet, fixed 1) | merge + check + apply | 25-40 min | 71 min | 14:39-15:50 |
 | 2026-12-24 | Lead: full suites + release + deploy + behaviour on the world-line snapshot (pf9-t9wchk, j3) | 4 Rust lines + QML + release + deploy + behaviour | 20-30 min | 24 min | 15:33-15:57 |
 | 2026-12-24 | trial9-prep workflow: 6 Sonnet prep agents in parallel (dry run, spec drafts, what-to-check, words, What's New, mode-filter plan) | prep docs | 10-25 min each | 4 min wall | 15:59-16:03 |
+| 2026-12-24 | int9-early-merge workflow: INT9 (Sonnet, 17 min: 5 merges, compile, 4 lines + QML) + INT9-C (Sonnet: no merge defect) | merge + suites + check | 30-50 min | 18 min | 15:49-16:07 |
+| 2026-12-24 | FRAMES workflow: FRAMES (Opus, 29 min) + FRAMES-C (Opus, 20 min: 3 defects) + FRAMES-A | new item kind write + check + apply | 45-90 min | ~55 min | 15:14-16:09 |
+| 2026-12-24 | Lead: 57B test follow-up + run map_to_vjoy tests (j3) + 2 map guard fixes on int9 | lead fix + targeted test | 5-10 min | 6 min | 16:05-16:11 |
