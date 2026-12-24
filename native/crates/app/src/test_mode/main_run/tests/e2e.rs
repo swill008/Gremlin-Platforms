@@ -238,7 +238,10 @@ fn the_run_sees_a_binding_edited_in_the_window_and_not_saved() {
     let key = InputKey::new(STICK, InputType::JoystickButton, 1, "Default");
     rig.host
         .host
-        .with_open(|model| model.remove_binding(&key, 0))
+        .with_open(|model| {
+            let start = model.input(&key).expect("the input").bindings[0].id.clone();
+            model.remove_start(&start)
+        })
         .unwrap();
     assert!(rig.host.host.has_unsaved_changes(), "the edit is not saved");
     assert!(
@@ -672,7 +675,7 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
         .host
         .with_open(|m| m.set_action_name(&key, "Renamed").is_err()
             && m.edit_action(&boxed, |_| ()).is_none()
-            && m.remove_binding(&key, 0).is_err()));
+            && m.remove_start(&root).is_err()));
     // The settings saved in the profile (D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
     let settings = gremlin_ui::profile_qml::settings::ProfileSettings;
     assert!(settings.set_macro_default_delay(p, 0.4).is_empty());
