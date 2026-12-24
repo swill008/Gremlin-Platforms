@@ -7,7 +7,9 @@ import Gremlin.Style
 
 // A child mode's inherited bindings as one dashed chip (16 S74): the controls
 // it names and "they run <parent>'s paths above", both from chart_json's
-// `inherited`. It stays one chip at every zoom (16 S102).
+// `inherited`. It stays one chip at every zoom (16 S102): below 60% its first
+// line only, about 10 px on screen as a box's chip title is, smaller only to
+// fit the one box's height the lane gives it (PF7 F4).
 Item {
     id: _chip
     objectName: "flowInheritedChip"
@@ -15,8 +17,28 @@ Item {
     // chart_json lane `inherited`: {text, sub}.
     property var inherited: null
     property bool chip: false
+    // The canvas zoom: a chip's words keep a readable size on screen (16 S102).
+    property real zoom: 1
+    // A chip's words: 10 px on screen, or what a line in the chip's height holds.
+    readonly property int _chipPx: Math.max(1, Math.floor(Math.min(10 / Math.max(0.01, zoom),
+                                                                   (height - 12) * 100 / Math.max(1, _line.height))))
 
-    implicitHeight: _col.implicitHeight + 12
+    // A chip takes the height the lane gives it (one box); else its two lines.
+    implicitHeight: chip ? 0 : _col.implicitHeight + 12
+    // What its words need on one line: the lane widens a chip to this.
+    implicitWidth: Math.ceil(_measure.advanceWidth) + 24
+
+    // A line's height for a 100 px font of the words' family.
+    FontMetrics {
+        id: _line
+        font.family: _text.font.family
+        font.pixelSize: 100
+    }
+    TextMetrics {
+        id: _measure
+        font: _text.font
+        text: _text.text
+    }
 
     Shape {
         anchors.fill: parent
@@ -36,11 +58,14 @@ Item {
         y: 6
         width: parent.width - 20
         Text {
+            id: _text
             objectName: "flowInheritedText"
             width: parent.width
+            height: _chip.chip ? _chip.height - 12 : implicitHeight
             text: _chip.inherited ? _chip.inherited.text : ""
             color: Style.fg
-            font.pixelSize: 12
+            font.pixelSize: _chip.chip ? _chip._chipPx : 12
+            verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
         Text {

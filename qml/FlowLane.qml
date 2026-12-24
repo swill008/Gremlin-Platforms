@@ -14,7 +14,8 @@ import "flow_drag.js" as FlowDrag
 // many bindings are in view, in Rust's words (`laneTitle`). Only what the canvas
 // culled is made (16 S103): `made` is flow_cull.js visible()'s part for this
 // lane. Places inside are chart_json's; the lane's scroll moves them. A found
-// control's path is outlined here, "found: you pressed it" beside it (16 S105).
+// control's path is outlined here, "found: you pressed it" beside it on its own
+// backing, above the rest of the lane (16 S105).
 Item {
     id: _lane
     objectName: "flowLane:" + (frame ? frame.mode : "")
@@ -64,9 +65,14 @@ Item {
                          && Cull.meets(_lane.window, { x: x, y: y, w: width, h: height })
                 inherited: _lane.lane ? (_lane.lane.inherited || null) : null
                 chip: _lane.chips
+                zoom: _lane.canvas ? _lane.canvas.zoom : 1
                 x: _lane.canvas ? _lane.canvas.leftEdge : 0
                 y: _lane.lane && _lane.lane.inherited_top !== undefined ? _lane.lane.inherited_top : 0
-                width: _lane.layout ? Math.min(_lane.width - x, _lane.layout.box.w * 3) : 0
+                // Three boxes wide; below 60% as wide as its words need, its row
+                // holds nothing else (PF7 F4).
+                width: !_lane.layout ? 0
+                       : Math.min(_lane.width - x, _lane.chips ? Math.max(_lane.layout.box.w * 3, implicitWidth)
+                                                               : _lane.layout.box.w * 3)
                 height: Math.max(implicitHeight, _lane.layout ? _lane.layout.box.h : 0)
             }
 
@@ -124,13 +130,16 @@ Item {
                 }
             }
 
-            // The found control's path, outlined, and the words beside it (16 S105).
+            // The found control's path, outlined, and the words beside it (16 S105),
+            // above everything else in the lane.
             Repeater {
                 model: _lane.canvas.foundPaths.filter(function(p) { return p.lane === _lane.index })
                 delegate: Item {
                     id: _found
                     required property var modelData
+                    readonly property real unit: 1 / Math.max(0.01, _lane.canvas.zoom)
                     objectName: "flowFoundPath:" + modelData.start
+                    z: 1
                     x: modelData.x
                     y: modelData.y
                     width: modelData.w
@@ -138,22 +147,35 @@ Item {
                     Rectangle {
                         objectName: "flowFoundOutline"
                         anchors.fill: parent
-                        radius: Math.min(height / 2, 12 / Math.max(0.01, _lane.canvas.zoom))
+                        radius: Math.min(height / 2, 12 * _found.unit)
                         color: "transparent"
                         border.color: Style.okBright
                         // About 2 px on screen at any zoom.
-                        border.width: Math.max(1, 2 / Math.max(0.01, _lane.canvas.zoom))
+                        border.width: Math.max(1, 2 * _found.unit)
                     }
-                    Text {
-                        objectName: "flowBoxFound"
-                        visible: text !== ""
-                        x: parent.width + 6 / Math.max(0.01, _lane.canvas.zoom)
-                        y: 0
-                        text: _lane.canvas.foundText
-                        color: Style.okText
-                        // 11 px on screen: readable at every zoom (picture 07).
-                        font.pixelSize: 11 / Math.max(0.01, _lane.canvas.zoom)
-                        font.bold: true
+                    // The words on the lane's own colour: another binding's loop
+                    // note or a box's live words can run in the same band (PF7
+                    // F3a), and these stay readable over them.
+                    Rectangle {
+                        objectName: "flowBoxFoundBacking"
+                        visible: _words.text !== ""
+                        x: parent.width + 2 * _found.unit
+                        y: -2 * _found.unit
+                        width: _words.implicitWidth + 8 * _found.unit
+                        height: _words.implicitHeight + 4 * _found.unit
+                        radius: height / 2
+                        color: Style.bgPage
+                        Text {
+                            id: _words
+                            objectName: "flowBoxFound"
+                            x: 4 * _found.unit
+                            y: 2 * _found.unit
+                            text: _lane.canvas.foundText
+                            color: Style.okText
+                            // 11 px on screen: readable at every zoom (picture 07).
+                            font.pixelSize: 11 * _found.unit
+                            font.bold: true
+                        }
                     }
                 }
             }
