@@ -1,0 +1,15 @@
+# Lights questions, 2026-12-24 ~13:50 (pc-lead), answered by the user
+
+The user's check (~13:45): "the row lights the input button and the output button do not. same as wehn the profile is not
+running. if the profile is running the chain lights up, just not the input/output o fit." and the picture "this is me
+pulling the left evo trigger button 1 and 2". Cause (qml/FlowBox.qml:72-80): a lit box gets Style.okFillDeep (near-black
+green) with a bright edge, a lit gate Style.okFill; a found control while stopped gets the same bright edge.
+
+1. The user: "give the input and output a diffrent color so it stands out." Lead's pick (look detail, adjustable): while
+   lit, the control box and the output boxes get a solid bright green fill (Style.okBright) with dark text; gates and middle
+   boxes keep Style.okFill; a found control while stopped keeps only the edge.
+2. The user: "each control and rows should light up to show both being activated, since button 1 and 2 are active." Each
+   control's chart path and its Setup tree row light on their own and fade 2 s after that control's last event; the
+   status bar names the newest press or release. 16 S107 "a new event should replace the lights of the earlier one"
+   becomes "a new event on the same control replaces that control's lights".
+FIX-LIST item 46; writer LIGHTS2 after GATES-MOVE.
