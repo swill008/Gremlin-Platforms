@@ -58,3 +58,10 @@ Pictures first: the labelled frame and the mode tag, on a real screenshot of the
     "approved" = a) build them as shown: no band, the Mapping Editor's grid, the mode tag on a control box when 2+
     modes; a labelled frame you draw (Insert > Frame), selected with resize handles, dragging carries the boxes fully
     inside it, Ctrl+drag moves the frame alone, double-click the label renames it, nothing is forced into a frame.
+14-18. (chat 13-17, asked ~16:26, from NOBANDS-SCOUT's contract) ANSWERED ~16:28: "approved as recommended" = all a):
+    13 a dropped item on empty map belongs to the status bar's (current) mode, no binding until connected;
+    14 the inherited chip (16 S74) stays as one movable item with its mode tag, first among that mode's rows;
+    15 Tidy Selection lays its items in rows from the selection's current top left;
+    16 grid settings (show, size, snap) are program-wide like Follow Presses / Fade Highlights; ruler guides are saved
+       with the profile's layout like box places (a move is an Undo step; History skips it);
+    17 Tidy leaves one empty row between modes.
