@@ -216,6 +216,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Switches between on and off, and holds on a long press.",
         form: "action_plugins/smart_toggle/SmartToggleAction.qml",
         icon: "\u{f41e}",
+        modes: None,
     }
 }
 

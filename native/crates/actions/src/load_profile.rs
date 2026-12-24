@@ -80,6 +80,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Loads another profile.",
         form: "action_plugins/load_profile/LoadProfileAction.qml",
         icon: "\u{f37b}",
+        modes: None,
     }
 }
 

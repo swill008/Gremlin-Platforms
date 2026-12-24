@@ -153,6 +153,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Turns each direction of a hat into its own button.",
         form: "action_plugins/hat_buttons/HatButtonsAction.qml",
         icon: "\u{f687}",
+        modes: None,
     }
 }
 

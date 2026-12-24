@@ -174,6 +174,7 @@ fn chain_declaration() -> ActionDeclaration {
         what_it_does: "",
         form: "",
         icon: "",
+        modes: None,
     }
 }
 

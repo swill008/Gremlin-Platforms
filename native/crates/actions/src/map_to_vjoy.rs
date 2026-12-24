@@ -487,6 +487,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Sends the input to a vJoy device.",
         form: "action_plugins/map_to_vjoy/MapToVjoyAction.qml",
         icon: "\u{f448}",
+        modes: None,
     }
 }
 

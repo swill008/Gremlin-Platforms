@@ -139,6 +139,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Runs the next step on each press, then starts over.",
         form: "action_plugins/chain/ChainAction.qml",
         icon: "\u{f813}",
+        modes: None,
     }
 }
 

@@ -99,6 +99,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Pauses or resumes the running profile.",
         form: "action_plugins/pause_resume/PauseResumeAction.qml",
         icon: "\u{f4c4}",
+        modes: None,
     }
 }
 

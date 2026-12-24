@@ -85,6 +85,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Presses keyboard keys.",
         form: "action_plugins/map_to_keyboard/MapToKeyboardAction.qml",
         icon: "\u{f451}",
+        modes: None,
     }
 }
 

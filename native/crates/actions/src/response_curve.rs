@@ -188,6 +188,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Reshapes how the axis responds.",
         form: "action_plugins/response_curve/ResponseCurveAction.qml",
         icon: "\u{f18c}",
+        modes: None,
     }
 }
 

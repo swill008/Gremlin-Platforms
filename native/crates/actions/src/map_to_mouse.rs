@@ -518,6 +518,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Moves the mouse or presses its buttons.",
         form: "action_plugins/map_to_mouse/MapToMouseAction.qml",
         icon: "\u{f49b}",
+        modes: None,
     }
 }
 

@@ -115,7 +115,7 @@ pub fn rename_mode_in_box(action: &mut Element, old: &str, new: &str) -> bool {
 
 /// A deleted mode taken out of a Condition's **current mode is …** tests (16 S44; 04 S46). True
 /// when a test is left with no mode (unfinished, 05 S45).
-pub(super) fn forget_mode_in_box(action: &mut Element, mode: &str) -> bool {
+pub fn forget_mode_in_box(action: &mut Element, mode: &str) -> bool {
     let mut emptied = false;
     if action.attribute("type") != Some(CONDITION) {
         return false;

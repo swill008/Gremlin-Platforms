@@ -104,6 +104,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Turns an axis moving up or down into button presses.",
         form: "action_plugins/axis_delta/AxisDeltaAction.qml",
         icon: "\u{f303}",
+        modes: None,
     }
 }
 

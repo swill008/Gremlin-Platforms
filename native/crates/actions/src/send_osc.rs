@@ -220,6 +220,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Sends an Open Sound Control message.",
         form: "action_plugins/send_osc/SendOscAction.qml",
         icon: "\u{f1d8}",
+        modes: None,
     }
 }
 

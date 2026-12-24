@@ -84,6 +84,10 @@ pub struct ActionDeclaration {
     pub form: &'static str,
     /// Its glyph.
     pub icon: &'static str,
+    /// The modes its settings name (a Change Mode target, a Condition's **current mode is …** test), read from a
+    /// box's element; None: its settings name no mode. The Undo list reads it through [`modes_named`] (16 S91,
+    /// 04 S46). Not part of [`to_json`](Self::to_json).
+    pub modes: Option<fn(&Element) -> Vec<String>>,
 }
 
 impl ActionDeclaration {
@@ -162,6 +166,17 @@ fn table() -> &'static [ActionDeclaration] {
 /// `condition-axis`, `echo`, an unknown kind) is None.
 pub fn get(tag: &str) -> Option<&'static ActionDeclaration> {
     table().iter().find(|d| d.tag == tag)
+}
+
+/// The modes a box's settings name, by its kind's [`ActionDeclaration::modes`]; an undeclared kind, or one that
+/// declares none, names none.
+pub fn modes_named(action: &Element) -> Vec<String> {
+    action
+        .attribute("type")
+        .and_then(get)
+        .and_then(|d| d.modes)
+        .map(|modes| modes(action))
+        .unwrap_or_default()
 }
 
 /// Every declaration, sorted by tag.

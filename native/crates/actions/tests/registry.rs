@@ -352,3 +352,61 @@ fn the_kinds_offered_for_an_input_keep_the_order_of_actions_for() {
     }
     assert!(compared > 20);
 }
+
+/// The guard of the kinds whose settings name a mode (16 S91, 04 S46; the lead, job 61's
+/// follow-up): the kinds that declare `modes` are exactly the kinds the rename and delete code
+/// handles (`rename_target_modes`, `rename_mode_in_whole_box`, `forget_mode_in_box`), today Change
+/// Mode and Condition. Every registered kind gets one sample box whose settings hold the mode
+/// "Fight" in both known shapes (a Change Mode `<target-mode>`, a Condition's **current mode is
+/// …** test): its declaration finds Fight exactly when that code changes the box. A kind that
+/// declares `modes` while the rename or delete misses it, or the reverse, fails here; so does a
+/// change of the list below.
+#[test]
+fn the_kinds_that_name_modes_are_the_kinds_the_rename_and_delete_change() {
+    use gremlin_core::profile_model::actions::{forget_mode_in_box, rename_target_modes};
+    use gremlin_core::profile_model::modes::rename_mode_in_whole_box;
+    install();
+    let sample = |tag: &str| {
+        gremlin_core::profile_xml::parse_element(&format!(
+            "<action id=\"x\" type=\"{tag}\">\
+             <target-mode><property type=\"string\"><name>name</name><value>Fight</value>\
+             </property></target-mode>\
+             <condition><property type=\"string\"><name>condition-type</name>\
+             <value>current_mode</value></property><modes><mode>Fight</mode></modes></condition>\
+             </action>"
+        ))
+        .unwrap()
+    };
+    let mut declared = BTreeSet::new();
+    let mut handled = BTreeSet::new();
+    for declaration in action_registry::all() {
+        let tag = declaration.tag;
+        let names = action_registry::modes_named(&sample(tag));
+        if declaration.modes.is_some() {
+            assert_eq!(
+                names,
+                ["Fight"],
+                "{tag} declares the mode its settings hold"
+            );
+            declared.insert(tag);
+        } else {
+            assert!(names.is_empty(), "{tag} names no mode");
+        }
+        let mut renamed = sample(tag);
+        let by_target = rename_target_modes(&mut renamed, "Fight", "Air");
+        let mut whole = sample(tag);
+        let by_whole = rename_mode_in_whole_box(&mut whole, "Fight", "Air");
+        let mut forgotten = sample(tag);
+        forget_mode_in_box(&mut forgotten, "Fight");
+        let by_forget = forgotten != sample(tag);
+        if by_whole || by_target || by_forget {
+            assert!(
+                by_whole,
+                "{tag}: the whole-box rename reaches what the others change"
+            );
+            handled.insert(tag);
+        }
+    }
+    assert_eq!(declared, handled);
+    assert_eq!(declared, BTreeSet::from(["change-mode", "condition"]));
+}

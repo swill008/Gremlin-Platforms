@@ -14,6 +14,7 @@ use std::hash::Hash;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::xml::{connections_of, lane_of};
 use crate::flow::{BoxConnection, FlowGraph};
@@ -305,8 +306,10 @@ fn starts_of(input: &Input) -> impl Iterator<Item = &str> {
 impl ModelChange {
     /// The change between `before` and the model now, and the modes it names: those of the
     /// inputs it changed, and those whose starts or lane boxes reach a box it changed, before or
-    /// after (16 S91; 04 S46: a box goes with the mode whose bindings reach it). The inputs it
-    /// names the same way: those it changed, then those whose starts reach a box it changed.
+    /// after (16 S91; 04 S46: a box goes with the mode whose bindings reach it), and those a box it
+    /// changed names in its settings, before or after (a Change Mode target, a Condition's
+    /// **current mode is …** test: its kind's declared `modes`). The inputs it names the same way:
+    /// those it changed, then those whose starts reach a box it changed.
     fn between(before: Capture, model: &mut ProfileModel) -> Self {
         let inputs = changes(listed_inputs(&before.groups), listed_inputs(&model.groups));
         let boxes = changes(
@@ -320,6 +323,12 @@ impl ModelChange {
                 std::iter::once(c.key.mode.clone()).chain(held.map(|h| h.item.mode.clone()))
             })
             .collect();
+        found.extend(
+            boxes
+                .iter()
+                .flat_map(|c| [&c.before, &c.after].into_iter().flatten())
+                .flat_map(|h| action_registry::modes_named(&h.item)),
+        );
         let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
         let then = SideTables {
             obj_gen: &before.obj_gen,
@@ -393,8 +402,9 @@ impl ModelChange {
     /// The mode `mode` was deleted (04 S46; U2-4): false when the change can't be played any more
     /// because the delete took a box it changes (one on the side the profile is at, `now`, that
     /// `exists` no longer finds). Otherwise its parts for the mode go (the inputs of the mode,
-    /// the boxes put in or taken from the mode's lane, the mode among those it names) and the
-    /// rest stays; true when something is left. A change that doesn't name the mode stays whole.
+    /// the boxes put in or taken from the mode's lane or whose settings name it, the mode among
+    /// those it names) and the rest stays; true when something is left. A change that doesn't
+    /// name the mode stays whole.
     pub(super) fn forget_mode(
         &mut self,
         mode: &str,
@@ -419,10 +429,12 @@ impl ModelChange {
                     .all(|h| h.item.mode != mode)
         });
         self.boxes.retain(|c| {
-            [&c.before, &c.after]
-                .into_iter()
-                .flatten()
-                .all(|h| lane_of(&h.item).is_none_or(|lane| lane.mode != mode))
+            [&c.before, &c.after].into_iter().flatten().all(|h| {
+                lane_of(&h.item).is_none_or(|lane| lane.mode != mode)
+                    && !action_registry::modes_named(&h.item)
+                        .iter()
+                        .any(|m| m == mode)
+            })
         });
         // The side tables of a box the step no longer puts back go with it (3.5: only the parts
         // that name the mode are dropped).

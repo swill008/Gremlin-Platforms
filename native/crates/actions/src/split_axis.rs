@@ -86,6 +86,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Sends the lower and the upper half of an axis down separate paths.",
         form: "action_plugins/split_axis/SplitAxisAction.qml",
         icon: "\u{f859}",
+        modes: None,
     }
 }
 

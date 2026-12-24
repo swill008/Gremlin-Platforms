@@ -137,6 +137,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Runs a program or command.",
         form: "action_plugins/run_command/RunCommandAction.qml",
         icon: "\u{f5c3}",
+        modes: None,
     }
 }
 

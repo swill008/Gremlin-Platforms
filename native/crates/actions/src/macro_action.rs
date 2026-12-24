@@ -1171,6 +1171,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Plays a recorded sequence of key presses, button presses and pauses.",
         form: "action_plugins/macro/MacroAction.qml",
         icon: "\u{f585}",
+        modes: None,
     }
 }
 

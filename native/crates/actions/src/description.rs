@@ -59,5 +59,6 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Holds a note about the binding and does nothing.",
         form: "action_plugins/description/DescriptionAction.qml",
         icon: "\u{f3b9}",
+        modes: None,
     }
 }

@@ -123,6 +123,22 @@ fn collect_targets(element: &Element, out: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+/// The modes a Change Mode box's settings name: its target modes, in file order (the registry's
+/// `modes`, 16 S91; 04 S46). A target with no name names none.
+pub(crate) fn target_modes(element: &Element) -> Vec<String> {
+    fn walk(element: &Element, out: &mut Vec<String>) {
+        if element.tag == "target-mode" {
+            out.extend(property_text(element, "name"));
+        }
+        for child in element.elements() {
+            walk(child, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(element, &mut out);
+    out
+}
+
 /// What Change Mode's warnings read: whether its type needs a target
 /// mode (Switch, Temporary, Cycle) and its target modes; None when the data can't be read.
 pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
@@ -189,6 +205,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Switches the profile to another mode.",
         form: "action_plugins/change_mode/ChangeModeAction.qml",
         icon: "\u{f544}",
+        modes: Some(target_modes),
     }
 }
 

@@ -161,6 +161,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Speaks a text aloud.",
         form: "action_plugins/text_to_speech/TextToSpeechAction.qml",
         icon: "\u{f484}",
+        modes: None,
     }
 }
 

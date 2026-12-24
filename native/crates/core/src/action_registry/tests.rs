@@ -118,6 +118,7 @@ fn declaration_of(row: &serde_json::Value) -> ActionDeclaration {
         what_it_does: text("what_it_does"),
         form: text("form"),
         icon: text("icon"),
+        modes: None,
     }
 }
 
@@ -354,6 +355,7 @@ fn a_stand_in_table_replaces_the_golden_one_for_the_closure_only() {
         what_it_does: "",
         form: "",
         icon: "",
+        modes: None,
     };
     with_declarations(vec![one], || {
         assert_eq!(all().len(), 1);

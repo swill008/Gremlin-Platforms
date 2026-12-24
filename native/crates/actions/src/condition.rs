@@ -868,6 +868,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
             "Runs one of two paths depending on tests of other inputs, the mode or the state.",
         form: "action_plugins/condition/ConditionAction.qml",
         icon: "\u{f109}",
+        modes: Some(mode_test::modes_named),
     }
 }
 

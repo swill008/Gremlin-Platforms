@@ -40,6 +40,23 @@ pub fn modes_of(test: &Element) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The modes a Condition box's settings name: those of every **current mode is …** test in it,
+/// trimmed, each once, in file order (the registry's `modes`, 16 S91; 04 S46).
+pub fn modes_named(action: &Element) -> Vec<String> {
+    let mut tests = Vec::new();
+    super::conditions(action, &mut tests);
+    let mut out: Vec<String> = Vec::new();
+    for test in tests.into_iter().filter(|t| is_mode_test(t)) {
+        for mode in modes_of(test) {
+            let mode = mode.trim().to_owned();
+            if !mode.is_empty() && !out.contains(&mode) {
+                out.push(mode);
+            }
+        }
+    }
+    out
+}
+
 /// The label a Condition's point has on the chart in place of its own name: **any other mode** for
 /// the false point of a Condition whose every test is a mode test (16 S46, S76). None: the point's
 /// plain label, as for a Condition that joins a mode test with other tests.

@@ -280,6 +280,7 @@ fn chain_declaration() -> ActionDeclaration {
         what_it_does: "Runs its steps in turn, one per press.",
         form: "action_plugins/chain/ChainAction.qml",
         icon: "",
+        modes: None,
     }
 }
 

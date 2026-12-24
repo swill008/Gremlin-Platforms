@@ -119,6 +119,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Plays a sound file.",
         form: "action_plugins/play_sound/PlaySoundAction.qml",
         icon: "\u{f49e}",
+        modes: None,
     }
 }
 

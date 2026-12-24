@@ -467,6 +467,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Waits, then continues, once or several times.",
         form: "action_plugins/wait/WaitAction.qml",
         icon: "\u{f41f}",
+        modes: None,
     }
 }
 

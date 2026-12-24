@@ -87,6 +87,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Scales how strongly the axis moves.",
         form: "action_plugins/axis_sensitivity/AxisSensitivityAction.qml",
         icon: "\u{f552}",
+        modes: None,
     }
 }
 

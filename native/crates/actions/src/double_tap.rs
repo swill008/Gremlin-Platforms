@@ -306,6 +306,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Tells a single press from two quick presses.",
         form: "action_plugins/double_tap/DoubleTapAction.qml",
         icon: "\u{f26f}",
+        modes: None,
     }
 }
 

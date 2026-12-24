@@ -456,6 +456,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Tells a short press from a long press.",
         form: "action_plugins/tempo/TempoAction.qml",
         icon: "\u{f580}",
+        modes: None,
     }
 }
 

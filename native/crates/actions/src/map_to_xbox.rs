@@ -225,6 +225,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Sends the input to a virtual Xbox 360 controller.",
         form: "action_plugins/map_to_xbox/MapToXboxAction.qml",
         icon: "\u{f11b}",
+        modes: None,
     }
 }
 

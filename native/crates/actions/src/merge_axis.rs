@@ -99,6 +99,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         what_it_does: "Combines two axes into one.",
         form: "action_plugins/merge_axis/MergeAxisAction.qml",
         icon: "\u{f85c}",
+        modes: None,
     }
 }
 
