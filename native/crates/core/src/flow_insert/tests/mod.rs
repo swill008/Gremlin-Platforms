@@ -6,3 +6,4 @@
 mod copy;
 mod outside;
 mod plan;
+mod shared_edit;
