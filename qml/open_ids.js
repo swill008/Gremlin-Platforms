@@ -18,20 +18,27 @@
 
 .import "helpers.js" as Helpers
 .import "sensitivity_open.js" as SensitivityOpen
+.import "row_lookup.js" as RowLookup
 
 function _onTab(tab) {
     return !!uiState && uiState.currentRoom === "configuration" && uiState.currentTab === tab
 }
 
-// A device's card by its shown name, among the source cards or the destination cards.
-function _deviceCard(direction, name) {
-    var list = _mainDevices.deviceStepList(direction)
-    var want = String(name || "").toLowerCase()
-    for (var i = 0; i < list.length; ++i) {
-        if (String(list[i].label).toLowerCase() === want)
-            return list[i].card
-    }
-    return null
+// A device's card among the source cards or the destination cards (`direction`), as
+// bindings.list and the Binding Flow Editor's open take the device (13 S124, S143): its id
+// (guid, any case, braces or not) through the program's card-by-id owner (Main.qml's
+// _cardForGuid, which finds a card stacked under another too, as MainDevices.qml and
+// MainGoTo.qml use it), else its shown name through the one shared lookup (row_lookup.js,
+// 13 S124). An id that belongs to a card of the other direction is no card; so is a shown
+// name that fits several devices (the lookup refuses it).
+function _deviceCard(direction, device) {
+    var byId = _cardForGuid(device)
+    if (byId)
+        return (byId.direction || "source") === direction ? byId : null
+    var found = RowLookup.lookup(_mainDevices.deviceStepList(direction), device,
+                                 function(e) { return "" },
+                                 function(e) { return e.label })
+    return found.row ? found.row.card : null
 }
 
 // True when the device page of this card is the page shown.
