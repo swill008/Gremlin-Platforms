@@ -180,7 +180,8 @@ impl ProfileModel {
     /// program's own `editing_locked` (owned by
     /// `ProfileHost`), handed over by `ProfileHost::bind`; this is the same lock, not a second
     /// one. The edit surfaces read it through [`refuse_edit`](Self::refuse_edit): a binding's
-    /// edits, an action's edits and the action tree, the modes, the scripts.
+    /// edits, an action's edits and the action tree, the modes, the scripts; the one Undo list
+    /// through [`lock_refusal`](Self::lock_refusal).
     pub fn set_edit_lock(&mut self, locked: Option<Box<dyn Fn() -> bool + Send>>) {
         self.edit_lock = locked;
     }
@@ -192,13 +193,20 @@ impl ProfileModel {
 
     /// The guard every edit surface passes (04 S49): true while a Run is going, with the
     /// program's existing log line and nothing else (no new message text anywhere); the
-    /// edit then does nothing.
+    /// edit then does nothing. A box's place is the one exception: `move_boxes` doesn't ask.
     pub fn refuse_edit(&self) -> bool {
         if !self.edits_locked() {
             return false;
         }
         log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
         true
+    }
+
+    /// The lock as the one Undo list asks it (04 S49): while a Run is going a step is refused
+    /// with "The profile is running." (and [`refuse_edit`](Self::refuse_edit)'s log line) unless
+    /// it `passes`: a move of boxes (`StepKind::Move`) and the OSC page's feedback steps.
+    pub(super) fn lock_refusal(&self, passes: bool) -> Option<Refusal> {
+        (!passes && self.refuse_edit()).then(Refusal::running)
     }
 
     /// The refusal as an error, for the edits that answer a `Result` (shown nowhere; the
