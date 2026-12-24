@@ -134,3 +134,11 @@ The wave 2 addendum's section 7 (claude/plans/2026-12-23-binding-flow-stage1-wav
 13 a) Help > Keyboard Shortcuts... (Ctrl+K), id flowEditor.shortcuts.open; added to 16 S60.
 14 a) a new "current mode is" test starts on the dialog's own mode; 16 S45 and 05 S195 reworded.
 15 a) a lane is drawn at most as tall as the chart's visible height less the next lane's title row; taller lanes scroll.
+
+Later overnight decisions (21:45):
+- Update your files window wording the spec does not give (CONVWIN): the unused-action lines (amber, under each file),
+  "The file was converted and checked." for a single file, and no Close button when no clean-up is offered: taken as
+  the writer wrote them; checked against the glossary at the end of the stage (U4).
+- The What's New bar shows only after the Update your files window (01 S268): SHELL holds it while that window is open.
+- Edit counting in a box settings dialog: nothing counts as a profile edit until OK (16 S83).
+- The Current Mode test value is the string "6", like the other operator entries.
