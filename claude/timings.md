@@ -3472,3 +3472,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | MAP-KEEPER8 (Sonnet): map lines for the after-checkpoint fixes on pages 01, 02, 09, 13, 14 + README | map keeper | rough 10-15 min | 6 min | 20:06-20:12 |
 | 2026-12-23 | TRACE-WORDS (Haiku): trace.log older-copies wording in Help and three comments | agent fix | 3-8 min | 1 min | 20:06-20:07 |
 | 2026-12-23 | Lead: gate 46 compile fix (TraceView Threading impl + import), two rounds through the box's VM gate | lead fix from gate output | 1-3 min each | 1 min each | 20:06-20:13 |
+| 2026-12-23 | WAVE1-MERGE (Opus): 18 wave 1 branches into bf/stage1, merge-only lines, covered_by, seam fixes, literals, OT-8 lines; no cargo | many-branch integration merge | rough 20-35 min (no data) | 17 min | 20:14-20:31 |
+| 2026-12-23 | PC wave 2 prep (6 Sonnet, read only): a file map and test plan per PC group | prep read | rough 8-15 min (no data) | 2-5 min each | 20:15-20:20 |
+| 2026-12-23 | Box job 48: Opus review of the PC's 14 wave 1 branches (5 reviewers, by subject) | box review | box estimate | about 20 min; 21 blockers | 20:15-20:35 |
+| 2026-12-23 | Box job 49: wave 2 prep for 10 groups (4 Sonnet) | prep read | box estimate | about 10 min | 20:15-20:25 |
+| 2026-12-23 | Lead: three gate 46+47 test and lint fixes (check_result_for test-only, the trace date line test, the previous-run test's check) | lead fix from gate output | 1-3 min each | 2-3 min each | 20:21-20:30 |
