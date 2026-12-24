@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reading a profile file: the XML text into a [`Profile`] and [`Element`] trees.
-
-use std::collections::HashSet;
+//! Reading a profile file: the XML text into a [`Profile`] and [`Element`] trees. Only version
+//! 17 is read (04 S25); the older layouts are refused with [`GremlinError::old_layout`].
 
 use crate::error::{ErrorText, GremlinError, Result};
+use crate::flow::xml::{connections_of, place_of};
 
 use super::{
-    default_settings, Binding, Device, Element, Input, Mode, Node, Profile, BOM, READABLE_VERSIONS,
+    default_settings, Binding, Device, Element, Input, Mode, Node, Profile, BOM, CURRENT_VERSION,
+    READABLE_VERSIONS,
 };
+
+/// ONE-TIME (OT-8): the versions of the layout before the Binding Flow Editor, each binding a
+/// list of actions (04 S25). Once the converter goes they get the "only version 17" sentence.
+const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
 
 /// Reads a profile file's text (a leading byte order mark is allowed).
 pub fn read(text: &str) -> Result<Profile> {
@@ -22,11 +27,12 @@ pub fn read(text: &str) -> Result<Profile> {
 /// also written to the system log).
 pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
     let root = parse_element(text)?;
+    let version = readable_version(&root)?;
     let warnings = mode_warnings(&root);
     for warning in &warnings {
         log::warn!(target: "system", "{warning}");
     }
-    Ok((read_root(&root)?, warnings))
+    Ok((read_root(&root, version)?, warnings))
 }
 
 /// The warnings of reading the mode list.
@@ -59,29 +65,55 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
     out
 }
 
-fn read_root(root: &Element) -> Result<Profile> {
+/// The file's version when it can be read: version 17 only (04 S25, 09 S48). Versions 14, 15
+/// and 16, and a file of any other version that has the old shape ([`is_old_layout`]), are the
+/// old layout; any other version gets "This profile is of version N; only version 17 can be
+/// read.".
+fn readable_version(root: &Element) -> Result<u32> {
     let version_text = root.attribute("version").unwrap_or("0");
     let version: u32 = version_text.trim().parse().map_err(|_| {
         GremlinError::profile(format!(
             "The profile version '{version_text}' isn't a number."
         ))
     })?;
+    // ONE-TIME (OT-8): the old layout, by number and by shape (16 S279).
+    if OLD_VERSIONS.contains(&version) || is_old_layout(root) {
+        return Err(GremlinError::old_layout());
+    }
     if !READABLE_VERSIONS.contains(&version) {
-        let readable: Vec<String> = READABLE_VERSIONS.iter().map(u32::to_string).collect();
         return Err(GremlinError::profile(format!(
-            "This profile is of version {version}; only versions {} can be read.",
-            readable.join(" and ")
+            "This profile is of version {version}; only version {CURRENT_VERSION} can be read."
         )));
     }
+    Ok(version)
+}
 
+/// ONE-TIME (OT-8): the old layout's shape (16 S279): an `<action-configuration>`, a
+/// `<root-action>`, or an `<action-id>` inside an `<action>`, anywhere under `root` (`root`
+/// itself included). The converter and every old-layout answer use it: it finds an old profile,
+/// a Device Pack's or a Library configuration's profile part and a recovery copy's inner text
+/// whatever number they carry.
+pub fn is_old_layout(root: &Element) -> bool {
+    fn old(element: &Element, in_action: bool) -> bool {
+        match element.tag.as_str() {
+            "action-configuration" | "root-action" => return true,
+            "action-id" if in_action => return true,
+            _ => {}
+        }
+        let in_action = in_action || element.tag == "action";
+        element.elements().any(|child| old(child, in_action))
+    }
+    old(root, false)
+}
+
+fn read_root(root: &Element, version: u32) -> Result<Profile> {
     let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
     let library: Vec<Element> = sections("library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action").cloned())
         .collect();
-    let known = action_ids(&library);
     let mut inputs = Vec::new();
     for node in sections("inputs").flat_map(|s| s.elements().filter(|e| e.tag == "input")) {
-        inputs.push(read_input(node, &known)?);
+        inputs.push(read_input(node)?);
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
     let devices = sections("devices")
@@ -168,50 +200,15 @@ fn is_xml_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n' | '\r')
 }
 
-/// The ids of these actions, as `normalize_uuid` gives them.
-pub(crate) fn action_ids(library: &[Element]) -> HashSet<String> {
-    library
-        .iter()
-        .filter_map(|a| a.attribute("id").map(crate::profile_model::normalize_uuid))
-        .collect()
-}
-
-/// An input block (`<input>`) over the actions it may name ([`action_ids`]).
-pub(crate) fn read_input(node: &Element, known: &HashSet<String>) -> Result<Input> {
+/// An input block (`<input>`) with its binding starts, in order. A connection is kept as read
+/// even when no box has its `to` id: the model leaves it out when it opens the profile (04 S26).
+pub(crate) fn read_input(node: &Element) -> Result<Input> {
     let input_type = node.required_text("input-type")?;
     let device_id = node.required_text("device-id")?;
     let input_id = node.required_text("input-id")?;
     let mut bindings = Vec::new();
-    for entry in node.elements().filter(|e| e.tag == "action-configuration") {
-        let root_action = entry.required_text("root-action")?;
-        // UUIDs are compared (`library.has_action(uuid)`) and named as
-        // `str(UUID)`, the input by `InputItem.descriptor()`.
-        let wanted = crate::profile_model::normalize_uuid(&root_action);
-        if !known.contains(&wanted) {
-            return Err(GremlinError::profile(format!(
-                "{} links to an invalid library item {wanted}",
-                crate::profile_model::python_descriptor_of(&device_id, &input_type, &input_id)
-            )));
-        }
-        let behavior = entry.required_text("behavior")?;
-        // Only an axis or hat used as a button has one
-        // (the virtual button).
-        let needs_virtual_button =
-            matches!(input_type.as_str(), "axis" | "hat") && behavior == "button";
-        let virtual_button = if needs_virtual_button {
-            Some(entry.child("virtual-button").cloned().ok_or_else(|| {
-                GremlinError::profile(format!(
-                    "Missing virtual-button entry for input {input_id} of device {device_id}"
-                ))
-            })?)
-        } else {
-            None
-        };
-        bindings.push(Binding {
-            root_action,
-            behavior,
-            virtual_button,
-        });
+    for entry in node.elements().filter(|e| e.tag == "binding") {
+        bindings.push(read_binding(entry, &device_id, &input_type, &input_id)?);
     }
     let osc_uid = node
         .child_text("osc-uid")
@@ -225,6 +222,46 @@ pub(crate) fn read_input(node: &Element, known: &HashSet<String>) -> Result<Inpu
         osc_uid,
         bindings,
         action_name: node.child_text("action-name").unwrap_or_default(),
+    })
+}
+
+/// One binding start (`<binding id>`): Treat as, the virtual button an axis or hat used as a
+/// button needs (04 S69), the Note, the place and the connections from its point `out`
+/// (read by `flow::xml`, the one reader of those children).
+fn read_binding(
+    entry: &Element,
+    device_id: &str,
+    input_type: &str,
+    input_id: &str,
+) -> Result<Binding> {
+    let id = entry
+        .attribute("id")
+        .filter(|id| !id.trim().is_empty())
+        .ok_or_else(|| {
+            GremlinError::profile(format!(
+                "Missing binding id for input {input_id} of device {device_id}"
+            ))
+        })?
+        .to_owned();
+    let behavior = entry.required_text("behavior")?;
+    // Only an axis or hat used as a button has one (the virtual button).
+    let needs_virtual_button = matches!(input_type, "axis" | "hat") && behavior == "button";
+    let virtual_button = if needs_virtual_button {
+        Some(entry.child("virtual-button").cloned().ok_or_else(|| {
+            GremlinError::profile(format!(
+                "Missing virtual-button entry for input {input_id} of device {device_id}"
+            ))
+        })?)
+    } else {
+        None
+    };
+    Ok(Binding {
+        id,
+        behavior,
+        virtual_button,
+        note: entry.child_text("note").unwrap_or_default(),
+        place: place_of(entry),
+        connections: connections_of(entry),
     })
 }
 

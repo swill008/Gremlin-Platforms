@@ -300,10 +300,16 @@ pub enum FileKind {
 
 /// The plain sentence for a file that can't be read (gripe 92): the parser's or the
 /// loader's own words never reach a window. Callers log the exact `reason`.
-/// "The file is empty." (no XML at all), "This isn't a profile file." / "This isn't a
-/// device file." (not XML, or not a device file), "This profile was made by a newer version
-/// of the program." and otherwise "This file can't be read.".
+/// "This file uses the old layout. Update it to open it." (a profile or pack in the layout
+/// before the Binding Flow Editor), "The file is empty." (no XML at all), "This isn't a
+/// profile file." / "This isn't a device file." (not XML, or not a device file), "This
+/// profile was made by a newer version of the program." and otherwise "This file can't be
+/// read.".
 pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
+    // ONE-TIME (OT-8): before "newer version" and the generic sentence (16 S304, S305).
+    if reason.contains(crate::error::OLD_LAYOUT_SENTENCE) {
+        return crate::error::OLD_LAYOUT_SENTENCE.to_owned();
+    }
     let xml_parse = reason.contains(": line ") && reason.contains(", column ");
     if reason.contains("no element found") {
         return "The file is empty.".to_owned();
@@ -330,8 +336,8 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
     "This file can't be read. Check that it's the right file and try again.".to_owned()
 }
 
-/// "This profile is of version N; only versions ... can be read." with N above every
-/// version the program reads.
+/// "This profile is of version N; only version 17 can be read." with N above every version
+/// the program reads.
 fn newer_profile_version(reason: &str) -> bool {
     let Some(rest) = reason.split("This profile is of version ").nth(1) else {
         return false;
@@ -344,3 +350,6 @@ fn newer_profile_version(reason: &str) -> bool {
         .unwrap_or(0);
     digits.parse::<u32>().is_ok_and(|n| n > newest)
 }
+
+#[cfg(test)]
+mod tests;

@@ -6,10 +6,14 @@ use super::*;
 use crate::pyfloat::python_float;
 use std::collections::BTreeMap;
 
-const SAMPLES: [(&str, &str); 4] = [
+const SAMPLES: [(&str, &str); 5] = [
     (
         "actions_all.xml",
         include_str!("../../../../../test/golden_files/profile/actions_all.xml"),
+    ),
+    (
+        "v17_sample.xml",
+        include_str!("../../../../../test/golden_files/profile/v17_sample.xml"),
     ),
     (
         "devices_mixed.xml",
@@ -347,7 +351,7 @@ fn the_mode_chain_stops_at_a_loop_and_at_a_missing_parent() {
 }
 
 fn with_modes(modes: &str) -> String {
-    format!("<profile version=\"16\"><modes>{modes}</modes></profile>")
+    format!("<profile version=\"17\"><modes>{modes}</modes></profile>")
 }
 
 #[test]
@@ -384,6 +388,7 @@ fn modes_are_read_as_python_reads_them() {
 fn versions_outside_the_readable_ones_are_refused() {
     for text in [
         "<profile version=\"13\"/>",
+        "<profile version=\"18\"/>",
         "<profile/>",
         "<profile version=\"x\"/>",
     ] {
@@ -392,16 +397,21 @@ fn versions_outside_the_readable_ones_are_refused() {
             "{text}"
         );
     }
-    assert_eq!(read("<profile version=\"14\"/>").unwrap().version, 14);
+    assert_eq!(read("<profile version=\"17\"/>").unwrap().version, 17);
 }
 
+/// A connection to an id no box has is read as written: the model leaves it out when it opens
+/// the profile and says so (04 S26). Old code: a binding to a missing action was refused.
 #[test]
-fn a_binding_to_a_missing_action_is_refused() {
-    let text = "<profile version=\"16\"><inputs><input><device-id>d</device-id>\
+fn a_connection_to_a_missing_box_is_read_as_written() {
+    let text = "<profile version=\"17\"><inputs><input><device-id>d</device-id>\
         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-        <action-configuration><root-action>nope</root-action><behavior>button</behavior>\
-        </action-configuration></input></inputs></profile>";
-    assert!(matches!(read(text), Err(GremlinError::Profile(_))));
+        <binding id=\"s\"><behavior>button</behavior><connect id=\"c\" to=\"nope\"/>\
+        </binding></input></inputs></profile>";
+    let profile = read(text).unwrap();
+    let connections = &profile.inputs[0].bindings[0].connections;
+    assert_eq!(connections.len(), 1);
+    assert_eq!(connections[0].to, "nope");
 }
 
 #[test]
@@ -440,7 +450,7 @@ fn compare_helper_sees_differences() {
 // ---- Gap fixes: RUST-PROFILE-PRUNE, -VERSION, -SECTIONS, -LOAD-WARNINGS. Expected
 // text is what the old writer (ElementTree + minidom) wrote for the same input.
 
-const GAP_FILE: &str = r#"<profile version="14" xmlns:x="urn:a" xmlns:y="urn:b">
+const GAP_FILE: &str = r#"<profile version="17" xmlns:x="urn:a" xmlns:y="urn:b">
     <extra>dropped</extra>
     <inputs>
         <input>
@@ -448,18 +458,13 @@ const GAP_FILE: &str = r#"<profile version="14" xmlns:x="urn:a" xmlns:y="urn:b">
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</root-action>
+            <binding id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="dddddddd-dddd-4ddd-8ddd-dddddddddddd" to="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"/>
+            </binding>
         </input>
     </inputs>
     <library>
-        <action id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" type="root">
-            <actions>
-                <action-id>bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</action-id>
-            </actions>
-        </action>
         <action id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" type="zz" x:foo="1" y:bar="2" xml:lang="en">
             <x:child y:k="v">t</x:child>
         </action>
@@ -468,18 +473,18 @@ const GAP_FILE: &str = r#"<profile version="14" xmlns:x="urn:a" xmlns:y="urn:b">
 </profile>"#;
 
 #[test]
-fn write_prunes_unused_actions_and_writes_version_16() {
+fn write_prunes_unreached_boxes_and_writes_version_17() {
     let profile = read(GAP_FILE).unwrap();
-    assert_eq!(profile.version, 14);
-    assert_eq!(profile.library.len(), 3);
+    assert_eq!(profile.version, 17);
+    assert_eq!(profile.library.len(), 2);
     let written = write(&profile);
-    assert!(written.contains("version=\"16\""), "{written}");
+    assert!(written.contains("version=\"17\""), "{written}");
     assert!(!written.contains("cccccccc"), "{written}");
-    // The unused action is gone, the one reached through the root action stays.
+    // The box nothing reaches is gone, the one the binding's connection reaches stays.
     assert!(written.contains("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\" type=\"zz\""));
     let again = read(&written).unwrap();
-    assert_eq!(again.library.len(), 2);
-    assert_eq!(again.version, 16);
+    assert_eq!(again.library.len(), 1);
+    assert_eq!(again.version, 17);
 }
 
 #[test]
@@ -487,7 +492,7 @@ fn unknown_sections_go_and_namespaces_are_written_as_elementtree_does() {
     let written = write(&read(GAP_FILE).unwrap());
     assert!(!written.contains("extra"), "{written}");
     assert!(
-        written.contains("<profile xmlns:ns0=\"urn:a\" xmlns:ns1=\"urn:b\" version=\"16\">"),
+        written.contains("<profile xmlns:ns0=\"urn:a\" xmlns:ns1=\"urn:b\" version=\"17\">"),
         "{written}"
     );
     assert!(
@@ -510,7 +515,7 @@ fn unknown_sections_go_and_namespaces_are_written_as_elementtree_does() {
 
 #[test]
 fn mode_load_warnings_are_the_ones_python_returns() {
-    let text = |modes: &str| format!("<profile version=\"16\"><modes>{modes}</modes></profile>");
+    let text = |modes: &str| format!("<profile version=\"17\"><modes>{modes}</modes></profile>");
     let warnings = |modes: &str| read_with_warnings(&text(modes)).unwrap().1;
     assert_eq!(
         warnings("<mode>A</mode><mode>A</mode><mode> </mode><mode></mode><mode>B</mode>"),
