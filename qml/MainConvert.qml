@@ -72,7 +72,9 @@ QtObject {
         _window = win
         // No saved place (01 S265): centred on the main window.
         win.x = _root.x + Math.round((_root.width - win.width) / 2)
-        win.y = _root.y + Math.round((_root.height - win.height) / 2)
+        // Centred on the main window's middle line, kept there and on the screen as the height
+        // changes (the list, the progress and the report differ in height).
+        win.centreY = _root.y + _root.height / 2
         win.finished.connect(function(ran, all) {
             var waiting = _convert._thens
             _convert._window = null
