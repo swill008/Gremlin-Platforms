@@ -95,11 +95,12 @@ Item {
     readonly property var shownLights: _live.shown
     readonly property string foundText: _live.foundText
     // The found control's paths (16 S105): [{start, lane, x, y, w, h}], chart
-    // places, a little room round each (flow_cull.js pathRect()).
+    // places, each the outside of its frame at this zoom; flow_cull.js
+    // pathRect() owns the room round the boxes and the border inside it.
     readonly property var foundPaths: {
         var out = []
         for (var id in _live.foundIds) {
-            var r = Cull.pathRect(chart, nodes, id, layout, layout.box.h / 6)
+            var r = Cull.pathRect(chart, nodes, id, layout, zoom)
             if (r) {
                 r.start = id
                 out.push(r)

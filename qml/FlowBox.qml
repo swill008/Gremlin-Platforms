@@ -3,6 +3,7 @@
 
 import QtQuick
 import Gremlin.Style
+import "flow_cull.js" as Cull
 import "flow_hit.js" as Hit
 
 // One box on the Binding Flow Editor's chart (16 S67, S68): a control's box (a
@@ -203,15 +204,16 @@ Item {
         elide: Text.ElideRight
     }
 
-    // The live words under the box: count, values, where it stopped (16 S108-S110).
-    // No line wraps, so the words stay in the gap above the next row; where a
-    // press stopped they sit in a red frame as long as the words (picture 05).
+    // The live words under the box: count, where it stopped (16 S108, S109). One
+    // line in the band flow_cull.js keeps for them (NOTE_TOP, NOTE_H), whatever
+    // the font: the words shrink to fit it. Where a press stopped they sit in a
+    // red frame as long as the words (picture 05).
     Rectangle {
         objectName: "flowBoxNoteFrame"
         visible: _box._stopNote
-        y: parent.height + 2
-        width: _note.implicitWidth + 2 * _note.x
-        height: _note.implicitHeight + 2
+        y: parent.height + Cull.NOTE_TOP
+        width: _note.contentWidth + 2 * _note.x
+        height: Cull.NOTE_H
         radius: height / 2
         color: Style.dangerFill
         border.color: Style.danger
@@ -221,10 +223,14 @@ Item {
         objectName: "flowBoxNote"
         visible: _box.note !== ""
         x: _box._stopNote ? 7 : 0
-        y: parent.height + (_box._stopNote ? 3 : 2)
+        y: parent.height + Cull.NOTE_TOP + 1
+        height: Cull.NOTE_H - 2
         text: _box.note
         color: _box._stopNote ? Style.fgStrong : Style.okText
         font.pixelSize: 10
+        fontSizeMode: Text.VerticalFit
+        minimumPixelSize: 6
+        verticalAlignment: Text.AlignVCenter
         wrapMode: Text.NoWrap
     }
 }

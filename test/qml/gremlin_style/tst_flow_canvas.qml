@@ -12,6 +12,7 @@ import QtQuick.Controls
 import QtTest
 import Gremlin.Style
 import "../../../qml"
+import "../../../qml/flow_cull.js" as Cull
 import "../../../qml/flow_zoom.js" as Zoom
 import "../../../qml/flow_find.js" as Find
 
@@ -521,10 +522,10 @@ TestCase {
         compare(find("flowBox:b2").light, "")
     }
 
-    // The stop words stay on one line (16 S109; picture 05), so they sit in the gap
-    // above the next row: rows are 80 apart and boxes 56 tall (flow_layout ROW and
-    // BOX). Before, words longer than 1.5 box widths wrapped onto a second line that
-    // ran into the next row's box.
+    // The stop words stay on one line (16 S109; picture 05), so they sit in the band
+    // flow_cull.js keeps for them under the box (NOTE_BAND), above the next row.
+    // Before, words longer than 1.5 box widths wrapped onto a second line that ran
+    // into the next row's box.
     function test_the_stop_words_stay_on_one_line_above_the_next_row() {
         var words = "stopped here: TWCS Throttle Button 3 and TWCS Throttle Button 4 aren't all held"
                     + " (nothing on false)"
@@ -541,12 +542,12 @@ TestCase {
                "the words are longer than the old wrap width: " + metrics.advanceWidth)
         compare(note.lineCount, 1)
         verify(!note.truncated)
-        verify(note.y + note.height <= 80, "the note ends at " + (note.y + note.height))
+        verify(note.y + note.height <= box.height + Cull.NOTE_BAND, "the note ends at " + (note.y + note.height))
         // In a red frame as long as the words, also above the next row.
         var frame = find("flowBoxNoteFrame", box)
         verify(frame.visible)
         verify(frame.width >= note.x + note.implicitWidth)
-        verify(frame.y + frame.height <= 80, "the frame ends at " + (frame.y + frame.height))
+        verify(frame.y + frame.height <= box.height + Cull.NOTE_BAND, "the frame ends at " + (frame.y + frame.height))
         // A count is plain green words, with no frame.
         verify(!find("flowBoxNoteFrame", find("flowBox:b1")).visible)
         compare(find("flowBoxNote", find("flowBox:b1")).lineCount, 1)

@@ -165,7 +165,8 @@ function shownBindings(lane, frame, scroll, layout) {
 }
 
 // The line of one connection from its out point to its target's in point; a
-// Wait box's loop back runs under both boxes (16 S79).
+// Wait box's loop back runs under both boxes, LOOP_Y below the lower one, clear
+// of their live words (16 S79).
 function pathOf(c, from, to, layout) {
     var pts = Hit.outPoints(from, layout)
     var p = pts[0]
@@ -177,7 +178,7 @@ function pathOf(c, from, to, layout) {
     if (!p)
         return []
     if (c.loop_back) {
-        var low = Math.max(from.y, to.y) + layout.box.h + layout.box.h / 4
+        var low = Math.max(from.y, to.y) + layout.box.h + LOOP_Y
         var g = layout.box.h / 4
         return [{ x: p.x, y: p.y }, { x: p.x + g, y: p.y }, { x: p.x + g, y: low },
                 { x: q.x - g, y: low }, { x: q.x - g, y: q.y }, { x: q.x, y: q.y }]
@@ -443,20 +444,46 @@ function bringRectsIntoView(frames, scrolls, rects, titleRow) {
     return { scrolls: next, rect: Zoom.bounds(shown) }
 }
 
-// How far under a box its live words reach (16 S109, S110): the note starts 2
-// units below the box (FlowBox.qml) and its frame is one line of 10 px words
-// high. The one place that says where those words are: a found path's frame
-// (below) clears them. Rows are 24 apart (flow_layout ROW less BOX_H), so the
-// frame's room above the next row's boxes is what is left of that gap.
-var NOTE_BAND = 16
-var FOUND_TOP = 4
+// The band under a row of boxes (16 S79, S105, S108, S109), in chart units
+// from the boxes' bottom edge: the one owner of how far what is drawn there
+// reaches. From the top: a box's live words (FlowBox.qml), a found frame's
+// bottom edge (pathRect()), a Wait box's loop line and its caption, the mark
+// and "loops through the Wait box" (pathOf(), FlowConnection.qml), then the
+// next row's found frame top. The heights are fixed: the words shrink to fit
+// them (Text.VerticalFit), the band never grows with the font. UNDER_ROW is
+// the gap flow_layout's ROW leaves between two rows (ROW less the box height;
+// test/unit/test_flow_under_row.py holds the two together).
+var UNDER_ROW = 52
+// A box's live words: their frame's top and its fixed height.
+var NOTE_TOP = 2
+var NOTE_H = 15
+// How far a box's live words reach below it.
+var NOTE_BAND = NOTE_TOP + NOTE_H
+// A found frame's border: 2 px on screen, at most EDGE_MAX chart units (2 px
+// down to 33%), so the band keeps room for it at every zoom.
+var EDGE_MAX = 6
+// A loop's line, below the words and a found frame's bottom edge; its mark and
+// note hang under it, CAPTION_H high, down to LOOP_BAND.
+var LOOP_Y = NOTE_BAND + 1 + EDGE_MAX + 2
+var CAPTION_H = 14
+var LOOP_BAND = LOOP_Y + 2 + CAPTION_H
+// The found frame's room above its boxes (inside its border): what the band of
+// the row above leaves, with that border.
+var FOUND_TOP = UNDER_ROW - LOOP_BAND - 1 - EDGE_MAX
+
+// A found frame's border width in chart units at `zoom`.
+function foundEdge(zoom) {
+    return Math.min(EDGE_MAX, 2 / Math.max(0.01, zoom))
+}
 
 // The rectangle round one binding's path in its lane (16 S105): its control's
-// box, its gates and the boxes of its band, in chart places, `pad` round them
-// at the sides; above, FOUND_TOP; below, the room a box's live words need (the
-// previous row's words above the frame and this row's below it stay outside its
-// edges): {lane, x, y, w, h}, or null when the start is not drawn.
-function pathRect(chart, all, start, layout, pad) {
+// box, its gates and the boxes of its band, in chart places. Inside its border
+// (`foundEdge(zoom)` wide, counted here): at the sides 2 more than a loop's
+// line runs beside its boxes (pathOf()), FOUND_TOP above and the band of a
+// box's live words below, so those words sit inside the frame and the row
+// above's, and a loop's line and caption, stay outside it. {lane, x, y, w, h},
+// or null when the start is not drawn.
+function pathRect(chart, all, start, layout, zoom) {
     var n = all[start]
     if (!n)
         return null
@@ -472,6 +499,8 @@ function pathRect(chart, all, start, layout, pad) {
             rects.push({ x: b.x, y: b.y, w: bw, h: bh })
     }
     var r = Zoom.bounds(rects)
-    var below = NOTE_BAND + 1
-    return { lane: n.lane, x: r.x - pad, y: r.y - FOUND_TOP, w: r.w + 2 * pad, h: r.h + FOUND_TOP + below }
+    var side = bh / 4 + 2 + foundEdge(zoom)
+    var top = FOUND_TOP + foundEdge(zoom)
+    var below = NOTE_BAND + 1 + foundEdge(zoom)
+    return { lane: n.lane, x: r.x - side, y: r.y - top, w: r.w + 2 * side, h: r.h + top + below }
 }
