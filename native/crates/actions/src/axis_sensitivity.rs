@@ -5,6 +5,7 @@
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, InputValue, Value};
+use gremlin_core::flow::OUT;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, Activation, BuildContext,
@@ -22,19 +23,23 @@ struct AxisSensitivity {
 }
 
 impl Action for AxisSensitivity {
-    /// Per event: a number is reshaped in place, later actions see it (S152); a
-    /// button or hat value is left alone.
-    fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
+    /// Per event: a number is reshaped and goes along the connections of the `out` point only
+    /// (16 S17, S152); the boxes beside this one get the value as it arrived. A button or hat
+    /// value is left alone and goes on as it is.
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let InputValue::Axis(current) = value.current else {
+            ctx.emit(OUT, event, value);
             return false;
         };
-        value.current = InputValue::Axis(sensitivity(
+        let mut changed = *value;
+        changed.current = InputValue::Axis(sensitivity(
             current,
             self.curvature as f64,
             self.output_range as f64,
             self.shape,
             self.gentle_end,
         ));
+        ctx.emit(OUT, event, &changed);
         true
     }
 }
@@ -88,7 +93,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::axis_common::harness::{action, move_axis, out, prop, root, wiring};
+    use crate::axis_common::harness::{action, connects, move_axis, out, prop, root, wiring};
     use gremlin_core::output::Recorder;
     use gremlin_core::wiring::Wiring;
 
@@ -97,12 +102,13 @@ mod tests {
         let body = prop("string", "shape", shape)
             + &prop("string", "gentle-end", gentle)
             + &prop("int", "curvature", &curvature.to_string())
-            + &prop("int", "output-range", &output.to_string());
+            + &prop("int", "output-range", &output.to_string())
+            + &connects("s", "out", &["o"]);
         wiring(
             register,
             &["r"],
             &[
-                root("r", &["s", "o"]),
+                root("r", &["s"]),
                 action("s", "axis-sensitivity", &body),
                 out("o", "axis", 1),
             ],
@@ -206,11 +212,39 @@ mod tests {
             register,
             &["r"],
             &[
-                root("r", &["s", "o"]),
-                action("s", "axis-sensitivity", &prop("string", "shape", "weird")),
+                root("r", &["s"]),
+                action(
+                    "s",
+                    "axis-sensitivity",
+                    &(prop("string", "shape", "weird") + &connects("s", "out", &["o"])),
+                ),
                 out("o", "axis", 1),
             ],
         );
         near(move_axis(&mut w, &rec, 1, 0.4)[0].1, 0.4);
+    }
+
+    /// 16 S17: only the out connection gets the reshaped value; a box beside it gets the
+    /// value as it came.
+    #[test]
+    fn only_the_out_connection_gets_the_changed_value() {
+        let body = prop("string", "shape", "center")
+            + &prop("int", "curvature", "0")
+            + &prop("int", "output-range", "50")
+            + &connects("s", "out", &["o"]);
+        let (mut w, rec) = wiring(
+            register,
+            &["r"],
+            &[
+                root("r", &["s", "beside"]),
+                action("s", "axis-sensitivity", &body),
+                out("o", "axis", 1),
+                out("beside", "axis", 2),
+            ],
+        );
+        let got = move_axis(&mut w, &rec, 1, 1.0);
+        let value_of = |n: u32| got.iter().find(|(a, _)| *a == n).map(|(_, v)| *v).unwrap();
+        near(value_of(1), 0.5);
+        near(value_of(2), 1.0);
     }
 }

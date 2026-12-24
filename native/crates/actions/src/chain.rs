@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Chain: each press runs the next sequence of actions; after a pause longer than the
-//! timeout it starts again from the first.
+//! Chain: each press takes the next of its numbered points ("1" to its `steps` setting); after a
+//! pause longer than the timeout it starts again from the first.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, ModeType, Value};
 use gremlin_core::profile_xml::Element;
-use gremlin_core::wiring::{action_ids, Action, ActionContext, ActionFactory, BuildContext};
+use gremlin_core::wiring::{
+    Action, ActionContext, ActionFactory, BuildContext, Explain, InputState,
+};
 
-use crate::tempo::{read_activation, required_float, run_all, seconds, truthy, Children};
+use crate::tempo::{read_activation, required_float, seconds, truthy};
 
 /// The action's functor.
 struct Chain {
-    sequences: Vec<Children>,
+    /// The number of steps, at least 1 (`steps`; 16 S23): each is a point named "1" to "n".
+    steps: usize,
     /// Zero: no timeout.
     timeout: Duration,
     current_index: usize,
@@ -25,14 +27,15 @@ struct Chain {
     last_execution: Duration,
 }
 
+/// The point of the step with this index (from 0): "1", "2", ...
+fn point_of(index: usize) -> String {
+    (index + 1).to_string()
+}
+
 impl Action for Chain {
     /// Runs the action for one event.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
-        // Every sequence removed: nothing to run.
-        let count = self.sequences.len();
-        if count == 0 {
-            return false;
-        }
+        let count = self.steps;
         let pressed = truthy(value.current);
         // From another mode (06 S38) a press starts nothing; a release ends the step its
         // press went to and advances the chain.
@@ -58,7 +61,8 @@ impl Action for Chain {
             }
             self.pressed_index.unwrap_or(self.current_index % count)
         };
-        let acted = run_all(&mut self.sequences[index], event, value, ctx);
+        // A step with nothing connected to its point still counts (S56).
+        let acted = ctx.emit(&point_of(index), event, value);
         if !pressed {
             self.current_index = (index + 1) % count;
             self.pressed_index = None;
@@ -66,74 +70,38 @@ impl Action for Chain {
         acted
     }
 
-    /// A pressed step waits for its release, which advances the chain, even when no action
-    /// in it acts on the release (06 S38).
+    /// A pressed step waits for its release, which advances the chain, even when nothing
+    /// after it acts on the release (06 S38).
     fn waits_for_end(&self) -> bool {
-        self.pressed_index.is_some() || self.sequences.iter().flatten().any(|c| c.waits_for_end())
+        self.pressed_index.is_some()
     }
 
-    fn reset(&mut self) {
-        for child in self.sequences.iter_mut().flatten() {
-            child.reset();
-        }
-    }
-
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        self.sequences
-            .iter()
-            .flatten()
-            .any(|c| c.reads_axes_of(device_guid))
-    }
-
-    /// Only the readers of the step that is current; the chain doesn't advance.
-    fn work_out_centred(
-        &mut self,
-        device_guid: &str,
-        event: &Event,
-        value: &mut Value,
-        ctx: &mut ActionContext<'_>,
-    ) {
-        let count = self.sequences.len();
-        if count == 0 {
-            return;
-        }
-        let index = self.pressed_index.unwrap_or(self.current_index % count);
-        gremlin_core::wiring::work_out_readers(
-            &mut self.sequences[index],
-            device_guid,
-            event,
-            value,
-            ctx,
-        );
+    /// The step a press (or the release of the step pressed) would take, as the Path row says it.
+    fn explain(&self, value: &Value, _: &dyn InputState, _: &str) -> Explain {
+        let index = if truthy(value.current) {
+            self.current_index % self.steps
+        } else {
+            self.pressed_index
+                .unwrap_or(self.current_index % self.steps)
+        };
+        Explain::Points(vec![point_of(index)])
     }
 }
 
-/// The data read from XML: "timeout", and every `chain-N` child (empty ones too) in
-/// the order of N; none at all is one empty sequence.
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+/// The number of steps of a Chain box: its `steps` setting, at least 1; none is one step
+/// (a new box has 1, 16 S23).
+fn steps_of(element: &Element) -> usize {
+    let steps = crate::props::read_int(element, "steps").unwrap_or(1).max(1);
+    usize::try_from(steps).unwrap_or(1)
+}
+
+/// The data read from XML: "timeout" and the `steps` setting (a step with nothing connected
+/// stays; none at all is one step).
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
     let timeout = required_float(element, "timeout")?;
-    let mut by_number: BTreeMap<u64, &Element> = BTreeMap::new();
-    for child in element.elements() {
-        let parts: Vec<&str> = child.tag.split('-').collect();
-        if let [kind, number] = parts.as_slice() {
-            if *kind == "chain" && !number.is_empty() && number.chars().all(|c| c.is_ascii_digit())
-            {
-                if let Ok(n) = number.parse() {
-                    by_number.insert(n, child);
-                }
-            }
-        }
-    }
-    let mut sequences = Vec::with_capacity(by_number.len().max(1));
-    for node in by_number.values() {
-        sequences.push(ctx.build_ids(&action_ids(node))?);
-    }
-    if sequences.is_empty() {
-        sequences.push(Vec::new());
-    }
     Ok(Some(Box::new(Chain {
-        sequences,
+        steps: steps_of(element),
         timeout: if timeout > 0.0 {
             seconds(timeout)
         } else {
@@ -176,36 +144,53 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 
 /// The Chain's points: "1" to its `steps` setting (a missing or smaller setting is one step; 16 S23).
 fn point_names(element: &Element) -> Vec<String> {
-    let steps = crate::props::read_int(element, "steps").unwrap_or(1).max(1);
-    (1..=steps).map(|n| n.to_string()).collect()
+    (0..steps_of(element)).map(point_of).collect()
 }
 
 #[cfg(test)]
 mod tests {
+    use super::{point_names, point_of};
     use crate::tempo::test_util::*;
-    use gremlin_core::profile_xml::Profile;
+    use crate::testkit::connects;
+    use gremlin_core::profile_xml::{parse_element, Profile};
 
     const NONE: [u32; 0] = [];
 
-    fn chain(timeout: &str, steps: &str) -> Vec<String> {
+    /// A Chain box "c" of `steps` points ("1" to "n", from `steps.len()`); each entry of `steps` is
+    /// the boxes connected to that point, in order. The connections come after the settings (3.1).
+    fn chain_box(timeout: &str, steps: &[&[&str]]) -> String {
+        let settings = action(
+            "c",
+            "chain",
+            &[("timeout", timeout), ("steps", &steps.len().to_string())],
+            "",
+        )
+        .replace(
+            "<property type=\"string\"><name>steps</name>",
+            "<property type=\"int\"><name>steps</name>",
+        );
+        let connections: String = steps
+            .iter()
+            .enumerate()
+            .map(|(i, to)| connects("c", &point_of(i), to))
+            .collect();
+        settings.replacen("</action>", &format!("{connections}</action>"), 1)
+    }
+
+    fn chain(timeout: &str, steps: &[&[&str]]) -> Vec<String> {
         vec![
             vjoy("v1", 1),
             vjoy("v2", 2),
             vjoy("v3", 3),
-            action("c", "chain", &[("timeout", timeout)], steps),
-            root("r", &["c"]),
+            chain_box(timeout, steps),
+            start("r", &["c"]),
         ]
     }
 
     /// test/behaviour/profiles/chain.xml: three steps, vJoy 1, 2, 3; timeout 0.2 s.
     fn chain_profile() -> Profile {
-        let steps = format!(
-            "{}{}{}",
-            ids("chain-0", &["v1"]),
-            ids("chain-1", &["v2"]),
-            ids("chain-2", &["v3"])
-        );
-        profile(&[(1, "Default", "r")], &chain("0.2", &steps), ONE_MODE)
+        let library = chain("0.2", &[&["v1"], &["v2"], &["v3"]]);
+        profile(&[(1, "Default", "r")], &library, ONE_MODE)
     }
 
     /// Button 1 pressed and released, vJoy `button` follows it.
@@ -264,20 +249,14 @@ mod tests {
         step_presses(&mut g, 2);
     }
 
-    /// Empty sequence in the middle keeps its place.
+    /// 16 S23, S56: a Chain of `steps` 3 has points "1" to "3", and a step with nothing
+    /// connected keeps its place.
     #[test]
-    fn an_empty_sequence_keeps_its_place() {
-        let steps = format!(
-            "{}{}{}",
-            ids("chain-0", &["v1"]),
-            ids("chain-1", &[]),
-            ids("chain-2", &["v3"])
-        );
-        let mut g = Plain::new(&profile(
-            &[(1, "Default", "r")],
-            &chain("0", &steps),
-            ONE_MODE,
-        ));
+    fn three_steps_have_three_points_and_an_empty_step_keeps_its_place() {
+        let element = parse_element(&chain_box("0", &[&["v1"], &[], &["v3"]])).unwrap();
+        assert_eq!(point_names(&element), ["1", "2", "3"]);
+        let library = chain("0", &[&["v1"], &[], &["v3"]]);
+        let mut g = Plain::new(&profile(&[(1, "Default", "r")], &library, ONE_MODE));
         for _ in 0..3 {
             g.send(1, true);
             g.send(1, false);
@@ -285,20 +264,45 @@ mod tests {
         assert_eq!(g.writes(), [(1, true), (1, false), (3, true), (3, false)]);
     }
 
-    /// `test_new_chain_keeps_its_empty_sequence`: no chain-N at all runs nothing.
+    /// The number of steps is the `steps` setting alone: more steps than connected points, and
+    /// none given at all (a new box has one).
     #[test]
-    fn no_sequences_is_one_empty_sequence() {
-        let mut g = Plain::new(&profile(&[(1, "Default", "r")], &chain("0", ""), ONE_MODE));
+    fn the_step_count_is_the_setting() {
+        let element = parse_element(&chain_box("0", &[&[], &[], &[], &[]])).unwrap();
+        assert_eq!(point_names(&element), ["1", "2", "3", "4"]);
+        let no_setting = parse_element(&action("c", "chain", &[("timeout", "0")], "")).unwrap();
+        assert_eq!(point_names(&no_setting), ["1"]);
+    }
+
+    /// `test_new_chain_keeps_its_empty_sequence`: one step with nothing connected runs nothing.
+    #[test]
+    fn one_step_with_nothing_on_it_runs_nothing() {
+        let mut g = Plain::new(&profile(
+            &[(1, "Default", "r")],
+            &chain("0", &[&[]]),
+            ONE_MODE,
+        ));
         g.send(1, true);
         g.send(1, false);
         assert!(g.writes().is_empty());
     }
 
+    /// A step can hold two connections: both run, in connection order, on the same press.
+    #[test]
+    fn a_step_with_two_connections_runs_both_in_order() {
+        let mut g = Plain::new(&profile(
+            &[(1, "Default", "r")],
+            &chain("0", &[&["v2", "v1"], &["v3"]]),
+            ONE_MODE,
+        ));
+        g.send(1, true);
+        assert_eq!(g.writes(), [(2, true), (1, true)]);
+    }
+
     /// A foreign release ends the step and advances the chain.
     #[test]
     fn foreign_release_ends_the_step_and_advances() {
-        let steps = format!("{}{}", ids("chain-0", &["v1"]), ids("chain-1", &["v2"]));
-        let mut library = chain("0", &steps);
+        let mut library = chain("0", &[&["v1"], &["v2"]]);
         library.extend(switchers());
         let mut inputs = vec![(1, "Default", "r")];
         inputs.extend(SWITCH_INPUTS);
@@ -320,7 +324,7 @@ mod tests {
     fn a_missing_timeout_fails_the_build() {
         let p = profile(
             &[(1, "Default", "r")],
-            &[action("c", "chain", &[], ""), root("r", &["c"])],
+            &[action("c", "chain", &[], ""), start("r", &["c"])],
             ONE_MODE,
         );
         assert!(build(&p).is_err());

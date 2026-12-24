@@ -3,12 +3,11 @@
 //! Merge Axis: two axes (read through the input state) merged into one value that goes to
 //! the actions inside. The operations are `math.rs`.
 
-use gremlin_core::error::{ErrorText, GremlinError, Result};
+use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, Value};
+use gremlin_core::flow::OUT;
 use gremlin_core::profile_xml::Element;
-use gremlin_core::wiring::{
-    action_ids, Action, ActionContext, ActionFactory, ActionSequence, Activation, BuildContext,
-};
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
 use crate::axis_common::{axis_ref, axis_value, required, AxisRef};
 use crate::math::MergeOperation;
@@ -18,37 +17,28 @@ struct MergeAxis {
     axis1: AxisRef,
     axis2: AxisRef,
     operation: MergeOperation,
-    children: ActionSequence,
 }
 
 impl Action for MergeAxis {
-    /// Per event: both axes now (an unclaimed axis reads centred), merged, then
-    /// every child gets the merged value.
+    /// Per event: both axes now (an unclaimed axis reads centred), merged, then the merged
+    /// value goes along the connections of the one point (16 S18). The boxes beside this one get
+    /// the value as it arrived.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let a1 = axis_value(ctx, &self.axis1);
         let a2 = axis_value(ctx, &self.axis2);
-        value.current = InputValue::Axis(self.operation.apply(a1, a2));
-        self.children.process(event, value, ctx);
+        let mut merged = *value;
+        merged.current = InputValue::Axis(self.operation.apply(a1, a2));
+        ctx.emit(OUT, event, &merged);
         true
-    }
-
-    fn waits_for_end(&self) -> bool {
-        self.children.waits_for_end()
-    }
-
-    fn reset(&mut self) {
-        self.children.reset();
     }
 
     fn reads_axes_of(&self, device_guid: &str) -> bool {
         [&self.axis1, &self.axis2]
             .iter()
             .any(|axis| axis.device_guid == device_guid)
-            || self.children.reads_axes_of(device_guid)
     }
 
-    /// Works the merge out again; a reader inside it (one of its children) is worked out by
-    /// it, as every child gets the merged value.
+    /// Works the merge out again when one of its own axes is on the unplugged stick.
     fn work_out_centred(
         &mut self,
         device_guid: &str,
@@ -56,20 +46,14 @@ impl Action for MergeAxis {
         value: &mut Value,
         ctx: &mut ActionContext<'_>,
     ) {
-        if [&self.axis1, &self.axis2]
-            .iter()
-            .any(|axis| axis.device_guid == device_guid)
-        {
+        if self.reads_axes_of(device_guid) {
             self.process(event, value, ctx);
-        } else {
-            self.children
-                .work_out_centred(device_guid, event, value, ctx);
         }
     }
 }
 
 /// The data read from XML, with the base activation mode (unused).
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
     // An axis not chosen leaves it out of the Run (05 Q3).
     if !crate::validity::merge_axis(element).is_empty() {
@@ -85,17 +69,10 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             name.to_lowercase()
         ))
     })?;
-    let actions = element.child("actions").ok_or_else(|| {
-        // A missing "actions" node is a plain error.
-        // UNLOGGED: not a GremlinError.
-        GremlinError::Profile(ErrorText::unlogged("Missing 'actions' node".to_owned()))
-    })?;
-    let children = ctx.build_ids(&action_ids(actions))?;
     Ok(Some(Box::new(MergeAxis {
         axis1,
         axis2,
         operation,
-        children: ActionSequence::new(children),
     })))
 }
 
@@ -129,7 +106,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 mod tests {
     use super::*;
     use crate::axis_common::harness::{
-        action, axis, move_axis, out, prop, root, try_wiring, try_wiring_ld, STICK,
+        action, axis, connects, move_axis, out, prop, root, try_wiring, try_wiring_ld, STICK,
     };
     use gremlin_core::output::Recorder;
     use gremlin_core::wiring::{InputStateTable, Wiring};
@@ -145,7 +122,7 @@ mod tests {
             "h",
             "response-curve",
             &format!(
-                "<deadzone>{}{}{}{}</deadzone><control-points>{}{}</control-points>{}",
+                "<deadzone>{}{}{}{}</deadzone><control-points>{}{}</control-points>{}{}",
                 prop("float", "low", "-1.0"),
                 prop("float", "center-low", "0.0"),
                 prop("float", "center-high", "0.0"),
@@ -153,19 +130,21 @@ mod tests {
                 prop("point2d", "point", "-1.0,0.5"),
                 prop("point2d", "point", "1.0,-0.5"),
                 prop("string", "curve-type", "PiecewiseLinear"),
+                connects("h", "out", &["o"]),
             ),
         );
         let merge = action(
             "m",
             "merge-axis",
             &format!(
-                "{}{}{}{}{}{}<actions><action-id>h</action-id><action-id>o</action-id></actions>",
+                "{}{}{}{}{}{}{}",
                 prop("string", "label", "Merge"),
                 prop("uuid", "axis1-guid", STICK),
                 prop("int", "axis1-axis", "1"),
                 prop("uuid", "axis2-guid", STICK),
                 prop("int", "axis2-axis", "2"),
                 prop("string", "operation", operation),
+                connects("m", "out", &["h"]),
             ),
         );
         try_wiring(
@@ -319,13 +298,14 @@ mod tests {
             "m",
             "merge-axis",
             &format!(
-                "{}{}{}{}{}{}<actions><action-id>o</action-id></actions>",
+                "{}{}{}{}{}{}{}",
                 prop("string", "label", "Merge"),
                 prop("uuid", "axis1-guid", STICK),
                 prop("int", "axis1-axis", "1"),
                 prop("uuid", "axis2-guid", UUID_LOGICAL_DEVICE),
                 prop("uuid", "axis2-axis", UID),
                 prop("string", "operation", "sum"),
+                connects("m", "out", &["o"]),
             ),
         );
         let (mut w, rec, sticks) = try_wiring_ld(
@@ -338,5 +318,78 @@ mod tests {
         ld.update(InputType::JoystickAxis, 1, InputValue::Axis(0.5));
         sticks.set(&axis(1, 0.25));
         assert_eq!(move_axis(&mut w, &rec, 1, 0.25), [(1, 0.75)]);
+    }
+
+    /// 16 S16, S18: there is no reuse: two controls share one Merge Axis box only by a second
+    /// connection into it. Two starts connect to one box; each press of either control merges
+    /// the same two axes and the one `out` point carries the result.
+    #[test]
+    fn two_controls_connected_to_one_box_share_it() {
+        let merge = action(
+            "m",
+            "merge-axis",
+            &format!(
+                "{}{}{}{}{}{}{}",
+                prop("string", "label", "Merge"),
+                prop("uuid", "axis1-guid", STICK),
+                prop("int", "axis1-axis", "1"),
+                prop("uuid", "axis2-guid", STICK),
+                prop("int", "axis2-axis", "2"),
+                prop("string", "operation", "sum"),
+                connects("m", "out", &["o"]),
+            ),
+        );
+        let (mut w, rec, sticks) = try_wiring(
+            reg,
+            &["r1", "r2"],
+            &[
+                root("r1", &["m"]),
+                root("r2", &["m"]),
+                merge,
+                out("o", "axis", 1),
+            ],
+        )
+        .unwrap();
+        sticks.set(&axis(1, 0.25));
+        sticks.set(&axis(2, 0.5));
+        // Control 1 and control 2 both end in the one box.
+        assert_eq!(move_axis(&mut w, &rec, 1, 0.25), [(1, 0.75)]);
+        assert_eq!(move_axis(&mut w, &rec, 2, 0.5), [(1, 0.75)]);
+    }
+
+    /// 16 S18: the merged value goes along the connections of the one point only; a box
+    /// beside the Merge Axis gets the value as it arrived.
+    #[test]
+    fn a_box_beside_gets_the_value_as_it_arrived() {
+        let merge = action(
+            "m",
+            "merge-axis",
+            &format!(
+                "{}{}{}{}{}{}{}",
+                prop("string", "label", "Merge"),
+                prop("uuid", "axis1-guid", STICK),
+                prop("int", "axis1-axis", "1"),
+                prop("uuid", "axis2-guid", STICK),
+                prop("int", "axis2-axis", "2"),
+                prop("string", "operation", "sum"),
+                connects("m", "out", &["o"]),
+            ),
+        );
+        let (mut w, rec, sticks) = try_wiring(
+            reg,
+            &["r"],
+            &[
+                root("r", &["m", "beside"]),
+                merge,
+                out("o", "axis", 1),
+                out("beside", "axis", 2),
+            ],
+        )
+        .unwrap();
+        sticks.set(&axis(1, 0.25));
+        sticks.set(&axis(2, 0.5));
+        let got = move_axis(&mut w, &rec, 1, 0.25);
+        assert!(got.contains(&(1, 0.75)), "{got:?}");
+        assert!(got.contains(&(2, 0.25)), "{got:?}");
     }
 }

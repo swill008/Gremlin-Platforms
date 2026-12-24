@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Dual Axis Deadzone: two axes (read through the input state) get a round inner and a
-//! square outer deadzone; X goes to the first list, Y to the second. The math is
+//! square outer deadzone; X leaves by the `first` point, Y by the `second`. The math is
 //! `math.rs`.
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, InputValue, Value};
 use gremlin_core::profile_xml::Element;
-use gremlin_core::wiring::{
-    Action, ActionContext, ActionFactory, ActionSequence, Activation, BuildContext,
-};
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
 use crate::axis_common::{axis_ref, axis_value, float_property, required, AxisRef};
 use crate::math::dual_axis_deadzone;
-use crate::split_axis::list_ids;
+
+/// The point the X result leaves by (16 S48), and the point the Y result leaves by.
+const FIRST: &str = "first";
+const SECOND: &str = "second";
 
 /// The action's functor.
 struct DualAxisDeadzone {
@@ -22,14 +23,12 @@ struct DualAxisDeadzone {
     outer: f64,
     axis1: AxisRef,
     axis2: AxisRef,
-    first: ActionSequence,
-    second: ActionSequence,
 }
 
 impl Action for DualAxisDeadzone {
-    /// Per event: both axes now through the input state, the deadzones applied,
-    /// each result on its own copy of the value for its own list. The event is not
-    /// necessarily the one of the axis that is passed on.
+    /// Per event: both axes now through the input state, the deadzones applied, X along
+    /// the connections of `first` and Y along those of `second`, each on its own copy of the
+    /// value. The event is not necessarily the one of the axis that is passed on.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let x = axis_value(ctx, &self.axis1);
         let y = axis_value(ctx, &self.axis2);
@@ -43,32 +42,20 @@ impl Action for DualAxisDeadzone {
         };
         let mut value_x = *value;
         value_x.current = InputValue::Axis(px);
-        self.first.process(event, &mut value_x, ctx);
+        ctx.emit(FIRST, event, &value_x);
         let mut value_y = *value;
         value_y.current = InputValue::Axis(py);
-        self.second.process(event, &mut value_y, ctx);
+        ctx.emit(SECOND, event, &value_y);
         true
-    }
-
-    fn waits_for_end(&self) -> bool {
-        self.first.waits_for_end() || self.second.waits_for_end()
-    }
-
-    fn reset(&mut self) {
-        self.first.reset();
-        self.second.reset();
     }
 
     fn reads_axes_of(&self, device_guid: &str) -> bool {
         [&self.axis1, &self.axis2]
             .iter()
             .any(|axis| axis.device_guid == device_guid)
-            || self.first.reads_axes_of(device_guid)
-            || self.second.reads_axes_of(device_guid)
     }
 
-    /// Works both lists out again; when the stick isn't one of its own axes, only the
-    /// readers inside each list, each on its own half of the value.
+    /// Works both results out again when one of its own axes is on the unplugged stick.
     fn work_out_centred(
         &mut self,
         device_guid: &str,
@@ -76,18 +63,8 @@ impl Action for DualAxisDeadzone {
         value: &mut Value,
         ctx: &mut ActionContext<'_>,
     ) {
-        if [&self.axis1, &self.axis2]
-            .iter()
-            .any(|axis| axis.device_guid == device_guid)
-        {
+        if self.reads_axes_of(device_guid) {
             self.process(event, value, ctx);
-        } else {
-            let mut own = *value;
-            self.first
-                .work_out_centred(device_guid, event, &mut own, ctx);
-            let mut own = *value;
-            self.second
-                .work_out_centred(device_guid, event, &mut own, ctx);
         }
     }
 }
@@ -95,7 +72,7 @@ impl Action for DualAxisDeadzone {
 /// The data read from XML, with the base activation mode
 /// (unused). `is_valid`: inner and outer closer than 0.01 leave the action out of
 /// the Run (05 Q3).
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
     // `is_valid`: both axes chosen and the limits apart (05 Q3).
     if !crate::validity::dual_axis_deadzone(element).is_empty() {
@@ -106,8 +83,6 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let outer = float_property(element, "outer-deadzone")?;
     let axis1 = axis_ref(element, "axis1")?;
     let axis2 = axis_ref(element, "axis2")?;
-    let first = ctx.build_ids(&list_ids(element, "output1-actions")?)?;
-    let second = ctx.build_ids(&list_ids(element, "output2-actions")?)?;
     if (outer - inner).abs() < 0.01 {
         return Ok(None);
     }
@@ -117,8 +92,6 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         outer,
         axis1,
         axis2,
-        first: ActionSequence::new(first),
-        second: ActionSequence::new(second),
     })))
 }
 
@@ -152,7 +125,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 mod tests {
     use super::*;
     use crate::axis_common::harness::{
-        action, axis, move_axis, out, prop, root, wiring_with, STICK,
+        action, axis, connects, move_axis, out, prop, root, wiring_with, STICK,
     };
     use gremlin_core::output::Recorder;
     use gremlin_core::wiring::{InputStateTable, Wiring};
@@ -163,8 +136,7 @@ mod tests {
     /// Axes 1 (X) and 2 (Y) to vJoy axes 1 and 2; the binding is on axis 1.
     fn rig(inner: f64, outer: f64) -> (Wiring, Recorder, InputStateTable) {
         let body = format!(
-            "{}{}{}{}{}{}{}<output1-actions><action-id>o1</action-id></output1-actions>\
-             <output2-actions><action-id>o2</action-id></output2-actions>",
+            "{}{}{}{}{}{}{}{}{}",
             prop("string", "label", "Dual"),
             prop("float", "inner-deadzone", &inner.to_string()),
             prop("float", "outer-deadzone", &outer.to_string()),
@@ -172,6 +144,8 @@ mod tests {
             prop("int", "axis1-axis", "1"),
             prop("uuid", "axis2-guid", STICK),
             prop("int", "axis2-axis", "2"),
+            connects("d", FIRST, &["o1"]),
+            connects("d", SECOND, &["o2"]),
         );
         wiring_with(
             register,
@@ -185,7 +159,7 @@ mod tests {
         )
     }
 
-    /// List 5 (05 S105): an unplugged stick's axes read centred and both lists work out again
+    /// List 5 (05 S105): an unplugged stick's axes read centred and both points work out again
     /// at that moment.
     #[test]
     fn an_unplugged_stick_works_the_deadzone_out_again_centred() {
@@ -207,7 +181,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(got.len(), 2, "both lists: {got:?}");
+        assert_eq!(got.len(), 2, "both points: {got:?}");
         assert!(got.iter().all(|(_, v)| v.abs() < 0.001), "{got:?}");
     }
 
@@ -279,11 +253,39 @@ mod tests {
         assert!(rec.take().is_empty());
     }
 
-    /// An unclaimed axis reads centred: Y at rest gives 0 on the second list.
+    /// An unclaimed axis reads centred: Y at rest gives 0 on the second point.
     #[test]
     fn an_unread_axis_reads_centred() {
         let (mut w, rec, _s) = rig(INNER, OUTER);
         let writes = move_axis(&mut w, &rec, 1, 0.6);
         assert_eq!(writes.iter().find(|(n, _)| *n == 2).map(|w| w.1), Some(0.0));
+    }
+
+    /// 16 S48: the two results leave by their own points: with only `second` connected, a box
+    /// there gets Y and nothing is written for X.
+    #[test]
+    fn each_result_leaves_by_its_own_point() {
+        let body = format!(
+            "{}{}{}{}{}{}{}{}",
+            prop("string", "label", "Dual"),
+            prop("float", "inner-deadzone", "0.2"),
+            prop("float", "outer-deadzone", "0.9"),
+            prop("uuid", "axis1-guid", STICK),
+            prop("int", "axis1-axis", "1"),
+            prop("uuid", "axis2-guid", STICK),
+            prop("int", "axis2-axis", "2"),
+            connects("d", SECOND, &["o2"]),
+        );
+        let (mut w, rec, s) = wiring_with(
+            register,
+            &["r"],
+            &[
+                root("r", &["d"]),
+                action("d", "dual-axis-deadzone", &body),
+                out("o2", "axis", 2),
+            ],
+        );
+        let got = moved(&mut w, &rec, &s, 0.5, 0.5);
+        near(got, (0.0, expected(0.5, 0.5).1));
     }
 }

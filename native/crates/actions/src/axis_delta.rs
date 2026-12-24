@@ -1,54 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Axis Delta: an axis moved by more than the threshold in total pulses the positive or
-//! negative list; small moves accumulate. The pulse is a press, then a release 50 ms
+//! Axis Delta: an axis moved by more than the threshold in total pulses the `positive` or
+//! `negative` point; small moves accumulate. The pulse is a press, then a release 50 ms
 //! later on a Run timer.
 
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::error::Result;
-use gremlin_core::event::{Event, InputType, InputValue, ModeType, Value};
+use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::AtStop;
-use gremlin_core::sync::lock;
-use gremlin_core::wiring::{
-    Action, ActionContext, ActionFactory, ActionSequence, Activation, BuildContext,
-};
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
 use crate::axis_common::float_property;
-use crate::split_axis::list_ids;
 
 /// How long a pulse's press lasts.
 const PULSE: Duration = Duration::from_millis(50);
 
-type List = Arc<Mutex<ActionSequence>>;
+/// The points the pulses leave by (16 S48).
+const POSITIVE: &str = "positive";
+const NEGATIVE: &str = "negative";
 
 /// The action's functor.
 struct AxisDelta {
     threshold: f64,
-    positive: List,
-    negative: List,
     last_value: Option<f64>,
     accumulated: f64,
 }
 
-/// A pulse: a press now, the release on a Run timer that Stop
-/// fires at once. The press value is a plain Native `Value(True)`; the event is a clone of
+/// A pulse along the connections of `point`: a press now, the release on a Run timer that
+/// Stop fires at once. The press value is a plain Native `Value(True)`; the event is a clone of
 /// the axis event and keeps its axis value (only its pressed state is set;
 /// children that read the pressed state take it from the `Value`).
-fn pulse(list: &List, event: &Event, ctx: &mut ActionContext<'_>) {
+fn pulse(point: &'static str, event: &Event, ctx: &mut ActionContext<'_>) {
     let press_event = event.clone();
-    let mut press = Value::new(InputValue::Button(true), ModeType::Native);
-    lock(list).process(&press_event, &mut press, ctx);
+    let press = Value::new(InputValue::Button(true), ModeType::Native);
+    ctx.emit(point, &press_event, &press);
 
     let release_event = press_event;
-    let list = Arc::clone(list);
-    // The timer is Stop's to fire (AtStop::Fire); nothing keeps the handle.
-    // The pulse runs with the call's properties (RUST-PROPS-ONLY-DAR).
-    let _ = ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
-        let mut release = Value::new(InputValue::Button(false), press.mode_type());
-        lock(&list).process(&release_event, &mut release, ctx);
+    let from = ctx.current_box();
+    // The timer is Stop's to fire (AtStop::Fire); nothing keeps the handle. The release goes
+    // on from this box, with the properties the box ran with (`emit_from`).
+    let _ = ctx.timer("pulse release", PULSE, AtStop::Fire, move |ctx| {
+        let release = Value::new(InputValue::Button(false), press.mode_type());
+        ctx.emit_from(from, point, &release_event, &release);
     });
 }
 
@@ -65,48 +60,22 @@ impl Action for AxisDelta {
         };
         self.accumulated += current - last;
         if self.accumulated >= self.threshold {
-            pulse(&self.positive, event, ctx);
+            pulse(POSITIVE, event, ctx);
             self.accumulated = 0.0;
         } else if self.accumulated <= -self.threshold {
-            pulse(&self.negative, event, ctx);
+            pulse(NEGATIVE, event, ctx);
             self.accumulated = 0.0;
         }
         true
     }
-
-    fn waits_for_end(&self) -> bool {
-        lock(&self.positive).waits_for_end() || lock(&self.negative).waits_for_end()
-    }
-
-    fn reset(&mut self) {
-        lock(&self.positive).reset();
-        lock(&self.negative).reset();
-    }
-
-    /// Found at the unplug; its lists run as pulses of a change, so none is worked out
-    /// again.
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        lock(&self.positive).reads_axes_of(device_guid)
-            || lock(&self.negative).reads_axes_of(device_guid)
-    }
 }
 
 /// The data read from XML, with the base activation mode (unused).
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
     let threshold = float_property(element, "threshold")?;
-    let positive = ctx.build_ids_as(
-        &list_ids(element, "positive-actions")?,
-        InputType::JoystickButton,
-    )?;
-    let negative = ctx.build_ids_as(
-        &list_ids(element, "negative-actions")?,
-        InputType::JoystickButton,
-    )?;
     Ok(Some(Box::new(AxisDelta {
         threshold,
-        positive: Arc::new(Mutex::new(ActionSequence::new(positive))),
-        negative: Arc::new(Mutex::new(ActionSequence::new(negative))),
         last_value: None,
         accumulated: 0.0,
     })))
@@ -141,12 +110,13 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::axis_common::harness::{action, axis, out, prop, root, STICK};
+    use crate::axis_common::harness::{action, axis, connects, out, prop, root, STICK};
     use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
     use gremlin_core::input_thread::InputThread;
     use gremlin_core::output::{Outputs, Recorder, VJoyWrite, Write};
-    use gremlin_core::profile_xml::read;
+    use gremlin_core::sync::lock;
     use gremlin_core::wiring::Wiring;
+    use std::sync::{Arc, Mutex};
     use std::time::SystemTime;
 
     const LONG: Duration = Duration::from_secs(5);
@@ -156,39 +126,32 @@ mod tests {
     /// negative button 2, on a started input thread under a virtual clock.
     fn rig() -> (Arc<Mutex<Wiring>>, VirtualClock, Recorder) {
         rig_with(
-            [
+            vec![
                 root("r", &["d"]),
                 action(
                     "d",
                     "axis-delta",
                     &(prop("float", "threshold", "0.3")
-                        + "<positive-actions><action-id>p</action-id></positive-actions>"
-                        + "<negative-actions><action-id>n</action-id></negative-actions>"),
+                        + &connects("d", "positive", &["p"])
+                        + &connects("d", "negative", &["n"])),
                 ),
                 out("p", "button", 1),
                 out("n", "button", 2),
-            ]
-            .concat(),
+            ],
             |_| {},
         )
     }
 
     fn rig_with(
-        library: String,
+        library: Vec<String>,
         extra: fn(&mut ActionFactory),
     ) -> (Arc<Mutex<Wiring>>, VirtualClock, Recorder) {
-        let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
-             <input-type>axis</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>axis</behavior>\
-             </action-configuration></input></inputs><library>{library}</library>\
-             <modes><mode>Default</mode></modes></profile>"
-        );
+        let profile = crate::testkit::profile(&[(STICK, "axis", "1", "r")], &library);
         let mut factory = ActionFactory::new();
         register(&mut factory);
         crate::axis_common::harness::register_out(&mut factory);
         extra(&mut factory);
-        let mut w = Wiring::build(&read(&xml).unwrap(), &factory).unwrap();
+        let mut w = Wiring::build(&profile, &factory).unwrap();
         let (outputs, rec) = Outputs::recording();
         w.set_outputs(outputs);
         w.start("Default");
@@ -259,19 +222,18 @@ mod tests {
         fn build_probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
             Ok(Some(Box::new(Probe)))
         }
-        let library = [
+        let library = vec![
             root("r", &["d"]),
             action(
                 "d",
                 "axis-delta",
                 &(prop("float", "threshold", "0.3")
-                    + "<positive-actions><action-id>p</action-id></positive-actions>"
-                    + "<negative-actions><action-id>n</action-id></negative-actions>"),
+                    + &connects("d", "positive", &["p"])
+                    + &connects("d", "negative", &["n"])),
             ),
             action("p", "probe", ""),
             action("n", "probe", ""),
-        ]
-        .concat();
+        ];
         let (w, clock, _rec) = rig_with(library, |f| f.register("probe", build_probe));
         move_to(&w, 0.35);
         clock.step(Duration::from_millis(PULSE_MS));

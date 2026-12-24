@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `merge-axis`: what writing this action to a `.gmap` file makes of it (RUST-GMAP-DIFFS).
+//! Its one point holds connections, not a list: only the settings are written here.
 
 use gremlin_core::action_write::{
-    action_ids_node, action_node, first_property, property_node, push_all, py_uuid, raw_value,
-    read_action_id, read_action_ids, read_string, read_text_of, string_prop,
+    action_node, first_property, property_node, push_all, py_uuid, raw_value, read_action_id,
+    read_string, read_text_of, string_prop,
 };
 use gremlin_core::profile_model::WriteCtx;
-use gremlin_core::profile_xml::{Element, Node};
+use gremlin_core::profile_xml::Element;
 
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
@@ -44,16 +45,9 @@ const OPERATIONS: [&str; 7] = [
     "maximum-deflection",
 ];
 
-/// The ids inside `<name>` (`read_action_ids(node.find(name))`); each must be in the library.
-pub(super) fn child_ids(action: &Element, name: &str, ctx: &WriteCtx<'_>) -> Option<Vec<String>> {
-    let holder = action.child(name)?;
-    let ids = read_action_ids(holder)?;
-    ids.iter().all(|id| (ctx.has_action)(id)).then_some(ids)
-}
-
 /// The node written (no `action-label` / `activation-mode`: the core adds them);
 /// None: this action cannot be loaded or written.
-pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
+pub(super) fn write(action: &Element, _: &WriteCtx<'_>) -> Option<Element> {
     let id = read_action_id(action)?;
     let label = read_string(action, "label")?;
     let guid1 = uuid_prop(action, "axis1-guid")?;
@@ -63,7 +57,6 @@ pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let operation = read_string(action, "operation")?;
     let operation = gremlin_core::pytext::lower(&operation);
     let operation = OPERATIONS.iter().find(|o| **o == operation)?;
-    let children = child_ids(action, "actions", ctx)?;
     let mut node = action_node("merge-axis", &id);
     push_all(
         &mut node,
@@ -76,7 +69,5 @@ pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
             string_prop("operation", operation),
         ],
     );
-    node.children
-        .push(Node::Element(action_ids_node("actions", &children)));
     Some(node)
 }

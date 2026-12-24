@@ -113,37 +113,27 @@ mod tests {
     }
 }
 
-/// Shared scaffolding of the axis action tests: small inline profiles driven through the
+/// Shared scaffolding of the axis action tests: small inline profiles (version 17) driven through the
 /// real wiring, outputs read back from the recording fake.
 #[cfg(test)]
 pub(crate) mod harness {
     use gremlin_core::error::Result;
     use gremlin_core::event::{Event, InputId, InputType, InputValue, Value};
     use gremlin_core::output::{Outputs, Recorder, VJoyWrite, Write};
-    use gremlin_core::profile_xml::{read, Element};
+    use gremlin_core::profile_xml::Element;
     use gremlin_core::wiring::{
         property_text, Action, ActionContext, ActionFactory, BuildContext, InputStateTable,
         LogicalDevice, Wiring,
     };
 
-    pub const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
+    pub use crate::testkit::{connects, root, STICK};
 
     pub fn prop(kind: &str, name: &str, value: &str) -> String {
         format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
     }
 
-    pub fn root(id: &str, children: &[&str]) -> String {
-        let ids: String = children
-            .iter()
-            .map(|c| format!("<action-id>{c}</action-id>"))
-            .collect();
-        format!(
-            "<action id=\"{id}\" type=\"root\"><actions>{ids}</actions>{}</action>",
-            prop("activation-mode", "activation-mode", "disallowed")
-        )
-    }
-
-    /// An action of `tag` with the activation mode every action carries, then `body`.
+    /// A box of `tag` with the activation mode every action carries, then `body`: its settings,
+    /// then its connections (build them with [`connects`]).
     pub fn action(id: &str, tag: &str, body: &str) -> String {
         format!(
             "<action id=\"{id}\" type=\"{tag}\">{}{body}</action>",
@@ -151,7 +141,7 @@ pub(crate) mod harness {
         )
     }
 
-    /// A test action writing the value to vJoy 1 axis (or button) `n`.
+    /// A test box writing the value it gets to vJoy 1 axis (or button) `n`.
     pub fn out(id: &str, kind: &str, n: u32) -> String {
         action(
             id,
@@ -188,12 +178,13 @@ pub(crate) mod harness {
         })))
     }
 
-    /// Registers the test action `test-out`.
+    /// Registers the test box `test-out`.
     pub fn register_out(factory: &mut ActionFactory) {
         factory.register("test-out", build_out);
     }
 
-    /// A profile with axis inputs 1.. of the stick (their root ids) and the library.
+    /// A profile with axis inputs 1.. of the stick (the start of each is the id in `roots`) and the library
+    /// (the starts made with [`root`] and the boxes).
     pub fn try_wiring(
         register: fn(&mut ActionFactory),
         roots: &[&str],
@@ -209,19 +200,13 @@ pub(crate) mod harness {
         library: &[String],
         logical: LogicalDevice,
     ) -> Result<(Wiring, Recorder, InputStateTable)> {
-        let mut xml = String::from("<profile version=\"16\"><inputs>");
-        for (i, root) in roots.iter().enumerate() {
-            xml.push_str(&format!(
-                "<input><device-id>{STICK}</device-id><input-type>axis</input-type>                 <mode>Default</mode><input-id>{}</input-id><action-configuration>                 <root-action>{root}</root-action><behavior>axis</behavior>                 </action-configuration></input>",
-                i + 1
-            ));
-        }
-        xml.push_str("</inputs><library>");
-        for a in library {
-            xml.push_str(a);
-        }
-        xml.push_str("</library><modes><mode>Default</mode></modes></profile>");
-        let profile = read(&xml).unwrap();
+        let numbers: Vec<String> = (1..=roots.len()).map(|n| n.to_string()).collect();
+        let inputs: Vec<crate::testkit::In<'_>> = roots
+            .iter()
+            .zip(&numbers)
+            .map(|(root, n)| (STICK, "axis", n.as_str(), *root))
+            .collect();
+        let profile = crate::testkit::profile(&inputs, library);
         let mut factory = ActionFactory::new();
         register(&mut factory);
         register_out(&mut factory);
