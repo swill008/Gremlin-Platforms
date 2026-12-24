@@ -99,8 +99,9 @@ fn xbox_rebuilt(action: &Element) -> Element {
 }
 
 /// A pack just built, read back as `device_library._read_pack` does: `Err` is why it
-/// can't be read (the wires' problem text is returned as it is). A pack in the layout before
-/// the Binding Flow Editor answers the old-layout sentence (`stores::wires_are_old_layout`).
+/// can't be read (the wires' problem text is returned as it is).
+// ONE-TIME (OT-8): a pack in the layout before the Binding Flow Editor answers the old-layout
+// sentence, from the pack reader `DevicePack::read_lenient` calls (`stores::wires_are_old_layout`).
 pub fn read_back(data: &[u8]) -> Result<DevicePack, String> {
     if let Some(problem) = crate::stores::read_pack_problem(data) {
         return Err(problem);

@@ -18,9 +18,9 @@ use serde_json::Value;
 
 use super::memory_split::{leaks_out_of_condition, MemoryRule};
 use super::old_reader::{self, OldBinding, OldLibrary, CHANGED_THE_VALUE, REFERENCE, ROOT};
-use super::{detect, ConvertError, Converted, KeptByHand};
+use super::{detect, ConvertError, Converted, KeptByHand, Unused};
 use crate::device_zip::{dumps_indent2, GMAP_JSON, WIRES_ENTRY};
-use crate::flow::{self, BoxConnection, FlowGraph, StartRef, OUT};
+use crate::flow::{self, BoxConnection, FlowGraph, Lane, StartRef, OUT};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::InputSnapshot;
 use crate::profile_xml::{self, input_element, parse_element, Binding, Element, Input, Node};
@@ -48,6 +48,7 @@ pub(super) struct Parts {
     pub boxes: Vec<Element>,
     pub kept: Vec<KeptByHand>,
     pub copies: HashMap<String, Vec<String>>,
+    pub unused: Unused,
 }
 
 /// Every box made for one old action.
@@ -164,6 +165,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             behavior: old.behavior.clone(),
             virtual_button: old.virtual_button.clone().filter(|_| needs_virtual_button),
             note,
+            plugin_command: old_reader::plugin_command(root),
             place: None,
         })
     }
@@ -293,7 +295,30 @@ impl<'a, 'n> Walk<'a, 'n> {
         }
     }
 
-    fn finish(self, inputs: Vec<Input>) -> Parts {
+    /// Each unreached head as a box nothing reaches in the lane `mode`, with no binding, and what
+    /// it holds after it (box review E-4).
+    fn keep_unreached(&mut self, heads: &[&Element], mode: &str) -> Result<(), ConvertError> {
+        let library = self.library;
+        for head in heads {
+            let id = head.attribute("id").unwrap_or_default();
+            let own = self.memory.copied(library, id);
+            let (box_id, new) = self.box_for(head, own);
+            if !new {
+                continue;
+            }
+            self.made_box(head, &box_id, false)?;
+            if let Some(&at) = self.at.get(&box_id) {
+                let lane = Lane {
+                    mode: mode.to_owned(),
+                    binding: None,
+                };
+                flow::set_lane(&mut self.boxes[at], Some(lane));
+            }
+        }
+        Ok(())
+    }
+
+    fn finish(self, inputs: Vec<Input>, unused: Unused) -> Parts {
         let mut kept = Vec::new();
         let mut copies = HashMap::new();
         for made in self.made {
@@ -310,6 +335,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             boxes: self.boxes,
             kept,
             copies,
+            unused,
         }
     }
 }
@@ -334,18 +360,57 @@ fn add_steps(element: &mut Element, steps: usize) {
 }
 
 /// Converts the inputs and library of an old document (a profile, or a pack's or a History
-/// entry's blocks put together).
+/// entry's blocks put together). `lane`: the mode lane the actions no binding reaches are kept
+/// in (box review E-4); None leaves them out (a History entry holds what its input reaches).
 pub(super) fn convert_root(
     root: &Element,
     new_id: &mut dyn FnMut() -> String,
+    lane: Option<&str>,
 ) -> Result<Parts, ConvertError> {
-    let library = OldLibrary::new(old_reader::library_actions(root));
+    let actions: Vec<&Element> = old_reader::library_actions(root).collect();
+    let library = OldLibrary::new(actions.iter().copied());
     let mut walk = Walk::new(&library, new_id);
     let mut inputs = Vec::new();
+    let mut bound = Vec::new();
     for node in old_reader::inputs_of(root) {
+        bound.extend(old_reader::bindings_of(node).into_iter().map(|b| b.root));
         inputs.push(walk.input(node)?);
     }
-    Ok(walk.finish(inputs))
+    let mut unused = Unused {
+        inputs: inputs.iter().filter_map(dropped_input).collect(),
+        ..Unused::default()
+    };
+    if let Some(mode) = lane {
+        let unreached = old_reader::unreached(&library, &actions, &bound);
+        walk.keep_unreached(&unreached.heads, mode)?;
+        unused.kept = unreached
+            .kept
+            .iter()
+            .map(|a| old_reader::kind_of(a).to_owned())
+            .collect();
+        unused.left_out = unreached
+            .left_out
+            .iter()
+            .map(|(a, why)| (old_reader::kind_of(a).to_owned(), (*why).to_owned()))
+            .collect();
+    }
+    Ok(walk.finish(inputs, unused))
+}
+
+/// An input the version 17 writer leaves out (no start with a connection, 04 S68) that had a
+/// name or an OSC uid: its name, or its control and uid (box review E-5).
+fn dropped_input(input: &Input) -> Option<String> {
+    if input.bindings.iter().any(|b| !b.connections.is_empty()) {
+        return None;
+    }
+    if !input.action_name.trim().is_empty() {
+        return Some(input.action_name.clone());
+    }
+    let uid = input.osc_uid.as_ref()?;
+    Some(format!(
+        "{} {} in mode {} (OSC uid {uid})",
+        input.input_type, input.input_id, input.mode
+    ))
 }
 
 /// The old profile root with its inputs and library replaced by the converted ones, version 17.
@@ -390,7 +455,7 @@ pub fn convert_profile_text(
     if !detect::is_old_root(&root) {
         return Err(ConvertError::NotOldLayout);
     }
-    let parts = convert_root(&root, new_id)?;
+    let parts = convert_root(&root, new_id, Some(&old_reader::first_mode(&root)))?;
     let text = et_tostring(&new_root(&root, &parts));
     let profile = profile_xml::read(&text)
         .map_err(|e| ConvertError::CheckFailed(format!("The converted file can't be read: {e}")))?;
@@ -398,6 +463,7 @@ pub fn convert_profile_text(
         text: profile_xml::write(&profile),
         kept: parts.kept,
         copies: parts.copies,
+        unused: parts.unused,
     })
 }
 
@@ -423,7 +489,7 @@ pub fn convert_snapshot(
     if !profile_xml::is_old_layout(&root) {
         return Err(ConvertError::NotOldLayout);
     }
-    let parts = convert_root(&root, new_id)?;
+    let parts = convert_root(&root, new_id, None)?;
     let Some(input) = parts.inputs.first() else {
         return Err(ConvertError::Unreadable(
             "The History entry holds no input.".to_owned(),
@@ -475,10 +541,18 @@ pub fn convert_recovery(
     old: &str,
     new_id: &mut dyn FnMut() -> String,
 ) -> Result<(String, Vec<KeptByHand>), ConvertError> {
+    recovery_with_unused(old, new_id).map(|(text, kept, _)| (text, kept))
+}
+
+/// [`convert_recovery`], with what no binding used (the report lists it).
+pub(super) fn recovery_with_unused(
+    old: &str,
+    new_id: &mut dyn FnMut() -> String,
+) -> Result<(String, Vec<KeptByHand>, Unused), ConvertError> {
     let mut copy = RecoveryCopy::read(old).map_err(|e| ConvertError::Unreadable(e.to_string()))?;
     let converted = convert_profile_text(&copy.xml, new_id)?;
     copy.xml = converted.text;
-    Ok((copy.write(), converted.kept))
+    Ok((copy.write(), converted.kept, converted.unused))
 }
 
 /// A pack member's JSON text.
@@ -530,8 +604,22 @@ pub fn convert_wires(
     wires: &Value,
     new_id: &mut dyn FnMut() -> String,
 ) -> Result<(Value, Vec<KeptByHand>), ConvertError> {
+    wires_with_unused(wires, new_id).map(|(wires, kept, _)| (wires, kept))
+}
+
+/// [`convert_wires`], with what no binding used. The actions no binding reaches are kept in the
+/// lane of the pack's first mode (box review E-4).
+pub(super) fn wires_with_unused(
+    wires: &Value,
+    new_id: &mut dyn FnMut() -> String,
+) -> Result<(Value, Vec<KeptByHand>, Unused), ConvertError> {
     let root = wires_root(wires)?;
-    let parts = convert_root(&root, new_id)?;
+    let mode = wires["modes"][0]["name"]
+        .as_str()
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .unwrap_or("Default");
+    let parts = convert_root(&root, new_id, Some(mode))?;
     let mut out = wires.clone();
     let mut converted = parts.inputs.iter();
     if let Some(modes) = out.get_mut("modes").and_then(Value::as_array_mut) {
@@ -561,7 +649,7 @@ pub fn convert_wires(
     if let Some(map) = out.as_object_mut() {
         map.insert("actions".into(), Value::Array(boxes));
     }
-    Ok((out, parts.kept))
+    Ok((out, parts.kept, parts.unused))
 }
 
 /// ONE-TIME (OT-8): an old Device Pack or Library configuration (`.gmap`) with its bindings in the
@@ -570,16 +658,26 @@ pub fn convert_pack(
     old: &[u8],
     new_id: &mut dyn FnMut() -> String,
 ) -> Result<(Vec<u8>, Vec<KeptByHand>), ConvertError> {
+    pack_with_unused(old, new_id).map(|(bytes, kept, _)| (bytes, kept))
+}
+
+/// [`convert_pack`], with what no binding used (the report lists it).
+pub(super) fn pack_with_unused(
+    old: &[u8],
+    new_id: &mut dyn FnMut() -> String,
+) -> Result<(Vec<u8>, Vec<KeptByHand>, Unused), ConvertError> {
     if !detect::is_old_layout_pack(old) {
         return Err(ConvertError::NotOldLayout);
     }
     let mut pack = PackMembers::read(old).map_err(|e| ConvertError::Unreadable(e.to_string()))?;
     let mut kept = Vec::new();
+    let mut unused = Unused::default();
     for (name, bytes) in &mut pack.members {
         if name.as_str() == WIRES_ENTRY {
-            let (wires, k) = convert_wires(&json_of(bytes)?, new_id)?;
+            let (wires, k, u) = wires_with_unused(&json_of(bytes)?, new_id)?;
             *bytes = json_bytes(&wires);
             kept = k;
+            unused = u;
         } else if name.as_str() == GMAP_JSON {
             let mut label = json_of(bytes)?;
             if let Some(map) = label.as_object_mut() {
@@ -591,7 +689,7 @@ pub fn convert_pack(
     let bytes = pack
         .write()
         .map_err(|e| ConvertError::CheckFailed(format!("The pack can't be written: {e}")))?;
-    Ok((bytes, kept))
+    Ok((bytes, kept, unused))
 }
 
 /// ONE-TIME (OT-8): OSC's module file with every Feedback row that named a split action naming all
@@ -633,4 +731,21 @@ pub(super) fn convert_osc(
         }
     }
     Ok(changed.then(|| file.write()))
+}
+
+/// ONE-TIME (OT-8): adds the copies of one converted file to `all`, each old id's list merged
+/// with what earlier files made, each id once (box review E-13: two files with the same old ids,
+/// a duplicated profile, both keep their copies).
+pub(super) fn merge_copies(
+    all: &mut HashMap<String, Vec<String>>,
+    more: HashMap<String, Vec<String>>,
+) {
+    for (old, ids) in more {
+        let list = all.entry(old).or_default();
+        for id in ids {
+            if !list.contains(&id) {
+                list.push(id);
+            }
+        }
+    }
 }

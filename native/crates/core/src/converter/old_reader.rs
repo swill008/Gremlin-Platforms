@@ -5,7 +5,7 @@
 //! here may use it). A list is found by its tag, never by its place among the children: a
 //! Tempo's long list may come before its short one in the file.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Node};
@@ -263,4 +263,148 @@ pub(super) fn inputs_of(root: &Element) -> impl Iterator<Item = &Element> {
     root.elements()
         .filter(|e| e.tag == "inputs")
         .flat_map(|s| s.elements().filter(|e| e.tag == "input"))
+}
+
+/// ONE-TIME (OT-8): why an old action no binding reaches is not carried over.
+pub(super) const UNUSED_ROOT: &str = "no input used this Root, and a Root is not a box any more";
+pub(super) const UNUSED_LOOP: &str = "it is part of a loop of actions holding each other";
+
+/// ONE-TIME (OT-8): the old actions no binding reaches (box review E-4, the lead's reading):
+/// kept as boxes nothing reaches, so nothing is lost. The conversion and the check work them
+/// out the same way.
+pub(super) struct Unreached<'a> {
+    /// The unreached actions no other unreached action holds, in file order: each becomes a box
+    /// nothing reaches, and what it holds follows it.
+    pub heads: Vec<&'a Element>,
+    /// Every unreached action kept that way (the heads and what they hold), in file order.
+    pub kept: Vec<&'a Element>,
+    /// The unreached actions not carried over, in file order, with why.
+    pub left_out: Vec<(&'a Element, &'static str)>,
+}
+
+/// True when the action `id`, or one it holds, holds itself (its walk would never end).
+/// `clean`: the actions already found to hold no loop.
+fn holds_itself(
+    library: &OldLibrary<'_>,
+    id: &str,
+    path: &mut Vec<String>,
+    clean: &mut HashSet<String>,
+) -> bool {
+    let Some(action) = library.get(id) else {
+        return false;
+    };
+    let key = key(id);
+    if path.contains(&key) {
+        return true;
+    }
+    if clean.contains(&key) {
+        return false;
+    }
+    path.push(key.clone());
+    let found = lists_of(action)
+        .iter()
+        .flat_map(|l| l.ids.iter())
+        .any(|child| holds_itself(library, child, path, clean));
+    path.pop();
+    if !found {
+        clean.insert(key);
+    }
+    found
+}
+
+/// ONE-TIME (OT-8): the actions of `actions` (the file's, in order) that none of the bindings'
+/// roots `bound` reach.
+pub(super) fn unreached<'a>(
+    library: &OldLibrary<'a>,
+    actions: &[&'a Element],
+    bound: &[String],
+) -> Unreached<'a> {
+    let mut reached: HashSet<String> = HashSet::new();
+    let mut pending: Vec<String> = bound.to_vec();
+    while let Some(id) = pending.pop() {
+        let Some(action) = library.get(&id) else {
+            continue;
+        };
+        if reached.insert(key(&id)) {
+            pending.extend(lists_of(action).into_iter().flat_map(|l| l.ids));
+        }
+    }
+    let mut seen = HashSet::new();
+    let unused: Vec<&Element> = actions
+        .iter()
+        .copied()
+        .filter(|a| kind_of(a) != REFERENCE)
+        .filter(|a| {
+            a.attribute("id")
+                .map(key)
+                .is_some_and(|k| !reached.contains(&k) && seen.insert(k))
+        })
+        .collect();
+    let id_key = |a: &Element| key(a.attribute("id").unwrap_or_default());
+    let held: HashSet<String> = unused
+        .iter()
+        .filter(|a| kind_of(a) != ROOT)
+        .flat_map(|a| lists_of(a).into_iter().flat_map(|l| l.ids))
+        .map(|id| key(&id))
+        .collect();
+    let mut heads = Vec::new();
+    let mut clean = HashSet::new();
+    for action in unused.iter().filter(|a| kind_of(a) != ROOT) {
+        let id = action.attribute("id").unwrap_or_default();
+        if !held.contains(&id_key(action))
+            && !holds_itself(library, id, &mut Vec::new(), &mut clean)
+        {
+            heads.push(*action);
+        }
+    }
+    let mut covered: HashSet<String> = HashSet::new();
+    let mut pending: Vec<String> = heads
+        .iter()
+        .map(|a| a.attribute("id").unwrap_or_default().to_owned())
+        .collect();
+    while let Some(id) = pending.pop() {
+        let Some(action) = library.get(&id) else {
+            continue;
+        };
+        if covered.insert(key(&id)) {
+            pending.extend(lists_of(action).into_iter().flat_map(|l| l.ids));
+        }
+    }
+    let mut kept = Vec::new();
+    let mut left_out = Vec::new();
+    for action in unused {
+        if kind_of(action) == ROOT {
+            left_out.push((action, UNUSED_ROOT));
+        } else if covered.contains(&id_key(action)) {
+            kept.push(action);
+        } else {
+            left_out.push((action, UNUSED_LOOP));
+        }
+    }
+    Unreached {
+        heads,
+        kept,
+        left_out,
+    }
+}
+
+/// ONE-TIME (OT-8): the mode an old profile lists first, the lane of a box nothing reaches
+/// (04 S14); "Default" when it lists none (the version 17 reader adds Default then).
+pub(super) fn first_mode(root: &Element) -> String {
+    root.elements()
+        .filter(|e| e.tag == "modes")
+        .flat_map(|m| m.elements().filter(|e| e.tag == "mode"))
+        .filter_map(Element::text)
+        .map(|t| t.trim().to_owned())
+        .find(|t| !t.is_empty())
+        .unwrap_or_else(|| "Default".to_owned())
+}
+
+/// ONE-TIME (OT-8): the plugin command an old Root carried (15 S10), trimmed; none when empty.
+pub(super) fn plugin_command(root: &Element) -> Option<String> {
+    (kind_of(root) == ROOT)
+        .then(|| property_value(root, "plugin-command"))
+        .flatten()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
 }

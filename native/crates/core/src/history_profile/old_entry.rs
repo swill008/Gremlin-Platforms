@@ -5,7 +5,7 @@
 //! converter does it, in memory; nothing here writes the entry.
 
 use crate::converter;
-use crate::profile_model::{random_uuid, InputSnapshot};
+use crate::profile_model::InputSnapshot;
 use crate::profile_xml::{is_old_layout, parse_element};
 
 /// ONE-TIME (OT-8): the entry's input or one of its boxes has the old shape (16 S279).
@@ -20,7 +20,10 @@ pub fn snapshot_in_new_layout(snapshot: &InputSnapshot) -> Result<InputSnapshot,
     if !is_old_snapshot(&snapshot.input, &snapshot.actions) {
         return Ok(snapshot.clone());
     }
-    converter::convert_snapshot(snapshot, &mut random_uuid).map_err(|e| e.to_string())
+    // Ids made from the entry, so it reads the same way each time (box review E-16).
+    let seed = format!("{}\n{}", snapshot.input, snapshot.actions.join("\n"));
+    converter::convert_snapshot(snapshot, &mut converter::ids_from(&seed))
+        .map_err(|e| e.to_string())
 }
 
 /// ONE-TIME (OT-8): an entry's input text and box texts, in the new layout.
@@ -39,7 +42,7 @@ pub fn profile_in_new_layout(text: &str) -> Result<String, String> {
     if !converter::is_old_layout_profile(text) {
         return Ok(text.to_owned());
     }
-    converter::convert_profile_text(text, &mut random_uuid)
+    converter::convert_profile_text(text, &mut converter::ids_from(text))
         .map(|converted| converted.text)
         .map_err(|e| e.to_string())
 }

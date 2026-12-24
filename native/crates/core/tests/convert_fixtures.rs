@@ -8,8 +8,9 @@
 //! ```
 //!
 //! It converts in place every old-layout file in the named test folders:
-//! `native/crates/*/src/**/testdata/`, `native/crates/*/tests/testdata/`, `test/behaviour/profiles/`,
-//! `test/golden_files/` and `test/unit/xml/`. The old-shape copies under
+//! `native/crates/*/src/**/testdata/`, `native/crates/*/testdata/`,
+//! `native/crates/*/tests/**/testdata/`, `test/behaviour/profiles/`, `test/golden_files/` and
+//! `test/unit/xml/` (box job 51: the wider crate folders hold old files too). The old-shape copies under
 //! `native/crates/core/src/converter/testdata/` are left as they are (16 RB5).
 //!
 //! - `.xml`: an old profile is converted and checked (`same_meaning`).
@@ -20,7 +21,9 @@
 //! - Anything else (the `.md` and `.txt` files with old XML) is listed for FIXTURES to do by hand.
 //!
 //! The report, also written to `<target>/tmp/convert_fixtures_report.txt`, lists what was
-//! converted, what failed and why, and every file still holding old-layout text. Ids are made
+//! converted, what failed and why, and every file still holding old-layout text: old XML, or in a
+//! JSON file an old-layout key (`root_action`, `action-configuration`, an old list tag) or a text
+//! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids are made
 //! from one counter, so a second run on the same tree gives the same files.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
@@ -42,6 +45,28 @@ const GOLDEN: &str = include_str!("../../../../test/golden_files/action_registry
 const KEPT_OLD: &str = "native/crates/core/src/converter/testdata";
 /// Text that only the old layout holds.
 const OLD_MARKS: [&str; 3] = ["<action-configuration", "<root-action", "<action-id"];
+/// JSON keys of the old layout, compared with `-` and `_` left out and in lower case: the root
+/// action and its binding entry, and the old list tags (contract 3.13; box job 51).
+const OLD_KEYS: [&str; 16] = [
+    "rootaction",
+    "rootactions",
+    "actionconfiguration",
+    "actionconfigurations",
+    "positiveactions",
+    "negativeactions",
+    "trueactions",
+    "falseactions",
+    "singleactions",
+    "doubleactions",
+    "output1actions",
+    "output2actions",
+    "loweractions",
+    "upperactions",
+    "shortactions",
+    "longactions",
+];
+/// The code names of the old root in a JSON text (an expected output that names it).
+const OLD_NAMES: [&str; 2] = ["root_action", "RootAction"];
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
@@ -158,8 +183,8 @@ fn folders() -> Vec<PathBuf> {
     ];
     for entry in std::fs::read_dir(root.join("native/crates")).expect("the crates") {
         let crate_dir = entry.expect("a crate").path();
-        out.push(crate_dir.join("tests/testdata"));
-        let mut pending = vec![crate_dir.join("src")];
+        out.push(crate_dir.join("testdata"));
+        let mut pending = vec![crate_dir.join("src"), crate_dir.join("tests")];
         while let Some(dir) = pending.pop() {
             let Ok(entries) = std::fs::read_dir(&dir) else {
                 continue;
@@ -296,6 +321,39 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
     changed
 }
 
+/// Where a JSON value holds the old layout outside its XML (box job 51): a key of the old
+/// layout, or a text that names the old root (an expected output), each with its place.
+fn old_json_shapes(value: &Value, at: &str, out: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            for (key, item) in map {
+                let flat: String = key
+                    .chars()
+                    .filter(|c| *c != '-' && *c != '_')
+                    .collect::<String>()
+                    .to_lowercase();
+                let chain = flat
+                    .strip_prefix("chain")
+                    .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+                let place = format!("{at}/{key}");
+                if chain || OLD_KEYS.contains(&flat.as_str()) {
+                    out.push(format!("old-layout key {place}"));
+                }
+                old_json_shapes(item, &place, out);
+            }
+        }
+        Value::Array(items) => {
+            for (n, item) in items.iter().enumerate() {
+                old_json_shapes(item, &format!("{at}/{n}"), out);
+            }
+        }
+        Value::String(text) if OLD_NAMES.iter().any(|n| text.contains(n)) => {
+            out.push(format!("text naming the old root at {at}"));
+        }
+        _ => {}
+    }
+}
+
 /// The indent of a JSON file's text (0: one line).
 fn indent_of(text: &str) -> usize {
     text.lines()
@@ -371,8 +429,22 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
     }
     let after = std::fs::read(path).unwrap_or_default();
     let after = String::from_utf8_lossy(&after);
+    let mut why = Vec::new();
     if OLD_MARKS.iter().any(|m| after.contains(m)) {
-        run.still_old.push(name);
+        why.push("old-layout XML".to_owned());
+    }
+    if extension == "json" {
+        if let Ok(value) = serde_json::from_str::<Value>(split_bom(&after).1) {
+            old_json_shapes(&value, "", &mut why);
+        }
+    }
+    if !why.is_empty() {
+        let more = why.len().saturating_sub(5);
+        why.truncate(5);
+        if more > 0 {
+            why.push(format!("and {more} more"));
+        }
+        run.still_old.push(format!("{name}: {}", why.join("; ")));
     }
 }
 
@@ -421,4 +493,34 @@ fn convert_the_test_data() {
     let mut stdout = std::io::stdout();
     stdout.write_all(report.as_bytes()).expect("printed");
     writeln!(stdout, "Report: {}", out.display()).expect("printed");
+}
+
+/// Box job 51: the tool reads every crate's test data folders (`core/tests/testdata` holds an old
+/// profile), and reports old shapes in a JSON file's keys and expected texts, not only its XML.
+#[test]
+fn the_tool_reads_every_test_data_folder_and_reports_old_json_keys() {
+    let folders = folders();
+    let has = |rel: &str| folders.iter().any(|f| f.ends_with(rel));
+    assert!(has("native/crates/core/tests/testdata"));
+    assert!(has("native/crates/actions/testdata"));
+    assert!(
+        has("native/crates/core/src/converter/testdata"),
+        "left out by name later"
+    );
+    let value = serde_json::json!({
+        "rows": [{"root_action": {"chain-0": []}, "error": "the binding has no root_action"}],
+        "action_id": "w-1",
+        "actions": ["<binding id=\"a\"/>"],
+    });
+    let mut why = Vec::new();
+    old_json_shapes(&value, "", &mut why);
+    why.sort();
+    assert_eq!(
+        why,
+        [
+            "old-layout key /rows/0/root_action",
+            "old-layout key /rows/0/root_action/chain-0",
+            "text naming the old root at /rows/0/error",
+        ]
+    );
 }

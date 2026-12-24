@@ -13,12 +13,14 @@ use std::path::{Path, PathBuf};
 
 use super::check::{same_meaning, same_meaning_roots};
 use super::convert::{
-    convert_osc, convert_pack, convert_profile_text, convert_recovery, wires_root,
+    convert_osc, convert_profile_text, merge_copies, pack_with_unused, recovery_with_unused,
+    wires_root,
 };
+use super::detect::{is_old_layout_pack, is_old_layout_profile, is_old_layout_recovery};
 use super::originals_zip::{self, part_path};
-use super::{ConvertPlan, ConvertPorts, KeptByHand, PlanItem, OLD_FOLDER};
+use super::plan::{store_copies, stored_copies};
+use super::{ids_from, ConvertPlan, ConvertPorts, KeptByHand, PlanItem, Unused, OLD_FOLDER};
 use crate::device_zip::{GMAP_JSON, WIRES_ENTRY};
-use crate::profile_model::random_uuid;
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
 /// ONE-TIME (OT-8): the file being done, "n of m" (16 S294).
@@ -41,6 +43,9 @@ pub struct Report {
     /// Why the zip couldn't be saved or read back: then nothing was moved or converted
     /// (16 S287, S288).
     pub zip_problem: Option<String>,
+    /// Each converted file with what no binding of it used (box review E-4, E-5), only the files
+    /// that have some.
+    pub unused: Vec<(PlanItem, Unused)>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -64,11 +69,13 @@ fn text_of(bytes: &[u8]) -> Result<String, String> {
     Ok(text.strip_prefix('\u{feff}').unwrap_or(text).to_owned())
 }
 
-/// The converted bytes, what was kept by hand, and the copies made (for OSC's rows).
+/// The converted bytes, what was kept by hand, the copies made (for OSC's rows) and what no
+/// binding used.
 type Done = (
     Option<Vec<u8>>,
     Vec<KeptByHand>,
     HashMap<String, Vec<String>>,
+    Unused,
 );
 
 fn convert(
@@ -87,21 +94,27 @@ fn convert(
                 String::new()
             };
             text.push_str(&done.text);
-            Ok((Some(text.into_bytes()), done.kept, done.copies))
+            Ok((Some(text.into_bytes()), done.kept, done.copies, done.unused))
         }
         Carrier::Pack => {
-            let (bytes, kept) = convert_pack(&original.bytes, new_id).map_err(|e| e.to_string())?;
-            Ok((Some(bytes), kept, HashMap::new()))
+            let (bytes, kept, unused) =
+                pack_with_unused(&original.bytes, new_id).map_err(|e| e.to_string())?;
+            Ok((Some(bytes), kept, HashMap::new(), unused))
         }
         Carrier::Recovery => {
-            let (text, kept) =
-                convert_recovery(&text_of(&original.bytes)?, new_id).map_err(|e| e.to_string())?;
-            Ok((Some(text.into_bytes()), kept, HashMap::new()))
+            let (text, kept, unused) = recovery_with_unused(&text_of(&original.bytes)?, new_id)
+                .map_err(|e| e.to_string())?;
+            Ok((Some(text.into_bytes()), kept, HashMap::new(), unused))
         }
         Carrier::Osc => {
             let text =
                 convert_osc(&text_of(&original.bytes)?, copies).map_err(|e| e.to_string())?;
-            Ok((text.map(String::into_bytes), Vec::new(), HashMap::new()))
+            Ok((
+                text.map(String::into_bytes),
+                Vec::new(),
+                HashMap::new(),
+                Unused::default(),
+            ))
         }
     }
 }
@@ -155,8 +168,28 @@ fn check(carrier: Carrier, old: &[u8], new: &[u8]) -> Result<(), String> {
     }
 }
 
-/// Writes the converted bytes as a part file, reads them back and checks them, then puts them in
-/// place: the original into the Old layout folder first, unless it is converted in its own place.
+/// ONE-TIME (OT-8): the check of a converted file against its original (16 S292), the kind of
+/// file told by the original: Delete Old Files runs it again first (box review E-2).
+pub(super) fn check_again(old: &[u8], new: &[u8]) -> Result<(), String> {
+    let carrier = if is_old_layout_pack(old) {
+        Carrier::Pack
+    } else {
+        let text = text_of(old)?;
+        if is_old_layout_profile(&text) {
+            Carrier::Profile
+        } else if is_old_layout_recovery(&text) {
+            Carrier::Recovery
+        } else {
+            Carrier::Osc
+        }
+    };
+    check(carrier, old, new)
+}
+
+/// Writes the converted bytes as a part file, flushes it to the disk (box review E-2), reads it
+/// back and checks it, then puts it in place: the original into the Old layout folder first,
+/// unless it is converted in its own place. When the last rename fails the original goes back in
+/// its place, so the place is never left empty (16 S296; box review E-3).
 fn put_in_place(
     ports: &dyn ConvertPorts,
     original: &Original<'_>,
@@ -169,6 +202,7 @@ fn put_in_place(
     let saved = |e: std::io::Error| format!("The converted file couldn't be saved: {e}");
     let checked = fs
         .write(&part, new)
+        .and_then(|()| fs.sync(&part))
         .map_err(saved)
         .and_then(|()| fs.read(&part).map_err(saved))
         .and_then(|back| check(original.carrier, &original.bytes, &back));
@@ -193,8 +227,21 @@ fn put_in_place(
             return Err(saved(e));
         }
     }
-    // The original is safe in the Old layout folder; a crash here lists it again (16 S280).
-    fs.rename(&part, &item.path).map(|()| true).map_err(saved)
+    // The original is safe in the Old layout folder; a crash here lists it again, as its part
+    // file is still beside its place (16 S280, box review E-8).
+    let Err(e) = fs.rename(&part, &item.path) else {
+        return Ok(true);
+    };
+    if fs.rename(&kept, &item.path).is_ok() {
+        let _ = fs.remove(&part);
+        return Err(saved(e));
+    }
+    // The original stays in the Old layout folder and the part file beside its place, so the next
+    // start lists the file again.
+    Err(format!(
+        "{} The original is in the {OLD_FOLDER} folder; it is listed again at the next start.",
+        saved(e)
+    ))
 }
 
 /// ONE-TIME (OT-8): converts every file of the plan, keeping the originals in `zip` (16 S286-S297).
@@ -213,6 +260,7 @@ pub fn run(
         zip_bytes: 0,
         old_folder: None,
         zip_problem: None,
+        unused: Vec::new(),
     };
     let carriers = [
         (Carrier::Profile, plan.profiles.iter().collect::<Vec<_>>()),
@@ -256,32 +304,51 @@ pub fn run(
         }
     }
     let of = u32::try_from(originals.len()).unwrap_or(u32::MAX);
-    let mut copies: HashMap<String, Vec<String>> = HashMap::new();
-    let mut new_id = random_uuid;
+    // The copies an earlier run made, for OSC's rows after a run that stopped (box review E-13).
+    let mut copies = stored_copies(fs, &old_folder);
     for (n, original) in originals.iter().enumerate() {
+        // Ids made from the original, so the same file converts the same way each time (E-16).
+        let mut new_id = ids_from(&String::from_utf8_lossy(&original.bytes));
         progress(Progress {
             file: original.item.shown.clone(),
             n: u32::try_from(n + 1).unwrap_or(u32::MAX),
             of,
         });
-        let done = convert(original, &copies, &mut new_id).and_then(|(new, kept, made)| {
+        let done = convert(original, &copies, &mut new_id).and_then(|(new, kept, made, unused)| {
+            // The copies are kept before the file is put in place, and taken back if it fails, so
+            // a stop between the two still names every copy (box review E-13).
+            let mut with = copies.clone();
+            merge_copies(&mut with, made);
+            let keep = with != copies;
+            if keep {
+                store_copies(fs, &old_folder, &with).map_err(|e| {
+                    format!("The list of split actions for OSC couldn't be saved: {e}")
+                })?;
+            }
             let moved = match &new {
-                Some(bytes) => put_in_place(ports, original, bytes, &old_folder)?,
+                Some(bytes) => put_in_place(ports, original, bytes, &old_folder),
                 // Nothing to change (an OSC file whose rows name no split action).
-                None => false,
+                None => Ok(false),
             };
-            Ok((kept, made, moved))
+            if moved.is_err() && keep {
+                let _ = store_copies(fs, &old_folder, &copies);
+            }
+            Ok((kept, with, moved?, unused))
         });
         match done {
-            Ok((kept, made, moved)) => {
-                copies.extend(made);
+            Ok((kept, with, moved, unused)) => {
+                copies = with;
                 if moved || original.at != original.item.path {
                     report.old_folder = Some(old_folder.clone());
+                }
+                if !unused.is_empty() {
+                    report.unused.push((original.item.clone(), unused));
                 }
                 report.converted.push((original.item.clone(), kept));
             }
             Err(why) => {
-                if original.at != original.item.path {
+                let left_in_old = !original.item.in_place && fs.size(&original.item.path).is_err();
+                if original.at != original.item.path || left_in_old {
                     report.old_folder = Some(old_folder.clone());
                 }
                 report.failed.push((original.item.clone(), why));

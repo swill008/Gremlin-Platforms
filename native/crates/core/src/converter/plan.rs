@@ -11,8 +11,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::convert::{convert_osc, convert_profile_text};
+use super::convert::{convert_osc, convert_profile_text, merge_copies};
 use super::detect::{is_old_layout_pack, is_old_layout_profile, is_old_layout_recovery};
+use super::originals_zip::part_path;
 use super::OLD_FOLDER;
 use crate::data_folder::DataFolders;
 use crate::naming;
@@ -22,12 +23,25 @@ use crate::stores::{LibraryFile, RecoveryCopy};
 pub trait ConvertFs {
     fn read(&self, path: &Path) -> std::io::Result<Vec<u8>>;
     fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()>;
+    /// Flushes the file's bytes to the disk before it returns (16 S291; box review E-2): the
+    /// conversion calls it on every part file before renaming it, so a power cut never leaves a
+    /// torn file under the old name. The real port calls [`flush_to_disk`].
+    fn sync(&self, path: &Path) -> std::io::Result<()>;
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()>;
     fn remove(&self, path: &Path) -> std::io::Result<()>;
     fn create_dir_all(&self, path: &Path) -> std::io::Result<()>;
     /// Files under `folder`, every depth.
     fn list(&self, folder: &Path) -> std::io::Result<Vec<PathBuf>>;
     fn size(&self, path: &Path) -> std::io::Result<u64>;
+}
+
+/// ONE-TIME (OT-8): flushes a written file to the disk (`File::sync_all`, FlushFileBuffers on
+/// Windows, which needs the file open for writing).
+pub fn flush_to_disk(path: &Path) -> std::io::Result<()> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)?
+        .sync_all()
 }
 
 /// ONE-TIME (OT-8): what a conversion reaches the program for.
@@ -292,8 +306,10 @@ fn configurations(folders: &Folders, fs: &dyn ConvertFs) -> Vec<PlanItem> {
     out
 }
 
-/// Originals in the Old layout folder whose place has no file: moved, not yet converted (16 S280,
-/// S291). Listed under their place; the run reads them from the Old layout folder.
+/// Originals in the Old layout folder whose place has no file and still has its part file: a run
+/// stopped after the move and before the last rename (16 S280, S291). Listed under their place;
+/// the run reads them from the Old layout folder. A converted file the person renamed or deleted
+/// leaves no part file, so its original stays where it is (box review E-8).
 fn left_in_old_folder(
     folders: &Folders,
     fs: &dyn ConvertFs,
@@ -305,7 +321,7 @@ fn left_in_old_folder(
             continue;
         };
         let place = folders.data.join(&rest);
-        if fs.size(&place).is_ok() {
+        if fs.size(&place).is_ok() || fs.size(&part_path(&place)).is_err() {
             continue;
         }
         let Ok(bytes) = fs.read(&kept) else { continue };
@@ -333,10 +349,11 @@ fn osc_item(folders: &Folders, fs: &dyn ConvertFs, old_profiles: &[String]) -> O
         counter += 1;
         format!("scan-{counter}")
     };
-    let mut copies: HashMap<String, Vec<String>> = HashMap::new();
+    // The copies an earlier run made, when it stopped before OSC's file (box review E-13).
+    let mut copies = stored_copies(fs, &folders.old);
     for text in old_profiles {
         if let Ok(converted) = convert_profile_text(text, &mut new_id) {
-            copies.extend(converted.copies);
+            merge_copies(&mut copies, converted.copies);
         }
     }
     if copies.is_empty() || !matches!(convert_osc(&text_of(&bytes), &copies), Ok(Some(_))) {
@@ -394,4 +411,32 @@ pub fn zip_problem(plan: &ConvertPlan, zip: &Path, data: &DataFolders) -> Option
         return Some("That folder doesn't exist, so the zip can't be saved there.".to_owned());
     }
     None
+}
+
+/// ONE-TIME (OT-8): the file in the Old layout folder that keeps the copies made so far, for
+/// OSC's rows after a run that stopped before OSC's file (box review E-13).
+pub(super) const SPLIT_IDS: &str = "split actions.json";
+
+/// ONE-TIME (OT-8): the copies kept by earlier runs (none when there is no such file).
+pub(super) fn stored_copies(fs: &dyn ConvertFs, old_folder: &Path) -> HashMap<String, Vec<String>> {
+    fs.read(&old_folder.join(SPLIT_IDS))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
+}
+
+/// ONE-TIME (OT-8): keeps `copies` for the next start: a part file, flushed, then renamed.
+pub(super) fn store_copies(
+    fs: &dyn ConvertFs,
+    old_folder: &Path,
+    copies: &HashMap<String, Vec<String>>,
+) -> std::io::Result<()> {
+    let sorted: std::collections::BTreeMap<&String, &Vec<String>> = copies.iter().collect();
+    let text = serde_json::to_string_pretty(&sorted).map_err(std::io::Error::other)?;
+    let path = old_folder.join(SPLIT_IDS);
+    let part = part_path(&path);
+    fs.create_dir_all(old_folder)?;
+    fs.write(&part, text.as_bytes())?;
+    fs.sync(&part)?;
+    fs.rename(&part, &path)
 }
