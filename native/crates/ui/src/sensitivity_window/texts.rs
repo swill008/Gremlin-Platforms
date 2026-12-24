@@ -31,7 +31,7 @@ pub const CONDITION_LABEL: &str = "Precision";
 pub const NORMAL_COLOR: &str = "#3e65ff";
 pub const PRECISION_COLOR: &str = "#ff7f0e";
 
-pub const RUNNING: &str = "The profile is running.";
+pub const RUNNING: &str = gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 /// The three reasons below name an axis: the window puts "<axis name>: " in front
 /// (`axis_problem`; 05 S155, D-SENS-CLEANUP 2a). `RUNNING` is about the profile, not an axis.
 pub const NO_BUTTON: &str = "bind a precision button to save.";
