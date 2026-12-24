@@ -57,6 +57,7 @@ _AT_LEAST = {
     "gremlin_style/tst_search_result_row.qml": 3,
     "gremlin_style/tst_shared_pieces.qml": 1,
     "gremlin_style/tst_themed_menu_before_show.qml": 1,
+    "gremlin_style/tst_treat_as_question.qml": 6,
     "basic_style/tst_leave_text.qml": 14,
     "basic_style/tst_rename_field.qml": 12,
     "basic_style/tst_tool_window_owner.qml": 1,

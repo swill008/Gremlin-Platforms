@@ -27,21 +27,21 @@ pub const HEADING_ORDER: [Heading; 4] = [
 const QUICK: usize = 3;
 
 /// One kind of the menu: its tag and its shown name.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct OfferedKind {
     pub tag: String,
     pub name: String,
 }
 
 /// The kinds under one heading.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct OfferedGroup {
     pub title: String,
     pub kinds: Vec<OfferedKind>,
 }
 
 /// What the menu shows: the quick adds, then the rest by heading (not repeating the quick three).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct OfferedKinds {
     pub quick: Vec<OfferedKind>,
     pub groups: Vec<OfferedGroup>,

@@ -183,7 +183,9 @@ pub mod auto_mapping_tool_modules; // Rust backend `backends::auto_mapping`
 #[cfg(feature = "qt_base")]
 pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS)
 #[cfg(feature = "qt_base")]
-pub mod action_tree_editors; // ACT-HOSTS: one editor object per action-tree node
+pub mod action_registry_model;
+#[cfg(feature = "qt_base")]
+pub mod box_form_model;
 #[cfg(feature = "qt_base")]
 pub mod scripts_model; // No adapter of its own
 

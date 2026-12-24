@@ -513,7 +513,7 @@ fn profile_error(text: impl Into<String>) -> GremlinError {
     GremlinError::profile(text)
 }
 
-fn needs_virtual_button(input_type: InputType, behavior: InputType) -> bool {
+pub fn needs_virtual_button(input_type: InputType, behavior: InputType) -> bool {
     behavior == InputType::JoystickButton
         && matches!(input_type, InputType::JoystickAxis | InputType::JoystickHat)
 }

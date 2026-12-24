@@ -819,6 +819,7 @@ dependencies = [
  "gremlin_ui_shim",
  "hex",
  "log",
+ "serde",
  "serde_json",
  "sha1",
  "sha2",

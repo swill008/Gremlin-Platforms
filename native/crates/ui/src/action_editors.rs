@@ -18,7 +18,7 @@ pub mod curve;
 pub mod curve_json;
 pub mod r#macro;
 pub mod map_to_keyboard;
-pub mod reference;
+pub mod offered;
 pub mod response_curve;
 pub mod send_osc;
 pub mod simple;

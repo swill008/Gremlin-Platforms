@@ -36,6 +36,7 @@ gremlin_helper = { path = "../helper" }
 gremlin_os_win = { path = "../os_win" }
 # J2-W4A: the HidHide backend wraps the driver client and the saved setup.
 gremlin_drivers = { path = "../drivers" }
+serde.workspace = true
 serde_json.workspace = true
 # J2-W9A: the Modules page backend carries picture bytes as base64 text.
 base64.workspace = true

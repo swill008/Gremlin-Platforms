@@ -113,10 +113,11 @@ const QT_FILES: &[&str] = &[
     "src/profile_qml_model.rs",
     // H24 part b (action editor models; ACT-HOSTS: on qt_base, the backend is Rust's)
     "src/action_editor_models.rs",
+    "src/action_registry_model.rs",
+    "src/box_form_model.rs",
     // one bridge for each editor family (split out of it 2026-12-21)
     "src/action_editor_response_curve_bridge.rs",
     "src/action_editor_condition_model_bridge.rs",
-    "src/action_editor_reference_model_bridge.rs",
     "src/action_editor_group_b_bridge.rs",
     "src/action_editor_simple_editors_bridge.rs",
     "src/action_editor_effect_editors_bridge.rs",

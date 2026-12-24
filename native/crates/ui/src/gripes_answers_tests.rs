@@ -107,7 +107,7 @@ fn the_other_wording_slips_have_the_approved_words() {
     let chips = src(include_str!("../../../../qml/LibraryListPane.qml"));
     assert!(!chips.contains("\"Not Connected\""));
     let behavior = src(include_str!("../../../../qml/InputBehavior.qml"));
-    assert!(behavior.contains("\"action it has now.\""));
+    assert!(behavior.contains("\"connection it has now.\""));
     let speech = src(include_str!(
         "../../../../action_plugins/text_to_speech/TextToSpeechAction.qml"
     ));
