@@ -178,7 +178,7 @@ def test_whole_book_opens_with_only_the_open_topics_chapter_unfolded(ui: Ui) -> 
     items = _open(ui, hv.TALL)
     _, place = hv.open_topic(items)
     assert place
-    assert len(hv.chapters(items)) == 11
+    assert len(hv.chapters(items)) == hv.chapter_count()
     assert hv.unfolded(items) == {place}
     assert hv.shown_chapters(items) == {place}
 
@@ -196,13 +196,15 @@ def test_expand_all_and_collapse_all(ui: Ui) -> None:
         ),
         "every chapter unfolded",
     )
-    assert len(hv.chapters(expanded)) == 11
+    # The list draws only the rows in view, and the unfolded book is taller than any
+    # window: the chapter rows drawn are the first ones, never more than the book's.
+    assert 0 < len(hv.chapters(expanded)) <= hv.chapter_count()
     # Every chapter's topics are listed: more than the open chapter had.
     assert len(hv.topics(expanded)) > len(hv.topics(items))
     assert hv.shown_chapters(expanded) == {t for t, _ in hv.chapters(expanded)}
     collapsed = _collapse_all(ui)
     assert hv.topics(collapsed) == []
-    assert len(hv.chapters(collapsed)) == 11
+    assert len(hv.chapters(collapsed)) == hv.chapter_count()
     # An area's chapter has neither button.
     ui.open("tools.deviceLibrary", "Device Library")
     wtools.key(ui, "Device Library", "F1")
@@ -218,7 +220,7 @@ def test_clicking_a_chapter_heading_toggles_it(ui: Ui) -> None:
     _open(ui, hv.TALL)
     collapsed = _collapse_all(ui)
     heads = wtools.named_all(collapsed, "helpChapterRow")
-    assert len(heads) == 11
+    assert len(heads) == hv.chapter_count()
     chapter = hv.chapters(collapsed)[1][0]
     at = wtools.centre(heads[1])
     # real click: a heading click is what is tested
