@@ -100,7 +100,7 @@ function topics() {
                     "On the OSC page, right-click the list and choose <b>Add Inputs › Listen</b>.",
                     "Press a button or move a control in your app once, and its address fills in.",
                     "Choose the mode (<b>Button</b>, <b>Axis</b>, <b>Change</b> or <b>Encoder</b>), then <b>OK</b>.",
-                    "The new input opens in the action pane. Choose <b>Add Action</b> and add an action, for example Map to vJoy.",
+                    "Right-click the new input and choose <b>Insert › Map to vJoy</b>, for example. Double-click the row to set it up in the Binding Flow Editor.",
                     "Choose <b>Run</b>" + _show("toolbar/Run") + ". Your app's messages now run the actions."
                 ])
                 + _good([
@@ -266,7 +266,7 @@ function topics() {
                     "The live value: a button pressed or not, or an axis's position. It updates even when the profile isn't running.",
                     "When a message last arrived, for example \"last seen 3 s ago\", or \"never\".",
                     "<b>Invert</b>, on an axis input, turns the axis the other way.",
-                    "Under each input, its actions for the current mode appear as child rows, then its Feedback rows. Click a row to open it in the action pane."
+                    "Under each input, its Feedback rows appear. Its path of actions for the current mode shows on the row as a small path."
                 ])
                 + "<h4>Menus and the page bar</h4>"
                 + _list([
@@ -308,7 +308,7 @@ function topics() {
                     "If the message has several values, choose which one to read in <b>Source value:</b> (P1, P2 …).",
                     "For an axis, set <b>Min:</b> and <b>Max:</b> (default 0 and 1). Under <b>Shaping</b>, add a deadzone if you want one.",
                     "For a button, select <b>Trigger on message</b> to press and release on any message, and set its delay in ms (default 250).",
-                    "Choose <b>OK</b>. The new input opens in the action pane, where you add its actions."
+                    "Choose <b>OK</b>. Then right-click the new input and choose <b>Insert</b> to add its actions."
                 ])
                 + _good([
                     "A new or changed input shows its live value at once, and works while the profile is running at once, saved or not.",
@@ -639,8 +639,8 @@ function topics() {
                     "On a key, add a press action <i>Send integer</i> with the path <code>/sd/fire</code> and the value 1.",
                     "Add a release action <i>Send integer</i> with the same path and value 0.",
                     "In the program, right-click the OSC page's list and choose <b>Add Inputs › Listen</b>.",
-                    "Press the key in Companion. Choose <b>Button</b>, then <b>OK</b>. The new input opens in the action pane.",
-                    "Choose <b>Add Action › Map to vJoy</b>, pick the vJoy device and the output, for example Button 5. See " + _link("device-bindings-actions-map-to-vjoy", "Map to vJoy") + ".",
+                    "Press the key in Companion. Choose <b>Button</b>, then <b>OK</b>.",
+                    "Right-click the new input and choose <b>Insert › Map to vJoy</b>. Double-click the row, then double-click the box, pick the vJoy device and the output, for example Button 5. See " + _link("device-bindings-actions-map-to-vjoy", "Map to vJoy") + ".",
                     "If Button 5 isn't offered, or it's shown in red with ⚠, select it in the vJoy device's Output Module Setup and choose <b>Save Module</b>. See " + _link("home-devices-vjoy-output", "Set up a vJoy output module") + ".",
                     "Choose <b>Run</b>" + _show("toolbar/Run") + ". Pressing the key now presses vJoy's button.",
                     "If you like, choose <b>Copy for Companion</b> in the input's menu for a written list of these settings."

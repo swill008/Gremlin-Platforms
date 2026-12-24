@@ -8,6 +8,8 @@
 .import "getting_started.js" as GettingStarted
 .import "home_devices.js" as HomeDevices
 .import "device_bindings_actions.js" as DeviceBindingsActions
+.import "binding_flow_editor.js" as BindingFlowEditor
+.import "flow_action_kinds.js" as FlowActionKinds
 .import "logical_device.js" as LogicalDevice
 .import "osc.js" as Osc
 .import "modes.js" as Modes
@@ -15,11 +17,13 @@
 .import "device_library.js" as DeviceLibrary
 .import "tools.js" as Tools
 .import "options_profile.js" as OptionsProfile
+.import "update_files.js" as UpdateFiles
 .import "plugins.js" as Plugins
 
 function _modules() {
-    return [GettingStarted, HomeDevices, DeviceBindingsActions, LogicalDevice, Osc,
-            Modes, DeviceMappingEditor, DeviceLibrary, Tools, OptionsProfile, Plugins]
+    return [GettingStarted, HomeDevices, DeviceBindingsActions, BindingFlowEditor, FlowActionKinds,
+            LogicalDevice, Osc, Modes, DeviceMappingEditor, DeviceLibrary, Tools, OptionsProfile,
+            UpdateFiles, Plugins]
 }
 
 var _book = null
