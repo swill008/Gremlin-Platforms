@@ -24,7 +24,15 @@ section: 10
 
 page: 16
 section: 10
-- **TIDY-HEIGHTS** (open, 2026-12-24, pf9/t9world; 16 S100, S324): the editor's Tidy (`edits.rs` `tidy`) lays out with every box `BOX.h` high (no heights), while the chart's bands and the boxes with no place use each box's height, so after Tidy a band's rows with a taller box are spaced by `ROW`, not by its tallest box. Was so on the base too (Stage 2); the heights come from `lines_of_boxes`, which needs the chart's facts.
+- **TIDY-HEIGHTS** (closed 2026-12-24 by pf9/t9world, the world merge's check; 16 S100, S324): the editor's Tidy (`edits.rs` `tidy`) laid out with every box `BOX.h` high (no heights), while the chart's bands use each box's height. With world points that put a later binding's or mode's items above their band's rows (32 higher per Send OSC row above, onto the band's title or into the band above), and drops and the chart menu there hit the wrong lane; on the base it only spaced a band's rows by `ROW`. Tidy now lays out with the heights the chart's layout took (`Chart::heights`, from `lines_of_boxes`).
+
+page: 16
+section: 2
+- `ui/flow_editor_window/chart.rs` `Chart::heights`, `ui/flow_editor_window/edits.rs` `tidy` (branch pf9/t9world, the world merge's check; 16 S100, S324): the chart keeps the box and control box heights its layout took, and Tidy Everything and Tidy Selection lay out with them, so Tidy's rows are the bands' rows.
+
+page: 16
+section: 11
+- `native/crates/ui/src/flow_editor_window/tests_box_lines.rs` `tidy_everything_lays_out_with_the_drawn_heights` (branch pf9/t9world; 16 S100, S324): with three Send OSC bindings (88 high) in Default, Tidy Everything puts every item back where the chart first drew it and each box inside its band's `rect`; fails on the old code (Tidy laid out with no heights, so the bindings below a Send OSC box went 32 higher).
 
 page: 16
 section: 10

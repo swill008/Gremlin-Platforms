@@ -124,6 +124,9 @@ pub struct Chart {
     pub fresh: Vec<(String, Place)>,
     /// The drawn starts, in the profile's order.
     pub starts: Vec<StartRef>,
+    /// Each box's and control box's height on the chart (`lines_of_boxes`, 16 S324), the ones
+    /// its layout took: Tidy lays out with them too, so its rows are the bands' rows (16 S100).
+    pub heights: HashMap<String, i32>,
     /// The Run's mode and pause its gates were made for (R8).
     made_for: (String, bool),
 }
@@ -737,6 +740,7 @@ pub fn build_with(
         items,
         fresh,
         starts,
+        heights,
         made_for: (known.run.mode.clone(), known.run.paused),
     }
 }
