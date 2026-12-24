@@ -93,6 +93,7 @@ pub mod qobject {
         #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
         #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
         #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        #[qproperty(QStringList, comparator_kinds, cxx_name = "comparatorKinds", READ = comparator_kinds_get, NOTIFY = comparator_changed)]
         type CurrentInputConditionModel = super::CurrentInputConditionModelRust;
 
         #[qsignal]
@@ -109,6 +110,13 @@ pub mod qobject {
         fn states_get(self: &CurrentInputConditionModel) -> QList_QVariant;
         /// Its editor's record and its condition; set once by the factory.
         fn set_ref(self: Pin<&mut CurrentInputConditionModel>, handle: u64, key: i64);
+        /// The test kinds it offers: its box's input type's, or all three for a box nothing
+        /// reaches (`range`, `pressed`, `direction`).
+        fn comparator_kinds_get(self: &CurrentInputConditionModel) -> QStringList;
+        /// Its test becomes one of `comparatorKinds`.
+        #[qinvokable]
+        #[cxx_name = "setComparatorKind"]
+        fn set_comparator_kind(self: Pin<&mut CurrentInputConditionModel>, name: &QString);
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut CurrentInputConditionModel>);

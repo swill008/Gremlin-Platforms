@@ -560,3 +560,40 @@ fn the_state_of_a_mode_test_lists_its_modes() {
     assert_eq!(state["conds"][0]["modes"], json!(["A", "B"]));
     assert_eq!(state["conds"][0]["isValid"], json!(true));
 }
+
+// ---- a box nothing reaches (stage 1 Q7 a), U3 a)) ---------------------------------------
+
+/// A Current Input test in a box nothing reaches (input type "": `Invalid`) is made with no test
+/// and offers every type's tests; picking one finishes it. A typed box offers its own one.
+/// Fails on the old code, which refused the add (no comparator for an `Invalid` input type).
+#[test]
+fn an_untyped_box_offers_every_comparator_for_a_current_input_test() {
+    let table = mode_table();
+    let mut e = ConditionEditor::new(1, It::Invalid, Vec::new());
+    let o = e.add_condition(3, "", &table);
+    assert!(o.result.is_ok(), "{:?}", o.result);
+    assert_eq!(e.conditions().len(), 1);
+    assert!(e.conditions()[0].comparator.is_none());
+    assert!(!e.is_valid(0));
+    assert_eq!(e.comparator_kinds(0), ["range", "pressed", "direction"]);
+    assert!(e.set_comparator_kind(0, "other", &table).result.is_err());
+    let o = e.set_comparator_kind(0, "direction", &table);
+    assert!(o.result.is_ok());
+    assert!(matches!(
+        e.conditions()[0].comparator,
+        Some(Comparator::Direction(_))
+    ));
+    assert!(e.is_valid(0));
+
+    // A typed box still gets its own test at once and offers only it.
+    let mut typed = ConditionEditor::new(1, it("axis"), Vec::new());
+    let _ = typed.add_condition(3, "", &table);
+    assert!(matches!(
+        typed.conditions()[0].comparator,
+        Some(Comparator::Range { .. })
+    ));
+    assert_eq!(typed.comparator_kinds(0), ["range"]);
+    // Only a Current Input test has kinds to pick.
+    let _ = typed.add_condition(6, "Default", &table);
+    assert!(typed.comparator_kinds(1).is_empty());
+}

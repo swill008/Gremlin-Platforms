@@ -572,7 +572,9 @@ impl ConditionEditor {
                 cond.states = vec![State::VJoy { id: vid, it, input }];
                 s.out.push(Effect::EditNoted);
             }
-            if kind == Kind::CurrentInput {
+            // A box nothing reaches has no input type: Current Input then starts with no test
+            // and offers every type's (stage 1 Q7 a), U3 a); `comparator_kinds`).
+            if kind == Kind::CurrentInput && s.behavior != It::Invalid {
                 s.counted(cond.create_comparator(s.behavior)?);
             }
             s.conds.push(cond);
@@ -798,6 +800,41 @@ impl ConditionEditor {
     /// `conditionType`.
     pub fn condition_type(&self, i: usize) -> &'static str {
         self.conds[i].kind.name()
+    }
+
+    // ---- Current Input's test ---------------------------------------------------------
+
+    /// The kinds of test a Current Input condition offers: its box's input type's one, or all
+    /// three (range, pressed, direction) for a box nothing reaches (no input type yet). None
+    /// for any other kind of condition.
+    pub fn comparator_kinds(&self, i: usize) -> Vec<&'static str> {
+        if self.conds[i].kind != Kind::CurrentInput {
+            return Vec::new();
+        }
+        if self.behavior == It::Invalid {
+            return vec!["range", "pressed", "direction"];
+        }
+        Comparator::for_input(self.behavior)
+            .map(|c| vec![c.type_name()])
+            .unwrap_or_default()
+    }
+
+    /// `setComparatorKind(name)` of a Current Input condition: its test becomes one of
+    /// `comparator_kinds` (a test of that kind already held stays as it is).
+    pub fn set_comparator_kind(&mut self, i: usize, name: &str, env: &dyn Env) -> Outcome {
+        self.run(|s| {
+            if !s.comparator_kinds(i).contains(&name) {
+                return Err(SlotError::BadValue(format!(
+                    "{name} is not a test this condition offers"
+                )));
+            }
+            let it = match name {
+                "range" => It::Axis,
+                "pressed" => It::Button,
+                _ => It::Hat,
+            };
+            s.make_comparator(i, it, env)
+        })
     }
 
     // ---- Mode test --------------------------------------------------------------------

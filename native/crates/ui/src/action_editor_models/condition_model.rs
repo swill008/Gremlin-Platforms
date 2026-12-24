@@ -538,6 +538,29 @@ impl qobject::KeyboardConditionModel {
     }
 }
 
+impl qobject::CurrentInputConditionModel {
+    fn comparator_kinds_get(&self) -> QStringList {
+        let (h, k) = self.at();
+        let kinds: Vec<String> = one_editor(h, k)
+            .map(|e| {
+                e.comparator_kinds(0)
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        strings_of(&kinds)
+    }
+
+    fn set_comparator_kind(self: Pin<&mut Self>, name: &QString) {
+        let (h, k) = self.at();
+        let name = name.to_string();
+        run_cond(h, k, "setComparatorKind", |e, env| {
+            e.set_comparator_kind(0, &name, env)
+        });
+    }
+}
+
 impl qobject::VJoyConditionModel {
     fn vjoy_device_id_get(&self) -> i32 {
         let (h, k) = self.at();
