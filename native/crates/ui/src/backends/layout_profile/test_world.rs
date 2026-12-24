@@ -299,11 +299,6 @@ impl TestWorld {
         Self::with_model(None)
     }
 
-    /// Replaces the open profile (a load while a page is open).
-    pub(crate) fn replace(&self, model: Option<ProfileModel>) {
-        *lock(&self.model) = model;
-    }
-
     /// The program's facts (a usages scenario).
     pub(crate) fn set_facts(&self, facts: Arc<dyn UsageFacts + Send + Sync>) {
         *lock(&self.facts) = Some(facts);
