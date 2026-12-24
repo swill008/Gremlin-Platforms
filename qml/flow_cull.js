@@ -3,6 +3,7 @@
 
 .pragma library
 .import "flow_hit.js" as Hit
+.import "flow_central.js" as Central
 .import "flow_zoom.js" as Zoom
 
 // Which parts of the Binding Flow Editor's chart are made, and where each lane
@@ -176,6 +177,11 @@ function pathOf(c, from, to, layout) {
     var q = Hit.inPoint(to, layout)
     if (!p)
         return []
+    // A path that passes gates drawn once starts here at the last one's right
+    // point: the stretch after it is the connection (2.4).
+    var o = from.kind === "start" ? Central.outOf(from.binding) : null
+    if (o)
+        p = { name: p.name, label: p.label, numberShown: p.numberShown, x: o.x, y: o.y }
     if (c.loop_back) {
         var low = Math.max(from.y, to.y) + layout.box.h + layout.box.h / 4
         var g = layout.box.h / 4
@@ -238,38 +244,49 @@ function windowsInside(now, made) {
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "folded", mode, text, state, pause, x, y, w}] (16 S70-S72, S75, S102). `mode`
-// is the lane's: a binding is drawn in its own mode's lane (16 S69), and the
-// Mode gate is titled by it.
+// "pause" | "folded", mode, text, state, names?, x, y, w}] (16 S70-S72, S75,
+// S102). Only the gates chart_json gives a place in `gate_places` (the ones the
+// path does not pass once with other paths, 3.3): Mode, Claim, and Pause while
+// paused. `mode` is the lane's: a binding is drawn in its own mode's lane (16
+// S69), and the Mode gate is titled by it. Folded, they are one chip over the
+// gates' columns, `names` listing them in order.
 function gatesOf(b, mode, layout, chips) {
     if (b.pending || !b.gates || !b.gate_places)
         return []
     var w = layout.box.w
-    var at = b.gate_places.mode
-    var claim = b.gate_places.claim
-    if (chips) {
-        var right = claim ? claim.x + w : at.x + w
-        return [{ start: b.start, gate: "folded", mode: mode, text: "", state: b.gates.mode.state,
-                  pause: !!b.gates.pause, claim: !!claim, x: at.x, y: at.y, w: right - at.x }]
+    var pl = b.gate_places
+    var kinds = []
+    var order = ["mode", "claim", "pause"]
+    for (var i = 0; i < order.length; i++) {
+        if (pl[order[i]] && b.gates[order[i]])
+            kinds.push(order[i])
     }
-    var pause = !!b.gates.pause
-    // The Pause gate goes under the last gate drawn (16 S75).
-    var out = [{ start: b.start, gate: "mode", mode: mode, text: b.gates.mode.text, state: b.gates.mode.state,
-                 pause: pause && !(claim && b.gates.claim), x: at.x, y: at.y, w: w }]
-    if (claim && b.gates.claim)
-        out.push({ start: b.start, gate: "claim", mode: mode, text: b.gates.claim.text,
-                   state: b.gates.claim.state, pause: pause, x: claim.x, y: claim.y, w: w })
+    if (!kinds.length)
+        return []
+    if (chips) {
+        var first = pl[kinds[0]]
+        var last = pl[kinds[kinds.length - 1]]
+        return [{ start: b.start, gate: "folded", mode: mode, text: "", state: b.gates[kinds[0]].state,
+                  names: kinds, x: first.x, y: first.y, w: last.x + w - first.x }]
+    }
+    var out = []
+    for (var k = 0; k < kinds.length; k++) {
+        var g = b.gates[kinds[k]]
+        out.push({ start: b.start, gate: kinds[k], mode: mode, text: g.text, state: g.state,
+                   x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w })
+    }
     return out
 }
 
 // What is made now (16 S103): per lane the nodes, gates and connections whose
 // place meets the lane's window (`rects`, windows()'s answer), in chart places,
 // so a lane's scroll inside its grown window remakes nothing: [{nodes, gates,
-// connections}].
+// connections, central, pieces}]. `central` is the lane's gates drawn once and
+// `pieces` the lines into and between them (flow_central.js).
 function visible(chart, all, rects, layout, chips) {
     var lanes = []
     for (var i = 0; i < rects.length; i++)
-        lanes.push({ nodes: [], gates: [], connections: [] })
+        lanes.push({ nodes: [], gates: [], connections: [], central: [], pieces: [] })
     var bw = layout.box.w
     var bh = layout.box.h
     var seen = {}
@@ -281,9 +298,23 @@ function visible(chart, all, rects, layout, chips) {
             seen[id] = true
         }
     }
+    var central = []
     for (var li = 0; li < chart.lanes.length; li++) {
+        var all_gates = Central.gatesOf(chart.lanes[li], layout, chips)
+        central.push(all_gates)
+        for (var cg = 0; cg < all_gates.length; cg++) {
+            if (rects[li] && Hit.intersects(rects[li], Central.rectOf(all_gates[cg])))
+                lanes[li].central.push(all_gates[cg])
+        }
         var list = chart.lanes[li].bindings || []
         for (var j = 0; j < list.length; j++) {
+            var ps = Central.rowPieces(list[j], all[list[j].start], layout)
+            var round = ps.length ? _notPassed(all_gates, list[j]) : []
+            for (var pi = 0; pi < ps.length; pi++) {
+                ps[pi].pts = Central.routeRound(ps[pi].pts, round)
+                if (rects[li] && Hit.intersects(rects[li], _bounds(ps[pi].pts)))
+                    lanes[li].pieces.push(ps[pi])
+            }
             var gs = gatesOf(list[j], chart.lanes[li].mode, layout, chips)
             for (var g = 0; g < gs.length; g++) {
                 if (rects[li] && Hit.intersects(rects[li], { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh }))
@@ -298,11 +329,28 @@ function visible(chart, all, rects, layout, chips) {
         if (!from || !to || from.lane !== to.lane)
             continue
         var pts = pathOf(c, from, to, layout)
+        if (from.kind === "start" && !c.loop_back)
+            pts = Central.routeRound(pts, _notPassed(central[from.lane], from.binding))
         var lr = rects[from.lane]
         if (lr && (seen[c.from] || seen[c.to] || Hit.intersects(lr, _bounds(pts))))
             lanes[from.lane].connections.push({ id: c.id, c: c, pts: pts })
     }
     return lanes
+}
+
+// The gates of a lane that the path of `binding` does not pass once: its line
+// goes round them (flow_central.js routeRound()).
+function _notPassed(gates, binding) {
+    var through = Central.throughOf(binding)
+    var out = []
+    for (var i = 0; i < gates.length; i++) {
+        var passed = false
+        for (var j = 0; j < through.length; j++)
+            passed = passed || (through[j].kind === gates[i].kind && through[j].gate === gates[i].index)
+        if (!passed)
+            out.push(gates[i])
+    }
+    return out
 }
 
 // The connections that cross from one lane into another (a shared box, 16
@@ -363,7 +411,7 @@ function hitAt(made, crossed, frames, scrolls, layout, zoom, wx, wy) {
         return { kind: "chart", lane: -1, x: wx, y: wy }
     }
     var cy = chartY(frames[li], scrollOf(scrolls, li), wy)
-    var L = made[li] || { nodes: [], gates: [], connections: [] }
+    var L = made[li] || { nodes: [], gates: [], connections: [], central: [], pieces: [] }
     var p = Hit.pointAt(L.nodes, wx, cy, layout, 8 / zoom)
     if (p)
         return { kind: "point", node: p.node, point: p.point.name, lane: li, x: wx, y: cy }
@@ -373,6 +421,18 @@ function hitAt(made, crossed, frames, scrolls, layout, zoom, wx, wy) {
     var n = Hit.nodeAt(L.nodes, wx, cy, layout)
     if (n)
         return { kind: n.kind, node: n, lane: li, x: wx, y: cy }
+    // A gate drawn once, its points, and the lines into it: after the boxes,
+    // before a path's own gates (a gate takes no selection, 16 S72).
+    var cen = Central.hitAt(L.central || [], wx, cy, 8 / zoom)
+    if (cen) {
+        cen.lane = li
+        cen.x = wx
+        cen.y = cy
+        return cen
+    }
+    var row = Central.pieceAt(L.pieces || [], wx, cy, tol)
+    if (row)
+        return { kind: "row", start: row.start, lane: li, x: wx, y: cy }
     var g = Hit.gateAt(L.gates, wx, cy, layout)
     if (g)
         return { kind: "gate", gate: g, lane: li, x: wx, y: cy }
@@ -456,6 +516,12 @@ function pathRect(chart, all, start, layout, pad) {
     var places = n.binding && n.binding.gate_places ? n.binding.gate_places : {}
     for (var g in places)
         rects.push({ x: places[g].x, y: places[g].y, w: bw, h: bh })
+    // The points of the gates it passes once, not the whole gates (L14).
+    var through = Central.throughOf(n.binding)
+    for (var t = 0; t < through.length; t++) {
+        rects.push({ x: through[t].left.x, y: through[t].left.y, w: 1, h: 1 })
+        rects.push({ x: through[t].right.x, y: through[t].right.y, w: 1, h: 1 })
+    }
     for (var k = 0; n.kind === "start" && k < chart.boxes.length; k++) {
         var b = all[chart.boxes[k].id]
         if (b && b.box.binding === start && b.lane === n.lane)

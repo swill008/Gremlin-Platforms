@@ -68,8 +68,27 @@ TestCase {
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
                  place: { x: 24, y: top }, origin: { x: 0, y: 0 },
                  gates: { mode: { text: "active", state: "active" },
-                          claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                          claim: { text: "claimed: T.16000M", state: "active" } },
                  gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
+    }
+
+    // The same binding while the profile is paused (16 S75; D-8): its own Pause
+    // gate in a third column, which chart_json gives as a place and as
+    // `gates.pause` (words "paused", the state of a gate that stops the path).
+    function pausedBinding(start, control, top) {
+        var b = binding(start, control, top)
+        b.gates.pause = { text: "paused", state: "not active" }
+        b.gate_places.pause = { x: 624, y: top }
+        return b
+    }
+
+    function pausedChart() {
+        return JSON.stringify({
+            layout: layout, size: { w: 1000, h: 200 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 160,
+                      rest_top: 140, bindings: [pausedBinding("sP", "button 5", 40)] }],
+            boxes: [], connections: []
+        })
     }
 
     function box(id, kind, name, start, x, y, points) {
@@ -252,5 +271,44 @@ TestCase {
         compare(chip.width, layout.box.w * 3)
         verify(find("flowInheritedSub", chip).visible)
         compare(find("flowInheritedSub", chip).text, "they run Default's paths above")
+    }
+
+    // ---- the Pause gate (16 S75, S109; D-8) ------------------------------------
+
+    // A one-path lane while paused draws its Pause gate as a gate of its own in
+    // the column after Claim, titled "Pause", and no small chip under the last
+    // gate; the reason "not run: paused" is the Pause gate's note, not the Mode
+    // gate's (16 S109). Fails on the old code: `gates.pause` was a truth value
+    // drawn as a chip (`flowGatePause`), and the reason sat on the Mode gate.
+    function test_the_pause_gate_stands_in_its_own_column_and_holds_its_reason() {
+        win.ed.paused = true
+        win.ed.chartJson = pausedChart()
+        var pause = find("flowGate:sP/pause")
+        verify(pause !== null)
+        compare(pause.x, 624)
+        compare(pause.y, 40)
+        compare(find("flowGateTitle", pause).text, "Pause")
+        compare(find("flowGateText", pause).text, "paused")
+        verify(find("flowGatePause") === null, "no chip under the last gate")
+        verify(find("flowGate:sP/claim").x + find("flowGate:sP/claim").width <= pause.x)
+        win.ed.running = true
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "sP" }],
+                                             gates: [{ start: "sP", gate: "pause", text: "not run: paused" }] })
+        compare(find("flowGateNote", find("flowGate:sP/pause")).text, "not run: paused")
+        compare(find("flowGateNote", find("flowGate:sP/mode")).text, "")
+        verify(find("flowGateNote", find("flowGate:sP/pause")).visible)
+        win.ed.lightsJson = ""
+    }
+
+    // At 35% the lane's gates fold into one chip over the three columns.
+    function test_the_folded_chip_names_the_pause_gate_while_paused() {
+        win.ed.paused = true
+        win.ed.chartJson = pausedChart()
+        win.ed.zoomPercent = 35
+        var chip = find("flowGate:sP/folded")
+        verify(chip !== null)
+        compare(find("flowGateText", chip).text, "Mode · Claim · Pause")
+        compare(chip.x, 224)
+        compare(chip.width, 624 + 160 - 224)
     }
 }
