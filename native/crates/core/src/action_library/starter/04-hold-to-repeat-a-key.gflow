@@ -1,14 +1,14 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Hold to repeat a key</name>
-    <description>While the button is held, it presses a key every 200 ms. Letting go stops it at once (the Wait box repeats only while held).</description>
+    <description>While the button is held, it taps F5 every 200 ms. Letting go stops it at once (the 200 ms Wait box repeats only while held).</description>
     <level>simple</level>
     <open-end n="1" to="b1"/>
     <boxes>
         <action id="b1" type="wait">
             <property type="int">
                 <name>wait-ms</name>
-                <value>200</value>
+                <value>10</value>
             </property>
             <property type="string">
                 <name>repeat-mode</name>
@@ -30,8 +30,28 @@
             <connect id="c1" point="out" to="b2"/>
             <connect id="c2" point="out" to="b3"/>
         </action>
-        <action id="b2" type="map-to-keyboard">
-            <input>
+        <action id="b2" type="macro">
+            <property type="bool">
+                <name>is-exclusive</name>
+                <value>False</value>
+            </property>
+            <property type="bool">
+                <name>is-preemptive</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>Single</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>1</value>
+            </property>
+            <property type="float">
+                <name>repeat-delay</name>
+                <value>0.1</value>
+            </property>
+            <macro-action type="key">
                 <property type="int">
                     <name>scan-code</name>
                     <value>63</value>
@@ -40,18 +60,67 @@
                     <name>is-extended</name>
                     <value>False</value>
                 </property>
-            </input>
+                <property type="bool">
+                    <name>is-pressed</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.03</value>
+                </property>
+            </macro-action>
+            <macro-action type="key">
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>63</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+                <property type="bool">
+                    <name>is-pressed</name>
+                    <value>False</value>
+                </property>
+            </macro-action>
             <property type="string">
                 <name>action-label</name>
-                <value>Map to Keyboard</value>
+                <value>Macro</value>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
-                <value>both</value>
+                <value>press</value>
             </property>
-            <place x="260" y="0"/>
+            <place x="520" y="0"/>
         </action>
-        <action id="b3" type="condition">
+        <action id="b3" type="wait">
+            <property type="int">
+                <name>wait-ms</name>
+                <value>200</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>hold</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>2</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Wait</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <place x="260" y="120"/>
+            <connect id="c3" point="out" to="b2"/>
+            <connect id="c4" point="out" to="b4"/>
+        </action>
+        <action id="b4" type="condition">
             <property type="string">
                 <name>logical-operator</name>
                 <value>all</value>
@@ -84,18 +153,19 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
-            <place x="260" y="120"/>
-            <connect id="c3" point="true" to="b1"/>
+            <place x="520" y="120"/>
+            <connect id="c5" point="true" to="b3"/>
         </action>
     </boxes>
     <texts>
         <where-to-use>A button you hold for a repeating key: weapon fire, trim, zoom steps. Not for an axis or a hat. In a game that repeats keys by itself you don't need it.</where-to-use>
         <how-it-flows>
             <note open-end="1">your control connects here</note>
-            <note box="b2">presses the key (change it)</note>
-            <note box="b1">waits, then goes round again while held</note>
-            <note box="b3">sends each round back to the Wait box while the button is held</note>
+            <note box="b1">passes your press on after 10 ms, so the first tap comes almost at once</note>
+            <note box="b2">taps the key: presses F5, waits 30 ms, lets it go (change the key)</note>
+            <note box="b3">waits, then goes round again while held</note>
+            <note box="b4">sends each round back to the 200 ms Wait box while the button is held</note>
         </how-it-flows>
-        <settings-to-change>The key (F5) in Map to Keyboard; the wait (200 ms) in Wait.</settings-to-change>
+        <settings-to-change>The key (F5) in both key steps of the Macro; the wait (200 ms) in the second Wait box.</settings-to-change>
     </texts>
 </gremlin-flow>

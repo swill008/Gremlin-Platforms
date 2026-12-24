@@ -4,7 +4,7 @@ section: 2
 
 page: 16
 section: 10
-- **S2-E-PICTURES** (2026-12-24, open; S208, S209, BF-G39, E-Q1 a): the nine built-in flows and their texts on `s2/e-core` are drafts written on the box; the lead checks the words and the user sees a picture of each before they merge. Unsure in the drafts: Hold to repeat a key presses the key first one wait (200 ms) after the press, since Map to Keyboard has no point to start a loop from (contract E risk 4); Throttle detents is one zone (-1.0 to -0.9) built from a Condition and a flat Response Curve, and sends vJoy 1's X axis.
+- **S2-E-PICTURES** (2026-12-24, open; S208, S209, BF-G39, E-Q1 a): the nine built-in flows and their texts on `s2/e-core` are drafts; the lead checked the words (review/e-words-check.md) and made four picks under the user's standing approval (review/s2-e-words-final.md), and the user sees a picture of each before they merge. Hold to repeat a key taps F5 through a Macro (down, 30 ms, up) that a 200 ms Wait loop reaches each round, after a 10 ms Wait so the first tap comes almost at once; Throttle detents is one zone (-1.0 to -0.9) on vJoy 1's Z Axis.
 
 page: 16
 section: 10

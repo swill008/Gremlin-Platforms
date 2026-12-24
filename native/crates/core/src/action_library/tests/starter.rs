@@ -242,7 +242,8 @@ fn each_output_names_what_it_sends_and_the_settings_text_says_so() {
             buttons.is_empty() || buttons == [1] || buttons == [1, 2],
             "{file}: {buttons:?}"
         );
-        if !boxes_of(&flow, "map-to-keyboard").is_empty() {
+        // A key output (Map to Keyboard, or a Macro that taps one): Settings names the key.
+        if !boxes_of(&flow, "map-to-keyboard").is_empty() || !boxes_of(&flow, "macro").is_empty() {
             assert!(settings.contains("key"), "{file}: {settings}");
         }
         for b in boxes_of(&flow, "change-mode") {
@@ -252,7 +253,7 @@ fn each_output_names_what_it_sends_and_the_settings_text_says_so() {
             }
         }
         // E-Q5 a: every flow sends something: to vJoy, a key, or the modes.
-        let sends = ["map-to-vjoy", "map-to-keyboard", "change-mode"];
+        let sends = ["map-to-vjoy", "map-to-keyboard", "macro", "change-mode"];
         assert!(
             flow.boxes.iter().any(|b| sends.contains(&kind(b))),
             "{file} sends nothing"
