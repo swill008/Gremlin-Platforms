@@ -101,8 +101,8 @@ function topics() {
             title: "Pick a control in the Setup panel",
             body: "<p>The <b>Setup</b> panel lists every device with its controls, the Logical Device, the modes and the outputs. Pick a control to see only its paths on the chart.</p>"
                 + _how([
-                    "Type in <b>Find a control…</b> to narrow the tree. The <b>Keyboard</b> entry lists the keys that have bindings; <b>\"Not bound\"</b> lists no keys.",
-                    "Choose <b>All</b>, <b>Bound</b> or <b>\"Not bound\"</b> to show every control, the ones with a binding, or the ones with none.",
+                    "Type in <b>Find a control…</b> to narrow the tree. The <b>Keyboard</b> entry lists the keys that have bindings; <b>\"No actions\"</b> lists no keys.",
+                    "Choose <b>All</b>, <b>Bound</b> or <b>\"No actions\"</b> to show every control, the ones with a binding, or the ones with none.",
                     "Click a control. The chart shows its paths in every mode, and the status bar says what is shown, for example \"Showing: T.16000M (4 controls)\".",
                     "Choose <b>View › Show Everything</b> to show every path again. <b>Show Only the Picked Control</b> does what picking does."
                 ])
