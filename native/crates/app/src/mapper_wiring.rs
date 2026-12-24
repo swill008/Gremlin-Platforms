@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::auto_mapping::{self, DestRow, Limits, MapperWorld, Options, SourceRow};
 use gremlin_core::event::InputType;
-use gremlin_core::history::History;
+use gremlin_core::history::{History, StillWriting};
 use gremlin_core::history_profile::{record_run, RunInput};
 use gremlin_core::modules::{Claim, Kind, Module, MODULE_FILE};
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
@@ -20,6 +20,7 @@ use gremlin_core::profile_model::CreateEnv;
 use gremlin_core::pytext;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::auto_mapping::{ModuleRegistry, RustAutoMappingBackend};
+use gremlin_ui::tools_window::UndoRefused;
 use serde_json::{json, Value};
 
 use crate::profile_host::ProfileHost;
@@ -36,13 +37,14 @@ pub(crate) trait MapperPort: Send + Sync {
         options: &Options,
     ) -> Result<String, String>;
     /// Whether the last run can still be taken back (08 S97): its History entry is there, can
-    /// be restored to before and has not been yet.
-    fn can_undo(&self) -> bool {
-        false
+    /// be restored to before and has not been yet; [`StillWriting`] while History's writer is
+    /// still writing (08 S24).
+    fn can_undo(&self) -> Result<bool, StillWriting> {
+        Ok(false)
     }
-    /// The last run's History entry, Restore to before this change; the answer line.
-    fn undo(&self) -> Result<String, String> {
-        Err("There is no run to undo.".to_owned())
+    /// The last run's History entry, Restore to before this change; the answer line, or why not.
+    fn undo(&self) -> Result<String, UndoRefused> {
+        Err(UndoRefused::Cannot("There is no run to undo.".to_owned()))
     }
 }
 
@@ -70,18 +72,20 @@ impl MapperSlot {
         }
     }
 
-    /// The result's Undo this run button is on (08 S97).
-    pub(crate) fn can_undo(&self) -> bool {
+    /// Whether the result's Undo this run can take the last run back (08 S97).
+    pub(crate) fn can_undo(&self) -> Result<bool, StillWriting> {
         let port = lock(&self.0).clone();
-        port.is_some_and(|port| port.can_undo())
+        port.map_or(Ok(false), |port| port.can_undo())
     }
 
     /// Takes the last run back (08 S97).
-    pub(crate) fn undo(&self) -> Result<String, String> {
+    pub(crate) fn undo(&self) -> Result<String, UndoRefused> {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.undo(),
-            None => Err("No profile is open, so the run can't be undone.".to_owned()),
+            None => Err(UndoRefused::Cannot(
+                "No profile is open, so the run can't be undone.".to_owned(),
+            )),
         }
     }
 }
@@ -407,25 +411,25 @@ impl MapperPort for AppMapper {
         answer
     }
 
-    fn can_undo(&self) -> bool {
+    fn can_undo(&self) -> Result<bool, StillWriting> {
         let Some(history) = &self.history else {
-            return false;
+            return Ok(false);
         };
         let run = lock(&self.last_run).clone();
-        run.is_some_and(|run| history.can_undo_run(&run))
+        run.map_or(Ok(false), |run| history.can_undo_run(&run))
     }
 
-    fn undo(&self) -> Result<String, String> {
+    fn undo(&self) -> Result<String, UndoRefused> {
         let (Some(history), Some(run)) = (&self.history, lock(&self.last_run).clone()) else {
-            return Err("There is no run to undo.".to_owned());
+            return Err(UndoRefused::Cannot("There is no run to undo.".to_owned()));
         };
         // History's own Restore to before this change: the run's inputs, the claims it added
         // and the module it made, in one step.
-        let result = history.undo_run(&run);
+        let result = history.undo_run(&run)?;
         if result.ok {
             Ok("Run undone. Every input and claim it changed is back as it was.".to_owned())
         } else {
-            Err(result.message)
+            Err(UndoRefused::Cannot(result.message))
         }
     }
 }

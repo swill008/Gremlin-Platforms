@@ -21,29 +21,39 @@ impl History {
         }
     }
 
-    /// The handle lock, waiting up to `timeout`; `Some(true)` when taken now,
-    /// `Some(false)` when this thread held it already (a re-entry), `None` on timeout.
+    /// The handle lock, waiting up to `timeout` in turn (oldest waiter first); `Some(true)` when
+    /// taken now, `Some(false)` when this thread held it already (a re-entry), `None` on timeout.
     pub(super) fn take_handle(&self, timeout: Duration) -> Option<bool> {
         let me = std::thread::current().id();
-        let state = lock(&self.handle);
-        if *state == Some(me) {
+        let mut state = lock(&self.handle);
+        if state.owner == Some(me) {
             return Some(false);
         }
-        let (mut state, timed_out) = self
+        let ticket = state.next;
+        state.next = state.next.wrapping_add(1);
+        state.waiting.push_back(ticket);
+        let (mut state, _) = self
             .handle_free
-            .wait_timeout_while(state, timeout, |owner| owner.is_some())
+            .wait_timeout_while(state, timeout, |h| {
+                h.owner.is_some() || h.waiting.front() != Some(&ticket)
+            })
             .unwrap_or_else(PoisonError::into_inner);
-        if timed_out.timed_out() && state.is_some() {
+        let mine = state.owner.is_none() && state.waiting.front() == Some(&ticket);
+        state.waiting.retain(|t| *t != ticket);
+        if !mine {
+            // Given up: the next in line may be first now.
+            self.handle_free.notify_all();
             return None;
         }
-        *state = Some(me);
+        state.owner = Some(me);
         Some(true)
     }
 
     pub(super) fn release_handle(&self, taken: bool) {
         if taken {
-            *lock(&self.handle) = None;
-            self.handle_free.notify_one();
+            lock(&self.handle).owner = None;
+            // All: only the oldest waiter may take it.
+            self.handle_free.notify_all();
         }
     }
 
@@ -65,18 +75,20 @@ impl History {
         true
     }
 
-    /// Writes every queued entry now, on this thread (at quit, in tests). Bounded:
-    /// a writer stuck on one item never holds up quit (S24).
-    pub fn flush(&self) {
+    /// Writes every queued entry now, on this thread, taking turns with a running writer (at
+    /// quit, in tests, before a read that needs it). Bounded: each turn waits at most [`SETTLE`]
+    /// for the writer's one item, so a writer stuck on one never holds up quit (S24). False when
+    /// it did: the writer writes the rest.
+    pub fn flush(&self) -> bool {
         loop {
             let Some(guard) = self.take_handle(SETTLE) else {
                 log::warn!("History: the writer is still busy; not waiting for it");
-                return;
+                return false;
             };
             let more = self.write_next();
             self.release_handle(guard);
             if !more {
-                return;
+                return true;
             }
         }
     }
@@ -97,7 +109,9 @@ impl History {
                     log::warn!("History: the writer is busy; listing what is written");
                 }
             }
-            _ => self.flush(),
+            _ => {
+                self.flush();
+            }
         }
     }
 

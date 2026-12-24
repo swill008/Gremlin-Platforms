@@ -212,3 +212,64 @@ fn a_mapper_that_raised_stops_before_the_notices_and_the_setting() {
     let got = create_mappings(&Raises, "m", &[], &[], false, false, false, "");
     assert_eq!(got, Err("not found: 'x'".to_string()));
 }
+
+/// 08 S24, S97: while History is still writing, Undo this run stays on (whether the run can be
+/// taken back isn't known yet) and pressing it answers "History is still writing; try again in
+/// a moment." with the control API's busy code; the pages are not told of a change. A run that
+/// can't be taken back answers its reason with no code. Fails on 649c41ed1: the backend could
+/// only answer "can't" (false) and a reason with no code.
+#[test]
+fn while_history_is_still_writing_undo_this_run_stays_on_and_answers_busy() {
+    struct Writing(bool);
+    impl ToolsBackend for Writing {
+        fn profile_open(&self) -> bool {
+            true
+        }
+        fn run_mapper(
+            &self,
+            _: &str,
+            _: &[String],
+            _: &[String],
+            _: bool,
+            _: bool,
+            _: bool,
+            _: &str,
+        ) -> Result<String, String> {
+            Ok(String::new())
+        }
+        fn can_undo_run(&self) -> Result<bool, StillWriting> {
+            if self.0 {
+                Err(StillWriting)
+            } else {
+                Ok(false)
+            }
+        }
+        fn undo_run(&self) -> Result<String, UndoRefused> {
+            Err(if self.0 {
+                UndoRefused::StillWriting
+            } else {
+                UndoRefused::Cannot("This run can't be undone anymore.".into())
+            })
+        }
+        fn emit_changed(&self) {
+            panic!("notices after a refusal");
+        }
+        fn remember_overwrite(&self) -> bool {
+            false
+        }
+        fn set_overwrite_used(&self, _: bool) {}
+        fn overwrite_used(&self) -> bool {
+            false
+        }
+    }
+    assert!(can_undo_run(&Writing(true)));
+    assert_eq!(
+        Value::Object(undo_run_answer(&Writing(true))),
+        json!({"text": "History is still writing; try again in a moment.", "code": "busy"})
+    );
+    assert!(!can_undo_run(&Writing(false)));
+    assert_eq!(
+        Value::Object(undo_run_answer(&Writing(false))),
+        json!({"text": "This run can't be undone anymore.", "code": ""})
+    );
+}

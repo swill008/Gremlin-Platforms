@@ -127,8 +127,12 @@ ApplicationWindow {
               enabled: function() { return _undoRun.undoable },
               reason: function() { return "There is no run to undo." },
               run: function() {
-                  _statusMessage.text = tools.undoRun()
+                  var answer = tools.undoRun()
+                  _statusMessage.text = answer.text || ""
                   _undoRun.undoable = tools.canUndoRun()
+                  // History still writing (08 S24): action.run answers it as busy.
+                  if (answer.code)
+                      return { error: answer.text, code: answer.code }
               } }
         ])
     }

@@ -328,6 +328,28 @@ pub enum Cleanup {
 /// An input of a profile: device id, input type, input id, mode.
 pub type RunKey = (String, String, String, String);
 
+/// The handle lock's state: a reentrant lock (the thread that holds it asks again without
+/// waiting) handed out in turn, oldest waiter first. A writer that lets it go and asks again at
+/// once waits behind a flush that was already waiting, so the flush gets it within its bound
+/// while the writer goes on (S24).
+#[derive(Default)]
+struct Handle {
+    owner: Option<ThreadId>,
+    /// The waiting threads' tickets, oldest first.
+    waiting: VecDeque<u64>,
+    next: u64,
+}
+
+/// History's writer held one item past [`SETTLE`] (S24): an answer that needs the queue written
+/// isn't known yet. The writer goes on; asking again later answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StillWriting;
+
+impl StillWriting {
+    /// What the user is told.
+    pub const TEXT: &'static str = "History is still writing; try again in a moment.";
+}
+
 /// The History store.
 pub struct History {
     files: Box<dyn HistoryFiles>,
@@ -336,9 +358,8 @@ pub struct History {
     queue: Mutex<Queue>,
     not_empty: Condvar,
     all_done: Condvar,
-    /// Who is writing an item (a reentrant lock): the thread that holds it asks
-    /// again without waiting.
-    handle: Mutex<Option<ThreadId>>,
+    /// Who is writing an item, and who waits for it in turn.
+    handle: Mutex<Handle>,
     handle_free: Condvar,
     writer_thread: Mutex<Option<ThreadId>>,
     /// This store as an `Arc`, for the writer thread (set by [`History::shared`]).

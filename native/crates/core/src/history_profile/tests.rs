@@ -514,15 +514,15 @@ fn undo_this_run_puts_back_every_input_once() {
         &run_profile(1, 1),
         Arc::clone(&host) as Arc<dyn HistoryHost>,
     );
-    assert!(history.can_undo_run("run-1"));
-    assert!(!history.can_undo_run("another run"));
-    let result = history.undo_run("run-1");
+    assert_eq!(history.can_undo_run("run-1"), Ok(true));
+    assert_eq!(history.can_undo_run("another run"), Ok(false));
+    let result = history.undo_run("run-1").expect("written");
     assert!(result.ok, "{}", result.message);
     let mut put_back = host.restored.lock().unwrap().clone();
     put_back.sort();
     assert_eq!(put_back, ["3", "5"]);
-    assert!(!history.can_undo_run("run-1"), "used once");
-    assert!(!history.undo_run("run-1").ok);
+    assert_eq!(history.can_undo_run("run-1"), Ok(false), "used once");
+    assert!(!history.undo_run("run-1").expect("written").ok);
     assert_eq!(
         host.restored.lock().unwrap().len(),
         2,
