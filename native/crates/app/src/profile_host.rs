@@ -1029,16 +1029,29 @@ impl ProfileHost {
 
     /// [`Self::recovery_offer_for`] as the main window's start dialog reads it (`takeRecoveryOffer`):
     /// `{path, name, savedAt}`, and `warning` when a byte had to be replaced to read the copy
-    /// (the shared sentence, R1).
+    /// (the shared sentence, R1). `setAside`: what the recovery said of the copies it kept aside
+    /// since the last check, this one's read included (R2, `take_set_aside`), each once; with
+    /// those and no copy to offer, `{setAside}` alone. None when there is nothing to show.
     pub fn recovery_offer_shown(&self, path: Option<&str>) -> Option<serde_json::Value> {
-        let offer = self.recovery_offer_for(path)?;
-        let mut shown = serde_json::json!({
-            "path": offer.path,
-            "name": offer.name,
-            "savedAt": offer.saved_at,
-        });
-        if let Some(warning) = offer.warning {
-            shown["warning"] = serde_json::Value::String(warning);
+        let offer = self.recovery_offer_for(path);
+        let set_aside = lock(&self.recovery).take_set_aside();
+        let mut shown = match offer {
+            Some(offer) => {
+                let mut shown = serde_json::json!({
+                    "path": offer.path,
+                    "name": offer.name,
+                    "savedAt": offer.saved_at,
+                });
+                if let Some(warning) = offer.warning {
+                    shown["warning"] = serde_json::Value::String(warning);
+                }
+                shown
+            }
+            None if set_aside.is_empty() => return None,
+            None => serde_json::json!({}),
+        };
+        if !set_aside.is_empty() {
+            shown["setAside"] = serde_json::json!(set_aside);
         }
         Some(shown)
     }

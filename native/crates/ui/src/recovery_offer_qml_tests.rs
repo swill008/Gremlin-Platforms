@@ -4,7 +4,8 @@
 //! real `qml/MainProfile.qml` (so an old or new source is what runs) and run off-screen over a
 //! stand-in backend and a stand-in dialog that writes down what it was asked to show. What the
 //! dialog shows of the damaged-file study's recovery faults (findings/q3b-damaged-files.md, R1):
-//! a copy read with a replaced byte says the shared sentence in its own paragraph. The child
+//! a copy read with a replaced byte says the shared sentence in its own paragraph (R1), and
+//! the copies kept aside are said once each (R2). The child
 //! copy of the test program is the one-application-per-process guard (the platform is set
 //! inside Qt and asserted before any Qt work).
 
@@ -92,6 +93,36 @@ fn a_copy_read_with_a_replaced_byte_says_so_in_its_own_paragraph() {
     );
 }
 
+/// R2 (W3's `take_set_aside`; the lead's calls on DISPLAY questions 2 and 3): each set-aside
+/// sentence is one paragraph at the end of the offer; with no copy to offer they are a notice
+/// of their own, "Recovery Copy Kept" ("Recovery Copies Kept" for 2 or more). FAILS on
+/// ea1c74c7f: the sentences were not shown, and with no offer nothing opened.
+fn copies_kept_aside_are_said_at_the_end_or_in_a_notice_of_their_own() {
+    let first = "A recovery copy couldn't be read and was kept as C:\\r\\a (couldn't be read 2026-12-24 070000).json.";
+    let second = "A recovery copy was kept as C:\\r\\b (kept 2026-12-24 070100).json.";
+    let mut offer = json!({"path": "C:/p.xml", "name": "p.xml", "savedAt": "2026-12-24T07:00:00"});
+    offer["setAside"] = json!([first, second]);
+    let got = qml_check(
+        &offer_qml(&json!([
+            offer,
+            {"setAside": [first]},
+            {"setAside": [first, second]},
+            {},
+        ])),
+        &[],
+    );
+    let got: Vec<String> = serde_json::from_str(&got).unwrap_or_else(|_| vec![got]);
+    assert_eq!(
+        got,
+        [
+            format!("{PLAIN}Restore opens them, and you save to keep them. Discard deletes them.\n\n{first}\n\n{second}|Restore|Discard"),
+            format!("inform|Recovery Copy Kept|{first}"),
+            format!("inform|Recovery Copies Kept|{first}\n\n{second}"),
+            String::new(),
+        ]
+    );
+}
+
 const NAME: &str = "recovery_offer_qml_tests::the_start_recovery_dialog_shows_what_the_copies_say";
 const CHILD: &str = "GREMLIN_RECOVERY_OFFER_CHILD";
 
@@ -141,4 +172,5 @@ fn the_start_recovery_dialog_shows_what_the_copies_say() {
     }
     assert_eq!(app_shim::app_platform_name(), "offscreen");
     a_copy_read_with_a_replaced_byte_says_so_in_its_own_paragraph();
+    copies_kept_aside_are_said_at_the_end_or_in_a_notice_of_their_own();
 }

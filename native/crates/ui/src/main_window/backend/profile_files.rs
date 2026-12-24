@@ -42,10 +42,43 @@ pub fn is_old_layout_file(path: &str) -> bool {
     is_old_layout_profile(text) || is_old_layout_recovery(text)
 }
 
+/// The `setAside` sentences of an offer (none when it has none).
+fn set_aside_of(offer: Option<&Value>) -> Vec<Value> {
+    offer
+        .and_then(|o| o.get("setAside"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The offer to keep when a check gives `offer` while `waiting` is not yet taken: `offer`, but
+/// the waiting one when `offer` only names copies kept aside (`{setAside}` alone); with every
+/// `setAside` sentence of both, oldest first, so none is lost before the dialog shows it.
+pub fn merge_recovery_offer(waiting: Option<Value>, offer: Option<Value>) -> Option<Value> {
+    let mut aside = set_aside_of(waiting.as_ref());
+    aside.extend(set_aside_of(offer.as_ref()));
+    let only_aside = offer
+        .as_ref()
+        .and_then(Value::as_object)
+        .is_some_and(|o| o.len() == 1 && o.contains_key("setAside"));
+    let mut kept = if only_aside { waiting } else { offer };
+    if aside.is_empty() {
+        return kept;
+    }
+    let shown = kept.get_or_insert_with(|| Value::Object(serde_json::Map::new()));
+    if let Some(map) = shown.as_object_mut() {
+        map.insert("setAside".into(), Value::Array(aside));
+    }
+    kept
+}
+
 impl BackendRules {
-    /// `_set_recovery_offer(offer)`.
+    /// `_set_recovery_offer(offer)`. What a check says of copies kept aside (`setAside`, R2) is
+    /// shown once each: it joins the offer waiting, so the start's Untitled offer stays when the
+    /// last profile's check has only those to say ([`merge_recovery_offer`]).
     pub fn set_recovery_offer(&self, host: &mut dyn BackendHost, offer: Option<Value>) {
-        *self.recovery_offer.borrow_mut() = offer;
+        let waiting = self.recovery_offer.borrow_mut().take();
+        *self.recovery_offer.borrow_mut() = merge_recovery_offer(waiting, offer);
         host.emit("recoveryOfferChanged", &[]);
     }
 

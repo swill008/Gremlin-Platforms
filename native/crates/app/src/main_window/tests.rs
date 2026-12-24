@@ -404,3 +404,32 @@ fn a_recovery_copy_read_with_a_replaced_byte_reaches_the_window_with_the_shared_
         Some(serde_json::json!({"path": "", "name": "Untitled", "savedAt": "2026-12-24T07:00:00"}))
     );
 }
+
+/// R2 (the lead's words; W3's `take_set_aside`): an unreadable copy is kept aside, and the
+/// window's check says so with W3's sentence, once: `{setAside}` alone when there is no copy to
+/// offer, so the start's dialog shows it. FAILS on ea1c74c7f: the check gave nothing, and the
+/// sentence went to the log only.
+#[test]
+fn an_unreadable_recovery_copy_kept_aside_reaches_the_window_once() {
+    let w = crate::profile_host::tests::world("mainwin-offer-aside", 0);
+    let port = AppProfile(Arc::clone(&w.host));
+    let damaged = untitled_copy(&w, b"{not json");
+    let got = port.recovery_offer_for(None);
+    let aside: Vec<PathBuf> = std::fs::read_dir(damaged.parent().unwrap())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(aside.len(), 1, "{aside:?}");
+    assert!(
+        aside[0].to_string_lossy().contains(" (couldn't be read "),
+        "{aside:?}"
+    );
+    assert_eq!(
+        got,
+        Some(serde_json::json!({"setAside": [format!(
+            "A recovery copy couldn't be read and was kept as {}.",
+            aside[0].display()
+        )]}))
+    );
+    assert_eq!(port.recovery_offer_for(None), None, "said once");
+}

@@ -25,8 +25,20 @@ QtObject {
         if (!backend || typeof backend.takeRecoveryOffer !== "function")
             return
         var offer = backend.takeRecoveryOffer()
-        if (!offer || offer.name === undefined)
+        if (!offer)
             return
+        // What the checks said of copies kept aside (R2), each once: a paragraph each, at the
+        // end; with no copy to offer, a notice of their own.
+        var aside = []
+        var said = offer.setAside || []
+        for (var i = 0; i < said.length; ++i)
+            aside.push(String(said[i]))
+        if (offer.name === undefined) {
+            if (aside.length)
+                _profileRecoveryGate.inform(aside.length === 1 ? "Recovery Copy Kept" : "Recovery Copies Kept",
+                                            aside.join("\n\n"))
+            return
+        }
         _profileRecoveryGate.recoveryPath = String(offer.path || "")
         var when = String(offer.savedAt || "").replace("T", " at ")
         // What the copy says of itself (a byte replaced to read it, R1): its own paragraph,
@@ -36,7 +48,8 @@ QtObject {
                                     "The profile " + offer.name + " has edits" + (when.length ? " from " + when : "")
                                     + " that you never saved, probably because the program closed unexpectedly.\n\n"
                                     + (warning.length ? warning + "\n\n" : "")
-                                    + "Restore opens them, and you save to keep them. Discard deletes them.",
+                                    + "Restore opens them, and you save to keep them. Discard deletes them."
+                                    + (aside.length ? "\n\n" + aside.join("\n\n") : ""),
                                     "Restore", "Discard")
         _profileRecoveryGate.cancelText = "Not now"
     }
