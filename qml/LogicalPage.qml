@@ -22,16 +22,6 @@ Item {
     id: _root
 
     property string mode: "Default"
-    // The action pane's state (ActionPane.qml saves its width and
-    // "Close pane after OK").
-    property alias paneUnits: _pane.paneUnits
-    readonly property int paneWidth: _pane.paneWidth
-    readonly property bool actionOpen: _pane.open
-    readonly property string paneKey: _pane.paneKey
-    readonly property string paneTitle: _pane.paneTitle
-    property alias closeAfterOk: _pane.closeAfterOk
-    // Leaving the page and Run ask the pane (ActionPane.qml, to-do 91).
-    property alias actionPane: _pane
     // The page's Appearance part (PageAppearance.qml, to-do 91).
     property alias displayOpen: _appear.displayOpen
     readonly property Component pageBar: _appear.pageBar
@@ -45,8 +35,9 @@ Item {
     readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
-    // Same rules as the Undo and Redo menu items. A focused text field keeps these keys.
-    readonly property bool _undoKeys: visible && !editorLocked && !actionOpen
+    // Same rules as the Undo and Redo menu items: the model says what can be
+    // undone, also while the profile runs. A focused text field keeps these keys.
+    readonly property bool _undoKeys: visible
     Shortcut {
         enabled: _root._undoKeys && _layout.canUndo
         sequences: [StandardKey.Undo]
@@ -60,23 +51,23 @@ Item {
         onActivated: _layout.redo()
     }
 
+    // Ctrl+E opens the Binding Flow Editor on the first picked row (16 S115,
+    // S137), also while the profile runs (S147).
+    Shortcut {
+        enabled: _root.visible && _tree.firstPickedKey.length > 0
+        sequences: ["Ctrl+E"]
+        onActivated: ControlMenu.openRow(_root, "logical", _tree.firstPickedKey)
+    }
+
     function setMode(next) {
         mode = next || "Default"
         _layout.setMode(mode)
     }
 
-    function _openPane(key, seq, title) { _pane.openAt(key, seq, title) }
-
-    function _openNewPane(key, title) { _pane.openNew(key, title) }
-
-    function _finishClose() { _pane.finishClose() }
-
     // The Rust page model (Gremlin.Backend); QML frees it with the page.
     readonly property LogicalLayoutModel _layout: LogicalLayoutModel {}
-    // Its mode was deleted (the model said so and closed the draft).
     Connections {
         target: _layout
-        function onPaneLost() { _pane.closeNow() }
         // An input pressed while stopped: show its row (D-05-FOLLOW-ALL-PAGES,
         // 05 S131; the model checks Run, the setting and the holds).
         function onFollowInput(key) {
@@ -93,8 +84,6 @@ Item {
         ControlMenu.undeclare(_actionOwner)
         var specs = ControlMenu.standardActions(_root, "logical", {
             layout: _layout, tree: _tree,
-            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
-            openAction: function(key, seq, title) { _openPane(key, seq, title) },
             setName: function(key, name) { _layout.setRowLabel(key, name, _layout.hidesSystem(key)) }
         })
         var rowArg = { name: "row", type: "string", required: true, about: "The row's shown name.",
@@ -201,7 +190,6 @@ Item {
                     { label: "No bindings in this mode", name: "noAction" }
                 ]
                 locked: _root.editorLocked
-                paneOpen: _root.actionOpen
                 onChanged: _root._applyFind()
             }
 
@@ -306,8 +294,6 @@ Item {
                 parentFont: _appear.parentFont
                 groupFont: _appear.groupFont
                 childFont: _appear.childFont
-                targetFont: _appear.targetFont
-                colorActionTarget: _appear.colorActionTarget
                 parentBold: _appear.parentBold
                 colorText: _appear.colorText
                 colorMuted: _appear.colorMuted
@@ -334,22 +320,8 @@ Item {
                     _root._groupName = groupName
                     _root._openLayoutMenu(false, true, item, x, y)
                 }
-                onActionMenu: (parentKey, seq, title, item, x, y) => {
-                    _root._actionParent = parentKey
-                    _root._actionSeq = seq
-                    _root._actionTitle = title
-                    _actionMenu.openAt(item, x, y)
-                }
-                onActionClicked: (parentKey, seq, title) => _root._openPane(parentKey, seq, title)
+                onOpenRequested: (key) => ControlMenu.openRow(_root, "logical", key)
             }
-        }
-
-        ActionPane {
-            id: _pane
-            layout: _layout
-            locked: _root.editorLocked
-            mode: _root.mode
-            namePrefix: "logical"
         }
 
         // This page's own list Appearance (05 S125, AP2).
@@ -422,10 +394,6 @@ Item {
     property string _groupName: ""
     property string _hardwareKey: ""
     property bool _menuOnRow: false
-    // Action row under the right-click menu.
-    property string _actionParent: ""
-    property int _actionSeq: -1
-    property string _actionTitle: ""
     property bool _menuOnGroup: false
 
     function _clearFind() {
@@ -546,8 +514,7 @@ Item {
 
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "logical", actionKey: "logical", pageTitle: "Logical Device", manyNoun: "rows",
-            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
+            layout: _layout, tree: _tree, kind: "logical", actionKey: "logical", pageTitle: "Logical Device", manyNoun: "rows",
             quickBeforeHistory: function(st) {
                 return [ControlMenu.actionRow(_root, "logical.row.assignHardware", "Assign Hardware", undefined,
                                               null, { row: _menuKey })]
@@ -573,16 +540,6 @@ Item {
     ContextMenu {
         id: _pageMenu
         build: _root._layoutMenuModel
-    }
-
-    // An action row's right-click menu.
-    ContextMenu {
-        id: _actionMenu
-        menuWidth: Style.dp(220)
-        build: function() {
-            return ControlMenu.actionMenu({ kind: "logical", title: _root._actionTitle,
-                page: _root, key: "logical", row: _root._actionParent, seq: _root._actionSeq })
-        }
     }
 
     TextInputDialog {
@@ -771,27 +728,6 @@ Item {
             _root._pendingGroup = ""
         }
         onCancelled: _root._pendingGroup = ""
-    }
-
-    // 01 S140: deleting an action asks first. It closes the editor open
-    // on its input; that editor's unsaved changes are named too.
-    function deleteActionAsked(parentKey, seq, title) {
-        var editing = actionOpen && paneKey === parentKey
-        var dirty = editing && _layout.paneDirty()
-        Confirm.ask(_root, {
-            title: title ? "Delete action " + title + "?" : "Delete this action?",
-            text: dirty
-                ? "The action editor has unsaved changes for this input."
-                  + " Deleting the action closes the editor and drops them."
-                : "This removes the action from this row in this mode.",
-            undoable: true,
-            action: "Delete Action",
-            onAccept: function() {
-                if (editing)
-                    _finishClose()
-                _layout.deleteAction(parentKey, seq)
-            }
-        })
     }
 
 }

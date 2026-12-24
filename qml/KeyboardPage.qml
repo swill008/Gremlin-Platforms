@@ -1,10 +1,11 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The Keyboard page in the Logical Device style (05 S128, CF-Q7): Find bar,
-// the shared tree of keys and their actions, the shared action pane.
-// Rows open the pane; the right-click menu holds Add Action, Rename,
-// History, Delete and Add Key.
+// The Keyboard page in the Logical Device style (05 S128, CF-Q7): Find bar and
+// the shared list of keys with their small paths. A click selects; a
+// double-click, Enter or Ctrl+E opens the Binding Flow Editor on the key
+// (16 S115, S136); the right-click menu holds Edit in Flow Editor, Insert,
+// Rename, History, Delete and Add Key.
 
 import QtQuick
 import QtQuick.Controls
@@ -24,15 +25,7 @@ Item {
     id: _root
 
     property string mode: "Default"
-    property alias paneUnits: _pane.paneUnits
-    readonly property int paneWidth: _pane.paneWidth
-    readonly property bool actionOpen: _pane.open
-    readonly property string paneKey: _pane.paneKey
-    readonly property string paneTitle: _pane.paneTitle
-    property alias closeAfterOk: _pane.closeAfterOk
     readonly property var layoutModel: _layout
-    // Leave / unsaved questions go to the pane (ActionPane.qml, to-do 91).
-    property alias actionPane: _pane
 
     // The page's Appearance part (PageAppearance.qml, to-do 91).
     property alias displayOpen: _appear.displayOpen
@@ -44,7 +37,8 @@ Item {
     readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
-    readonly property bool _undoKeys: visible && !editorLocked && !actionOpen && !_listen.visible
+    // The model says what can be undone, also while the profile runs.
+    readonly property bool _undoKeys: visible && !_listen.visible
     Shortcut {
         enabled: _root._undoKeys && _layout.canUndo
         sequences: [StandardKey.Undo]
@@ -56,20 +50,24 @@ Item {
         onActivated: _layout.redo()
     }
 
+    // Ctrl+E opens the Binding Flow Editor on the first picked key (16 S115,
+    // S137), also while the profile runs (S147).
+    Shortcut {
+        enabled: _root.visible && _tree.firstPickedKey.length > 0
+        sequences: ["Ctrl+E"]
+        onActivated: ControlMenu.openRow(_root, "keyboard", _tree.firstPickedKey)
+    }
+
     function setMode(next) {
         mode = next || "Default"
     }
 
-    function openInput(key, title) { _pane.openAt(key, -1, title) }
-    function openAction(key, seq, title) { _pane.openAt(key, seq, title) }
-    function addAction(key, title) { _pane.openNew(key, title) }
-
     // Add Key (S73): listens for one key, adds it to the mode shown and
-    // opens it, after any unsaved pane is asked about.
+    // selects it.
     function addKey() {
         if (editorLocked)
             return
-        Helpers.closeActionPanes(function() { _listen.open() })
+        _listen.open()
     }
 
     function _keyAdded(inputs) {
@@ -77,28 +75,18 @@ Item {
         if (!key.length)
             return
         _tree.select(key, false)
-        _pane.openAt(key, -1, _layout.selectionLabel)
+        _tree.showKey(key)
     }
 
     // The Rust model (Gremlin.Backend), made here; it goes with the page.
     readonly property KeyboardLayoutModel _layout: KeyboardLayoutModel {}
     Connections {
         target: _layout
-        function onPaneLost() { _pane.closeNow() }
         // An input pressed while stopped: show its row (D-05-FOLLOW-ALL-PAGES,
         // 05 S131; the model checks Run, the setting and the holds).
         function onFollowInput(key) {
             if (_root.visible)
                 _tree.showKey(key)
-        }
-    }
-    // A row's click opens the pane on all its actions (S126).
-    Connections {
-        target: _tree
-        ignoreUnknownSignals: true
-        function onParentClicked(key, title, shift) {
-            if (!shift)
-                _root.openInput(key, title)
         }
     }
     Connections {
@@ -115,8 +103,6 @@ Item {
         ControlMenu.undeclare(_actionOwner)
         var specs = ControlMenu.standardActions(_root, "keyboard", {
             layout: _layout, tree: _tree, sortSystemLabel: "By Key Name",
-            addAction: function() { addAction(_menuKey, _menuTitle) },
-            openAction: function(key, seq, title) { openAction(key, seq, title) },
             renameGroup: function() {
                 _groupDialog.text = _groupName
                 _groupDialog.visible = true
@@ -187,7 +173,6 @@ Item {
                     { label: "No bindings in this mode", name: "noAction" }
                 ]
                 locked: _root.editorLocked
-                paneOpen: _root.actionOpen
                 onChanged: _root._applyFind()
                 buttons: [
                     Button {
@@ -301,8 +286,6 @@ Item {
                 parentFont: _appear.parentFont
                 groupFont: _appear.groupFont
                 childFont: _appear.childFont
-                targetFont: _appear.targetFont
-                colorActionTarget: _appear.colorActionTarget
                 parentBold: _appear.parentBold
                 colorText: _appear.colorText
                 colorMuted: _appear.colorMuted
@@ -329,24 +312,10 @@ Item {
                     _root._groupName = groupName
                     _root._openMenu(false, true, item, x, y)
                 }
-                onActionMenu: (parentKey, seq, title, item, x, y) => {
-                    _root._actionParent = parentKey
-                    _root._actionSeq = seq
-                    _root._actionTitle = title
-                    _actionMenu.openAt(item, x, y)
-                }
-                onActionClicked: (parentKey, seq, title) => _root.openAction(parentKey, seq, title)
+                onOpenRequested: (key) => ControlMenu.openRow(_root, "keyboard", key)
             }
         }
 
-        ActionPane {
-            id: _pane
-            layout: _layout
-            locked: _root.editorLocked
-            tree: _tree
-            mode: _root.mode
-            namePrefix: "keyboard"
-        }
 
         // The list Appearance (05 S125), this page's own (AP2).
         PageAppearance {
@@ -366,9 +335,6 @@ Item {
     property string _pendingGroup: ""
     property bool _menuOnRow: false
     property bool _menuOnGroup: false
-    property string _actionParent: ""
-    property int _actionSeq: -1
-    property string _actionTitle: ""
 
     function _applyFind() {
         _layout.setFilter(_find.text, "all", _find.isChecked("ungrouped"), false,
@@ -393,7 +359,6 @@ Item {
     }
 
     // Delete (S75): this mode's actions of the key; Undo puts them back.
-    // The pane open on a deleted key closes (S76).
     function _askDelete(keys, title) {
         var n = keys.length
         Confirm.ask(_root, {
@@ -402,11 +367,7 @@ Item {
                           : "This also removes their actions in this mode.",
             undoable: true,
             action: n === 1 ? "Delete Key" : "Delete " + n + " Keys",
-            onAccept: function() {
-                if (actionOpen && keys.indexOf(paneKey) >= 0)
-                    _pane.closeNow()
-                _layout.deleteParents(keys)
-            }
+            onAccept: function() { _layout.deleteParents(keys) }
         })
     }
 
@@ -444,15 +405,14 @@ Item {
 
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "keyboard", actionKey: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
+            layout: _layout, tree: _tree, kind: "keyboard", actionKey: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
             picked: _tree.picked,
-            addAction: function() { addAction(_menuKey, _menuTitle) },
             renameGroup: function() {
                 _groupDialog.text = _groupName
                 _groupDialog.visible = true
             },
             clearName: function() { _layout.setUserName(_menuKey, "") },
-            rowTitle: "Key", sortSystemLabel: "By Key Name",
+            sortSystemLabel: "By Key Name",
             rowItems: function(st) {
                 // Only where it does something (S75): this mode's actions,
                 // or a key with none in any mode.
@@ -474,34 +434,6 @@ Item {
     ContextMenu {
         id: _pageMenu
         build: _root._layoutMenuModel
-    }
-
-    ContextMenu {
-        id: _actionMenu
-        menuWidth: Style.dp(220)
-        build: function() {
-            return ControlMenu.actionMenu({ kind: "keyboard", title: _root._actionTitle,
-                page: _root, key: "keyboard", row: _root._actionParent, seq: _root._actionSeq })
-        }
-    }
-
-    function _askDeleteAction(parentKey, seq, title) {
-        var editing = actionOpen && paneKey === parentKey
-        var dirty = editing && _layout.paneDirty()
-        Confirm.ask(_root, {
-            title: title ? "Delete action " + title + "?" : "Delete this action?",
-            text: dirty
-                ? "The action editor has unsaved changes for this key."
-                  + " Deleting the action closes the editor and drops them."
-                : "This removes the action from this key in this mode.",
-            undoable: true,
-            action: "Delete Action",
-            onAccept: function() {
-                if (editing)
-                    _pane.closeNow()
-                _layout.deleteAction(parentKey, seq)
-            }
-        })
     }
 
     TextInputDialog {

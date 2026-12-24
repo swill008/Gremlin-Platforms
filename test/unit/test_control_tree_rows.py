@@ -1,0 +1,152 @@
+"""The control rows after the tree editor (16 S115, S124-S126, S132-S138).
+
+ControlTree.qml, control_menu.js and the four list pages no longer open or
+list an action tree: a row click only selects, a double-click, Enter or
+Ctrl+E opens the Binding Flow Editor, the right-click menu follows S132 and
+holds no Add Action, and a row's small paths come from the `paths` role.
+Static checks on the QML text (the rows are drawn by the built program; the
+parity test test/parity_ui/test_binding_rows.py drives them there).
+
+Spec: 16 S115, S124, S125, S126, S132, S133, S134, S136, S137.
+"""
+
+import pathlib
+import re
+
+import pytest
+
+QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
+THEME = pathlib.Path(__file__).resolve().parents[2] / "theme" / "Gremlin" / "Menus"
+PAGES = ["DeviceBindingsPage.qml", "LogicalPage.qml", "KeyboardPage.qml", "OscPage.qml"]
+PAGE_KEYS = {"DeviceBindingsPage.qml": "bindings", "LogicalPage.qml": "logical",
+             "KeyboardPage.qml": "keyboard", "OscPage.qml": "osc"}
+
+
+def _text(name: str) -> str:
+    return (QML / name).read_text(encoding="utf-8")
+
+
+# --- the tree has no action rows, no arrow for them, no pane signals ------------
+
+
+@pytest.mark.parametrize(
+    "gone",
+    ["actionClicked", "actionMenu", "parentClicked", ".action.open", "_cantSend",
+     "cantSendMark", "bindingTargets", "sequenceIndex", 'rowKind === "child"'],
+)
+def test_control_tree_has_no_action_rows(gone: str) -> None:
+    # Fails today: the tree has child rows, the pane signals and the ⚠ mark.
+    assert gone not in _text("ControlTree.qml")
+
+
+def test_control_tree_opens_on_double_click_and_enter() -> None:
+    text = _text("ControlTree.qml")
+    assert "signal openRequested(string key)" in text
+    assert "onDoubleClicked" in text
+    assert "Qt.Key_Return" in text and "Qt.Key_Enter" in text
+    assert "firstPickedKey" in text
+
+
+def test_control_tree_reads_the_paths_role() -> None:
+    text = _text("ControlTree.qml")
+    assert "BindingPathLine" in text
+    assert "routesOf" in text
+    assert "more bindings" in text
+
+
+def test_a_remaining_caret_is_named() -> None:
+    # Group, feedback and writer carets stay; the test drives them by name.
+    assert 'objectName: "rowCaret"' in _text("ControlTree.qml")
+
+
+def test_control_tree_stays_under_the_size_limit() -> None:
+    assert len(_text("ControlTree.qml").splitlines()) < 1300
+
+
+# --- the menu: S132's order, no Add Action, Insert as a submenu -----------------
+
+
+@pytest.mark.parametrize("gone", ["addAction", ".action.open", ".action.delete", "actionMenu(",
+                                  "actionOpen", "o.rowTitle"])
+def test_control_menu_has_no_add_action_or_action_rows(gone: str) -> None:
+    assert gone not in _text("control_menu.js")
+
+
+def test_control_menu_rows_run_declared_actions() -> None:
+    text = _text("control_menu.js")
+    assert '".row.editInFlow"' in text
+    assert '".row.insertItem"' in text
+    assert '"Ctrl+E"' in text
+
+
+def test_the_row_menu_order_is_s132s() -> None:
+    text = _text("control_menu.js")
+    body = text[text.index("function standardMenu"):]
+    order = ["Edit in Flow Editor", "Insert.insertRow", '"Rename"', '"Clear Name"', '"History"',
+             '"Find uses…"', "quickBeforeHistory", "quickEnd", '"Appearance…"', "rowItems"]
+    at = [body.index(word) for word in order]
+    assert at == sorted(at), dict(zip(order, at))
+
+
+def test_insert_is_a_submenu_of_the_offered_kinds() -> None:
+    insert = _text("control_menu_insert.js")
+    assert "insertKinds(" in insert
+    assert "M.submenu(" in insert
+    assert ".row.insertItem" in insert
+    model = (THEME / "menu_model.js").read_text(encoding="utf-8")
+    assert "function submenu(" in model
+    assert 'kind: "submenu"' in model
+    assert 'type: "sub"' in (THEME / "ContextMenu.qml").read_text(encoding="utf-8")
+
+
+# --- the four pages: no pane, Ctrl+E, the open signal ----------------------------
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_has_no_pane_or_action_menu(page: str) -> None:
+    text = _text(page)
+    for word in ["ActionPane", "actionPane", "_pane", "onActionMenu", "onActionClicked",
+                 "onParentClicked", "_actionMenu", "actionOpen", "paneKey", "paneDirty",
+                 "closeActionPanes", "addAction", "deleteActionAsked"]:
+        assert word not in text, word
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_opens_the_editor_from_the_tree_and_ctrl_e(page: str) -> None:
+    text = _text(page)
+    key = PAGE_KEYS[page]
+    assert f'onOpenRequested: (key) => ControlMenu.openRow(_root, "{key}", key)' in text
+    assert 'sequences: ["Ctrl+E"]' in text
+    assert "_tree.firstPickedKey" in text
+    # Ctrl+E also works while the profile runs (S147): the Shortcut is not gated on the lock.
+    shortcut = text[text.index('sequences: ["Ctrl+E"]') - 120:text.index('sequences: ["Ctrl+E"]') + 200]
+    assert "editorLocked" not in shortcut
+
+
+def test_find_bar_no_longer_waits_for_a_pane() -> None:
+    text = _text("ControlFindBar.qml")
+    assert "paneOpen" not in text
+    assert "action editor" not in text
+
+
+# --- the OSC feedback editor is a window on the page ------------------------------
+
+
+def test_feedback_editor_is_a_dialog_on_the_osc_page() -> None:
+    form = _text("OscFeedbackForm.qml")
+    assert "OscFeedbackEditor" in form
+    assert "commitFeedback" in form and "discardFeedback" in form and "endFeedback" in form
+    page = _text("OscPage.qml")
+    assert "OscFeedbackForm {" in page
+    assert "_feedbackForm.openFor(" in page
+
+
+# --- the new pieces ----------------------------------------------------------------
+
+
+def test_new_pieces_exist_and_are_wired() -> None:
+    for name in ["BindingPathLine.qml", "BindingHoverPicture.qml", "OscFeedbackForm.qml"]:
+        assert (QML / name).exists(), name
+    assert re.search(r"Double-click the row or press Enter to open it in the Binding Flow Editor\.",
+                     _text("BindingHoverPicture.qml"))
+    assert "BindingHoverPicture {" in _text("ControlTree.qml")

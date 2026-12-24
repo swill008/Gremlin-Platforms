@@ -17,19 +17,17 @@ import Gremlin.UI
 import "value_helpers.js" as ValueHelpers
 
 // The OSC page (09 S129-S140): the Logical Device page on the shared base
-// (ControlFindBar, ControlTree, ActionPane) with OSC's own pieces: the
-// address is the input's identity, the Add window, Import and Listen, OSC
-// Setup, and the OSC Monitor docked at the bottom. No footer and no
-// Appearance panel. Feedback rows (09 S153-S156) sit under their input,
-// after its actions, or in "Feedback not tied to an input"; they open in
-// the same pane (OscFeedbackEditor) and stay editable while a profile runs.
+// (ControlFindBar, ControlTree) with OSC's own pieces: the address is the
+// input's identity, the Add window, Import and Listen, OSC Setup, and the OSC
+// Monitor docked at the bottom. No footer and no Appearance panel. A click
+// selects; a double-click, Enter or Ctrl+E opens the Binding Flow Editor on
+// the input (16 S115, S136). Feedback rows (09 S153-S156) sit under their
+// input, or in "Feedback not tied to an input"; they open in their own
+// window (OscFeedbackForm, 09 S198) and stay editable while a profile runs.
 Item {
     id: _root
 
     property string mode: "Default"
-    readonly property bool actionOpen: _pane.open
-    readonly property string paneKey: _pane.paneKey
-    readonly property string paneTitle: _pane.paneTitle
     readonly property OscLayoutModel layout: _layout
     readonly property OscDeviceManagementModel deviceModel: _devices
     // The page's Appearance part (PageAppearance.qml, to-do 91).
@@ -37,8 +35,6 @@ Item {
     readonly property Component pageBar: _appear.pageBar
     function toggleAppearance() { _appear.toggleAppearance() }
     function requestCloseDisplay() { _appear.requestCloseDisplay() }
-    // The leave / unsaved-changes functions live in the pane (to-do 91).
-    property alias actionPane: _pane
     // The list's open parents, folded groups and selection (ControlTree.qml).
     property alias _picked: _tree.picked
 
@@ -47,7 +43,8 @@ Item {
     readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
-    readonly property bool _undoKeys: visible && !editorLocked && !actionOpen
+    // The model says what can be undone, also while the profile runs.
+    readonly property bool _undoKeys: visible
     Shortcut {
         enabled: _root._undoKeys && _layout.canUndo
         sequences: [StandardKey.Undo]
@@ -59,15 +56,19 @@ Item {
         onActivated: _layout.redo()
     }
 
+    // Ctrl+E opens the Binding Flow Editor on the first picked input (16 S115,
+    // S137), also while the profile runs (S147).
+    Shortcut {
+        enabled: _root.visible && _tree.firstPickedKey.length > 0
+        sequences: ["Ctrl+E"]
+        onActivated: ControlMenu.openRow(_root, "osc", _tree.firstPickedKey)
+    }
+
     function setMode(next) {
         mode = next || "Default"
         _layout.setMode(mode)
         _devices.setMode(mode)
     }
-
-    function _openPane(key, seq, title) { _pane.openAt(key, seq, title) }
-
-    function _openNewPane(key, title) { _pane.openNew(key, title) }
 
     // +---------------------------------------------------------------------
     // | The docked OSC Monitor (09 S137-S139)
@@ -243,8 +244,6 @@ Item {
     property string _fbKey: ""
     property string _fbTitle: ""
     property bool _fbEnabled: false
-    // A feedback row waiting for the open action editor's unsaved question.
-    property var _pendingOpen: null
 
     function _showFeedbackMessage() {
         var text = String(_layout.feedbackMessage || "")
@@ -258,28 +257,9 @@ Item {
         _tree.opened = next
     }
 
-    // The row's editor in the shared pane (S155: also while running).
+    // The row's editor in its own window (09 S155, S198: also while running).
     function openFeedback(key, title) {
-        if (_pane.open && _pane.paneKey === key)
-            return true
-        if (_pane.hasUnsaved()) {
-            _pendingOpen = { key: key, title: title }
-            _pane.askLeave("You have unsaved changes in the action editor.")
-            return false
-        }
-        if (_pane.open)
-            _pane.closeNow()
-        var draft = _layout.beginFeedback(key)
-        if (!draft || !draft.key)
-            return false
-        _pane.openCustom(key, title, _feedbackEditor, {
-            dirty: function() { return _layout.feedbackDirty() },
-            commit: function() { return _layout.commitFeedback() },
-            discard: function() { _layout.discardFeedback() },
-            end: function() { _layout.endFeedback() },
-            lockExempt: true
-        })
-        return true
+        return _feedbackForm.openFor(key, title)
     }
 
     function addFeedback(parentKey) {
@@ -311,8 +291,8 @@ Item {
             undoable: true,
             action: "Delete Feedback",
             onAccept: function() {
-                if (_pane.open && _pane.paneKey === key)
-                    _pane.finishClose()
+                if (_feedbackForm.opened && _feedbackForm.key === key)
+                    _feedbackForm.close()
                 _layout.deleteFeedback(key)
             }
         })
@@ -435,27 +415,6 @@ Item {
         })
     }
 
-    // 01 S140: deleting an action asks first. It closes the editor open
-    // on its input; that editor's unsaved changes are named too.
-    function deleteActionAsked(parentKey, seq, title) {
-        var editing = actionOpen && paneKey === parentKey
-        var dirty = editing && _layout.paneDirty()
-        Confirm.ask(_root, {
-            title: title ? "Delete action " + title + "?" : "Delete this action?",
-            text: dirty
-                ? "The action editor has unsaved changes for this input."
-                  + " Deleting the action closes the editor and drops them."
-                : "This removes the action from this input in this mode.",
-            undoable: true,
-            action: "Delete Action",
-            onAccept: function() {
-                if (editing)
-                    _pane.finishClose()
-                _layout.deleteAction(parentKey, seq)
-            }
-        })
-    }
-
     function _applyFind() {
         _layout.setFilter(
             _find.text,
@@ -471,7 +430,6 @@ Item {
     readonly property OscLayoutModel _layout: OscLayoutModel {}
     Connections {
         target: _layout
-        function onPaneLost() { _pane.closeNow() }
         // A button pressed while stopped: show its row (D-09-OSC-ROW-FOLLOW;
         // the model checks Run, the setting and the holds).
         function onFollowInput(key) {
@@ -480,8 +438,8 @@ Item {
         }
         // A feedback row that is gone (deleted, Undo) closes its editor.
         function onFeedbackEditorChanged() {
-            if (_pane.open && _layout.isFeedbackKey(_pane.paneKey) && !(_layout.feedbackEditor || {}).key)
-                _pane.closeNow()
+            if (_feedbackForm.opened && !(_layout.feedbackEditor || {}).key)
+                _feedbackForm.close()
         }
     }
 
@@ -510,8 +468,6 @@ Item {
         ControlMenu.undeclare(_actionOwner)
         var specs = ControlMenu.standardActions(_root, "osc", {
             layout: _layout, tree: _tree, sortSystemLabel: "By Address",
-            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
-            openAction: function(key, seq, title) { _openPane(key, seq, title) },
             clearNameEnabled: function(r) { return r.userName.length > 0 }
         })
         var rowArg = { name: "row", type: "string", required: true, about: "The input's shown name.",
@@ -646,7 +602,6 @@ Item {
                         { label: "Patterns", name: "patterns" }
                     ]
                     locked: _root.editorLocked
-                    paneOpen: _root.actionOpen
                     onChanged: _root._applyFind()
                     buttons: [
                         Button {
@@ -768,8 +723,6 @@ Item {
                     parentFont: _appear.parentFont
                     groupFont: _appear.groupFont
                     childFont: _appear.childFont
-                    targetFont: _appear.targetFont
-                    colorActionTarget: _appear.colorActionTarget
                     parentBold: _appear.parentBold
                     colorText: _appear.colorText
                     colorMuted: _appear.colorMuted
@@ -796,13 +749,7 @@ Item {
                         _root._groupName = groupName
                         _root._openLayoutMenu(false, true, item, x, y)
                     }
-                    onActionMenu: (parentKey, seq, title, item, x, y) => {
-                        _root._actionParent = parentKey
-                        _root._actionSeq = seq
-                        _root._actionTitle = title
-                        _actionMenu.openAt(item, x, y)
-                    }
-                    onActionClicked: (parentKey, seq, title) => _root._openPane(parentKey, seq, title)
+                    onOpenRequested: (key) => ControlMenu.openRow(_root, "osc", key)
                     onFeedbackClicked: (key, title) => _root.openFeedback(key, title)
                     onFeedbackMenu: (key, title, enabled, item, x, y) => {
                         _root._fbKey = key
@@ -817,20 +764,6 @@ Item {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.dp(10)
                     Layout.rightMargin: Style.dp(10)
-                }
-            }
-
-            ActionPane {
-                id: _pane
-                layout: _layout
-                mode: _root.mode
-                locked: _root.editorLocked
-                namePrefix: "osc"
-                onLeaveDone: (resolved) => {
-                    var next = _root._pendingOpen
-                    _root._pendingOpen = null
-                    if (next && resolved)
-                        _root.openFeedback(next.key, next.title)
                 }
             }
 
@@ -978,13 +911,6 @@ Item {
         }
     }
 
-    Component {
-        id: _feedbackEditor
-        OscFeedbackEditor {
-            layout: _layout
-        }
-    }
-
     // "Released · last seen: never" until a message comes, then e.g.
     // "Pressed · last seen 3 s ago" (S141, D-OSC-ROW-NUMBERS); every input
     // row shows it. The text is the model's (liveLine); the live roles and
@@ -1019,9 +945,6 @@ Item {
     property string _groupName: ""
     property bool _menuOnRow: false
     property bool _menuOnGroup: false
-    property string _actionParent: ""
-    property int _actionSeq: -1
-    property string _actionTitle: ""
 
     function _openLayoutMenu(onRow, onGroup, item, px, py) {
         _menuOnRow = onRow
@@ -1075,8 +998,7 @@ Item {
 
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "osc", actionKey: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
-            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
+            layout: _layout, tree: _tree, kind: "osc", actionKey: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
             quickAfterAdd: function(st) {
                 return st.many ? [] : [ControlMenu.actionRow(_root, "osc.row.addFeedback", "Add Feedback",
                                                              undefined, null, { row: _menuKey })]
@@ -1139,15 +1061,6 @@ Item {
         build: _root._layoutMenuModel
     }
 
-    ContextMenu {
-        id: _actionMenu
-        menuWidth: Style.dp(220)
-        build: function() {
-            return ControlMenu.actionMenu({ kind: "osc", title: _root._actionTitle,
-                page: _root, key: "osc", row: _root._actionParent, seq: _root._actionSeq })
-        }
-    }
-
     // A feedback row's menu: offered while running too (S155).
     ContextMenu {
         id: _feedbackMenu
@@ -1167,6 +1080,12 @@ Item {
 
     // +---------------------------------------------------------------------
     // | Windows
+
+    // A feedback row's editor (09 S198).
+    OscFeedbackForm {
+        id: _feedbackForm
+        layout: _layout
+    }
 
     TextInputDialog {
         id: _nameDialog

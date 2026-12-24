@@ -18,10 +18,12 @@ import Gremlin.UI
 import "value_helpers.js" as ValueHelpers
 
 // The Device Bindings page of a joystick (05 S121-S131): the Logical Device
-// page on the shared base (ControlFindBar, ControlTree, ActionPane) over the
-// module's claimed inputs. Rows can't be added or removed here (Module Setup
-// owns the claims); groups, order and names are kept in the input module
-// file. Live lights/bars and jump-to-pressed decorate the tree (S131).
+// page on the shared base (ControlFindBar, ControlTree) over the module's
+// claimed inputs. A click only selects; a double-click, Enter or Ctrl+E opens
+// the Binding Flow Editor on the control (16 S115, S136). Rows can't be added
+// or removed here (Module Setup owns the claims); groups, order and names are
+// kept in the input module file. Live lights/bars and jump-to-pressed
+// decorate the tree (S131).
 Item {
     id: _root
 
@@ -31,18 +33,9 @@ Item {
     property string mode: "Default"
 
     readonly property HardwareLayoutModel layout: _layout
-    readonly property bool actionOpen: _pane.open
-    readonly property string paneKey: _pane.paneKey
-    readonly property string paneTitle: _pane.paneTitle
-    property alias paneUnits: _pane.paneUnits
-    readonly property int paneWidth: _pane.paneWidth
-    property alias closeAfterOk: _pane.closeAfterOk
     // The list's open parents, folded groups and selection (ControlTree.qml).
     property alias _opened: _tree.opened
     property alias _picked: _tree.picked
-
-    // The pane and its leave/save functions (ActionPane.qml, to-do 91).
-    property alias actionPane: _pane
 
     // The page's Appearance part (PageAppearance.qml, to-do 91).
     property alias displayOpen: _appear.displayOpen
@@ -60,9 +53,7 @@ Item {
     function _declareActions() {
         ControlMenu.undeclare(_actionOwner)
         var specs = ControlMenu.standardActions(_root, "bindings", {
-            layout: _layout, tree: _tree,
-            addAction: function() { addAction(_menuKey, _menuTitle) },
-            openAction: function(key, seq, title) { openAction(key, seq, title) }
+            layout: _layout, tree: _tree
         })
         specs.push(
             { id: "bindings.moduleSetup", text: "Module Setup…", page: "bindings",
@@ -110,8 +101,9 @@ Item {
     readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
-    // Same rules as the Undo and Redo menu items (S36). A focused text field keeps these keys.
-    readonly property bool _undoKeys: visible && !editorLocked && !actionOpen
+    // Same rules as the Undo and Redo menu items (S36): the model says what
+    // can be undone, also while the profile runs. A focused text field keeps these keys.
+    readonly property bool _undoKeys: visible
     Shortcut {
         enabled: _root._undoKeys && _layout.canUndo
         sequences: [StandardKey.Undo]
@@ -123,6 +115,14 @@ Item {
         enabled: _root._undoKeys && _layout.canRedo
         sequences: [StandardKey.Redo]
         onActivated: _layout.redo()
+    }
+
+    // Ctrl+E opens the Binding Flow Editor on the first picked control (16 S115,
+    // S137), also while the profile runs (S147).
+    Shortcut {
+        enabled: _root.visible && _tree.firstPickedKey.length > 0
+        sequences: ["Ctrl+E"]
+        onActivated: ControlMenu.openRow(_root, "bindings", _tree.firstPickedKey)
     }
 
     // +---------------------------------------------------------------------
@@ -155,13 +155,6 @@ Item {
         return !!_tree.showKey(key)
     }
 
-    // Opens the pane on an input (all its actions) or one action.
-    function openInput(key, title) { _pane.openAt(key, -1, title) }
-
-    function openAction(key, seq, title) { _pane.openAt(key, seq, title) }
-
-    function addAction(key, title) { _pane.openNew(key, title) }
-
     // The page menu's "Module Setup…": this device's Module Setup, as its
     // Home card opens it (claims belong there, 03).
     function openModuleSetup() {
@@ -182,11 +175,6 @@ Item {
 
     // The page's rows: the Rust HardwareLayoutModel (Gremlin.Backend).
     readonly property HardwareLayoutModel _layout: HardwareLayoutModel {}
-    Connections {
-        target: _layout
-        // Its mode was deleted, or the device changed (the model closed the draft).
-        function onPaneLost() { _pane.closeNow() }
-    }
 
     // The physical joysticks (not Keyboard, OSC, the Logical Device or
     // vJoy) for the Appearance panel's "Copy from device…"
@@ -378,15 +366,6 @@ Item {
         }
     }
 
-    // A parent row's click opens the pane on all its actions (S126).
-    Connections {
-        target: _tree
-        ignoreUnknownSignals: true
-        function onParentClicked(key, title, shift) {
-            if (!shift)
-                _root.openInput(key, title)
-        }
-    }
 
     // +---------------------------------------------------------------------
     // | The page
@@ -426,7 +405,6 @@ Item {
                     { label: "No bindings in this mode", name: "noAction" }
                 ]
                 locked: _root.editorLocked
-                paneOpen: _root.actionOpen
                 onChanged: _root._applyFind()
                 onCleared: _root._resetActionFilters()
                 // The action Type and Output boxes (S124).
@@ -549,8 +527,6 @@ Item {
                 parentFont: _appear.parentFont
                 groupFont: _appear.groupFont
                 childFont: _appear.childFont
-                targetFont: _appear.targetFont
-                colorActionTarget: _appear.colorActionTarget
                 parentBold: _appear.parentBold
                 colorText: _appear.colorText
                 colorMuted: _appear.colorMuted
@@ -577,24 +553,10 @@ Item {
                     _root._groupName = groupName
                     _root._openLayoutMenu(false, true, item, x, y)
                 }
-                onActionMenu: (parentKey, seq, title, item, x, y) => {
-                    _root._actionParent = parentKey
-                    _root._actionSeq = seq
-                    _root._actionTitle = title
-                    _actionMenu.openAt(item, x, y)
-                }
-                onActionClicked: (parentKey, seq, title) => _root.openAction(parentKey, seq, title)
+                onOpenRequested: (key) => ControlMenu.openRow(_root, "bindings", key)
             }
         }
 
-        ActionPane {
-            id: _pane
-            layout: _layout
-            locked: _root.editorLocked
-            tree: _tree
-            mode: _root.mode
-            namePrefix: "deviceBindings"
-        }
 
         // This page's own list Appearance (05 S125, AP2).
         PageAppearance {
@@ -655,10 +617,6 @@ Item {
     property string _groupName: ""
     property bool _menuOnRow: false
     property bool _menuOnGroup: false
-    // Action row under the right-click menu.
-    property string _actionParent: ""
-    property int _actionSeq: -1
-    property string _actionTitle: ""
 
     function _openLayoutMenu(onRow, onGroup, item, px, py) {
         _menuOnRow = onRow
@@ -761,27 +719,6 @@ Item {
         })
     }
 
-    // 01 S140: deleting an action asks first. It closes the editor open
-    // on its input; that editor's unsaved changes are named too.
-    function deleteActionAsked(parentKey, seq, title) {
-        var editing = actionOpen && paneKey === parentKey
-        var dirty = editing && _layout.paneDirty()
-        Confirm.ask(_root, {
-            title: title ? "Delete action " + title + "?" : "Delete this action?",
-            text: dirty
-                ? "The action editor has unsaved changes for this input."
-                  + " Deleting the action closes the editor and drops them."
-                : "This removes the action from this input in this mode.",
-            undoable: true,
-            action: "Delete Action",
-            onAccept: function() {
-                if (editing)
-                    _pane.finishClose()
-                _layout.deleteAction(parentKey, seq)
-            }
-        })
-    }
-
     // Clear Name (PB2, like the Logical Device page): the module's friendly
     // name goes (S129); Undo puts it back.
     function _askClearName(key, title, user) {
@@ -798,9 +735,8 @@ Item {
     // empty list. No Add Inputs: claims come from Module Setup.
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "device-bindings", actionKey: "bindings",
+            layout: _layout, tree: _tree, kind: "device-bindings", actionKey: "bindings",
             pageTitle: deviceName.length ? deviceName : "Device Bindings", manyNoun: "inputs",
-            addAction: function() { addAction(_menuKey, _menuTitle) },
             quickEnd: function(st) {
                 var q = [ControlMenu.actionRow(_root, "bindings.moduleSetup", "Module Setup…")]
                 // S126, S155: axis rows only, one row, hidden while the profile runs.
@@ -808,7 +744,6 @@ Item {
                     q.push(ControlMenu.actionRow(_root, "bindings.row.sensitivity", "Sensitivity…", undefined, null, { row: _menuKey }))
                 return q
             },
-            // S31: not for the input open in the pane (OK would bring it back).
             rowItems: function(st) {
                 return [!st.many && _layout.canDelete(_menuKey)
                     ? ControlMenu.actionRow(_root, "bindings.row.deleteActions", "Delete actions…", true,
@@ -821,16 +756,6 @@ Item {
     ContextMenu {
         id: _pageMenu
         build: _root._layoutMenuModel
-    }
-
-    // An action row's right-click menu.
-    ContextMenu {
-        id: _actionMenu
-        menuWidth: Style.dp(220)
-        build: function() {
-            return ControlMenu.actionMenu({ kind: "device-bindings", title: _root._actionTitle,
-                page: _root, key: "bindings", row: _root._actionParent, seq: _root._actionSeq })
-        }
     }
 
     TextInputDialog {

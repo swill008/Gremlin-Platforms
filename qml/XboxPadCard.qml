@@ -446,8 +446,6 @@ Rectangle {
                 parentFont: _root.appear.parentFont
                 groupFont: _root.appear.groupFont
                 childFont: _root.appear.childFont
-                targetFont: _root.appear.targetFont
-                colorActionTarget: _root.appear.colorActionTarget
                 parentBold: _root.appear.parentBold
                 colorText: _root.appear.colorText
                 colorMuted: _root.appear.colorMuted

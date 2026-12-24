@@ -4,42 +4,48 @@
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
 .import "helpers.js" as Helpers
+.import "control_menu_insert.js" as Insert
 
 // The right-click menus the four list pages share (Device Bindings, Logical
 // Device, Keyboard, OSC). Each page passes itself and the bits only it has;
 // the order, labels and enabled rules of the shared rows live here.
 //
-// standardMenu(page, opts): the menu for a row, a group or the empty list.
-// Read from page: editorLocked, actionOpen, _menuOnRow, _menuOnGroup,
-// _menuKey, _menuTitle, _menuUser, _groupName, _picked, displayOpen (set),
-// and the handlers _renameRow, _renameGroup, _openHistory, _groupAs,
+// standardMenu(page, opts): the menu for a row, a group or the empty list,
+// in 16 S132's order: Undo, Redo (header); Edit in Flow Editor, Insert;
+// Rename, Clear Name, History, Find uses…; the page's own rows, Appearance…;
+// the row's delete (red, last); then the Group, Groups and Order sections.
+// Read from page: editorLocked, _menuOnRow, _menuOnGroup, _menuKey,
+// _menuTitle, _menuUser, _groupName, _picked, displayOpen (set), and the
+// handlers _renameRow, _renameGroup, _openHistory, _groupAs,
 // _askDeleteGroup, _askClearName(key, title, user).
 // opts:
 //   actionKey         the page's action key ("bindings", "logical", ...): the
 //                     rows run that page's standardActions
-//   layout            the page's layout model (undo/redo, groups, sorting)
+//   layout            the page's layout model (undo/redo, groups, sorting,
+//                     editInFlow, insertKinds, insertItem)
+//   tree              the page's ControlTree (the Insert rows' row index)
 //   kind              "logical": the menu kinds are kind, kind-row, kind-group
 //   pageTitle         title on the empty list
 //   manyNoun          "rows": the title for several picked rows ("3 rows")
-//   addAction()       the Add Action row
 //   picked            the picked keys, when the page has no _picked
 //   renameGroup()     overrides page._renameGroup
 //   clearName()       overrides page._askClearName(key, title, user)
 //   clearNameEnabled(st)  default: the row has a name of the user's
-//   rowSingleOnly     Add Action and Rename only for one row
-//   quickAfterAdd(st)     rows after Add Action
-//   quickBeforeHistory(st) rows after Rename, before History
+//   rowSingleOnly     Rename only for one row (Insert always is)
+//   quickAfterAdd(st)  rows after Insert
+//   quickBeforeHistory(st) rows after Find uses…, before quickEnd
 //   quickEnd(st)      rows before Appearance…
-//   rowTitle          the Row section's title (default "Row")
-//   rowItems(st)      rows after Clear Name in the Row section
+//   rowItems(st)      the row's delete, after Appearance… (red)
 //   sortSystemLabel   "By System Name" / "By Key Name" / "By Address"
 //   extraSections(st) [{ at, section }], at: "start", "afterRow",
 //                     "afterGroup", "afterGroups", "end"
 // A row (one picked) also gets Find uses… after History when the layout has
 // findQuery(key) (ControlLayoutModel): Search filled in on that input.
-// st (passed to the hooks): { locked, onRow, onGroup, onEmpty, many, count,
-// keys } where onRow/onGroup are false while locked, onEmpty is the click
-// on neither, and keys are the picked keys (or the clicked one).
+// st (passed to the hooks): { locked, onRow, onRowLocked, onGroup, onEmpty,
+// many, count, keys } where onRow/onGroup are false while locked, onRowLocked
+// is a click on a row while the profile runs (S147: Edit in Flow Editor, the
+// page's own rows and Appearance… only), onEmpty is the click on neither,
+// and keys are the picked keys (or the clicked one).
 
 function _M() {
     return Menus.MenuModel
@@ -52,7 +58,7 @@ function _M() {
 // "keyboard", OSC "osc") declares the actions below for its own key with
 // declare(), and its right-click menu rows run those same actions
 // (Commands.runOwn), so a click, the menu and the API cannot drift. Read from
-// page: _actionOwner (set by declare), editorLocked, actionOpen, _picked and
+// page: _actionOwner (set by declare), editorLocked, _picked and
 // the menu fields the handlers above use (_menuKey, _menuTitle, _menuUser,
 // _menuGroup, _groupName), which the actions set from the row they are given.
 
@@ -124,6 +130,34 @@ function _unlocked(page) {
     return !page.editorLocked
 }
 
+// Opens the Binding Flow Editor on the control of the row `rowKey` (16 S133,
+// S136, S149). The layout model answers the control as JSON {device, control,
+// mode} ("" for a group row: nothing opens); the main window opens the
+// window, and answers "" or its {error, code}.
+function openInFlow(layout, tree, rowKey) {
+    var at = tree._rowOf(rowKey)
+    var text = at < 0 ? "" : String(layout.editInFlow(at) || "")
+    if (!text.length)
+        return
+    var j = JSON.parse(text)
+    var main = Helpers.mainWindow()
+    if (!main || typeof main.openBindingFlowEditor !== "function")
+        throw _C().fail("not_ready", "The main window is not available.")
+    var back = String(main.openBindingFlowEditor(j.device, j.control, j.mode) || "")
+    if (!back.length)
+        return
+    var e = JSON.parse(back)
+    if (e && e.error)
+        throw _C().fail(e.code || "failed", e.error)
+}
+
+// A double-click, Enter or the hover button on a row: the page's declared
+// Edit in Flow Editor action for it, so the gesture, the menu and the control
+// API run the same code (16 S136, S149).
+function openRow(page, key, rowKey) {
+    _C().runOwn(page._actionOwner, key + ".row.editInFlow", { row: rowKey })
+}
+
 // The Find bar's actions (ControlFindBar `bar`) for the page key: Clear, the
 // filter checkboxes and "Binding output not found".
 function findActions(key, bar) {
@@ -146,7 +180,7 @@ function findActions(key, bar) {
 }
 
 // The standard actions every list page has. key: the page key. o: { layout,
-// tree, addAction() (uses page._menuKey/_menuTitle), setName(key, name)
+// tree, setName(key, name)
 // (default layout.setUserName), clearNameEnabled(key) }. Page-specific
 // actions are added by the page after these.
 function standardActions(page, key, o) {
@@ -163,7 +197,6 @@ function standardActions(page, key, o) {
           run: function(a) {
               var r = T.rowNamed(a.row, ["parent"])
               T.select(r.key, false)
-              T.parentClicked(r.key, r.title, false)
           } },
         { id: key + ".row.toggle", text: "Open or fold the input", page: key,
           args: [_rowArg(T, "The input to unfold or fold.")],
@@ -191,19 +224,28 @@ function standardActions(page, key, o) {
               T.moveLater("row", T.rowNamed(a.group, ["group"]).key, T.rowNamed(a.to, ["group"]).key, "")
           } },
         { id: key + ".undo", text: "Undo", page: key,
-          enabled: function() { return !!L.canUndo && !page.actionOpen && _unlocked(page) },
-          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
-                                : (page.actionOpen ? "Close the action editor first." : "Nothing to undo.") },
+          enabled: function() { return !!L.canUndo },
+          reason: function() { return "Nothing to undo." },
           run: function() { L.undo() } },
         { id: key + ".redo", text: "Redo", page: key,
-          enabled: function() { return !!L.canRedo && !page.actionOpen && _unlocked(page) },
-          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
-                                : (page.actionOpen ? "Close the action editor first." : "Nothing to redo.") },
+          enabled: function() { return !!L.canRedo },
+          reason: function() { return "Nothing to redo." },
           run: function() { L.redo() } },
-        { id: key + ".row.addAction", text: "Add Action", page: key,
-          args: [_rowArg(T)],
-          enabled: unlocked, reason: needUnlocked,
-          run: function(a) { aim(page, T, a.row); o.addAction() } },
+        // Edit in Flow Editor (16 S133, S136, S147): also while the profile runs.
+        { id: key + ".row.editInFlow", text: "Edit in Flow Editor", page: key,
+          args: [_rowArg(T, "The input whose binding opens in the Binding Flow Editor.")],
+          run: function(a) { openInFlow(L, T, T.rowNamed(a.row, ["parent"]).key) } },
+        // Insert (16 S134): one box into the row's binding, one Undo step.
+        { id: key + ".row.insertItem", text: "Insert", page: key,
+          args: [_rowArg(T, "The input whose binding gets the box."),
+                 { name: "item", type: "string", required: true,
+                   about: "The kind of box to insert (its tag, as the Insert menu lists them)." }],
+          enabled: unlocked, reason: function() { return "The profile is running." },
+          run: function(a) {
+              var why = String(L.insertItem(T._rowOf(T.rowNamed(a.row, ["parent"]).key), String(a.item)) || "")
+              if (why.length)
+                  throw _C().fail("refused", why)
+          } },
         { id: key + ".row.rename", text: "Rename", page: key,
           args: [_rowArg(T),
                  { name: "name", type: "string", required: false,
@@ -309,29 +351,7 @@ function standardActions(page, key, o) {
           enabled: unlocked, reason: needUnlocked,
           run: function() { L.sortGroupNames() } },
         { id: key + ".appearance", text: "Appearance…", page: key,
-          run: function() { page.displayOpen = true } },
-        { id: key + ".action.open", text: "Open the action", page: key,
-          args: [_rowArg(T, "The input the action belongs to."),
-                 { name: "action", type: "int", required: true,
-                   about: "The action's number on that input, counted from 0 (shown order)." }],
-          run: function(a) {
-              var r = T.rowNamed(a.row, ["parent"])
-              if (o.openAction)
-                  o.openAction(r.key, Number(a.action), r.title)
-          } },
-        { id: key + ".action.delete", text: "Delete the action", page: key,
-          args: [_rowArg(T, "The input the action belongs to."),
-                 { name: "action", type: "int", required: true,
-                   about: "The action's number on that input, counted from 0 (shown order)." }],
-          destructive: true, undoable: true,
-          enabled: unlocked, reason: needUnlocked,
-          run: function(a) {
-              var r = T.rowNamed(a.row, ["parent"])
-              if (typeof page.deleteActionAsked === "function")
-                  page.deleteActionAsked(r.key, Number(a.action), r.title)
-              else
-                  page._askDeleteAction(r.key, Number(a.action), r.title)
-          } }
+          run: function() { page.displayOpen = true } }
     ]
     return specs
 }
@@ -351,6 +371,7 @@ function state(page, opts) {
     return {
         locked: locked,
         onRow: !!page._menuOnRow && !locked,
+        onRowLocked: !!page._menuOnRow && locked,
         onGroup: !!page._menuOnGroup && !locked,
         onEmpty: !page._menuOnRow && !page._menuOnGroup,
         many: count > 1,
@@ -365,40 +386,51 @@ function standardMenu(page, opts) {
     var L = o.layout
     var st = state(page, o)
     var onRow = st.onRow, onGroup = st.onGroup, many = st.many, locked = st.locked
-    var kind = onRow ? o.kind + "-row" : (onGroup ? o.kind + "-group" : o.kind)
-    var title = onRow ? (many ? st.count + " " + o.manyNoun : page._menuTitle)
+    var onRowLocked = st.onRowLocked
+    var kind = (onRow || onRowLocked) ? o.kind + "-row" : (onGroup ? o.kind + "-group" : o.kind)
+    var title = (onRow || onRowLocked) ? (many ? st.count + " " + o.manyNoun : page._menuTitle)
                       : (onGroup ? page._groupName : o.pageTitle)
     var key = o.actionKey
     // The row's key names it (a shown name can repeat; a key never does).
     var rowArgs = { row: page._menuKey }
     var groupArgs = { group: page._groupName }
-    var header = locked ? [] : [
-        { label: "Undo", enabled: L.canUndo && !page.actionOpen, actionId: key + ".undo",
-          run: function() { Menus.Commands.runOwn(page._actionOwner, key + ".undo", {}) } },
-        { label: "Redo", enabled: L.canRedo && !page.actionOpen, actionId: key + ".redo",
-          run: function() { Menus.Commands.runOwn(page._actionOwner, key + ".redo", {}) } }
-    ]
+    // While the profile runs, a row's menu keeps only the steps the model
+    // allows now (a move, an OSC feedback step; S147).
+    var undoRow = { label: "Undo", enabled: !!L.canUndo, actionId: key + ".undo",
+        run: function() { Menus.Commands.runOwn(page._actionOwner, key + ".undo", {}) } }
+    var redoRow = { label: "Redo", enabled: !!L.canRedo, actionId: key + ".redo",
+        run: function() { Menus.Commands.runOwn(page._actionOwner, key + ".redo", {}) } }
+    var header = locked ? (onRowLocked ? [L.canUndo ? undoRow : null, L.canRedo ? redoRow : null] : [])
+                        : [undoRow, redoRow]
 
     var quick = []
+    if (onRow || onRowLocked) {
+        quick.push(_row(page, key + ".row.editInFlow", "Edit in Flow Editor", undefined, { hint: "Ctrl+E" }, rowArgs))
+    }
     if (onRow) {
         var single = !o.rowSingleOnly || !many
-        if (single)
-            quick.push(_row(page, key + ".row.addAction", "Add Action", undefined, null, rowArgs))
+        if (!many && o.tree)
+            quick.push(Insert.insertRow(page, o.tree, L, key, page._menuKey))
         quick = quick.concat(_call(o.quickAfterAdd, st))
         if (single)
             quick.push(_row(page, key + ".row.rename", "Rename", undefined, null, rowArgs))
-        quick = quick.concat(_call(o.quickBeforeHistory, st))
+        var clearOn = o.clearNameEnabled ? !!o.clearNameEnabled(st)
+                                         : (page._menuUser || "").length > 0
+        quick.push(_row(page, key + ".row.clearName", "Clear Name", clearOn, null, rowArgs))
         if (!many)
             quick.push(_row(page, key + ".row.history", "History", undefined, null, rowArgs))
         if (!many && typeof L.findQuery === "function")
             quick.push(_row(page, key + ".row.findUses", "Find uses…",
                             !!searchTextOf(_withTitle(L.findQuery(page._menuKey), page._menuTitle)).length,
                             null, rowArgs))
+        quick = quick.concat(_call(o.quickBeforeHistory, st))
     }
     if (onGroup)
         quick.push(_row(page, key + ".group.rename", "Rename Group", undefined, null, groupArgs))
     quick = quick.concat(_call(o.quickEnd, st))
     quick.push(_row(page, key + ".appearance", "Appearance…", undefined, null, {}))
+    if (onRow)
+        quick = quick.concat(_call(o.rowItems, st))
 
     var moveTo = []
     if (onRow) {
@@ -421,12 +453,7 @@ function standardMenu(page, opts) {
         return extra.filter(function(e) { return e && e.at === where })
                     .map(function(e) { return e.section })
     }
-    var clearOn = o.clearNameEnabled ? !!o.clearNameEnabled(st)
-                                     : (page._menuUser || "").length > 0
     var sections = at("start")
-    sections.push(onRow ? M.section("row", o.rowTitle || "Row", [
-        _row(page, key + ".row.clearName", "Clear Name", clearOn, null, rowArgs)
-    ].concat(_call(o.rowItems, st))) : null)
     sections = sections.concat(at("afterRow"))
     sections.push(onRow ? M.section("group", "Group", [
         M.entry("Group as", function(name) {
@@ -461,19 +488,6 @@ function _withTitle(query, title) {
         q[k] = query[k]
     q.title = String(title || "")
     return q
-}
-
-// An action row's menu: Open and Delete. opts: kind ("logical" gives
-// "logical-action"), title, open(), remove().
-function actionMenu(opts) {
-    var M = _M()
-    // opts.page, opts.key, opts.row, opts.seq: the rows run <key>.action.open
-    // and <key>.action.delete.
-    var args = { row: opts.row, action: opts.seq }  // row: the input's key
-    return M.menu(opts.kind + "-action", opts.title, [
-        _row(opts.page, opts.key + ".action.open", "Open", undefined, null, args),
-        _row(opts.page, opts.key + ".action.delete", "Delete", true, { danger: true }, args)
-    ])
 }
 
 // Find uses… (Search, D-01-SEARCH-INDEX): opens the main window's Search
