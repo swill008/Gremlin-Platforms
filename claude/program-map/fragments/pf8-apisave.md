@@ -35,3 +35,25 @@ section: 4
 page: 04
 section: 11
 - API-SAVE (2026-12-24, S11): the API side of the save question, `rs:app::shell::ctl_calls::tests::save_tests::profile_save_names_the_unfinished_boxes_and_saves_without_them_only_when_told` and `rs:app::shell::ctl_calls::tests::save_tests::program_exit_with_save_names_the_unfinished_boxes_first`; `rs:core::profile_model::tests_ops::a_labelled_unfinished_box_is_named_by_its_label_in_the_window_and_in_the_api` (the window's list and the API name a labelled box the same way); S11's own test-gap (the window's dialog) is unchanged.
+
+page: 16
+section: 5
+- The binding summary's warning on a tag (`core/src/binding_summary/path.rs` `warning`, 05 S45) asks `ActionRules::unfinished_text`, which names the box with the one box-name function (`profile_model::box_name_or`): its own label, else the kind's shown name (the rules' own registered name when no registry is installed). Since 2026-12-24 (API-SAVE-4) a labelled unfinished box reads "Alarm: ..." on its tag, as in the window's list and the API, not "Play Sound: ...".
+
+page: 16
+section: 10
+- Binding summary warning name (2026-12-24, API-SAVE-4, closed): the warning on a tag named an unfinished box by its kind only; it now uses the box's label like the window's list and the API.
+
+page: 16
+section: 11
+- API-SAVE-4 (2026-12-24, 05 S45; 04 S11): `rs:core::binding_summary::tests_paths::an_unfinished_boxs_warning_names_it_by_its_label` (a labelled and a plain unfinished Play Sound box on two controls, over rules registered with no action registry installed). Old-code proof: on the code before the fallback, the plain box (no registry installed) read "play-sound: ..." instead of "Play Sound: ...".
+
+
+page: 13
+section: 2
+- API-SAVE-4 (2026-12-24; Spec: 13 S20, S61, S69; 04 S11): `ui/src/main_window/backend/api_save.rs` now holds `BackendSave` (the Backend's save steps over its rules, the host and the unfinished list; was `ApiSave` in `backend_model.rs`), so a ui test drives it over a fake `BackendHost` (`backend/tests/api_save_backend.rs`). A failed or partial save's text does not repeat "The profile wasn't saved" / "The profile was saved to"; a failed second look claims no removed boxes. `qml_debug_calls.rs` `start`: `now: true` with `save`, `discard` or `without_unfinished` is `bad_args`, before any other refusal. `profile.get`'s `unfinished` list uses `unfinished_boxes` ("<name> in <control> (<mode>): <error>"), the same form as `left_out`.
+
+page: 13
+section: 11
+- API-SAVE-4 (2026-12-24): `rs:ui::main_window::backend::tests::api_save_backend::*` (whole, no path, partial, failed, file missing after the write, over the Backend's own rules); `rs:ui::main_window::backend::api_save_tests::a_failed_write_whose_text_already_says_it_wasnt_saved_does_not_say_it_twice`, `...::a_failed_write_whose_second_look_fails_claims_no_removed_boxes`; `rs:app::shell::ctl_calls::tests::save_tests::restart_and_qml_debug_start_refuse_the_stray_save_flags_as_bad_args`. The earlier API-SAVE test gap for the Backend's `api_save` line is closed for its steps (the one dispatch line `"api_save" => ...` in `backend_model.rs` still has no Backend QObject test).
+

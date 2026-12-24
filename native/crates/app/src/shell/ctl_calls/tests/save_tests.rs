@@ -242,8 +242,9 @@ fn program_exit_with_save_names_the_unfinished_boxes_first() {
 }
 
 // 13 S61 (04 S11): the exit's busy answer leaves the four unfinished boxes in the open profile
-// (nothing is saved, nothing is pruned). Fails on the old code only if the check pruned; guards
-// the one `api_save` call's order: ask, then save.
+// (nothing is saved, nothing is pruned). A guard, not an old-code proof: it passes on the old code
+// too (which saved at once and pruned nothing it hadn't been asked to); it holds the one
+// `api_save` call's order: ask, then save.
 #[test]
 fn program_exit_busy_on_unfinished_boxes_keeps_all_four_in_the_open_profile() {
     let dir = temp_dir("exit-busy-keeps");
@@ -288,12 +289,15 @@ fn without_unfinished_without_save_or_with_discard_is_bad_args() {
         true,
         Arc::clone(&window) as _,
     );
-    for args in [
-        json!({"without_unfinished": true}),
-        json!({"discard": true, "without_unfinished": true}),
+    for (call, args) in [
+        ("program.exit", json!({"without_unfinished": true})),
+        (
+            "program.exit",
+            json!({"discard": true, "without_unfinished": true}),
+        ),
     ] {
-        let got = api.dispatch("program.exit", Some(&args));
-        assert_eq!(got["code"], "bad_args", "{args}: {got}");
+        let got = api.dispatch(call, Some(&args));
+        assert_eq!(got["code"], "bad_args", "{call} {args}: {got}");
         assert!(
             got["error"]
                 .as_str()
@@ -313,6 +317,46 @@ fn without_unfinished_without_save_or_with_discard_is_bad_args() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+// 13 S61: program.restart and qml.debug.start are the exit with a next start, so the same flag
+// rules hold: in the
+// restart form (not in test mode, with confirm) and in the `now` form, which ends nothing and
+// saves nothing, so it takes none of save, discard, without_unfinished (bad_args, before any
+// other refusal).
+#[test]
+fn restart_and_qml_debug_start_refuse_the_stray_save_flags_as_bad_args() {
+    let dir = temp_dir("qml-flag-args");
+    let (world, _) = ops_profile("ctl-qml-flag-args");
+    let quits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unsaved = Arc::new(std::sync::Mutex::new(Unsaved::default()));
+    let (api, _) = batch_api_over(
+        &dir,
+        Some(facts(&dir, Arc::clone(&quits), unsaved)),
+        Vec::new(),
+        false,
+        ProfileWindow::over(&world.host),
+    );
+    // program.restart (not in test mode, where it is refused first).
+    for args in [
+        json!({"without_unfinished": true}),
+        json!({"discard": true, "without_unfinished": true}),
+    ] {
+        let got = api.dispatch("program.restart", Some(&args));
+        assert_eq!(got["code"], "bad_args", "program.restart {args}: {got}");
+    }
+    for args in [
+        json!({"confirm": true, "without_unfinished": true}),
+        json!({"confirm": true, "discard": true, "without_unfinished": true}),
+        json!({"now": true, "save": true, "without_unfinished": true}),
+        json!({"now": true, "discard": true}),
+        json!({"now": true, "without_unfinished": true}),
+    ] {
+        let got = api.dispatch("qml.debug.start", Some(&args));
+        assert_eq!(got["code"], "bad_args", "{args}: {got}");
+    }
+    assert_eq!(quits.load(Ordering::SeqCst), 0, "the program did not end");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 // 13 S20, S61: a save that fails still answers what it took out of the open profile, because the
 // save prunes before it writes. Fails on the old code: the failed answer named no boxes and the
 // profile was left pruned without a word.
@@ -328,29 +372,32 @@ fn a_failed_save_says_which_boxes_it_took_out_of_the_open_profile() {
         ProfileWindow::over(&world.host),
     );
     // The profile's file can't be written: its name is a folder.
+    let before = world.host.unfinished_boxes();
     let folder = path.with_file_name("a-folder.xml");
     std::fs::create_dir_all(&folder).unwrap();
     world.host.set_profile_path(Some(folder));
     let got = api.dispatch("profile.save", Some(&json!({"without_unfinished": true})));
     assert_eq!(got["ok"], false, "{got}");
     assert_eq!(got["code"], "failed", "{got}");
+    let text = got["error"].as_str().unwrap();
+    assert!(text.starts_with("The profile wasn't saved"), "{got}");
+    assert!(!text.contains("saved: The profile wasn't saved"), "{got}");
+    // The boxes named are exactly those the save took out of the open profile.
+    let after = world.host.unfinished_boxes();
+    let taken: Vec<String> = before
+        .iter()
+        .filter(|b| !after.contains(b))
+        .cloned()
+        .collect();
+    assert!(!taken.is_empty(), "the save pruned before it failed: {got}");
+    assert_eq!(texts(&got["left_out"]), taken, "{got}");
     assert!(
-        got["error"]
-            .as_str()
-            .unwrap()
-            .starts_with("The profile wasn't saved"),
+        text.contains("already taken out of the open profile"),
         "{got}"
     );
-    let removed = texts(&got["left_out"]);
-    assert_eq!(
-        removed.len(),
-        4 - world.host.unfinished_actions().len(),
-        "{got}"
-    );
-    assert!(
-        !removed.is_empty(),
-        "the save pruned before it failed: {got}"
-    );
+    for name in &taken {
+        assert!(text.contains(name.trim_end_matches('.')), "{name}: {got}");
+    }
     let _ = std::fs::remove_dir_all(dir);
 }
 

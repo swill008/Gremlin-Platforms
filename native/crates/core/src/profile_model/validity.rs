@@ -277,6 +277,12 @@ impl ActionRules {
     pub fn unfinished_text(&self, action: &Element) -> Option<String> {
         let errors = self.errors(action);
         let first = errors.first()?;
-        Some(format!("{}: {first}", super::box_name(action)))
+        Some(format!(
+            "{}: {first}",
+            super::flow_edit::box_name_or(action, |tag| {
+                self.name_of(tag)
+                    .map_or_else(|| tag.to_owned(), str::to_owned)
+            })
+        ))
     }
 }

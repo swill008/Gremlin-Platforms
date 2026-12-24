@@ -9,6 +9,8 @@
 use serde_json::{json, Value};
 
 use super::super::error::MainError;
+use super::host::BackendHost;
+use super::BackendRules;
 
 /// What the profile's save wrote.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +31,35 @@ pub trait SaveSteps {
     fn unfinished(&mut self) -> Result<Vec<String>, MainError>;
     /// The window's save to `path`.
     fn write(&mut self, path: &str) -> Written;
+}
+
+/// The save's steps over a `Backend`'s rules and its host: the window's own `saveProfile` (with
+/// its file-is-there check and its `saveProblem` text), told apart as the three outcomes.
+pub struct BackendSave<'a> {
+    pub rules: &'a BackendRules,
+    pub host: &'a mut dyn BackendHost,
+    /// The boxes a save leaves out (the window's list, named for the API).
+    pub unfinished: &'a dyn Fn() -> Result<Vec<String>, MainError>,
+}
+
+impl SaveSteps for BackendSave<'_> {
+    fn path(&mut self) -> String {
+        self.rules.profile_path(&*self.host)
+    }
+
+    fn unfinished(&mut self) -> Result<Vec<String>, MainError> {
+        (self.unfinished)()
+    }
+
+    fn write(&mut self, path: &str) -> Written {
+        if self.rules.save_profile(&mut *self.host, Some(path)) {
+            Written::Whole
+        } else if !self.rules.save_problem().is_empty() {
+            Written::Partial(self.rules.save_problem())
+        } else {
+            Written::Failed(self.rules.last_save_problem())
+        }
+    }
 }
 
 fn refusal(text: String, code: &str, key: &str, boxes: &[String]) -> Value {
@@ -77,13 +108,16 @@ pub fn api_save(steps: &mut dyn SaveSteps, args: Option<&Value>) -> Result<Value
     if written == Written::Whole {
         return Ok(json!({"profile": path, "saved": true, "left_out": left_out}));
     }
-    // The save prunes before it writes: say which boxes are gone from the open profile.
-    let after = steps.unfinished().unwrap_or_default();
-    let removed: Vec<String> = left_out
-        .iter()
-        .filter(|b| !after.contains(b))
-        .cloned()
-        .collect();
+    // The save prunes before it writes: say which boxes are gone from the open profile. When the
+    // second look fails, nothing is claimed.
+    let removed: Vec<String> = match steps.unfinished() {
+        Ok(after) => left_out
+            .iter()
+            .filter(|b| !after.contains(b))
+            .cloned()
+            .collect(),
+        Err(_) => Vec::new(),
+    };
     let gone = if removed.is_empty() {
         String::new()
     } else {
@@ -98,6 +132,10 @@ pub fn api_save(steps: &mut dyn SaveSteps, args: Option<&Value>) -> Result<Value
     };
     let trimmed = |why: &str| why.trim().trim_end_matches('.').to_owned();
     let (text, shown) = match written {
+        // The save's own text already says the profile was saved: don't say it twice.
+        Written::Partial(problem) if problem.starts_with("The profile was saved to") => {
+            (format!("{}{gone}", problem.trim()), left_out)
+        }
         Written::Partial(problem) => (
             format!(
                 "The profile was saved to {path}, but another file wasn't: {}.{gone}",
@@ -107,6 +145,10 @@ pub fn api_save(steps: &mut dyn SaveSteps, args: Option<&Value>) -> Result<Value
         ),
         Written::Failed(why) if trimmed(&why).is_empty() => {
             (format!("The profile wasn't saved.{gone}"), removed)
+        }
+        // One of the save's own texts already starts with it: don't say it twice.
+        Written::Failed(why) if why.starts_with("The profile wasn't saved") => {
+            (format!("{}{gone}", why.trim()), removed)
         }
         Written::Failed(why) => (
             format!("The profile wasn't saved: {}.{gone}", trimmed(&why)),

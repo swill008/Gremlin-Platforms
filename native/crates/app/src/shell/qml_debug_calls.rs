@@ -180,6 +180,19 @@ fn start(
     now: &Now,
 ) -> Result<Value, CallError> {
     if args.get("now") == Some(&Value::Bool(true)) {
+        // A start in this copy ends nothing, saves nothing and asks no save question: say so
+        // before any other refusal.
+        for key in ["save", "discard", super::ctl_calls::WITHOUT_UNFINISHED] {
+            if args.get(key).is_some_and(|v| v != &Value::Bool(false)) {
+                return Err(CallError::new(
+                    format!(
+                        "qml.debug.start {{now: true}} starts the server in this copy and ends \
+                         nothing, so it takes no {key}."
+                    ),
+                    Code::BadArgs,
+                ));
+            }
+        }
         return start_now(args, now);
     }
     if test_mode {

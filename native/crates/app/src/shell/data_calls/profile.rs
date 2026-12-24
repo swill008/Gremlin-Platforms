@@ -109,7 +109,7 @@ pub(super) fn profile_get(w: &World, args: &Map<String, Value>) -> Result<Value,
             "devices": devices,
             "modes": modes,
             "actions": model.library().len(),
-            "unfinished": model.unfinished_actions(),
+            "unfinished": model.unfinished_boxes(),
             "load_warnings": model.load_warnings(),
         }))
     })

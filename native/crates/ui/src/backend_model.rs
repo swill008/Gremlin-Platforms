@@ -222,7 +222,7 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList, QVariant};
 use serde_json::{json, Value};
 
-use crate::main_window::backend::api_save::{api_save, SaveSteps, Written};
+use crate::main_window::backend::api_save::{api_save, BackendSave};
 use crate::main_window::backend::{
     is_old_layout_file, ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult,
 };
@@ -828,9 +828,10 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                     "api_save" => {
                         let mut host = inner.link.host(inner);
                         return api_save(
-                            &mut ApiSave {
-                                inner,
+                            &mut BackendSave {
+                                rules: &inner.rules,
                                 host: &mut *host,
+                                unfinished: &|| inner.link.unfinished_boxes(),
                             },
                             args.get(0),
                         );
@@ -910,33 +911,6 @@ fn main_only(name: &str) -> Option<&'static str> {
         "open_id_list" => Some("Backend.open_id_list"),
         "run_open_id" => Some("Backend.run_open_id"),
         _ => None,
-    }
-}
-
-/// The steps of the control API's save over this `Backend`'s rules.
-struct ApiSave<'a> {
-    inner: &'a Inner,
-    host: &'a mut dyn BackendHost,
-}
-
-impl SaveSteps for ApiSave<'_> {
-    fn path(&mut self) -> String {
-        self.inner.rules.profile_path(&*self.host)
-    }
-
-    fn unfinished(&mut self) -> Result<Vec<String>, MainError> {
-        self.inner.link.unfinished_boxes()
-    }
-
-    fn write(&mut self, path: &str) -> Written {
-        let rules = &self.inner.rules;
-        if rules.save_profile(&mut *self.host, Some(path)) {
-            Written::Whole
-        } else if !rules.save_problem().is_empty() {
-            Written::Partial(rules.save_problem())
-        } else {
-            Written::Failed(rules.last_save_problem())
-        }
     }
 }
 

@@ -14,6 +14,8 @@ struct Steps {
     boxes: Vec<String>,
     written: Written,
     prunes: bool,
+    /// The look after the write fails.
+    after_fails: bool,
     writes: Vec<String>,
 }
 
@@ -23,6 +25,7 @@ fn steps(path: &'static str, boxes: &[&str], written: Written) -> Steps {
         boxes: boxes.iter().map(|b| (*b).to_owned()).collect(),
         written,
         prunes: true,
+        after_fails: false,
         writes: Vec::new(),
     }
 }
@@ -32,6 +35,9 @@ impl SaveSteps for Steps {
         self.path.to_owned()
     }
     fn unfinished(&mut self) -> Result<Vec<String>, MainError> {
+        if self.after_fails && !self.writes.is_empty() {
+            return Err(MainError::Internal("no look".to_owned()));
+        }
         Ok(self.boxes.clone())
     }
     fn write(&mut self, path: &str) -> Written {
@@ -138,4 +144,29 @@ fn a_profile_with_no_file_is_not_ready() {
     let mut s = steps("", &TWO, Written::Whole);
     assert_eq!(call(&mut s, json!({}))["code"], "not_ready");
     assert!(s.writes.is_empty());
+}
+
+#[test]
+fn a_failed_write_whose_text_already_says_it_wasnt_saved_does_not_say_it_twice() {
+    let why =
+        "The profile wasn't saved: the file 'a.xml' isn't there after saving. Try saving again.";
+    let mut s = steps("a.xml", &TWO, Written::Failed(why.into()));
+    let text = call(&mut s, json!({"without_unfinished": true}))["error"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(text.starts_with(why), "{text}");
+    assert_eq!(text.matches("wasn't saved").count(), 1, "{text}");
+}
+
+#[test]
+fn a_failed_write_whose_second_look_fails_claims_no_removed_boxes() {
+    let mut s = steps("a.xml", &TWO, Written::Failed("The disk is full.".into()));
+    s.after_fails = true;
+    let answer = call(&mut s, json!({"without_unfinished": true}));
+    assert_eq!(answer["left_out"], json!([]), "{answer}");
+    assert_eq!(
+        answer["error"],
+        "The profile wasn't saved: The disk is full."
+    );
 }
