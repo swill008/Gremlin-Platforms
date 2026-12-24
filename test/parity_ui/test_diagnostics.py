@@ -64,7 +64,8 @@ def _save_to(program: Program, ui: Ui, path: pathlib.Path) -> str:
     the result line the window shows."""
     _listed(ui)
     program.call("test.answer_dialog", path=str(path))
-    ui.act(TITLE, "diagnostics.save")
+    pressed = ui.act(TITLE, "diagnostics.save")
+    assert pressed["ran"] is True, pressed
     items = wtools.wait(
         ui, TITLE, lambda i: bool(_result_text(i)), "the Save Diagnostics result"
     )

@@ -454,7 +454,8 @@ def test_save_diagnostics_has_trace_log(
     wtools.wait_save_enabled(ui)  # Save stays off until the file list is complete
     dest = tmp_path / "diag.zip"
     program.call("test.answer_dialog", path=str(dest))
-    ui.act("Save Diagnostics", "diagnostics.save")
+    pressed = ui.act("Save Diagnostics", "diagnostics.save")
+    assert pressed["ran"] is True, pressed
     wtools.wait(
         ui,
         "Save Diagnostics",
