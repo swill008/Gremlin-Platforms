@@ -21,3 +21,4 @@ FIX-LIST item 46; writer LIGHTS2 after GATES-MOVE.
    Setup tree scrolls the found control's row into view; 16 S105 adds "and scroll the tree to show it". Joins LIGHTS2
    (FIX-LIST item 51).
 5. The user (~15:00): "the lit row should also stay highlighted while held": a lit Setup row stays lit while its control is held; the fade starts at the release (FIX-LIST item 52, LIGHTS2).
+6. The user (PC clock ~14:40): "I would like the axis and any activation of control to count for movement." then answer a): an axis counts as active when it moves at least 5% of its range within 1 second, measured the way Screen Saver Mode measures controller use (global/screen-saver-mode/controller-movement-pct, 5%); it stays lit while it keeps moving and its fade starts when it stops; buttons and hats count the moment they're activated. Replaces the 60%/30% find rule for the Setup scroll/light and the held rule. Writer AXISMOVE on pf9/lightsa (FIX-LIST item 55).
