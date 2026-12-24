@@ -190,7 +190,7 @@ impl Folders {
         let modules = data.modules_dir();
         Self {
             old: root.join(OLD_FOLDER),
-            recovery: root.join("recovery"),
+            recovery: data.recovery_dir(),
             osc: modules.join("OSC").join("module.json"),
             modules,
             profiles: data.profiles_dir(),

@@ -325,6 +325,13 @@ impl DataFolders {
         Path::new(&self.data_folder()).join("updates")
     }
 
+    /// The profiles' recovery copies (04 S94): `recovery` in the data folder, not set in Options
+    /// and not made here (the first copy saved makes it). The one place it is named: the open
+    /// profile's recovery and the update window's scan (16 S277) both ask here.
+    pub fn recovery_dir(&self) -> PathBuf {
+        Path::new(&self.data_folder()).join("recovery")
+    }
+
     /// Each kind of folder with its Options name and where this start keeps it (01 S236).
     /// The one list of the kinds: [`Self::ensure_data_folders`] and the doctor use it. The
     /// `program.folders` answer keeps its own keys.
@@ -457,6 +464,21 @@ mod tests {
         assert_eq!(f.updates_dir(), data.join("updates"));
         assert!(!data.join("updates").exists());
         assert!(f.announce_folder_fallbacks().is_none());
+    }
+
+    /// 04 S94, 16 S277: the recovery copies' folder is `recovery` in the data folder, the chosen
+    /// one too, and asking for it makes nothing. Fails on the old code: there was no
+    /// `recovery_dir` (the open profile's recovery and the converter's scan each joined the name).
+    #[test]
+    fn recovery_dir_is_the_data_folders_recovery() {
+        let dir = Dir::new();
+        let (f, config) = folders(&dir);
+        let data = PathBuf::from(f.data_folder());
+        assert_eq!(f.recovery_dir(), data.join("recovery"));
+        assert!(!data.join("recovery").exists());
+        let chosen = dir.0.join("elsewhere");
+        choose(&config, "data-folder", &chosen);
+        assert_eq!(f.recovery_dir(), resolved(&chosen).join("recovery"));
     }
 
     /// Fails on the old code: no `kinds` list existed (each caller kept its own).
