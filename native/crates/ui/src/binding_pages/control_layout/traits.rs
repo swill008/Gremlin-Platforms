@@ -160,6 +160,9 @@ pub struct UndoState {
     pub redo_label: Option<String>,
     /// "Last change: …" or "Undone: …".
     pub last_change: Option<String>,
+    /// A settings dialog is open (`ProfileModel::settings_open`, 05 S36): why Undo and Redo
+    /// are greyed when the profile isn't running.
+    pub settings_open: bool,
 }
 
 /// The page: its layout store and its hooks (the profile questions are [`ProfileAccess`]).

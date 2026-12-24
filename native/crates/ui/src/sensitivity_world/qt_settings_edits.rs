@@ -9,8 +9,12 @@
 //! window's own one included, which passes it on as its `settingsHaveEditsChanged`, and
 //! `sensitivity_live.cpp` connects that to the window's `onSettingsHaveEditsChanged`.
 //!
+//! The page also reads its Undo state again on the notice and says whether a settings dialog is
+//! open (`settingsOpen`, 05 S36: the bar's reason for a greyed Undo).
+//!
 //! Fails on the old code: the window connected to the page's `paneModelChanged()`, a signal no
-//! page has had since ROWS-BRIDGE, so the held Save stayed refused. One test, run in its own
+//! page has had since ROWS-BRIDGE, so the held Save stayed refused; the page had no
+//! `settingsOpen` and re-read nothing on the notice. One test, run in its own
 //! process (Qt allows one application per process).
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -168,8 +172,12 @@ QtObject {
     property string result: {
         var saved = win.save()
         var held = win.saveProblem
+        // The page reads Undo and its open dialog again on the notice (05 S36).
+        var reread = 0
+        own.revisionChanged.connect(function() { reread += 1 })
         win.refresh()
-        return "saved=" + saved + " held=" + held + " after=" + win.saveProblem
+        return "open=" + own.settingsOpen + " reread=" + (reread > 0)
+            + " saved=" + saved + " held=" + held + " after=" + win.saveProblem
     }
 }
 "#;
@@ -241,7 +249,12 @@ fn a_window_on_its_own_page_asks_its_held_save_again_when_a_dialogs_edits_go() {
     let result = qml_check(QML, &[]);
     let log = router.log.lock().unwrap().clone();
     // Held: Save wrote nothing and says why; asked again: nothing holds it.
-    assert!(result.starts_with("saved=false held="), "{result} {log:?}");
+    // The page says whether a settings dialog is open (none here: the Router's dialog is the
+    // window's fake) and reads Undo again on the notice.
+    assert!(
+        result.starts_with("open=false reread=true saved=false held="),
+        "{result} {log:?}"
+    );
     assert!(
         result.contains("close its action editor first."),
         "{result} {log:?}"

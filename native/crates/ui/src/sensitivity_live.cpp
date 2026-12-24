@@ -6,6 +6,8 @@
 #include "gremlin_ui/src/sensitivity_world.cxxqt.h"
 #include "gremlin_ui/src/action_editor_response_curve_bridge.cxxqt.h"
 #include "gremlin_ui/src/control_layout_model.cxxqt.h"
+#include "gremlin_ui/src/backend_model.cxxqt.h"
+#include "gremlin_ui/src/sensitivity_model.cxxqt.h"
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>
@@ -76,13 +78,11 @@ bool gremlin_ui_sens_set_layout(std::size_t model, std::size_t layout)
     if (page == nullptr) {
         return false;
     }
-    // The model is the context: the connection goes with it. Its handler is an invokable,
-    // not a slot, so it is called by name.
-    state.pane = QObject::connect(page, &ControlLayoutModel::settingsHaveEditsChanged, object,
-                                  [object]() {
-                                      QMetaObject::invokeMethod(object, "onSettingsHaveEditsChanged",
-                                                                Qt::DirectConnection);
-                                  });
+    // Function pointers, so a wrong name fails to compile; the model is the receiver, so the
+    // connection goes with it.
+    state.pane = QObject::connect(page, &ControlLayoutModel::settingsHaveEditsChanged,
+                                  static_cast<SensitivityWindowModel*>(object),
+                                  &SensitivityWindowModel::onSettingsHaveEditsChanged);
     return static_cast<bool>(state.pane);
 }
 
@@ -96,16 +96,22 @@ bool gremlin_ui_sens_follow_activity(std::size_t model, std::size_t owner)
     QObject::disconnect(state.activity);
     QObject::disconnect(state.started);
     QObject::disconnect(state.stopped);
-    auto* backend = reinterpret_cast<QObject*>(owner);
+    auto* backend = qobject_cast<Backend*>(reinterpret_cast<QObject*>(owner));
+    if (backend == nullptr) {
+        return false;
+    }
+    // Function pointers, not SIGNAL()/SLOT() text: `refresh` is an invokable, not a slot (the
+    // text form warned "non-slot function" each time), and a wrong name fails to compile.
+    auto* window = static_cast<SensitivityWindowModel*>(object);
     state.activity =
-        QObject::connect(backend, SIGNAL(activityChanged()), object, SLOT(refresh()));
+        QObject::connect(backend, &Backend::activityChanged, window, &SensitivityWindowModel::refresh);
     // Python also refreshed on the Run's own start and stop signals, before the Backend's
     // `activityChanged`: here the Backend re-announces them as `runStartHandled` and
     // `runStopHandled` (a stop met while a start is pending is announced only by the latter).
-    state.started =
-        QObject::connect(backend, SIGNAL(runStartHandled(bool, QString)), object, SLOT(refresh()));
-    state.stopped =
-        QObject::connect(backend, SIGNAL(runStopHandled()), object, SLOT(refresh()));
+    state.started = QObject::connect(backend, &Backend::runStartHandled, window,
+                                     &SensitivityWindowModel::refresh);
+    state.stopped = QObject::connect(backend, &Backend::runStopHandled, window,
+                                     &SensitivityWindowModel::refresh);
     return static_cast<bool>(state.activity) && static_cast<bool>(state.started) &&
            static_cast<bool>(state.stopped);
 }

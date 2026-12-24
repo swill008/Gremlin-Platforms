@@ -622,10 +622,11 @@ fn a_library_change_announces_once_unless_it_said_so_itself() {
     assert_eq!(w.env.bindings_notified.load(Ordering::SeqCst), 2);
 }
 
-/// 13 S58 (4), 16 S85: the open profile's "a settings dialog has edits not applied" is told as
-/// `settingsHaveEditsChanged` once per lend that turned it, after the lock is let go, and not
-/// for a lend that left it as it was; another profile opened turns it too. Fails on the old
-/// code: there was no such notice (the Sensitivity window listened for a signal no page had).
+/// 13 S58 (4), 16 S85, 05 S36: the open profile's "a settings dialog has edits not applied" and
+/// "a settings dialog is open" are told as `settingsHaveEditsChanged` once per lend that turned
+/// either, after the lock is let go, and not for a lend that left them as they were; another
+/// profile opened turns them too. Fails on the old code: there was no such notice (the
+/// Sensitivity window listened for a signal no page had), and an open dialog was never told.
 #[test]
 fn a_settings_dialogs_edits_are_told_once_per_flip_after_the_lend() {
     let w = world("settings-edits", 0);
@@ -656,6 +657,14 @@ fn a_settings_dialogs_edits_are_told_once_per_flip_after_the_lend() {
     assert_eq!(told(), 3);
     w.host.open_new();
     assert_eq!(told(), 4, "the new profile has no dialog with edits");
+    // 05 S36: a dialog OPEN with nothing changed is told too (the pages grey Undo and say why),
+    // and its closing.
+    w.host.with_open(|m| m.set_settings_open(true));
+    assert_eq!(told(), 5, "a settings dialog opened");
+    w.host.with_open(|m| m.set_settings_open(true));
+    assert_eq!(told(), 5, "still open");
+    w.host.with_open(|m| m.set_settings_open(false));
+    assert_eq!(told(), 6, "closed");
 }
 
 #[test]

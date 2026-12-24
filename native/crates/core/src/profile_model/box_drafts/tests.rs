@@ -428,3 +428,17 @@ fn settings_have_edits_counts_box_drafts_and_held_control_box_edits() {
     m.set_held_edits(3, false);
     assert!(!m.settings_have_edits());
 }
+
+/// 05 S36, 16 S84: Undo and Redo wait while a settings dialog is OPEN, edits or not: the model
+/// says so (`settings_open`) for a draft with nothing changed in it, which is no edit
+/// (`settings_have_edits`). Fails on the old code: the model had no `settings_open` to read.
+#[test]
+fn settings_open_is_true_while_a_dialog_is_open_with_no_edits() {
+    let mut m = model();
+    assert!(!m.settings_open());
+    let draft = m.open_box_draft(TEMPO).unwrap();
+    assert!(m.settings_open(), "a dialog is open");
+    assert!(!m.settings_have_edits(), "nothing changed in it");
+    m.discard_box_draft(draft);
+    assert!(!m.settings_open());
+}

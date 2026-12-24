@@ -213,13 +213,20 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     let row = src(include_str!("../../../../qml/LibraryButtons.qml"));
     assert!(row.contains("DisabledReason { target: _button; reason: _slot.entry.tip || \"\" }"));
 
-    // Undo and Redo: the bar carries the reason, the actions page gives it while a pane is open.
+    // Undo and Redo: the bar carries the reason; the control pages give it while the profile
+    // runs, else while a box's settings dialog is open (05 S36, the page's `settingsOpen`).
     let bar = src(include_str!("../../../../qml/UndoBar.qml"));
     assert!(bar.contains("DisabledReason { target: _undo; reason: _root.undoOffTip }"));
     assert!(bar.contains("DisabledReason { target: _redo; reason: _root.redoOffTip }"));
     let find = src(include_str!("../../../../qml/ControlFindBar.qml"));
-    assert!(find.contains("\"Close the action editor to undo.\""));
-    assert!(find.contains("\"Close the action editor to redo.\""));
+    assert!(
+        find.contains("_bar.layout.settingsOpen ? \"Close the box's settings to undo.\" : \"\"")
+    );
+    assert!(
+        find.contains("_bar.layout.settingsOpen ? \"Close the box's settings to redo.\" : \"\"")
+    );
+    assert!(find.contains("undoOffTip: _bar.locked ? Style.stopToEdit"));
+    assert!(find.contains("redoOffTip: _bar.locked ? Style.stopToEdit"));
 }
 
 /// 102: tabs that are not picked are light grey (not faded to 20%), the picked one white.

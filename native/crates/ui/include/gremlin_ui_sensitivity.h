@@ -24,7 +24,8 @@ bool gremlin_ui_sens_alive(std::size_t model);
 // `ControlLayoutModel`) calls the model's `onSettingsHaveEditsChanged`; an earlier page is let
 // go. False when the connection was not made (no page, or not a binding page).
 bool gremlin_ui_sens_set_layout(std::size_t model, std::size_t layout);
-// The Backend's `activityChanged()` (at `owner`) calls the model's `refresh`.
+// The Backend's `activityChanged()`, `runStartHandled(ok, error)` and `runStopHandled()` (at
+// `owner`, a `Backend`) call the model's `refresh`. False when `owner` is no Backend.
 bool gremlin_ui_sens_follow_activity(std::size_t model, std::size_t owner);
 // Calls the slot `name` of the model's page with `args`; `found`: the page is alive and has
 // such a method.

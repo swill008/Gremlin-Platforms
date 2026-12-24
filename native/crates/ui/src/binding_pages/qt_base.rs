@@ -274,6 +274,7 @@ impl BaseCall {
 pub enum BaseProperty {
     CanUndo,
     CanRedo,
+    SettingsOpen,
     LastChange,
     Undone,
     UndoTip,
@@ -635,6 +636,7 @@ impl<P: Page> LayoutDriver for Driver<P> {
         self.read(|e| match property {
             BaseProperty::CanUndo => Value::Bool(e.can_undo()),
             BaseProperty::CanRedo => Value::Bool(e.can_redo()),
+            BaseProperty::SettingsOpen => Value::Bool(e.settings_open()),
             BaseProperty::LastChange => Value::String(e.last_change()),
             BaseProperty::Undone => Value::String(e.undone()),
             BaseProperty::UndoTip => Value::String(e.undo_tip()),
