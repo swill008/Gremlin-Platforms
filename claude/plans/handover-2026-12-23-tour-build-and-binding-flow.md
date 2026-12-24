@@ -805,3 +805,14 @@ Studies: Q1 suites on deploy-c, Q2 speed/memory, Q3 damaged files; Stage 2 contr
    compare, the installer; then the install on the user's PC (backup with E:/RustBuild/stage1-backup.ps1, keep the previous installer,
    Not Now at the first start, wait for the setup log) and the check-every-function loop (scratch stage1/CHECK-EVERY-FUNCTION.md);
    then turn Windows Update back on in the box's build VM.
+
+### Added 05:38: the user's answers on more approved work ("all approved as recommended")
+1. The overnight rule stays in force for the rest of Stage 1, daytime too: take the recommended option, mark it, and bring a batch
+   list about every 2 hours (feature removal and safety still wait).
+2. Read-only scouts and checks that serve approved work start without asking.
+3. Stage 2 is written on side branches now and merged only after Stage 1 is installed and checked. First comes ONE question list
+   (S2-QUESTIONS workflow, claude/plans/2026-12-24-binding-flow-stage2-questions.md; the box adds "## QUESTIONS" to each contract),
+   then group A once its contract is checked.
+4. Questions come in batches, hourly or at 5; blockers at once.
+5. 16 S317: every dropped input is listed, a nameless one by its control (4b2ac414e; the box's D7 commits the patch).
+The map-fragment tool is merged (2fc41988f) and CLAUDE.md rule 6 and AGENTS.md now say agents write fragments.
