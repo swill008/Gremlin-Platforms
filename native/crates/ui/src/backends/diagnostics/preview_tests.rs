@@ -383,3 +383,44 @@ fn a_check_whose_plan_cannot_be_made_says_why() {
         "The privacy check couldn't run: the time cannot be shown."
     );
 }
+
+/// 01 S251 (questions 20 and 23 a): the tree's rows carry a part's "couldn't be listed" reason
+/// as its note and a cut log's `capped`. Fails on the old code: the reason failed the whole
+/// listing, and `TreeFile` had no `capped`.
+#[test]
+fn a_part_problem_and_a_capped_row_reach_the_trees_rows() {
+    use gremlin_os_win::diagnostics::{FileRow, PartFiles};
+    let (_facts, b) = setup("note");
+    let found = vec![
+        PartFiles {
+            id: "logs",
+            label: "Logs",
+            fixed: false,
+            files: vec![FileRow {
+                name: "logs/big.log".to_owned(),
+                kind: "Log",
+                modified: String::new(),
+                bytes: 8 * 1024 * 1024,
+                older: false,
+                estimated: false,
+                capped: true,
+                at: None,
+            }],
+            problem: Some("the logs folder couldn't be read (access is denied)".to_owned()),
+        },
+        PartFiles {
+            id: "settings",
+            label: "Settings",
+            fixed: false,
+            files: Vec::new(),
+            problem: None,
+        },
+    ];
+    let (parts, _suggested) = preview::tree_parts(&b, &found);
+    assert_eq!(
+        parts[0].note.as_deref(),
+        Some("the logs folder couldn't be read (access is denied)")
+    );
+    assert!(parts[0].files[0].capped);
+    assert_eq!(parts[1].note, None);
+}

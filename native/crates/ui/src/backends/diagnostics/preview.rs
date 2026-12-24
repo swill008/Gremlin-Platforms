@@ -122,7 +122,7 @@ impl DiagSource for HeldState {
 }
 
 /// The tree's rows of the files `found` (the zip owner's parts), and the Suggested selection.
-fn tree_parts(
+pub(super) fn tree_parts(
     backend: &RustDiagnosticsBackend,
     found: &[diagnostics::PartFiles],
 ) -> (Vec<TreePart>, Vec<(String, String)>) {
@@ -137,6 +137,7 @@ fn tree_parts(
             label: part.label.to_owned(),
             fixed: part.fixed,
             open: false,
+            note: part.problem.clone(),
             files: part
                 .files
                 .iter()
@@ -148,6 +149,7 @@ fn tree_parts(
                     packed: diagnostics::entry_estimate(row),
                     older: row.older,
                     estimated: row.estimated,
+                    capped: row.capped,
                     selected: false,
                     at: row.at,
                 })
@@ -181,6 +183,7 @@ pub(super) fn listing_first(backend: &RustDiagnosticsBackend) -> Listing {
             label: slow.label.to_owned(),
             fixed: false,
             open: false,
+            note: None,
             files: Vec::new(),
         };
         // In the dialog's order: before the first part that comes after it in PARTS.
@@ -215,11 +218,13 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
     // On this worker, never on the window's thread.
     plan.read_running_now(backend.source.as_ref());
     let found = diagnostics::files_by_part(&plan);
-    // The logs folder can't be read: the zip can't be written with it either, so the list says
-    // so (A-DIAG-5) rather than showing a tree with no log files.
-    if let Some(why) = found.iter().find_map(|p| p.problem.as_deref()) {
-        log::error!("Diagnostics: list failed: {why}");
-        return Listing::failure(&format!("The files couldn't be listed: {why}."));
+    // A part whose folder can't be read (the logs) carries its reason as a note on that part
+    // (A-DIAG-5, 23 a): the other parts stay selectable and can be saved.
+    for (id, why) in found
+        .iter()
+        .filter_map(|p| Some((p.id, p.problem.as_deref()?)))
+    {
+        log::error!("Diagnostics: the {id} files couldn't be listed: {why}");
     }
     let (parts, suggested) = tree_parts(backend, &found);
     Listing {
