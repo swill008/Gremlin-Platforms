@@ -215,8 +215,9 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right
                         anchors.rightMargin: Style.dp(10)
-                        // The key's own width, at most 55% of the row; longer text wraps.
-                        width: Math.ceil(Math.min(_keysSize.width, parent.width * 0.55))
+                        // The key's own laid-out width (advance, not the tighter bounding width,
+                        // which wrapped "Ctrl+Z" after "Ctrl+"), at most 55% of the row; longer text wraps.
+                        width: Math.ceil(Math.min(_keysSize.advanceWidth, parent.width * 0.55))
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignRight
                         text: _row.modelData.keys || ""
