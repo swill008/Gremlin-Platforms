@@ -346,8 +346,8 @@ impl Wiring {
 
     /// Stop (`run_scope.stop` stages): nothing pending, Run timers cancelled and the
     /// fire-at-Stop ones run, every action reset, held keys and buttons released, temporary
-    /// modes end. What the fired timers request or send to the Logical Device is dropped
-    /// (input is already cut).
+    /// modes end. What the fired timers send on reaches the outputs (a pulse's release lets
+    /// go); what they request or send to the Logical Device is dropped (input is already cut).
     pub fn stop(&mut self) {
         let d = &mut self.dispatch;
         d.pending.clear();

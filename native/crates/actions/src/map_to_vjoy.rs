@@ -6,7 +6,7 @@
 //! (`axis-button-end`, 05 S186) through the output module's holds, let go at Stop and
 //! after a mode change (06 S195).
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -128,14 +128,15 @@ struct MapToVjoy {
     /// `axis-button-end`: +1 or -1, an Absolute axis output held from a button (05 S186).
     axis_end: Option<f64>,
     activation: Activation,
-    /// Who holds the button for the output module: this action on this input (each input
-    /// that shares a library action builds its own).
-    source: u64,
+    /// The number this box holds by; with the start the event came through it is who holds
+    /// the button for the output module ([`ActionContext::hold_source`], 06 S191).
+    source: u32,
     state: Arc<Mutex<State>>,
 }
 
-/// The next [`MapToVjoy::source`].
-static SOURCES: AtomicU64 = AtomicU64::new(0);
+/// The next [`MapToVjoy::source`]. It wraps after 2^32 boxes; Stop and Run start end every
+/// hold, so only boxes of one Run could share a number.
+static SOURCES: AtomicU32 = AtomicU32::new(0);
 
 impl MapToVjoy {
     /// Whether the input is a button.
@@ -165,8 +166,9 @@ impl MapToVjoy {
             ctx.outputs
                 .write_vjoy(vjoy_id, VJoyWrite::Button(button, pressed))
         } else {
+            let source = ctx.hold_source(self.source);
             ctx.outputs
-                .hold_vjoy_button(vjoy_id, button, self.source, pressed)
+                .hold_vjoy_button(vjoy_id, button, source, pressed)
         }
     }
 
@@ -181,8 +183,8 @@ impl MapToVjoy {
         let written = if only_sets {
             ctx.outputs.write_vjoy(vjoy_id, hold.write())
         } else {
-            ctx.outputs
-                .hold_vjoy_value(vjoy_id, hold, self.source, pressed)
+            let source = ctx.hold_source(self.source);
+            ctx.outputs.hold_vjoy_value(vjoy_id, hold, source, pressed)
         };
         if written {
             lock(&self.state).value_held =

@@ -545,6 +545,47 @@ fn a_hold_ends_with_its_release_after_a_mode_change() {
     assert!(!on(&rec));
 }
 
+/// Two inputs into ONE shared box (16 S309) are two holders (06 S191), also when one of them
+/// holds from a Run timer: Tempo's long press (on button 1, after its threshold) and button 2
+/// both reach the box "plain", and the button lets go only with the last release, whichever
+/// comes last. The timer's press counts for the start of the event that set it. Fails on
+/// 463e249a6: the box held as one source, so the first release let go.
+#[test]
+fn a_shared_box_held_from_a_timer_and_an_input_lets_go_with_the_last() {
+    use crate::testkit::{action, connects, prop};
+    let tempo = action(
+        "c",
+        "tempo",
+        &format!(
+            "{}{}{}{}",
+            prop("float", "threshold", "0.1"),
+            prop("string", "activate-on", "release"),
+            connects("c", "long", &["plain"]),
+            prop("activation-mode", "activation-mode", "disallowed"),
+        ),
+    );
+    let live = Live::new(&two_inputs("c", &[tempo]), register_containers);
+    live.send(button(1, true));
+    live.advance(200);
+    assert!(on(&live.rec), "the long press holds it");
+    live.send(button(2, true));
+    live.send(button(2, false));
+    assert!(on(&live.rec), "button 1's long press still holds it");
+    live.send(button(1, false));
+    assert!(!on(&live.rec), "nobody holds it");
+
+    live.send(button(2, true));
+    live.send(button(1, true));
+    live.advance(200);
+    live.send(button(2, false));
+    assert!(
+        on(&live.rec),
+        "the long press, set after button 2, still holds it"
+    );
+    live.send(button(1, false));
+    assert!(!on(&live.rec), "nobody holds it at the end");
+}
+
 /// A macro step's release lets go at once; the holder's own release then changes nothing.
 #[test]
 fn a_direct_release_lets_go_and_forgets_the_holds() {
