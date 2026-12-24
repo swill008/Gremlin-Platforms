@@ -8,11 +8,13 @@
 //! by `resolve_osc_reference`, as the states' constructors do.
 
 use gremlin_core::action_write::{
-    self, action_ids_node, action_node, first_property, property_node, push_all, raw_value, PyInt,
+    self, action_node, first_property, property_node, push_all, raw_value, PyInt,
 };
 use gremlin_core::modules::UUID_OSC;
 use gremlin_core::profile_model::WriteCtx;
 use gremlin_core::profile_xml::{Element, Node};
+
+use crate::condition::mode_test::{self, CURRENT_MODE};
 
 /// Flip to true when `write` is done and its golden cases pass.
 pub(super) const DONE: bool = true;
@@ -37,13 +39,6 @@ const DIRECTIONS: [&str; 9] = [
     "west",
     "north-west",
 ];
-
-/// `read_action_ids(node.find(name))` then `library.get_action` of each.
-fn child_ids(action: &Element, name: &str, ctx: &WriteCtx<'_>) -> Option<Vec<String>> {
-    let list = action.elements().find(|e| e.tag == name)?;
-    let ids = action_write::read_action_ids(list)?;
-    ids.iter().all(|id| (ctx.has_action)(id)).then_some(ids)
-}
 
 /// A property of one of `kinds` whose text is one of `allowed`.
 fn read_enum(
@@ -122,10 +117,14 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
             "current_input",
             "vjoy",
             "logical_device",
+            CURRENT_MODE,
         ],
     );
-    // The condition type of the text: only these five read.
+    // The condition type of the text: only these six read.
     let kind = kind?;
+    if kind == CURRENT_MODE {
+        return Some(Some(mode_test_node(entry)));
+    }
     // `is_valid`: a condition with no comparator (Current Input too, 05 S45, GC-ACTIONS-2-2),
     // or (keyboard, joystick) with no states, is a draft the editor made; `to_xml` leaves it
     // out (CONDITION-DRAFT-SAVE) before it reads anything else of it.
@@ -242,6 +241,25 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
     Some(Some(node))
 }
 
+/// The mode test (16 S41) as it is saved: its type and the modes it lists, in order. One that
+/// lists none is unfinished (16 S44), so the Condition never gets here.
+fn mode_test_node(entry: &Element) -> Element {
+    let mut node = Element::new("condition");
+    push_all(
+        &mut node,
+        [action_write::string_prop("condition-type", CURRENT_MODE)],
+    );
+    let mut modes = Element::new("modes");
+    push_all(
+        &mut modes,
+        mode_test::modes_of(entry)
+            .iter()
+            .map(|name| Element::with_text("mode", name)),
+    );
+    node.children.push(Node::Element(modes));
+    node
+}
+
 /// Every `<condition>` below the node, document order.
 fn conditions<'a>(node: &'a Element, out: &mut Vec<&'a Element>) {
     for child in node.elements() {
@@ -252,12 +270,11 @@ fn conditions<'a>(node: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
-/// The node written (no `action-label` / `activation-mode`: the core adds them);
-/// None: this action cannot be loaded or written.
+/// The settings written (no `action-label` / `activation-mode`: the core adds them; the
+/// connections of the true and false points are not settings, 3.1); None: this action cannot be
+/// loaded or written.
 pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let id = action_write::read_action_id(action)?;
-    let true_ids = child_ids(action, "true-actions", ctx)?;
-    let false_ids = child_ids(action, "false-actions", ctx)?;
     let operator = read_enum(action, "logical-operator", "string", &["any", "all"])?;
     let mut found = Vec::new();
     conditions(action, &mut found);
@@ -273,10 +290,6 @@ pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
         [action_write::string_prop("logical-operator", operator)],
     );
     push_all(&mut node, written);
-    node.children
-        .push(Node::Element(action_ids_node("true-actions", &true_ids)));
-    node.children
-        .push(Node::Element(action_ids_node("false-actions", &false_ids)));
     Some(node)
 }
 
@@ -300,5 +313,36 @@ mod tests {
         )
         .unwrap();
         assert_eq!(condition(&draft, &ctx), Some(None));
+    }
+
+    /// 16 S41 (3.1): a Condition box writes its settings, the mode test with the modes it lists
+    /// in their order, and no lists of actions; its place and connections are not settings, so
+    /// the hook leaves them out. Fails on today's code: the writer needs `true-actions` and
+    /// `false-actions` (a format 17 box has none, so it was unwritable) and knows no
+    /// `current_mode` test.
+    #[test]
+    fn a_mode_test_is_written_with_its_modes_and_no_lists() {
+        let has = |_: &str| true;
+        let ctx = WriteCtx {
+            has_action: &has,
+            env: &NoWriteEnv,
+        };
+        let id = "0000020b-0000-4000-8000-000000abc20c";
+        let operator =
+            "<property type=\"string\"><name>logical-operator</name><value>any</value></property>";
+        let mode = "<condition><property type=\"string\"><name>condition-type</name><value>current_mode</value></property><modes><mode>Combat</mode><mode>Default</mode></modes></condition>";
+        let saved = format!(
+            "<action id=\"{id}\" type=\"condition\">{operator}{mode}\
+             <property type=\"string\"><name>action-label</name><value>x</value></property>\
+             <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\
+             <place x=\"40\" y=\"80\"/>\
+             <connect id=\"k1\" point=\"true\" to=\"t\"/><connect id=\"k2\" point=\"false\" to=\"f\"/>\
+             </action>"
+        );
+        let expected = format!("<action id=\"{id}\" type=\"condition\">{operator}{mode}</action>");
+        assert_eq!(
+            write(&parse_element(&saved).unwrap(), &ctx),
+            Some(parse_element(&expected).unwrap())
+        );
     }
 }
