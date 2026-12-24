@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The order of a point's connections (16 S19), a failing box (16 S22) and what travels with an
+//! emit through a timer (contract 3.6).
+
+use std::time::Duration;
+
+use super::context::{number, vjoy_buttons};
+use super::run_timers::{on_input_thread_with, LONG};
+use super::{
+    action, button, connects, echo, factory, linked, profile, recorder, root, seen, MODES,
+};
+use crate::error::Result;
+use crate::event::{Event, InputValue, ModeType, Value};
+use crate::output::VJoyWrite;
+use crate::profile_xml::Element;
+use crate::run_scope::AtStop;
+use crate::sync::lock;
+use crate::wiring::{Action, ActionContext, ActionProperty, BuildContext, Wiring};
+
+/// 16 S19: the connections leaving one point run lowest number first, each to its end (the
+/// boxes after it included) before the next. Fails on the old code: no connections.
+#[test]
+fn a_points_connections_run_in_order_each_to_its_end() {
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["x", "z"]),
+            echo("x", "x", &["y1", "y2"]),
+            echo("y1", "y1", &["deep"]),
+            recorder("deep", "deep", "press"),
+            recorder("y2", "y2", "press"),
+            recorder("z", "z", "press"),
+        ],
+        MODES,
+    );
+    let mut w = super::wiring(&p, "Default");
+    w.process_event(button(1, true));
+    assert_eq!(
+        seen(),
+        [
+            "x true",
+            "y1 true",
+            "deep true Native",
+            "y2 true Native",
+            "z true Native"
+        ]
+    );
+}
+
+struct Boom;
+
+impl Action for Boom {
+    fn process(&mut self, _: &Event, _: &mut Value, _: &mut ActionContext<'_>) -> bool {
+        panic!("boom");
+    }
+}
+
+fn build_boom(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Boom)))
+}
+
+/// 16 S22, 06 S35, 05 S81: a box that fails stops only its own connection; the next connection
+/// of the same point runs, and so does a box after a box beside it. Fails on the old code: one
+/// catch for the whole binding, so the actions after the failing one never ran.
+#[test]
+fn a_failing_box_does_not_stop_the_next_connection() {
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["x"]),
+            echo("x", "x", &["b", "after"]),
+            linked(action("b", "boom", &[]), &connects("b", "out", &["never"])),
+            recorder("after", "after", "both"),
+            recorder("never", "never", "both"),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("boom", build_boom);
+    let mut w = Wiring::build(&p, &f).unwrap();
+    w.start("Default");
+    w.process_event(button(1, true));
+    assert_eq!(seen(), ["x true", "after true Native"]);
+}
+
+/// Emits along `out` with OneEnd added (as a press-only Condition does).
+struct OneEnd;
+
+impl Action for OneEnd {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        ctx.with_property(ActionProperty::OneEnd, |ctx| ctx.emit("out", event, value))
+    }
+}
+
+/// On a press, emits a press along `out` 10 ms later from a Run timer (as Tempo's long press).
+struct Later;
+
+impl Action for Later {
+    fn process(&mut self, _: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if value.current != InputValue::Button(true) {
+            return false;
+        }
+        let from = ctx.current_box();
+        ctx.timer(
+            "later",
+            Duration::from_millis(10),
+            AtStop::Cancel,
+            move |ctx| {
+                let pressed = Value::new(InputValue::Button(true), ModeType::Native);
+                ctx.emit_from(from, "out", &super::button(1, true), &pressed);
+            },
+        );
+        true
+    }
+}
+
+/// Writes vJoy 1 button `n`: on when OneEnd reached it (a timer runs on the input thread, so
+/// the probe writes an output the test reads, not the thread's own record).
+struct OneEndProbe(u32);
+
+impl Action for OneEndProbe {
+    fn process(&mut self, _: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        let one_end = ctx.has_property(ActionProperty::OneEnd);
+        ctx.outputs
+            .write_vjoy(1, VJoyWrite::Button(self.0, one_end))
+    }
+}
+
+/// Contract 3.6 (16 S10): what a box sets around its emit reaches a box two boxes on, and
+/// survives a timer a box after it set (`emit_from`). Fails on the old code: the properties
+/// lived inside one list, and nothing was emitted.
+#[test]
+fn a_property_reaches_two_boxes_on_and_survives_a_timer() {
+    fn one_end(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(OneEnd)))
+    }
+    fn later(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Later)))
+    }
+    fn probe(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(OneEndProbe(number(e, "button")))))
+    }
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["o"]),
+            linked(action("o", "one-end", &[]), &connects("o", "out", &["e"])),
+            echo("e", "e", &["now", "l"]),
+            action("now", "probe", &[("button", "1")]),
+            linked(action("l", "later", &[]), &connects("l", "out", &["then"])),
+            action("then", "probe", &[("button", "2")]),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("one-end", one_end);
+    f.register("later", later);
+    f.register("probe", probe);
+    let (w, clock, t, r) = on_input_thread_with(&p, &f);
+    lock(&w).process_event(button(1, true));
+    assert_eq!(seen(), ["e true"]);
+    assert_eq!(vjoy_buttons(&r), [(1, true)]);
+    clock.step(Duration::from_millis(20));
+    assert!(t.wait_idle(LONG));
+    assert_eq!(vjoy_buttons(&r), [(2, true)]);
+    lock(&w).stop();
+    assert!(t.stop(LONG).unwrap());
+}

@@ -6,24 +6,52 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use super::actions::Request;
+use super::graph::Walk;
 use super::runtime::{Dispatch, Table};
 use super::state::InputState;
 use crate::clock::Clock;
-use crate::event::{Event, InputKey, InputType};
+use crate::event::{Event, InputKey, InputType, Value};
+use crate::flow::ConnectionId;
 use crate::output::Outputs;
 use crate::run_scope::{ActionTimer, AtStop, RunScope};
 
 // ---- The context an action runs with ----------------------------------------------------
 
+/// A box of the Run, by its place in the wiring's box table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BoxIndex(pub u32);
+
+impl BoxIndex {
+    /// No box: the context of a timer, or of a binding start before its first box.
+    pub const NONE: BoxIndex = BoxIndex(u32::MAX);
+}
+
+/// How what a box is running for reached it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Arrival {
+    /// The connection it came in on; None from a start.
+    pub connection: Option<ConnectionId>,
+    /// That connection comes back round a loop into its Wait box (16 S79).
+    pub around_loop: bool,
+    /// The round of a Wait loop it belongs to, from 1; 0 outside a round (16 S108, 06 S196).
+    pub round: u32,
+}
+
 /// What an action writes through while it runs: outputs, Run timers, requests and Logical
-/// Device sends. Made by the wiring for each binding (and each due timer) on the input thread.
+/// Device sends. Made by the wiring for each box that runs (and each due timer) on the input
+/// thread.
 pub struct ActionContext<'a> {
     pub outputs: &'a mut Outputs,
     pub(super) dispatch: &'a mut Dispatch,
     /// False for the timers fired at Stop: input is cut, their sends are dropped.
     pub(super) live: bool,
-    /// What the parents pass down.
+    /// What the boxes before this one set around their emit (16 S10: it travels with it).
     pub(super) properties: Vec<ActionProperty>,
+    /// The box running now ([`BoxIndex::NONE`] outside one).
+    pub(super) current: BoxIndex,
+    pub(super) arrival: Arrival,
+    /// The binding this run belongs to, and what the pause lets through.
+    pub(super) walk: Walk,
 }
 
 impl<'a> ActionContext<'a> {
@@ -33,7 +61,75 @@ impl<'a> ActionContext<'a> {
             dispatch,
             live,
             properties: Vec::new(),
+            current: BoxIndex::NONE,
+            arrival: Arrival::default(),
+            walk: Walk::default(),
         }
+    }
+
+    /// Runs the connections leaving `point` of the box running now, lowest number first, each
+    /// to its end before the next (16 S19); each gets its own copy of `value` (16 S17); a box
+    /// that fails stops only its own connection (16 S22). True when any box acted.
+    pub fn emit(&mut self, point: &str, event: &Event, value: &Value) -> bool {
+        let from = self.current;
+        self.emit_from_box(from, point, event, value)
+    }
+
+    /// [`emit`](Self::emit) from a Run timer the box set: `from` is what
+    /// [`current_box`](Self::current_box) gave when the timer was set. A Wait box's timer
+    /// starts a round of its loop (16 S108).
+    pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
+        if !self.live {
+            return false;
+        }
+        self.dispatch.emit_round(
+            self.outputs,
+            from,
+            point,
+            event,
+            value,
+            &self.properties,
+            &self.walk,
+        )
+    }
+
+    /// A box's emit: its arrival's Wait round goes on with it (16 S108).
+    fn emit_from_box(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
+        let round = self.arrival.round;
+        self.dispatch.emit_point(
+            self.outputs,
+            from,
+            point,
+            event,
+            value,
+            &self.properties,
+            &self.walk,
+            round,
+            self.live,
+        )
+    }
+
+    /// The box running now; [`BoxIndex::NONE`] in a timer or outside a box.
+    pub fn current_box(&self) -> BoxIndex {
+        self.current
+    }
+
+    /// How what the box runs for reached it.
+    pub fn arrival(&self) -> &Arrival {
+        &self.arrival
+    }
+
+    /// The mode the program is in now (16 S42), not the mode of the binding's lane.
+    pub fn current_mode(&self) -> &str {
+        self.dispatch.modes.current()
+    }
+
+    /// A Hold loop (a Wait box): the release of the control that started it still arrives at
+    /// this box while the profile is paused (16 S39, 06 S36). Kept until that release comes.
+    pub fn keep_release_while_paused(&mut self) {
+        let current = self.current;
+        let walk = self.walk.clone();
+        self.dispatch.keep_release_while_paused(&walk, current);
     }
 
     /// The Run's clock (the input thread's; a `VirtualClock` in tests).
@@ -51,7 +147,8 @@ impl<'a> ActionContext<'a> {
         self.clock().now()
     }
 
-    /// The properties the parents passed down; a binding starts with none, and so does a timer.
+    /// The properties the boxes before this one set around their emit; a binding starts with
+    /// none, and so does a timer (but [`timer_keeping_properties`](Self::timer_keeping_properties)).
     pub fn properties(&self) -> &[ActionProperty] {
         &self.properties
     }
@@ -60,8 +157,8 @@ impl<'a> ActionContext<'a> {
         self.properties.contains(&property)
     }
 
-    /// Runs `f` (the children) with `property` added to what is passed down
-    /// (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease).
+    /// Runs `f` (an emit) with `property` added to what travels with it to every box it
+    /// reaches (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease).
     pub fn with_property<R>(
         &mut self,
         property: ActionProperty,
@@ -102,13 +199,16 @@ impl<'a> ActionContext<'a> {
         // The chain of the event that set the timer goes on when it fires (`logical_loop`, 06
         // S94a: a macro step or a delayed send continues its event's chain).
         let path = self.dispatch.ld_path.clone();
-        // A one-end parent (a press-only Condition) stays one-end when its timer fires: no
-        // release would end a hold the timer's press started. Nothing else is carried.
+        // A one-end box before this one (a press-only Condition) stays one-end when its timer
+        // fires: no release would end a hold the timer's press started. Nothing else is
+        // carried but the binding the timer belongs to (its rounds' record, 16 S108).
         let one_end = self.has_property(ActionProperty::OneEnd);
+        let walk = self.walk.timer_walk();
         self.dispatch
             .run_scope
             .timer(name, delay, at_stop, move |ctx| {
                 ctx.dispatch.ld_path = path;
+                ctx.walk = walk;
                 if one_end {
                     ctx.properties.push(ActionProperty::OneEnd);
                 }
@@ -187,14 +287,14 @@ impl<'a> ActionContext<'a> {
     }
 }
 
-/// What an action passes down to its children.
+/// What a box sets around its emit, for every box that emit reaches.
 /// Only the ones read at Run time are here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ActionProperty {
-    /// The outputs below do not hold the binding pending for their release (Smart Toggle;
+    /// The outputs after it do not hold the binding pending for their release (Smart Toggle;
     /// Map to vJoy and Map to Logical Device read it).
     DisableAutoRelease,
-    /// The parent acts on the press only, or on the release only: Map to vJoy sets its
+    /// A box before it acts on the press only, or on the release only: Map to vJoy sets its
     /// button without holding it, as no release would end the hold.
     OneEnd,
 }

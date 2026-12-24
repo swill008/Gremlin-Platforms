@@ -2,39 +2,47 @@
 
 //! The callbacks of a binding and the input monitor's view of them.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
-use super::actions::{action_ids, Action};
-use super::runtime::LdPath;
+use super::context::BoxIndex;
+use super::graph::Link;
 use super::virtual_buttons::VirtualButton;
-use super::BUILD_DEPTH_LIMIT;
-use crate::event::{Event, InputType, ModeType};
+use crate::event::{Event, InputType};
+use crate::flow::BoxId;
 use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
-use crate::profile_xml::{Element, Profile};
+use crate::profile_xml::Element;
 
 // ---- The wiring ------------------------------------------------------------------------
 
 pub(super) enum CallbackKind {
-    /// A binding's root action (`CallbackObject._physical_event_setup`).
-    Actions(Box<dyn Action>),
+    /// A binding start: the control's box (16 S70, S85; `CallbackObject._physical_event_setup`).
+    Start(StartRun),
     /// An axis or hat used as a button: sends button events to the virtual input that
-    /// carries the actions (`VirtualButtonFunctor`).
+    /// carries the binding start (`VirtualButtonFunctor`); `start` is that start's callback.
     Virtual {
         button: VirtualButton,
         template: Event,
+        start: usize,
     },
+}
+
+/// A binding start at run time: its one point's connections and what it reaches.
+pub(super) struct StartRun {
+    pub(super) start: BoxId,
+    pub(super) links: Arc<[Link]>,
+    /// The boxes it reaches, each once, in run order.
+    pub(super) reach: Vec<BoxIndex>,
 }
 
 /// One binding at run time (`CallbackObject`).
 pub(super) struct Callback {
-    /// Taken out while the binding runs, so a Logical Device send can dispatch meanwhile.
-    pub(super) kind: Option<CallbackKind>,
-    pub(super) always_execute: bool,
+    pub(super) kind: CallbackKind,
+    /// The boxes a press of it runs while the profile is paused: those on the way to a box that
+    /// keeps running (16 S40). Empty: none, so it doesn't run while paused.
+    pub(super) paused_path: Arc<HashSet<BoxIndex>>,
     /// What the Input Monitor shows for it.
     pub(super) monitor: MonitorBinding,
-    /// Its actions with the lists each holds, for the Path row (06 S196); none for an axis or
-    /// hat used as a button (its virtual button's binding has them).
-    pub(super) path: Vec<PathAction>,
 }
 
 /// One action of a binding as the Input Monitor names it (`input_monitor.callback_text`:
@@ -48,25 +56,13 @@ pub struct MonitorAction {
     pub xbox: Option<(i64, String)>,
 }
 
-/// What the Input Monitor shows for a binding: a profile binding's own actions (its root's
-/// children, `root_action.get_actions()[0]`), or nothing of its own (an axis or hat used as a
-/// button, has no binding: it reads as a script).
+/// What the Input Monitor shows for a binding: the boxes its start's connections lead to, in
+/// order, or nothing of its own (an axis or hat used as a button, has no binding: it reads as
+/// a script).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MonitorBinding {
     Script,
     Actions(Vec<MonitorAction>),
-}
-
-/// One action of a binding as the profile names it, with the action lists it holds (a
-/// Condition's `true-actions` and `false-actions`): the Path row lists the actions of the
-/// lists an action noted it ran ([`note_list`](super::note_list), 06 S196).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct PathAction {
-    /// The profile's id of the action.
-    pub(super) id: String,
-    pub(super) action: MonitorAction,
-    /// Each list below it: its tag and its actions.
-    pub(super) lists: Vec<(String, Vec<PathAction>)>,
 }
 
 /// The Input Monitor's tap in the event handler: the matching callbacks, then the record
@@ -95,7 +91,7 @@ pub(super) fn plain_texts(callbacks: &[MonitorBinding]) -> Vec<String> {
                     actions
                         .iter()
                         .map(|a| ActionLabel {
-                            name: crate::health::action_name(&a.tag),
+                            name: crate::action_registry::shown_name(&a.tag),
                             dest: String::new(),
                         })
                         .collect(),
@@ -127,55 +123,8 @@ pub(super) fn action_property(element: &Element, name: &str) -> Option<String> {
         .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
 }
 
-/// The ids of the binding's root's actions.
-fn root_ids(profile: &Profile, root_id: &str) -> Vec<String> {
-    profile
-        .action(root_id)
-        .and_then(|root| root.child("actions"))
-        .map(action_ids)
-        .unwrap_or_default()
-}
-
-/// The binding's root's actions as the Input Monitor names them.
-pub(super) fn monitor_binding(profile: &Profile, root_id: &str) -> MonitorBinding {
-    MonitorBinding::Actions(
-        root_ids(profile, root_id)
-            .iter()
-            .filter_map(|id| profile.action(id))
-            .map(monitor_action)
-            .collect(),
-    )
-}
-
-/// The binding's root's actions with the lists each holds (no deeper than the Run builds).
-pub(super) fn path_actions(profile: &Profile, root_id: &str) -> Vec<PathAction> {
-    path_list(profile, &root_ids(profile, root_id), 0)
-}
-
-fn path_list(profile: &Profile, ids: &[String], depth: usize) -> Vec<PathAction> {
-    ids.iter()
-        .filter_map(|id| profile.action(id).map(|element| (id, element)))
-        .map(|(id, element)| PathAction {
-            id: element.attribute("id").unwrap_or(id.as_str()).to_owned(),
-            action: monitor_action(element),
-            lists: if depth + 1 < BUILD_DEPTH_LIMIT {
-                element
-                    .elements()
-                    .filter(|list| list.elements().any(|e| e.tag == "action-id"))
-                    .map(|list| {
-                        let actions = path_list(profile, &action_ids(list), depth + 1);
-                        (list.tag.clone(), actions)
-                    })
-                    .collect()
-            } else {
-                Vec::new()
-            },
-        })
-        .collect()
-}
-
-/// One action as the Input Monitor names it.
-fn monitor_action(element: &Element) -> MonitorAction {
+/// One box as the Input Monitor names it.
+pub(super) fn monitor_action(element: &Element) -> MonitorAction {
     let int = |e: &Element, name: &str| -> Option<i64> {
         action_property(e, name).and_then(|t| t.trim().parse().ok())
     };
@@ -202,26 +151,6 @@ fn monitor_action(element: &Element) -> MonitorAction {
         )
     });
     MonitorAction { tag, vjoy, xbox }
-}
-
-impl Callback {
-    pub(super) fn waits_for_end(&self) -> bool {
-        match &self.kind {
-            Some(CallbackKind::Actions(root)) => root.waits_for_end(),
-            Some(CallbackKind::Virtual { button, .. }) => button.is_down(),
-            None => false,
-        }
-    }
-}
-
-/// A binding reached by a Logical Device send while it is still running (a loop back to
-/// itself). The old program ran it again inside itself; here it runs right after it returns.
-pub(super) struct Reentry {
-    pub(super) cb: usize,
-    pub(super) event: Event,
-    pub(super) mode_type: ModeType,
-    pub(super) mode: String,
-    pub(super) path: LdPath,
 }
 
 /// Shows a notice: title, text.

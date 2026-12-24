@@ -116,13 +116,76 @@ fn build_switcher(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn 
     })))
 }
 
+/// Records "label value" for every arrival, then passes it on along its point `point` ("out"
+/// unless set): a box between others, to see the order of a walk.
+struct Echo {
+    label: String,
+    point: String,
+}
+
+impl Action for Echo {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        let text = match value.current {
+            InputValue::Axis(v) => format!("{v}"),
+            InputValue::Button(p) => format!("{p}"),
+            InputValue::Hat(d) => d.name().to_owned(),
+        };
+        SEEN.with(|s| s.borrow_mut().push(format!("{} {text}", self.label)));
+        ctx.emit(&self.point, event, value);
+        true
+    }
+}
+
+fn build_echo(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Echo {
+        label: property_text(e, "label").unwrap_or_default(),
+        point: property_text(e, "point").unwrap_or_else(|| "out".to_owned()),
+    })))
+}
+
+/// Counts the presses that reach it, whichever connection brings them: one memory (16 S10).
+struct Counter(u32);
+
+impl Action for Counter {
+    fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
+        if value.current != InputValue::Button(true) {
+            return false;
+        }
+        self.0 += 1;
+        SEEN.with(|s| s.borrow_mut().push(format!("count {}", self.0)));
+        true
+    }
+}
+
+fn build_counter(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Counter(0))))
+}
+
 fn factory() -> ActionFactory {
     let mut f = ActionFactory::new();
     f.register("recorder", build_recorder);
     f.register("unfinished", build_unfinished);
     f.register("doubler", build_doubler);
     f.register("switcher", build_switcher);
+    f.register("echo", build_echo);
+    f.register("counter", build_counter);
+    // A recorder of a kind the registry says runs while paused (16 S49).
+    f.register("pause-resume", build_recorder);
     f
+}
+
+/// A box (from [`action`] or [`recorder`]) with these connections after its settings.
+fn linked(boxed: String, connects: &str) -> String {
+    let body = boxed.strip_suffix("</action>").unwrap_or(&boxed);
+    format!("{body}{connects}</action>")
+}
+
+/// An [`Echo`] box labelled `label` with its `out` connections to `to`.
+fn echo(id: &str, label: &str, to: &[&str]) -> String {
+    linked(
+        action(id, "echo", &[("label", label)]),
+        &connects(id, "out", to),
+    )
 }
 
 fn prop(name: &str, value: &str) -> String {
@@ -274,9 +337,13 @@ fn two_mode_profile() -> Profile {
 mod build;
 mod context;
 mod dispatch;
+mod graph;
 mod logical;
+mod loops;
 mod modes;
 mod monitor;
+mod order;
+mod pause_path;
 mod run_timers;
 mod state;
 mod virtual_buttons;

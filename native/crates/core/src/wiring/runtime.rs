@@ -7,22 +7,22 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::actions::{ActionSequence, Request, Requests};
-use super::callbacks::{
-    monitor_binding, path_actions, Callback, CallbackKind, MonitorBinding, MonitorTap, NoticeFn,
-    Reentry,
-};
-use super::context::{same_binding, ModeWatchKey, ModeWatcher};
-use super::dispatch::{describe_input, device_name};
-use super::factory::{ActionFactory, BuildContext};
+use super::actions::{Request, Requests};
+use super::callbacks::{Callback, CallbackKind, MonitorBinding, MonitorTap, NoticeFn, StartRun};
+use super::context::{same_binding, BoxIndex, ModeWatchKey, ModeWatcher};
+use super::dispatch::AxisWindows;
+use super::factory::ActionFactory;
+use super::graph::build::{self, Shared};
+use super::graph::{LeftOut, Reentry, RunBox};
 use super::logical::LogicalDevice;
 use super::modes::ModeStack;
-use super::observe::{observers, BindingId};
-use super::path_record::{control_text, PathRecord};
+use super::observe::{observers, BindingId, Observers};
+use super::path_record::PathRecord;
 use super::state::{InputState, Inputs, NoInputState};
 use super::virtual_buttons::VirtualButton;
-use crate::error::{ErrorText, GremlinError, Result};
+use crate::error::Result;
 use crate::event::{normalize_guid, Event, InputId, InputKey, InputType, InputValue, UUID_VIRTUAL};
+use crate::flow::{BoxId, FlowGraph};
 use crate::mode_notice::{self, ModeCause};
 use crate::modules::TraceTap;
 use crate::output::Outputs;
@@ -35,6 +35,23 @@ pub(super) type LdPath = Vec<(InputType, u32)>;
 
 pub(super) type Table = HashMap<String, HashMap<InputKey, usize>>;
 
+/// Whose observers a wiring reports to: the Run's program-wide registry ([`observers`]), or
+/// one of its own (a test; Preview in stage 3), so an observer added to one never hears the
+/// other (06 S201).
+pub enum ObserverSet {
+    Run,
+    Own(Arc<Observers>),
+}
+
+impl ObserverSet {
+    pub fn get(&self) -> &Observers {
+        match self {
+            Self::Run => observers(),
+            Self::Own(own) => own,
+        }
+    }
+}
+
 /// A profile's bindings at run time and the dispatch of input events to them.
 pub struct Wiring {
     pub(super) dispatch: Dispatch,
@@ -43,7 +60,22 @@ pub struct Wiring {
 
 /// Everything but the outputs, so an action's context can hold both at once.
 pub(super) struct Dispatch {
+    /// The binding starts and the axes and hats used as buttons.
     pub(super) callbacks: Vec<Callback>,
+    /// One run object for each box (16 S10, 06 S198), by [`BoxIndex`].
+    pub(super) boxes: Vec<RunBox>,
+    pub(super) box_index: HashMap<BoxId, BoxIndex>,
+    /// The profile's boxes and connections (the way to a box, 16 S39).
+    pub(super) graph: FlowGraph,
+    /// The boxes left out of the Run (16 S26, 05 S99).
+    pub(super) left_out: Vec<LeftOut>,
+    pub(super) observers: ObserverSet,
+    /// A start's release that reaches these boxes while paused: a Hold loop's (16 S39).
+    pub(super) held_releases: HashMap<usize, HashSet<BoxIndex>>,
+    /// A reason record is being built: the boxes' runs are noted (06 S196).
+    pub(super) recording: bool,
+    /// Each path observer's axis rate window (06 S203).
+    pub(super) axis_windows: AxisWindows,
     /// Callback lists; a mode that inherits an input shares its parent's list.
     pub(super) lists: Vec<Vec<usize>>,
     /// Mode -> input -> list, after inheritance (`EventHandler.callbacks`).
@@ -107,8 +139,8 @@ impl Wiring {
         (keys, buttons, temporary)
     }
 
-    /// Builds every binding of `profile` (`CodeRunner._setup_profile`) and the lookup with
-    /// mode inheritance (`EventHandler.build_event_lookup`).
+    /// Builds every box and binding start of `profile` (`CodeRunner._setup_profile`) and the
+    /// lookup with mode inheritance (`EventHandler.build_event_lookup`), for the Run's observers.
     pub fn build(profile: &Profile, factory: &ActionFactory) -> Result<Self> {
         Self::build_with_logical_device(profile, factory, LogicalDevice::default())
     }
@@ -119,40 +151,44 @@ impl Wiring {
         factory: &ActionFactory,
         logical: LogicalDevice,
     ) -> Result<Self> {
+        Self::build_with_observers(profile, factory, logical, ObserverSet::Run)
+    }
+
+    /// [`Wiring::build_with_logical_device`] reporting to `observers` (06 S201).
+    pub fn build_with_observers(
+        profile: &Profile,
+        factory: &ActionFactory,
+        logical: LogicalDevice,
+        observers: ObserverSet,
+    ) -> Result<Self> {
         let requests = Requests::default();
-        let mut callbacks = Vec::new();
+        let mut callbacks: Vec<Callback> = Vec::new();
         let mut binding_ids: Vec<BindingId> = Vec::new();
         let mut lists: Vec<Vec<usize>> = Vec::new();
         let mut own: Table = HashMap::new();
         let next_virtual = Cell::new(1u32);
-        let bound = RefCell::new(HashMap::new());
-        let clash_logged = RefCell::new(HashSet::new());
         let slots = RefCell::new(HashMap::new());
+        let shared = Shared {
+            profile,
+            factory,
+            requests: requests.clone(),
+            logical: &logical,
+            next_virtual: &next_virtual,
+            slots: &slots,
+        };
         if !factory.build_hooks.is_empty() {
-            let ctx = BuildContext {
-                profile,
-                factory,
-                requests: requests.clone(),
-                logical: &logical,
-                next_virtual: &next_virtual,
-                place: String::new(),
-                source: None,
-                depth: Cell::new(0),
-                behavior: Cell::new(InputType::Keyboard),
-                bound: &bound,
-                clash_logged: &clash_logged,
-                slots: &slots,
-            };
+            let ctx = shared.context(String::new(), None, InputType::Keyboard);
             for hook in &factory.build_hooks {
                 hook(&ctx);
             }
         }
+        let built = build::build(&shared)?;
         let mut add = |callbacks: &mut Vec<Callback>,
                        ids: &mut Vec<BindingId>,
                        id: &BindingId,
+                       mode: &str,
                        key: InputKey,
                        cb: Callback| {
-            let mode = id.mode.as_str();
             callbacks.push(cb);
             ids.push(id.clone());
             let index = callbacks.len() - 1;
@@ -164,108 +200,64 @@ impl Wiring {
                     modes.insert(key, lists.len() - 1);
                 }
             }
+            index
         };
-        for input in &profile.inputs {
-            let input_type = InputType::from_name(&input.input_type).map_err(|_| {
-                // UNLOGGED: `from_name` already made (and logged) the "Invalid type in lookup" error.
-                GremlinError::Profile(ErrorText::unlogged(format!(
-                    "Bad input type {}",
-                    input.input_type
-                )))
-            })?;
-            let identifier = InputId::parse(input_type, &input.input_id)?;
-            let device_guid = normalize_guid(&input.device_id);
-            let place = describe_input(profile, &device_guid, input_type, identifier, &input.mode);
-            let source = (
-                device_guid.clone(),
-                device_name(profile, &device_guid).to_owned(),
-                mode_notice::input_word(input_type, identifier),
-            );
-            let key = InputKey {
-                device_guid: device_guid.clone(),
-                input_type,
-                identifier,
+        for start in built.starts {
+            let run = Callback {
+                kind: CallbackKind::Start(StartRun {
+                    start: start.start,
+                    links: start.links,
+                    reach: start.reach,
+                }),
+                paused_path: Arc::clone(&start.paused_path),
+                monitor: MonitorBinding::Actions(start.monitor),
             };
-            for (n, binding) in input.bindings.iter().enumerate() {
-                let id = BindingId {
-                    device: device_guid.clone(),
-                    control: control_text(input_type, identifier),
-                    mode: input.mode.clone(),
-                    n: u32::try_from(n + 1).unwrap_or(u32::MAX),
-                };
-                let ctx = BuildContext {
-                    profile,
-                    factory,
-                    requests: requests.clone(),
-                    logical: &logical,
-                    next_virtual: &next_virtual,
-                    place: place.clone(),
-                    source: Some(source.clone()),
-                    depth: Cell::new(0),
-                    behavior: Cell::new(
-                        InputType::from_name(&binding.behavior).unwrap_or(input_type),
-                    ),
-                    bound: &bound,
-                    clash_logged: &clash_logged,
-                    slots: &slots,
-                };
-                let root = ctx
-                    .build_binding_root(&binding.root_action)?
-                    .unwrap_or_else(|| Box::new(ActionSequence::default()));
-                let always_execute = root.always_execute();
-                let monitor = monitor_binding(profile, &binding.root_action);
-                let path = path_actions(profile, &binding.root_action);
-                match &binding.virtual_button {
-                    Some(element) => {
-                        let button = VirtualButton::from_element(input_type, element)?;
-                        let identifier = InputId::Index(ctx.next_virtual_id());
-                        let mut template = Event::new(
-                            InputType::VirtualButton,
-                            identifier,
-                            UUID_VIRTUAL,
-                            InputValue::Button(false),
-                        );
-                        template.mode = input.mode.clone();
-                        let virtual_key = template.key();
-                        add(
-                            &mut callbacks,
-                            &mut binding_ids,
-                            &id,
-                            virtual_key,
-                            Callback {
-                                kind: Some(CallbackKind::Actions(root)),
-                                always_execute,
-                                monitor,
-                                path,
-                            },
-                        );
-                        add(
-                            &mut callbacks,
-                            &mut binding_ids,
-                            &id,
-                            key.clone(),
-                            Callback {
-                                kind: Some(CallbackKind::Virtual { button, template }),
-                                always_execute,
-                                monitor: MonitorBinding::Script,
-                                path: Vec::new(),
-                            },
-                        );
-                    }
-                    None => add(
-                        &mut callbacks,
-                        &mut binding_ids,
-                        &id,
-                        key.clone(),
-                        Callback {
-                            kind: Some(CallbackKind::Actions(root)),
-                            always_execute,
-                            monitor,
-                            path,
-                        },
-                    ),
-                }
-            }
+            let Some(element) = &start.virtual_button else {
+                add(
+                    &mut callbacks,
+                    &mut binding_ids,
+                    &start.id,
+                    &start.mode,
+                    start.key,
+                    run,
+                );
+                continue;
+            };
+            let button = VirtualButton::from_element(start.input_type, element)?;
+            let identifier = InputId::Index(next_virtual.get());
+            next_virtual.set(next_virtual.get() + 1);
+            let mut template = Event::new(
+                InputType::VirtualButton,
+                identifier,
+                UUID_VIRTUAL,
+                InputValue::Button(false),
+            );
+            template.mode = start.mode.clone();
+            let virtual_key = template.key();
+            let started = add(
+                &mut callbacks,
+                &mut binding_ids,
+                &start.id,
+                &start.mode,
+                virtual_key,
+                run,
+            );
+            add(
+                &mut callbacks,
+                &mut binding_ids,
+                &start.id,
+                &start.mode,
+                start.key,
+                Callback {
+                    kind: CallbackKind::Virtual {
+                        button,
+                        template,
+                        start: started,
+                    },
+                    paused_path: start.paused_path,
+                    monitor: MonitorBinding::Script,
+                },
+            );
         }
 
         let mut lookup = own.clone();
@@ -285,6 +277,14 @@ impl Wiring {
         Ok(Self {
             dispatch: Dispatch {
                 callbacks,
+                boxes: built.boxes,
+                box_index: built.index,
+                graph: built.graph,
+                left_out: built.left_out,
+                observers,
+                held_releases: HashMap::new(),
+                recording: false,
+                axis_windows: HashMap::new(),
                 lists,
                 lookup,
                 modes: ModeStack::new(known),
@@ -330,6 +330,8 @@ impl Wiring {
         d.ld_notified = false;
         d.mode_watchers.clear();
         d.path_axis_last.clear();
+        d.held_releases.clear();
+        d.axis_windows.clear();
         d.run_scope.begin();
         self.outputs.set_running(true);
         if d.modes.start_run(mode) {
@@ -354,11 +356,9 @@ impl Wiring {
         d.requests.take();
         d.pending_cause = None;
         d.reentered.clear();
-        for cb in &mut d.callbacks {
-            if let Some(CallbackKind::Actions(root)) = &mut cb.kind {
-                root.reset();
-            }
-        }
+        d.held_releases.clear();
+        // Every box at rest; no Wait loop goes on (16 S36).
+        d.reset_boxes();
         self.outputs.release_held();
         self.outputs.set_running(false);
         d.profile_loads.clear();
@@ -368,7 +368,18 @@ impl Wiring {
             d.note_mode_change(before, None);
         }
         d.path_axis_last.clear();
-        observers().each(|o| o.run_stopped());
+        d.axis_windows.clear();
+        d.observers.get().each(|o| o.run_stopped());
+    }
+
+    /// The observers this wiring reports to (06 S201).
+    pub fn observers(&self) -> &Observers {
+        self.dispatch.observers.get()
+    }
+
+    /// The boxes the Run leaves out, and why (16 S26, 05 S99).
+    pub fn left_out(&self) -> &[LeftOut] {
+        &self.dispatch.left_out
     }
 
     /// `binding.explain` (13 S147): whether `control` ("button 3") of `device` (its id or the
@@ -474,6 +485,8 @@ impl Wiring {
             d.run_timer(&mut self.outputs, f, true);
             d.apply_requests(&mut self.outputs);
         }
+        // An axis that moved inside a path observer's rate window gets its last value now.
+        d.flush_axis_windows();
     }
 
     pub fn modes(&self) -> &ModeStack {
@@ -503,7 +516,8 @@ impl Wiring {
         self.dispatch.active
     }
 
-    /// Pause (false) or resume (true): while paused only always-execute bindings run.
+    /// Pause (false) or resume (true): while paused a press runs only the way to a box that
+    /// keeps running (16 S40).
     pub fn set_active(&mut self, active: bool) {
         self.dispatch.set_active(&mut self.outputs, active);
     }
@@ -528,9 +542,9 @@ impl Wiring {
     }
 
     /// A stick was unplugged (05 S105): every binding of the current mode with a Merge Axis or
-    /// Dual Axis Deadzone that reads it works its output out again, as the event of the
+    /// Dual Axis Deadzone box that reads it works its output out again, as the event of the
     /// binding's own axis (the input state already reads the stick's axes centred); only the
-    /// readers inside a binding run, nothing else in it. An axis used as a button that is
+    /// reading boxes run, nothing else the binding reaches. An axis used as a button that is
     /// pressed on this stick has its vJoy button holds forgotten (02 S28).
     pub fn centre_readers(&mut self, device_guid: &str) {
         self.dispatch.centre_readers(&mut self.outputs, device_guid);
@@ -554,9 +568,9 @@ impl Wiring {
             tracer.timing_begin(&event);
         }
         // Run observers (06 S196): one check while none is added.
-        if observers().active() {
+        if self.dispatch.observers.get().active() {
             if let Some(seen) = self.dispatch.seen(&event) {
-                observers().each(|o| o.event(&seen));
+                self.dispatch.observers.get().each(|o| o.event(&seen));
             }
         }
         self.dispatch.process_event(&mut self.outputs, event);

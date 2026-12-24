@@ -163,10 +163,10 @@ fn a_cause_is_used_by_the_next_mode_request_only() {
     assert_eq!(w.drain_mode_changes()[0].cause, None);
 }
 
+/// 06 S38, 16 S13 (kept pin): the press mode's binding gets the release as Foreign, so it
+/// reaches the boxes the press went through; the new mode's binding gets it as Native.
 #[test]
-fn a_release_after_a_mode_change_reaches_the_press_mode() {
-    // 06 S38: the press mode's binding gets the release as Foreign; the new mode's
-    // binding gets it as Native.
+fn a_release_after_a_mode_change_reaches_the_boxes_the_press_went_through() {
     let mut w = wiring(&two_mode_profile(), "Default");
     w.process_event(button(1, true));
     w.apply(Request::SwitchMode("Child".into()));
@@ -182,6 +182,40 @@ fn a_release_after_a_mode_change_reaches_the_press_mode() {
     // Spent: the next release goes only to the current mode.
     w.process_event(button(1, false));
     assert_eq!(seen(), ["own false Native"]);
+}
+
+/// 06 S38, 16 S12: a box both modes' bindings lead to is one box, and the release after a mode
+/// change reaches it once for each connection that brings it (the press mode's as Foreign,
+/// then the current mode's). Fails on the old code: no connections.
+#[test]
+fn a_release_reaches_a_box_both_modes_lead_to_once_for_each_connection() {
+    let p = profile(
+        &[
+            ("button", "Default", "1", "r1", ""),
+            ("button", "Child", "1", "r2", ""),
+        ],
+        &[
+            root("r1", &["a1", "x"]),
+            root("r2", &["x"]),
+            recorder("a1", "parent", "both"),
+            recorder("x", "shared", "both"),
+        ],
+        MODES,
+    );
+    let mut w = wiring(&p, "Default");
+    w.process_event(button(1, true));
+    w.apply(Request::SwitchMode("Child".into()));
+    w.process_event(button(1, false));
+    assert_eq!(
+        seen(),
+        [
+            "parent true Native",
+            "shared true Native",
+            "parent false Foreign",
+            "shared false Foreign",
+            "shared false Native"
+        ]
+    );
 }
 
 #[test]

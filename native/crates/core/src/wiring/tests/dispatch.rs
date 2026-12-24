@@ -6,7 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use super::{
-    action, axis, button, factory, profile, recorder, root, seen, two_mode_profile, wiring, MODES,
+    action, axis, button, connects, factory, linked, profile, recorder, root, seen,
+    two_mode_profile, wiring, MODES,
 };
 use crate::error::Result;
 use crate::event::{Event, InputValue, ModeType, Value};
@@ -89,25 +90,38 @@ fn a_press_only_action_does_not_wait_for_the_release() {
     assert_eq!(seen(), ["press true Native", "other false Native"]);
 }
 
+/// 16 S17, 05 S80: a value changer passes its changed value only along its `out` point; a box
+/// beside it gets the value as it came. Fails on the old code: the list passed the changed value
+/// to every action after it.
 #[test]
-fn axis_values_pass_through_and_actions_change_them_for_the_next() {
+fn a_changed_value_goes_only_along_the_out_point() {
     let p = profile(
         &[("axis", "Default", "1", "r1", "")],
         &[
             root("r1", &["a1", "d", "a2"]),
             recorder("a1", "before", "both"),
-            action("d", "doubler", &[]),
-            recorder("a2", "after", "both"),
+            linked(action("d", "doubler", &[]), &connects("d", "out", &["a3"])),
+            recorder("a2", "beside", "both"),
+            recorder("a3", "after", "both"),
         ],
         MODES,
     );
     let mut w = wiring(&p, "Default");
     w.process_event(axis(1, 0.25));
-    assert_eq!(seen(), ["before 0.25 Native", "after 0.5 Native"]);
+    assert_eq!(
+        seen(),
+        [
+            "before 0.25 Native",
+            "after 0.5 Native",
+            "beside 0.25 Native"
+        ]
+    );
 }
 
+/// 16 S40, S49: while paused, a press runs only the bindings with a box that keeps running
+/// (here a kind the registry marks so); Resume runs the others again.
 #[test]
-fn paused_runs_only_always_execute_bindings() {
+fn paused_runs_only_the_bindings_with_a_box_that_keeps_running() {
     let p = profile(
         &[
             ("button", "Default", "1", "r1", ""),
@@ -119,12 +133,8 @@ fn paused_runs_only_always_execute_bindings() {
             recorder("a1", "normal", "both"),
             action(
                 "a2",
-                "recorder",
-                &[
-                    ("label", "resume"),
-                    ("activation-mode", "both"),
-                    ("always", "True"),
-                ],
+                "pause-resume",
+                &[("label", "resume"), ("activation-mode", "both")],
             ),
         ],
         MODES,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action trait, action sequences, activation, and the requests actions make.
+//! The action trait (one run object per box), activation, and the requests actions make.
 
 use std::sync::{Arc, Mutex};
 
@@ -16,16 +16,18 @@ use crate::sync::lock;
 
 // ---- Actions ---------------------------------------------------------------------------
 
-/// A run-time action.
+/// A box's run object: one for each box, however many connections lead into it (16 S10,
+/// 06 S198).
 pub trait Action: Send {
-    /// Runs the action for one event. `value.current` may be changed for the actions after this one
-    /// (the same `Value` is passed on). True when the action acted; a parent still runs every child
-    /// either way (upstream e30732f8). Outputs, Run timers, requests and Logical Device sends go
-    /// through `ctx`.
+    /// Runs the box for one arrival (16 S10, S12): called once for each connection that brings
+    /// it something, with that connection's own copy of the value. What it passes on goes
+    /// along a point with [`ActionContext::emit`] (a value changer emits its changed value along
+    /// `out`, 16 S17). True when the box acted. Outputs, Run timers, requests and Logical Device
+    /// sends go through `ctx`.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool;
 
-    /// True while this action or a child still needs the event that ends the activation, so
-    /// the binding stays pending across a mode change (06 S38; `AbstractFunctor.waits_for_end`).
+    /// True while this box still needs the event that ends the activation, so the binding that
+    /// reached it stays pending across a mode change (06 S38; `AbstractFunctor.waits_for_end`).
     fn waits_for_end(&self) -> bool {
         false
     }
@@ -33,22 +35,16 @@ pub trait Action: Send {
     /// Stops outputs that go on without input (relative axis motion); `AbstractFunctor.reset`.
     fn reset(&mut self) {}
 
-    /// The action has `ActionProperty.AlwaysExecute` (it runs while paused: Pause / Resume).
-    fn always_execute(&self) -> bool {
-        false
-    }
-
-    /// The action works its output out from an axis of this stick (Merge Axis, Dual Axis
+    /// The box works its output out from an axis of this stick (Merge Axis, Dual Axis
     /// Deadzone), so it is worked out again when the stick is unplugged (05 S105).
     fn reads_axes_of(&self, _device_guid: &str) -> bool {
         false
     }
 
     /// The stick was unplugged and its axes read centred: work out again, and only, what
-    /// reads an axis of it, so nothing else in the binding fires (a press, a macro, a mode
-    /// change). A reader works itself out; a container passes it on to the readers in the
-    /// children that would take an axis event now ([`work_out_readers`]); the default does
-    /// nothing (05 S105).
+    /// reads an axis of it, so nothing else fires (a press, a macro, a mode change). Called
+    /// only on a box that [`reads_axes_of`](Self::reads_axes_of) the stick; the box passes its
+    /// output on itself with [`ActionContext::emit`] (05 S105).
     fn work_out_centred(
         &mut self,
         _device_guid: &str,
@@ -58,95 +54,28 @@ pub trait Action: Send {
     ) {
     }
 
-    /// `binding.explain` (13 S147), running nothing: what would stop this action's work for
-    /// `value` now, as the Path row would say it (a Condition whose test is false, 06 S196).
-    /// A container passes it on to the children `value` would reach (the first answer); the
-    /// default has none.
-    fn explain(&self, _value: &Value, _inputs: &dyn InputState) -> Option<Reason> {
-        None
+    /// `binding.explain` (13 S147), running nothing: what this box would do with `value` now
+    /// in `mode` (the mode the program is in, 16 S42): pass it on along every point, take only
+    /// some points (a Chain step is "2", a Condition "true"), or stop it (a Condition whose
+    /// test is false and that has nothing on false, 06 S196).
+    fn explain(&self, _value: &Value, _inputs: &dyn InputState, _mode: &str) -> Explain {
+        Explain::Pass
     }
 }
 
-/// [`Action::work_out_centred`] for the children that read an axis of the stick, each on its
-/// own copy of the value.
-pub fn work_out_readers(
-    children: &mut [Box<dyn Action>],
-    device_guid: &str,
-    event: &Event,
-    value: &Value,
-    ctx: &mut ActionContext<'_>,
-) {
-    for child in children {
-        if child.reads_axes_of(device_guid) {
-            let mut own = *value;
-            child.work_out_centred(device_guid, event, &mut own, ctx);
-        }
-    }
+/// What [`Action::explain`] says a press would do at a box.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Explain {
+    /// It goes on along every point of the box.
+    Pass,
+    /// It goes on along these points only.
+    Points(Vec<String>),
+    /// It stops here, for this reason.
+    Stop(Reason),
 }
 
-/// Children run in order with the same value.
-#[derive(Default)]
-pub struct ActionSequence {
-    pub(super) children: Vec<Box<dyn Action>>,
-}
-
-impl ActionSequence {
-    pub fn new(children: Vec<Box<dyn Action>>) -> Self {
-        Self { children }
-    }
-
-    pub fn children(&self) -> &[Box<dyn Action>] {
-        &self.children
-    }
-}
-
-impl Action for ActionSequence {
-    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
-        let mut acted = false;
-        for child in &mut self.children {
-            if child.process(event, value, ctx) {
-                acted = true;
-            }
-        }
-        acted
-    }
-
-    fn waits_for_end(&self) -> bool {
-        self.children.iter().any(|c| c.waits_for_end())
-    }
-
-    fn reset(&mut self) {
-        for child in &mut self.children {
-            child.reset();
-        }
-    }
-
-    /// Any direct child (the root's children are read).
-    fn always_execute(&self) -> bool {
-        self.children.iter().any(|c| c.always_execute())
-    }
-
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        self.children.iter().any(|c| c.reads_axes_of(device_guid))
-    }
-
-    fn work_out_centred(
-        &mut self,
-        device_guid: &str,
-        event: &Event,
-        value: &mut Value,
-        ctx: &mut ActionContext<'_>,
-    ) {
-        work_out_readers(&mut self.children, device_guid, event, value, ctx);
-    }
-
-    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
-        self.children.iter().find_map(|c| c.explain(value, inputs))
-    }
-}
-
-/// An action type this program does not know: kept in the file, does nothing at Run, its
-/// children never run.
+/// A box of a kind this program does not know (16 S5): kept in the file with its connections,
+/// it runs nothing at Run and nothing leaves it.
 pub struct UnknownAction {
     pub tag: String,
 }
@@ -267,22 +196,6 @@ pub fn property_text(element: &Element, name: &str) -> Option<String> {
         .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
         .and_then(|p| p.child("value"))
         .map(|v| v.text().unwrap_or_default())
-}
-
-/// Every `action-id` below `element`, in file order.
-pub fn action_ids(element: &Element) -> Vec<String> {
-    let mut ids = Vec::new();
-    collect_ids(element, &mut ids);
-    ids
-}
-
-pub(super) fn collect_ids(element: &Element, ids: &mut Vec<String>) {
-    for child in element.elements() {
-        if child.tag == "action-id" {
-            ids.push(child.text().unwrap_or_default().trim().to_owned());
-        }
-        collect_ids(child, ids);
-    }
 }
 
 // ---- Requests from actions -------------------------------------------------------------

@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Dispatch of one input event through the wiring's bindings.
+//! Dispatch of one input event through the wiring's bindings: the pending table of a release
+//! after a mode change (06 S38), the pause, the Trace tab's lines and the reason record, with
+//! each path observer's own axis rate window (06 S203).
 
+use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
 use std::time::Duration;
 
 use super::actions::Request;
-use super::callbacks::{plain_texts, CallbackKind, MonitorBinding, Reentry};
+use super::callbacks::{plain_texts, CallbackKind, MonitorBinding};
 use super::context::{ActionContext, ModeChange};
 use super::modes::Mode;
-use super::observe::observers;
-use super::path_record::{self, PathBuilder};
+use super::observe::RunObserver;
+use super::path_record::{self, control_text, raw_of, PathBuilder};
 use super::runtime::Dispatch;
 use super::state::{ControlId, InputState};
 use super::MAX_HOPS;
@@ -77,7 +80,8 @@ impl Dispatch {
                     notice("Logical Device Loop", &text);
                 }
             }
-            observers()
+            self.observers
+                .get()
                 .each(|o| o.dropped(&event.device_guid, "a Logical Device loop was stopped"));
             return false;
         }
@@ -238,16 +242,15 @@ impl Dispatch {
             );
             event.mode = mode.clone();
             for cb in self.matching(&event) {
-                let reads = matches!(
-                    &self.callbacks[cb].kind,
-                    Some(CallbackKind::Actions(root)) if root.reads_axes_of(&guid)
-                );
-                if !reads {
+                let CallbackKind::Start(start) = &self.callbacks[cb].kind else {
                     continue;
-                }
-                if let Err(text) = self.call_centred(outputs, cb, &event, &guid) {
-                    log::error!(target: "system", "An action for {event} failed: {text}");
-                }
+                };
+                let Some(walk) = self.walk_for(cb, &event) else {
+                    continue;
+                };
+                let links = std::sync::Arc::clone(&start.links);
+                self.centre_from(outputs, &links, &event, &guid, &walk);
+                self.apply_requests(outputs);
             }
         }
         self.forget_holds_of_axis_buttons(outputs, &guid);
@@ -267,46 +270,12 @@ impl Dispatch {
             .any(|&cb| {
                 matches!(
                     &self.callbacks[cb].kind,
-                    Some(CallbackKind::Virtual { button, .. }) if button.is_down()
+                    CallbackKind::Virtual { button, .. } if button.is_down()
                 )
             });
         if down {
             outputs.forget_vjoy_holds();
             self.logical.forget_holds();
-        }
-    }
-
-    /// [`call`](Self::call) for the unplug: the binding's root works out again only what
-    /// reads the stick ([`Action::work_out_centred`]); nothing else in it runs.
-    fn call_centred(
-        &mut self,
-        outputs: &mut Outputs,
-        cb: usize,
-        event: &Event,
-        guid: &str,
-    ) -> std::result::Result<(), String> {
-        let Some(mut kind) = self.callbacks[cb].kind.take() else {
-            return Ok(());
-        };
-        let path = self.ld_path.clone();
-        let outcome = {
-            let mut ctx = ActionContext::new(outputs, self, true);
-            panic::catch_unwind(AssertUnwindSafe(|| {
-                if let CallbackKind::Actions(root) = &mut kind {
-                    let mut value = Value::new(event.value, ModeType::Native);
-                    root.work_out_centred(guid, event, &mut value, &mut ctx);
-                }
-            }))
-        };
-        self.ld_path = path;
-        self.callbacks[cb].kind = Some(kind);
-        match outcome {
-            Ok(()) => {
-                self.apply_requests(outputs);
-                self.run_reentries(outputs, cb);
-                Ok(())
-            }
-            Err(payload) => Err(panic_text(&*payload)),
         }
     }
 
@@ -333,10 +302,12 @@ impl Dispatch {
             self.trace_wiring(&event, device, kind, index, &natives);
         }
         // Path row (06 S196): one check while cleared, nothing built.
-        let mut path = self.path_begin(traced);
-        self.run_callbacks(outputs, &event, &natives, path.as_mut());
-        if let Some(builder) = path {
-            self.path_end(builder, &event);
+        let mut path = self.path_begin(traced, &event);
+        let before = std::mem::replace(&mut self.recording, path.is_some());
+        self.run_callbacks(outputs, &event, &natives, path.as_mut().map(|(b, _)| b));
+        self.recording = before;
+        if let Some((builder, skip)) = path {
+            self.path_end(builder, &event, &skip);
         }
         if traced.is_some() {
             trace::end_input();
@@ -344,17 +315,78 @@ impl Dispatch {
     }
 
     /// A reason record for this input: while the Path row and the control are selected (axes
-    /// at the axis rate limit), or while an observer wants every record.
+    /// at the axis rate limit), or while an observer wants every record; with the observers an
+    /// axis event is inside the rate window of (06 S203: they get no record of it now, and the
+    /// last value when the window ends).
     pub(super) fn path_begin(
         &mut self,
         traced: Option<(trace::DeviceKey, trace::Kind, u32)>,
-    ) -> Option<PathBuilder> {
+        event: &Event,
+    ) -> Option<(PathBuilder, Vec<usize>)> {
         let line =
             traced.is_some_and(|(device, kind, index)| self.path_row_due(device, kind, index));
-        if !line && !observers().wants_path() {
+        let wanted = self.observers.get().wants_path();
+        if !line && !wanted {
             return None;
         }
-        Some(PathBuilder::new(self.run_scope.clock(), line))
+        let mut skip = Vec::new();
+        let mut any = false;
+        if wanted {
+            match (event.event_type, event.identifier) {
+                (InputType::JoystickAxis, InputId::Index(axis)) => {
+                    let now = self.run_scope.clock().monotonic();
+                    let windows = &mut self.axis_windows;
+                    self.observers.get().each(|o| {
+                        if !o.wants_path() {
+                            return;
+                        }
+                        let Some(rate) = o.axis_rate() else {
+                            any = true;
+                            return;
+                        };
+                        let key = (observer_key(o), event.device_guid.clone(), axis);
+                        let window = windows.entry(key).or_insert(AxisWindow {
+                            last: None,
+                            every: interval(rate),
+                            pending: None,
+                        });
+                        window.every = interval(rate);
+                        match window.last {
+                            Some(last) if now.saturating_sub(last) < window.every => {
+                                window.pending = Some(event.clone());
+                                skip.push(observer_key(o));
+                            }
+                            _ => {
+                                window.last = Some(now);
+                                window.pending = None;
+                                any = true;
+                            }
+                        }
+                    });
+                }
+                _ => any = true,
+            }
+        }
+        if !line && !any {
+            return None;
+        }
+        Some((PathBuilder::new(self.run_scope.clock(), line), skip))
+    }
+
+    /// The record of a Wait loop's round `round` (16 S108, 06 S196), when one is wanted: its
+    /// event's PATH line while its control is selected, or an observer that wants every record.
+    pub(in crate::wiring) fn round_record(
+        &mut self,
+        event: &Event,
+        round: u32,
+    ) -> Option<PathBuilder> {
+        let traced = self.trace_ticked(event);
+        let line =
+            traced.is_some_and(|(device, kind, index)| self.path_row_due(device, kind, index));
+        if !line && !self.observers.get().wants_path() {
+            return None;
+        }
+        Some(PathBuilder::new(self.run_scope.clock(), line).with_round(round))
     }
 
     /// The Path row is selected and, for an axis, its last PATH line is older than the axis
@@ -378,14 +410,53 @@ impl Dispatch {
         }
     }
 
-    /// The record built: its PATH line (when the row asked for it), then the observers.
-    fn path_end(&self, builder: PathBuilder, event: &Event) {
+    /// The record built: its PATH line (when the row asked for it), then the observers but
+    /// those it is inside the rate window of (`skip`).
+    pub(in crate::wiring) fn path_end(&self, builder: PathBuilder, event: &Event, skip: &[usize]) {
         let line = builder.line();
         let record = builder.finish(self, event);
         if line {
             path_record::write_line(&self.trace_tap.tracer(), &record);
         }
-        observers().each(|o| o.path(&record));
+        self.observers.get().each(|o| {
+            if !skip.contains(&observer_key(o)) {
+                o.path(&record);
+            }
+        });
+    }
+
+    /// The end of each path observer's axis rate window (06 S203): an axis that moved inside
+    /// it, and not since, gets one record of its last value, made running nothing. From the
+    /// Run timers' turn on the input thread.
+    pub(super) fn flush_axis_windows(&mut self) {
+        if self.axis_windows.values().all(|w| w.pending.is_none()) {
+            return;
+        }
+        let now = self.run_scope.clock().monotonic();
+        let mut due: Vec<(usize, Event)> = Vec::new();
+        for ((observer, _, _), window) in &mut self.axis_windows {
+            let ended = window
+                .last
+                .is_none_or(|last| now.saturating_sub(last) >= window.every);
+            if ended {
+                if let Some(event) = window.pending.take() {
+                    window.last = Some(now);
+                    due.push((*observer, event));
+                }
+            }
+        }
+        for (observer, event) in due {
+            let control = control_text(event.event_type, event.identifier);
+            let Ok(record) = self.explain(&event.device_guid, &control, Some(raw_of(event.value)))
+            else {
+                continue;
+            };
+            self.observers.get().each(|o| {
+                if observer_key(o) == observer {
+                    o.path(&record);
+                }
+            });
+        }
     }
 
     /// `trace_ticked`: the stick input's (device, kind, index) when tracing is on and it is
@@ -446,6 +517,9 @@ impl Dispatch {
         );
     }
 
+    /// The bindings of the event's control in its mode that run now: every one while the
+    /// profile runs; while it is paused, those with a box that keeps running (16 S40), and the
+    /// one whose release ends a Hold loop (16 S39).
     fn matching(&self, event: &Event) -> Vec<usize> {
         let Some(&list) = self
             .lookup
@@ -457,7 +531,7 @@ impl Dispatch {
         self.lists[list]
             .iter()
             .copied()
-            .filter(|&cb| self.active || self.callbacks[cb].always_execute)
+            .filter(|&cb| self.active || self.walk_for(cb, event).is_some())
             .collect()
     }
 
@@ -474,23 +548,21 @@ impl Dispatch {
             if natives.contains(&cb) {
                 continue;
             }
-            if !self.active && !self.callbacks[cb].always_execute {
+            if self.walk_for(cb, event).is_none() {
                 still.push((mode, cb));
                 continue;
             }
             let probe = path.as_deref().map(PathBuilder::call_begin);
-            let result = self.call(outputs, cb, event, ModeType::Foreign, &mode);
+            let result = self.call(outputs, cb, event, ModeType::Foreign);
             if let (Some(builder), Some(probe)) = (path.as_deref_mut(), probe) {
                 builder.call_end(self, cb, probe, &result);
             }
             match result {
-                Ok(true) => {
-                    if self.callbacks[cb].waits_for_end() {
+                Ok(_) => {
+                    if self.callback_waits(cb) {
                         still.push((mode, cb));
                     }
                 }
-                // Re-entered: noted as waiting when it runs.
-                Ok(false) => {}
                 Err(text) => {
                     log::error!(target: "system", "A release action for {event} failed: {text}");
                 }
@@ -498,17 +570,16 @@ impl Dispatch {
         }
         for &cb in natives {
             let probe = path.as_deref().map(PathBuilder::call_begin);
-            let result = self.call(outputs, cb, event, ModeType::Native, &event.mode);
+            let result = self.call(outputs, cb, event, ModeType::Native);
             if let (Some(builder), Some(probe)) = (path.as_deref_mut(), probe) {
                 builder.call_end(self, cb, probe, &result);
             }
             match result {
-                Ok(true) => {
-                    if self.callbacks[cb].waits_for_end() {
+                Ok(_) => {
+                    if self.callback_waits(cb) {
                         still.push((event.mode.clone(), cb));
                     }
                 }
-                Ok(false) => {}
                 Err(text) => {
                     // One failing binding doesn't stop the others.
                     log::error!(target: "system", "An action for {event} failed: {text}");
@@ -520,24 +591,26 @@ impl Dispatch {
         }
     }
 
-    /// Runs one binding (`CallbackObject.__call__`); a panic is caught and returned. False
-    /// when the binding is running already: it gets the event right after it returns.
+    /// A binding still needs the event that ends its activation (06 S38): a box it reaches
+    /// waits for it, or its axis or hat used as a button is down.
+    fn callback_waits(&self, cb: usize) -> bool {
+        match &self.callbacks[cb].kind {
+            CallbackKind::Start(start) => self.reach_waits_for_end(&start.reach),
+            CallbackKind::Virtual { button, .. } => button.is_down(),
+        }
+    }
+
+    /// Runs one binding (`CallbackObject.__call__`): its start's connections in order, each
+    /// box on its own (16 S19, S22), or an axis or hat used as a button. An event that is no
+    /// input is an error.
     fn call(
         &mut self,
         outputs: &mut Outputs,
         cb: usize,
         event: &Event,
         mode_type: ModeType,
-        mode: &str,
     ) -> std::result::Result<bool, String> {
-        let Some(mut kind) = self.callbacks[cb].kind.take() else {
-            self.reentered.push(Reentry {
-                cb,
-                event: event.clone(),
-                mode_type,
-                mode: mode.to_owned(),
-                path: self.ld_path.clone(),
-            });
+        let Some(walk) = self.walk_for(cb, event) else {
             return Ok(false);
         };
         let mut event = event.clone();
@@ -545,76 +618,66 @@ impl Dispatch {
             // The press mode's binding is centred (06 S38c).
             event.value = InputValue::Hat(HatDirection::Center);
         }
-        let path = self.ld_path.clone();
-        let outcome = {
-            let mut ctx = ActionContext::new(outputs, self, true);
-            panic::catch_unwind(AssertUnwindSafe(|| match &mut kind {
-                CallbackKind::Actions(root) => {
-                    let mut value = Value::new(generate_value(&event)?, mode_type);
-                    // Logical Device sends run inside, before the next action.
-                    root.process(&event, &mut value, &mut ctx);
-                    Ok(Vec::new())
+        let emitted = match &mut self.callbacks[cb].kind {
+            CallbackKind::Start(start) => Err(std::sync::Arc::clone(&start.links)),
+            CallbackKind::Virtual {
+                button, template, ..
+            } => {
+                let mut states = button.update(&event);
+                if mode_type == ModeType::Foreign {
+                    // From the press mode only the release goes on (06 S38a, S38d).
+                    states.retain(|pressed| !pressed);
                 }
-                CallbackKind::Virtual { button, template } => {
-                    let mut states = button.update(&event);
-                    if mode_type == ModeType::Foreign {
-                        // From the press mode only the release goes on (06 S38a, S38d).
-                        states.retain(|pressed| !pressed);
-                    }
-                    Ok(states
-                        .into_iter()
-                        .map(|pressed| {
-                            let mut e = template.clone();
-                            e.value = InputValue::Button(pressed);
-                            e
-                        })
-                        .collect())
-                }
-            }))
-        };
-        self.ld_path = path;
-        let actions = matches!(kind, CallbackKind::Actions(_));
-        self.callbacks[cb].kind = Some(kind);
-        let result = match outcome {
-            Ok(Ok(emitted)) => {
-                if actions {
-                    let binding = &self.binding_ids[cb];
-                    observers().each(|o| o.binding_ran(binding));
-                }
-                self.apply_requests(outputs);
-                for virtual_event in emitted {
-                    self.process_event(outputs, virtual_event);
-                }
-                Ok(true)
+                Ok(states
+                    .into_iter()
+                    .map(|pressed| {
+                        let mut e = template.clone();
+                        e.value = InputValue::Button(pressed);
+                        e
+                    })
+                    .collect::<Vec<Event>>())
             }
-            Ok(Err(text)) => Err(text),
-            Err(payload) => Err(panic_text(&*payload)),
         };
-        self.run_reentries(outputs, cb);
-        result
-    }
-
-    /// Runs what reached `cb` while it ran, in order, each at the hop depth it was sent at.
-    fn run_reentries(&mut self, outputs: &mut Outputs, cb: usize) {
-        while let Some(pos) = self.reentered.iter().position(|r| r.cb == cb) {
-            let r = self.reentered.remove(pos);
-            let path = std::mem::replace(&mut self.ld_path, r.path);
-            match self.call(outputs, cb, &r.event, r.mode_type, &r.mode) {
-                Ok(_) => {
-                    if self.callbacks[cb].waits_for_end() {
-                        let waiting = self.pending.entry(r.event.key()).or_default();
-                        if !waiting.iter().any(|(m, c)| *c == cb && *m == r.mode) {
-                            waiting.push((r.mode, cb));
-                        }
-                    }
-                }
-                Err(text) => {
-                    log::error!(target: "system", "An action for {} failed: {text}", r.event);
-                }
+        let emitted = match emitted {
+            Ok(events) => events,
+            Err(links) => {
+                let value = Value::new(generate_value(&event)?, mode_type);
+                // Logical Device sends run inside, before the next box.
+                self.run_start(outputs, &links, &event, value, &walk);
+                let binding = &self.binding_ids[cb];
+                self.observers.get().each(|o| o.binding_ran(binding));
+                self.release_came(cb, &event);
+                Vec::new()
             }
-            self.ld_path = path;
+        };
+        self.apply_requests(outputs);
+        for virtual_event in emitted {
+            self.process_event(outputs, virtual_event);
         }
+        Ok(true)
     }
+}
+
+/// One path observer's rate window on one axis (06 S203).
+pub(super) struct AxisWindow {
+    /// When it last got a record of this axis.
+    last: Option<Duration>,
+    every: Duration,
+    /// The last event inside the window, not yet given.
+    pending: Option<Event>,
+}
+
+/// (observer, device, axis).
+pub(super) type AxisWindows = HashMap<(usize, String, u32), AxisWindow>;
+
+/// An observer as the rate windows know it: where it lives (it is shared, so it stays put).
+fn observer_key(observer: &dyn RunObserver) -> usize {
+    std::ptr::from_ref(observer).cast::<()>().addr()
+}
+
+/// The time between two records at `rate` a second (Trace's range, 0.1-50, 01 S148).
+fn interval(rate: f64) -> Duration {
+    Duration::from_secs_f64(1.0 / rate.clamp(0.1, 50.0))
 }
 
 /// `CallbackObject._generate_values`: axis and hat give their value, buttons and keys their
