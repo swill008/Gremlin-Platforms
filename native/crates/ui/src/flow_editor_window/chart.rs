@@ -368,8 +368,12 @@ impl<'a> Names<'a> {
     /// lane's inherited chip's ("Mode gate", "Claim gate", "inherited chip", for step names).
     pub fn name(&self, id: &str) -> String {
         match flow::item_of(id) {
-            flow::Item::Gate { gate: Gate::Mode, .. } => return "Mode gate".to_owned(),
-            flow::Item::Gate { gate: Gate::Claim, .. } => return "Claim gate".to_owned(),
+            flow::Item::Gate {
+                gate: Gate::Mode, ..
+            } => return "Mode gate".to_owned(),
+            flow::Item::Gate {
+                gate: Gate::Claim, ..
+            } => return "Claim gate".to_owned(),
             flow::Item::Chip { .. } => return "inherited chip".to_owned(),
             flow::Item::Free {
                 device,

@@ -171,7 +171,15 @@ impl Sheet {
             let last = row_end.entry(row).or_insert(end);
             *last = (*last).max(end);
             at.insert(&visit.id, (row, end));
-            self.put(input, &visit.id, visit.is_start, drawn, lane, band, band_top);
+            self.put(
+                input,
+                &visit.id,
+                visit.is_start,
+                drawn,
+                lane,
+                band,
+                band_top,
+            );
         }
         (next_row * ROW).max(bottom)
     }

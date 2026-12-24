@@ -934,7 +934,11 @@ impl ProfileModel {
         self.binding_undo.push(Step {
             label: label.to_owned(),
             place,
-            change: Change::Model { kind, change, page },
+            change: Change::Model {
+                kind,
+                change: Box::new(change),
+                page,
+            },
         });
         Ok(value)
     }

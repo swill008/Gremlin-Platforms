@@ -214,7 +214,10 @@ impl ProfileModel {
 
     /// The free control box with this id ([`flow::free_id`]).
     pub fn free_control(&self, id: &str) -> Option<&FreeControl> {
-        self.doc.free_controls.iter().find(|f| flow::free_id(f) == id)
+        self.doc
+            .free_controls
+            .iter()
+            .find(|f| flow::free_id(f) == id)
     }
 
     /// The free control box of `key`, if it has one.
@@ -247,9 +250,9 @@ impl ProfileModel {
     ) {
         let device = super::normalize_uuid(device);
         let before = self.doc.free_controls.clone();
-        self.doc.free_controls.retain(|f| {
-            super::normalize_uuid(&f.device_id) != device || !modes.contains(&f.mode)
-        });
+        self.doc
+            .free_controls
+            .retain(|f| super::normalize_uuid(&f.device_id) != device || !modes.contains(&f.mode));
         for entry in free {
             let Ok(input_type) = InputType::from_name(entry.input_type.trim()) else {
                 continue;
@@ -1213,7 +1216,11 @@ fn free_is(free: &FreeControl, key: &InputKey) -> bool {
     free.mode == key.mode
         && super::normalize_uuid(&free.device_id) == key.device_id
         && InputType::from_name(free.input_type.trim()).is_ok_and(|t| t == key.input_type)
-        && free.input_id.trim().parse::<i64>().is_ok_and(|n| n == key.input_id)
+        && free
+            .input_id
+            .trim()
+            .parse::<i64>()
+            .is_ok_and(|n| n == key.input_id)
 }
 
 fn no_such(id: &str) -> Refusal {

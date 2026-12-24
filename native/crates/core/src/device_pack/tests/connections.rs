@@ -544,11 +544,21 @@ fn a_free_control_box_travels_with_its_device() {
     let right = RIGHT.trim_matches(['{', '}']).to_lowercase();
     let free = &profile.document().free_controls;
     assert_eq!(free.len(), 1, "{}", profile.xml_text());
-    assert_eq!(crate::profile_model::normalize_uuid(&free[0].device_id), right);
-    assert_eq!((free[0].input_type.as_str(), free[0].input_id.as_str()), ("button", "9"));
+    assert_eq!(
+        crate::profile_model::normalize_uuid(&free[0].device_id),
+        right
+    );
+    assert_eq!(
+        (free[0].input_type.as_str(), free[0].input_id.as_str()),
+        ("button", "9")
+    );
     assert_eq!(free[0].place, crate::flow::Place { x: 700, y: 64 });
     assert!(
-        profile.document().inputs.iter().all(|i| i.input_id.trim() != "9"),
+        profile
+            .document()
+            .inputs
+            .iter()
+            .all(|i| i.input_id.trim() != "9"),
         "no binding is made for it"
     );
     let done = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));

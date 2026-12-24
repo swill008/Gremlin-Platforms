@@ -450,8 +450,14 @@ fn gate_and_inherited_chip_places_round_trip() {
         .lane_places
         .insert(mode.clone(), Place { x: 300, y: 6 });
     let text = write(&profile);
-    assert!(text.contains(r#"<place gate="mode" x="200" y="108"/>"#), "{text}");
-    assert!(text.contains(r#"<place gate="claim" x="400" y="-8"/>"#), "{text}");
+    assert!(
+        text.contains(r#"<place gate="mode" x="200" y="108"/>"#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#"<place gate="claim" x="400" y="-8"/>"#),
+        "{text}"
+    );
     assert!(
         text.contains(&format!(r#"<place mode="{mode}" x="300" y="6"/>"#)),
         "{text}"
@@ -501,6 +507,9 @@ fn a_free_control_box_round_trips_as_a_layout_entry() {
     assert_eq!(back.free_controls, profile.free_controls);
     assert_eq!(back.inputs, inputs, "no binding is made for it");
     assert_eq!(write(&back), text);
-    let stray = text.replace(&format!(r#"mode="{mode}" x="700""#), r#"mode="Nowhere" x="700""#);
+    let stray = text.replace(
+        &format!(r#"mode="{mode}" x="700""#),
+        r#"mode="Nowhere" x="700""#,
+    );
     assert!(read(&stray).unwrap().free_controls.is_empty());
 }

@@ -68,7 +68,11 @@ fn a_gate_is_selected_and_moved_as_one_step_saved_with_its_binding() {
     assert_eq!(ed.undo(), "");
     assert_eq!(gate_places(&ed, "s1").mode, None);
     env.set_running(true);
-    assert_eq!(ed.move_box("s1/mode", 420, -10), "", "moves while running (16 S93)");
+    assert_eq!(
+        ed.move_box("s1/mode", 420, -10),
+        "",
+        "moves while running (16 S93)"
+    );
     assert_eq!(gate_places(&ed, "s1").mode, Some(Place { x: 420, y: -10 }));
 }
 
@@ -112,10 +116,17 @@ fn delete_on_a_selection_with_a_gate_keeps_the_gate() {
     assert_eq!(ed.undo_text(), "Undo Delete Key A");
     let profile = doc(&ed);
     assert!(profile.action("k1").is_none());
-    assert!(profile.inputs.iter().any(|i| i.bindings.iter().any(|b| b.id == "s1")));
+    assert!(profile
+        .inputs
+        .iter()
+        .any(|i| i.bindings.iter().any(|b| b.id == "s1")));
     assert_eq!(ed.selection().boxes, ["s1/mode"]);
     assert_eq!(ed.delete_selection(), "");
-    assert_eq!(ed.undo_text(), "Undo Delete Key A", "nothing to delete: no step");
+    assert_eq!(
+        ed.undo_text(),
+        "Undo Delete Key A",
+        "nothing to delete: no step"
+    );
     ed.delete_box("s1/mode");
     assert!(doc(&ed)
         .inputs
@@ -144,12 +155,19 @@ fn adding_a_box_or_a_connection_moves_none_of_the_shown_ones() {
         -1,
         r#"{"box": "t1", "point": "short"}"#,
     ));
-    let new = made["box"].as_str().unwrap_or_else(|| panic!("{made}")).to_owned();
+    let new = made["box"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
     assert_eq!(drawn(&ed, &three), first, "the insert moved a shown box");
     let beside = drawn(&ed, &[&new])[&new];
     assert_eq!(beside.x, first["t1"].x + gremlin_core::flow_layout::COLUMN);
     assert_eq!(ed.connect("s3", "", &new), "");
-    assert_eq!(drawn(&ed, &three), first, "the connection moved a shown box");
+    assert_eq!(
+        drawn(&ed, &three),
+        first,
+        "the connection moved a shown box"
+    );
     let saved = gremlin_core::profile_xml::read(&ed.read(|m| m.xml_text()).unwrap()).unwrap();
     for id in three {
         assert!(
@@ -217,7 +235,10 @@ fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
     assert_eq!(ed.place_control(STICK, "button 3", at.x, at.y), "");
     assert_eq!(ed.undo_text(), "Undo Place Button 3");
     let after = ed.read(|m| m.xml_text()).unwrap();
-    assert!(gremlin_core::history_profile::only_places_changed(Some(&before), &after));
+    assert!(gremlin_core::history_profile::only_places_changed(
+        Some(&before),
+        &after
+    ));
     let profile = doc(&ed);
     assert_eq!(profile.free_controls.len(), 1);
     let id = flow::free_id(&profile.free_controls[0]);
@@ -226,20 +247,44 @@ fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
     let reopened =
         gremlin_core::profile_model::ProfileModel::load(&after, None, &Default::default()).unwrap();
     assert_eq!(reopened.document().free_controls, profile.free_controls);
-    assert!(reopened.document().inputs.iter().all(|i| i.input_id.trim() != "3"));
+    assert!(reopened
+        .document()
+        .inputs
+        .iter()
+        .all(|i| i.input_id.trim() != "3"));
     // It moves like a box.
     assert_eq!(ed.select_box(&id, false), "");
     assert_eq!(ed.move_box(&id, 1600, 80), "");
     let moved = drawn(&ed, &[&id])[&id];
-    assert_eq!(moved, Place { x: 1600, y: lane_top + 80 });
+    assert_eq!(
+        moved,
+        Place {
+            x: 1600,
+            y: lane_top + 80
+        }
+    );
     // Its first box makes the binding, drawn where the free box was, in one step.
     let made = parsed(&ed.add_binding(STICK, "button 3", "Default", "", "map-to-keyboard"));
-    let start = made["binding"].as_str().unwrap_or_else(|| panic!("{made}")).to_owned();
+    let start = made["binding"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
     assert_eq!(ed.undo_text(), "Undo Insert Map to Keyboard");
     assert!(doc(&ed).free_controls.is_empty());
-    assert_eq!(drawn(&ed, &[&start])[&start], moved, "the binding is where the box was");
+    assert_eq!(
+        drawn(&ed, &[&start])[&start],
+        moved,
+        "the binding is where the box was"
+    );
     assert_eq!(ed.undo(), "");
     let undone = doc(&ed);
-    assert_eq!(undone.free_controls.len(), 1, "Undo brings the free box back");
-    assert!(undone.inputs.iter().all(|i| i.bindings.iter().all(|b| b.id != start)));
+    assert_eq!(
+        undone.free_controls.len(),
+        1,
+        "Undo brings the free box back"
+    );
+    assert!(undone
+        .inputs
+        .iter()
+        .all(|i| i.bindings.iter().all(|b| b.id != start)));
 }

@@ -75,9 +75,14 @@ impl GatePlaces {
 pub enum Item<'a> {
     /// A box or a start (its own id).
     Box(&'a str),
-    Gate { start: &'a str, gate: Gate },
+    Gate {
+        start: &'a str,
+        gate: Gate,
+    },
     /// A mode lane's inherited chip (16 S74).
-    Chip { mode: &'a str },
+    Chip {
+        mode: &'a str,
+    },
     /// A control box with no binding yet (16 S63): its control as the file spells it, its mode.
     Free {
         device: &'a str,

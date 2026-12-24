@@ -217,11 +217,12 @@ impl Laid {
                     Gate::Claim => *claim,
                 })
             }
-            Item::Chip { mode } => self
-                .lanes
-                .iter()
-                .find(|lane| lane.mode == mode)?
-                .inherited_place,
+            Item::Chip { mode } => {
+                self.lanes
+                    .iter()
+                    .find(|lane| lane.mode == mode)?
+                    .inherited_place
+            }
             Item::Free { .. } => self.free.get(id).copied(),
         }
     }
@@ -322,7 +323,11 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
             }
         }
     }
-    for lane in laid.lanes.iter().filter(|lane| lane.inherited_top.is_some()) {
+    for lane in laid
+        .lanes
+        .iter()
+        .filter(|lane| lane.inherited_top.is_some())
+    {
         let chip = flow::chip_id(&lane.mode);
         if named(chip.as_str()) {
             out.push((chip, CHIP_HOME));

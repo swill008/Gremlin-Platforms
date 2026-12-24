@@ -730,7 +730,10 @@ impl FlowEditor {
             .find(|lane| lane.mode == mode)
             .map_or(0, |lane| lane.top);
         let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
-        if self.read(|m| !m.starts_of(&key).is_empty()).unwrap_or(false) {
+        if self
+            .read(|m| !m.starts_of(&key).is_empty())
+            .unwrap_or(false)
+        {
             return self.show_control(device, control, &mode);
         }
         let known = self.known();
