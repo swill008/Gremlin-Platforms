@@ -103,6 +103,12 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
+        // F1, F2, F3 (post-C batch 1): an id that two starts, a start and a box, or two
+        // connections of one box have is given anew to the later one, said in one line, so
+        // nothing is lost and the leave-out below takes only the dangling connection.
+        if let Some(text) = load_repair::fresh_duplicate_ids(&mut doc, &mut *model.new_id) {
+            model.load_warnings.push(text);
+        }
         // 05 S67, 04 S26: a connection to a box the file doesn't have is left out and told once;
         // the file itself changes only at Save. A loop with no Wait box is no load error: the
         // graph lists it, Health names it and a Run leaves its boxes out (04 S105).

@@ -9,7 +9,7 @@
 //! connections are kept grouped by point in the kind's point order, so their numbers need no
 //! attribute and close up when one is removed.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{BoxConnection, Lane, Place, OUT};
 use crate::action_registry;
@@ -193,19 +193,66 @@ fn id_names(tag: &str) -> &'static [&'static str] {
 }
 
 /// Calls `f` on every id ([`id_names`]) at any depth under `element`, in file order. The one walker
-/// of ids: [`crate::profile_xml::canonical_ids`] and [`remap_ids`] go through it.
+/// of ids: [`crate::profile_xml::canonical_ids`], [`remap_ids`] and [`remap_box_names`] go
+/// through it.
 pub fn for_each_id(element: &mut Element, f: &mut impl FnMut(&mut String)) {
+    for_each_named_id(element, &mut |_, _, value| f(value));
+}
+
+/// [`for_each_id`], with the tag and the attribute each id is in (`connect` and `to` for a
+/// connection's box).
+fn for_each_named_id(element: &mut Element, f: &mut impl FnMut(&str, &str, &mut String)) {
     let names = id_names(&element.tag);
     for (name, value) in &mut element.attributes {
         if names.contains(&name.as_str()) {
-            f(value);
+            f(&element.tag, name, value);
         }
     }
     for node in &mut element.children {
         if let Node::Element(child) = node {
-            for_each_id(child, f);
+            for_each_named_id(child, f);
         }
     }
+}
+
+/// Gives the boxes `map` names (keyed by the id as written) their new ids where a connection
+/// names them (a `<connect>`'s `to`, at any depth under `element`, [`for_each_id`]); nothing
+/// else changes: a start's or a box's own id, a connection's id and a lane's binding stay.
+pub fn remap_box_names(element: &mut Element, map: &HashMap<String, String>) {
+    for_each_named_id(element, &mut |tag, name, value| {
+        if tag == CONNECT && name == "to" {
+            if let Some(new) = map.get(value.as_str()) {
+                value.clone_from(new);
+            }
+        }
+    });
+}
+
+/// Gives each `<connect>` of this box or start whose id an earlier `<connect>` of it already has
+/// a fresh id from `new_id` (post-C batch 1, F3: one box's connections are told apart by their
+/// ids). Returns how many were given one.
+pub fn fresh_repeated_connection_ids(
+    action: &mut Element,
+    new_id: &mut dyn FnMut() -> String,
+) -> usize {
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut moved = 0;
+    for node in &mut action.children {
+        let Node::Element(connect) = node else {
+            continue;
+        };
+        if connect.tag != CONNECT {
+            continue;
+        }
+        let id = connect.attribute("id").unwrap_or_default().to_owned();
+        if !seen.insert(id) {
+            let fresh = new_id();
+            connect.set_attribute("id", &fresh);
+            seen.insert(fresh);
+            moved += 1;
+        }
+    }
+    moved
 }
 
 /// Gives new ids, at any depth under `element` ([`for_each_id`]): box, start and connection ids and

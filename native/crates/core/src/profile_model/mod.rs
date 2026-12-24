@@ -18,6 +18,7 @@ mod inputs;
 mod library;
 mod load;
 mod load_error;
+mod load_repair;
 pub mod refusal;
 mod saved;
 mod snapshots;
@@ -617,36 +618,9 @@ fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
     if total == 0 {
         return None;
     }
-    if !holders.is_empty() {
-        // The boxes are named by the controls whose bindings reach them (the box's own label when
-        // none does).
-        let graph = crate::flow::FlowGraph::of(doc);
-        for id in &holders {
-            let reaching = graph.starts_reaching(id);
-            if reaching.is_empty() {
-                let label = doc
-                    .library
-                    .iter()
-                    .find(|a| a.attribute("id") == Some(id.as_str()))
-                    .map(action_label)
-                    .unwrap_or_default();
-                if !names.contains(&label) {
-                    names.push(label);
-                }
-            }
-            for start in reaching {
-                let name = missing_control_name(
-                    &start.device,
-                    &start.input_type,
-                    &start.input_id,
-                    &start.mode,
-                );
-                if !names.contains(&name) {
-                    names.push(name);
-                }
-            }
-        }
-    }
+    // The boxes are named by the controls whose bindings reach them (the box's own label when
+    // none does).
+    load_repair::name_boxes(doc, &holders, &mut names);
     let (count, verb) = if total == 1 {
         (
             "1 connection to a box this profile doesn't have".to_owned(),

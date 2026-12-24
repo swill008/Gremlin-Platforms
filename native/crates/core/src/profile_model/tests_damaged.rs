@@ -6,7 +6,8 @@
 
 use super::*;
 use crate::device_pack::xml_error::{plain_read_reason, FileKind};
-use crate::profile_xml::{MAX_DEPTH, NESTED_TOO_DEEPLY_SENTENCE};
+use crate::flow::xml::{connections_of, lane_of};
+use crate::profile_xml::{Binding, MAX_DEPTH, NESTED_TOO_DEEPLY_SENTENCE};
 
 /// What a file that didn't open says: the load's own text and the window's sentence.
 fn refusal(text: &str) -> (String, String) {
@@ -136,4 +137,164 @@ fn only_the_new_shape_without_the_old_one_gets_the_new_layout_sentence() {
             "{text}"
         );
     }
+}
+
+fn load(text: &str) -> ProfileModel {
+    ProfileModel::load(text, None, &LoadContext::default()).unwrap()
+}
+
+/// The saved text opens with no load warning and saves the same again (the mend is in the
+/// file now; the study's `save:unstable` is gone).
+fn assert_stable(saved: &str) {
+    let again = load(saved);
+    assert!(
+        again.load_warnings().is_empty(),
+        "{:?}",
+        again.load_warnings()
+    );
+    assert_eq!(again.xml_text(), saved);
+}
+
+const BOX_A: &str = "bbbbbbbb-0000-4000-8000-00000000000a";
+const BOX_B: &str = "bbbbbbbb-0000-4000-8000-00000000000b";
+const START: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+/// F1 (H1: two starts with one id, start 1 to box A, start 2 to box B): both are kept, the
+/// second start gets a fresh id, and the load says so in one line. Old code: no warning, and
+/// the save left box A out with start 1's connection.
+#[test]
+fn two_starts_with_one_id_are_both_kept_and_said_once() {
+    let model = load(include_str!("testdata/q3_h1_two_starts_one_id.xml"));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+          Button 2 (Default)."
+        ]
+    );
+    let starts: Vec<&Binding> = model
+        .document()
+        .inputs
+        .iter()
+        .flat_map(|i| &i.bindings)
+        .collect();
+    assert_eq!(starts[0].id, START);
+    assert_ne!(starts[1].id, START);
+    assert_eq!(starts[1].connections[0].from, starts[1].id);
+    let saved = model.xml_text();
+    for id in [BOX_A, BOX_B] {
+        assert!(saved.contains(&format!("<action id=\"{id}\"")), "{saved}");
+        assert!(saved.contains(&format!("to=\"{id}\"")), "{saved}");
+    }
+    assert_stable(&saved);
+}
+
+/// F2 (H2: start S to box A, and a box whose id is also S, with a connection to box B and a
+/// lane): the box gets a fresh id and everything is kept. Old code: box A was left out at save.
+#[test]
+fn a_box_with_a_starts_id_gets_a_fresh_id_and_the_starts_boxes_stay() {
+    let model = load(include_str!("testdata/q3_h2_box_with_a_starts_id.xml"));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+          Description."
+        ]
+    );
+    let doc = model.document();
+    assert_eq!(doc.inputs[0].bindings[0].id, START);
+    assert_eq!(doc.library.len(), 3);
+    let moved = &doc.library[1];
+    assert_ne!(moved.attribute("id"), Some(START));
+    assert!(lane_of(moved).is_some());
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_A}\"")),
+        "{saved}"
+    );
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_B}\"")),
+        "{saved}"
+    );
+    assert!(saved.contains(&format!("to=\"{BOX_B}\"")), "{saved}");
+    assert_eq!(saved.matches(START).count(), 1, "{saved}");
+    assert_stable(&saved);
+}
+
+/// F3 (H3: box A holds a connection to box B and, with the same id, one to a missing box):
+/// the second gets a fresh id, and only the dangling one is left out. Old code: the connection
+/// to B was removed, B was left out at save and the dangling one was written.
+#[test]
+fn only_the_dangling_one_of_two_connections_with_one_id_is_left_out() {
+    let model = load(include_str!(
+        "testdata/q3_h3_same_connect_id_one_dangling.xml"
+    ));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+             Button 1 (Default).",
+            "1 connection to a box this profile doesn't have was left out: Button 1 (Default)."
+        ]
+    );
+    let a = model.document().action(BOX_A).unwrap();
+    let to: Vec<String> = connections_of(a).into_iter().map(|c| c.to).collect();
+    assert_eq!(to, [BOX_B]);
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_B}\"")),
+        "{saved}"
+    );
+    assert!(!saved.contains("dddddddd"), "{saved}");
+    assert_stable(&saved);
+}
+
+/// F1-F3: the connections that name a box given a fresh id follow it (a `to` names only a box);
+/// a start's repeated connection id gets a fresh one too; the plural line names each control
+/// once. A `<lane binding>` names the start and stays with it.
+#[test]
+fn connections_follow_a_box_given_a_fresh_id_and_a_starts_repeated_connection_id_moves() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let text = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{stick}\
+         </device-id><input-type>button</input-type><mode>Default</mode><input-id>4</input-id>\
+         <binding id=\"s\"><behavior>button</behavior><connect id=\"c1\" to=\"x\"/>\
+         <connect id=\"c1\" to=\"y\"/></binding></input></inputs><settings>\
+         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05\
+         </macro-default-delay></settings><library>\
+         <action id=\"x\" type=\"zz\"><connect id=\"c2\" point=\"out\" to=\"s\"/></action>\
+         <action id=\"s\" type=\"zz\"/><action id=\"y\" type=\"zz\"/>\
+         <action id=\"w\" type=\"zz\"><lane mode=\"Default\" binding=\"s\"/></action>\
+         </library><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+    );
+    let model = load(&text);
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "2 boxes or connections had the same id as others; they were given new ids and kept: \
+          Button 4 (Default)."
+        ]
+    );
+    let doc = model.document();
+    let start = &doc.inputs[0].bindings[0];
+    assert_eq!(start.id, "s");
+    assert_eq!(start.connections[0].id, "c1");
+    assert_ne!(start.connections[1].id, "c1");
+    let moved = doc.library[1].attribute("id").unwrap().to_owned();
+    assert_ne!(moved, "s");
+    let x = connections_of(doc.action("x").unwrap());
+    assert_eq!(x[0].to, moved);
+    assert_eq!(
+        lane_of(doc.action("w").unwrap())
+            .unwrap()
+            .binding
+            .as_deref(),
+        Some("s")
+    );
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{moved}\"")),
+        "{saved}"
+    );
+    assert_stable(&saved);
 }
