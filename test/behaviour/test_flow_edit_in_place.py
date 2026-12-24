@@ -202,11 +202,10 @@ def start(ui: Ui, program: Program, profile: Path) -> str:
 
 @pytest.fixture
 def osc_boxes(ui: Ui, start: str) -> list[str]:
-    """Three Send OSC boxes in a row behind the start, each sending to Mixer (the mock-ups'
-    profile: one target shared by three boxes)."""
-    boxes = [new_box(ui, "send-osc")]
-    for _ in range(2):
-        boxes.append(new_box(ui, "send-osc", after={"box": boxes[-1], "point": "out"}))
+    """Three Send OSC boxes side by side behind the start, each sending to Mixer (the mock-ups'
+    profile: one target shared by three boxes). Each is connected from the start's `out`: an
+    output box has no point of its own to chain the next from (16 S48)."""
+    boxes = [new_box(ui, "send-osc", after={"box": start, "point": "out"}) for _ in range(3)]
     for box in boxes:
         assert set_value(ui, box, "target", MIXER)["ran"] is True
     return boxes
@@ -314,8 +313,20 @@ def test_the_vjoy_output_list_holds_used_and_not_claimed_rows(
     `notClaimed` (a set to it is refused with that tooltip and changes nothing); a set to the
     used one works; Health's Used twice names the same output. Fails today: no
     `box.value.choices`, no states."""
-    first = new_box(ui, "map-to-vjoy")
-    second = new_box(ui, "map-to-vjoy", after={"box": first, "point": "out"})
+    first = new_box(ui, "map-to-vjoy", after={"box": start, "point": "out"})
+    # "Used" is another control sending to the output (contract 3.6), and an output box has no
+    # point to chain from (16 S48): the second box is on a second free button's binding.
+    other = run(
+        ui,
+        "binding.add",
+        device=STICK_ID,
+        control=f"button {_free_button(program)}",
+        mode=str(need(program, "state")["mode"]),
+    )
+    assert other.get("ran") is True, other
+    other_start = str(other["result"]["binding"])
+    assert other_start != start
+    second = new_box(ui, "map-to-vjoy", after={"box": other_start, "point": "out"})
     rows = choices(ui, first, "output")
     normal = next(r for r in rows if r["state"] == "normal" and not r["ticked"])
     assert run(ui, "box.value.set", box=first, value="output", to=normal["value"])["ran"] is True
