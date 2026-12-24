@@ -37,6 +37,9 @@ Item {
     // The data type the Action Library rows carry (16 S202, D-Q3 a): one system drag,
     // read from its payload only (library_drag.js), never from the dragged item.
     readonly property string dragKey: LibraryDrag.MIME
+    // A Setup control row's drag (16 S204, D-Q7 a): an in-window drag whose source carries
+    // `setupControl` = {device, control} (FlowSetupPanel.qml); the data type is only a key.
+    readonly property string setupKey: "application/x-gremlin-setup-control"
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
     readonly property var layout: Cull.layoutOf(chart)
@@ -371,6 +374,35 @@ Item {
         _dropAt = null
     }
 
+    // ---- drops from the Setup tree (16 S200, S204; D-Q7 a) ---------------------------
+
+    // The {device, control} a drag or drop event's source carries (FlowSetupPanel.qml), or null.
+    function setupControlOf(event) {
+        var c = event && event.source ? event.source.setupControl : null
+        return c && c.device !== undefined && c.control !== undefined ? c : null
+    }
+
+    // The target under view point (vx, vy) for the control: a box's way in, where the editor
+    // would connect it (checkFromSetup, S190). Kept for the highlight. Answers {ok, target}.
+    function setupCheck(control, vx, vy) {
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        var t = FlowDrag.setupTarget(control, hit, editor && (editor.running || editor.insertOpen),
+                                     function(d, c, to) { return editor ? editor.checkFromSetup(d, c, to) : "x" })
+        // The box lights as a library drop's target does (targetOf).
+        _dropTarget = { ok: t.ok, onto: t.target }
+        _dropAt = null
+        return t
+    }
+
+    function setupDropAt(control, vx, vy) {
+        var t = setupCheck(control, vx, vy)
+        dropLeave()
+        var call = FlowDrag.finishSetupDrop(control, t)
+        _runCall(call)
+        return call !== null
+    }
+
     // ---- inside ------------------------------------------------------------------
 
     function _runCall(call) {
@@ -660,6 +692,24 @@ Item {
         onExited: _canvas.dropLeave()
         onDropped: function(drop) {
             if (_canvas.dropAt(_canvas.dragName(drop), drop.x, drop.y))
+                drop.accept()
+        }
+    }
+
+    // A Setup control onto a box's way in (S204); on empty chart it takes nothing (S63).
+    DropArea {
+        objectName: "flowSetupDrop"
+        anchors.fill: _view
+        keys: [_canvas.setupKey]
+        onEntered: function(drag) {
+            drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
+        }
+        onPositionChanged: function(drag) {
+            drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
+        }
+        onExited: _canvas.dropLeave()
+        onDropped: function(drop) {
+            if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y))
                 drop.accept()
         }
     }

@@ -69,6 +69,9 @@ TestCase {
                     return refuse
                 }
                 function checkInsert(name, onto) { return insertRefuse }
+                // What checkFromSetup answers (a Setup control onto a box's way in).
+                property string setupRefuse: ""
+                function checkFromSetup(device, control, target) { return setupRefuse }
                 function laneTitle(mode, shown) {
                     titles.push([mode, shown])
                     return "Mode " + mode + " · " + shown + " shown"
@@ -522,6 +525,48 @@ TestCase {
         verify(!win.canvas.dropAt("builtIn:3", 500, 300))
         verify(!win.canvas.dropAt("builtIn:3", 104, 68))
         compare(callsOf("flow.insert").length, 0)
+    }
+
+    // 16 S204, D-Q7 a: a control dragged from the Setup tree and dropped on a box's way in runs
+    // flowEditor.connection.fromSetup {device, control, target}. The source carries
+    // `setupControl` (FlowSetupPanel.qml); an in-window drag, so the DropArea's event has that
+    // source. Fails on f8c8078d3: the canvas took no Setup drop.
+    function test_a_setup_control_on_an_in_point_runs_from_setup() {
+        var control = { device: "dev", control: "button 3" }
+        compare(win.canvas.setupKey, "application/x-gremlin-setup-control")
+        compare(win.canvas.setupControlOf({ source: { setupControl: control } }), control)
+        compare(win.canvas.setupControlOf({ source: { flowItem: "x" } }), null)
+        verify(win.canvas.setupCheck(control, 824, 168).ok)          // Map to vJoy's way in
+        verify(win.canvas.setupDropAt(control, 824, 168))
+        var ins = callsOf("connection.fromSetup")
+        compare(ins.length, 1)
+        compare(ins[0].args, { device: "dev", control: "button 3", target: "b3" })
+        // The box lights as a library drop's target does while the drag is over it.
+        win.canvas.setupCheck(control, 824, 168)
+        compare(win.canvas.targetOf("b3"), "ok")
+        win.canvas.dropLeave()
+        compare(win.canvas.targetOf("b3"), "")
+        // A control the box doesn't take (S190) or a running profile is refused: no call.
+        win.ed.setupRefuse = "Not connected: Button 3 can't go into Map to vJoy."
+        verify(!win.canvas.setupCheck(control, 824, 168).ok)
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        win.ed.setupRefuse = ""
+        win.ed.running = true
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        compare(callsOf("connection.fromSetup").length, 1)
+    }
+
+    // 16 S204 / 16 S63: a Setup control on empty chart, a gate, a box's body or a control's box does
+    // nothing (pin).
+    function test_a_setup_control_on_empty_chart_does_nothing() {
+        var control = { device: "dev", control: "button 3" }
+        verify(!win.canvas.setupDropAt(control, 500, 300))    // empty chart
+        verify(!win.canvas.setupDropAt(control, 300, 68))     // a gate
+        verify(!win.canvas.setupDropAt(control, 704, 68))     // an action box
+        verify(!win.canvas.setupDropAt(control, 104, 68))     // a control's box
+        verify(!win.canvas.setupDropAt(null, 824, 168))       // no control carried
+        compare(callsOf("connection.fromSetup").length, 0)
+        compare(win.calls.length, 0)
     }
 
     // ---- the live layer (16 S105, S107-S113) ----------------------------------
