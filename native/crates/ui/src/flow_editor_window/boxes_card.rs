@@ -52,8 +52,9 @@ pub fn title(n: usize, kind: Option<&str>) -> String {
 /// A box's stored activation (`activation-mode`): (on press, on release); None for a kind with
 /// no activation.
 fn activation_of(action: &Element) -> Option<(bool, bool)> {
-    let stored = gremlin_core::action_write::read_string(action, "activation-mode")?;
-    Some(match stored.trim().to_ascii_lowercase().as_str() {
+    // Its property is of the activation-mode type (core's one reader), not a string.
+    let stored = gremlin_core::action_write::read_activation_mode(action)?;
+    Some(match stored {
         "press" => (true, false),
         "release" => (false, true),
         _ => (true, true),
