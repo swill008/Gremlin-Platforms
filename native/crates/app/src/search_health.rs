@@ -28,6 +28,7 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::event::InputType;
+use gremlin_core::health::loops::{loop_lines_of, LoopLine};
 use gremlin_core::history::History;
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::modules;
@@ -43,7 +44,9 @@ use gremlin_core::search_query::Labels;
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::binding_edits::EditHost;
-use gremlin_ui::backends::health::{DeviceChanges, HealthFacts, HealthResults, RustHealthBackend};
+use gremlin_ui::backends::health::{
+    DeviceChanges, HealthFacts, HealthResults, LoopSource, RustHealthBackend,
+};
 use gremlin_ui::backends::search::{OpenablePages, RustSearchBackend, SearchSink};
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
@@ -101,6 +104,15 @@ impl DeviceChanges for EngineDeviceChanges {
 }
 
 // ---- the open profile -------------------------------------------------------------------------
+
+/// The open profile's loops for Health's loop check (01 S269): read from its document.
+struct ProgramLoops(Arc<ProfileHost>);
+
+impl LoopSource for ProgramLoops {
+    fn lines(&self) -> Vec<LoopLine> {
+        self.0.with_open(|model| loop_lines_of(model.document()))
+    }
+}
 
 /// What an edit sees when the program has no facts to name things with: nothing is edited.
 struct NoEnv;
@@ -656,6 +668,7 @@ pub(crate) fn install(parts: Parts<'_>) {
         Arc::clone(&index),
         Arc::clone(&parts.facts) as Arc<dyn HealthFacts>,
     );
+    results.set_loops(Arc::new(ProgramLoops(Arc::clone(&parts.profile))));
     // The main window's Health number follows the same results (MAIN-HEALTH).
     crate::main_health::set_program_health(crate::main_health::HealthCount::new(
         Arc::clone(&index),

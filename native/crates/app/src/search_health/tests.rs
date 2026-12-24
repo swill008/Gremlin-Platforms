@@ -493,7 +493,7 @@ fn a_loaded_osc_input_follows_its_uid_in_oscs_rows() {
     let saved_number = row.input_id + 8;
     let action = "11111111-1111-1111-1111-111111111111";
     let xml = format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{UUID_OSC}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{saved_number}</input-id><osc-uid>{uid}</osc-uid><action-configuration><root-action>{action}</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"{action}\" type=\"root\"><actions/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{UUID_OSC}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{saved_number}</input-id><osc-uid>{uid}</osc-uid><binding id=\"{action}\"><behavior>button</behavior></binding></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
     );
     let path = w.dir.join("osc.xml");
     std::fs::write(&path, xml).unwrap();
@@ -544,7 +544,7 @@ fn the_open_profile_refreshes_its_osc_inputs_when_oscs_rows_change() {
     let uid = row.uid_text().expect("a uid").to_owned();
     let action = "11111111-1111-1111-1111-111111111111";
     let xml = format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{UUID_OSC}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{}</input-id><osc-uid>{uid}</osc-uid><action-configuration><root-action>{action}</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"{action}\" type=\"root\"><actions/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{UUID_OSC}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{}</input-id><osc-uid>{uid}</osc-uid><binding id=\"{action}\"><behavior>button</behavior></binding></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
         row.input_id
     );
     let path = w.dir.join("osc-refresh.xml");
@@ -810,16 +810,14 @@ const STICK_OTHER_ID: &str = "0b0b0b0b-1111-2222-3333-444455556666";
 /// `<devices>` entries.
 fn named_profile_xml(device: &str, devices: &str) -> String {
     let action = "11111111-1111-1111-1111-111111111111";
-    let root = "22222222-2222-2222-2222-222222222222";
+    let start = "22222222-2222-2222-2222-222222222222";
     format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{{{}}}</device-id>\
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{{{}}}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-         <action-configuration><root-action>{root}</root-action><behavior>button</behavior>\
-         </action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode>\
+         <binding id=\"{start}\"><behavior>button</behavior>\
+         <connect id=\"33333333-3333-3333-3333-333333333333\" to=\"{action}\"/></binding></input></inputs><settings><startup-mode>Last Active</startup-mode>\
          <macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source>\
          </settings><library>\
-         <action id=\"{root}\" type=\"root\"><actions><action-id>{action}</action-id></actions>\
-         <property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>\
          <action id=\"{action}\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name>\
          <value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>1</value>\
          </property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value>\
@@ -1067,6 +1065,24 @@ fn s151_each_profiles_rows_show_the_name_their_own_profile_stored() {
     for row in &held_rows {
         assert_eq!(row.device_name, "Held Name");
     }
+    index.stop();
+    w.finish();
+}
+
+/// 16 S25, 01 S269: the open profile's loops reach Health through the program's loop source;
+/// Fails on old code: no loop source.
+#[test]
+fn the_program_hands_the_open_profiles_loops_to_health() {
+    let w = world("loops");
+    let slot = ProfileOwnersSlot::default();
+    let looped = named_profile_xml(EVO_ID, "").replace(
+        "</action></library>",
+        "<connect id=\"44444444-4444-4444-4444-444444444444\" point=\"out\" to=\"11111111-1111-1111-1111-111111111111\"/></action></library>",
+    );
+    let (profile, index, _) = open_rows_of(&w, &slot, &looped);
+    let lines = ProgramLoops(Arc::clone(&profile)).lines();
+    assert_eq!(lines.len(), 1, "the one binding loops through its one box");
+    assert_eq!(lines[0].boxes, ["11111111-1111-1111-1111-111111111111"]);
     index.stop();
     w.finish();
 }

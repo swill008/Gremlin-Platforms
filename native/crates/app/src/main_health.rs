@@ -4,7 +4,7 @@
 //! Health and of the output module's can't-send check.
 //!
 //! - [`HealthCount`] is `health.broken_count()` (the toolbar's Health number): the open profile's
-//!   rows with the `notFound` finding, over the one [`HealthResults`] the Health window's backend
+//!   rows with the `notFound` or loop finding, over the one [`HealthResults`] the Health window's backend
 //!   also uses, and its change notice: a change of the results is queued to the main thread and
 //!   told as `healthChanged`. The program keeps it ([`program_health`], like
 //!   `program_owners::program`) once `search_health::install` has built the results.
@@ -26,8 +26,9 @@ use gremlin_ui::backends::health::HealthResults;
 use gremlin_ui::module_window::CantSend;
 use serde_json::{json, Value};
 
-/// The check Health's toolbar number counts.
-const NOT_FOUND: &str = "notFound";
+/// The checks Health's toolbar number counts: a binding whose output isn't found and a binding
+/// whose boxes loop without a Wait box (01 S197, S270). "Not linked" is no fault.
+const COUNTED: [&str; 2] = ["notFound", gremlin_core::health::loops::CHECK];
 
 /// The open profiles' rows, each with its findings.
 type OpenFindings = Vec<(Arc<SearchRow>, Vec<Finding>)>;
@@ -49,7 +50,8 @@ impl HealthCount {
         })
     }
 
-    /// `health.broken_count()`: the open profile's bindings whose output isn't found.
+    /// `health.broken_count()`: the open profile's bindings whose output isn't found or whose
+    /// boxes loop without a Wait box.
     pub(crate) fn count(&self) -> i32 {
         let open: Vec<Arc<SearchRow>> = self
             .index
@@ -59,7 +61,11 @@ impl HealthCount {
             .cloned()
             .collect();
         let counts = self.results.counts(&open);
-        i32::try_from(counts.get(NOT_FOUND).copied().unwrap_or(0)).unwrap_or(i32::MAX)
+        let total: i64 = COUNTED
+            .iter()
+            .map(|check| counts.get(check).copied().unwrap_or(0))
+            .sum();
+        i32::try_from(total).unwrap_or(i32::MAX)
     }
 
     /// The open profile's rows that have a finding, each with its findings (the control API's

@@ -20,6 +20,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::health::loops::{self, LoopLine};
 use gremlin_core::health::{self as core_health, Finding, Row, Target, CHECKS};
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::references::Target as RefTarget;
@@ -45,6 +46,14 @@ pub trait DeviceChanges: Send + Sync {
     /// Calls `callback` whenever a device is plugged in or out (any thread). `Err` is the
     /// reason it can't be followed (tests, early start): the window tries again next time.
     fn follow(&self, callback: Callback) -> Result<(), String>;
+}
+
+/// The open profile's loops (01 S269): the loop check is about the profile's boxes, not about
+/// the index's rows, so the program hands the lines over and the results put each on its
+/// binding's first row.
+pub trait LoopSource: Send + Sync {
+    /// The open profile's bindings whose boxes loop without a Wait box (none: no profile).
+    fn lines(&self) -> Vec<LoopLine>;
 }
 
 /// What the window's model hears (the Qt side: `health_model::health_changed` and `notice`).
@@ -116,9 +125,39 @@ pub fn key_of(row: &SearchRow) -> String {
     core_health::row_key(&health_row(row))
 }
 
+/// The row is of the open profile, is the binding's own (not a child mode's copy) and belongs
+/// to the start `line` names: the first such row carries the line (01 S269: the ⚠ is on the
+/// binding's action).
+fn carries(row: &SearchRow, line: &LoopLine) -> bool {
+    let start = &line.start;
+    row.source == "open"
+        && row.inherited_from.is_empty()
+        && row.mode == start.mode
+        && row.binding_index + 1 == usize::try_from(start.n).unwrap_or(0)
+        && row.input_id == loops::id_key_of(start)
+        && input_type_name(row.input_type).map_or_else(|| row.input_type.to_string(), str::to_owned)
+            == start.input_type
+        && gremlin_core::modules::guid_key(&row.device_guid)
+            == gremlin_core::modules::guid_key(&start.device)
+}
+
 // ---- the results (the one cached copy) ---------------------------------------
 
-type Found = Arc<HashMap<String, Vec<Finding>>>;
+/// What the rules found: the rows' findings by row key, and the loop lines by the identity of the
+/// row that carries each (two boxes of one name share a row key, but a loop is one line, 01 S269).
+#[derive(Default)]
+pub struct Worked {
+    by_key: HashMap<String, Vec<Finding>>,
+    /// The row's address (valid while the snapshot is held) -> the loop finding and the boxes.
+    loops: HashMap<usize, (Finding, String)>,
+}
+
+type Found = Arc<Worked>;
+
+/// A row's identity within one snapshot.
+fn identity(row: &SearchRow) -> usize {
+    std::ptr::from_ref(row) as usize
+}
 
 struct ResultsState {
     /// The snapshot the results were worked out for.
@@ -135,6 +174,7 @@ pub struct HealthResults {
     facts: Arc<dyn HealthFacts>,
     state: Mutex<ResultsState>,
     listeners: Mutex<Vec<Callback>>,
+    loops: Mutex<Option<Arc<dyn LoopSource>>>,
 }
 
 impl HealthResults {
@@ -145,10 +185,11 @@ impl HealthResults {
             facts,
             state: Mutex::new(ResultsState {
                 rows: None,
-                found: Arc::new(HashMap::new()),
+                found: Arc::new(Worked::default()),
                 generation: 0,
             }),
             listeners: Mutex::new(Vec::new()),
+            loops: Mutex::new(None),
         });
         let weak = Arc::downgrade(&results);
         index.add_listener(Arc::new(move || {
@@ -159,13 +200,18 @@ impl HealthResults {
         results
     }
 
+    /// Where the open profile's loops come from (the program sets it once; none: no loop check).
+    pub fn set_loops(&self, source: Arc<dyn LoopSource>) {
+        *lock(&self.loops) = Some(source);
+    }
+
     /// Forgets the results (the device list changed, or anything else the rules read) and
     /// tells the listeners; the next read works them out.
     pub fn invalidate(&self) {
         {
             let mut state = lock(&self.state);
             state.rows = None;
-            state.found = Arc::new(HashMap::new());
+            state.found = Arc::new(Worked::default());
             state.generation += 1;
         }
         self.notify();
@@ -211,11 +257,25 @@ impl HealthResults {
         let rows: Vec<Row> = snapshot.iter().map(|r| health_row(r)).collect();
         // One snapshot of the device answers for this work-out, thrown away after it.
         let ask = AskOnce::new(self.facts.as_ref());
-        let worked: HashMap<String, Vec<Finding>> = core_health::compute(&rows, &ask)
+        let by_key: HashMap<String, Vec<Finding>> = core_health::compute(&rows, &ask)
             .into_iter()
             .map(|found| (found.key, found.findings))
             .collect();
-        let worked = Arc::new(worked);
+        // The loop lines, each on its binding's first row, after the row's other findings
+        // (the loop check is last in `CHECKS`).
+        let mut loop_rows: HashMap<usize, (Finding, String)> = HashMap::new();
+        let source = lock(&self.loops).clone();
+        let lines = source.map(|s| s.lines()).unwrap_or_default();
+        for (line, finding) in lines.iter().zip(core_health::loop_findings(&lines)) {
+            let Some(row) = snapshot.iter().find(|r| carries(r, line)) else {
+                continue;
+            };
+            loop_rows.insert(identity(row), (finding, line.names.join(", ")));
+        }
+        let worked = Arc::new(Worked {
+            by_key,
+            loops: loop_rows,
+        });
         let mut state = lock(&self.state);
         // A reset while the rules ran (a device came or went) means what they read may be
         // old: the answer goes to this caller only, the next read works it out again.
@@ -227,12 +287,21 @@ impl HealthResults {
         worked
     }
 
+    /// The boxes a loop line names ("" for a row that carries no loop line).
+    pub fn loop_boxes(&self, row: &SearchRow) -> String {
+        self.results()
+            .loops
+            .get(&identity(row))
+            .map(|(_, boxes)| boxes.clone())
+            .unwrap_or_default()
+    }
+
     /// A row's findings, in `CHECKS` order (none: empty).
     pub fn findings(&self, row: &SearchRow) -> Vec<Finding> {
-        self.results()
-            .get(&key_of(row))
-            .cloned()
-            .unwrap_or_default()
+        let found = self.results();
+        let mut own = found.by_key.get(&key_of(row)).cloned().unwrap_or_default();
+        own.extend(found.loops.get(&identity(row)).map(|(f, _)| f.clone()));
+        own
     }
 
     /// Rows with each check among `rows` (`health.counts(rows)`).
@@ -240,7 +309,11 @@ impl HealthResults {
         let found = self.results();
         let mut total: BTreeMap<&'static str, i64> = CHECKS.iter().map(|c| (*c, 0)).collect();
         for row in rows {
-            for finding in found.get(&key_of(row)).into_iter().flatten() {
+            for finding in found.by_key.get(&key_of(row)).into_iter().flatten() {
+                *total.entry(finding.check).or_default() += 1;
+            }
+            // A loop is one line, on one row (not on every row that shares its key).
+            if let Some((finding, _)) = found.loops.get(&identity(row)) {
                 *total.entry(finding.check).or_default() += 1;
             }
         }
@@ -319,12 +392,16 @@ impl HealthBackend for RustHealthBackend {
                     .findings(&found)
                     .into_iter()
                     .map(|f| HealthFinding {
-                        detail: found
-                            .unlinked
-                            .as_ref()
-                            .filter(|_| f.check == "notLinked")
-                            .map(core_health::link_detail)
-                            .unwrap_or_default(),
+                        detail: if f.check == loops::CHECK {
+                            self.results.loop_boxes(&found)
+                        } else {
+                            found
+                                .unlinked
+                                .as_ref()
+                                .filter(|_| f.check == "notLinked")
+                                .map(core_health::link_detail)
+                                .unwrap_or_default()
+                        },
                         path: found
                             .unlinked
                             .as_ref()
@@ -333,7 +410,13 @@ impl HealthBackend for RustHealthBackend {
                             .unwrap_or_default(),
                         check: f.check.to_owned(),
                         why: f.why,
-                        fix: f.fix.to_owned(),
+                        // The Why panel's own words for a loop (01 S271); the API's `fix`
+                        // is the check's (13 S74).
+                        fix: if f.check == loops::CHECK {
+                            loops::PANEL.to_owned()
+                        } else {
+                            f.fix.to_owned()
+                        },
                     })
                     .collect(),
                 None => {
