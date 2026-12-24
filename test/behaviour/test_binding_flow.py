@@ -117,6 +117,10 @@ def profile(program: Program, tmp_path: Path) -> Path:
     path = tmp_path / "Binding Flow.xml"
     shutil.copy(PROFILES / "amore_load_profile.xml", path)
     need(program, "run.stop")
+    if need(program, "state").get("unsaved"):
+        # The last test's changes (to its own copy in its own folder) are saved so the
+        # next profile can open: `profile.load` refuses over unsaved changes.
+        need(program, "profile.save")
     need(program, "profile.load", path=str(path))
     return path
 
@@ -124,12 +128,8 @@ def profile(program: Program, tmp_path: Path) -> Path:
 @pytest.fixture
 def control(program: Program, profile: Path) -> int:
     """The number of a Test Stick button that has no binding in the profile."""
-    rows = need(program, "bindings.list")["bindings"]
-    used = {
-        int(r["input"]["id"])
-        for r in rows
-        if r["device_name"] == STICK and r["input"]["type"] == "button"
-    }
+    rows = need(program, "bindings.list", device=STICK_ID)["bindings"]
+    used = {int(r["input"]["id"]) for r in rows if r["input"]["type"] == "button"}
     number = FIRST_FREE_BUTTON
     while number in used:
         number += 1
@@ -171,13 +171,14 @@ def open_page(ui: Ui, program: Program) -> str:
 
 
 def row_of(program: Program, number: int) -> dict[str, Any]:
-    rows = [
-        r
-        for r in need(program, "bindings.list")["bindings"]
-        if r["device_name"] == STICK
-        and r["input"]["type"] == "button"
-        and int(r["input"]["id"]) == number
-    ]
+    # Filtered by the stick's guid and the input: the profile's device names are empty
+    # until a save (13 S71).
+    rows = need(
+        program,
+        "bindings.list",
+        device=STICK_ID,
+        input={"type": "button", "id": number},
+    )["bindings"]
     assert len(rows) == 1, f"expected one binding on button {number}: {rows}"
     return rows[0]
 
@@ -562,8 +563,8 @@ def test_the_update_window_converts_an_old_layout_home_and_the_profile_opens(
     profiles = home / "Gremlin Platforms" / "profiles"
     profiles.mkdir(parents=True)
     old_file = profiles / "Old Layout.xml"
-    old_file.write_text(OLD_PROFILE, encoding="utf-8")
-    zip_path = tmp_path / "originals.zip"
+    old_file.write_bytes(OLD_PROFILE.encode("utf-8"))  # bytes: no CRLF on Windows
+    zip_path = home / "originals.zip"  # a test copy refuses a zip outside its home
 
     started = Program(home)
     try:
