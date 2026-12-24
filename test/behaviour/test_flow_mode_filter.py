@@ -109,6 +109,10 @@ def ui(program: Program) -> Iterator[Ui]:
     view = Ui(program)
     yield view
     try:
+        # The choice is kept program-wide (question 1 a) and nothing else resets
+        # it: every test ends on All Modes so a rerun in one program starts clean.
+        for found in [t for t in view.shown_titles() if EDITOR in t]:
+            view.act(found, SHOW_ALL)
         need(program, "run.stop")
     finally:
         view.close_all()
@@ -163,7 +167,7 @@ def rig(program: Program, tmp_path: Path) -> Iterator[Rig]:
 # -- small helpers ------------------------------------------------------------
 
 
-def open_editor(ui: Ui) -> str:
+def open_editor(ui: Ui, *, reset: bool = True) -> str:
     """The editor, opened on Button 1 as `window.open` does, then Show Everything
     (opened on one control it shows only that control's path, 16 S63); its title."""
     ui.call(
@@ -180,6 +184,11 @@ def open_editor(ui: Ui) -> str:
         assert time.monotonic() < deadline, f"no shown window titled '{EDITOR}'"
         time.sleep(POLL_S)
     ui.act(title, "flowEditor.show.everything")
+    if reset:
+        # Start from All Modes: a mode kept by an earlier test (or run) is cleared
+        # first, and the reset itself is checked.
+        ui.act(title, SHOW_ALL)
+        wait_for(ui, title, "")
     return title
 
 
@@ -222,10 +231,23 @@ def assert_dim(c: dict[str, Any], dim_mode: str | None) -> None:
         want = dim_mode is not None and mode_name(c, entry) == dim_mode
         assert bool(entry.get("dim", False)) is want, (dim_mode, entry)
     by_id = {str(b["id"]): b for b in c["boxes"]}
+    compared = 0
     for line in c["connections"]:
         end = by_id.get(str(line["to"]))
         if end is not None:
+            compared += 1
             assert bool(line.get("dim", False)) is bool(end.get("dim", False)), line
+    assert compared >= 1, "no connection was compared: the profile draws none"
+    # A central gate is dim by its mode (contract 1); none is drawn unless chosen.
+    for gate in c.get("central", []):
+        want = dim_mode is not None and mode_name(c, gate) == dim_mode
+        assert bool(gate.get("dim", False)) is want, (dim_mode, gate)
+    # The inherited chip is dim by its child mode (Combat has no parent here, so
+    # none is drawn; a profile that gives one is checked the same way).
+    for index, entry in enumerate(c["modes"]):
+        if "inherited" in entry:
+            want = dim_mode is not None and str(entry["mode"]) == dim_mode
+            assert bool(entry["inherited"].get("dim", False)) is want, (index, entry)
 
 
 def box_of(c: dict[str, Any], box_id: object) -> dict[str, Any]:
@@ -287,7 +309,8 @@ def test_the_choice_is_kept_program_wide(ui: Ui, rig: Rig) -> None:
     ui.act(title, "flowEditor.show.everything")
     assert_dim(wait_for(ui, title, "Combat"), "Default")
     ui.close_all()
-    reopened = open_editor(ui)  # open_editor ends with Show Everything again
+    # Not reset: the point is what the reopened editor restored.
+    reopened = open_editor(ui, reset=False)
     assert_dim(wait_for(ui, reopened, "Combat"), "Default")
 
 
@@ -302,7 +325,7 @@ def test_the_api_can_still_act_on_a_dimmed_box(ui: Ui, rig: Rig) -> None:
     assert dim_box.get("dim") is True, dim_box
     x, y = place(dim_box)
     answer = ui.act(title, "flowEditor.box.move", box=dim_box["id"], x=x + 480, y=y)
-    assert not (isinstance(answer, dict) and answer.get("ran") is False), answer
+    assert answer.get("ran") is True, answer
     moved = box_of(chart(ui, title), dim_box["id"])
     assert place(moved) == (x + 480, y), moved
     assert moved.get("dim") is True
@@ -319,12 +342,16 @@ def test_tidy_everything_includes_dimmed_items(ui: Ui, rig: Rig) -> None:
     dim_box = boxes_by_mode(c)["Default"][0]
     assert dim_box.get("dim") is True, dim_box
     x, y = place(dim_box)
-    ui.act(title, "flowEditor.box.move", box=dim_box["id"], x=x + 1600, y=y + 900)
+    far = (x + 1600, y + 900)
+    moved = ui.act(title, "flowEditor.box.move", box=dim_box["id"], x=far[0], y=far[1])
+    assert moved.get("ran") is True, moved
+    # The move must have worked BEFORE Tidy, or "left in place" proves nothing.
+    assert place(box_of(chart(ui, title), dim_box["id"])) == far
     ui.act(title, "flowEditor.tidy.everything")
     deadline = time.monotonic() + WAIT_S
     while True:
         tidy = box_of(chart(ui, title), dim_box["id"])
-        if place(tidy) != (x + 1600, y + 900):
+        if place(tidy) != far:
             break
         assert time.monotonic() < deadline, (
             "Tidy Everything left the dim box where it was"
@@ -360,8 +387,16 @@ def test_a_frame_drag_carries_only_the_normal_boxes(ui: Ui, rig: Rig) -> None:
     frames = chart(ui, title)["frames"]
     assert len(frames) == 1, frames
     inside = {str(i) for i in frames[0]["inside"]}
-    assert {str(dim_box["id"]), str(normal_box["id"])} <= inside, frames
-    ui.act(title, FRAME_MOVE, frame=frames[0]["id"], x=left, y=top + 300)
+    # The normal box is carried, so it is inside. The dim box is geometrically
+    # inside the frame too, but `inside` may leave it out (question 4 a): it is not
+    # required here, and its place is what is checked below.
+    assert str(normal_box["id"]) in inside, frames
+    rect = frames[0]["rect"]
+    dx, dy = place(dim_box)
+    assert rect["x"] <= dx and dx + w <= rect["x"] + rect["w"], (rect, dim_box)
+    assert rect["y"] <= dy and dy + h <= rect["y"] + rect["h"], (rect, dim_box)
+    moved = ui.act(title, FRAME_MOVE, frame=frames[0]["id"], x=left, y=top + 300)
+    assert moved.get("ran") is True, moved
     after = chart(ui, title)
     new = {str(b["id"]): b for b in after["boxes"]}
     assert place(new[str(normal_box["id"])]) == (
