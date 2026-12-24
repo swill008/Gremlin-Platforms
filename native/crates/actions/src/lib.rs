@@ -26,7 +26,6 @@ pub mod condition;
 pub mod hat_buttons;
 pub mod load_profile;
 pub mod map_to_logical_device;
-pub mod reference;
 
 pub mod map_to_keyboard;
 pub mod map_to_mouse;
@@ -43,7 +42,6 @@ pub mod gmap_write;
 pub use gmap_write::py_sort::py_sort;
 pub mod action_feedback;
 pub(crate) mod log_once;
-pub mod plugin_table;
 pub mod props;
 pub mod registry; // 16 S47-S50: each kind's declaration, installed into core's registry
 #[cfg(test)]
@@ -53,7 +51,7 @@ mod testkit;
 #[cfg(test)]
 mod unplug_tests;
 pub mod validity;
-pub mod wait; // 16 S29-S39: the Wait box (declaration now; WAIT adds the run object)
+pub mod wait; // 16 S29-S39: the Wait box
 
 use gremlin_core::wiring::ActionFactory;
 
@@ -79,7 +77,6 @@ pub fn register_all(factory: &mut ActionFactory) {
     merge_axis::register(factory);
     pause_resume::register(factory);
     play_sound::register(factory);
-    reference::register(factory);
     response_curve::register(factory);
     run_command::register(factory);
     send_osc::register(factory);
@@ -87,4 +84,5 @@ pub fn register_all(factory: &mut ActionFactory) {
     split_axis::register(factory);
     tempo::register(factory);
     text_to_speech::register(factory);
+    wait::register(factory);
 }

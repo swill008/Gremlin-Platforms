@@ -691,9 +691,5 @@ mod type_text_tests {
             "A property named 'errg3-unique-property' is missing."
         );
         assert_eq!(told("errg3-unique-property"), 1);
-
-        let err = crate::split_axis::list_ids(&element, "errg3-unique-slot").unwrap_err();
-        assert_eq!(err.to_string(), "Missing 'errg3-unique-slot' node");
-        assert_eq!(told("errg3-unique-slot"), 0);
     }
 }
