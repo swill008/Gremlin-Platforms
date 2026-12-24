@@ -26,7 +26,6 @@ use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::logical_rows::{Ident, Ref as LogicalRef};
 use gremlin_core::modules::{DeviceContext, Kind};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
-use gremlin_core::osc_rows::SETTING_KEYS;
 use gremlin_core::owners::{Doc, OscFilesOwner};
 use gremlin_core::store_host::StoreHost;
 use gremlin_ui::backends::device_pack::Changed;
@@ -163,7 +162,7 @@ impl PackWorld for ProgramWorld {
     ) -> Result<(String, i64), String> {
         self.owners
             .logical
-            .edit(|rows| rows.create(kind, Some(number), None, "", "", uid))
+            .add_unsaved(kind, number, uid.unwrap_or_default())
             .map(|row| (row.uid, row.id))
             .map_err(|error| format!("{error:?}"))
     }
@@ -194,32 +193,9 @@ impl PackWorld for ProgramWorld {
     /// `_create_osc_row(row)`: the new row's uid; `None` when it can't be made (no address,
     /// or the address is taken).
     fn osc_create(&self, row: &Doc) -> Option<String> {
-        let text = |key: &str| match row.get(key) {
-            Some(Value::String(s)) => s.clone(),
-            Some(Value::Null) | None => String::new(),
-            Some(other) => other.to_string(),
-        };
-        let kind = match text("type").as_str() {
-            "" => InputType::JoystickButton,
-            word => InputType::from_name(word).ok()?,
-        };
-        let settings: Doc = SETTING_KEYS
-            .iter()
-            .filter_map(|key| Some(((*key).to_owned(), row.get(*key)?.clone())))
-            .collect();
-        let uid = text("uid");
-        let id = row.get("id").and_then(Value::as_i64);
         self.owners
             .osc
-            .with_rows(|rows| {
-                rows.create(
-                    kind,
-                    &text("label"),
-                    (!uid.is_empty()).then_some(uid.as_str()),
-                    id,
-                    &settings,
-                )
-            })
+            .create_from_row(row)
             .ok()
             .and_then(|made| made.uid_text().map(str::to_owned))
     }
@@ -801,7 +777,6 @@ impl PackOs for ProgramPackOs {
 
 /// The owners the Device Library window and Export / Import Device read through.
 pub(crate) struct ProgramLibrary {
-    #[cfg_attr(not(test), allow(dead_code, reason = "the tests read it"))]
     pub(crate) owners: Arc<ProgramOwners>,
     #[cfg_attr(not(test), allow(dead_code, reason = "the tests read it"))]
     pub(crate) store: Arc<LibraryStore>,
