@@ -70,7 +70,7 @@ fn two_boxes_with_one_id_are_both_imported_and_the_report_names_the_one_given_a_
     // The box with no lane of its own is kept by the load's one rule (W1's F4), in its words.
     assert!(
         out.report
-            .contains("1 box that nothing reaches was kept: map-to-vjoy."),
+            .contains("1 box that nothing reaches was kept: Map to vJoy."),
         "{}",
         out.report
     );

@@ -66,7 +66,9 @@ pub(super) fn keep_unreached_boxes_among(
     let mut labels = Vec::new();
     for at in loose {
         let action = &mut doc.library[at];
-        labels.push(action_label(action));
+        // Its own label, else its kind's shown name, never the type tag (the lead, W3d): the
+        // one box-naming function.
+        labels.push(box_name(action));
         let id = action.attribute("id").unwrap_or_default().to_owned();
         if covered.contains(&id) {
             continue;

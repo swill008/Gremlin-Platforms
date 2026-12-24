@@ -600,3 +600,17 @@ fn the_damaged_file_warnings_declare_their_kind() {
         [WarningKind::Repaired]
     );
 }
+
+/// The kept-box line's names (the lead, W3d): a box is named by its own label, else its kind's
+/// shown name ("Map to vJoy"), never the type tag. Old code: "1 box that nothing reaches was
+/// kept: map-to-vjoy."
+#[test]
+fn a_kept_box_with_no_label_is_named_by_its_kinds_shown_name() {
+    let model = load(
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library><action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>2</value></property></action></library><inputs/></profile>",
+    );
+    assert_eq!(
+        model.load_warnings(),
+        ["1 box that nothing reaches was kept: Map to vJoy."]
+    );
+}

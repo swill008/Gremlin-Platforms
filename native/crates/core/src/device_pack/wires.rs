@@ -755,14 +755,11 @@ fn fresh_box_id(action: &mut Element, place: usize, occurrence: u32) -> String {
     id_key(&fresh)
 }
 
-/// A box's name in the import's report: its own label, else its kind's shown name.
+/// A box's name in the import's report: the one helper the kept-box line uses too
+/// ([`crate::profile_model::box_name`], the one core box-naming function: its own label, else
+/// its kind's shown name).
 fn box_name(action: &Element) -> String {
-    let own = crate::usages::actions::action_label(action);
-    if own.is_empty() {
-        crate::usages::actions::label_of(action)
-    } else {
-        own
-    }
+    crate::profile_model::box_name(action)
 }
 
 /// The boxes [`fresh_box_id`] moved, as the profile holds them after `add_inputs` (which gave
