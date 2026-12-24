@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Binding Flow Editor's left panel, Setup (16 S62, S63, S105): the box "Find a
-// control…", the filters All / Bound / Not bound, and a foldable tree of every device with
+// control…", the filters All / Bound / No actions, and a foldable tree of every device with
 // its controls, the Logical Device, the modes and the outputs, from the editor's setup_json.
 // Picking a control shows only its paths (flowEditor.setup.select); typing and the filters
 // narrow the tree (flowEditor.setup.filter). What is folded is this panel's own state; the
@@ -139,7 +139,7 @@ Item {
             Layout.fillWidth: true
             spacing: Style.dp(4)
             Repeater {
-                model: [["All", "all"], ["Bound", "bound"], ["Not bound", "notBound"]]
+                model: [["All", "all"], ["Bound", "bound"], ["No actions", "notBound"]]
                 Button {
                     required property var modelData
                     property string actionId: "flowEditor.setup.filter"
