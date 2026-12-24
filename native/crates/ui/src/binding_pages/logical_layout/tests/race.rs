@@ -38,6 +38,9 @@ impl Page for Racy {
     fn rows_changed(&self, change: RowChange) {
         self.queue.rows(change);
     }
+    fn step_place(&self) -> gremlin_core::profile_model::StepPlace {
+        self.inner.step_place()
+    }
     fn device_guid(&self) -> String {
         self.inner.device_guid()
     }
@@ -136,15 +139,6 @@ impl LogicalBackend for Racy {
     fn link_record(&self, source: &LinkSource, op: &str) -> Value {
         self.inner.link_record(source, op)
     }
-    fn add_link(&mut self, record: &Value) -> bool {
-        self.inner.add_link(record)
-    }
-    fn remove_link(&mut self, record: &Value) -> bool {
-        self.inner.remove_link(record)
-    }
-    fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value> {
-        self.inner.detach_links(kind, id)
-    }
     fn device_name(&self, guid: &str) -> String {
         self.inner.device_name(guid)
     }
@@ -232,13 +226,6 @@ impl QtSink for Rec {
     fn notify(&mut self, title: &str, text: &str) {
         self.put(&format!("notify|{title}|{text}"));
     }
-    fn actions_changed(&mut self) {
-        self.put("actionsChanged");
-    }
-    fn make_pane_model(&mut self) -> usize {
-        0
-    }
-    fn drop_pane_model(&mut self, _model: usize) {}
 }
 
 struct Rig {
@@ -249,7 +236,7 @@ struct Rig {
 
 fn rig() -> Rig {
     let g = golden();
-    let setup = g["scenarios"]
+    let setup = g.data["scenarios"]
         .as_array()
         .unwrap()
         .iter()

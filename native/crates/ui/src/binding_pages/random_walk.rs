@@ -3,7 +3,9 @@
 //! Random walks over the control pages' row model (journey j11, moved to Rust: user 2026-12-12,
 //! D-RUST-J-WINDOW-TOOLS item 3). One seeded walk calls the same slots j11 called, in a random
 //! order, straight into [`ControlLayout`] over a page's fake backend, and checks after every
-//! step that nothing raised, the rows are consistent and Undo / Redo give the state back.
+//! step that nothing raised, the rows are consistent and Undo / Redo on the profile's one list
+//! give the state back. The action pane's steps of j11 are the row menu's Insert and Edit in
+//! Flow Editor now (16 S124, S134, S149).
 //!
 //! Seeds: 1..=5 by default (fixed, like j11's). `GREMLIN_WALK_SEED=<n>` runs only that seed (to
 //! replay a failure); `GREMLIN_WALK_SEEDS=<a>,<b>,...` runs those seeds instead of the default.
@@ -79,8 +81,8 @@ const GROUPS: [&str; 4] = ["G1", "G2", "Stick", "Panel"];
 const CHOICES: [&str; 22] = [
     "add",
     "add",
-    "action_ok",
-    "action_discard",
+    "insert",
+    "edit_in_flow",
     "rename",
     "clear_name",
     "undo_redo",
@@ -94,7 +96,7 @@ const CHOICES: [&str; 22] = [
     "sort",
     "switch_mode",
     "delete_input",
-    "delete_action",
+    "insert",
     "add_group",
     "rename",
     "reorder",
@@ -231,13 +233,9 @@ impl<P: Page> Walk<'_, P> {
             .collect()
     }
 
-    fn children(&self) -> Vec<(String, i64)> {
-        self.m
-            .rows()
-            .iter()
-            .filter(|r| r.row_kind != "parent" && r.row_kind != "group" && r.sequence_index >= 0)
-            .map(|r| (r.parent_key.clone(), r.sequence_index))
-            .collect()
+    /// The row index of a parent key.
+    fn row_of(&self, key: &str) -> Option<usize> {
+        self.m.rows().iter().position(|r| r.key == key)
     }
 
     fn ok<T>(&self, op: &str, result: Res<T>) {
@@ -292,15 +290,19 @@ impl<P: Page> Walk<'_, P> {
                 &format!("{listed} controls listed, {} parent rows", parents.len()),
             );
         }
-        let (u, r) = self.m.undo_depth();
-        if self.m.can_undo() != (u > 0) || self.m.can_redo() != (r > 0) {
+        // Every parent row carries its small paths and its hover picture (16 S116-S121).
+        for r in &parents {
+            if !r.paths["paths"].is_array() || !r.hover["bindings"].is_array() {
+                self.fail(
+                    "paths and hover",
+                    &format!("{}: {} / {}", r.key, r.paths, r.hover),
+                );
+            }
+        }
+        if !self.m.can_undo() && !self.m.undo_tip().is_empty() {
             self.fail(
                 "undo flags",
-                &format!(
-                    "can_undo {} depth {u}, can_redo {} depth {r}",
-                    self.m.can_undo(),
-                    self.m.can_redo()
-                ),
+                "an Undo tip with Undo greyed while nothing runs",
             );
         }
         let groups = self.m.groups();
@@ -332,21 +334,22 @@ impl<P: Page> Walk<'_, P> {
                 self.ok(op, r);
                 String::new()
             }
-            "action_ok" | "action_discard" => {
-                if p.is_empty() {
-                    return op.into();
+            "insert" => {
+                // The row menu's Insert: "" or a refusal sentence, never a raise.
+                if let Some(row) = self.row_of(&p) {
+                    let _said = self.m.insert_item(row, "tempo");
                 }
-                let r = self.m.begin_new_action(&p);
-                self.ok(op, r);
-                if self.m.has_pane_model() {
-                    if op == "action_ok" {
-                        let r = self.m.commit_pane();
-                        self.ok(op, r);
-                    } else {
-                        self.m.discard_pane();
+                p.clone()
+            }
+            "edit_in_flow" => {
+                if let Some(row) = self.row_of(&p) {
+                    let text = self.m.edit_in_flow(row);
+                    let shown: serde_json::Value =
+                        serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
+                    if shown["mode"] != self.m.mode() || !shown["control"].is_string() {
+                        self.fail("edit in flow", &format!("{p}: {text}"));
                     }
                 }
-                self.m.end_pane();
                 p.clone()
             }
             "rename" => {
@@ -481,16 +484,6 @@ impl<P: Page> Walk<'_, P> {
                 }
                 p.clone()
             }
-            "delete_action" => {
-                let kids = self.children();
-                if let Some((key, seq)) = rng.pick(&kids).cloned() {
-                    let r = self.m.delete_action(&key, seq);
-                    self.ok(op, r);
-                    format!("{key} #{seq}")
-                } else {
-                    String::new()
-                }
-            }
             other => self.fail("unknown op", other),
         };
         format!("{op} {note}").trim().to_owned()
@@ -517,18 +510,22 @@ pub(crate) fn walk<P: Page>(
     };
     w.check_rows();
     for _ in 0..STEPS {
-        let (mem0, rows0, pushed0) = (w.m.page.memento(), w.rows(), w.m.pushed());
+        let (mem0, rows0) = (w.m.page.memento(), w.rows());
         let note = w.gen_and_do(&mut rng, add);
         let op = note.split(' ').next().unwrap_or("").to_owned();
         w.trail.push(note);
         *counts.by_op.entry(op.clone()).or_default() += 1;
         counts.steps += 1;
         w.check_rows();
-        // A step that made one Undo step is undone and redone: the store and the rows come
-        // back exactly (the undo-redo check j11 made, on every step).
-        let plain = !matches!(op.as_str(), "undo" | "redo" | "undo_redo");
-        if plain && w.m.pushed() == pushed0 + 1 && w.m.can_undo() {
-            let (mem1, rows1) = (w.m.page.memento(), w.rows());
+        // A step that changed the store or the profile made one step on the one list: it is
+        // undone and redone, and the store and the rows come back exactly (the undo-redo check
+        // j11 made, on every step). A mode switch and Edit in Flow Editor change nothing.
+        let plain = !matches!(
+            op.as_str(),
+            "undo" | "redo" | "undo_redo" | "switch_mode" | "edit_in_flow"
+        );
+        let (mem1, rows1) = (w.m.page.memento(), w.rows());
+        if plain && (mem1 != mem0 || rows1 != rows0) && w.m.can_undo() {
             let tip = w.m.undo_tip();
             let r = w.m.undo();
             w.ok("undo", r);

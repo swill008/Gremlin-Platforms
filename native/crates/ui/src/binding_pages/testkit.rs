@@ -1,19 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Fakes the pages' golden tests share: a layout store and profile that behave as the fakes behind
-//! `control_layout/testdata/golden.json` did, and log every call in the same words.
+//! `control_layout/testdata/golden.json` did, and log every call in the same words; the profile's
+//! one Undo list (3.5) as a small fake ([`FakeUndo`]) that plays page restores and puts the fake
+//! inputs and Logical Device links back.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
+use gremlin_core::profile_model::{
+    CreateEnv, PagePart, PageRestore, Refusal, StepKind, StepPlace, UndoOutcome, CANT_PUT_BACK,
+};
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    parent_key, ControlLayout, DraftInfo, Event, InputKey, InputScan, Item, Leaf, Link, Page,
-    PageError, ProfileAccess, Res, Row,
+    input_type_value, parent_key, ControlLayout, Event, InputKey, InputScan, Item, Leaf, Page,
+    PageError, ProfileAccess, ProfileEdits, Res, Row, RowPicture, UndoState,
 };
+use super::logical_layout::uuid_text;
+use crate::action_editors::offered::{OfferedKind, OfferedKinds};
 
 /// A hook that runs once inside the next `emit_store_changed`.
 pub(crate) type EmitHook = Rc<RefCell<Option<Box<dyn FnMut()>>>>;
@@ -52,7 +60,7 @@ pub(crate) fn s(v: &str) -> Option<String> {
     Some(v.to_owned())
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct FIn {
     pub(crate) device: String,
     pub(crate) kind: InputType,
@@ -65,12 +73,8 @@ pub(crate) struct FIn {
 #[derive(Default, Clone)]
 pub(crate) struct State {
     pub(crate) locked: bool,
-    pub(crate) waits: bool,
-    pub(crate) outdated: bool,
-    /// As the real library: restoring "none" takes the input away (it was not in the profile),
-    /// an input with no actions still has a snapshot (`Library.snapshot(item, keep_empty=True)`,
-    /// KBD-REDO-LAST-ACTION), and the scan reads from the actions (the random walks set it; the
-    /// golden's fake keeps its fixed data).
+    /// The scan reads from the bindings, so an input with none reports nothing (the random
+    /// walks set it; the golden's fake keeps its fixed data).
     pub(crate) strict_library: bool,
 }
 
@@ -85,7 +89,13 @@ pub(crate) struct FakePage {
     pub(crate) profile: bool,
     pub(crate) live: Vec<String>,
     pub(crate) state: State,
-    pub(crate) draft: Option<FIn>,
+    /// The profile's Map to Logical Device writers (the Logical page's links).
+    pub(crate) links: Vec<Value>,
+    pub(crate) next_action: i64,
+    /// The place this page's steps carry when the fake is the page itself.
+    pub(crate) place: StepPlace,
+    /// The profile's one Undo list.
+    pub(crate) undo: FakeUndo,
     /// Runs once inside the next `emit_store_changed` (a test's re-entrant program event).
     pub(crate) on_emit: EmitHook,
     /// The program's facts `build_facts` hands a build (None: the page asks none).
@@ -131,7 +141,10 @@ impl FakePage {
                 .is_none_or(|p| p.as_bool().unwrap_or(true)),
             live: Vec::new(),
             state: State::default(),
-            draft: None,
+            links: sc["links"].as_array().cloned().unwrap_or_default(),
+            next_action: 100,
+            place: StepPlace::DeviceBindings,
+            undo: FakeUndo::default(),
             on_emit: Rc::default(),
             facts: None,
             build_facts_calls: std::cell::Cell::new(0),
@@ -200,14 +213,6 @@ impl FakePage {
         }
     }
 
-    fn snapshot_of(i: &FIn) -> Value {
-        let mut snap = json!({"sequences": i.seqs, "scan": i.scan});
-        if i.seqs.iter().any(|b| b["label"] == "Damaged") {
-            snap["damaged"] = json!(true);
-        }
-        snap
-    }
-
     fn leaves_of(seqs: &[Value]) -> Vec<Leaf> {
         let mut out = Vec::new();
         for b in seqs {
@@ -222,13 +227,275 @@ impl FakePage {
         out
     }
 
-    fn info(draft: &FIn, whole: bool) -> DraftInfo {
-        DraftInfo {
-            whole,
-            sequences: draft.seqs.len(),
-            fingerprint: Value::Array(draft.seqs.clone()).to_string(),
-            mode: draft.mode.clone(),
+    fn side(&self) -> FakeSide {
+        FakeSide {
+            inputs: self.inputs.clone(),
+            links: self.links.clone(),
         }
+    }
+}
+
+/// What a profile step of the fake puts back: its inputs and its Logical Device links.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct FakeSide {
+    inputs: Vec<FIn>,
+    links: Vec<Value>,
+}
+
+pub(crate) struct FakeStep {
+    pub(crate) label: String,
+    pub(crate) place: StepPlace,
+    page: Option<PagePart>,
+    profile: Option<(FakeSide, FakeSide)>,
+    passes_lock: bool,
+}
+
+impl FakeStep {
+    fn label_in(&self, shown_in: StepPlace) -> String {
+        if self.place == shown_in {
+            self.label.clone()
+        } else {
+            format!("{} ({})", self.label, self.place.words())
+        }
+    }
+}
+
+/// The profile's one Undo list as the fake keeps it: the real list's rules (50 steps, a new
+/// step clears Redo, page steps played through the place's restore, the edit lock, the
+/// settings dialog greying Undo).
+#[derive(Default)]
+pub(crate) struct FakeUndo {
+    pub(crate) undo: Vec<FakeStep>,
+    pub(crate) redo: Vec<FakeStep>,
+    just_undid: bool,
+    restores: Vec<(StepPlace, PageRestore)>,
+    /// A settings dialog is open (16 S84).
+    pub(crate) settings_open: bool,
+    /// How many steps were ever pushed (the walks tell a new step by it).
+    pub(crate) pushed: usize,
+}
+
+impl FakeUndo {
+    fn push(&mut self, step: FakeStep) {
+        self.redo.clear();
+        self.undo.push(step);
+        if self.undo.len() > 50 {
+            self.undo.remove(0);
+        }
+        self.just_undid = false;
+        self.pushed += 1;
+    }
+}
+
+/// A Logical Device link record's link (the profile's Map to Logical Device writer).
+pub(crate) fn kind_by_name(name: &str) -> InputType {
+    match name {
+        "key" => InputType::Keyboard,
+        other => kind_of(other),
+    }
+}
+
+pub(crate) fn name_of_value(v: i64) -> &'static str {
+    match v {
+        1 => "key",
+        2 => "axis",
+        3 => "button",
+        _ => "hat",
+    }
+}
+
+/// The old program's `json.dumps(sort_keys=True, separators=(",", ":"))`.
+pub(crate) fn canon(v: &Value) -> String {
+    fn sorted(v: &Value) -> Value {
+        match v {
+            Value::Object(m) => {
+                let mut keys: Vec<&String> = m.keys().collect();
+                keys.sort();
+                Value::Object(
+                    keys.into_iter()
+                        .map(|k| (k.clone(), sorted(&m[k])))
+                        .collect(),
+                )
+            }
+            Value::Array(a) => Value::Array(a.iter().map(sorted).collect()),
+            other => other.clone(),
+        }
+    }
+    sorted(v).to_string()
+}
+
+fn link_matches(link: &Value, record: &Value) -> bool {
+    uuid_text(link["device_id"].as_str().unwrap()) == uuid_text(record["guid"].as_str().unwrap())
+        && input_type_value(kind_by_name(link["kind"].as_str().unwrap()))
+            == record["src_type"].as_i64().unwrap()
+        && link["id"] == record["src_id"]
+        && link["mode"] == record["mode"]
+        && input_type_value(kind_by_name(link["for_kind"].as_str().unwrap()))
+            == record["logical_type"].as_i64().unwrap()
+        && link["for_id"] == record["logical_id"]
+}
+
+/// The edits of one step of the fake, over its inputs and links, logged in the old words.
+pub(crate) struct FakeEdits<'a>(pub(crate) &'a mut FakePage);
+
+impl ProfileEdits for FakeEdits<'_> {
+    fn find_input(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> Option<InputKey> {
+        ProfileAccess::find_input(&*self.0, guid, kind, id, mode)
+    }
+    fn start_count(&self, real: &InputKey) -> usize {
+        ProfileAccess::start_count(&*self.0, real)
+    }
+    fn create_input(
+        &mut self,
+        guid: &str,
+        kind: InputType,
+        id: i64,
+        mode: &str,
+    ) -> Result<InputKey, Refusal> {
+        let page = &mut *self.0;
+        page.put(format!(
+            "profile.get_input_item({})",
+            fmt(&[
+                s(guid),
+                word(kind).map(str::to_owned),
+                Some(id.to_string()),
+                s(mode),
+                s("create")
+            ])
+        ));
+        let key = InputKey {
+            device: guid.into(),
+            kind,
+            id,
+            mode: mode.into(),
+        };
+        if page.input_pos(&key).is_none() {
+            page.inputs.push(FIn {
+                device: guid.into(),
+                kind,
+                id,
+                mode: mode.into(),
+                seqs: Vec::new(),
+                scan: json!({}),
+            });
+        }
+        Ok(key)
+    }
+    fn drop_inputs(&mut self, keys: &[InputKey]) -> Result<(), Refusal> {
+        let page = &mut *self.0;
+        page.put(format!("profile.drop_inputs({})", keys.len()));
+        for k in keys {
+            if let Some(at) = page.input_pos(k) {
+                page.inputs.remove(at);
+            }
+        }
+        Ok(())
+    }
+    fn drop_control(&mut self, guid: &str, kind: InputType, id: i64) -> Result<(), Refusal> {
+        self.0.put("profile.inputs".into());
+        let doomed: Vec<InputKey> = self
+            .0
+            .inputs
+            .iter()
+            .filter(|i| i.device == guid && i.kind == kind && i.id == id)
+            .map(FakePage::key_of)
+            .collect();
+        if doomed.is_empty() {
+            return Ok(());
+        }
+        self.drop_inputs(&doomed)
+    }
+    fn remove_starts(&mut self, real: &InputKey) -> Result<usize, Refusal> {
+        let page = &mut *self.0;
+        let Some(at) = page.input_pos(real) else {
+            return Ok(0);
+        };
+        let count = page.inputs[at].seqs.len();
+        page.inputs[at].seqs.clear();
+        for _ in 0..count {
+            page.put("lib.release".into());
+        }
+        Ok(count)
+    }
+    fn insert_item(
+        &mut self,
+        guid: &str,
+        kind: InputType,
+        id: i64,
+        mode: &str,
+        tag: &str,
+        env: &CreateEnv,
+    ) -> Result<String, Refusal> {
+        if strs(&self.0.sc["refuse_insert"]).iter().any(|t| t == tag) {
+            return Err(Refusal(format!(
+                "Not connected: {tag} doesn't take what arrives."
+            )));
+        }
+        let key = self.create_input(guid, kind, id, mode)?;
+        let page = &mut *self.0;
+        let vjoy = env
+            .vjoy_first
+            .map_or_else(|| "-".to_owned(), |(n, _)| n.to_string());
+        page.put(format!("profile.insert_item({tag},vjoy={vjoy})"));
+        page.next_action += 1;
+        let id = format!("box-{}", page.next_action);
+        let at = page.input_pos(&key).expect("just made");
+        if page.inputs[at].seqs.is_empty() {
+            page.inputs[at]
+                .seqs
+                .push(json!({"label": "Binding", "dest": "", "leaves": []}));
+        }
+        let leaves = page.inputs[at].seqs[0]["leaves"]
+            .as_array_mut()
+            .expect("a binding's leaves");
+        leaves.push(json!([tag, tag, ""]));
+        Ok(id)
+    }
+    fn detach_logical_links(&mut self, kind: InputType, id: i64) -> Result<(), Refusal> {
+        let page = &mut *self.0;
+        page.put(format!(
+            "detach_links({})",
+            fmt(&[word(kind).map(str::to_owned), Some(id.to_string())])
+        ));
+        page.links.retain(|l| {
+            !(kind_by_name(l["for_kind"].as_str().unwrap()) == kind
+                && l["for_id"].as_i64() == Some(id))
+        });
+        Ok(())
+    }
+    fn add_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
+        let page = &mut *self.0;
+        for record in records {
+            page.put(format!("add_link({})", canon(record)));
+            let guid = record["guid"].as_str().unwrap();
+            if strs(&page.sc["add_fails"]).iter().any(|g| g == guid) {
+                continue;
+            }
+            page.next_action += 1;
+            page.links.push(json!({
+                "for_kind": name_of_value(record["logical_type"].as_i64().unwrap()),
+                "for_id": record["logical_id"],
+                "device_id": uuid_text(guid).unwrap(),
+                "kind": name_of_value(record["src_type"].as_i64().unwrap()),
+                "id": record["src_id"],
+                "mode": record["mode"],
+                "action_id": format!("new-{}", page.next_action),
+                "axis_mode": record.get("axis_mode").cloned().unwrap_or(json!("absolute")),
+                "scale": record.get("scale").cloned().unwrap_or(json!(1.0)),
+                "invert": record.get("invert").cloned().unwrap_or(json!(false)),
+            }));
+        }
+        Ok(())
+    }
+    fn remove_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
+        let page = &mut *self.0;
+        for record in records {
+            page.put(format!("remove_link({})", canon(record)));
+            if let Some(at) = page.links.iter().position(|l| link_matches(l, record)) {
+                page.links.remove(at);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -243,22 +510,20 @@ pub(crate) fn event_line(e: &Event) -> String {
         Event::RevisionChanged => "revisionChanged".into(),
         Event::GroupsChanged => "groupsChanged".into(),
         Event::SelectionChanged => "selectionChanged".into(),
-        Event::PaneModelChanged => "paneModelChanged".into(),
-        Event::PaneLost => "paneLost".into(),
         Event::DataChanged(a, b) => format!("dataChanged({a},{b})"),
         Event::RowsRemoved(a, b) => format!("rowsRemoved({a},{b})"),
         Event::RowsInserted(a, b) => format!("rowsInserted({a},{b})"),
         Event::Notify(t, x) => format!("notify|{t}|{x}"),
-        Event::ActionsChanged => "actionsChanged".into(),
         Event::Log(level, text) => format!("log|{level}|{text}"),
-        Event::PaneModelCreated => "paneModel:create".into(),
-        Event::PaneModelDeleted => "paneModel:delete".into(),
     }
 }
 
 impl Page for FakePage {
     fn event(&self, event: &Event) {
         self.put(event_line(event));
+    }
+    fn step_place(&self) -> StepPlace {
+        self.place
     }
     fn device_guid(&self) -> String {
         self.guid.clone()
@@ -495,17 +760,6 @@ impl Page for FakePage {
     fn can_remove(&self, item: &Item, _mode: &str) -> bool {
         !strs(&self.sc["claimed"]).contains(&item.identifier)
     }
-    fn undo_waits(&self, _pane_open: bool) -> bool {
-        self.state.waits
-    }
-    fn play_link(&mut self, link: &Link, forward: bool) -> Res<()> {
-        self.put(format!(
-            "play_link({},{})",
-            link.op,
-            if forward { "True" } else { "False" }
-        ));
-        Ok(())
-    }
 }
 
 impl ProfileAccess for FakePage {
@@ -545,58 +799,6 @@ impl ProfileAccess for FakePage {
             mode: mode.into(),
         };
         self.input_pos(&key).map(|_| key)
-    }
-    fn create_input(
-        &mut self,
-        guid: &str,
-        kind: InputType,
-        id: i64,
-        mode: &str,
-    ) -> Option<InputKey> {
-        self.put(format!(
-            "profile.get_input_item({})",
-            fmt(&[
-                s(guid),
-                word(kind).map(str::to_owned),
-                Some(id.to_string()),
-                s(mode),
-                s("create")
-            ])
-        ));
-        let key = InputKey {
-            device: guid.into(),
-            kind,
-            id,
-            mode: mode.into(),
-        };
-        if self.input_pos(&key).is_none() {
-            self.inputs.push(FIn {
-                device: guid.into(),
-                kind,
-                id,
-                mode: mode.into(),
-                seqs: Vec::new(),
-                scan: json!({}),
-            });
-        }
-        Some(key)
-    }
-    fn sequences(&self, real: Option<&InputKey>) -> Vec<(usize, String, String)> {
-        let Some(at) = real.and_then(|k| self.input_pos(k)) else {
-            return Vec::new();
-        };
-        self.inputs[at]
-            .seqs
-            .iter()
-            .enumerate()
-            .map(|(i, b)| {
-                (
-                    i,
-                    b["label"].as_str().unwrap().into(),
-                    b["dest"].as_str().unwrap().into(),
-                )
-            })
-            .collect()
     }
     fn leaves(&self, real: Option<&InputKey>) -> Vec<Leaf> {
         real.and_then(|k| self.input_pos(k))
@@ -639,193 +841,208 @@ impl ProfileAccess for FakePage {
         scan.condition = s.get("condition").and_then(Value::as_bool).unwrap_or(false);
         scan
     }
-    fn sequence_count(&self, real: &InputKey) -> usize {
+    fn start_count(&self, real: &InputKey) -> usize {
         self.input_pos(real)
             .map_or(0, |at| self.inputs[at].seqs.len())
-    }
-    fn snapshot(&self, real: &InputKey) -> Option<Value> {
-        self.input_pos(real)
-            .map(|at| Self::snapshot_of(&self.inputs[at]))
-    }
-    fn restore_input(&mut self, key: &InputKey, side: &Option<Value>, check_only: bool) -> Res<()> {
-        self.put(format!(
-            "lib.restore({})",
-            fmt(&[
-                s(&key.device),
-                word(key.kind).map(str::to_owned),
-                Some(key.id.to_string()),
-                s(&key.mode),
-                s(if check_only { "check" } else { "do" }),
-                s(if side.is_none() { "none" } else { "copy" }),
-            ])
-        ));
-        if side
-            .as_ref()
-            .is_some_and(|v| v.get("damaged").and_then(Value::as_bool) == Some(true))
-        {
-            self.put("log|error|damaged copy".into());
-            return Err(PageError::ProfileData(gremlin_core::py_repr::str_repr(
-                "damaged copy",
-            )));
-        }
-        if check_only {
-            return Ok(());
-        }
-        let at = match self.input_pos(key) {
-            Some(at) => at,
-            None => {
-                if side.is_none() {
-                    return Ok(());
-                }
-                self.inputs.push(FIn {
-                    device: key.device.clone(),
-                    kind: key.kind,
-                    id: key.id,
-                    mode: key.mode.clone(),
-                    seqs: Vec::new(),
-                    scan: json!({}),
-                });
-                self.inputs.len() - 1
-            }
-        };
-        match side {
-            None if self.state.strict_library => {
-                self.inputs.remove(at);
-            }
-            None => self.inputs[at].seqs.clear(),
-            Some(v) => {
-                self.inputs[at].seqs = v["sequences"].as_array().cloned().unwrap_or_default();
-                self.inputs[at].scan = v["scan"].clone();
-            }
-        }
-        Ok(())
-    }
-    fn remove_binding(&mut self, real: &InputKey, index: usize) -> Res<()> {
-        if let Some(at) = self.input_pos(real) {
-            self.inputs[at].seqs.remove(index);
-        }
-        self.put("lib.release".into());
-        Ok(())
     }
     fn device_inputs(&self) -> Vec<InputKey> {
         self.put("profile.inputs".into());
         self.inputs.iter().map(Self::key_of).collect()
     }
-    fn drop_inputs(&mut self, keys: &[InputKey]) {
-        self.put(format!("profile.drop_inputs({})", keys.len()));
-        for k in keys {
-            if let Some(at) = self.input_pos(k) {
-                self.inputs.remove(at);
-            }
+
+    fn control_text(&self, kind: InputType, id: i64) -> String {
+        format!("{} {id}", kind.name())
+    }
+    /// The fake's small paths and hover: one entry per binding, named by the binding's label.
+    fn paths_of(&self, guid: &str, rows: &[(InputType, i64)], mode: &str) -> Vec<RowPicture> {
+        rows.iter()
+            .map(|(kind, id)| {
+                let key = InputKey {
+                    device: guid.into(),
+                    kind: *kind,
+                    id: *id,
+                    mode: mode.into(),
+                };
+                let seqs = self
+                    .input_pos(&key)
+                    .map(|at| self.inputs[at].seqs.clone())
+                    .unwrap_or_default();
+                let all: Vec<Value> = seqs
+                    .iter()
+                    .map(|b| json!({"start": b["label"], "plain": b["dest"], "tags": [], "folded": 0}))
+                    .collect();
+                RowPicture {
+                    paths: json!({
+                        "paths": all.iter().take(3).cloned().collect::<Vec<_>>(),
+                        "more": all.len().saturating_sub(3),
+                        "all": all,
+                    }),
+                    hover: json!({"bindings": seqs.iter().map(|b| json!({"start": b["label"]})).collect::<Vec<_>>()}),
+                }
+            })
+            .collect()
+    }
+    fn offered(&self, _guid: &str, kind: InputType, _id: i64, _mode: &str) -> OfferedKinds {
+        let (tag, name) = match kind {
+            InputType::JoystickAxis => ("response-curve", "Response Curve"),
+            _ => ("tempo", "Tempo"),
+        };
+        OfferedKinds {
+            quick: vec![OfferedKind {
+                tag: tag.into(),
+                name: name.into(),
+            }],
+            groups: Vec::new(),
+        }
+    }
+    /// The program's facts for a new box, read before the step: the setup's `vjoy_first`.
+    fn new_box_env(
+        &self,
+        _guid: &str,
+        _kind: InputType,
+        _id: i64,
+        _mode: &str,
+        tag: &str,
+    ) -> CreateEnv {
+        self.put(format!("profile.new_box_env({tag})"));
+        CreateEnv {
+            vjoy_first: self.sc["vjoy_first"].as_i64().map(|n| (n, Some(1))),
+            ..CreateEnv::default()
         }
     }
 
-    fn draft_open(
+    fn edit_step(
         &mut self,
-        real: Option<&InputKey>,
-        seq: Option<usize>,
-        key: &InputKey,
-        blank: bool,
-    ) -> Res<DraftInfo> {
-        self.put(format!(
-            "lib.draft({})",
-            fmt(&[
-                real.map(|_| "real".to_owned()),
-                seq.map(|n| n.to_string()),
-                word(key.kind).map(str::to_owned),
-                s(if blank { "blank" } else { "copy" }),
-            ])
-        ));
-        let seqs = if blank {
-            vec![json!({"label": "New action", "dest": "", "leaves": []})]
+        place: StepPlace,
+        kind: StepKind,
+        label: &str,
+        page: Option<PagePart>,
+        edit: &mut dyn FnMut(&mut dyn ProfileEdits) -> Result<(), Refusal>,
+    ) -> Res<()> {
+        if self.state.locked && kind != StepKind::Move {
+            return Err(PageError::Refused(PROFILE_RUNNING.into()));
+        }
+        let before = self.side();
+        if let Err(refusal) = edit(&mut FakeEdits(&mut *self)) {
+            self.inputs = before.inputs;
+            self.links = before.links;
+            return Err(PageError::Refused(refusal.0));
+        }
+        let after = self.side();
+        let profile = (before != after).then_some((before, after));
+        if profile.is_none() && page.is_none() {
+            return Ok(());
+        }
+        self.undo.push(FakeStep {
+            label: label.to_owned(),
+            place,
+            page,
+            profile,
+            passes_lock: kind == StepKind::Move,
+        });
+        Ok(())
+    }
+    fn push_page_step(&mut self, place: StepPlace, label: &str, part: PagePart, passes_lock: bool) {
+        if part.before == part.after {
+            return;
+        }
+        self.undo.push(FakeStep {
+            label: label.to_owned(),
+            place,
+            page: Some(part),
+            profile: None,
+            passes_lock,
+        });
+    }
+    fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore) {
+        self.undo.restores.retain(|(p, _)| *p != place);
+        self.undo.restores.push((place, restore));
+    }
+    fn undo(&mut self) -> Res<Option<UndoOutcome>> {
+        self.play(true)
+    }
+    fn redo(&mut self) -> Res<Option<UndoOutcome>> {
+        self.play(false)
+    }
+    fn undo_state(&self, shown_in: StepPlace) -> UndoState {
+        let list = &self.undo;
+        let can = |step: Option<&FakeStep>| {
+            !list.settings_open && step.is_some_and(|s| s.passes_lock || !self.state.locked)
+        };
+        let last_change = match (list.just_undid, list.redo.last(), list.undo.last()) {
+            (true, Some(step), _) => Some(format!("Undone: {}", step.label_in(shown_in))),
+            (_, _, Some(step)) => Some(format!("Last change: {}", step.label_in(shown_in))),
+            _ => None,
+        };
+        UndoState {
+            can_undo: can(list.undo.last()),
+            can_redo: can(list.redo.last()),
+            undo_label: list.undo.last().map(|s| s.label_in(shown_in)),
+            redo_label: list.redo.last().map(|s| s.label_in(shown_in)),
+            last_change,
+        }
+    }
+    fn forget_page_steps(&mut self, place: StepPlace) {
+        let keep = |s: &FakeStep| !(s.place == place && s.profile.is_none());
+        let list = &mut self.undo;
+        if list.redo.last().is_some_and(|s| !keep(s)) {
+            list.just_undid = false;
+        }
+        list.undo.retain(keep);
+        list.redo.retain(keep);
+    }
+}
+
+impl FakePage {
+    /// Plays the newest Undo (`back`) or Redo step as the real list does.
+    fn play(&mut self, back: bool) -> Res<Option<UndoOutcome>> {
+        if self.undo.settings_open {
+            return Ok(None);
+        }
+        let newest = if back {
+            self.undo.undo.last()
         } else {
-            match real.and_then(|k| self.input_pos(k)) {
-                None => Vec::new(),
-                Some(at) => match seq {
-                    None => self.inputs[at].seqs.clone(),
-                    Some(n) => vec![self.inputs[at].seqs[n].clone()],
-                },
-            }
+            self.undo.redo.last()
         };
-        let shadow = FIn {
-            device: GUID.into(),
-            kind: InputType::JoystickButton,
-            id: 0,
-            mode: key.mode.clone(),
-            seqs,
-            scan: json!({}),
+        let Some(passes) = newest.map(|s| s.passes_lock) else {
+            return Ok(None);
         };
-        let info = Self::info(&shadow, seq.is_none() && !blank);
-        self.draft = Some(shadow);
-        Ok(info)
-    }
-    fn draft_reopen(&mut self, real: &InputKey, only: Option<usize>) -> Res<DraftInfo> {
-        self.put(format!(
-            "lib.draft({})",
-            fmt(&[s("real"), only.map(|n| n.to_string()), None, s("copy"),])
-        ));
-        let at = self.input_pos(real).expect("the pane's input exists");
-        let seqs = match only {
-            None => self.inputs[at].seqs.clone(),
-            Some(n) => vec![self.inputs[at].seqs[n].clone()],
-        };
-        let shadow = FIn {
-            device: GUID.into(),
-            kind: InputType::JoystickButton,
-            id: 0,
-            mode: real.mode.clone(),
-            seqs,
-            scan: json!({}),
-        };
-        let info = Self::info(&shadow, only.is_none());
-        self.draft = Some(shadow);
-        Ok(info)
-    }
-    fn draft_state(&self) -> Option<(usize, String)> {
-        self.draft
-            .as_ref()
-            .map(|d| (d.seqs.len(), Value::Array(d.seqs.clone()).to_string()))
-    }
-    fn draft_commit(&mut self, real: &InputKey, place: Option<i64>) -> Res<i64> {
-        self.put(format!(
-            "lib.commit({})",
-            fmt(&[place.map(|n| n.to_string())])
-        ));
-        if self.state.outdated {
-            self.put("log|error|outdated".into());
-            return Err(PageError::Outdated("'outdated'".into()));
+        if self.state.locked && !passes {
+            return Err(PageError::Refused(PROFILE_RUNNING.into()));
         }
-        let new: Vec<Value> = self
-            .draft
-            .as_ref()
-            .map(|d| d.seqs.clone())
-            .unwrap_or_default();
-        let at = self.input_pos(real).expect("the pane's input exists");
-        match place {
-            None => {
-                self.inputs[at].seqs = new;
-                Ok(0)
-            }
-            Some(-1) => {
-                self.inputs[at].seqs.push(
-                    new.first()
-                        .cloned()
-                        .unwrap_or(json!({"label": "Action", "dest": "", "leaves": []})),
-                );
-                Ok(self.inputs[at].seqs.len() as i64 - 1)
-            }
-            Some(n) => {
-                let first = new
-                    .first()
-                    .cloned()
-                    .ok_or_else(|| PageError::OutOfRange("no such row".into()))?;
-                self.inputs[at].seqs[n as usize] = first;
-                Ok(n)
-            }
+        let step = if back {
+            self.undo.undo.pop()
+        } else {
+            self.undo.redo.pop()
         }
-    }
-    fn draft_discard(&mut self) {
-        self.put("lib.discard".into());
+        .expect("a newest step");
+        if let Some(page) = &step.page {
+            let Some((_, restore)) = self
+                .undo
+                .restores
+                .iter_mut()
+                .find(|(p, _)| *p == step.place)
+            else {
+                return Err(PageError::Refused(CANT_PUT_BACK.into()));
+            };
+            restore(if back { &page.before } else { &page.after });
+        }
+        if let Some((before, after)) = &step.profile {
+            let side = if back { before } else { after };
+            self.inputs.clone_from(&side.inputs);
+            self.links.clone_from(&side.links);
+        }
+        let outcome = match (&step.page, &step.profile) {
+            (Some(_), None) => UndoOutcome::Page { place: step.place },
+            _ => UndoOutcome::Model,
+        };
+        if back {
+            self.undo.redo.push(step);
+        } else {
+            self.undo.undo.push(step);
+        }
+        self.undo.just_undid = back;
+        Ok(Some(outcome))
     }
 }
 
@@ -873,25 +1090,13 @@ pub(crate) fn run_engine_op<P: Page>(
         "moveGroupUp" => unit(m.move_group_up(&a(0))),
         "moveGroupDown" => unit(m.move_group_down(&a(0))),
         "deleteParents" => unit(m.delete_parents(&list(0))),
-        "deleteAction" => m
-            .delete_action(&a(0), args[1].as_i64().unwrap())
-            .map(|v| json!(v)),
         "undo" => unit(m.undo()),
         "redo" => unit(m.redo()),
-        "beginPane" => m
-            .begin_pane(&a(0), args[1].as_i64().unwrap())
-            .map(|v| json!(v)),
-        "beginNewAction" => m.begin_new_action(&a(0)).map(|v| json!(v)),
-        "paneDirty" => Ok(json!(m.pane_dirty())),
-        "commitPane" => m.commit_pane().map(|v| json!(v)),
-        "discardPane" => {
-            m.discard_pane();
-            Ok(Value::Null)
-        }
-        "endPane" => {
-            m.end_pane();
-            Ok(Value::Null)
-        }
+        "editInFlow" => Ok(json!(m.edit_in_flow(args[0].as_u64().unwrap() as usize))),
+        "insertKinds" => Ok(json!(m.insert_kinds(args[0].as_u64().unwrap() as usize))),
+        "insertItem" => Ok(json!(
+            m.insert_item(args[0].as_u64().unwrap() as usize, &a(1))
+        )),
         _ => return None,
     })
 }
@@ -924,4 +1129,126 @@ pub(crate) fn assert_events(at: &str, got: &[String], want: &Value) {
         got.len(),
         want.len()
     );
+}
+
+/// The page replays' check (the user's answer 3 a): every recorded value is compared with the
+/// program's, or, with `GOLDEN_WRITE=1`, replaced by it, and the file is written back by
+/// [`Golden::finish`] (the one regeneration at the VM check, read with U1 a)'s diff rule).
+pub(crate) struct Golden {
+    pub(crate) data: Value,
+    path: &'static str,
+    write: bool,
+}
+
+impl Golden {
+    /// `text` is the file's content (`include_str!`), `path` the same file from the crate's
+    /// folder (`concat!(env!("CARGO_MANIFEST_DIR"), "/src/...")`).
+    pub(crate) fn new(text: &str, path: &'static str) -> Self {
+        Self {
+            data: serde_json::from_str(text).unwrap(),
+            path,
+            write: std::env::var("GOLDEN_WRITE").is_ok_and(|v| v == "1"),
+        }
+    }
+
+    /// The scenarios as recorded (a copy: the checks write into [`Golden::data`]).
+    pub(crate) fn scenarios(&self) -> Vec<Value> {
+        self.data["scenarios"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    fn step(&mut self, scenario: usize, step: usize) -> &mut Value {
+        &mut self.data["scenarios"][scenario]["steps"][step]
+    }
+
+    /// A step's return value or raise.
+    pub(crate) fn result(&mut self, at: &str, scenario: usize, step: usize, got: &Res<Value>) {
+        let write = self.write;
+        let want = self.step(scenario, step);
+        if write {
+            let object = want.as_object_mut().expect("a step");
+            match got {
+                Ok(v) => {
+                    object.shift_remove("raised");
+                    object.insert("ret".into(), v.clone());
+                }
+                Err(e) => {
+                    object.shift_remove("ret");
+                    object.insert("raised".into(), json!(e.to_string()));
+                }
+            }
+            return;
+        }
+        match (got, want.get("raised")) {
+            (Ok(v), None) => assert_eq!(*v, want["ret"], "{at}: return"),
+            (Err(e), Some(r)) => assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}"),
+            (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
+        }
+    }
+
+    /// A step's event lines.
+    pub(crate) fn events(&mut self, at: &str, scenario: usize, step: usize, got: &[String]) {
+        let write = self.write;
+        let want = &mut self.step(scenario, step)["events"];
+        if write {
+            *want = json!(got);
+        } else {
+            assert_events(at, got, want);
+        }
+    }
+
+    /// A step's field (`props`), whole.
+    pub(crate) fn field(&mut self, at: &str, scenario: usize, step: usize, name: &str, got: Value) {
+        let write = self.write;
+        let want = &mut self.step(scenario, step)[name];
+        if write {
+            *want = got;
+        } else {
+            assert_eq!(got, *want, "{at}: {name}");
+        }
+    }
+
+    /// A step's rows; "same" when they are the rows before the step (`last`).
+    pub(crate) fn rows(
+        &mut self,
+        at: &str,
+        scenario: usize,
+        step: usize,
+        got: &Value,
+        last: &Value,
+    ) {
+        let write = self.write;
+        let want = &mut self.step(scenario, step)["rows"];
+        if write {
+            *want = if got == last {
+                json!("same")
+            } else {
+                got.clone()
+            };
+            return;
+        }
+        let expected = if *want == "same" { last } else { &*want };
+        assert_eq!(got, expected, "{at}: rows");
+    }
+
+    /// A scenario's own field (its final `data()`).
+    pub(crate) fn scenario_field(&mut self, at: &str, scenario: usize, name: &str, got: Value) {
+        let write = self.write;
+        let want = &mut self.data["scenarios"][scenario][name];
+        if write {
+            *want = got;
+        } else {
+            assert_eq!(got, *want, "{at}: {name}");
+        }
+    }
+
+    /// With `GOLDEN_WRITE=1`, writes the program's values back into the file.
+    pub(crate) fn finish(&self) {
+        if self.write {
+            let text = serde_json::to_string(&self.data).unwrap() + "\n";
+            std::fs::write(self.path, text).unwrap();
+        }
+    }
 }

@@ -5,12 +5,12 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
-use gremlin_core::event::InputType;
 use serde_json::{json, Value};
 
 use super::*;
-use crate::binding_pages::control_layout::{parent_key, ControlLayout, USER_ROLE};
+use crate::binding_pages::control_layout::{ControlLayout, ProfileAccess, USER_ROLE};
 use crate::binding_pages::testkit::FakePage;
 
 type TestDriver = Driver<MemoryPage<FakePage>>;
@@ -20,7 +20,6 @@ type Hook = Box<dyn FnMut(&Rc<TestDriver>)>;
 struct Sink {
     driver: Rc<TestDriver>,
     lines: Rc<RefCell<Vec<String>>>,
-    next_pane: usize,
     /// Called on `revisionChanged` (a QML handler calling back into the model).
     on_revision: Option<Hook>,
 }
@@ -30,7 +29,6 @@ impl Sink {
         Self {
             driver: driver.clone(),
             lines: Rc::default(),
-            next_pane: 100,
             on_revision: None,
         }
     }
@@ -68,7 +66,7 @@ impl QtSink for Sink {
         self.put(format!("endReset n={}", self.count()));
     }
     fn signal(&mut self, signal: BaseSignal) {
-        self.put(format!("{signal:?} pane={}", self.driver.pane_model()));
+        self.put(format!("{signal:?}"));
         if signal == BaseSignal::Revision {
             if let Some(mut hook) = self.on_revision.take() {
                 hook(&self.driver);
@@ -81,17 +79,6 @@ impl QtSink for Sink {
     }
     fn notify(&mut self, title: &str, text: &str) {
         self.put(format!("notify|{title}|{text}"));
-    }
-    fn actions_changed(&mut self) {
-        self.put("actionsChanged".into());
-    }
-    fn make_pane_model(&mut self) -> usize {
-        self.next_pane += 1;
-        self.put(format!("makePane -> {}", self.next_pane));
-        self.next_pane
-    }
-    fn drop_pane_model(&mut self, model: usize) {
-        self.put(format!("dropPane({model})"));
     }
 }
 
@@ -125,17 +112,17 @@ fn the_first_rebuild_inserts_the_rows_inside_one_bracket() {
     assert!(n > 0);
     assert_eq!(lines[0], format!("beginInsert(0,{}) n=0", n - 1));
     assert_eq!(lines[1], format!("endInsert n={n}"));
-    assert_eq!(
-        &lines[2..],
-        ["Revision pane=0", "Groups pane=0", "Selection pane=0"]
-    );
+    assert_eq!(&lines[2..], ["Revision", "Groups", "Selection"]);
     same_rows(&d);
     // data() reads the shown rows by role id (UserRole + 1 + index).
     let key = USER_ROLE + 2;
     assert_eq!(d.data(0, key), Some(json!("group:")));
     assert_eq!(d.data(n as i64, key), None);
     assert_eq!(d.role_names()[0], "rowKind");
-    assert_eq!(d.role_names().len(), 32);
+    // 31 base roles (16 S124 takes sequenceIndex, cantSend and bindingTargets; paths and hover
+    // come, 16 S116-S121), then the page's own.
+    assert_eq!(d.role_names().len(), 31);
+    assert_eq!(d.role_names()[29..31], ["paths", "hover"]);
 }
 
 #[test]
@@ -151,10 +138,7 @@ fn a_slot_sends_its_events_in_order_after_the_engine_is_released() {
     assert_eq!(lines[0], "page:storeChanged");
     assert!(lines[1].starts_with("beginInsert(") && lines[1].ends_with(&format!("n={before}")));
     assert_eq!(lines[2], format!("endInsert n={}", before + 1));
-    assert_eq!(
-        &lines[3..],
-        ["Revision pane=0", "Groups pane=0", "Selection pane=0"]
-    );
+    assert_eq!(&lines[3..], ["Revision", "Groups", "Selection"]);
     assert_eq!(d.property(BaseProperty::CanUndo), json!(true));
     same_rows(&d);
     // Undo takes the row away with a remove bracket.
@@ -184,9 +168,9 @@ fn a_handler_calling_back_during_delivery_is_run_and_keeps_the_order() {
     let all = sink.take();
     // The outer step's Revision ran the inner step, which sent the rest of the queue (the
     // outer Groups and Selection) before its own events, so nothing came out of order.
-    let rev = all.iter().position(|l| l == "Revision pane=0").unwrap();
-    assert_eq!(all[rev + 1], "Groups pane=0");
-    assert_eq!(all[rev + 2], "Selection pane=0");
+    let rev = all.iter().position(|l| l == "Revision").unwrap();
+    assert_eq!(all[rev + 1], "Groups");
+    assert_eq!(all[rev + 2], "Selection");
     assert_eq!(all[rev + 3], "page:storeChanged");
     assert_eq!(
         d.read(|e| e.page.groups.clone()).unwrap(),
@@ -231,36 +215,66 @@ fn a_raising_slot_logs_in_its_place_and_returns_its_default() {
         d.call(BaseCall::AddGroup(String::new()), &mut sink),
         Value::Null
     );
-    assert_eq!(
-        d.call(BaseCall::BeginPane("parent:button:9".into(), 0), &mut sink),
-        json!(0)
-    );
     assert_eq!(d.shown_rows(), rows);
     assert!(d.queue.is_empty());
 }
 
+/// D3: an Undo made in another window hands the page's layout to its mailbox and wakes the page;
+/// the page puts it back only at `RestoreQueued`, on its own step. Fails on today's code: the
+/// page kept its own Undo list, there was no mailbox, no wake and no `RestoreQueued`.
 #[test]
-fn the_pane_model_is_made_before_its_signal_and_gone_before_the_close_signal() {
+fn a_restore_from_the_editors_undo_waits_for_the_wake() {
     let d = driver();
     let mut sink = Sink::new(&d);
     d.call(BaseCall::Rebuild, &mut sink);
-    sink.take();
-    let parent = parent_key(InputType::JoystickButton, 1);
-    d.call(BaseCall::BeginNewAction(parent), &mut sink);
-    let lines = sink.take();
-    let made = lines.iter().position(|l| l == "makePane -> 101").unwrap();
-    let signal = lines
-        .iter()
-        .position(|l| l == "PaneModel pane=101")
-        .unwrap();
-    assert!(made < signal, "{lines:?}");
-    assert_eq!(d.pane_model(), 101);
-    d.call(BaseCall::EndPane, &mut sink);
-    let lines = sink.take();
-    let signal = lines.iter().position(|l| l == "PaneModel pane=0").unwrap();
-    let dropped = lines.iter().position(|l| l == "dropPane(101)").unwrap();
-    assert!(signal < dropped, "{lines:?}");
-    assert_eq!(d.pane_model(), 0);
+    let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = Arc::clone(&count);
+    d.set_restore_wake(Some(Box::new(move || {
+        seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    })));
+    d.call(BaseCall::AddGroup("Hat".into()), &mut sink);
+    let with_hat = d.read(|e| e.page.groups.clone()).unwrap();
+    assert_eq!(with_hat, ["Grip", "Hat"]);
+    // The editor's Ctrl+Z: the one list plays the page step through the page's restore, under
+    // the profile's lock, with the page not borrowed by it.
+    let played = d.step("editor", Call::Slot, &mut sink, |e| e.page.profile.undo());
+    assert!(matches!(played, Some(Ok(Some(_)))), "{played:?}");
+    assert_eq!(
+        count.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the page was woken"
+    );
+    assert_eq!(
+        d.read(|e| e.page.groups.clone()).unwrap(),
+        with_hat,
+        "nothing put back before the wake's call"
+    );
+    d.call(BaseCall::RestoreQueued, &mut sink);
+    assert_eq!(d.read(|e| e.page.groups.clone()).unwrap(), ["Grip"]);
+    same_rows(&d);
+}
+
+/// 16 S149, 3.16: the row calls reach the engine through the base, by row index.
+#[test]
+fn the_row_calls_take_a_row_index() {
+    let d = driver();
+    let mut sink = Sink::new(&d);
+    d.call(BaseCall::Rebuild, &mut sink);
+    let row = d
+        .read(|e| e.rows().iter().position(|r| r.row_kind == "parent"))
+        .unwrap()
+        .unwrap() as i64;
+    let shown = d.call(BaseCall::EditInFlow(row), &mut sink);
+    let shown: Value = serde_json::from_str(shown.as_str().unwrap()).unwrap();
+    assert_eq!(shown["mode"], json!("Default"));
+    assert_eq!(d.call(BaseCall::EditInFlow(-1), &mut sink), json!(""));
+    assert_eq!(
+        d.call(BaseCall::EditInFlow(0), &mut sink),
+        json!(""),
+        "a group row"
+    );
+    let kinds = d.call(BaseCall::InsertKinds(row), &mut sink);
+    assert!(kinds.as_str().unwrap().contains("\"quick\""));
 }
 
 #[test]
@@ -298,58 +312,5 @@ fn the_layout_state_reads_the_engine() {
     assert_eq!(state["mode"], json!("Default"));
     assert_eq!(state["rows"].as_array().unwrap().len(), d.row_count());
     assert_eq!(state["rows"][0]["rowKind"], json!("group"));
-    assert_eq!(state["undo"], json!(0));
-}
-
-/// A driver that only knows whether its pane has edits.
-struct Stub(std::cell::Cell<bool>);
-
-impl LayoutDriver for Stub {
-    fn role_names(&self) -> Vec<String> {
-        Vec::new()
-    }
-    fn row_count(&self) -> usize {
-        0
-    }
-    fn data(&self, _row: i64, _role: i32) -> Option<Value> {
-        None
-    }
-    fn call(&self, _call: BaseCall, _sink: &mut dyn QtSink) -> Value {
-        Value::Null
-    }
-    fn property(&self, _property: BaseProperty) -> Value {
-        Value::Null
-    }
-    fn pane_model(&self) -> usize {
-        0
-    }
-    fn layout_state(&self) -> Value {
-        Value::Null
-    }
-    fn pane_has_edits(&self) -> bool {
-        self.0.get()
-    }
-}
-
-/// PLG-PANE-CHECK: any live page's unsaved pane edits show in the one check the plugins ask,
-/// and a page that is gone no longer counts. Fails on the old code: no registry of live
-/// pages existed (it does not compile there), and the check was never installed, so a plugin's
-/// add was never refused for another page's pane.
-#[test]
-fn any_live_pane_with_edits_is_seen_and_a_gone_page_is_not() {
-    let clean = Rc::new(Stub(std::cell::Cell::new(false)));
-    let dirty = Rc::new(Stub(std::cell::Cell::new(false)));
-    register_live(&(Rc::clone(&clean) as Rc<dyn LayoutDriver>));
-    register_live(&(Rc::clone(&dirty) as Rc<dyn LayoutDriver>));
-    assert!(!any_pane_has_edits());
-    dirty.0.set(true);
-    assert!(any_pane_has_edits());
-    drop(dirty);
-    assert!(
-        !any_pane_has_edits(),
-        "a dropped page's weak entry counts for nothing"
-    );
-    // The next registration prunes the dead entry (no leak).
-    register_live(&(Rc::clone(&clean) as Rc<dyn LayoutDriver>));
-    LIVE_DRIVERS.with(|live| assert!(live.borrow().iter().all(|d| d.strong_count() > 0)));
+    assert_eq!(state["undo"]["can_undo"], json!(false));
 }

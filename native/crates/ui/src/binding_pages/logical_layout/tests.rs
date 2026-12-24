@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page against saved answers of the old program's `LogicalLayoutModel` (golden.json, saved answers, kept by hand): writer rows, Assign Hardware, links and their Undo, the writers'
-//! axis settings, adding inputs and the live tint, step by step.
+//! The Logical Device page against saved answers of the old program's `LogicalLayoutModel`
+//! (golden.json, saved answers, the pane's props trimmed by the user's answer 3 a): writer rows,
+//! Assign Hardware, links and their Undo on the one list, the writers' axis settings, adding
+//! inputs and the live tint, step by step.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -9,7 +11,7 @@ use std::rc::Rc;
 use serde_json::{json, Value};
 
 use super::*;
-use crate::binding_pages::control_layout::{input_type_value, Event as CEvent, USER_ROLE};
+use crate::binding_pages::control_layout::{input_type_value, Event as CEvent};
 use crate::binding_pages::testkit::*;
 
 mod race;
@@ -18,30 +20,8 @@ mod walk;
 struct Fake {
     base: FakePage,
     sc: Value,
-    links: Vec<Value>,
-    next_action: i64,
     follow: Rc<Cell<FollowState>>,
     log: Log,
-}
-
-/// The old program's `json.dumps(sort_keys=True, separators=(",", ":"))`.
-fn canon(v: &Value) -> String {
-    fn sorted(v: &Value) -> Value {
-        match v {
-            Value::Object(m) => {
-                let mut keys: Vec<&String> = m.keys().collect();
-                keys.sort();
-                Value::Object(
-                    keys.into_iter()
-                        .map(|k| (k.clone(), sorted(&m[k])))
-                        .collect(),
-                )
-            }
-            Value::Array(a) => Value::Array(a.iter().map(sorted).collect()),
-            other => other.clone(),
-        }
-    }
-    sorted(v).to_string()
 }
 
 fn guid_key(text: &str) -> String {
@@ -51,29 +31,13 @@ fn guid_key(text: &str) -> String {
         .to_lowercase()
 }
 
-fn kind_by_name(name: &str) -> InputType {
-    match name {
-        "key" => InputType::Keyboard,
-        other => kind_of(other),
-    }
-}
-
-fn name_of_value(v: i64) -> &'static str {
-    match v {
-        1 => "key",
-        2 => "axis",
-        3 => "button",
-        _ => "hat",
-    }
-}
-
 impl Fake {
     fn new(sc: &Value, log: Log) -> Self {
+        let mut base = FakePage::new(sc, log.clone());
+        base.place = gremlin_core::profile_model::StepPlace::LogicalDevice;
         Self {
-            base: FakePage::new(sc, log.clone()),
+            base,
             sc: sc.clone(),
-            links: sc["links"].as_array().cloned().unwrap_or_default(),
-            next_action: 100,
             follow: Rc::new(Cell::new(FollowState {
                 input_highlighting: true,
                 suspended: false,
@@ -88,7 +52,7 @@ impl Fake {
     }
 
     fn source(&self, handle: usize) -> LinkSource {
-        let l = &self.links[handle];
+        let l = &self.base.links[handle];
         LinkSource {
             handle,
             device_id: uuid_text(l["device_id"].as_str().unwrap()).unwrap(),
@@ -103,18 +67,6 @@ impl Fake {
             axis_scaling: l["scale"].as_f64().unwrap(),
             button_inverted: l["invert"].as_bool().unwrap(),
         }
-    }
-
-    fn matches(&self, link: &Value, record: &Value) -> bool {
-        uuid_text(link["device_id"].as_str().unwrap())
-            == uuid_text(record["guid"].as_str().unwrap())
-            && input_type_value(kind_by_name(link["kind"].as_str().unwrap()))
-                == record["src_type"].as_i64().unwrap()
-            && link["id"] == record["src_id"]
-            && link["mode"] == record["mode"]
-            && input_type_value(kind_by_name(link["for_kind"].as_str().unwrap()))
-                == record["logical_type"].as_i64().unwrap()
-            && link["for_id"] == record["logical_id"]
     }
 }
 
@@ -134,9 +86,9 @@ impl LogicalBackend for Fake {
         })
     }
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource> {
-        (0..self.links.len())
+        (0..self.base.links.len())
             .filter(|i| {
-                let l = &self.links[*i];
+                let l = &self.base.links[*i];
                 kind_by_name(l["for_kind"].as_str().unwrap()) == kind
                     && l["for_id"].as_i64() == Some(id)
             })
@@ -144,7 +96,7 @@ impl LogicalBackend for Fake {
             .collect()
     }
     fn link_record(&self, source: &LinkSource, op: &str) -> Value {
-        let l = &self.links[source.handle];
+        let l = &self.base.links[source.handle];
         let scale = l["scale"].as_f64().unwrap();
         json!({
             "op": op,
@@ -158,58 +110,6 @@ impl LogicalBackend for Fake {
             "scale": if scale == 0.0 { 1.0 } else { scale },
             "invert": l["invert"],
         })
-    }
-    fn add_link(&mut self, record: &Value) -> bool {
-        self.put(format!("add_link({})", canon(record)));
-        let guid = record["guid"].as_str().unwrap();
-        if self.sc["add_fails"]
-            .as_array()
-            .is_some_and(|f| f.iter().any(|g| g.as_str() == Some(guid)))
-        {
-            return false;
-        }
-        self.next_action += 1;
-        self.links.push(json!({
-            "for_kind": name_of_value(record["logical_type"].as_i64().unwrap()),
-            "for_id": record["logical_id"],
-            "device_id": uuid_text(guid).unwrap(),
-            "kind": name_of_value(record["src_type"].as_i64().unwrap()),
-            "id": record["src_id"],
-            "mode": record["mode"],
-            "action_id": format!("new-{}", self.next_action),
-            "axis_mode": record.get("axis_mode").cloned().unwrap_or(json!("absolute")),
-            "scale": record.get("scale").cloned().unwrap_or(json!(1.0)),
-            "invert": record.get("invert").cloned().unwrap_or(json!(false)),
-        }));
-        true
-    }
-    fn remove_link(&mut self, record: &Value) -> bool {
-        self.put(format!("remove_link({})", canon(record)));
-        match self.links.iter().position(|l| self.matches(l, record)) {
-            Some(at) => {
-                self.links.remove(at);
-                true
-            }
-            None => false,
-        }
-    }
-    fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value> {
-        self.put(format!(
-            "detach_links({})",
-            fmt(&[word(kind).map(str::to_owned), Some(id.to_string())])
-        ));
-        let mut records = Vec::new();
-        for source in self.links_for(kind, id) {
-            records.push(self.link_record(&source, "remove"));
-        }
-        let doomed: Vec<String> = self
-            .links_for(kind, id)
-            .into_iter()
-            .map(|s| s.action_id)
-            .collect();
-        self.links
-            .retain(|l| !doomed.contains(&l["action_id"].as_str().unwrap().to_owned()));
-        records
     }
     fn device_name(&self, guid: &str) -> String {
         if guid == self.keyboard_guid() {
@@ -230,7 +130,7 @@ impl LogicalBackend for Fake {
         })
     }
     fn action_exists(&self, id: &str) -> bool {
-        self.links.iter().any(|l| l["action_id"] == id)
+        self.base.links.iter().any(|l| l["action_id"] == id)
     }
     fn set_axis_mode(&mut self, id: &str, mode: &str) -> Res<()> {
         let lower = pytext::lower(mode);
@@ -239,21 +139,23 @@ impl LogicalBackend for Fake {
         }
         self.put(format!("action.axis_mode={lower}"));
         let at = self
+            .base
             .links
             .iter()
             .position(|l| l["action_id"] == id)
             .unwrap();
-        self.links[at]["axis_mode"] = json!(lower);
+        self.base.links[at]["axis_mode"] = json!(lower);
         Ok(())
     }
     fn set_axis_scaling(&mut self, id: &str, scale: f64) {
         self.put(format!("action.axis_scaling={scale:?}"));
         let at = self
+            .base
             .links
             .iter()
             .position(|l| l["action_id"] == id)
             .unwrap();
-        self.links[at]["scale"] = json!(scale);
+        self.base.links[at]["scale"] = json!(scale);
     }
     fn set_button_inverted(&mut self, id: &str, inverted: bool) {
         self.put(format!(
@@ -261,11 +163,12 @@ impl LogicalBackend for Fake {
             if inverted { "True" } else { "False" }
         ));
         let at = self
+            .base
             .links
             .iter()
             .position(|l| l["action_id"] == id)
             .unwrap();
-        self.links[at]["invert"] = json!(inverted);
+        self.base.links[at]["invert"] = json!(inverted);
     }
     fn create_many(
         &mut self,
@@ -419,8 +322,14 @@ impl LogicalHooks for FakeHooks {
 
 type Model = ControlLayout<LogicalPage<Fake>>;
 
-fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+fn golden() -> Golden {
+    Golden::new(
+        include_str!("testdata/golden.json"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/binding_pages/logical_layout/testdata/golden.json"
+        ),
+    )
 }
 
 fn input_event(e: &Value, device: &str) -> InputEvent {
@@ -537,7 +446,7 @@ fn props(m: &Model) -> Value {
         "undone": m.undone(), "undoTip": m.undo_tip(), "redoTip": m.redo_tip(),
         "selectionLabel": m.selection_label(), "parentCount": m.parent_count(),
         "parentTitles": m.parent_titles(), "groups": m.groups(), "mode": m.mode(),
-        "selected": m.selected(), "paneDirty": m.pane_dirty(), "keys": keys,
+        "selected": m.selected(), "keys": keys,
         "rowCount": m.row_count(), "stamp": m.page.stamp(), "live": live,
         "timer": m.page.axis_timer_active(),
     })
@@ -545,9 +454,9 @@ fn props(m: &Model) -> Value {
 
 #[test]
 fn matches_the_python_logical_page_step_by_step() {
-    let g = golden();
+    let mut g = golden();
     let mut steps_run = 0;
-    for sc in g["scenarios"].as_array().unwrap() {
+    for (si, sc) in g.scenarios().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let mut m = ControlLayout::new(LogicalPage::new(Fake::new(&sc["setup"], log.clone())));
@@ -558,32 +467,23 @@ fn matches_the_python_logical_page_step_by_step() {
             let at = format!("{name} step {n} {}", step["op"]);
             log.borrow_mut().clear();
             let result = run_op(&mut m, &step["op"]);
-            match (&result, step.get("raised")) {
-                (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}"),
-                (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
-            }
+            g.result(&at, si, n, &result);
             let events: Vec<String> = log.borrow().clone();
-            assert_events(&at, &events, &step["events"]);
+            g.events(&at, si, n, &events);
             log.borrow_mut().clear();
-            assert_eq!(props(&m), step["props"], "{at}: properties");
+            g.field(&at, si, n, "props", props(&m));
             log.borrow_mut().clear();
             let rows = Value::Array(m.rows().iter().map(|r| row_json(&m, r)).collect());
-            let expected = if step["rows"] == "same" {
-                last.clone()
-            } else {
-                step["rows"].clone()
-            };
-            assert_eq!(rows, expected, "{at}: rows");
+            g.rows(&at, si, n, &rows, &last);
             last = rows;
             steps_run += 1;
         }
     }
+    g.finish();
     assert!(
         steps_run > 100,
         "the golden file holds the steps ({steps_run})"
     );
-    let _ = (USER_ROLE, CEvent::PaneLost);
 }
 
 #[test]

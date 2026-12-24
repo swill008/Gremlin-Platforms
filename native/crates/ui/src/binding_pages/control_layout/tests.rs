@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The engine against saved answers of the old program's `ControlLayoutModel` (golden.json, saved answers, kept by hand): every scripted step must give the same return value or raise,
-//! the same signals, notifications, log lines and backend calls in the same order, and the
-//! same properties and rows.
+//! The engine against saved answers of the old program's `ControlLayoutModel` (golden.json, saved
+//! answers, trimmed of the action pane by the user's answer 3 a; `GOLDEN_WRITE=1` writes the
+//! program's values back): every scripted step must give the same return value or raise, the
+//! same signals, notifications, log lines and backend calls in the same order, and the same
+//! properties and rows.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -12,13 +14,19 @@ use serde_json::{json, Value};
 use super::*;
 use crate::binding_pages::testkit::*;
 use gremlin_core::event::InputType;
-use std::collections::BTreeMap;
 
+mod one_list;
 mod scan_batch;
 mod walk;
 
-fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+fn golden() -> Golden {
+    Golden::new(
+        include_str!("testdata/golden.json"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/binding_pages/control_layout/testdata/golden.json"
+        ),
+    )
 }
 
 fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, PageError> {
@@ -49,20 +57,6 @@ fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, PageErro
             if let Some(v) = st.get("locked").and_then(Value::as_bool) {
                 m.page.state.locked = v;
             }
-            if let Some(v) = st.get("waits").and_then(Value::as_bool) {
-                m.page.state.waits = v;
-            }
-            if let Some(v) = st.get("outdated").and_then(Value::as_bool) {
-                m.page.state.outdated = v;
-            }
-            Ok(Value::Null)
-        }
-        "draft_append" => {
-            m.page.draft.as_mut().unwrap().seqs.push(op["seq"].clone());
-            Ok(Value::Null)
-        }
-        "draft_clear" => {
-            m.page.draft.as_mut().unwrap().seqs.clear();
             Ok(Value::Null)
         }
         "set_input" => {
@@ -105,10 +99,6 @@ fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, PageErro
             m.on_reloaded();
             Ok(Value::Null)
         }
-        "drop_steps" => {
-            m.drop_steps();
-            Ok(Value::Null)
-        }
         "writing_external" => {
             m.writing = true;
             m.on_external();
@@ -134,7 +124,6 @@ fn props(m: &ControlLayout<FakePage>) -> Value {
         "groups": m.groups(),
         "mode": m.mode(),
         "selected": m.selected(),
-        "paneDirty": m.pane_dirty(),
         "keys": keys,
         "rowCount": m.row_count(),
     })
@@ -152,9 +141,9 @@ fn row_json(m: &ControlLayout<FakePage>, row: &Row) -> Value {
 
 #[test]
 fn matches_the_python_model_step_by_step() {
-    let g = golden();
+    let mut g = golden();
     let mut steps_run = 0;
-    for sc in g["scenarios"].as_array().unwrap() {
+    for (si, sc) in g.scenarios().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let mut m = ControlLayout::new(FakePage::new(&sc["setup"], log.clone()));
@@ -165,25 +154,14 @@ fn matches_the_python_model_step_by_step() {
             let at = format!("{name} step {n} {}", step["op"]);
             log.borrow_mut().clear();
             let result = run_op(&mut m, &step["op"]);
-            match (&result, step.get("raised")) {
-                (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => {
-                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
-                }
-                (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
-            }
+            g.result(&at, si, n, &result);
             let events: Vec<String> = log.borrow().clone();
-            assert_events(&at, &events, &step["events"]);
+            g.events(&at, si, n, &events);
             log.borrow_mut().clear();
-            assert_eq!(props(&m), step["props"], "{at}: properties");
+            g.field(&at, si, n, "props", props(&m));
             log.borrow_mut().clear();
             let rows = Value::Array(m.rows().iter().map(|r| row_json(&m, r)).collect());
-            let expected = if step["rows"] == "same" {
-                last.clone()
-            } else {
-                step["rows"].clone()
-            };
-            assert_eq!(rows, expected, "{at}: rows");
+            g.rows(&at, si, n, &rows, &last);
             last = rows;
             steps_run += 1;
         }
@@ -195,10 +173,11 @@ fn matches_the_python_model_step_by_step() {
                 data.push(m.data(r, USER_ROLE + 1 + i).unwrap_or(Value::Null));
             }
         }
-        assert_eq!(Value::Array(data), sc["data"], "{name}: data()");
+        g.scenario_field(name, si, "data", Value::Array(data));
     }
+    g.finish();
     assert!(
-        steps_run > 200,
+        steps_run > 120,
         "the golden file holds the steps ({steps_run})"
     );
 }
@@ -217,10 +196,6 @@ fn text_helpers() {
     assert_eq!(py_int("\u{0663}"), Some(3));
     assert_eq!(py_int(""), None);
     assert_eq!(py_int("-"), None);
-    let mut cant = BTreeMap::new();
-    cant.insert(1, "a\nb".to_owned());
-    cant.insert(0, "b\nc".to_owned());
-    assert_eq!(parent_cant_text(&cant), "b\nc\na");
 }
 
 /// Tags in the Find bar (01 S141): "Button 5" is not 15; every tag must match.

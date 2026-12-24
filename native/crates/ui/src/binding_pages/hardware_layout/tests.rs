@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Bindings page against saved answers of the old program's `HardwareLayoutModel` and its store
-//! (golden.json, saved answers, kept by hand): the device and its claimed inputs, the layout,
-//! the Type and Output filters, Delete with the pane open, the announcements, step by step.
+//! (golden.json, saved answers, trimmed of the action pane by the user's answer 3 a): the device
+//! and its claimed inputs, the layout, the Type and Output filters, Delete actions…, the
+//! announcements, step by step.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,7 +14,7 @@ use super::*;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::testkit::strs;
-use crate::binding_pages::testkit::{assert_events, event_line, run_engine_op, FakePage, Log};
+use crate::binding_pages::testkit::{event_line, run_engine_op, FakePage, Golden, Log};
 
 mod walk;
 
@@ -156,7 +157,6 @@ impl HardwareBackend for HFake {
     }
     fn hardware_event(&self, event: &HardwareEvent) {
         self.put(match event {
-            HardwareEvent::PaneChanged => "paneChanged".into(),
             HardwareEvent::FiltersChanged => "filtersChanged".into(),
             HardwareEvent::DeviceChanged => "deviceChanged".into(),
             HardwareEvent::InputItemChanged(i) => format!("inputItemChanged|{i}"),
@@ -202,15 +202,6 @@ impl HardwareBackend for HFake {
             })
             .unwrap_or_default()
     }
-    fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool {
-        let Some(at) = real.and_then(|k| self.base.input_pos(k)) else {
-            return true;
-        };
-        self.base.inputs[at]
-            .seqs
-            .get(index)
-            .is_none_or(|b| b.get("simple").and_then(Value::as_bool).unwrap_or(true))
-    }
     fn type_filter_names(&self) -> Vec<String> {
         [
             "All types",
@@ -229,8 +220,14 @@ impl HardwareBackend for HFake {
 
 type Model = ControlLayout<HardwarePage<HFake>>;
 
-fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+fn golden() -> Golden {
+    Golden::new(
+        include_str!("testdata/golden.json"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/binding_pages/hardware_layout/testdata/golden.json"
+        ),
+    )
 }
 
 fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
@@ -288,27 +285,12 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             unit
         }
         "canDelete" => Ok(json!(m.can_delete(&a(0)))),
-        "deleteAction" => m
-            .delete_action_guarded(&a(0), args[1].as_i64().unwrap())
-            .map(|v| json!(v)),
         "deleteActions" => m.delete_actions(&a(0)).map(|v| json!(v)),
         "keyForDeviceIndex" => Ok(json!(m.key_for_device_index(args[0].as_i64().unwrap()))),
-        "commitPane" => m.commit_pane_announced().map(|v| json!(v)),
         "set_state" => {
             if let Some(v) = op["state"].get("locked").and_then(Value::as_bool) {
                 m.page.b.base.state.locked = v;
             }
-            unit
-        }
-        "draft_append" => {
-            m.page
-                .b
-                .base
-                .draft
-                .as_mut()
-                .unwrap()
-                .seqs
-                .push(op["seq"].clone());
             unit
         }
         "mode_deleted" => {
@@ -340,21 +322,20 @@ fn props(m: &Model) -> Value {
         "undone": m.undone(), "undoTip": m.undo_tip(), "redoTip": m.redo_tip(),
         "selectionLabel": m.selection_label(), "parentCount": m.parent_count(),
         "parentTitles": m.parent_titles(), "groups": m.groups(), "mode": m.mode(),
-        "selected": m.selected(), "paneDirty": m.pane_dirty(), "keys": keys,
+        "selected": m.selected(), "keys": keys,
         "rowCount": m.row_count(),
         "actionType": m.page.action_type(), "destChoices": m.page.dest_choices(),
         "typeFilterKeys": TYPE_FILTERS.map(|(k, _)| k).to_vec(),
         "typeFilterNames": m.page.b.type_filter_names(),
         "guid": m.page.store.guid, "deviceName": m.page.store.device_name,
-        "paneKey": m.pane_key_property(),
     })
 }
 
 #[test]
 fn matches_the_python_device_bindings_page_step_by_step() {
-    let g = golden();
+    let mut g = golden();
     let mut steps_run = 0;
-    for sc in g["scenarios"].as_array().unwrap() {
+    for (si, sc) in g.scenarios().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&sc["setup"], log.clone())));
@@ -365,31 +346,21 @@ fn matches_the_python_device_bindings_page_step_by_step() {
             let at = format!("{name} step {n} {}", step["op"]);
             log.borrow_mut().clear();
             let result = run_op(&mut m, &step["op"]);
-            match (&result, step.get("raised")) {
-                (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => {
-                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
-                }
-                (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
-            }
+            g.result(&at, si, n, &result);
             let events: Vec<String> = log.borrow().clone();
-            assert_events(&at, &events, &step["events"]);
+            g.events(&at, si, n, &events);
             log.borrow_mut().clear();
-            assert_eq!(props(&m), step["props"], "{at}: properties");
+            g.field(&at, si, n, "props", props(&m));
             log.borrow_mut().clear();
             let rows = Value::Array(m.rows().iter().map(|r| row_json(&m, r)).collect());
-            let expected = if step["rows"] == "same" {
-                last.clone()
-            } else {
-                step["rows"].clone()
-            };
-            assert_eq!(rows, expected, "{at}: rows");
+            g.rows(&at, si, n, &rows, &last);
             last = rows;
             steps_run += 1;
         }
     }
+    g.finish();
     assert!(
-        steps_run > 100,
+        steps_run > 90,
         "the golden file holds the steps ({steps_run})"
     );
 }
@@ -409,4 +380,34 @@ fn device_index_and_texts() {
     assert_eq!(device_index(&d, "hat", 1), 9);
     assert_eq!(device_index(&d, "hat", 2), -1);
     assert_eq!(input_key("button", 5), "button:5");
+}
+
+/// 05 S37, S127 and the user's answer 8 a): switching the device keeps the one Undo list, and
+/// Undo of a layout step made on another device puts that device's own held layout back while
+/// the shown device stays. Fails on today's code: `setDevice` dropped every step, and a restore
+/// of another device's layout did nothing.
+#[test]
+fn switching_device_keeps_the_list() {
+    let setup = golden().data["scenarios"][1]["setup"].clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&setup, log.clone())));
+    m.set_device(DEV, "Stick A");
+    m.add_group("Grip").unwrap();
+    assert!(m.can_undo());
+    let other = "22222222-2222-2222-2222-222222222222";
+    m.set_device(other, "Stick B");
+    assert!(m.can_undo(), "the device switch kept the step");
+    assert_eq!(m.undo_tip(), "Undo New Group Grip");
+    log.borrow_mut().clear();
+    m.undo().unwrap();
+    let lines: Vec<String> = log.borrow().clone();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with(&format!("set_pending({DEV},Stick A,"))),
+        "Stick A's own held layout was written: {lines:?}"
+    );
+    assert_eq!(m.page.store.guid, other, "the shown device stayed");
+    let held = m.page.b.pending_layout.clone().unwrap();
+    assert!(!held.groups.contains(&"Grip".to_owned()), "{held:?}");
 }

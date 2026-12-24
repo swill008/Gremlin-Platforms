@@ -64,13 +64,6 @@ impl QtSink for RecSink {
     fn notify(&mut self, title: &str, text: &str) {
         self.put(format!("notify|{title}|{text}"));
     }
-    fn actions_changed(&mut self) {
-        self.put("actionsChanged".into());
-    }
-    fn make_pane_model(&mut self) -> usize {
-        0
-    }
-    fn drop_pane_model(&mut self, _model: usize) {}
 }
 
 /// The backend the Qt model has: the golden tests' fake, sending into the queue.
