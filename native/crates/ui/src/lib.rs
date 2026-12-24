@@ -186,6 +186,8 @@ pub mod auto_mapping_tool_modules; // Rust backend `backends::auto_mapping`
 #[cfg(feature = "qt_base")]
 pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS)
 #[cfg(feature = "qt_base")]
+pub mod action_library_model; // the Action Library window's Qt object (16 S151-S175)
+#[cfg(feature = "qt_base")]
 pub mod action_registry_model;
 #[cfg(feature = "qt_base")]
 pub mod box_form_model;

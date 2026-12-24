@@ -117,6 +117,8 @@ const QT_FILES: &[&str] = &[
     "src/box_form_model.rs",
     "src/convert_window_model.rs",
     "src/flow_editor_model.rs",
+    // 16 S151-S175: the Action Library window's Qt object
+    "src/action_library_model.rs",
     // one bridge for each editor family (split out of it 2026-12-21)
     "src/action_editor_response_curve_bridge.rs",
     "src/action_editor_condition_model_bridge.rs",
