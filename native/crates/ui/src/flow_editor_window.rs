@@ -16,6 +16,7 @@ mod chart;
 mod edits;
 mod library_panel;
 mod lights;
+mod make_flow;
 mod setup;
 mod status;
 #[cfg(test)]
