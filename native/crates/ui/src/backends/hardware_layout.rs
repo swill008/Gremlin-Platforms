@@ -284,6 +284,10 @@ impl<P: ProfileAccess + FollowsDevice> HardwareEnv for RustHardwareBackend<P> {
         claim_of(&doc.unwrap_or_default())
     }
 
+    fn has_module(&self, guid: &str, device_name: &str) -> bool {
+        !guid.is_empty() && self.files.doc(guid, device_name).is_some()
+    }
+
     fn mapping_name(&self, _device_guid: &str, kind: &str, hid: i64) -> Option<String> {
         let device = self.device.borrow().clone()?;
         (device.names)(kind, hid)
