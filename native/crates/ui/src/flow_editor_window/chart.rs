@@ -220,6 +220,18 @@ fn box_line(facts: &dyn UsageFacts, action: &Element, own: Own<'_>) -> String {
     settings_line(facts, action, own)
 }
 
+/// A box's settings line with no profile around it (the Action Library's How it flows, 16 S163).
+pub fn lone_box_line(facts: &dyn UsageFacts, action: &Element) -> String {
+    box_line(
+        facts,
+        action,
+        Own {
+            profile: &Profile::default(),
+            device: None,
+        },
+    )
+}
+
 /// What a box's line knows of the binding it is drawn for: the profile, and its control's
 /// device (a Condition's test of that device names the control alone, as picture 03 does).
 #[derive(Clone, Copy)]

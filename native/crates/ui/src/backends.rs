@@ -14,6 +14,7 @@
 //! subscriptions are tested through the real hub without Qt.
 
 // Search, Health, Xbox Setup, Auto Mapping Tool lists.
+pub mod action_library; // the Action Library window's program side (16 S151-S175)
 pub mod auto_mapping;
 pub mod binding_edits; // the edits Search and Health share
 pub mod device_library; // LIB-VIEW
