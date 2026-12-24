@@ -19,10 +19,10 @@ import "control_menu.js" as ControlMenu
 // properties of the same names and re-exposes pageBar.
 //
 // Too narrow (D-05-APPEARANCE-NARROW): when the row's other columns at
-// their least width (the list's 360, the open pane's 420 plus grip) leave
+// their least width (the list's 360) leave
 // this panel less than its 360, it closes; Appearance… reopens it. A reopen
-// while still too narrow stays until the next change of room (a resize,
-// the pane opening): the user's click isn't undone.
+// while still too narrow stays until the next change of room (a resize):
+// the user's click isn't undone.
 ListAppearancePanel {
     id: _part
 

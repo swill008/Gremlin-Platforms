@@ -515,7 +515,7 @@ Item {
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
             layout: _layout, tree: _tree, kind: "logical", actionKey: "logical", pageTitle: "Logical Device", manyNoun: "rows",
-            quickBeforeHistory: function(st) {
+            quickAfterFind: function(st) {
                 return [ControlMenu.actionRow(_root, "logical.row.assignHardware", "Assign Hardware", undefined,
                                               null, { row: _menuKey })]
             },

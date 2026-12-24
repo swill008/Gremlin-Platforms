@@ -142,7 +142,7 @@ Rectangle {
     property int childHeight: 32
     property int rowSpacing: 4
     property int groupInside: 0
-    // Row placement (AP3): alignment and width % of input rows and the rows under them,
+    // Row placement (AP3): alignment and width % of input rows and the rows under an input,
     // and extra space above each group after the first.
     property string parentAlign: "left"
     property int parentWidthPct: 100
@@ -187,6 +187,9 @@ Rectangle {
     property string colorChildSet: ""
     readonly property color colorChild: colorChildSet.length ? colorChildSet : Style.bgCard
     property bool showChildren: true
+    // False on the pages whose inputs have no rows under them (Device
+    // Bindings, Keyboard): the settings for those rows are hidden there.
+    property bool hasRowsUnderInput: true
     property bool showSummary: true
     // The written-by line's text size.
     property int summaryFont: 11
@@ -321,7 +324,7 @@ Rectangle {
                     title: "Shown"
                     open: _panel.openShown
                     onToggled: (v) => { _panel.openShown = v }
-                    FlagBox { text: "Show feedback and output rows"; source: _panel.showChildren; onUserSet: (v) => { _panel.showChildren = v } }
+                    FlagBox { visible: _panel.hasRowsUnderInput; text: "Show rows under an input"; source: _panel.showChildren; onUserSet: (v) => { _panel.showChildren = v } }
                     FlagBox { text: "Show written by"; source: _panel.showSummary; onUserSet: (v) => { _panel.showSummary = v } }
                     RowLayout {
                         Label { text: "Written-by size"; color: Style.fg; Layout.fillWidth: true }
@@ -474,9 +477,10 @@ Rectangle {
                         Label { text: "Width %"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { objectName: "appearance_parentWidthPct"; from: 20; to: 100; source: _panel.parentWidthPct; onUserSet: (v) => { _panel.parentWidthPct = v } }
                     }
-                    Label { text: "Feedback and output rows"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
-                    AlignPick { objectName: "appearanceChildAlign"; source: _panel.childAlign; onUserSet: (v) => { _panel.childAlign = v } }
+                    Label { visible: _panel.hasRowsUnderInput; text: "Rows under an input"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
+                    AlignPick { visible: _panel.hasRowsUnderInput; objectName: "appearanceChildAlign"; source: _panel.childAlign; onUserSet: (v) => { _panel.childAlign = v } }
                     RowLayout {
+                        visible: _panel.hasRowsUnderInput
                         Label { text: "Width %"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { objectName: "appearance_childWidthPct"; from: 20; to: 100; source: _panel.childWidthPct; onUserSet: (v) => { _panel.childWidthPct = v } }
                     }
@@ -554,7 +558,8 @@ Rectangle {
                     ColorPick { label: "Row color"; swatch: _panel.colorParent; target: "parent" }
                 }
                 FoldSection {
-                    title: "Feedback and Output Row"
+                    title: "Row under an input"
+                    visible: _panel.hasRowsUnderInput
                     open: _panel.openChild
                     onToggled: (v) => { _panel.openChild = v }
                     RowLayout {
@@ -603,7 +608,7 @@ Rectangle {
                     }
                     FlagBox { text: "Bold names"; source: _panel.parentBold; onUserSet: (v) => { _panel.parentBold = v } }
                     RowLayout {
-                        Label { text: "Feedback and output name size"; color: Style.fg; Layout.fillWidth: true }
+                        Label { text: "Name size"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { objectName: "appearance_childFont"; from: 9; to: 20; source: _panel.childFont; onUserSet: (v) => { _panel.childFont = v } }
                     }
                     ColorPick { label: "Text color"; swatch: _panel.colorText; target: "text" }

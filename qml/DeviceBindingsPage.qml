@@ -563,6 +563,7 @@ Item {
             id: _appear
             objectName: "deviceBindingsAppearance"
             pageKey: "device-bindings"
+            hasRowsUnderInput: false
             // Each device keeps its own look (05 S125).
             scopeKey: _root.guid
             scopeChoices: _root.copyScopeChoices

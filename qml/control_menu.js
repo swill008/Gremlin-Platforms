@@ -32,13 +32,13 @@
 //   clearName()       overrides page._askClearName(key, title, user)
 //   clearNameEnabled(st)  default: the row has a name of the user's
 //   rowSingleOnly     Rename only for one row (Insert always is)
-//   quickAfterAdd(st)  rows after Insert
-//   quickBeforeHistory(st) rows after Find uses…, before quickEnd
+//   quickAfterInsert(st)  rows after Insert
+//   quickAfterFind(st) rows after Find uses…, before quickEnd
 //   quickEnd(st)      rows before Appearance…
 //   rowItems(st)      the row's delete, after Appearance… (red)
 //   sortSystemLabel   "By System Name" / "By Key Name" / "By Address"
-//   extraSections(st) [{ at, section }], at: "start", "afterRow",
-//                     "afterGroup", "afterGroups", "end"
+//   extraSections(st) [{ at, section }], at: "start", "afterGroup",
+//                     "afterGroups", "end"
 // A row (one picked) also gets Find uses… after History when the layout has
 // findQuery(key) (ControlLayoutModel): Search filled in on that input.
 // st (passed to the hooks): { locked, onRow, onRowLocked, onGroup, onEmpty,
@@ -244,7 +244,7 @@ function standardActions(page, key, o) {
           run: function(a) {
               var why = String(L.insertItem(T._rowOf(T.rowNamed(a.row, ["parent"]).key), String(a.item)) || "")
               if (why.length)
-                  throw _C().fail("refused", why)
+                  return _C().refused(why)
           } },
         { id: key + ".row.rename", text: "Rename", page: key,
           args: [_rowArg(T),
@@ -393,6 +393,10 @@ function standardMenu(page, opts) {
     var key = o.actionKey
     // The row's key names it (a shown name can repeat; a key never does).
     var rowArgs = { row: page._menuKey }
+    // With several rows picked, Edit in Flow Editor and Insert work on the
+    // first picked control in the list's order (16 S137), not the clicked one.
+    var firstKey = (many && o.tree && o.tree.firstPickedKey.length) ? o.tree.firstPickedKey : page._menuKey
+    var firstArgs = { row: firstKey }
     var groupArgs = { group: page._groupName }
     // While the profile runs, a row's menu keeps only the steps the model
     // allows now (a move, an OSC feedback step; S147).
@@ -405,13 +409,13 @@ function standardMenu(page, opts) {
 
     var quick = []
     if (onRow || onRowLocked) {
-        quick.push(_row(page, key + ".row.editInFlow", "Edit in Flow Editor", undefined, { hint: "Ctrl+E" }, rowArgs))
+        quick.push(_row(page, key + ".row.editInFlow", "Edit in Flow Editor", undefined, { hint: "Ctrl+E" }, firstArgs))
     }
     if (onRow) {
         var single = !o.rowSingleOnly || !many
-        if (!many && o.tree)
-            quick.push(Insert.insertRow(page, o.tree, L, key, page._menuKey))
-        quick = quick.concat(_call(o.quickAfterAdd, st))
+        if (o.tree)
+            quick.push(Insert.insertRow(page, o.tree, L, key, firstKey))
+        quick = quick.concat(_call(o.quickAfterInsert, st))
         if (single)
             quick.push(_row(page, key + ".row.rename", "Rename", undefined, null, rowArgs))
         var clearOn = o.clearNameEnabled ? !!o.clearNameEnabled(st)
@@ -423,7 +427,7 @@ function standardMenu(page, opts) {
             quick.push(_row(page, key + ".row.findUses", "Find uses…",
                             !!searchTextOf(_withTitle(L.findQuery(page._menuKey), page._menuTitle)).length,
                             null, rowArgs))
-        quick = quick.concat(_call(o.quickBeforeHistory, st))
+        quick = quick.concat(_call(o.quickAfterFind, st))
     }
     if (onGroup)
         quick.push(_row(page, key + ".group.rename", "Rename Group", undefined, null, groupArgs))
@@ -454,7 +458,6 @@ function standardMenu(page, opts) {
                     .map(function(e) { return e.section })
     }
     var sections = at("start")
-    sections = sections.concat(at("afterRow"))
     sections.push(onRow ? M.section("group", "Group", [
         M.entry("Group as", function(name) {
             Menus.Commands.runOwn(page._actionOwner, key + ".row.groupAs", { row: rowArgs.row, group: name })

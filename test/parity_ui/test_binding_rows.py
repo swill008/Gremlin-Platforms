@@ -14,17 +14,26 @@ Spec: 16 S115, S124, S125, S126, S132, S136, S137, S138, S147.
 
 from __future__ import annotations
 
-from behaviour.harness import STICK, USER_SEED, Program  # pyright: ignore[reportMissingImports]
+from behaviour.harness import (  # pyright: ignore[reportMissingImports]
+    STICK,
+    USER_SEED,
+    Program,
+)
 
 from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
 from .harness import Ui
+from .test_edit_unplugged import wait_until
 from .test_share_devices import PROFILES
 
 EDITOR = "Binding Flow Editor"
 ROW = "X Axis"
-REMOVED_IDS = ("bindings.action.open", "bindings.action.delete", "bindings.row.addAction")
+REMOVED_IDS = (
+    "bindings.action.open",
+    "bindings.action.delete",
+    "bindings.row.addAction",
+)
 
 
 def _page(program: Program, ui: Ui) -> str:
@@ -38,7 +47,8 @@ def _page(program: Program, ui: Ui) -> str:
     )
     path = program.home / "profiles" / "merge_axis.xml"
     path.parent.mkdir(exist_ok=True)
-    path.write_text((PROFILES / "merge_axis.xml").read_text(encoding="utf-8-sig"), encoding="utf-8")
+    source = (PROFILES / "merge_axis.xml").read_text(encoding="utf-8-sig")
+    path.write_text(source, encoding="utf-8")
     if program.call("state").get("unsaved"):
         program.call("profile.save")
     program.call("profile.load", path=str(path))
@@ -46,12 +56,21 @@ def _page(program: Program, ui: Ui) -> str:
     main = ch.main_title(program)
     ch.wait_card(ui, program, STICK)
     ui.act(main, "home.card.open", row=STICK)
-    wtools.wait(ui, main, lambda r: any(i["text"] == ROW for i in r), "the X Axis row")
+    wtools.wait(
+        ui, main, lambda r: any(i["text"] == ROW for i in r), "the X Axis row"
+    )
     return main
 
 
 def _editor_titles(ui: Ui) -> list[str]:
     return [t for t in ui.shown_titles() if EDITOR in t]
+
+
+def _wait_editor(ui: Ui) -> str:
+    """Waits until a Binding Flow Editor window is listed (its title is the
+    program's, then the editor's name, then the file's); answers its title."""
+    wait_until("the Binding Flow Editor", lambda: bool(_editor_titles(ui)))
+    return _editor_titles(ui)[0]
 
 
 def _close_editors(ui: Ui) -> None:
@@ -73,21 +92,23 @@ def test_a_click_selects_and_nothing_opens(program: Program, ui: Ui) -> None:
 
 
 def test_no_parent_row_has_a_caret(program: Program, ui: Ui) -> None:
-    # S124: fails today, a bound row has the arrow that unfolds its actions.
+    # S124: fails today, the bound X Axis row has the arrow (a text of ▸ or ▾)
+    # that unfolds its actions. The page has no group and no feedback row.
     main = _page(program, ui)
-    carets = [i for i in ui.read(main) if i["name"] == "rowCaret" and i.get("visible", True)]
-    row_names = {str(i["text"]) for i in ui.read(main) if i["name"] == "rowName"}
-    assert ROW in row_names
-    # Only a group heading may still show one.
-    assert len(carets) <= len([i for i in ui.read(main) if i["name"] == "groupName"] or [None])
+    items = ui.read(main)
+    assert ROW in {str(i["text"]) for i in items}
+    arrows = [
+        i for i in items
+        if str(i.get("text", "")) in ("▸", "▾") and i.get("visible", True)
+    ]
+    assert not arrows, arrows
 
 
 def test_double_click_opens_the_editor_at_the_control(program: Program, ui: Ui) -> None:
     # S115, S136: fails today, a double-click does nothing.
     main = _page(program, ui)
     wtools.click(ui, main, ROW, count=2)
-    ui.wait_for(next(iter(_editor_titles(ui)), EDITOR))
-    assert _editor_titles(ui)
+    _wait_editor(ui)
     _close_editors(ui)
 
 
@@ -96,11 +117,11 @@ def test_enter_and_ctrl_e_open_the_editor(program: Program, ui: Ui) -> None:
     main = _page(program, ui)
     wtools.click(ui, main, ROW)
     wtools.key(ui, main, "enter")
-    ui.wait_for(next(iter(_editor_titles(ui)), EDITOR))
+    _wait_editor(ui)
     _close_editors(ui)
     wtools.click(ui, main, ROW)
     wtools.key(ui, main, "ctrl+e")
-    ui.wait_for(next(iter(_editor_titles(ui)), EDITOR))
+    _wait_editor(ui)
     _close_editors(ui)
 
 
@@ -110,7 +131,10 @@ def test_the_row_menu_follows_s132(program: Program, ui: Ui) -> None:
     wtools.click(ui, main, ROW)
     wtools.click(ui, main, ROW, button="right")
     texts = wtools.wait_popup(ui, main, "Edit in Flow Editor")
-    want = ["Edit in Flow Editor", "Insert", "Rename", "Clear Name", "History", "Find uses…"]
+    want = [
+        "Edit in Flow Editor", "Insert", "Rename", "Clear Name", "History",
+        "Find uses…",
+    ]
     at = [texts.index(w) for w in want]
     assert at == sorted(at), texts
     assert "Add Action" not in texts

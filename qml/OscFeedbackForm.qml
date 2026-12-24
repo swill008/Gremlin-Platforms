@@ -116,13 +116,18 @@ Popup {
         ScrollView {
             id: _scroll
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(_editor.implicitHeight, Style.dp(480))
+            Layout.preferredHeight: Math.min(_editorHost.implicitHeight, Style.dp(480))
             contentWidth: availableWidth
             clip: true
-            OscFeedbackEditor {
-                id: _editor
+            // Made only while the window is open, so its declared actions
+            // (osc.feedbackEditor.*) exist only with a draft to act on.
+            Loader {
+                id: _editorHost
+                active: _root.opened
                 width: _scroll.availableWidth
-                layout: _root.layout
+                sourceComponent: OscFeedbackEditor {
+                    layout: _root.layout
+                }
             }
         }
         RowLayout {

@@ -1197,7 +1197,7 @@ Item {
 
             MouseArea {
                 property string actionId: _tree.actionPrefix + (rowKind === "parent" ? ".select"
-                    : (rowKind === "feedback" ? ".feedback.open" : ".group.toggle"))
+                    : (rowKind === "feedback" ? ".select" : ".group.toggle"))
                 z: 1
                 anchors.fill: parent
                 anchors.topMargin: _row.groupTop
@@ -1211,10 +1211,14 @@ Item {
                     // Leave presses on the caret, the grip and the row's own widgets to them.
                     if (mouse.button !== Qt.LeftButton)
                         return
+                    if (_overOwnWidget(mouse))
+                        mouse.accepted = false
+                }
+                // The caret, the grip or a row widget under the pointer.
+                function _overOwnWidget(mouse) {
                     var at = mapToItem(_line, mouse.x, mouse.y)
                     var hit = _line.childAt(at.x, at.y)
-                    if (hit && (hit === _caret || hit === _grip.parent || hit.ownsPress))
-                        mouse.accepted = false
+                    return !!hit && (hit === _caret || hit === _grip.parent || hit.ownsPress)
                 }
                 onClicked: (mouse) => {
                     if (_tree.readOnly) {
@@ -1261,13 +1265,18 @@ Item {
                         _tree.toggleGroup(groupKey)
                 }
                 // A double-click on an input opens the Binding Flow Editor; on
-                // a feedback row its editor. A group heading and the fold arrow
-                // do what a click does (the second click of a double-click
-                // gives no click of its own).
+                // a feedback row its editor. A group heading folds again (the
+                // second click of a double-click gives no click of its own, so
+                // the pair toggles twice, as today; 16 S136). Over the caret,
+                // the grip or a row widget it does nothing here.
                 onDoubleClicked: (mouse) => {
-                    if (_tree.readOnly || mouse.button !== Qt.LeftButton)
+                    if (mouse.button !== Qt.LeftButton || _overOwnWidget(mouse))
                         return
-                    if (rowKind === "parent")
+                    if (rowKind === "group")
+                        _tree.toggleGroup(groupKey)
+                    else if (_tree.readOnly)
+                        return
+                    else if (rowKind === "parent")
                         _tree.openRequested(key)
                     else if (rowKind === "feedback")
                         _tree.feedbackClicked(key, title)

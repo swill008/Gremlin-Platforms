@@ -66,8 +66,11 @@ def test_control_tree_stays_under_the_size_limit() -> None:
 # --- the menu: S132's order, no Add Action, Insert as a submenu -----------------
 
 
-@pytest.mark.parametrize("gone", ["addAction", ".action.open", ".action.delete", "actionMenu(",
-                                  "actionOpen", "o.rowTitle"])
+@pytest.mark.parametrize(
+    "gone",
+    ["addAction", ".action.open", ".action.delete", "actionMenu(", "actionOpen",
+     "o.rowTitle", "afterRow"],
+)
 def test_control_menu_has_no_add_action_or_action_rows(gone: str) -> None:
     assert gone not in _text("control_menu.js")
 
@@ -82,8 +85,11 @@ def test_control_menu_rows_run_declared_actions() -> None:
 def test_the_row_menu_order_is_s132s() -> None:
     text = _text("control_menu.js")
     body = text[text.index("function standardMenu"):]
-    order = ["Edit in Flow Editor", "Insert.insertRow", '"Rename"', '"Clear Name"', '"History"',
-             '"Find uses…"', "quickBeforeHistory", "quickEnd", '"Appearance…"', "rowItems"]
+    order = [
+        "Edit in Flow Editor", "Insert.insertRow", '"Rename"', '"Clear Name"',
+        '"History"', '"Find uses…"', "quickAfterFind", "quickEnd",
+        '"Appearance…"', "rowItems",
+    ]
     at = [body.index(word) for word in order]
     assert at == sorted(at), dict(zip(order, at))
 
@@ -118,8 +124,10 @@ def test_page_opens_the_editor_from_the_tree_and_ctrl_e(page: str) -> None:
     assert f'onOpenRequested: (key) => ControlMenu.openRow(_root, "{key}", key)' in text
     assert 'sequences: ["Ctrl+E"]' in text
     assert "_tree.firstPickedKey" in text
-    # Ctrl+E also works while the profile runs (S147): the Shortcut is not gated on the lock.
-    shortcut = text[text.index('sequences: ["Ctrl+E"]') - 120:text.index('sequences: ["Ctrl+E"]') + 200]
+    # Ctrl+E also works while the profile runs (S147): the Shortcut is not
+    # gated on the lock.
+    at = text.index('sequences: ["Ctrl+E"]')
+    shortcut = text[at - 120:at + 200]
     assert "editorLocked" not in shortcut
 
 
@@ -135,7 +143,8 @@ def test_find_bar_no_longer_waits_for_a_pane() -> None:
 def test_feedback_editor_is_a_dialog_on_the_osc_page() -> None:
     form = _text("OscFeedbackForm.qml")
     assert "OscFeedbackEditor" in form
-    assert "commitFeedback" in form and "discardFeedback" in form and "endFeedback" in form
+    for call in ("commitFeedback", "discardFeedback", "endFeedback"):
+        assert call in form
     page = _text("OscPage.qml")
     assert "OscFeedbackForm {" in page
     assert "_feedbackForm.openFor(" in page
@@ -145,8 +154,60 @@ def test_feedback_editor_is_a_dialog_on_the_osc_page() -> None:
 
 
 def test_new_pieces_exist_and_are_wired() -> None:
-    for name in ["BindingPathLine.qml", "BindingHoverPicture.qml", "OscFeedbackForm.qml"]:
+    pieces = ["BindingPathLine.qml", "BindingHoverPicture.qml", "OscFeedbackForm.qml"]
+    for name in pieces:
         assert (QML / name).exists(), name
-    assert re.search(r"Double-click the row or press Enter to open it in the Binding Flow Editor\.",
-                     _text("BindingHoverPicture.qml"))
+    assert re.search(
+        r"Double-click the row or press Enter to open it in the Binding Flow Editor\.",
+        _text("BindingHoverPicture.qml"),
+    )
     assert "BindingHoverPicture {" in _text("ControlTree.qml")
+
+
+
+# --- the review's fixes ------------------------------------------------------------
+
+
+def test_several_rows_open_and_insert_on_the_first_picked() -> None:
+    # S137: fails on the first build, where Edit in Flow Editor ran on the
+    # right-clicked row and Insert was left out when several rows were picked.
+    text = _text("control_menu.js")
+    body = text[text.index("function standardMenu"):]
+    assert "firstPickedKey" in body
+    assert 'key + ".row.editInFlow", "Edit in Flow Editor", undefined,' in body
+    edit = body[body.index('".row.editInFlow"'):][:200]
+    assert "firstArgs" in edit
+    assert "if (!many && o.tree)" not in body
+    assert "Insert.insertRow(page, o.tree, L, key, firstKey)" in body
+
+
+def test_a_group_heading_still_folds_on_a_double_click() -> None:
+    # S136: fails on the first build, where onDoubleClicked ignored a group.
+    text = _text("ControlTree.qml")
+    handler = text[text.index("onDoubleClicked"):][:700]
+    assert 'rowKind === "group"' in handler
+    assert "toggleGroup(groupKey)" in handler
+    assert "_overOwnWidget(mouse)" in handler
+
+
+def test_the_feedback_editor_exists_only_while_its_window_is_open() -> None:
+    # Fails on the first build, where the editor lived inside the closed popup
+    # and its action stayed in the action list.
+    form = _text("OscFeedbackForm.qml")
+    assert "Loader {" in form
+    assert "active: _root.opened" in form
+
+
+def test_a_strip_that_does_not_fit_ends_in_an_ellipsis() -> None:
+    # 05 S142: fails on the first build, which only clipped.
+    text = _text("BindingPathLine.qml")
+    assert 'objectName: "pathMore"' in text
+
+
+def test_appearance_uses_glossary_words_and_hides_what_acts_on_nothing() -> None:
+    panel = _text("ListAppearancePanel.qml")
+    assert "output rows" not in panel.lower()
+    assert "Show rows under an input" in panel
+    assert "hasRowsUnderInput" in panel
+    for page in ("DeviceBindingsPage.qml", "KeyboardPage.qml"):
+        assert "hasRowsUnderInput: false" in _text(page), page

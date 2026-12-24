@@ -322,6 +322,7 @@ Item {
             id: _appear
             objectName: "keyboardAppearance"
             pageKey: "keyboard"
+            hasRowsUnderInput: false
             buttonName: "keyboardAppearanceButton"
             title: "Keyboard — Appearance"
         }

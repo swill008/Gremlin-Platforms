@@ -178,4 +178,23 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
     }
+
+    // A strip that does not fit ends in "…" (05 S142); the hover picture
+    // shows every target.
+    Rectangle {
+        objectName: "pathMore"
+        visible: _line.width > 0 && _row.implicitWidth > _line.width + 1
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: _more.implicitWidth + Style.dp(4)
+        height: _more.implicitHeight
+        color: Style.bgRaised
+        Label {
+            id: _more
+            anchors.centerIn: parent
+            text: "…"
+            color: _line.mutedColor
+            font.pixelSize: Style.dp(_line.fontSize)
+        }
+    }
 }
