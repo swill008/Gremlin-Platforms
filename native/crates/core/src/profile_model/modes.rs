@@ -568,6 +568,9 @@ impl ProfileModel {
         let originals = self.doc.library.clone();
         self.rename_mode_in_mode_tests(old, new);
         for (action, before) in self.doc.library.iter().zip(originals) {
+            if before.attribute("type") != Some("change-mode") {
+                continue;
+            }
             // A Change Mode that named `new` before the rename (its target was deleted).
             if actions::rename_target_modes(&mut before.clone(), new, old) {
                 memo.actions.push((before, action.clone()));

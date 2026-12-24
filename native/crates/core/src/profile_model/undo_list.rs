@@ -72,7 +72,11 @@ pub enum StepKind {
 /// page step, or a profile change and a page's layout made together).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UndoOutcome {
+    /// The profile's inputs and boxes only.
     Model,
+    /// The page of `place` was handed its part. The profile may have changed too (a combined
+    /// step, [`ProfileModel::record_step_with_page`]): whatever shows the profile refreshes as
+    /// after [`Model`](Self::Model), not only the page.
     Page { place: StepPlace },
 }
 

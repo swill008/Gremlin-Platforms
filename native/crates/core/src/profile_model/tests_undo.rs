@@ -1010,10 +1010,13 @@ fn a_page_s_discard_keeps_the_profile_half_of_a_combined_step() {
     assert_eq!(ids(&m), ["b"]);
 }
 
-/// 04 S44: a held step's Change Mode target follows a rename made through the one per-box
-/// rename (`actions::rename_mode_in_box`, as every caller makes it), so Undo finds the box as
-/// the rename left it and puts back its settings with the new target. Fails on the old code:
-/// the per-box rename skipped Change Mode targets, so the step's copies kept the old mode.
+/// 04 S44: the one public per-box rename (`actions::rename_mode_in_box`, which the Undo list's
+/// copies, the control API's journal and `rename_mode_in_copy` all use now) renames a Change Mode
+/// target too, so a held step renamed with it lets Undo find the box as the rename left it and
+/// put back its settings with the new target. Fails on the old code, for this direct call only:
+/// the public rename skipped Change Mode targets, so the step's copy kept the old mode. The
+/// user's own rename (`ProfileModel::rename_mode`) already renamed them in held copies through
+/// a private wrapper in `modes.rs`, which this change folded into the public rename.
 #[test]
 fn a_held_step_s_change_mode_target_follows_a_rename() {
     let mut m = ProfileModel::new();
@@ -1064,4 +1067,27 @@ fn model_change_inputs_lists_a_reaching_input() {
     let mut renamed = change.clone();
     renamed.rename_mode("Default", "Air", &|_: &mut Element| {});
     assert_eq!(renamed.inputs(), [key(3, "Air"), key(2, "Air")]);
+}
+
+/// 13 S7: an input that reaches a changed box only before the change (a deleted box) or only
+/// after it (an added box) is named, the old profile's first; one reaching a box left alone is
+/// not. None of them changed. Fails on the old code: there was no `ModelChange::inputs`; and a
+/// `between` that read only one side would miss one of the two.
+#[test]
+fn model_change_inputs_lists_inputs_reaching_a_deleted_or_added_box() {
+    let mut m = ProfileModel::new();
+    m.doc.library.extend([a_box("d"), a_box("e")]);
+    let to = |n: i64, start: &str, target: &str| Input {
+        bindings: vec![a_start(start, &[target])],
+        ..an_input(n, "Default", "button")
+    };
+    m.group_mut(STICK)
+        .extend([to(1, "s1", "d"), to(2, "s2", "f"), to(3, "s3", "e")]);
+    m.sync();
+    let ((), change) = m.capture_change(|m| {
+        // One's start still connects to d, which is gone; two's to f, which comes.
+        m.doc.library.remove(0);
+        m.doc.library.push(a_box("f"));
+    });
+    assert_eq!(change.inputs(), [key(1, "Default"), key(2, "Default")]);
 }

@@ -399,13 +399,18 @@ impl ProfileModel {
     }
 
     /// One step for one gesture that changes the profile and a page's own layout together: `f`'s
-    /// change and `page`, played together. Undo checks the profile part can be put back (else
-    /// [`CANT_PUT_BACK`], nothing played), puts it back, then calls the place's restore with
-    /// `page.before`; Redo plays it forward, then `page.after`. `f` changed nothing: a page step
-    /// alone (as [`push_page_step`](Self::push_page_step), passes_lock false). A Refusal: no
-    /// step, the profile put back. The step's modes are the change's and `page.modes`. Refused
-    /// while the profile is running (a [`StepKind::Move`] given here is kept as Wiring). Inside
-    /// another capture it makes no step (as [`record_step`](Self::record_step)).
+    /// change and `page`, played together. Undo checks the profile part can be put back and the
+    /// place has a restore, puts the profile part back, then calls the restore with
+    /// `page.before`; Redo plays it forward, then `page.after`. When either can't be played,
+    /// nothing is: [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the profile." when the
+    /// profile part would go back into a mode that is gone (04 S48). `f` changed nothing: a page
+    /// step alone (as [`push_page_step`](Self::push_page_step), passes_lock false). A layout
+    /// that came back as it was (`page.before == page.after`) is no part of the step, its modes
+    /// with it: a model step, answered [`UndoOutcome::Model`](super::UndoOutcome::Model). A
+    /// Refusal: no step, the profile put back. The step's modes are the change's and
+    /// `page.modes`. Refused while the profile is running (a [`StepKind::Move`] given here is
+    /// kept as Wiring). Inside another capture it makes no step (as
+    /// [`record_step`](Self::record_step)).
     pub fn record_step_with_page<R>(
         &mut self,
         place: StepPlace,
