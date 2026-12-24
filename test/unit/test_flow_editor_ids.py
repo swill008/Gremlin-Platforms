@@ -67,6 +67,16 @@ STAGE1_IDS = {
         "fadeHighlights"
     ).split()
 }
+# D-16-NO-BANDS (the user, 2026-12-24: "lets add them all", grid questions 20-22 "approved as
+# recommended"): View › Grid, Snap to Grid, Snap to Entities, Show Guides, Clear Guides (16 S59)
+# and the ruler guides' gestures (16 S339; 13 S169, S171).
+GRID_IDS = {
+    "flowEditor." + i
+    for i in (
+        "grid.show grid.size snap.grid snap.entities guides.show guides.clear "
+        "guide.add guide.move guide.remove"
+    ).split()
+}
 # Stage 2's insert ids (contract D 4; 13 S172, S177): declared with the library insert.
 INSERT_IDS = {
     "flowEditor." + i
@@ -112,6 +122,12 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.show.control", "Show Only the Picked Control", ""),
         ("flowEditor.followPresses", "Follow Presses", ""),
         ("flowEditor.fadeHighlights", "Fade Highlights", ""),
+        ("flowEditor.guides.show", "Show Guides", "Ctrl+;"),
+        ("flowEditor.guides.clear", "Clear Guides", ""),
+        ("flowEditor.grid.show", "Show Grid", "Ctrl+'"),
+        ("flowEditor.grid.size", None, ""),
+        ("flowEditor.snap.grid", "Snap to Grid", "Ctrl+Shift+'"),
+        ("flowEditor.snap.entities", "Snap to Entities", "Ctrl+Shift+;"),
         ("flowEditor.panel.fold", "Setup", "F6"),
         ("flowEditor.panel.fold", "Action Library", "F7"),
         ("flowEditor.panel.reset", "Reset Panels", ""),
@@ -164,7 +180,7 @@ def _prop(block: str, name: str) -> str | None:
 def _actions_src() -> str:
     """flow_actions.js and the insert actions it adds (`.concat(InsertActions.actions(...))`)."""
     src = _code(_text("flow_actions.js"))
-    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in src
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint)" in src
     return src + "\n" + _code(_text("flow_insert_actions.js"))
 
 
@@ -174,7 +190,7 @@ def _declared() -> list[str]:
     out: list[str] = []
     files = sorted(p.name for p in QML.glob("flow_*actions.js"))
     assert {"flow_actions.js", "flow_insert_actions.js", "flow_library_actions.js", "flow_make_actions.js"} <= set(files)
-    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in _code(_text("flow_actions.js"))
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint)" in _code(_text("flow_actions.js"))
     for name in files:
         src = _code(_text(name))
         assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"
@@ -184,7 +200,7 @@ def _declared() -> list[str]:
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
-    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS
+    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | GRID_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "

@@ -115,6 +115,32 @@ Item {
         enabled: _keys.here
         onActivated: _win.act("zoomToSelection", {}, "shortcut")
     }
+    // View › Show Guides (the user, grid question 22 a; 07 S133).
+    Shortcut {
+        property string actionId: "flowEditor.guides.show"
+        sequence: "Ctrl+;"
+        enabled: _keys.here
+        onActivated: if (_keys.ok()) _win.act("guides.show", {}, "shortcut")
+    }
+    // View › Grid › Show Grid, Snap to Grid, Snap to Entities (16 S59, D-16-NO-BANDS; 07 S133).
+    Shortcut {
+        property string actionId: "flowEditor.grid.show"
+        sequence: "Ctrl+'"
+        enabled: _keys.here
+        onActivated: if (_keys.ok()) _win.act("grid.show", {}, "shortcut")
+    }
+    Shortcut {
+        property string actionId: "flowEditor.snap.grid"
+        sequence: "Ctrl+Shift+'"
+        enabled: _keys.here
+        onActivated: if (_keys.ok()) _win.act("snap.grid", {}, "shortcut")
+    }
+    Shortcut {
+        property string actionId: "flowEditor.snap.entities"
+        sequence: "Ctrl+Shift+;"
+        enabled: _keys.here
+        onActivated: if (_keys.ok()) _win.act("snap.entities", {}, "shortcut")
+    }
     Shortcut {
         property string actionId: "flowEditor.panel.fold"
         sequence: "F6"

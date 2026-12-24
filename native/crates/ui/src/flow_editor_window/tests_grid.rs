@@ -103,3 +103,20 @@ fn a_picked_control_with_no_binding_lands_on_the_grid_while_snap_is_on() {
     assert_eq!(pending(&ed), off);
     assert_eq!(env.with_model(|m| m.new_item_grid()), None);
 }
+
+/// View › Clear Guides (the user's answer to grid question 22 a): every guide goes in one step
+/// "Clear Guides" that Undo puts back; with no guide it makes no step.
+#[test]
+fn clear_guides_takes_every_guide_in_one_step() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.guides_clear(), "");
+    assert_eq!(ed.undo_text(), "Undo", "no guide, no step");
+    assert_eq!(ed.guide_add("x", 40), "");
+    assert_eq!(ed.guide_add("y", 80), "");
+    assert_eq!(ed.guides_clear(), "");
+    assert_eq!(ed.undo_text(), "Undo Clear Guides");
+    assert_eq!(guides_of(&ed), json!({"xs": [], "ys": []}));
+    assert_eq!(ed.undo(), "");
+    assert_eq!(guides_of(&ed), json!({"xs": [40], "ys": [80]}));
+}

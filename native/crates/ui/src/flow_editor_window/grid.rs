@@ -21,11 +21,12 @@ use super::{answer, FlowEditor};
 /// anywhere on the plane is kept, and no number overflows.
 const REACH: i32 = 1_000_000;
 
-/// The Undo step names (Edit › Undo "Undo <name>"), one place for all three (main 2026-12-24:
-/// recommended a, with the user through the lead).
+/// The Undo step names (Edit › Undo "Undo <name>"), one place for all four (the user, grid
+/// questions 20 and 22 a: "approved as recommended").
 const ADD: &str = "Add Guide";
 const MOVE: &str = "Move Guide";
 const DELETE: &str = "Delete Guide";
+const CLEAR: &str = "Clear Guides";
 
 impl FlowEditor {
     /// `flowEditor.guide.add {axis, at}`: a guide dragged out of a ruler (16 S339).
@@ -63,6 +64,15 @@ impl FlowEditor {
             Some(guides) => self.save_guides(DELETE, guides),
             None => self.no_guide(axis, index),
         }
+    }
+
+    /// `flowEditor.guides.clear`: View › Clear Guides, every guide in one step (the Device Mapping
+    /// Editor's row; the user's answer to the grid question 22 a). With no guide, nothing.
+    pub fn guides_clear(&mut self) -> String {
+        if self.guides_now().is_empty() {
+            return String::new();
+        }
+        self.save_guides(CLEAR, Guides::default())
     }
 
     /// Snap to Grid and its Size as QML keeps them (16 S59, S340): `size` while Snap to Grid is
