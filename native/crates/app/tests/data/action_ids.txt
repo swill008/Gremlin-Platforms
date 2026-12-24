@@ -444,6 +444,8 @@ flowEditor.box.value.edit
 flowEditor.box.value.set
 flowEditor.boxes.edit
 flowEditor.boxes.set
+flowEditor.central.move
+flowEditor.central.split
 flowEditor.connection.add
 flowEditor.connection.delete
 flowEditor.connection.fromSetup
@@ -458,6 +460,7 @@ flowEditor.flow.import
 flowEditor.flow.insert
 flowEditor.flow.save
 flowEditor.followPresses
+flowEditor.gate.joinCentral
 flowEditor.gate.open
 flowEditor.help
 flowEditor.insert.cancel

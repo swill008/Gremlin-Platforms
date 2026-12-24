@@ -105,6 +105,9 @@ function finishConnect(state) {
 // A move of `ids` (the selection, or the grabbed box alone) by the box
 // `grabbed` ({id, x, y, origin?}: its drawn place and, for a gate, its control
 // box's drawn place, which its saved place counts from).
+// A central box moves the same way, alone (`grabbed.central` its id, `ids`
+// ["central:<id>"]): the person's own central box (16 S70) moves like any item;
+// its place is a plain world point, so it has no origin.
 function startMove(ids, grabbed, x, y, scale) {
     return { kind: "move", ids: ids, grabbed: grabbed, x0: x, y0: y, dx: 0, dy: 0,
              started: false, scale: scale || 1 }
@@ -137,6 +140,10 @@ function finishMove(state) {
         return null
     var g = state.grabbed
     var o = g.origin || { x: 0, y: 0 }
+    // A central box's place is a world point: its drawn place (D-16-WORLD-CANVAS).
+    if (g.central)
+        return { id: "central.move", args: { central: g.central, x: Math.round(g.x + state.dx - o.x),
+                                             y: Math.round(g.y + state.dy - o.y) } }
     return { id: "box.move", args: { box: g.id, x: Math.round(g.x + state.dx - o.x),
                                      y: Math.round(g.y + state.dy - o.y) } }
 }
@@ -228,6 +235,9 @@ function finishSetupDrop(control, target) {
 // something is selected and the pointer has left the chart (outside), so the drop can land on
 // Mine. Inside the chart a drag keeps moving the boxes (16 S96).
 function handsOver(state, selected, outside) {
+    // A central box's move never hands the selection over: it moves alone.
+    if (state.grabbed && state.grabbed.central)
+        return false
     return state.kind === "move" && state.started && selected > 0 && !!outside
 }
 
@@ -263,6 +273,12 @@ function press(hit, running, selection, lanes, add, wx, wy, scale) {
     }
     if (hit.kind === "connection")
         return { drag: idle(), call: { id: "select.connection", args: { connection: hit.connection } } }
+    // A Mode or Claim central box moves alone, like any item, and selects nothing (16 S70, S72).
+    if (hit.kind === "central" && (hit.gate.kind === "mode" || hit.gate.kind === "claim")) {
+        var c = hit.gate
+        var held = { id: "central:" + c.id, central: c.id, x: c.x, y: c.y }
+        return { drag: startMove([held.id], held, wx, wy, scale), call: null }
+    }
     if (hit.kind === "chart")
         return { drag: startBand(wx, wy, add, scale), call: null }
     return { drag: idle(), call: null }
@@ -278,6 +294,9 @@ function release(state, pressed, add, selected, top, bottom) {
     if (state.kind === "move") {
         if (state.started)
             return finishMove(state)
+        // A click on a central box selects nothing (it is no box, 16 S72).
+        if (state.grabbed && state.grabbed.central)
+            return null
         return add || selected > 1 ? { id: "select.box", args: { box: pressed, add: add } } : null
     }
     if (state.kind === "band")
@@ -299,7 +318,15 @@ function doubleClick(hit) {
 }
 
 // What a right-click on `hit` opens the menu for (FlowCanvasMenu.qml), or null.
+// A path's own Mode or Claim gate offers Make a Central Box, a Mode or Claim
+// central box (or a point on it) Split into Gates (16 S70); a Pause gate, the
+// Pause central box (it follows its Claim box) and the folded chip have none.
 function menuContext(hit) {
+    if (hit.kind === "gate" && (hit.gate.gate === "mode" || hit.gate.gate === "claim"))
+        return { kind: "gate", gate: hit.gate }
+    if ((hit.kind === "central" || hit.kind === "centralPoint")
+            && (hit.gate.kind === "mode" || hit.gate.kind === "claim"))
+        return { kind: "central", gate: hit.gate }
     if (hit.kind === "point")
         return { kind: hit.node.kind, node: hit.node, point: hit.point }
     if (hit.kind === "box" || hit.kind === "start" || hit.kind === "pending")

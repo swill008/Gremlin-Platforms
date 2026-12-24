@@ -191,7 +191,7 @@ function _bounds(pts) {
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "pause" | "folded", mode, text, state, names?, x, y, w, legX}] (16 S70-S72,
+// "pause" | "folded", mode, text, state, names?, x, y, w, legX, joinable}] (16 S70-S72,
 // S75, S102). Only the gates chart_json gives a place in `gate_places` (the
 // ones the path does not pass once with other paths, 3.3): Mode, Claim, and
 // Pause while paused. `mode` is the lane's: a binding is drawn in its own
@@ -199,7 +199,8 @@ function _bounds(pts) {
 // chip over the gates' columns, `names` listing them in order. `legX`: where
 // the short line into the gate starts, the right edge of the control's box or
 // of the gate before it, so every gate sits on a line whatever the first box's
-// place is.
+// place is. `joinable`: Make a Central Box can join it (chart_json's binding
+// `joinable`, 16 S70).
 function gatesOf(b, mode, layout, chips) {
     if (b.pending || !b.gates || !b.gate_places)
         return []
@@ -233,8 +234,10 @@ function gatesOf(b, mode, layout, chips) {
     for (var k = 0; k < kinds.length; k++) {
         var g = b.gates[kinds[k]]
         var own = kinds[k] === "pause" ? "" : b.start + "/" + kinds[k]
+        // `joinable`: Make a Central Box can join it (chart_json's binding `joinable`, 16 S70).
         out.push({ id: own, ids: own ? [own] : [], origin: origin, start: b.start, gate: kinds[k], mode: mode,
-                   text: g.text, state: g.state, x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w, legX: legX })
+                   text: g.text, state: g.state, x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w, legX: legX,
+                   joinable: (b.joinable || []).indexOf(kinds[k]) >= 0 })
         legX = pl[kinds[k]].x + w
     }
     return out

@@ -96,6 +96,14 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
     ] {
         root.children.push(Node::Element(section));
     }
+    // Only when it holds something, so a profile without it is written as before.
+    if let Some(layout) = profile
+        .flow_layout
+        .as_ref()
+        .filter(|l| l.elements().next().is_some())
+    {
+        root.children.push(Node::Element(layout.clone()));
+    }
     qualify_namespaces(&mut root);
     let mut out = String::from("<?xml version=\"1.0\" ?>\n");
     write_pretty(&mut out, &root, 0);

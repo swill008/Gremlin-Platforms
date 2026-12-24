@@ -292,6 +292,21 @@ function list(w) {
         a("distribute", "Distribute", function(args) { return answer(w.editor.distribute(String(args.how))) },
           { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ],
             enabled: function() { return canDistribute(w) }, reason: whyDistribute }),
+        // The person's central boxes (16 S70): layout only, so they run while the profile runs.
+        a("gate.joinCentral", "Make a Central Box",
+          function(args) { return answer(w.editor.joinCentral(String(args.start), String(args.gate))) },
+          { args: [ arg("start", "string", true, "A path's start id: the binding whose gate is joined."),
+                    arg("gate", "choice", true, "The gate.", ["mode", "claim"]) ] }),
+        a("central.split", "Split into Gates",
+          function(args) { return answer(w.editor.splitCentral(String(args.central))) },
+          { args: [ arg("central", "string", true, "The central box's id, as chart_json's lane central gives it.") ] }),
+        a("central.move", "Move a Central Box",
+          function(args) {
+              return answer(w.editor.moveCentral(String(args.central), Math.round(Number(args.x)), Math.round(Number(args.y))))
+          },
+          { args: [ arg("central", "string", true, "The central box's id."),
+                    arg("x", "number", true, "Its left as a world point (its drawn place: one world plane, D-16-WORLD-CANVAS)."),
+                    arg("y", "number", true, "Its top.") ] }),
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),

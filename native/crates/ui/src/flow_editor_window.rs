@@ -14,6 +14,7 @@
 
 mod box_lines;
 mod boxes_card;
+mod central_edits;
 mod central_json;
 pub(crate) mod chart;
 mod control_values;
@@ -32,6 +33,8 @@ mod tests_box_lines;
 mod tests_boxes_card;
 #[cfg(test)]
 mod tests_central;
+#[cfg(test)]
+mod tests_central_optin;
 #[cfg(test)]
 mod tests_control_values;
 #[cfg(test)]

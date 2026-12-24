@@ -10,7 +10,9 @@ import "control_menu_insert.js" as InsertMenu
 // (R2; 3.11 "need no new id"): a box's Edit Settings…, Duplicate, Delete and
 // Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
 // and Insert; a connection's Move Earlier, Move Later and Delete (16 S81);
-// Insert on empty chart. Insert lists `editor.insertMenu(box, point)` (the
+// Insert on empty chart; a path's own Mode or Claim gate's Make a Central Box,
+// greyed with its reason when no other path of the mode passes that gate, and
+// a central box's Split into Gates (16 S70). Insert lists `editor.insertMenu(box, point)` (the
 // kinds that point passes, in the Add Action Menu's order) through the one
 // converter the row menu uses too (control_menu_insert.js `submenu`, 2.3).
 // Rows that change the profile are greyed while it runs (16 S92). Save as Flow… (16 S177)
@@ -23,7 +25,8 @@ ContextMenu {
     // The FlowCanvas.
     property var canvas: null
     // What was right-clicked: {kind: "box" | "start" | "pending" | "connection"
-    // | "chart", node?, point?, connection?, x, y} (drawn places, R4).
+    // | "gate" | "central" | "chart", node?, point?, connection?, gate?, x, y}
+    // (drawn places, R4).
     property var context: null
 
     build: function() { return _menu.modelFor(_menu.context) }
@@ -90,6 +93,21 @@ ContextMenu {
         if (!ctx)
             return null
         var on = _editing()
+        // The person's central boxes are layout: like a move, they run while the profile runs (16 S70).
+        if (ctx.kind === "gate") {
+            var g = ctx.gate
+            var why = g.joinable ? "" : qsTr("No other path in this mode passes this gate.")
+            return MenuModel.menu("flow-gate", "", [
+                MenuModel.action(qsTr("Make a Central Box"), _run("gate.joinCentral", { start: g.start, gate: g.gate }),
+                                 !!g.joinable, { shownOff: true, tip: why, actionId: "flowEditor.gate.joinCentral" })
+            ], [])
+        }
+        if (ctx.kind === "central") {
+            return MenuModel.menu("flow-central", "", [
+                MenuModel.action(qsTr("Split into Gates"), _run("central.split", { central: ctx.gate.id }), true,
+                                 { actionId: "flowEditor.central.split" })
+            ], [])
+        }
         if (ctx.kind === "connection") {
             var c = ctx.connection
             return MenuModel.menu("flow-connection", "", [

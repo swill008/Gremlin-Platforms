@@ -595,17 +595,25 @@ pub fn build_with(
             if let Some(through) = through {
                 entry["through"] = through;
             }
-            // Its drawn gates are items too (D-16-MOVE-ANY): the Claim gate only where it is
-            // drawn (16 S71).
+            // Its drawn gates are items too (D-16-MOVE-ANY): each only where it is drawn on this
+            // binding (16 S71: the Claim gate only where the path has one). A gate joined into a
+            // central box the person made (16 S70) is drawn once and has no item of its own: the
+            // central box is the one item to select and move (the lead, 2026-12-24, after "make a
+            // central box only when I choose it"); `central.binding` took it out of gate_places.
             if let Some((mode_at, claim_at)) = laid.gates.get(&start.start) {
-                let claim = entry["gate_places"].get("claim").is_some();
-                for (gate, at) in [(Gate::Mode, *mode_at), (Gate::Claim, *claim_at)] {
-                    if gate == Gate::Mode || claim {
+                for (gate, at, key) in [
+                    (Gate::Mode, *mode_at, "mode"),
+                    (Gate::Claim, *claim_at, "claim"),
+                ] {
+                    if entry["gate_places"].get(key).is_some() {
                         let id = flow::gate_id(&start.start, gate);
                         drawn.insert(id.clone());
                         items.push((id, at, BOX));
                     }
                 }
+            }
+            if let Some(joinable) = central.joinable(&start.start) {
+                entry["joinable"] = joinable;
             }
             bindings.push(entry);
         }

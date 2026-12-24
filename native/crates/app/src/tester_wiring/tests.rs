@@ -343,6 +343,7 @@ fn the_unplugged_sticks_of_a_profile_are_found() {
         free_controls: Vec::new(),
         scripts: Element::new("scripts"),
         devices: Vec::new(),
+        flow_layout: None,
     };
     assert_eq!(unplugged_sticks(&profile, &[parse_uuid(HERE)]), [AWAY]);
 }

@@ -3,11 +3,13 @@
 //! The gates drawn once (16 S70-S73, S75, S107, S109; the central box, D-6) through the window's
 //! real chart path: `FlowEditor::chart_json`, `lights_json`, `select_area`, `align` and
 //! `move_box`, over a fake program side with a profile of its own (the Stage 1 fake of
-//! `tests.rs`, with the profile made per test). Only the window's existing calls are used, so
-//! every test compiles on the code before the central box; each fails there (no lane has
-//! `central`, every binding has its own gates, nothing is drawn shifted while paused, every
-//! reason is on the Mode gate), except the guard `a_lane_with_one_binding_draws_todays_gates`,
-//! which passes there on purpose.
+//! `tests.rs`, with the profile made per test). A central box is drawn only for a gate the
+//! person joined (the user, 2026-12-24), so the tests of its drawing open a profile whose
+//! `<flow-layout>` joins every gate (`JOIN_ALL`, placed by the rules); `tests_central_optin.rs`
+//! checks the choice itself. Only the window's existing calls are used, so every test compiles
+//! on the code before the central box; each fails there (no lane has `central`, every binding
+//! has its own gates, nothing is drawn shifted while paused, every reason is on the Mode gate),
+//! except the guard `a_lane_with_one_binding_draws_todays_gates`, which passes there on purpose.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -27,16 +29,21 @@ use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupSource, Stamp,
 };
 
-const STICK: &str = "11111111-1111-4111-8111-111111111111";
-const THROTTLE: &str = "22222222-2222-4222-8222-222222222222";
+pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
+pub(super) const THROTTLE: &str = "22222222-2222-4222-8222-222222222222";
 
 /// One binding: its start's id, device, mode and button. It connects to a Map to Keyboard box
 /// `k<id>` labelled "Key <id>".
 #[derive(Clone, Copy)]
-struct Path(&'static str, &'static str, &'static str, u32);
+pub(super) struct Path(
+    pub(super) &'static str,
+    pub(super) &'static str,
+    pub(super) &'static str,
+    pub(super) u32,
+);
 
 /// Buttons 1-6 of the stick in Default, s1-s6.
-const SIX: [Path; 6] = [
+pub(super) const SIX: [Path; 6] = [
     Path("s1", STICK, "Default", 1),
     Path("s2", STICK, "Default", 2),
     Path("s3", STICK, "Default", 3),
@@ -45,9 +52,19 @@ const SIX: [Path; 6] = [
     Path("s6", STICK, "Default", 6),
 ];
 
+/// Every Mode and Claim gate of both modes and devices joined, placed by the rules (no x, y).
+pub(super) const JOIN_ALL: &str = r#"
+    <flow-layout>
+        <central-box id="jm-default" mode="Default" gate="mode"/>
+        <central-box id="jc-default-stick" mode="Default" gate="claim" device="11111111-1111-4111-8111-111111111111"/>
+        <central-box id="jc-default-throttle" mode="Default" gate="claim" device="22222222-2222-4222-8222-222222222222"/>
+        <central-box id="jm-combat" mode="Combat" gate="mode"/>
+        <central-box id="jc-combat-stick" mode="Combat" gate="claim" device="11111111-1111-4111-8111-111111111111"/>
+    </flow-layout>"#;
+
 /// The profile of `paths`, with the modes Default and Combat (a child of Default) and the two
-/// devices Stick and Throttle.
-fn profile_of(paths: &[Path]) -> String {
+/// devices Stick and Throttle, and `layout` (a `<flow-layout>`, or "") after the devices.
+pub(super) fn profile_with(paths: &[Path], layout: &str) -> String {
     let mut inputs = String::new();
     let mut library = String::new();
     for Path(id, device, mode, button) in paths {
@@ -102,7 +119,7 @@ fn profile_of(paths: &[Path]) -> String {
             <device-id>{THROTTLE}</device-id>
             <device-name>Throttle</device-name>
         </device>
-    </devices>
+    </devices>{layout}
 </profile>
 "#
     )
@@ -126,10 +143,10 @@ impl RunObserver for Quiet {}
 
 /// The program side: one open profile, a Run that can be switched on and paused, the mode the
 /// gates read.
-struct Env {
-    model: Mutex<ProfileModel>,
-    running: Arc<AtomicBool>,
-    paused: AtomicBool,
+pub(super) struct Env {
+    pub(super) model: Mutex<ProfileModel>,
+    pub(super) running: Arc<AtomicBool>,
+    pub(super) paused: AtomicBool,
     mode: Mutex<String>,
     observers: Observers,
 }
@@ -177,12 +194,18 @@ impl FlowEditorEnv for Env {
     }
 }
 
-/// The fake program with the profile of `paths` open, the gates read for `mode`.
+/// The fake program with the profile of `paths` open, every gate joined, the gates read for
+/// `mode`.
 fn env_of(paths: &[Path], mode: &str) -> Arc<Env> {
+    env_with(paths, mode, JOIN_ALL)
+}
+
+/// The fake program with the profile of `paths` and `layout` open, the gates read for `mode`.
+pub(super) fn env_with(paths: &[Path], mode: &str, layout: &str) -> Arc<Env> {
     crate::binding_pages::testkit::ensure_registry();
     let running = Arc::new(AtomicBool::new(false));
-    let mut model =
-        ProfileModel::load(&profile_of(paths), None, &LoadContext::default()).expect("loads");
+    let mut model = ProfileModel::load(&profile_with(paths, layout), None, &LoadContext::default())
+        .expect("loads");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
     let lock = Arc::clone(&running);
     model.set_edit_lock(Some(Box::new(move || lock.load(Ordering::SeqCst))));
@@ -195,15 +218,15 @@ fn env_of(paths: &[Path], mode: &str) -> Arc<Env> {
     })
 }
 
-fn editor(env: &Arc<Env>) -> FlowEditor {
+pub(super) fn editor(env: &Arc<Env>) -> FlowEditor {
     FlowEditor::new(Arc::clone(env) as Arc<dyn FlowEditorEnv>)
 }
 
-fn chart_of(ed: &FlowEditor) -> Value {
+pub(super) fn chart_of(ed: &FlowEditor) -> Value {
     serde_json::from_str(&ed.chart_json()).expect("JSON")
 }
 
-fn lane<'a>(chart: &'a Value, mode: &str) -> &'a Value {
+pub(super) fn lane<'a>(chart: &'a Value, mode: &str) -> &'a Value {
     chart["lanes"]
         .as_array()
         .into_iter()
@@ -213,7 +236,7 @@ fn lane<'a>(chart: &'a Value, mode: &str) -> &'a Value {
 }
 
 /// The lane's gates drawn once of this kind.
-fn gates<'a>(lane: &'a Value, kind: &str) -> Vec<&'a Value> {
+pub(super) fn gates<'a>(lane: &'a Value, kind: &str) -> Vec<&'a Value> {
     lane["central"]
         .as_array()
         .into_iter()
@@ -223,17 +246,17 @@ fn gates<'a>(lane: &'a Value, kind: &str) -> Vec<&'a Value> {
 }
 
 /// The lane's one gate drawn once of this kind.
-fn only<'a>(lane: &'a Value, kind: &str) -> &'a Value {
+pub(super) fn only<'a>(lane: &'a Value, kind: &str) -> &'a Value {
     let found = gates(lane, kind);
     assert_eq!(found.len(), 1, "one {kind} gate drawn once: {lane}");
     found[0]
 }
 
-fn bindings(lane: &Value) -> Vec<&Value> {
+pub(super) fn bindings(lane: &Value) -> Vec<&Value> {
     lane["bindings"].as_array().into_iter().flatten().collect()
 }
 
-fn binding<'a>(lane: &'a Value, start: &str) -> &'a Value {
+pub(super) fn binding<'a>(lane: &'a Value, start: &str) -> &'a Value {
     bindings(lane)
         .into_iter()
         .find(|b| b["start"] == start)
@@ -241,7 +264,7 @@ fn binding<'a>(lane: &'a Value, start: &str) -> &'a Value {
 }
 
 /// The gate's row of `start`.
-fn row<'a>(gate: &'a Value, start: &str) -> &'a Value {
+pub(super) fn row<'a>(gate: &'a Value, start: &str) -> &'a Value {
     gate["rows"]
         .as_array()
         .into_iter()
@@ -250,7 +273,7 @@ fn row<'a>(gate: &'a Value, start: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("no row {start}: {gate}"))
 }
 
-fn numbers(gate: &Value) -> Vec<u64> {
+pub(super) fn numbers(gate: &Value) -> Vec<u64> {
     gate["rows"]
         .as_array()
         .into_iter()
@@ -259,7 +282,7 @@ fn numbers(gate: &Value) -> Vec<u64> {
         .collect()
 }
 
-fn row_starts(gate: &Value) -> Vec<&str> {
+pub(super) fn row_starts(gate: &Value) -> Vec<&str> {
     gate["rows"]
         .as_array()
         .into_iter()
@@ -268,7 +291,7 @@ fn row_starts(gate: &Value) -> Vec<&str> {
         .collect()
 }
 
-fn box_of<'a>(chart: &'a Value, id: &str) -> &'a Value {
+pub(super) fn box_of<'a>(chart: &'a Value, id: &str) -> &'a Value {
     chart["boxes"]
         .as_array()
         .into_iter()
@@ -277,7 +300,7 @@ fn box_of<'a>(chart: &'a Value, id: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("no box {id}: {chart}"))
 }
 
-fn place(v: &Value) -> Place {
+pub(super) fn place(v: &Value) -> Place {
     let n = |k: &str| {
         let n = v[k].as_i64().unwrap_or_else(|| panic!("no {k}: {v}"));
         i32::try_from(n).unwrap()
