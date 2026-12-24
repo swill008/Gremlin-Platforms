@@ -407,7 +407,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         None => &NothingKnown,
     };
     let saved = flow_layout::places_of(doc);
-    let loop_returns = graph.loop_backs();
+    let loop_backs = &laid.loop_backs;
     let looped: HashSet<String> = graph.loops_without_wait().into_iter().flatten().collect();
     let start_ids: HashSet<&str> = graph.starts().iter().map(|s| s.start.as_str()).collect();
     let drawn: HashSet<String> = laid.members.keys().cloned().collect();
@@ -514,7 +514,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
                 "point": c.point,
                 "to": c.to,
                 "order": c.order,
-                "loop_back": loop_returns.contains(&c.id),
+                "loop_back": loop_backs.contains(&c.id),
             });
             if on_point >= 2 {
                 entry["number"] = json!(c.order);
@@ -839,3 +839,5 @@ pub fn control_starts(graph: &FlowGraph, device: &str, control: &str, mode: &str
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_loop;

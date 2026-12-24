@@ -207,7 +207,7 @@ impl History {
             }
         }
         let graph = crate::history_profile::reached::graph_of(&input_element, &library);
-        let backs = graph.loop_backs();
+        let backs = crate::flow_layout::loop_backs_of(&graph);
         let nodes: HashMap<String, roxmltree::Node> = docs
             .iter()
             .map(|d| {

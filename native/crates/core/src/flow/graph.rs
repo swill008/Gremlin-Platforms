@@ -328,10 +328,11 @@ impl FlowGraph {
     /// The Run's and the Wait box's rule: a Wait box with one is on a loop, without one it is a
     /// plain delay (16 S31), and the Run numbers the rounds that leave by one (16 S108). The
     /// answer does not depend on where a walk enters the loop. A loop without a Wait box has none
-    /// (Health and the Run name it). Not the chart's mark of what goes back: that is
-    /// [`loop_backs`](Self::loop_backs). One pass: the Wait box reaches the target, so the target
-    /// reaches the Wait box again exactly when both are in one strongly connected part of the
-    /// boxes' connections (Wait boxes included; a connection into a start leads nowhere).
+    /// (Health and the Run name it). Not the chart's mark of what goes back: that is the layout
+    /// walk's (`flow_layout::Laid::loop_backs`, 16 S79). One pass: the Wait box reaches the
+    /// target, so the target reaches the Wait box again exactly when both are in one strongly
+    /// connected part of the boxes' connections (Wait boxes included; a connection into a start
+    /// leads nowhere).
     pub fn loop_returns(&self) -> HashSet<ConnectionId> {
         let index = self.box_index();
         let succ: Vec<Vec<usize>> = self
@@ -364,82 +365,6 @@ impl FlowGraph {
             }
         }
         returns
-    }
-
-    /// The connections drawn going back round a loop (16 S79: dashed with a loop mark): each
-    /// connection into a box earlier on the way the walk came, when that stretch of the way has
-    /// a Wait box in it (a loop without one has none: Health and the Run name it). The walk is the
-    /// chart layout's (`flow_layout`'s order): from each start in start order and then the boxes
-    /// whose `<lane binding>` names it, then the other lane boxes and last every box not met yet
-    /// (both in box order); each connection to its end before the next (16 S19), each box once.
-    /// So `S -> W1 -> W2 -> W1` marks `W2 -> W1` only, in whatever order the file lists the
-    /// boxes, and a loop entered at its Wait box (`S -> W -> X -> W`) marks `X -> W`, the
-    /// connection the chart draws right to left. Same graph, same answer.
-    pub fn loop_backs(&self) -> HashSet<ConnectionId> {
-        let mut kept_by: HashMap<String, Vec<&str>> = HashMap::new();
-        for id in &self.boxes {
-            if let Some(binding) = self.lane(id).and_then(|lane| lane.binding.as_deref()) {
-                kept_by.entry(key(binding)).or_default().push(id);
-            }
-        }
-        let mut roots: Vec<&str> = Vec::new();
-        for start in &self.starts {
-            roots.push(&start.start);
-            roots.extend(kept_by.get(&key(&start.start)).into_iter().flatten());
-        }
-        let laned = self.boxes.iter().filter(|id| self.lane(id).is_some());
-        roots.extend(laned.chain(&self.boxes).map(String::as_str));
-        let mut met: HashSet<String> = HashSet::new();
-        let mut backs = HashSet::new();
-        for root in roots {
-            self.walk_backs(root, &mut met, &mut backs);
-        }
-        backs
-    }
-
-    /// [`loop_backs`](Self::loop_backs)' walk from `root` unless it is met already: every box it
-    /// reaches that is not met yet, depth first in run order, on its own stack. A connection into
-    /// a box on the way here goes back; it is kept when the way from that box on has a Wait box.
-    fn walk_backs(&self, root: &str, met: &mut HashSet<String>, backs: &mut HashSet<ConnectionId>) {
-        let root = key(root);
-        if !met.insert(root.clone()) {
-            return;
-        }
-        // The way here: each box's place on it, and how many Wait boxes the way has up to each.
-        let mut place: HashMap<String, usize> = HashMap::from([(root.clone(), 0)]);
-        let mut waits: Vec<usize> = vec![usize::from(self.is_wait(&root))];
-        let mut way: Vec<String> = vec![root.clone()];
-        let mut calls: Vec<(Vec<&BoxConnection>, usize)> = vec![(self.outs(&root), 0)];
-        while let Some((connections, next)) = calls.last_mut() {
-            let Some(connection) = connections.get(*next).copied() else {
-                calls.pop();
-                if let Some(id) = way.pop() {
-                    place.remove(&id);
-                }
-                waits.pop();
-                continue;
-            };
-            *next += 1;
-            let to = key(&connection.to);
-            if !self.is_box(&to) {
-                continue;
-            }
-            let here = waits.last().copied().unwrap_or(0);
-            if let Some(&at) = place.get(&to) {
-                let before = if at == 0 { 0 } else { waits[at - 1] };
-                if here > before {
-                    backs.insert(connection.id.clone());
-                }
-                continue;
-            }
-            if !met.insert(to.clone()) {
-                continue;
-            }
-            waits.push(here + usize::from(self.is_wait(&to)));
-            place.insert(to.clone(), way.len());
-            way.push(to.clone());
-            calls.push((self.outs(&to), 0));
-        }
     }
 
     /// The boxes on a path from `start` to a box `target` accepts, the targets included (06 S36:
@@ -631,5 +556,3 @@ fn walk_order(succ: &[Vec<usize>], part: &[usize]) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod tests_loop_backs;
