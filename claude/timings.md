@@ -3586,3 +3586,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | GATES-MOVE follow-up (Opus, no cargo): first-layout places in the model, free boxes in packs/library, page 13 S190-S191; point 1 (lane-relative places) on hold in its own commit 3a0fc617b | Opus fix without cargo | 10-20 min | 11 min | 13:48-13:59 |
 | 2026-12-24 | BUILD-FIX2 (Sonnet, cargo in j3): trial 8's 12 failures fixed or explained (6 Rust test/guard fixes, 1 old; 5 QML test-setup fixes), compile clean, QML 36/36 | batch test fixer | 20-40 min | 16 min | 13:54-14:10 |
 | 2026-12-24 | Lead: compile check of pf9/libdrag in j3b (cold folder): stopped at one clippy lint in GATES-MOVE's undo_list.rs | compile check | 4-8 min | 4 min | 14:06-14:10 |
+| 2026-12-24 | Lead: trial 8b release build (warm j3, 3 min 21 s) + deploy + installer (manifest 46/46, ISCC 39 s) from pf9/batch e4b1c5eb3 | release build + installer | 4-8 + 2-5 min | 5 min | 14:11-14:16 |
