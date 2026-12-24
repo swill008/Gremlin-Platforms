@@ -42,6 +42,7 @@ _EXE = _BUILD / "gremlin_qml_tests.exe"
 # The cases each file must still hold (instance rows of data tests count one
 # each): the PySide6 tests they replaced had these. More is fine.
 _AT_LEAST = {
+    "gremlin_style/tst_action_library_window.qml": 13,
     "gremlin_style/tst_action_kinds_windows.qml": 4,
     "gremlin_style/tst_binding_hover_picture.qml": 4,
     "gremlin_style/tst_binding_path_line.qml": 7,
@@ -57,6 +58,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_live.qml": 3,
     "gremlin_style/tst_flow_lane_words.qml": 3,
     "gremlin_style/tst_library_details.qml": 19,
+    "gremlin_style/tst_library_flow_chart.qml": 7,
     "gremlin_style/tst_long_name_cut.qml": 10,
     "gremlin_style/tst_message_line.qml": 1,
     "gremlin_style/tst_one_tooltip.qml": 1,

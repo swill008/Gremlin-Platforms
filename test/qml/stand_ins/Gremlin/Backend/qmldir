@@ -6,3 +6,4 @@ MappedButtonModel 1.0 MappedButtonModel.qml
 MappedAxisModel 1.0 MappedAxisModel.qml
 MappedHatModel 1.0 MappedHatModel.qml
 ConvertFiles 1.0 ConvertFiles.qml
+ActionLibrary 1.0 ActionLibrary.qml
