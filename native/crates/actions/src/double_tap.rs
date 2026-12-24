@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Double Tap: one set of actions for a single tap, another for two taps within the
-//! threshold, exclusive or combined.
+//! Double Tap: one point for a single tap, another for two taps within the threshold,
+//! exclusive or combined.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -11,11 +11,12 @@ use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
-use gremlin_core::wiring::{Action, ActionContext, ActionFactory, ActionProperty, BuildContext};
+use gremlin_core::wiring::{
+    Action, ActionContext, ActionFactory, ActionProperty, BoxIndex, BuildContext,
+};
 
 use crate::tempo::{
-    pulse, read_activation, required_float, required_text, run_all, seconds, sequence_value, slot,
-    Children,
+    pulse, read_activation, required_float, required_text, seconds, send, sequence_value,
 };
 
 /// The FSM's states: "neutral", "p1", "p1+t", "p2+t", "t".
@@ -41,12 +42,13 @@ enum ActivateOn {
     Combined,
 }
 
-/// What the timer and the action share (the functor's fields and its FSM).
+/// What the timer and the action share (the functor's fields and its FSM). One box has one of
+/// these, however many connections lead into it (16 S10, S14).
 struct Inner {
     activate_on: ActivateOn,
     threshold: Duration,
-    single: Children,
-    double: Children,
+    /// The box this is, read from the context at each event; a timer sends with it.
+    from: BoxIndex,
     state: State,
     timer: Option<ActionTimer>,
     value_press: Option<Value>,
@@ -70,6 +72,7 @@ impl Inner {
     ) -> bool {
         use ActivateOn::{Combined, Exclusive};
         use State::{Neutral, P1, P1T, P2T, T};
+        let (from, in_timer) = (self.from, step == Step::Timeout);
         let next = match (self.activate_on, self.state, step) {
             (Exclusive, Neutral, Step::Press) => {
                 self.start_timer(me, ctx);
@@ -78,52 +81,52 @@ impl Inner {
             (Exclusive, Neutral, Step::Release) | (_, Neutral, Step::Timeout) => Neutral,
             (Exclusive, P1T, Step::Release) => T,
             (Exclusive, P1T, Step::Timeout) => {
-                self.press_slot(false, ctx);
+                self.press_slot("single", in_timer, ctx);
                 P1
             }
             (_, P1, Step::Release) => {
                 if let Some((event, value)) = input {
-                    run_all(&mut self.single, event, value, ctx);
+                    send(ctx, from, in_timer, "single", event, value);
                 }
                 Neutral
             }
             (Exclusive, T, Step::Press) => {
-                self.press_slot(true, ctx);
+                self.press_slot("double", in_timer, ctx);
                 P2T
             }
             (Exclusive, T, Step::Timeout) => {
-                self.single_pulse(me, ctx);
+                self.single_pulse(in_timer, ctx);
                 Neutral
             }
             (Exclusive, P2T, Step::Release) => {
                 if let Some((event, value)) = input {
-                    run_all(&mut self.double, event, value, ctx);
+                    send(ctx, from, in_timer, "double", event, value);
                 }
                 Neutral
             }
             (_, P2T, Step::Timeout) => P2T,
             (Combined, Neutral, Step::Press) => {
-                self.press_slot(false, ctx);
+                self.press_slot("single", in_timer, ctx);
                 self.start_timer(me, ctx);
                 P1T
             }
             (Combined, P1T, Step::Release) => {
                 if let Some((event, value)) = input {
-                    run_all(&mut self.single, event, value, ctx);
+                    send(ctx, from, in_timer, "single", event, value);
                 }
                 T
             }
             (Combined, P1T, Step::Timeout) => P1,
             (Combined, T, Step::Press) => {
-                self.press_slot(false, ctx);
-                self.press_slot(true, ctx);
+                self.press_slot("single", in_timer, ctx);
+                self.press_slot("double", in_timer, ctx);
                 P2T
             }
             (Combined, T, Step::Timeout) => Neutral,
             (Combined, P2T, Step::Release) => {
                 if let Some((event, value)) = input {
-                    run_all(&mut self.single, event, value, ctx);
-                    run_all(&mut self.double, event, value, ctx);
+                    send(ctx, from, in_timer, "single", event, value);
+                    send(ctx, from, in_timer, "double", event, value);
                 }
                 Neutral
             }
@@ -153,37 +156,23 @@ impl Inner {
         );
     }
 
-    /// `single_press` / `double_press`: the slot gets the stored press.
-    fn press_slot(&mut self, double: bool, ctx: &mut ActionContext<'_>) {
-        let (Some(event), Some(value)) = (self.event_press.clone(), self.value_press.as_mut())
-        else {
+    /// `single_press` / `double_press`: the point gets the stored press.
+    fn press_slot(&self, point: &str, in_timer: bool, ctx: &mut ActionContext<'_>) {
+        let (Some(event), Some(value)) = (&self.event_press, &self.value_press) else {
             return;
         };
-        let children = if double {
-            &mut self.double
-        } else {
-            &mut self.single
-        };
-        run_all(children, &event, value, ctx);
+        send(ctx, self.from, in_timer, point, event, value);
     }
 
     /// `single_pulse`.
-    fn single_pulse(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
-        let (Some(event), Some(value)) = (self.event_press.clone(), self.value_press.as_mut())
-        else {
+    fn single_pulse(&self, in_timer: bool, ctx: &mut ActionContext<'_>) {
+        let (Some(event), Some(value)) = (&self.event_press, &self.value_press) else {
             return;
         };
-        pulse(
-            me,
-            &mut self.single,
-            |inner| &mut inner.single,
-            &event,
-            value,
-            ctx,
-        );
+        pulse(self.from, in_timer, "single", event, value, ctx);
     }
 
-    /// Back to the start, single then double actions get the event.
+    /// Back to the start, the single then the double connections get the event.
     fn reset_fsm(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         log::warn!(target: "event", "DoubleTap: Resetting due to invalid FSM transition.");
         if let Some(timer) = &self.timer {
@@ -192,16 +181,16 @@ impl Inner {
         self.state = State::Neutral;
         // The release that would end a press here may have been dropped (a Pause), so the
         // press only sets the buttons: no hold that nothing would end.
-        let (single, double) = (&mut self.single, &mut self.double);
+        let from = self.from;
         ctx.with_property(ActionProperty::OneEnd, |ctx| {
-            run_all(single, event, value, ctx);
-            run_all(double, event, value, ctx);
+            send(ctx, from, false, "single", event, value);
+            send(ctx, from, false, "double", event, value);
         });
     }
 }
 
 impl Action for DoubleTap {
-    /// Runs the action for one event.
+    /// Runs the box for one arrival (16 S12).
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let InputValue::Button(pressed) = value.current else {
             log::warn!(
@@ -213,6 +202,7 @@ impl Action for DoubleTap {
         };
         let me = &self.shared;
         let mut inner = lock(me);
+        inner.from = ctx.current_box();
         // From another mode (06 S38) a press never starts a sequence (a second tap continues
         // one); a release ends the one under way.
         if value.mode_type() == ModeType::Foreign && inner.state == State::Neutral {
@@ -241,41 +231,14 @@ impl Action for DoubleTap {
     /// A tap under way (held, or waiting for the second tap) waits for the events that end
     /// it, even before any action ran (06 S38).
     fn waits_for_end(&self) -> bool {
-        let inner = lock(&self.shared);
-        inner.state != State::Neutral
-            || inner
-                .single
-                .iter()
-                .chain(&inner.double)
-                .any(|c| c.waits_for_end())
-    }
-
-    fn reset(&mut self) {
-        let mut inner = lock(&self.shared);
-        let inner = &mut *inner;
-        for child in inner.single.iter_mut().chain(&mut inner.double) {
-            child.reset();
-        }
-    }
-
-    /// Found at the unplug; a tap sequence runs from a button's presses, so none of its
-    /// children is worked out again.
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        let inner = lock(&self.shared);
-        inner
-            .single
-            .iter()
-            .chain(&inner.double)
-            .any(|c| c.reads_axes_of(device_guid))
+        lock(&self.shared).state != State::Neutral
     }
 }
 
-/// The data read from XML: the single and double slots, "threshold" and
-/// "activate-on" (exclusive or combined, else a ProfileError).
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+/// The data read from XML: "threshold" and "activate-on" (exclusive or combined, else a
+/// ProfileError). What leaves the points is the engine's (the box's `<connect>`s).
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
-    let single = slot(element, "single-actions", ctx)?;
-    let double = slot(element, "double-actions", ctx)?;
     let threshold = seconds(required_float(element, "threshold")?);
     let activate_on = match required_text(element, "activate-on")?.as_str() {
         "exclusive" => ActivateOn::Exclusive,
@@ -290,8 +253,8 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         shared: Arc::new(Mutex::new(Inner {
             activate_on,
             threshold,
-            single,
-            double,
+            // Set from the context at the first event, before any timer can start.
+            from: BoxIndex(0),
             state: State::Neutral,
             timer: None,
             value_press: None,
@@ -342,8 +305,8 @@ mod tests {
             &[("threshold", threshold), ("activate-on", on)],
             &format!(
                 "{}{}",
-                ids("single-actions", single),
-                ids("double-actions", double)
+                connects("single", single),
+                connects("double", double)
             ),
         )
     }
@@ -358,8 +321,8 @@ mod tests {
                 vjoy("v2", 2),
                 double_tap("dx", "exclusive", "0.1", &["v1"], &["v2"]),
                 double_tap("dc", "combined", "0.1", &["v1"], &["v2"]),
-                root("r1", &["dx"]),
-                root("r2", &["dc"]),
+                start("r1", &["dx"]),
+                start("r2", &["dc"]),
             ],
             ONE_MODE,
         )
@@ -445,18 +408,8 @@ mod tests {
     /// test/behaviour/profiles/double_tap_tempo.xml: exclusive, 0.1 s; single a Tempo
     /// (short vJoy 1, long vJoy 2), double a Tempo (short 3, long 4), both on release, 0.1 s.
     fn double_tap_tempo_profile() -> Profile {
-        let tempo = |id: &str, short: &str, long: &str| {
-            action(
-                id,
-                "tempo",
-                &[("threshold", "0.1"), ("activate-on", "release")],
-                &format!(
-                    "{}{}",
-                    ids("short-actions", &[short]),
-                    ids("long-actions", &[long])
-                ),
-            )
-        };
+        let tempo =
+            |id: &str, short: &str, long: &str| tempo_box(id, "release", "0.1", &[short], &[long]);
         profile(
             &[(1, "Default", "r")],
             &[
@@ -467,7 +420,7 @@ mod tests {
                 tempo("ts", "v1", "v2"),
                 tempo("td", "v3", "v4"),
                 double_tap("d", "exclusive", "0.1", &["ts"], &["td"]),
-                root("r", &["d"]),
+                start("r", &["d"]),
             ],
             ONE_MODE,
         )
@@ -542,7 +495,7 @@ mod tests {
             vjoy("v1", 1),
             vjoy("v2", 2),
             double_tap("d", "exclusive", "0.1", &["v1"], &["v2"]),
-            root("r", &["d"]),
+            start("r", &["d"]),
         ]);
         let mut inputs = vec![(1, "Default", "r")];
         inputs.extend(SWITCH_INPUTS);
@@ -578,7 +531,7 @@ mod tests {
                 vjoy("v1", 1),
                 vjoy("v2", 2),
                 double_tap("d", "combined", "0.1", &["v1"], &["v2"]),
-                root("r", &["d"]),
+                start("r", &["d"]),
             ],
             ONE_MODE,
         );
@@ -591,9 +544,56 @@ mod tests {
     fn a_bad_activate_on_fails_the_build() {
         let p = profile(
             &[(1, "Default", "r")],
-            &[double_tap("d", "both", "0.1", &[], &[]), root("r", &["d"])],
+            &[double_tap("d", "both", "0.1", &[], &[]), start("r", &["d"])],
             ONE_MODE,
         );
         assert!(build(&p).is_err());
+    }
+
+    /// 16 S10, S14: two controls feed one Double Tap and its one memory: a tap of control 1 and
+    /// a tap of control 2 within the threshold are a double tap. Two copies (one a place, as
+    /// before) would each see a single tap.
+    #[test]
+    fn two_controls_make_one_double_tap() {
+        let p = profile(
+            &[(1, "Default", "r1"), (2, "Default", "r2")],
+            &[
+                vjoy("v1", 1),
+                vjoy("v2", 2),
+                double_tap("d", "exclusive", "0.1", &["v1"], &["v2"]),
+                start("r1", &["d"]),
+                start("r2", &["d"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        g.tap(1);
+        g.step(20);
+        g.press(2);
+        assert_eq!(g.buttons(), [2]);
+        g.release(2);
+        assert_eq!(g.buttons(), NONE);
+        assert_eq!(g.watch(THRESHOLD_MS * 3), [vec![] as Vec<u32>]);
+        assert_eq!(g.writes(), [(2, true), (2, false)]);
+    }
+
+    /// 16 S19: a connection on the `single` point of a Double Tap that has two connections
+    /// there gets the press and the release in order.
+    #[test]
+    fn single_sends_along_every_connection_in_order() {
+        let p = profile(
+            &[(1, "Default", "r")],
+            &[
+                vjoy("v1", 1),
+                vjoy("v2", 2),
+                vjoy("v3", 3),
+                double_tap("d", "combined", "0.1", &["v1", "v3"], &["v2"]),
+                start("r", &["d"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        g.tap(1);
+        assert_eq!(g.writes(), [(1, true), (3, true), (1, false), (3, false)]);
     }
 }
