@@ -224,16 +224,6 @@ FEEDBACK: list[dict[str, Any]] = [
 ]
 
 
-def _action_root(root_id: str, child_id: str) -> str:
-    return (
-        f'<action id="{root_id}" type="root"><actions><action-id>{child_id}'
-        "</action-id></actions>"
-        '<property type="string"><name>action-label</name><value>Root</value>'
-        '</property><property type="activation-mode"><name>activation-mode'
-        "</name><value>disallowed</value></property></action>"
-    )
-
-
 def _map_to_vjoy(action_id: str, kind: str, number: int) -> str:
     if kind == "axis":
         extra = (
@@ -280,14 +270,14 @@ def _send_osc(action_id: str, target: str, address: str, values: list[dict],
 STICK_ID = "7e570001-0001-7e57-7e57-000000000001"
 
 
-def _input(device: str, kind: str, number: int, root_id: str,
-           uid: str | None = None) -> str:
+def _input(device: str, kind: str, number: int, binding_id: str,
+           connect_id: str, child_id: str, uid: str | None = None) -> str:
     uid_xml = f"<osc-uid>{uid}</osc-uid>" if uid else ""
     return (
         f"<input><device-id>{device}</device-id><input-type>{kind}</input-type>"
         f"<mode>Default</mode><input-id>{number}</input-id>{uid_xml}"
-        f"<action-configuration><root-action>{root_id}</root-action>"
-        f"<behavior>{kind}</behavior></action-configuration></input>"
+        f'<binding id="{binding_id}"><behavior>{kind}</behavior>'
+        f'<connect id="{connect_id}" to="{child_id}"/></binding></input>'
     )
 
 
@@ -313,25 +303,25 @@ def profile_xml() -> str:
     inputs, actions = [], []
     n = 0
 
-    def next_id() -> tuple[str, str]:
+    def next_id() -> tuple[str, str, str]:
         nonlocal n
         n += 1
         return (f"00000000-0000-0000-0000-0000000b{n:04x}0",
-                f"00000000-0000-0000-0000-0000000b{n:04x}1")
+                f"00000000-0000-0000-0000-0000000b{n:04x}1",
+                f"00000000-0000-0000-0000-0000000b{n:04x}2")
 
     for index, (_, kind, number, _extra, (out_kind, out_number)) in enumerate(
             INPUTS, start=1):
-        root, child = next_id()
-        inputs.append(_input(OSC_DEVICE, kind, number, root, _uid(index)))
-        actions.append(_action_root(root, child))
+        binding, child, link = next_id()
+        inputs.append(_input(OSC_DEVICE, kind, number, binding, link, child,
+                             _uid(index)))
         actions.append(_map_to_vjoy(child, out_kind, out_number))
     for number, (target, address, values, activation) in SENDS.items():
-        root, child = next_id()
-        inputs.append(_input(STICK_ID, "button", number, root))
-        actions.append(_action_root(root, child))
+        binding, child, link = next_id()
+        inputs.append(_input(STICK_ID, "button", number, binding, link, child))
         actions.append(_send_osc(child, target, address, values, activation))
     return (
-        '<?xml version="1.0" ?><profile version="16"><inputs>'
+        '<?xml version="1.0" ?><profile version="17"><inputs>'
         + "".join(inputs)
         + '</inputs><settings><startup-mode>Default</startup-mode>'
         "<macro-default-delay>0.05</macro-default-delay></settings><library>"

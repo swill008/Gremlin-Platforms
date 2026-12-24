@@ -756,7 +756,7 @@ pub(crate) struct AppPlacement {
 }
 
 /// `window_placement`'s keys: (name, type, initial) as `_ensure()` registers them.
-const PLACEMENT_KEYS: [(&str, gremlin_core::config::PropertyType, i64); 12] = {
+const PLACEMENT_KEYS: [(&str, gremlin_core::config::PropertyType, i64); 10] = {
     use gremlin_core::config::PropertyType::{Bool, Int, String as Text};
     [
         ("window-x", Int, 0),
@@ -765,8 +765,6 @@ const PLACEMENT_KEYS: [(&str, gremlin_core::config::PropertyType, i64); 12] = {
         ("window-height", Int, 900),
         ("window-maximized", Bool, 0),
         ("display-panels", Text, 0),
-        ("close-pane-after-ok", Bool, 0),
-        ("action-pane-width", Int, 560),
         ("tool-windows", Text, 0),
         ("pane-splits", Text, 0),
         ("tool-rows", Text, 0),

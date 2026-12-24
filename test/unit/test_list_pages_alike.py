@@ -2,11 +2,14 @@
 to-do 91, Method B: shared parts the pages use).
 
 Device Bindings, Logical Device, Keyboard and OSC share one shape through
-two shared parts, each written once (the pane part went with the tree editor,
-16 S88-S91):
+two shared parts, each written once:
 - the Appearance toggle lives in PageAppearance.qml, which each page uses;
 - the right-click menu comes from ControlMenu.standardMenu (control_menu.js),
   which gives every page an "Appearance…" quick row.
+
+No page has an action pane (05 S125, 16 S124; BINDING-FLOW stage 1): a binding's
+actions are edited in the Binding Flow Editor, so the pages hold no ActionPane,
+no pane alias, and the file qml/ActionPane.qml does not exist.
 """
 
 import pathlib
@@ -17,9 +20,17 @@ import pytest
 QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
 PAGES = ["DeviceBindingsPage.qml", "LogicalPage.qml", "KeyboardPage.qml", "OscPage.qml"]
 PANE_FUNCTIONS = [
-    "requestLeave", "closePaneNow", "savePane",
-    "hasUnsaved", "paneHasChanges", "closeActionPane",
+    "requestLeave",
+    "closePaneNow",
+    "savePane",
+    "hasUnsaved",
+    "paneHasChanges",
+    "closeActionPane",
 ]
+# What a page that still had a pane would say, in code or in a comment.
+PANE_WORDS = re.compile(
+    r"\b(?:ActionPane|actionPane|paneUnits|closeActionPane|paneHasChanges)s?\b"
+)
 
 
 def _source(page: str) -> str:
@@ -35,7 +46,7 @@ def _function_body(text: str, name: str) -> str:
     while depth:
         depth += {"{": 1, "}": -1}.get(text[i], 0)
         i += 1
-    return text[match.end():i - 1]
+    return text[match.end() : i - 1]
 
 
 # --- the menu: ControlMenu.standardMenu --------------------------------------
@@ -66,7 +77,7 @@ def test_standard_menu_has_appearance_row() -> None:
 @pytest.mark.parametrize("page", PAGES)
 def test_page_uses_page_appearance(page: str) -> None:
     text = _source(page)
-    part = text[text.index("PageAppearance {"):]
+    part = text[text.index("PageAppearance {") :]
     part = part[: part.index("}")]
     assert "id: _appear" in part
     assert "pageKey:" in part and "buttonName:" in part
@@ -88,30 +99,37 @@ def test_toggle_appearance_goes_through_request_close_display() -> None:
     assert "requestClose(" not in toggle.replace("requestCloseDisplay(", "")
 
 
-# --- no pane: the tree editor is gone ------------------------------------------
-#
-# 16 S88-S91, S115, S116 (stage 1): a row opens nothing in the page; boxes are
-# edited in the Binding Flow Editor window. ActionPane.qml and the pages'
-# `actionPane` alias and pane/leave functions go with the tree editor
-# (qml/ActionPane.qml is deleted by REMOVE). These fail today: every page still
-# has the alias and ActionPane.qml still holds the functions.
+# --- no page has a pane -------------------------------------------------------
+
+
+def _pane_words(text: str) -> list[str]:
+    return sorted({m.group(0) for m in PANE_WORDS.finditer(text)})
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_page_has_no_action_pane(page: str) -> None:
-    text = _source(page)
-    assert "actionPane" not in text
-    assert "ActionPane" not in text
-    assert "_pane" not in re.findall(r"\bid:\s*(\w+)", text)
+def test_no_page_has_an_action_pane(page: str) -> None:
+    # Comments too: a page that says "the pane" in a comment is half-converted.
+    assert _pane_words(_source(page)) == []
+
+
+def test_no_deleted_pane_file() -> None:
+    # Fails until REMOVE deletes qml/ActionPane.qml (wave 3, batch 13).
+    assert not (QML / "ActionPane.qml").exists()
 
 
 @pytest.mark.parametrize("page", PAGES)
 @pytest.mark.parametrize("name", PANE_FUNCTIONS)
 def test_pane_functions_not_in_page(page: str, name: str) -> None:
+    # The leave functions went with the pane; a page defining one is wrong.
     assert not re.search(r"function\s+" + name + r"\s*\(", _source(page))
 
 
-def test_action_pane_is_gone() -> None:
-    assert not (QML / "ActionPane.qml").exists()
-    for name in ("ActionNode", "RootActionNode", "ActionSelector", "ActionDragDropArea"):
-        assert not (QML / f"{name}.qml").exists(), name
+def test_a_planted_pane_is_found() -> None:
+    # The scan the page tests use finds a pane block, a pane alias and a pane call,
+    # and leaves the shared parts' names alone.
+    assert _pane_words("    ActionPane {\n        id: _pane\n    }")
+    assert _pane_words("property alias actionPane: _pane")
+    assert _pane_words("Helpers.closeActionPanes(function() {})")
+    assert _pane_words("if (paneUnits.length) return")
+    assert _pane_words("// the pane: paneHasChanges")
+    assert not _pane_words("ListAppearancePanel { id: _appearance }")

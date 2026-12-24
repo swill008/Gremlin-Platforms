@@ -19,8 +19,6 @@ fn defaults() -> Vec<(&'static str, Value)> {
         ("window-height", json!(900)),
         ("window-maximized", json!(false)),
         ("display-panels", json!("{}")),
-        ("close-pane-after-ok", json!(false)),
-        ("action-pane-width", json!(560)),
         ("tool-windows", json!("{}")),
         ("pane-splits", json!("{}")),
         ("tool-rows", json!("{}")),
@@ -218,16 +216,6 @@ fn call(fake: &Fake, fn_name: &str, args: &[Value]) -> Value {
             save_tool_row_state(fake, text(0), text(1));
             Value::Null
         }
-        "closePaneAfterOk" => json!(close_pane_after_ok(fake)),
-        "setClosePaneAfterOk" => {
-            set_close_pane_after_ok(fake, args[0].as_bool().unwrap());
-            Value::Null
-        }
-        "actionPaneWidth" => json!(action_pane_width(fake)),
-        "setActionPaneWidth" => {
-            set_action_pane_width(fake, num(&args[0]));
-            Value::Null
-        }
         "displayPanelOpen" => json!(display_panel_open(fake, text(0), text(1))),
         "setDisplayPanelOpen" => {
             set_display_panel_open(fake, text(0), text(1), args[2].as_bool().unwrap());
@@ -241,7 +229,7 @@ fn call(fake: &Fake, fn_name: &str, args: &[Value]) -> Value {
 fn every_call_result_and_setting_matches_the_python_class() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let cases = golden.as_object().unwrap();
-    assert_eq!(cases.len(), 690);
+    assert_eq!(cases.len(), 648);
     for (name, case) in cases {
         let fake = fake_of(case);
         // `WindowPlacement()` registers the settings first

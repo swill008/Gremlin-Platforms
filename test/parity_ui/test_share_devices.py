@@ -1267,6 +1267,12 @@ def test_8_health_lists_not_linked_and_link_points_the_program_at_the_file(
     # Find the line of the program (its Why says so) and press Link….
     # A line is named by its input; pick each until the program's Why shows.
     chosen = False
+    # Show only the Not linked lines: with the other checks on, the loop below waits
+    # 2 s on each of their lines first and the stall watch (10 s) ends the test.
+    checks = next(a for a in ui.actions(HEALTH) if a["id"] == "health.check")
+    for label in next(x for x in checks["args"] if x["name"] == "row")["choices"]:
+        if "Not linked" not in label:
+            ui.act(HEALTH, "health.check", row=label, checked=False)
     select = next(a for a in ui.actions(HEALTH) if a["id"] == "health.select")
     row_arg = next(x for x in select["args"] if x["name"] == "row")
     for line_name in row_arg["choices"]:

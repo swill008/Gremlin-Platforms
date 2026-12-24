@@ -220,8 +220,6 @@ def _grow_problems(path: pathlib.Path) -> list[str]:
 # Not this job's files (LiveLogTrace*, WindowLogFiles, the Save Diagnostics pieces) have
 # their own fix jobs; their entries go when those land.
 _KNOWN_UNFIXED = {
-    "ActionPane.qml": 1,
-    "ActionSelector.qml": 1,
     "ConditionAction.qml": 1,
     "ConfigGroup.qml": 1,
     "ConfigSection.qml": 1,

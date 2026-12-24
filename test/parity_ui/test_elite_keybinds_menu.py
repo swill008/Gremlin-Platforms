@@ -18,6 +18,7 @@ right-click menu and no `keybinds.menu.*` action."""
 from __future__ import annotations
 
 import shutil
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ from .test_elite_real_keybinds import (  # noqa: F401  (rig is the module fixtur
 from .test_plugins_window import wait_until
 
 P = "plugin.eliteDangerous.keybinds.menu."
-SHOT = Path("E:/RustBuild/tmp/kbmenu-shot.png")
+SHOT = Path(tempfile.gettempdir()) / "kbmenu-shot.png"
 STATE: dict[str, Any] = {}   # this module's own (the Properties tests keep theirs)
 
 

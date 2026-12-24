@@ -410,3 +410,161 @@ fn the_kinds_that_name_modes_are_the_kinds_the_rename_and_delete_change() {
     assert_eq!(declared, handled);
     assert_eq!(declared, BTreeSet::from(["change-mode", "condition"]));
 }
+
+// ---- The lists of kinds left outside the registry (16 S47, RB1; contract 3.4) ----
+//
+// The registry owns the kinds. Two lists stay constants in the ui crate, which this crate cannot link: the forms'
+// field table `FIELDS` and the families' `TAGS`. They are read as text, like the QML the ui tests read, so there
+// is no new dependency and no Qt. Every other list is gone, and `test/unit/test_removed_names.py` checks that.
+
+const FIELDS_RS: &str = include_str!("../../ui/src/action_editor_backend/fields.rs");
+const FAMILIES_RS: &str = include_str!("../../ui/src/action_editor_backend/registry.rs");
+
+/// The tags of `list` that `declared` does not hold, in the list's order.
+fn unlisted(list: &[&str], declared: &[&str]) -> Vec<String> {
+    list.iter()
+        .filter(|tag| !declared.contains(tag))
+        .map(|tag| (*tag).to_owned())
+        .collect()
+}
+
+/// The tags of `declared` that `list` lacks, in the declared order.
+fn missing(list: &[&str], declared: &[&str]) -> Vec<String> {
+    unlisted(declared, list)
+}
+
+fn declared_tags() -> Vec<String> {
+    registry::declarations()
+        .iter()
+        .map(|d| d.tag.to_owned())
+        .collect()
+}
+
+/// The text of the `const NAME` item: from its name to the first `];` at the start of a line.
+fn const_region<'a>(source: &'a str, name: &str) -> &'a str {
+    let start = source
+        .find(&format!("const {name}"))
+        .unwrap_or_else(|| panic!("no `const {name}` in the file"));
+    let rest = &source[start..];
+    let end = rest
+        .find("\n];")
+        .unwrap_or_else(|| panic!("`const {name}` has no closing `];`"));
+    &rest[..end]
+}
+
+/// The kind of every `("tag", &[...])` entry of the `FIELDS` table (the entry may span lines).
+fn fields_tags(source: &str) -> Vec<String> {
+    let region = const_region(source, "FIELDS");
+    let mut tags = Vec::new();
+    for (at, _) in region.match_indices("&[") {
+        // Walk back over `("tag",` ; a list that is not a tuple's second member is skipped.
+        let before = region[..at].trim_end();
+        let Some(before) = before.strip_suffix(',') else {
+            continue;
+        };
+        let Some(before) = before.trim_end().strip_suffix('"') else {
+            continue;
+        };
+        let Some(open) = before.rfind('"') else {
+            continue;
+        };
+        let tag = &before[open + 1..];
+        let opens_a_tuple = before[..open].trim_end().ends_with('(');
+        let is_a_tag = !tag.is_empty() && tag.chars().all(|c| c.is_ascii_lowercase() || c == '-');
+        if opens_a_tuple && is_a_tag {
+            tags.push(tag.to_owned());
+        }
+    }
+    tags
+}
+
+/// The strings of the `TAGS` array of the families.
+fn family_tags(source: &str) -> Vec<String> {
+    const_region(source, "TAGS")
+        .split('"')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_owned)
+        .collect()
+}
+
+fn as_strs(tags: &[String]) -> Vec<&str> {
+    tags.iter().map(String::as_str).collect()
+}
+
+/// 16 S47, RB1: every tag in the lists that stay constants is a declared kind. It fails on today's tree (the
+/// `FIELDS` table of `ui/action_editor_backend/fields.rs` has `root` and the families' `TAGS` of `registry.rs`
+/// has `reference`, neither declared) and passes once FORMS-A has taken Reference out.
+#[test]
+fn no_kind_list_is_left_that_the_registry_does_not_own() {
+    let declared = declared_tags();
+    let declared = as_strs(&declared);
+    let fields = fields_tags(FIELDS_RS);
+    let families = family_tags(FAMILIES_RS);
+    assert!(fields.len() > 15, "FIELDS was not read: {fields:?}");
+    assert!(families.len() > 5, "TAGS was not read: {families:?}");
+    assert_eq!(
+        unlisted(&as_strs(&fields), &declared),
+        Vec::<String>::new(),
+        "FIELDS names kinds the registry does not declare"
+    );
+    assert_eq!(
+        unlisted(&as_strs(&families), &declared),
+        Vec::<String>::new(),
+        "the families' TAGS name kinds the registry does not declare"
+    );
+}
+
+/// The comparison itself reports a planted case: an unknown kind in a list, and a declared kind a list lacks.
+/// It fails on today's code only in that `unlisted` and `missing` do not exist; the planted lists are the proof.
+#[test]
+fn a_planted_unknown_kind_is_reported() {
+    assert_eq!(
+        unlisted(&["tempo", "frobnicate"], &["tempo", "wait"]),
+        vec!["frobnicate".to_owned()]
+    );
+    assert_eq!(
+        missing(&["tempo"], &["tempo", "wait"]),
+        vec!["wait".to_owned()]
+    );
+    // The same helpers on the real table: leaving one declared kind out of the list names it.
+    let declared = declared_tags();
+    let declared = as_strs(&declared);
+    let without_wait: Vec<&str> = declared.iter().copied().filter(|t| *t != WAIT).collect();
+    assert_eq!(missing(&without_wait, &declared), vec![WAIT.to_owned()]);
+    // The readers of the two lists read a planted source too.
+    let planted = "pub const FIELDS: &[(&str, &[Field])] = &[\n    (\"tempo\", &[fl(\"delay\", \"d\")]),\n    (\n        \"frobnicate\",\n        &[s(\"a\", \"b\")],\n    ),\n];\n";
+    assert_eq!(fields_tags(planted), vec!["tempo", "frobnicate"]);
+    let planted = "pub const TAGS: [&str; 2] = [\n    \"condition\",\n    \"frobnicate\",\n];\n";
+    assert_eq!(family_tags(planted), vec!["condition", "frobnicate"]);
+}
+
+/// The reverse of the test above (G9): every declared kind has a form row, in the table-driven `FIELDS` or in
+/// the families' `TAGS` (the kinds with calls of their own). A new kind, or Wait forgotten, would open an empty
+/// dialog. It fails on today's tree (`FIELDS` has no `wait`, and `root` is not a kind) and passes once FORMS-A
+/// has added Wait to `FIELDS`. On a correct tree FIELDS holds 21 table-driven kinds and Wait, `TAGS` 9 families,
+/// 4 of them in both (dual-axis-deadzone, map-to-logical-device, map-to-xbox, merge-axis): 27 kinds.
+#[test]
+fn every_declared_kind_has_a_form_row() {
+    let declared = declared_tags();
+    let declared = as_strs(&declared);
+    let fields = fields_tags(FIELDS_RS);
+    assert!(
+        fields.iter().any(|t| t == WAIT),
+        "FIELDS has no row for Wait"
+    );
+    let mut rows: Vec<String> = fields;
+    rows.extend(family_tags(FAMILIES_RS));
+    rows.sort();
+    rows.dedup();
+    assert_eq!(
+        missing(&as_strs(&rows), &declared),
+        Vec::<String>::new(),
+        "declared kinds with no form row"
+    );
+    assert_eq!(
+        unlisted(&as_strs(&rows), &declared),
+        Vec::<String>::new(),
+        "form rows of kinds that are not declared"
+    );
+}
