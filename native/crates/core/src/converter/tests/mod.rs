@@ -9,6 +9,7 @@ mod lists;
 mod points;
 mod safety;
 mod splits;
+mod written;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

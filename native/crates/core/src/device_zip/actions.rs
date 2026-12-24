@@ -4,6 +4,7 @@
 //! place, connections and lane (16 S2; 08 S148).
 
 use super::*;
+use crate::action_write::{is_label_or_mode, LABEL_AND_MODE};
 use crate::flow::{settings_of, with_settings};
 
 // ---- actions as the old program writes them ----------------------------------------------------
@@ -116,14 +117,6 @@ pub fn read_back(data: &[u8]) -> Result<DevicePack, String> {
     Ok(pack)
 }
 
-fn is_label_or_mode(property: &Element) -> bool {
-    property.tag == "property"
-        && matches!(
-            property.child("name").and_then(Element::text).as_deref(),
-            Some("action-label" | "activation-mode")
-        )
-}
-
 /// Float, int and bool properties as the old program writes them back (`str(float)`, `str(int)`,
 /// `True`/`False`); a value the old program could not have read stays as it is.
 fn canonical_values(element: &mut Element) {
@@ -218,7 +211,7 @@ fn generic_action(action: &Element) -> Element {
     {
         // The label and the mode go last, once each (the first of each name).
         let mut tail: Vec<Node> = Vec::new();
-        for want in ["action-label", "activation-mode"] {
+        for want in LABEL_AND_MODE {
             let at = node.children.iter().position(|n| {
                 matches!(n, Node::Element(e) if is_label_or_mode(e)
                     && e.child("name").and_then(Element::text).as_deref() == Some(want))

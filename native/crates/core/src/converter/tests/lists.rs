@@ -119,40 +119,6 @@ fn a_chain_gets_steps_and_numbered_points() {
     assert_eq!(outs(&new, "c1", "3")[0].to, "v2");
 }
 
-/// Job 56: the converted Chain holds `steps` where its writer puts it (after `timeout`, before
-/// the label and activation mode), so a converted file and a written one agree.
-#[test]
-fn a_converted_chain_puts_steps_where_its_writer_does() {
-    let chain = action(
-        "c1",
-        "chain",
-        &format!(
-            "{}{}{}{}",
-            list("chain-0", &["v1"]),
-            prop("float", "timeout", "0.2"),
-            prop("string", "action-label", "Chain"),
-            prop("activation-mode", "activation-mode", "disallowed")
-        ),
-    );
-    let old = profile(
-        16,
-        &[input("button", "1", "Default", &["r1"])],
-        &[root("r1", "", &["c1"]), chain, vjoy("v1", 1)],
-    );
-    let (_, new) = converted(&old);
-    let names: Vec<String> = new
-        .action("c1")
-        .expect("the Chain box")
-        .elements()
-        .filter(|e| e.tag == "property")
-        .filter_map(|p| p.child("name").and_then(crate::profile_xml::Element::text))
-        .collect();
-    assert_eq!(
-        names,
-        ["timeout", "steps", "action-label", "activation-mode"]
-    );
-}
-
 /// 05 S152, 16 S17, S314: an action after a Response Curve got the curved value, so it is
 /// connected from the curve's out point; one before it keeps the start.
 #[test]

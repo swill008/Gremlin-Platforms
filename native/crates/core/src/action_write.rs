@@ -10,6 +10,19 @@ use crate::py_repr::float_repr;
 use crate::pyfloat::python_float;
 pub use crate::pyfloat::PyInt;
 
+/// The two properties every box's settings end with, in this order: `ActionRules::write` puts
+/// them after the kind's own (`to_xml` appends them last).
+pub const LABEL_AND_MODE: [&str; 2] = ["action-label", "activation-mode"];
+
+/// Whether `element` is the box's label or activation mode property ([`LABEL_AND_MODE`]).
+pub fn is_label_or_mode(element: &Element) -> bool {
+    element.tag == "property"
+        && element
+            .child("name")
+            .and_then(Element::text)
+            .is_some_and(|name| LABEL_AND_MODE.contains(&name.as_str()))
+}
+
 /// The first `<property>` whose `<name>` is `name` (`./property/name[.='name']/..`).
 pub fn first_property<'a>(action: &'a Element, name: &str) -> Option<&'a Element> {
     action

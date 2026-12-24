@@ -23,10 +23,13 @@
 //! The report, also written to `<target>/tmp/convert_fixtures_report.txt`, lists what was
 //! converted, what failed and why, and every file still holding old-layout text: old XML, or in a
 //! JSON file an old-layout key (`root_action`, `action-configuration`, an old list tag) or a text
-//! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids come
-//! from the converter's own rule, `ids_from` the unit's old text (box review E-16; job 56): the same
-//! seed the program uses (a profile's text, a pack's bytes, a History entry's input and box texts),
-//! so the same old text gets the same ids wherever it appears and a second run gives the same files.
+//! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids are made
+//! by the converter's own id functions: a connection's, a copy's and a start's that can't keep its
+//! root's from the link itself (the lead's D-1 b), so an input fixture and its expected file,
+//! converted apart, give the same link the same id; a box nothing reaches that can't keep its own
+//! from the text converted (`ids_from`, as History and Save Zip and Convert do; a History snapshot
+//! is read by History's own `snapshot_in_new_layout`). A second run on the same tree gives the same
+//! files.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -37,9 +40,10 @@ mod common;
 use common::install_registry;
 
 use gremlin_core::converter::{
-    convert_pack, convert_profile_text, convert_snapshot, convert_wires, ids_from,
-    is_old_layout_pack, is_old_layout_profile, same_meaning,
+    convert_pack, convert_profile_text, convert_wires, ids_from, is_old_layout_pack,
+    is_old_layout_profile, same_meaning,
 };
+use gremlin_core::history_profile::old_entry::snapshot_in_new_layout;
 use gremlin_core::profile_model::InputSnapshot;
 use serde_json::Value;
 
@@ -134,7 +138,6 @@ fn shown(path: &Path) -> String {
         .replace('\\', "/")
 }
 
-/// One counter for every id made, so the same tree gives the same files.
 #[derive(Default)]
 struct Run {
     converted: Vec<String>,
@@ -154,7 +157,8 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
     let mut changed = false;
     match value {
         Value::String(text) if is_old_layout_profile(text) => {
-            match convert_profile_text(text, &mut ids_from(text)) {
+            let converted = convert_profile_text(text, &mut ids_from(text));
+            match converted {
                 Ok(done) => {
                     *text = done.text;
                     changed = true;
@@ -172,10 +176,9 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
             });
             if let (Some(input), Some(actions)) = (snapshot, actions.clone()) {
                 if OLD_MARKS.iter().any(|m| input.contains(m)) {
-                    // The History entry's seed, as history_profile/old_entry.rs makes it.
-                    let seed = format!("{input}\n{}", actions.join("\n"));
+                    // History's own reading of an old entry, so both give the same ids.
                     let old = InputSnapshot { input, actions };
-                    match convert_snapshot(&old, &mut ids_from(&seed)) {
+                    match snapshot_in_new_layout(&old) {
                         Ok(new) => {
                             map.insert("input".into(), Value::String(new.input));
                             let new: Vec<Value> =
@@ -183,7 +186,7 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
                             map.insert("actions".into(), Value::Array(new));
                             return true;
                         }
-                        Err(e) => failed.push(e.to_string()),
+                        Err(e) => failed.push(e),
                     }
                 }
             }
@@ -388,13 +391,13 @@ fn convert_the_test_data() {
     writeln!(stdout, "Report: {}", out.display()).expect("printed");
 }
 
-/// Box job 51: the tool reads every crate's test data folders (`core/tests/testdata` holds an old
+/// Box job 51: the tool reads every crate's test data folders (`actions/tests/testdata` holds an old
 /// profile), and reports old shapes in a JSON file's keys and expected texts, not only its XML.
 #[test]
 fn the_tool_reads_every_test_data_folder_and_reports_old_json_keys() {
     let folders = folders();
     let has = |rel: &str| folders.iter().any(|f| f.ends_with(rel));
-    assert!(has("native/crates/core/tests/testdata"));
+    assert!(has("native/crates/actions/tests/testdata"));
     assert!(has("native/crates/actions/testdata"));
     assert!(
         has("native/crates/core/src/converter/testdata"),
