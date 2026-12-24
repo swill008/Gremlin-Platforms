@@ -361,3 +361,63 @@ fn in_test_mode_delete_old_files_sends_the_old_layout_folder_to_the_test_bin() {
     assert!(profile.is_file(), "the converted file stays in its place");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 13 S137, 16 S283 (contract 10 item 9): in test mode the suggested zip is in the test home's own
+/// Documents folder, which is made, so Save Zip and Convert works at the default; Windows' own
+/// Documents folder (what `install` asks, [`real_documents`]) is never suggested, though Windows
+/// names it whatever USERPROFILE says. Fails on a022898f3: the box held the user's real Documents
+/// folder in a test copy (picture compare 2026-12-24, SAFETY).
+#[test]
+fn a_test_copy_never_suggests_a_zip_outside_its_home() {
+    let dir = std::env::temp_dir().join(format!("converter-host-fence-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let folders = Arc::new(DataFolders::new(home.clone(), None).with_test_home(home.clone()));
+    folders.ensure_data_folders();
+    let host = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin {
+            sent: Mutex::new(Vec::new()),
+        }),
+        Arc::new(|_: &Path| {}),
+        Arc::new(real_documents),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let suggested = PathBuf::from(host.suggested_zip());
+    let fenced = folders.test_home().unwrap().to_path_buf();
+    assert!(
+        folders.allows(&suggested),
+        "{suggested:?} is outside the test home {fenced:?}"
+    );
+    assert_eq!(suggested.parent().unwrap(), fenced.join("Documents"));
+    if let Some(real) = real_documents() {
+        assert!(
+            !suggested.starts_with(&real),
+            "{suggested:?} is in {real:?}"
+        );
+    }
+    assert!(
+        host.zip_problem(&ConvertPlan::default(), &suggested)
+            .is_none(),
+        "the suggested folder is there, so the default can be saved"
+    );
+    // A Documents folder given from outside the home is not used either.
+    let outside = dir.join("Documents elsewhere");
+    let given = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin {
+            sent: Mutex::new(Vec::new()),
+        }),
+        Arc::new(|_: &Path| {}),
+        Arc::new(move || Some(outside.clone())),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let suggested = PathBuf::from(given.suggested_zip());
+    assert!(folders.allows(&suggested), "{suggested:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
