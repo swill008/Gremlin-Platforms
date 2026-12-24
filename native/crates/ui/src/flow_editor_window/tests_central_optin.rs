@@ -251,12 +251,19 @@ fn a_moved_central_box_is_saved_as_a_world_point_and_drawn_there() {
 /// is): the editor opened on one control (Show Only the Picked Control, as `window.open` with a
 /// control does) draws that control's one path, and a joined gate is drawn once only while two
 /// or more of its paths are drawn, so the path keeps its own gates; Show Everything draws the
-/// joined boxes.
+/// joined boxes. The view is set as Show Only the Picked Control leaves it (`View::Control`),
+/// not through `show_control`: that looks the control up in the Setup tree, which lists only
+/// the controls an input module claims (03 S13), and this is a test of the chart, not of the
+/// tree (this fixture's program side has no input modules).
 #[test]
 fn one_controls_view_draws_its_own_gates_and_everything_the_central_box() {
     let env = env_with(&eight(), "Default", &mode_only());
     let mut ed = editor(&env);
-    assert_eq!(ed.show_control(STICK, "button 1", "Default"), "");
+    ed.view = super::View::Control {
+        device: STICK.to_owned(),
+        control: "button 1".to_owned(),
+    };
+    ed.refresh();
     let one = lane(&chart_of(&ed), "Default").clone();
     assert!(one.get("central").is_none(), "{one}");
     assert_eq!(bindings(&one).len(), 1, "{one}");
