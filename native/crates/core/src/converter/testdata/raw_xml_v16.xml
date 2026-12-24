@@ -1,0 +1,167 @@
+﻿<?xml version="1.0" ?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>f37ec57e-df02-55b1-878d-ebe8685bdeb0</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <action-configuration>
+                <root-action>eb720996-c3ba-51f5-95d1-da46e1f05765</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library>
+        <action id="2551dee1-af6d-5f4d-86b3-14753aa8574b" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label v1 &amp; &lt;46&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="deadafcf-604e-5ac8-a959-180fa914fda1" type="future-gizmo">
+            <property type="string">
+                <name>mood</name>
+                <value>a &amp; b &lt; c "d"</value>
+            </property>
+            <property type="float">
+                <name>gain</name>
+                <value>1e-05</value>
+            </property>
+            <settings zeta="1" alpha="2" mid="3">
+                <deep>
+                    text
+                    <inner/>
+                    tail
+                </deep>
+                é中
+            </settings>
+            <targets>
+                <action-id>2551dee1-af6d-5f4d-86b3-14753aa8574b</action-id>
+            </targets>
+            <property type="string">
+                <name>action-label</name>
+                <value>Gizmo</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="e2d99c23-c5ca-5272-a446-ace247fd98f4" type="macro">
+            <property type="bool">
+                <name>is-exclusive</name>
+                <value>False</value>
+            </property>
+            <property type="bool">
+                <name>is-preemptive</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>Hold</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>1</value>
+            </property>
+            <property type="float">
+                <name>repeat-delay</name>
+                <value>0.1</value>
+            </property>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.5</value>
+                </property>
+            </macro-action>
+            <macro-action type="warp-drive" z="1" a="2">
+                <property type="int">
+                    <name>factor</name>
+                    <value>9</value>
+                </property>
+            </macro-action>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>not-a-number</value>
+                </property>
+            </macro-action>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label m1 &amp; &lt;47&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>deactivated</value>
+            </property>
+        </action>
+        <action id="f37ec57e-df02-55b1-878d-ebe8685bdeb0" type="root">
+            <actions>
+                <action-id>deadafcf-604e-5ac8-a959-180fa914fda1</action-id>
+                <action-id>2551dee1-af6d-5f4d-86b3-14753aa8574b</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="eb720996-c3ba-51f5-95d1-da46e1f05765" type="root">
+            <actions>
+                <action-id>e2d99c23-c5ca-5272-a446-ace247fd98f4</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
+</profile>
