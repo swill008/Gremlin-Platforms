@@ -186,3 +186,15 @@ Ideas study (2026-12-24, six Opus analysts + one reviewer; full text in the lead
 - Fail loudly on an empty kinds table: after Stage 1. But the study FOUND A REAL BUG, being fixed NOW in Stage 1: at every start the Add Action Menu order and hidden kinds were wiped (the kinds were read before they were installed; 05 S6/S7). Interim tonight: one log line when the table is read empty.
 - Each kind declares its chart line: after Stage 1; nothing on screen changes; about 38 files; Response Curve's shown names would have to move down a crate.
 - CONFIRMED by you (04:50, "ok, all are approved as recommended"): every overnight decision above as recommended (keep), items 32 (the curve editor's old error stays removed) and 33 (a key per window: after Stage 1), the six ideas as after Stage 1 (now on claude/todo.md), and the file-size rule's wording for tools/ (written in .claude/CLAUDE.md and AGENTS.md).
+- CONFIRMED by you (04:56, "all approved as recommended"), the decisions made after 04:50 (25 items):
+  1. Undo after a mode delete: a part goes only if the side Undo puts back names the deleted mode, or the delete changed its box.
+  2. Older Undo steps are judged against the profile they will meet after the newer steps are undone.
+  3. A Condition shared by bindings on two sticks leaves out the PRESSED stick's name.
+  4. The stop reason writes the device first ("Throttle Button 3 isn't held"), as the chart does (06 S196 example).
+  5. The Wait help is corrected: a loop goes back through a Wait box to an earlier box; a box never connects to itself (16 S7).
+  6. The status line keeps the row chips' ⚠ when vJoy can't send.
+  7. A disabled page action asked through the control API answers {ran:false, reason} (13 S121).
+  8. 01 S66 gains a third exception: Device Bindings' layout rows are greyed with their reason.
+  9-11. Undo/Redo say "Close the box's settings to undo." / "...to redo." everywhere, from the shared style file; 06 S203's old sentence kept as (was: ...).
+  12-19. Faults fixed per the spec (box note value out, hat words, Wait round light, action.list enabled, the Device Bindings QML error, the version 18 message, the Add Action Menu wipe at start); 16 (Find) was not a fault: a pin test only.
+  20-25. Build and check: the two test-file splits, their map tags in the same commit, the dry-run routing, no empty-list measurement now, the Sensitivity test per answer 2 a, D1's key-name fix in scope.
