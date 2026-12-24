@@ -34,7 +34,7 @@ import pytest
 from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need, texts
 
 from .harness import PROFILES, STICK_ID, AnotherCopyOpen, Program
-from .osc_support import OSC_ID, module_doc
+from .osc_support import OSC_ID, module_doc, wait_until
 
 EDITOR = "Binding Flow Editor"
 RUNNING = "The profile is running."
@@ -339,6 +339,12 @@ def test_the_vjoy_output_list_holds_used_and_not_claimed_rows(
     assert used["state"] == "used" and "used by" in str(used["note"]), used
     assert "may overwrite each other" in str(used["tip"]), used
     assert set_value(ui, second, "output", used["value"])["ran"] is True
+    # Health reads the open profile through the search index, which follows a change a moment
+    # later (about 0.5 s here): wait, bounded, until its Used twice has a row (`health.list` is
+    # no call wait.until may poll).
+    assert wait_until(lambda: need(program, "health.list", check="usedTwice")["count"] > 0), (
+        "Health's Used twice found nothing"
+    )
     flagged = json.dumps(need(program, "health.list", check="usedTwice"))
     assert str(normal["text"]) in flagged, f"Health's Used twice doesn't name {normal['text']}"
     # A row the module doesn't claim is refused with its tooltip (the glossary's words).
