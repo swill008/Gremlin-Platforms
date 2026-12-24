@@ -4,6 +4,7 @@
 //! `window.screenshot`, the plain `window.read`, `test.clipboard` and `test.fire_timers` (13 S18,
 //! S25-S29, S45).
 
+use gremlin_core::device_match::{self, Candidate};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
@@ -38,6 +39,9 @@ pub trait Commands {
     /// Runs a command, or opens a page or editor with its arguments; false when it can't be
     /// used or shown now.
     fn run(&self, row: &Command, args: &Map<String, Value>) -> Result<bool, CallError>;
+    /// The devices a `device` argument can name: each id with its shown name and label, the
+    /// built-in Keyboard and Logical Device too.
+    fn devices(&self) -> Result<Vec<Candidate>, CallError>;
 }
 
 /// The two lists `window.open`'s unknown-id error names (13 S143).
@@ -145,7 +149,26 @@ pub fn open_call(commands: &dyn Commands, args: &Value) -> Result<Done, CallErro
             "refused",
         ));
     }
-    let given = open_args(row, args)?;
+    let mut given = open_args(row, args)?;
+    // 13 S124, S143, S162: a `device` is its id or its shown name, found by the one device
+    // match before any page or editor looks; a device that isn't there is `not_found`, never
+    // "can't be shown now".
+    if let Some(Value::String(asked)) = given.get("device") {
+        let found = device_match::find(&commands.devices()?, asked);
+        match found {
+            device_match::Found::One(id) => {
+                given.insert("device".into(), Value::String(id));
+            }
+            // An id the list doesn't have (a stick only the profile binds) goes on as it is:
+            // the editor knows it, a page without a card says it can't be shown.
+            device_match::Found::Missing if device_match::is_id(asked) => {}
+            other => {
+                let (text, code) =
+                    device_match::refusal(&other, pytext::strip(asked)).unwrap_or_default();
+                return Err(err(text, code));
+            }
+        }
+    }
     if !commands.run(row, &given)? {
         let why = if row.kind.is_empty() {
             "can't be used now"

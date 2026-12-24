@@ -9,6 +9,7 @@
 use std::collections::HashSet;
 
 use gremlin_core::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::device_match::{self, Candidate};
 use gremlin_core::event::InputType;
 use gremlin_core::health::Facts;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
@@ -356,13 +357,15 @@ pub fn setup_json(
 
 /// What `show_control` found for a device and a control (R5's text or its shown name).
 pub enum Lookup {
-    One(String),
+    /// The device's id and the control's text.
+    One(String, String),
     Missing(String),
     Several(String),
 }
 
-/// `show_control`'s look-up (13 S124, S162): the control text when it names one control of
-/// the device, else the sentence and its code.
+/// `show_control`'s look-up (13 S124, S162): the device's id and the control text when `device`
+/// (an id, or a shown name by the one device match, `device_match::find`) and `control` name
+/// one control, else the sentence and its code.
 pub fn find_control(
     source: &SetupSource,
     model: &ProfileModel,
@@ -370,8 +373,35 @@ pub fn find_control(
     device: &str,
     control: &str,
 ) -> Lookup {
-    let guid = normalize_uuid(device);
     let devices = tree_devices(source, model, facts);
+    let mut candidates: Vec<Candidate> = devices
+        .iter()
+        .map(|d| Candidate::new(&d.guid, &[&d.name]))
+        .collect();
+    for (guid, name) in [
+        (UUID_KEYBOARD, "Keyboard"),
+        (UUID_LOGICAL_DEVICE, "Logical Device"),
+    ] {
+        if !candidates.iter().any(|c| c.guid == guid) {
+            candidates.push(Candidate::new(guid, &[name]));
+        }
+    }
+    let matched = device_match::find(&candidates, device);
+    let guid = match &matched {
+        device_match::Found::One(guid) => guid.clone(),
+        // An id nothing here lists (an unplugged stick the profile binds) still names its
+        // controls the old way; a name no device has is the missing device.
+        device_match::Found::Missing if device_match::is_id(device) => normalize_uuid(device),
+        other => {
+            let (text, code) = device_match::refusal(other, device.trim())
+                .unwrap_or_else(|| (format!("No device called '{device}'."), "not_found"));
+            return if code == "bad_args" {
+                Lookup::Several(text)
+            } else {
+                Lookup::Missing(text)
+            };
+        }
+    };
     let found = devices.iter().find(|d| d.guid == guid);
     let name = found.map_or_else(
         || device_name(facts, &guid, &held_name(model.document(), &guid)),
@@ -388,7 +418,7 @@ pub fn find_control(
         let logical = guid == UUID_LOGICAL_DEVICE;
         // Every key can be shown (the tree lists only the bound ones, USER 11 a).
         if listed || guid == UUID_KEYBOARD || logical {
-            return Lookup::One(text);
+            return Lookup::One(guid, text);
         }
         return not_found();
     }
@@ -403,7 +433,10 @@ pub fn find_control(
         .collect();
     match named.as_slice() {
         [] => not_found(),
-        [one] => Lookup::One(control_text(one.input_type, i64::from(one.index))),
+        [one] => Lookup::One(
+            guid,
+            control_text(one.input_type, i64::from(one.index)),
+        ),
         several => {
             let texts: Vec<String> = several
                 .iter()

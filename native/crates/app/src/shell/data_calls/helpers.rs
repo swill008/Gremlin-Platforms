@@ -42,6 +42,38 @@ pub(super) fn with_model<T>(
     out
 }
 
+/// The device a call's `device` argument names (13 S71, S124): its id in the profile's form, found
+/// by the one device match (`gremlin_core::device_match`) over the program's devices and the
+/// open profile's own; `None` when the call gave none. A name no device has is `not_found`, one
+/// several share is `bad_args` naming their ids; an id nothing lists is taken as it is.
+pub(super) fn device_arg(
+    w: &World,
+    args: &Map<String, Value>,
+) -> Result<Option<String>, CallError> {
+    use gremlin_core::device_match::{find, is_id, refusal, Candidate, Found};
+    let Some(asked) = text_arg(args, "device") else {
+        return Ok(None);
+    };
+    let mut candidates = (w.devices)();
+    let _ = with_model(w, |model| {
+        for d in &model.document().devices {
+            let shown = (w.known_device_name)(&d.device_id);
+            candidates.push(Candidate::new(&d.device_id, &[&d.device_name, &shown]));
+        }
+        Ok(())
+    });
+    match find(&candidates, asked) {
+        Found::One(guid) => Ok(Some(gremlin_core::profile_model::normalize_uuid(&guid))),
+        Found::Missing if is_id(asked) => {
+            Ok(Some(gremlin_core::profile_model::normalize_uuid(asked)))
+        }
+        other => {
+            let (text, code) = refusal(&other, asked.trim()).unwrap_or_default();
+            Err(CallError::new(text, Code::from_text(code)))
+        }
+    }
+}
+
 /// The window's answer to a call with no arguments (None without a window or an answer).
 pub(super) fn window_value(w: &World, name: &str) -> Option<Value> {
     w.window.as_ref()?.call(name, &json!([])).ok()
@@ -161,7 +193,7 @@ pub(super) fn key_of(
     w: &World,
     args: &Map<String, Value>,
 ) -> Result<(InputKey, Option<String>), CallError> {
-    let device = text_arg(args, "device").unwrap_or_default();
+    let device = device_arg(w, args)?.unwrap_or_default();
     let input = args.get("input").cloned().unwrap_or(Value::Null);
     let kind = input_type_of(input["type"].as_str().unwrap_or_default())?;
     let id = input["id"]
@@ -179,7 +211,7 @@ pub(super) fn key_of(
         .map(str::to_owned)
         .or_else(|| shown_mode(w))
         .unwrap_or_default();
-    Ok((InputKey::new(device, kind, id, &mode), direction))
+    Ok((InputKey::new(&device, kind, id, &mode), direction))
 }
 
 /// The mode of a key: given, else the profile's first.

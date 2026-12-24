@@ -188,6 +188,12 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
                 String::new()
             }
         }),
+        devices: Arc::new(|| {
+            vec![gremlin_core::device_match::Candidate::new(
+                KNOWN_STICK,
+                &["Known Stick"],
+            )]
+        }),
         load_context: Arc::new(rules_context),
         write_file: Arc::new(|path: &Path, bytes: &[u8]| {
             std::fs::write(path, bytes).map_err(|e| e.to_string())
@@ -1775,4 +1781,33 @@ fn an_api_edit_is_marked_by_api_whoever_saves() {
     assert_eq!(entries.len(), 1, "{entries:?}");
     assert!(!entries[0].0.contains("(by API)"), "{entries:?}");
     assert_eq!(entries[0].1, Value::Null);
+}
+
+/// 13 S71, S124: a call's `device` is an id or a shown name by the one device match. Fails on
+/// the old code: `bindings.list` compared the text with the stored ids only, so a shown name
+/// answered an empty list with no error (and `bindings.add` stored the name as the id).
+#[test]
+fn a_device_argument_may_be_a_shown_name_and_a_missing_one_is_not_found() {
+    let desk = desk();
+    desk.ok(
+        "bindings.add",
+        json!({"device": "known stick", "input": {"type": "button", "id": 5},
+               "action": {"type": "tempo"}}),
+    );
+    let by_id = desk.ok("bindings.list", json!({"device": KNOWN_STICK}));
+    let by_name = desk.ok("bindings.list", json!({"device": "Known  Stick"}));
+    assert_eq!(by_id["bindings"].as_array().unwrap().len(), 1, "{by_id}");
+    assert_eq!(by_name, by_id);
+    assert_eq!(
+        desk.code("bindings.list", json!({"device": "No Such Stick"})),
+        "not_found"
+    );
+    assert_eq!(
+        desk.code(
+            "bindings.add",
+            json!({"device": "No Such Stick", "input": {"type": "button", "id": 1},
+                   "action": {"type": "tempo"}})
+        ),
+        "not_found"
+    );
 }

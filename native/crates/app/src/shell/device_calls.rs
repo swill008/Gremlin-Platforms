@@ -970,17 +970,34 @@ fn save_staged(
 fn devices_info(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let list = p.devices.as_ref().ok_or_else(not_ready)?;
     let asked = str_arg(args, "device").trim();
-    let want = asked.to_lowercase();
+    let listed = list.information_devices();
+    // The one device match (13 S124): an id, or a name by the naming rule.
+    let wanted = if asked.is_empty() {
+        None
+    } else {
+        let candidates: Vec<gremlin_core::device_match::Candidate> = listed
+            .iter()
+            .map(|(device, _)| {
+                gremlin_core::device_match::Candidate::new(
+                    &device.guid,
+                    &[&device.name, &list.shown_name(&device.guid)],
+                )
+            })
+            .collect();
+        match gremlin_core::device_match::find(&candidates, asked) {
+            gremlin_core::device_match::Found::One(guid) => Some(guid),
+            other => {
+                let (text, code) = gremlin_core::device_match::refusal(&other, asked)
+                    .unwrap_or_default();
+                return Err(CallError::new(text, Code::from_text(code)));
+            }
+        }
+    };
     let twins = list.stored_twins();
     let mut rows = Vec::new();
-    for (device, note) in list.information_devices() {
+    for (device, note) in listed {
         let shown = list.shown_name(&device.guid);
-        if !want.is_empty()
-            && ![&device.name, &shown]
-                .iter()
-                .any(|n| n.to_lowercase() == want)
-            && guid_key(&device.guid) != guid_key(&want)
-        {
+        if wanted.as_ref().is_some_and(|g| *g != device.guid) {
             continue;
         }
         let virtual_ = device.is_virtual();
@@ -1004,12 +1021,6 @@ fn devices_info(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
             "own_pad": note == NOTE_OWN_PAD,
             "plugged": true,
         }));
-    }
-    if !want.is_empty() && rows.is_empty() {
-        return Err(CallError::new(
-            format!("There's no device '{asked}' in the device list."),
-            Code::NotFound,
-        ));
     }
     Ok(json!({"devices": rows}))
 }

@@ -145,6 +145,9 @@ pub(crate) struct World {
     /// A device's name from the known device facts, for a binding whose device the open
     /// profile has not named yet (a device list gets its names at save; 13 S71).
     pub known_device_name: KnownDeviceName,
+    /// The program's devices a `device` argument can name (id with shown name and label), for
+    /// the one device match (13 S124).
+    pub devices: Query<Vec<gremlin_core::device_match::Candidate>>,
     /// What a profile load needs (`ProfileHost::load_context`).
     pub load_context: Query<LoadContext>,
     /// Writes a file safely (`module_file_io::write_bytes`); the reason when it couldn't.
@@ -397,7 +400,12 @@ fn nothing_in_modes(back: bool) -> String {
 }
 
 /// Registers the calls over the running program (C1 calls this beside `profile_calls`).
-pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usize) {
+pub(crate) fn register(
+    api: &Arc<ControlApi>,
+    engine: Arc<Engine>,
+    backend: usize,
+    devices: Option<Arc<dyn super::ctl_calls::DeviceSource>>,
+) {
     let window: Option<Arc<dyn Window>> =
         (backend != 0).then(|| Arc::new(BackendObject(backend)) as Arc<dyn Window>);
     let journal = Arc::new(Journal::default());
@@ -414,6 +422,11 @@ pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usiz
         boxes: Arc::new(ProgramBoxes),
         input_name: Arc::new(program_input_name),
         known_device_name: Arc::new(program_known_device_name),
+        devices: Arc::new(move || {
+            devices.as_ref().map_or_else(Vec::new, |d| {
+                super::window_calls::candidates_of(&super::ctl_calls::device_rows(d.as_ref()))
+            })
+        }),
         load_context: Arc::new(|| {
             program_profile().map_or_else(LoadContext::default, |h| h.load_context())
         }),
@@ -544,7 +557,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
         undo_list,
     );
     let filter = |spec: CallSpec| {
-        spec.arg("device", str_arg("A device id."))
+        spec.arg("device", str_arg("A device id or shown name."))
             .arg("mode", str_arg("A mode's name."))
             .arg(
                 "input",
@@ -577,7 +590,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     reg(
         "bindings.add",
         CallSpec::new("Adds a binding with one box connected from its start {device, input, action: {type, settings}}; answers the binding's id and the box's; Undo takes it back.")
-            .arg("device", str_arg("The device's id.").required())
+            .arg("device", str_arg("The device's id or shown name.").required())
             .arg(
                 "input",
                 Arg::new(ArgType::Object)

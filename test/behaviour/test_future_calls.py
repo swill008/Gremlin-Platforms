@@ -482,6 +482,36 @@ def test_window_open_finds_a_device_page_by_the_devices_id_or_its_shown_name(
         program.call("window.close_all")
 
 
+def test_window_open_refuses_a_device_that_is_not_there_as_not_found(
+    program: Program,
+) -> None:
+    # 13 S124, S143, S162: a name no device has is not_found naming it, for a page and
+    # for the editor alike; it was not_ready "isn't showing" for the page.
+    for open_id, args in (
+        ("page.deviceBindings", {"device": "No Such Stick"}),
+        ("tools.bindingFlowEditor", {"device": "No Such Stick", "control": "button 1"}),
+    ):
+        text = _refused(program, "not_found", "window.open", id=open_id, args=args)
+        assert "No Such Stick" in text, text
+
+
+def test_window_open_takes_the_editor_by_the_devices_shown_name(
+    program: Program,
+) -> None:
+    # 13 S162: the editor's open takes the device as a page does, its id or shown name in
+    # any case; by name it answered not_found "No control Button 1 on <name>".
+    try:
+        for device in (STICK_ID, STICK, STICK.upper()):
+            program.call(
+                "window.open",
+                id="tools.bindingFlowEditor",
+                args={"device": device, "control": "button 1"},
+            )
+            program.call("window.close_all")
+    finally:
+        program.call("window.close_all")
+
+
 def test_window_open_refuses_an_unknown_id_naming_both_lists(program: Program) -> None:
     text = _refused(program, "not_found", "window.open", id="no.such.page")
     ids = program.call("commands")["open_ids"]

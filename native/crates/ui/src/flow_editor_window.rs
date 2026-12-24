@@ -504,16 +504,16 @@ impl FlowEditor {
     // ---- looking (13 S169) ----------------------------------------------------------------
 
     /// Shows one control (16 S63; 13 S162): "" when shown, else `{"error", "code"}`. `control`
-    /// is R5's text or the control's shown name on that device, any case.
+    /// is R5's text or the control's shown name on that device, any case; `device` is its id or
+    /// its shown name (`device_match::find`).
     pub fn show_control(&mut self, device: &str, control: &str, mode: &str) -> String {
-        let device = normalize_uuid(device);
         let source = self.env.setup_source();
         let known = self.known();
         let found = self
-            .read(|m| setup::find_control(&source, m, known.facts(), &device, control))
+            .read(|m| setup::find_control(&source, m, known.facts(), device, control))
             .unwrap_or_else(|| setup::Lookup::Missing(NO_PROFILE.to_owned()));
         match found {
-            setup::Lookup::One(text) => {
+            setup::Lookup::One(device, text) => {
                 self.setup.selected = format!("{device}/{text}");
                 self.view = View::Control {
                     device,

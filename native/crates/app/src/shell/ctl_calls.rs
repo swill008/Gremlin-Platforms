@@ -807,6 +807,11 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
             Code::NotReady,
         )
     })?;
+    Ok(Value::Array(device_rows(source.as_ref())))
+}
+
+/// The rows `devices` answers, for the other calls that name a device (`window.open`).
+pub(crate) fn device_rows(source: &dyn DeviceSource) -> Vec<Value> {
     let mut found: Vec<Value> = Vec::new();
     let mut plugged: HashSet<String> = HashSet::new();
     for dev in source.plugged() {
@@ -865,7 +870,7 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
             "plugged_in": false,
         }));
     }
-    Ok(Value::Array(found))
+    found
 }
 
 // --- options ------------------------------------------------------------------------------
