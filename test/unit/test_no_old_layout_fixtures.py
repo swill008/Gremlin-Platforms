@@ -157,6 +157,10 @@ OT8_TEST_FILES: dict[str, str] = {
         "its update-window part writes old-layout files for the converter to "
         "convert (16 S302)"
     ),
+    "native/crates/actions/tests/converted_condition_run.rs": (
+        "converts an old Condition profile and runs it: a converter test, it goes "
+        "with the converter (the lead, post-C)"
+    ),
 }
 # (iii) Kept old on purpose and staying: the converter's own tests and the reader
 # tests of the refusals (WAVE1-PC-BLOCKERS). `tests_v17.rs` holds the "only version
@@ -164,7 +168,6 @@ OT8_TEST_FILES: dict[str, str] = {
 KEPT_OLD_ON_PURPOSE = (
     "native/crates/core/src/converter/",
     "native/crates/core/tests/convert_fixtures.rs",
-    "native/crates/actions/tests/converted_condition_run.rs",
     "native/crates/core/src/profile_model/tests_load.rs",
     "native/crates/core/src/stores/old_pack.rs",
     "native/crates/core/src/stores/tests/pack_layout.rs",
