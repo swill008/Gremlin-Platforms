@@ -822,6 +822,8 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                     }
                     "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
                     "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
+                    // 13 S61: the boxes a save leaves out, for profile.save and program.exit.
+                    "unfinished_boxes" => return inner.link.unfinished_boxes().map(Value::from),
                     "current_mode" => return Ok(Value::String(inner.rules.window_mode())),
                     // 13 S118: the action list, over the two functions this object keeps.
                     "action_list" | "action_run" | "action_bridge" => {

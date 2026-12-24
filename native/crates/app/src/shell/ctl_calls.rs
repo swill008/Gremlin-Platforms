@@ -88,6 +88,9 @@ pub(crate) struct Parts {
     pub logs_dir: Option<PathBuf>,
     /// The main window's `Backend` object (0 before `Main.qml` is up).
     pub backend: usize,
+    /// The main window's `Backend` rules by name, as the command and save calls reach them (the
+    /// program's: [`BackendAt`] `backend`).
+    pub window: Arc<dyn MainWindowCalls>,
     /// Test mode (`--test-api`): the `test.*` calls join.
     pub test_mode: bool,
     /// The Options window's backend (installed before the calls register).
@@ -116,6 +119,7 @@ impl Parts {
             history,
             logs_dir,
             backend,
+            window: Arc::new(BackendAt(backend)),
             test_mode,
             options: options::backend(),
             devices: None,
@@ -230,9 +234,14 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     );
     add(
         "profile.save",
-        main_spec("Saves the open profile to its file.")
-            .timeout(gremlin_core::control::LONG_TIMEOUT)
-            .wait_flag(),
+        main_spec(
+            "Saves the open profile to its file {without_unfinished?}; busy, naming them, while \
+             the profile has unfinished boxes (the save would leave them out), unless \
+             without_unfinished. The answer lists what was left out (left_out).",
+        )
+        .arg(WITHOUT_UNFINISHED, without_unfinished_arg())
+        .timeout(gremlin_core::control::LONG_TIMEOUT)
+        .wait_flag(),
         profile_save,
     );
     add(
@@ -349,6 +358,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             "discard",
             Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
         )
+        .arg(WITHOUT_UNFINISHED, without_unfinished_arg())
     };
     // The exits leave their quit to the API, to start after the answer (M11); in api.batch
     // only as the last call.
@@ -370,8 +380,10 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             main_spec(
                 "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the \
                  window's place is saved) after answering; busy, naming them, while the profile \
-                 or a window has unsaved changes, unless discard {save?, discard?}. In api.batch \
-                 only as the last call.",
+                 or a window has unsaved changes, unless discard {save?, discard?, \
+                 without_unfinished?}; save is busy, naming them, while the profile has \
+                 unfinished boxes, unless without_unfinished. In api.batch only as the last \
+                 call.",
             )
             .timeout(LONG_TIMEOUT),
         )
@@ -388,7 +400,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         save_args(
             main_spec(
                 "Ends the program and starts it again, as program.exit {save?, discard?, \
-                 qt_env?}; refused in test mode.",
+                 without_unfinished?, qt_env?}; refused in test mode.",
             )
             .timeout(LONG_TIMEOUT),
         )
@@ -675,10 +687,25 @@ fn read_tray() -> Value {
 
 // --- commands, command.run, profile.save -------------------------------------------------
 
+/// The main window's `Backend` rules by name (main thread): the answer, or the call error it
+/// raised.
+pub(crate) trait MainWindowCalls: Send + Sync {
+    fn call(&self, name: &str, args: &Value) -> Result<Value, CallError>;
+}
+
+/// The `Backend` object at an address (the program's window).
+pub(crate) struct BackendAt(pub(crate) usize);
+
+impl MainWindowCalls for BackendAt {
+    fn call(&self, name: &str, args: &Value) -> Result<Value, CallError> {
+        backend_call_at(self.0, name, args)
+    }
+}
+
 /// A Backend call by name on the main window's rules (main thread): its answer, or the call
 /// error it raised.
 fn backend_call(p: &Parts, name: &str, args: &Value) -> Result<Value, CallError> {
-    backend_call_at(p.backend, name, args)
+    p.window.call(name, args)
 }
 
 /// [`backend_call`] for the `Backend` at `address`.
@@ -754,7 +781,39 @@ pub(crate) fn is_refused_command(name: &str) -> bool {
     plain.contains("displaysoff") || plain.contains("displayoff")
 }
 
-fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallError> {
+/// The argument that saves without the unfinished boxes (13 S61; 04 S11 "Save without them").
+pub(crate) const WITHOUT_UNFINISHED: &str = "without_unfinished";
+
+/// `without_unfinished`'s declaration (`profile.save`, `program.exit`, `program.restart`,
+/// `qml.debug.start`).
+pub(crate) fn without_unfinished_arg() -> Arg {
+    Arg::new(ArgType::Bool).help(
+        "true: save without the unfinished boxes, as the window's \"Save without them\" does \
+         (the answer's left_out names them).",
+    )
+}
+
+/// `profile.save {without_unfinished?}` (13 S20, S61; 04 S11).
+fn profile_save(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
+    save_checked(
+        p,
+        args.get(WITHOUT_UNFINISHED) == Some(&Value::Bool(true)),
+        "The profile wasn't saved",
+        "",
+    )
+}
+
+/// Saves the open profile as `profile.save` does, after the window's question (04 S11): while
+/// the save would leave unfinished boxes out it is `busy`, naming each ("<box name> in <control>
+/// (<mode>): <first error>", the window's list, `unfinished_boxes`), and nothing is saved or
+/// changed, unless `without` (the window's "Save without them"); the answer's `left_out` names
+/// what was left out. `refused` opens the busy text and `other` adds the caller's other way out.
+pub(crate) fn save_checked(
+    p: &Parts,
+    without: bool,
+    refused: &str,
+    other: &str,
+) -> Result<Value, CallError> {
     let path = backend_call(p, "profile_path", &json!([]))?
         .as_str()
         .unwrap_or_default()
@@ -763,6 +822,21 @@ fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallErro
         return Err(CallError::new(
             "The open profile has no file yet, so save it in the program first (File \u{203a} Save As).",
             Code::NotReady,
+        ));
+    }
+    let left_out: Vec<String> = backend_call(p, "unfinished_boxes", &json!([]))?
+        .as_array()
+        .map(|rows| {
+            rows.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    if !left_out.is_empty() && !without {
+        return Err(CallError::new(
+            unfinished_text(&left_out, refused, other),
+            Code::Busy,
         ));
     }
     // Not grouped in History: a profile save is several entries; each is marked "(by API)".
@@ -788,7 +862,34 @@ fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallErro
             format!("The profile wasn't saved: {reason}")
         }));
     }
-    Ok(json!({"profile": path, "saved": true}))
+    Ok(json!({"profile": path, "saved": true, "left_out": left_out}))
+}
+
+/// The busy answer naming the unfinished boxes a save would leave out (13 S61).
+fn unfinished_text(boxes: &[String], refused: &str, other: &str) -> String {
+    let (count, them) = if boxes.len() == 1 {
+        (
+            "1 box isn't finished and would be left out".to_owned(),
+            "it",
+        )
+    } else {
+        (
+            format!(
+                "{} boxes aren't finished and would be left out",
+                boxes.len()
+            ),
+            "them",
+        )
+    };
+    let list: Vec<&str> = boxes
+        .iter()
+        .map(|b| b.trim().trim_end_matches('.'))
+        .collect();
+    format!(
+        "{refused}: {count}: {}. Finish {them} first, or give without_unfinished: true to save \
+         without {them}{other}.",
+        list.join("; ")
+    )
 }
 
 // --- devices ---------------------------------------------------------------------------

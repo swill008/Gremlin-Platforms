@@ -142,6 +142,9 @@ impl ProfilePort for AppProfile {
     fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         Ok(self.0.unfinished_actions())
     }
+    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
+        Ok(self.0.unfinished_boxes())
+    }
 }
 
 // ---- program facts -----------------------------------------------------------------

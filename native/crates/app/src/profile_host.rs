@@ -878,6 +878,12 @@ impl ProfileHost {
         self.with_open(|open| open.unfinished_actions())
     }
 
+    /// The same boxes named with their controls and modes, for the control API's
+    /// `profile.save` and `program.exit {save}` (13 S61; 04 S11).
+    pub fn unfinished_boxes(&self) -> Vec<String> {
+        self.with_open(|open| open.unfinished_boxes())
+    }
+
     /// `code_runner.profile_snapshot(self.profile)`: the Run's own copy, as text: read from
     /// the open profile's text with its unfinished actions, then pruned as a save prunes
     /// (J1D2-RECOVERY-UNFINISHED: left out of the text, their parents couldn't be read).

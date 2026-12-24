@@ -230,6 +230,9 @@ pub trait BackendLink {
     fn discard_recovery(&self, fpath: &str) -> Result<(), MainError>;
     /// `unfinishedActions()` as JSON text (a list of texts; "[]" on a failure).
     fn unfinished_actions(&self) -> String;
+    /// The same boxes as `unfinished_actions`, each "<box name> in <control> (<mode>): <first
+    /// error>" (the control API's `profile.save` and `program.exit {save}`, 13 S61).
+    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError>;
     /// `profilesFolderUrl()` ("" on a failure).
     fn profiles_folder_url(&self) -> String;
     /// `scriptsFolderUrl()` ("" on a failure).

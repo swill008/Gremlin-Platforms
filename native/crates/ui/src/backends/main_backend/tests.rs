@@ -109,6 +109,9 @@ impl ProfilePort for Profile {
     fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         lock(&self.unfinished).clone()
     }
+    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
+        lock(&self.unfinished).clone()
+    }
 }
 
 struct Run(Log);

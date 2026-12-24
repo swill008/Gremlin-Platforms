@@ -97,7 +97,7 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
         "qml.debug.start",
         CallSpec::new(
             "Restarts the program with the QML debug server on {services?, transport?, save?, \
-             discard?, confirm}: services all (the default) or a comma list of debugger, \
+             discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, \
              inspector, profiler, native, preview, messages, eventreplay; transport tcp (the \
              default: 127.0.0.1 at a port picked at start), local:<name> or native. The same \
              checks for unsaved work as program.restart; refused in test mode and without \
@@ -130,6 +130,10 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
         .arg(
             "discard",
             Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
+        )
+        .arg(
+            super::ctl_calls::WITHOUT_UNFINISHED,
+            super::ctl_calls::without_unfinished_arg(),
         )
         .arg(
             "confirm",

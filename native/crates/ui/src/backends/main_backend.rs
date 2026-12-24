@@ -93,6 +93,8 @@ pub trait ProfilePort: Send + Sync {
     fn binding_device_name(&self, guid: &str) -> String;
     /// `profile.library.unfinished_actions()`.
     fn unfinished_actions(&self) -> Result<Vec<String>, MainError>;
+    /// The same boxes named with their controls and modes (the control API's save, 13 S61).
+    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError>;
 }
 
 /// The Run, the modes and input highlighting (the runtime).
@@ -590,6 +592,9 @@ impl BackendLink for RustBackendLink {
                 "[]".to_owned()
             }
         }
+    }
+    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
+        self.ports.profile.unfinished_boxes()
     }
     fn profiles_folder_url(&self) -> String {
         folder_uri(&self.ports.program.profiles_dir())

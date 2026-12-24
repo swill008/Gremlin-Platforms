@@ -258,12 +258,25 @@ def gremlin_profile_load(
     return _call("profile.load", path=path)
 
 
+_WithoutUnfinished = Annotated[
+    bool | None,
+    Field(
+        description="Save without the unfinished boxes, as the window's "
+        "\"Save without them\" does (the answer's left_out names them)."
+    ),
+]
+
+
 @_tool(_DESTRUCTIVE)
-def gremlin_profile_save() -> str:
+def gremlin_profile_save(without_unfinished: _WithoutUnfinished = None) -> str:
     """Save the open profile to its file, overwriting it. Its History entries
     are marked as made by the API. Refused for an Untitled profile (one that
-    has never been saved to a file: save it once in the program)."""
-    return _call("profile.save")
+    has never been saved to a file: save it once in the program). While the
+    profile has unfinished boxes (the save would leave them out) it answers
+    busy, naming each with its control, mode and first error, and saves
+    nothing, unless without_unfinished is true; the answer's left_out lists
+    what was left out."""
+    return _call("profile.save", without_unfinished=without_unfinished)
 
 
 # Menu commands -------------------------------------------------------------
@@ -726,14 +739,21 @@ def gremlin_program_exit(
             "changes in the profile and in tool windows."
         ),
     ] = None,
+    without_unfinished: _WithoutUnfinished = None,
 ) -> str:
     """Quit the program (the ordinary quit: the profile stops running, the Device Helper
     closes). It answers first and quits a moment later, so the answer is
     the last one this program gives. While the profile or a window has
     unsaved edits it answers busy, naming them, unless discard is true;
     save saves the profile only (not a window's edits, so those still make
-    it busy); save on an Untitled profile is not_ready."""
-    return _call("program.exit", save=save, discard=discard)
+    it busy); save on an Untitled profile is not_ready; save on a profile
+    with unfinished boxes is busy, naming them, unless without_unfinished."""
+    return _call(
+        "program.exit",
+        save=save,
+        discard=discard,
+        without_unfinished=without_unfinished,
+    )
 
 
 @_tool(_DESTRUCTIVE)
@@ -744,6 +764,7 @@ def gremlin_program_restart(
     discard: Annotated[
         bool | None, Field(description="Restart without saving unsaved changes.")
     ] = None,
+    without_unfinished: _WithoutUnfinished = None,
     qt_env: Annotated[
         dict[str, str] | None,
         Field(
@@ -759,7 +780,13 @@ def gremlin_program_restart(
     gremlin_program_exit. Refused in test mode (the test harness restarts
     its own program). qt_env starts the new copy with those Qt settings,
     logged with who asked; a plain restart starts without them."""
-    return _call("program.restart", save=save, discard=discard, qt_env=qt_env)
+    return _call(
+        "program.restart",
+        save=save,
+        discard=discard,
+        without_unfinished=without_unfinished,
+        qt_env=qt_env,
+    )
 
 
 @_tool(_READ)

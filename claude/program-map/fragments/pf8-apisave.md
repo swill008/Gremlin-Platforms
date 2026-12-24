@@ -1,0 +1,29 @@
+page: 13
+section: 8
+- S20 (added clause) `profile.save {without_unfinished?}`: while the open profile has unfinished boxes (the boxes the window's save question lists, 04 S11) the call is `busy`, naming each "<box name> in <control> (<mode>): <first error>" (a box only its lane holds is named by the binding it came from, else "<box name> (<mode>): <first error>"), and nothing is saved or changed; with `without_unfinished: true` it saves as the window's "Save without them" does (the boxes leave the file and the open profile, with their connections, 04 S11) and the answer {profile, saved, left_out} lists what was left out (`left_out` is empty when nothing was). [changed 2026-12-24, lead's call under the user's standing rule (aligns the API with the user's 04 S11); to be shown to the user] [test: `rs:app::shell::ctl_calls::tests::profile_save_names_the_unfinished_boxes_and_saves_without_them_only_when_told`]
+- S61 (added clause) `program.exit {save: true}` asks the save's question before it ends: while the save would leave unfinished boxes out it is `busy` with "The program is not ended and the profile wasn't saved: ..." naming each box as `profile.save` does, and nothing is saved and the program is not ended, unless the call has `without_unfinished: true` (it saves without them, its answer's `left_out` lists them, and it ends) or `discard: true` (it ends without saving). `program.restart` and `qml.debug.start` take the same flag, through the same exit. Every exit answer has `left_out` (empty unless the save left boxes out). [changed 2026-12-24, lead's call under the user's standing rule (aligns the API with the user's 04 S11); to be shown to the user] [test: `rs:app::shell::ctl_calls::tests::program_exit_with_save_names_the_unfinished_boxes_first`]
+
+page: 13
+section: 2
+- API-SAVE (2026-12-24, `pf8/apisave`; Spec: 04 S11; 13 S20, S61): `app/src/shell/ctl_calls.rs` gains the main-window seam `MainWindowCalls` (the program's `BackendAt(backend)`, `Parts::window`; the command and save calls reach the `Backend` through it), `WITHOUT_UNFINISHED` / `without_unfinished_arg()` and `save_checked` (the one save with the unfinished question, for `profile.save` and the exits; busy text `unfinished_text`); `ctl_calls/program_calls.rs` `end_program` saves through `save_checked` and answers `left_out`; `shell/qml_debug_calls.rs` declares `without_unfinished`; `ui/src/backend_model.rs` answers the `Backend` call `unfinished_boxes` (`BackendLink::unfinished_boxes` in `ui/src/main_window/hosts.rs`, `RustBackendLink` and `ProfilePort::unfinished_boxes` in `ui/src/backends/main_backend.rs`, `AppProfile` in `app/src/main_window.rs`); `tools/gremlin_mcp/server.py` `gremlin_profile_save`, `gremlin_program_exit` and `gremlin_program_restart` pass `without_unfinished`.
+
+page: 13
+section: 4
+- `profile.save {without_unfinished?}`, `program.exit` / `program.restart` / `qml.debug.start {without_unfinished?}` (2026-12-24, API-SAVE; S20, S61): the answers gain `left_out`. The `Backend` call `unfinished_boxes` (the control API's only caller).
+
+page: 13
+section: 10
+- **CTL-SAVE-UNFINISHED** (closed 2026-12-24, API-SAVE; the box's GI report "A GAP", `findings/cfix-gi.md` section 2): `profile.save` and `program.exit {save: true}` saved with no unfinished check, so the API dropped unfinished boxes without a word, against 04 S11. Now both are `busy` naming them unless `without_unfinished: true` (S20, S61 changed 2026-12-24).
+- API-SAVE test gap (2026-12-24, open): the `Backend` object's own `unfinished_boxes` line (`backend_model.rs` `call_inner`) is not driven by a unit test, because the app's tests make no `Backend` QObject; the tests drive the call, the check and the real save over the real `ProfileHost` through `MainWindowCalls`. Live check after the batch build: `gremlin-ctl call profile.save` on a test copy with an unfinished box.
+
+page: 13
+section: 11
+- API-SAVE (2026-12-24, S20, S61; 04 S11): `rs:app::shell::ctl_calls::tests::profile_save_names_the_unfinished_boxes_and_saves_without_them_only_when_told` (the profile host scenarios' ops.xml with four unfinished boxes: busy naming them, the file byte for byte as it was and the four still open; with `without_unfinished: true` saved, the boxes out of the file and the open profile, `left_out` the same boxes and first errors as the window's list in its order, one named "Text to Speech in Button 2 (Default): ...", the lane-held one "Text to Speech (Default): ..."; a second save leaves nothing out), `rs:app::shell::ctl_calls::tests::program_exit_with_save_names_the_unfinished_boxes_first` (busy, not ended, the file unchanged; with `without_unfinished: true` saved, ended, `left_out` the four). Old-code proof by mutation (the seam is new, so the tests can't compile on 888207486): with the busy check taken out of `save_checked` both fail at their first call (it saved, the boxes dropped without a word).
+
+page: 04
+section: 4
+- `ProfileModel::unfinished_boxes` / `ProfileHost::unfinished_boxes` (2026-12-24, API-SAVE; 04 S11, 13 S61): the boxes `unfinished_actions` lists, in its order, named "<box name> in <control> (<mode>): <first error>" for the control API (the box name is its own label, `flow_edit::own_label`, the label part of `box_name`, else its kind's name as the window's list says it, `ActionRules::name_of`; the control and mode as the load warning names them, `missing_control_name`). Both lists and the save's pruning read one private list, `unfinished_in_scope` (`core/src/profile_model/library_ops.rs`), so the window's question, the API and the save can't disagree.
+
+page: 04
+section: 11
+- API-SAVE (2026-12-24, S11): the API side of the save question, `rs:app::shell::ctl_calls::tests::profile_save_names_the_unfinished_boxes_and_saves_without_them_only_when_told` and `rs:app::shell::ctl_calls::tests::program_exit_with_save_names_the_unfinished_boxes_first`; S11's own test-gap (the window's dialog) is unchanged.
