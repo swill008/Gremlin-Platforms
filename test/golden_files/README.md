@@ -103,7 +103,7 @@ Paths are under `native/crates/` (or as written). A file used by several tests l
 | `update_backend.json` | `ui/src/backends/update/tests.rs` |
 | `whats_new_backend.json` | `ui/src/backends/whats_new/tests.rs` |
 | `xbox_page_backend_expected.json` | `app/src/xbox_wiring/tests.rs`, `ui/src/backends/xbox_page/tests.rs` |
-| `profile/` (`actions_all.xml`, `devices_mixed.xml`, `empty.xml`, `raw_xml.xml`) | `core` `profile_model`, `profile_xml`, `action_analysis`, `search_index`, `history_profile` tests; `actions` `action_feedback` tests; `app` `editor_install`, `xbox_wiring`, `scripts_wiring` tests (found by name: `git grep actions_all native`) |
+| `profile/` (`actions_all.xml`, `devices_mixed.xml`, `empty.xml`, `raw_xml.xml`, `v17_sample.xml`) | `core` `profile_model`, `profile_xml`, `action_analysis`, `search_index`, `history_profile` tests; `actions` `action_feedback` tests; `app` `editor_install`, `xbox_wiring`, `scripts_wiring` tests (found by name: `git grep actions_all native`) |
 | `profile_sections/` (`sections_in.xml`, `sections_out.xml`) | `core/src/profile_model/tests.rs` (unknown top-level sections are dropped on save) |
 | `stores/samples/` (see `stores/README.md`) | `core/src/config/tests.rs`, `core/src/history/tests.rs`, `core/src/library/tests/mod.rs`, `core/src/library_copy/support.rs`, `core/src/recovery.rs` and others (`git grep stores/samples native`) |
 | `scripts_owner_fixtures/` | `app/src/script_owner_tests.rs` |
@@ -114,6 +114,8 @@ Files kept next to their tests (not in this folder): `core/src/device_pack/testd
 `ui_shim/testdata/pictures.json`, `ui/src/backends/layout_profile/testdata/expected.json`.
 
 ## Profile samples (`profile/`)
+
+- `v17_sample.xml`: the version 17 layout written by hand (16 S3): starts with Treat as, a virtual button, a Note, a place and connections; two starts on one input; boxes with places, two numbered connections on one point in file order, a box reached by two connections, a loop through a Wait box, a Chain with `steps`, a Condition's mode test, boxes nothing reaches with `<lane mode binding>` and with `<lane mode>` only, and an unknown kind with its connections and place; saved byte for byte (`core/src/profile_xml/tests.rs`, `tests_v17.rs`).
 
 - `actions_all.xml`: every built-in action that a profile can save (27 types;
   `reference` is an editor placeholder and is never written) with non-default
