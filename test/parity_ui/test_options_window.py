@@ -207,7 +207,13 @@ def page_words(ui: Ui, page: str) -> list[str]:
         ):
             continue
         if item["x"] == 220:
-            words.append(text)
+            # A line under a card (the Logs page's "When a log is full, the oldest copy
+            # is deleted.", 01 S248) is also at the heading's left edge. The search
+            # finds a setting by its group heading, name or description (ConfigGroup.qml
+            # `matches`; 01 S141), and the line is none of them, so it is not a word to
+            # search. Headings are titles; the line is a sentence ending in a full stop.
+            if not text.rstrip().endswith("."):
+                words.append(text)
             continue
         under = texts_[n + 1] if n + 1 < len(texts_) else None
         if (
