@@ -989,6 +989,31 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     );
 }
 
+/// 16 S75 (checkpoint C F7b): a Pause or Resume with no press (`run.pause`, `run.resume`)
+/// comes as `RunState` news; with the chart already made for the other state it asks for the
+/// whole window and the chart is made with the Pause gates, and Resume takes them away; the
+/// same state again asks for nothing. Fails on 29b0aca2b: there was no run-state news, and the
+/// chart drawn kept its old gates until something else read it again.
+#[test]
+fn a_pause_with_no_press_redraws_the_gates() {
+    let env = fake();
+    let mut ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+
+    env.paused.store(true, Ordering::SeqCst);
+    assert!(ed.live(LiveNews::RunState), "the whole window moves");
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert!(!ed.live(LiveNews::RunState), "same state: nothing");
+
+    env.paused.store(false, Ordering::SeqCst);
+    assert!(ed.live(LiveNews::RunState), "Resume moves it back");
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+}
+
 /// REV should-fix 4: one name for a control in the whole window: the Logical Device's first
 /// axis reads "X Axis" (`references::input_label`, the rule the Setup tree's env uses) in the
 /// status bar, and `show_control` finds it by that name. Fails on the old code: the window's
