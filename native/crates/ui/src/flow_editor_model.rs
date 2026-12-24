@@ -235,13 +235,15 @@ use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
 /// The notices the window follows (2.1's env).
-const TOPICS: [Topic; 10] = [
+pub(crate) const TOPICS: [Topic; 11] = [
     Topic::ProfileChanged,
     Topic::BindingsChanged,
     Topic::ActionsChanged,
     Topic::ModesChanged,
     Topic::ModeRenamed,
     Topic::ModeDeleted,
+    // The main window's mode pick while the profile is stopped (the gates show it).
+    Topic::ModeShown,
     Topic::RunStarted,
     Topic::RunStopped,
     Topic::DevicePlugged,
@@ -712,5 +714,17 @@ impl qobject::FlowEditor {
     fn gate_device(&self, start: &QString) -> QString {
         let start = start.to_string();
         qs(&self.read(|r| r.gate_device(&start)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gremlin_core::notices::Topic;
+
+    /// C cleanup (EDBACK gap): the window follows the main window's mode pick, so the gates
+    /// of a stopped profile follow it. Fails on the old code: no such topic.
+    #[test]
+    fn the_window_follows_the_mode_the_main_window_shows() {
+        assert!(super::TOPICS.contains(&Topic::ModeShown));
     }
 }

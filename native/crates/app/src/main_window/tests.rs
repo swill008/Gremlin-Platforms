@@ -326,3 +326,37 @@ fn a_run_start_or_stop_tells_the_plugin_windows() {
     program_run_watch()();
     assert!(told.load(Ordering::SeqCst) >= 1, "RunningChanged was told");
 }
+
+/// EDBACK gap (C cleanup): the main window's mode pick is told on the hub as `ModeShown`, once
+/// per change, on the main thread after the call that made it (not inside it). Fails on the
+/// old code: nothing told it.
+#[test]
+fn the_shown_mode_is_told_on_the_hub_after_the_call_that_changed_it() {
+    use gremlin_core::notices::hub::Hub;
+    use gremlin_core::notices::{Delivery, Notice, Topic};
+    let main = Arc::new(Queue::default());
+    let hub: Arc<dyn NoticeHub> = Arc::new(Hub::new(
+        Arc::clone(&main) as Arc<dyn gremlin_core::notices::MainThread>
+    ));
+    let told = Arc::new(AtomicUsize::new(0));
+    let heard = Arc::clone(&told);
+    hub.subscribe(
+        Topic::ModeShown,
+        Delivery::Direct,
+        Arc::new(move |_: &Notice| {
+            heard.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    let follower = mode_shown_follower(
+        Arc::clone(&hub),
+        Arc::clone(&main) as Arc<dyn gremlin_core::notices::MainThread>,
+    );
+    follower();
+    assert_eq!(
+        told.load(Ordering::SeqCst),
+        0,
+        "queued, not inside the call"
+    );
+    main.drain();
+    assert_eq!(told.load(Ordering::SeqCst), 1);
+}

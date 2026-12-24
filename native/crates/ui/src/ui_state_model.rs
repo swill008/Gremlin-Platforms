@@ -183,7 +183,10 @@ impl qobject::UIState {
             match emit {
                 UiEmit::DeviceChanged => self.as_mut().device_changed(),
                 UiEmit::InputChanged => self.as_mut().input_changed(),
-                UiEmit::ModeChanged => self.as_mut().mode_changed(),
+                UiEmit::ModeChanged => {
+                    self.as_mut().mode_changed();
+                    crate::main_window::ui_state::tell_mode_followers();
+                }
                 UiEmit::TabChanged => self.as_mut().tab_changed(),
                 UiEmit::RoomChanged => self.as_mut().room_changed(),
             }

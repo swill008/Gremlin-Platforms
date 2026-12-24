@@ -431,6 +431,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         }),
         None => Arc::new(NoDevices),
     };
+    let mode_notices = Arc::clone(&inputs.notices);
     let facts = Arc::new(crate::main_facts::MainFacts::over_program(
         controls,
         Arc::clone(&profile),
@@ -515,11 +516,35 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     }
     // The pages' edit lock (06 S13) follows the Backend's `activityChanged`.
     crate::program_screens::set_backend_owner(installed.backend);
+    // The mode the Mode box shows is told to the program (the Binding Flow Editor's gates
+    // show it while the profile is stopped; EDBACK gap).
+    gremlin_ui::main_window::ui_state::follow_mode(mode_shown_follower(
+        mode_notices,
+        Arc::new(gremlin_ui::main_thread_qt::QtMainThread),
+    ));
     MainWindow {
         installed,
         profile,
         restart_on_exit,
     }
+}
+
+/// What the main window's mode change calls: `ModeShown` on the hub, queued to the main
+/// thread so a reader that asks the window for its mode runs after the window's own call that
+/// sent the change has finished (the window's rules are in use while it flushes).
+fn mode_shown_follower(
+    notices: Arc<dyn NoticeHub>,
+    main: Arc<dyn gremlin_core::notices::MainThread>,
+) -> Arc<dyn Fn() + Send + Sync> {
+    Arc::new(move || {
+        let notices = Arc::clone(&notices);
+        main.post(Box::new(move || {
+            notices.send(
+                gremlin_core::notices::Notice::Plain(gremlin_core::notices::Topic::ModeShown),
+                gremlin_core::notices::Origin::Rust,
+            );
+        }));
+    })
 }
 
 /// Health's number for the engine's `state` and its change notice for the Backend

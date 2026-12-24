@@ -854,6 +854,33 @@ fn the_window_follows_the_editor_mode() {
     assert_eq!(rules.ui().current_mode(), "Default");
 }
 
+/// C cleanup (EDBACK gap): a mode picked in the main window tells the mode followers (the
+/// program's `ModeShown` notice) when the window's own signals go out; a pick of the mode
+/// already shown tells no one. Fails on the old code: there was no follower. (Counted per
+/// thread: the tests of one batch share the follower list.)
+#[test]
+fn a_mode_pick_tells_the_mode_followers_when_the_signals_go_out() {
+    use std::cell::Cell;
+    use std::sync::Arc;
+    thread_local! {
+        static TOLD: Cell<usize> = const { Cell::new(0) };
+    }
+    crate::main_window::ui_state::follow_mode(Arc::new(|| TOLD.with(|n| n.set(n.get() + 1))));
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    rules.ui().set_current_mode("Flight");
+    assert_eq!(TOLD.with(Cell::get), 0, "the set alone tells no one");
+    rules.flush_ui(&mut host);
+    assert_eq!(TOLD.with(Cell::get), 1);
+    rules.ui().set_current_mode("Flight");
+    rules.flush_ui(&mut host);
+    assert_eq!(
+        TOLD.with(Cell::get),
+        1,
+        "the same mode again changes nothing"
+    );
+}
+
 /// 01 S63 (F-UI17): `Backend.currentMode`, which the control API's `state.mode` reads, is the
 /// Mode box's own mode (the UIState's), after a mode pick, a renamed mode and a deleted mode.
 /// On the old code it was the Run port's copy, which kept the old mode ("Default") after a
