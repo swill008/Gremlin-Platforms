@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::action_registry;
 use crate::action_write::{first_property, py_uuid};
+use crate::device_class;
 use crate::event::InputType;
 use crate::file_refs::Places;
 use crate::flow::Place;
@@ -406,6 +407,22 @@ pub(crate) fn osc_targets_named(boxes: &[Element]) -> Vec<String> {
 /// stays as it is (the reader refuses it).
 pub(crate) fn stick_id(text: &str) -> String {
     py_uuid(text.trim()).unwrap_or_else(|| text.to_owned())
+}
+
+/// 16 S191, the user's Q3 a; the lead's one "is a stick" rule (review s2 finding 1), for the
+/// cut, the copy and the plan: a device the program doesn't build in, and not a vJoy.
+/// `device_name` is the profile's name for it (its `<device>` list; "" when it has none): a vJoy
+/// has no fixed id and is known by its name, as `device_class::device_kind` knows it. The
+/// Keyboard, OSC, the Logical Device (and the Xbox pad) are known by their fixed ids.
+pub fn is_stick(device_id: &str, device_name: &str) -> bool {
+    !device_id.trim().is_empty()
+        && device_class::device_kind(
+            device_id,
+            device_name,
+            &|_| false,
+            &device_class::output_kind,
+        )
+        .is_none()
 }
 
 /// How ids are compared, as the graph compares them.

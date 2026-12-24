@@ -293,3 +293,28 @@ fn normalized_cuts_the_name_to_one_line_of_40() {
     assert!(got.name.starts_with("First line second y"));
     let _: &SavedFlow = &got;
 }
+
+#[test]
+fn only_a_device_that_isnt_built_in_or_vjoy_is_a_stick() {
+    // Review s2 finding 1, the lead: one "is a stick" rule for the cut, the copy and the plan;
+    // the Keyboard, the Logical Device, OSC and vJoy are no stick.
+    use crate::action_library::flow::is_stick;
+    use crate::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC};
+    let stick = "{11111111-1111-4111-8111-11111111ABCD}";
+    assert!(is_stick(stick, "T.16000M"));
+    assert!(is_stick(stick, ""), "a stick the device list doesn't name");
+    for fixed in [UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_OSC] {
+        assert!(!is_stick(fixed, ""), "{fixed}");
+        assert!(
+            !is_stick(&fixed.to_uppercase(), "Anything"),
+            "{fixed} in capitals"
+        );
+        assert!(!is_stick(&format!("{{{fixed}}}"), ""), "{fixed} in braces");
+    }
+    assert!(
+        !is_stick(stick, "vJoy Device"),
+        "a vJoy, by the profile's name for it"
+    );
+    assert!(!is_stick("", "T.16000M"), "no device");
+    assert!(!is_stick("  ", ""), "no device");
+}
