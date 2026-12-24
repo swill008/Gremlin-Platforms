@@ -149,7 +149,7 @@ pub(crate) fn claimed_numbers(controls: &[Value]) -> Vec<(InputType, i64)> {
 /// How the load warning names a control given a new number: "<label> (Button 1 is now
 /// Button 3)", or "Button 1 is now Button 3" when the file gave it no label.
 pub(crate) fn moved_name(label: &str, kind: InputType, from: i64, to: i64) -> String {
-    let kind = kind_title(kind);
+    let kind = kind.control_word();
     let moved = format!("{kind} {from} is now {kind} {to}");
     if label.is_empty() {
         moved

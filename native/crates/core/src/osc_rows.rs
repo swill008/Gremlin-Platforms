@@ -1135,7 +1135,7 @@ impl OscRows {
             .create_kind(&read.kind, &read.label, read.uid, input_id, &read.settings)
             .map_err(Fail::Gremlin)?;
         Ok(was.map(|n| {
-            let kind = control_word(row.input_type);
+            let kind = row.input_type.control_word();
             format!("{} ({kind} {n} is now {kind} {})", row.label, row.input_id)
         }))
     }
@@ -1199,19 +1199,6 @@ fn read_entry(entry: &Value) -> Result<ReadEntry, Fail> {
         input_id,
         settings,
     })
-}
-
-/// A control's kind as a row names it: "Button", "Axis".
-fn control_word(kind: InputType) -> &'static str {
-    match kind {
-        InputType::JoystickAxis => "Axis",
-        InputType::JoystickButton => "Button",
-        InputType::JoystickHat => "Hat",
-        InputType::Keyboard => "Key",
-        InputType::Mouse => "Mouse button",
-        InputType::VirtualButton => "Virtual button",
-        InputType::Invalid => "Input",
-    }
 }
 
 /// C2's number rule, the ONE owner for every load that numbers inputs from a file: OSC's

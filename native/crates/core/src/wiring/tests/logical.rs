@@ -366,3 +366,24 @@ fn load_reads_number_text_and_skips_numbers_a_u32_cannot_hold() {
     ));
     assert!(warnings[1].contains(": the control number isn't a number."));
 }
+
+/// V2e: the Run's load names a renumbered control by the one control word too, never by a code
+/// spelling like "Virtual_button" (the editor's twin is
+/// `logical_device::tests::the_renumber_line_names_every_kind_by_the_one_control_word`).
+#[test]
+fn load_names_every_renumbered_kind_by_the_one_control_word() {
+    for (kind, word) in [("button", "Button"), ("axis", "Axis"), ("hat", "Hat")] {
+        let (_ld, warnings) = load_rows(serde_json::json!([
+            {"type": kind, "id": 1, "label": "A"},
+            {"type": kind, "id": 1, "label": "B"}
+        ]));
+        assert_eq!(
+            warnings,
+            [format!(
+                "1 Logical Device control had the same number as another; it was given a new \
+                 number and kept: B ({word} 1 is now {word} 2)."
+            )],
+            "{kind}"
+        );
+    }
+}

@@ -735,6 +735,60 @@ fn every_renumbered_control_is_named_in_one_line() {
     take_logs();
 }
 
+/// V2e: the name in the renumber line, for every kind (a file can't hold a virtual button, a key
+/// or a mouse button yet, but the name is one owner's, and a code spelling like "Virtual_button"
+/// is never shown): the words the OSC page's line uses.
+#[test]
+fn the_renumber_name_of_every_kind_is_the_one_control_word() {
+    use crate::logical_rows::moved_name;
+    for (kind, word) in [
+        (InputType::VirtualButton, "Virtual button"),
+        (InputType::Keyboard, "Key"),
+        (InputType::Mouse, "Mouse button"),
+        (InputType::Invalid, "Input"),
+        (InputType::JoystickButton, "Button"),
+        (InputType::JoystickAxis, "Axis"),
+        (InputType::JoystickHat, "Hat"),
+    ] {
+        assert_eq!(
+            moved_name("", kind, 1, 3),
+            format!("{word} 1 is now {word} 3"),
+            "{kind:?}"
+        );
+        assert_eq!(
+            moved_name("A", kind, 2, 4),
+            format!("A ({word} 2 is now {word} 4)"),
+            "{kind:?}"
+        );
+    }
+}
+
+/// V2e: the renumber line names a control by the one control word (`InputType::control_word`).
+/// A Logical Device file holds axes, buttons and hats only, so the editor's load is tried with
+/// those; the Run's is `wiring::tests::logical::load_names_every_renumbered_kind_by_the_one_control_word`.
+#[test]
+fn the_renumber_line_names_every_kind_by_the_one_control_word() {
+    for (kind, word) in [("button", "Button"), ("axis", "Axis"), ("hat", "Hat")] {
+        let mut rows = bare_rows();
+        rows.load_dict(
+            &json!({"controls": [
+                {"type": kind, "id": 1, "label": "A"},
+                {"type": kind, "id": 1, "label": "B"},
+            ], "groups": []}),
+            false,
+        );
+        assert_eq!(
+            rows.load_warnings,
+            [format!(
+                "1 Logical Device control had the same number as another; it was given a new \
+                 number and kept: B ({word} 1 is now {word} 2)."
+            )],
+            "{kind}"
+        );
+        take_logs();
+    }
+}
+
 /// V2b (the lead's b): two controls whose uids differ only in capitals are one uid (C3's
 /// canonical case), so the second is skipped, and the note names the first; a true duplicate
 /// (the same text) keeps today's note. The editor's load; the Run's is
