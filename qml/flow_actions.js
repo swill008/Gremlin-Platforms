@@ -194,7 +194,7 @@ function list(w) {
           function(args) {
               return answer(w.editor.selectArea(Number(args.x), Number(args.y), Number(args.width), Number(args.height)))
           },
-          { args: [ arg("x", "number", true, "Left, in the chart's units."), arg("y", "number", true, "Top."),
+          { args: [ arg("x", "number", true, "Left, a drawn place on the chart."), arg("y", "number", true, "Top."),
                     arg("width", "number", true, "Width."), arg("height", "number", true, "Height.") ] }),
         a("select.all", "Select All", function() { return answer(w.editor.selectAll()) }, { shortcut: "Ctrl+A" }),
         a("select.none", "Select None", function() { return answer(w.editor.selectNone()) }),

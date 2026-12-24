@@ -30,13 +30,13 @@ ShortcutsWindow {
     }
     keyRows: [
         { group: "Keys", text: "Open the selected box's settings", keys: "Enter" },
-        { group: "Keys", text: "Cancel a drag", keys: "Esc" },
+        { group: "Keys", text: "Cancel a drag, else select nothing", keys: "Esc" },
         { group: "Keys", text: "In the Action Library: insert the selected row", keys: "Enter" },
         { group: "Keys", text: "Delete", keys: "Backspace" },
         { group: "Keys", text: "Redo", keys: "Ctrl+Shift+Z" }
     ]
     mouseRows: [
-        { group: "Mouse", text: "Draw a connection", keys: "Drag from a connection point to a box" },
+        { group: "Mouse", text: "Draw a connection", keys: "Drag from a point to a box, or from a box to a point" },
         { group: "Mouse", text: "Select a box or a connection", keys: "Click" },
         { group: "Mouse", text: "Add to the selection", keys: "Ctrl+click" },
         { group: "Mouse", text: "Select the boxes in an area", keys: "Drag on empty chart" },
@@ -45,6 +45,8 @@ ShortcutsWindow {
         { group: "Mouse", text: "Open Module Setup", keys: "Double-click a Claim gate" },
         { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
         { group: "Mouse", text: "Place a Plain action", keys: "Drag a row onto the chart" },
-        { group: "Mouse", text: "Zoom", keys: "Wheel" }
+        { group: "Mouse", text: "Zoom at the pointer", keys: "Ctrl+wheel" },
+        { group: "Mouse", text: "Scroll a lane, then the chart", keys: "Wheel" },
+        { group: "Mouse", text: "Scroll across", keys: "Shift+wheel" }
     ]
 }

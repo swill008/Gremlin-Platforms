@@ -23,9 +23,20 @@ ToolBar {
 
     readonly property var _st: _win.statusData
     readonly property string _refusal: String(_win.editor.refusal || "")
-    // The one changing line: a refusal, else the open settings, else the last change or event.
+    // While the profile runs, the newest event's line (lights_json.status): a record sends
+    // only the lights (lightsChanged), not status_json.
+    readonly property string _event: {
+        if (!_win.editor.running)
+            return ""
+        try {
+            return String((JSON.parse(String(_win.editor.lightsJson || "{}")) || {}).status || "")
+        } catch (e) {
+            return ""
+        }
+    }
+    // The one changing line: a refusal, else the open settings, else the last event or change.
     readonly property string _now: _refusal.length ? _refusal
-                                   : String(_st.editing || _st.last || "")
+                                   : String(_st.editing || _event || _st.last || "")
 
     component Part: Label {
         color: Style.fg
