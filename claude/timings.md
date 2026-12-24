@@ -3615,3 +3615,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: behaviour suite (test/behaviour) on fixchk-deploy, temp home | behaviour suite | 3-8 min | 2.5 min | 15:43-15:45 |
 | 2026-12-24 | Lead: full suites + release + deploy on pf9/fixchk (j3b) | 4 Rust lines + QML + release + deploy | 15-25 min | 15 min | 15:26-15:41 |
 | 2026-12-24 | OCP-FIX (box, Sonnet): old-code proofs of the fix round's 10 new tests on 4a437d080: all fail on old | old-code proofs | rough guess 15-25 min | ~20 min | 15:28-15:48 |
+| 2026-12-24 | trial9-pc-pieces workflow: MERGE9 (Sonnet, 38 min, 4 merges, 17+6+1+4 conflicted files, 4 merge fixes), CHECK9 (Opus, 15 min, 2 defects), APPLY9 (Sonnet, fixed 1) | merge + check + apply | 25-40 min | 71 min | 14:39-15:50 |
