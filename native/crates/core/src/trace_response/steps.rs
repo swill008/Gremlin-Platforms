@@ -7,7 +7,7 @@ use super::Part::{
     DeviceAnswers as A, DeviceMaps as M, Devices as D, ListsCards as L, LiveLog as G,
     ProfilesFiles as F, WindowsPages as W,
 };
-use super::{step, Part, Step};
+use super::{step, Part, Step, FIGURE_ID};
 
 /// Every timed step, in one place. Opening and leaving a device's map first.
 pub const STEPS: &[Step] = &[

@@ -1092,7 +1092,8 @@ fn a_log_that_grew_after_the_size_read_is_still_cut_at_the_cap() {
 #[test]
 fn an_unreadable_logs_folder_is_told_by_the_listing() {
     let dir = Path::new("C:/data/logs");
-    let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+    // A real refusal carries its Windows code (ERROR_ACCESS_DENIED = 5), as a folder read gives it.
+    let denied = std::io::Error::from_raw_os_error(5);
     let why = file_rows::sorted_paths(dir, Err(denied)).expect_err("a problem, not an empty list");
     assert!(why.contains("C:\\data\\logs"), "{why}");
     let sorted = file_rows::sorted_paths(
