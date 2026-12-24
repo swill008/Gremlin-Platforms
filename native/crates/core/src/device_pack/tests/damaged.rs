@@ -303,3 +303,40 @@ fn the_same_file_gives_the_same_new_id_on_two_imports() {
     assert_eq!(first, second);
     assert_ne!(first[0], first[1]);
 }
+
+/// P1's count (the lead's W3c: "N actions from the file" counts only what the import brings):
+/// a box in the file that no imported control reaches is not counted. Old code: every box in
+/// the file was, "1 of the 3 actions ...".
+#[test]
+fn p1s_count_is_only_what_the_import_brings() {
+    let input = "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id=\"51111111-1111-4000-8000-000000000001\"><behavior>button</behavior><connect id=\"c1111111-1111-4000-8000-000000000001\" to=\"22222222-2222-4222-8222-222222222222\"/></binding></input>";
+    let vjoy = |id: &str, n: u8| {
+        format!("<action id=\"{id}\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>{n}</value></property></action>")
+    };
+    let wires = serde_json::json!({
+        "modes": [{"name": "Default", "inputs": [input]}],
+        "actions": [
+            vjoy("22222222-2222-4222-8222-222222222222", 2),
+            vjoy("22222222-2222-4222-8222-222222222222", 3),
+            vjoy("44444444-4444-4444-8444-444444444444", 4),
+        ],
+        "tree": {"Default": ""},
+    })
+    .to_string();
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1],"axes":[],"hats":[],"keys":[],"friendly":{}},"nodes":[]}"#;
+    let file = pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", module),
+        ("bindings/wires.json", &wires),
+    ]);
+    let mut profile = empty_profile();
+    let out = import(&file, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    assert!(
+        out.report
+            .contains("1 of the 2 actions from the file had the same id as another"),
+        "{}",
+        out.report
+    );
+    assert!(!vjoy_boxes(&profile).iter().any(|(n, _)| n == "4"));
+}

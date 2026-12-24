@@ -97,7 +97,6 @@ impl<'a> PackImport<'a> {
                 continue;
             };
             if let Some(aid) = node.attribute("id").filter(|a| !a.is_empty()) {
-                plan.file_boxes += 1;
                 let mut key = id_key(aid);
                 let mut text = text;
                 let seen = times.entry(key.clone()).or_default();
@@ -132,6 +131,8 @@ impl<'a> PackImport<'a> {
             .filter(|(aid, _)| reach.contains(aid))
             .map(|(_, block)| block)
             .collect();
+        // P1's count: only the boxes the import brings (the lead's W3c).
+        plan.file_boxes = plan.actions.len();
         plan.missing_logical = self.missing_logical(&plan.actions);
         plan.missing_osc = self.missing_osc(&plan.inputs, &plan.actions, wires.get("osc"));
         self.plan_osc_targets(&mut plan, wires.get("oscTargets"));

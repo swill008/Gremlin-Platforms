@@ -53,7 +53,7 @@ pub struct Plan {
     pub osc_target_moves: BTreeMap<String, String>,
     /// The Send OSC targets neither here nor in the file, by name.
     pub lost_osc_targets: Vec<String>,
-    /// How many boxes the file's actions hold (P1's line).
+    /// How many of the file's boxes the import brings (P1's line counts only these).
     pub file_boxes: usize,
     /// The boxes that had the id of a box before them in the file and were given a fresh one
     /// (P1): `(id_key of the fresh id, the box's name)`, in file order. Nothing reaches them;
