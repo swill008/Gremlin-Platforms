@@ -75,7 +75,11 @@ fn the_app_world_makes_in_memory_and_the_next_save_writes_it() {
     );
     let made = insert.make_outside(&plan()).expect("made");
     assert!(!made.is_empty());
-    assert_eq!(owners.unsaved(), (true, true), "the title's * (Logical Device, OSC)");
+    assert_eq!(
+        owners.unsaved(),
+        (true, true),
+        "the title's * (Logical Device, OSC)"
+    );
     let ld_file = || file_text(owners.logical.file_path().ok());
     let osc_file = || file_text(owners.osc.file_path());
     assert!(!ld_file().contains(LD_UID) && !osc_file().contains("\"t1\""));

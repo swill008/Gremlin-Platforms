@@ -4,7 +4,7 @@ section: 2
 
 page: 16
 section: 2
-- `native/crates/app/src/flow_editor_host/insert_world.rs` (new, 85 lines; branch `s2/d-owners`; Spec: 16 S197, S198; 09 S200): `AppInsertWorld`, the program's `FlowInsertWorld` (D-EDIT's trait): facts over the Device Library's store (the program's `PackWorld` and `PackStore`), Create over `OutsideOwners`; installed beside the Library in `shell/program/screens.rs`; tests in `flow_editor_host/insert_world/tests.rs` (115 lines, the test-mode program).
+- `native/crates/app/src/flow_editor_host/insert_world.rs` (new, 85 lines; branch `s2/d-owners`; Spec: 16 S197, S198; 09 S200): `AppInsertWorld`, the program's `FlowInsertWorld` (D-EDIT's trait): facts over the Device Library's store (the program's `PackWorld` and `PackStore`), Create over `OutsideOwners`; installed beside the Library in `shell/program/screens.rs`; tests in `flow_editor_host/insert_world/tests.rs` (119 lines, the test-mode program).
 
 page: 16
 section: 2
