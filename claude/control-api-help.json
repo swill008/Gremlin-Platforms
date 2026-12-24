@@ -1579,7 +1579,7 @@
      "system",
      "trace"
     ],
-    "help": "The system or trace log; all (search only: every log and its backup).",
+    "help": "The system or trace log; all (search only: every log and its older copies).",
     "max": null,
     "min": null,
     "required": false,
@@ -2959,7 +2959,7 @@
    }
   },
   "name": "support.bundle",
-  "summary": "Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names). The answer gives the privacy check's counts per kind, with file and line, never the matched text."
+  "summary": "Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names). The answer gives the privacy check's counts per kind, with file and line, never the matched text. privacy is null when the check could not run."
  },
  {
   "args": {
@@ -3594,7 +3594,7 @@
    }
   },
   "name": "trace.controls",
-  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is selected; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the axis rate and keep_on; and the trace file's name and size. Unplugged devices that still have trace settings are listed too (connected false, with last_seen). The size limit is the option logs/trace-max-mb."
+  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is selected; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the axis rate and keep_on; and the trace file's name and size. Each unplugged device that still has selected controls is listed too (connected false, with last_seen). The size limit is the option logs/trace-max-mb."
  },
  {
   "args": {

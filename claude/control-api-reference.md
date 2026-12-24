@@ -1091,7 +1091,7 @@ The log lines after a marker {after, which?, contains?, lines?}: lines, next, ro
 | `lines` | int, 1..2000 | no | The most lines (2000 if not given; a search gives at most 500). |
 | `pattern` | str | no | Search: only the lines this regular expression finds. |
 | `since` | str | no | Search: only lines from this time on, like 2026-12-22 09:30 (local time). |
-| `which` | str, one of `all`, `system`, `trace` | no | The system or trace log; all (search only: every log and its backup). |
+| `which` | str, one of `all`, `system`, `trace` | no | The system or trace log; all (search only: every log and its older copies). |
 
 **Answer (MCP description):** The whole log lines written after a marker (from gremlin_log_mark or an earlier gremlin_log_since). Answers lines, next, rotated and more. Without after, pattern, since and context search the logs: newest first, at most 500 lines; a bad pattern is bad_args.
 
@@ -2267,7 +2267,7 @@ No arguments.
 
 ### support.bundle
 
-Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names). The answer gives the privacy check's counts per kind, with file and line, never the matched text.
+Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names). The answer gives the privacy check's counts per kind, with file and line, never the matched text. privacy is null when the check could not run.
 
 - MCP tool: `gremlin_support_bundle`
 - Example: `gremlin-ctl call support.bundle`
@@ -2686,7 +2686,7 @@ No arguments.
 
 ### trace.controls
 
-What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is selected; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the axis rate and keep_on; and the trace file's name and size. Unplugged devices that still have trace settings are listed too (connected false, with last_seen). The size limit is the option logs/trace-max-mb.
+What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is selected; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the axis rate and keep_on; and the trace file's name and size. Each unplugged device that still has selected controls is listed too (connected false, with last_seen). The size limit is the option logs/trace-max-mb.
 
 - MCP tool: `gremlin_trace_controls`
 - Example: `gremlin-ctl call trace.controls`
@@ -2695,7 +2695,7 @@ What the Trace tab shows {device?}: each connected device with its controls, whe
 |---|---|---|---|
 | `device` | str | no | One device's id (guid); none: every device. |
 
-**Answer (MCP description):** The Trace tab's controls: each connected device's axes, buttons and hats with what is selected and where each goes, the Trace rows and the axis rate (the trace file's size is the option logs/trace-max-mb). Unplugged devices that still have trace settings are listed too (connected false, last_seen).
+**Answer (MCP description):** The Trace tab's controls: each connected device's axes, buttons and hats with what is selected and where each goes, the Trace rows and the axis rate (the trace file's size is the option logs/trace-max-mb). Each unplugged device that still has selected controls is listed too (connected false, last_seen).
 
 **Spec:**
 
