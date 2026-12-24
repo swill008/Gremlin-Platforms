@@ -434,6 +434,7 @@ pub(crate) mod testkit {
 #[cfg(test)]
 mod tests {
     use super::testkit::*;
+    use crate::testkit::connects;
     use gremlin_core::wiring::ActionFactory;
 
     /// A guard that the shared rule's answers stay the same as the removed Macro copy gave
@@ -667,10 +668,9 @@ mod type_text_tests {
     }
 
     /// ERR-G3, D-14-ERRORS-LOG-WHEN-MADE: a missing property is a `ProfileError` that
-    /// is logged once when made; a Rust-only plumbing error (a missing slot) logs nothing. The slot assertion fails
-    /// on the ERR-STEP0 code (that site logged then); the property assertion fails on a
-    /// copy of the line written by hand next to the constructor (none exists in G3) and on
-    /// the pre-ERR-STEP0 code (which logged nothing when made).
+    /// is logged once when made. The assertion fails on a copy of the line written by hand
+    /// next to the constructor (none exists in G3) and on the pre-ERR-STEP0 code (which
+    /// logged nothing when made).
     #[test]
     fn a_missing_property_logs_one_error_line_and_plumbing_none() {
         use crate::test_log::{capture_logs, logged};

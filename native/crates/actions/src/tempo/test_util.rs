@@ -7,7 +7,9 @@ use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::error::Result;
-use gremlin_core::event::{Event, InputId, InputType, InputValue, ModeType, Value};
+use gremlin_core::event::{
+    Event, InputId, InputType, InputValue, ModeType, Value, UUID_LOGICAL_DEVICE,
+};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::output::{Outputs, Recorder, VJoyWrite, Write};
 use gremlin_core::profile_xml::{read, Element, Profile};
@@ -82,16 +84,37 @@ pub fn vjoy(id: &str, button: u32) -> String {
     )
 }
 
+/// Runs `scenario` on its own thread and fails when it has not finished in 10 s: a lock that is
+/// taken twice on one thread hangs the input thread, and the test must say so, not hang.
+pub fn bounded(scenario: impl FnOnce() + Send + 'static) {
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        scenario();
+        let _ = done.send(());
+    });
+    assert!(
+        wait.recv_timeout(Duration::from_secs(10)).is_ok(),
+        "the run hung or panicked"
+    );
+}
+
 pub const ONE_MODE: &str = "<mode>Default</mode>";
 
 /// A profile: each (button, mode, start id) is a binding of a stick button; `library` holds the starts
 /// (made by [`start`]) and the boxes.
 pub fn profile(inputs: &[(u32, &str, &str)], library: &[String], modes: &str) -> Profile {
+    let on_stick: Vec<(&str, u32, &str, &str)> =
+        inputs.iter().map(|(b, m, r)| (STICK, *b, *m, *r)).collect();
+    profile_on(&on_stick, library, modes)
+}
+
+/// [`profile`] with the device of each input given (the stick, or the Logical Device).
+pub fn profile_on(inputs: &[(&str, u32, &str, &str)], library: &[String], modes: &str) -> Profile {
     let mut xml = String::from("<profile version=\"17\"><inputs>");
     let mut used = Vec::new();
-    for (button, mode, r) in inputs {
+    for (device, button, mode, r) in inputs {
         xml.push_str(&format!(
-            "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
+            "<input><device-id>{device}</device-id><input-type>button</input-type>\
              <mode>{mode}</mode><input-id>{button}</input-id>{}</input>",
             crate::testkit::binding_xml(library, r, "<behavior>button</behavior>", &mut used)
         ));
@@ -128,8 +151,32 @@ fn build_vjoy(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action
     Ok(Some(Box::new(VJoyButton(n))))
 }
 
+/// Sends Logical Device button 1 as the value says (a send that comes back into the program).
+struct SendLogical;
+
+impl Action for SendLogical {
+    fn process(&mut self, _: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        ctx.send_logical(Event::new(
+            InputType::JoystickButton,
+            InputId::Index(1),
+            UUID_LOGICAL_DEVICE,
+            value.current,
+        ))
+    }
+}
+
+fn build_send_logical(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(SendLogical)))
+}
+
+/// A box that sends Logical Device button 1 on whatever reaches it.
+pub fn send_logical(id: &str) -> String {
+    action(id, "send-logical", &[], "")
+}
+
 pub fn factory() -> ActionFactory {
     let mut f = ActionFactory::new();
+    f.register("send-logical", build_send_logical);
     super::register(&mut f);
     crate::double_tap::register(&mut f);
     crate::smart_toggle::register(&mut f);

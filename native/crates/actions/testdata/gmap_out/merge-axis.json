@@ -31,8 +31,8 @@
  },
  {
   "id": "00000035-aaaa-4bbb-8ccc-000000000036",
-  "loaded": false,
-  "xml": null
+  "loaded": true,
+  "xml": "<action id=\"00000035-aaaa-4bbb-8ccc-000000000036\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
  },
  {
   "id": "00000037-aaaa-4bbb-8ccc-000000000038",

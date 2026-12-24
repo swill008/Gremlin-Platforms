@@ -16,7 +16,7 @@ use gremlin_core::wiring::{
 };
 
 use crate::tempo::{
-    pulse, read_activation, required_float, required_text, seconds, send, sequence_value,
+    pulse, read_activation, required_float, required_text, seconds, send, sequence_value, Later,
 };
 
 /// The FSM's states: "neutral", "p1", "p1+t", "p2+t", "t".
@@ -53,6 +53,8 @@ struct Inner {
     timer: Option<ActionTimer>,
     value_press: Option<Value>,
     event_press: Option<Event>,
+    /// What the timer step sends once the lock is let go.
+    later: Vec<Later>,
 }
 
 /// The action's functor.
@@ -144,32 +146,49 @@ impl Inner {
         let me = Arc::clone(me);
         self.timer = Some(
             ctx.timer("double tap", self.threshold, AtStop::Cancel, move |ctx| {
-                // The threshold passed.
-                let mut inner = lock(&me);
-                if !inner.perform(&me, Step::Timeout, None, ctx) {
-                    log::warn!(
-                        target: "event",
-                        "DoubleTap: Ignoring stale timeout for current FSM state."
-                    );
+                // The threshold passed. The lock is let go before the sends: one may come
+                // round to this box (a Logical Device send).
+                let later = {
+                    let mut inner = lock(&me);
+                    if !inner.perform(&me, Step::Timeout, None, ctx) {
+                        log::warn!(
+                            target: "event",
+                            "DoubleTap: Ignoring stale timeout for current FSM state."
+                        );
+                    }
+                    std::mem::take(&mut inner.later)
+                };
+                for send in later {
+                    send.run(ctx);
                 }
             }),
         );
     }
 
     /// `single_press` / `double_press`: the point gets the stored press.
-    fn press_slot(&self, point: &str, in_timer: bool, ctx: &mut ActionContext<'_>) {
-        let (Some(event), Some(value)) = (&self.event_press, &self.value_press) else {
+    fn press_slot(&mut self, point: &'static str, in_timer: bool, ctx: &mut ActionContext<'_>) {
+        let (Some(event), Some(value)) = (self.event_press.clone(), self.value_press) else {
             return;
         };
-        send(ctx, self.from, in_timer, point, event, value);
+        if in_timer {
+            self.later
+                .push(Later::new(self.from, point, &event, &value, false));
+            return;
+        }
+        send(ctx, self.from, in_timer, point, &event, &value);
     }
 
     /// `single_pulse`.
-    fn single_pulse(&self, in_timer: bool, ctx: &mut ActionContext<'_>) {
-        let (Some(event), Some(value)) = (&self.event_press, &self.value_press) else {
+    fn single_pulse(&mut self, in_timer: bool, ctx: &mut ActionContext<'_>) {
+        let (Some(event), Some(value)) = (self.event_press.clone(), self.value_press) else {
             return;
         };
-        pulse(self.from, in_timer, "single", event, value, ctx);
+        if in_timer {
+            self.later
+                .push(Later::new(self.from, "single", &event, &value, true));
+            return;
+        }
+        pulse(self.from, in_timer, "single", &event, &value, ctx);
     }
 
     /// Back to the start, the single then the double connections get the event.
@@ -259,6 +278,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
             timer: None,
             value_press: None,
             event_press: None,
+            later: Vec::new(),
         })),
     })))
 }
@@ -595,5 +615,36 @@ mod tests {
         let mut g = Run::new(&p);
         g.tap(1);
         assert_eq!(g.writes(), [(1, true), (3, true), (1, false), (3, false)]);
+    }
+
+    /// 16 S14: the box's timer lets go of its lock before it sends, so a Logical Device send
+    /// that comes back into the same box does not relock it. Fails on the code that sent under
+    /// the lock: the input thread never goes idle again.
+    #[test]
+    fn a_logical_device_send_from_the_timer_may_come_back_into_the_box() {
+        use gremlin_core::event::UUID_LOGICAL_DEVICE;
+        let p = profile_on(
+            &[
+                (STICK, 1, "Default", "r1"),
+                (UUID_LOGICAL_DEVICE, 1, "Default", "rl"),
+            ],
+            &[
+                send_logical("s"),
+                double_tap("d", "exclusive", "0.1", &["s"], &[]),
+                start("r1", &["d"]),
+                start("rl", &["d"]),
+            ],
+            ONE_MODE,
+        );
+        bounded(move || {
+            let mut g = Run::new(&p);
+            g.press(1);
+            // The threshold passes (the single press is sent); `step` waits for the input thread.
+            g.step(150);
+            g.step(10);
+            g.release(1);
+            g.step(10);
+            assert_eq!(g.buttons(), NONE);
+        });
     }
 }

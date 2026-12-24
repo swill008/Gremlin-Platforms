@@ -268,21 +268,74 @@ fn the_chain_and_hat_points_follow_the_real_rule_on_the_cases_core_checks() {
     assert_eq!(names("hat-buttons", &text), four);
 }
 
-/// RF-N11: the kinds offered for an input keep today's `plugin_table::actions_for` order.
+/// RF-N11: the kinds offered for an input keep the order `actions_for` had (its table is gone:
+/// the lists are frozen here as it gave them, `vjoy` first, then without Map to vJoy).
 #[test]
 fn the_kinds_offered_for_an_input_keep_the_order_of_actions_for() {
     install();
+    const BUTTONS: [&str; 21] = [
+        "chain",
+        "change-mode",
+        "condition",
+        "description",
+        "double-tap",
+        "load-profile",
+        "macro",
+        "map-to-keyboard",
+        "map-to-logical-device",
+        "map-to-mouse",
+        "map-to-vjoy",
+        "map-to-xbox",
+        "pause-resume",
+        "play-sound",
+        "reference",
+        "root",
+        "run-command",
+        "send-osc",
+        "smart-toggle",
+        "tempo",
+        "text-to-speech",
+    ];
+    const AXIS: [&str; 15] = [
+        "axis-delta",
+        "axis-sensitivity",
+        "condition",
+        "description",
+        "dual-axis-deadzone",
+        "map-to-logical-device",
+        "map-to-mouse",
+        "map-to-vjoy",
+        "map-to-xbox",
+        "merge-axis",
+        "reference",
+        "response-curve",
+        "root",
+        "send-osc",
+        "split-axis",
+    ];
+    const HAT: [&str; 9] = [
+        "condition",
+        "description",
+        "hat-buttons",
+        "map-to-logical-device",
+        "map-to-mouse",
+        "map-to-vjoy",
+        "map-to-xbox",
+        "reference",
+        "root",
+    ];
     let mut compared = 0;
-    for input in [
-        InputType::JoystickAxis,
-        InputType::JoystickButton,
-        InputType::JoystickHat,
-        InputType::Keyboard,
+    for (input, frozen) in [
+        (InputType::JoystickAxis, &AXIS[..]),
+        (InputType::JoystickButton, &BUTTONS[..]),
+        (InputType::JoystickHat, &HAT[..]),
+        (InputType::Keyboard, &BUTTONS[..]),
     ] {
         for vjoy in [true, false] {
-            let today: Vec<String> = gremlin_actions::plugin_table::actions_for(input, vjoy)
-                .into_iter()
-                .map(|(_, tag)| tag)
+            let today: Vec<String> = frozen
+                .iter()
+                .filter(|tag| vjoy || **tag != "map-to-vjoy")
+                .map(|tag| (*tag).to_owned())
                 .collect();
             let offered: Vec<String> = action_registry::offered_for(input, vjoy)
                 .iter()
