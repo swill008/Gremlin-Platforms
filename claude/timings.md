@@ -3574,3 +3574,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | DATA (Sonnet, no cargo): Save asks first for replaced characters (window + API confirm), 5 tests, 04 S110a | Rust/QML fix without cargo | 6-10 min | 5 min | 13:07-13:12 |
 | 2026-12-24 | FIX-HOLDS (Opus, no cargo): shared Chain per-press step, Tempo/Double Tap reset keep LeftHeld, 1 new test (fork joins twice); 2 edge questions | Opus fix without cargo | 15-25 min | 13 min | 12:59-13:12 |
 | 2026-12-24 | Lead: merge box post-C 3 (5ee6245ef, H9 -1/-2) into pf/trial2 -> 0344280f8 (clean) | merge | ~1 min | 1 min | 13:14-13:15 |
+| 2026-12-24 | stage1-fix-round-1 workflow: 11 Sonnet writers + checks (Opus for ENGINE) + 5 apply rounds, 27 agents, no errors | fix workflow | rough guess 30-45 min | 19 min | 12:55-13:14 |
+| 2026-12-24 | MERGER (Sonnet): 5 conflicting fix branches into pf9/batch (spec rows, use lines, test blocks) | merge agent | 10-15 min | 14 min | 13:16-13:30 |
+| 2026-12-24 | ENGINE2 (Sonnet, no cargo): axis window for later records, refresh events build no editor record, 2 tests | Rust fix without cargo | 10-15 min | 2 min | 13:16-13:18 |
+| 2026-12-24 | Lead: compile check round 1 of pf9/batch (fmt + 4 clippy, warm j3): 11 errors from unbuilt writer code | compile check | 4-8 min | 4 min | 13:19-13:23 |
