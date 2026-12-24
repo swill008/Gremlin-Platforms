@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Profile files: reading and writing the XML of a profile.
+//!
+//! User decision 3a (`claude/plans/rust-port.md`): the saved file keeps its
+//! MEANING, not its layout. Values are kept as the text they were read as, so
+//! The old number spellings (`1e-05`, `inf`, `True`) survive a save; a value
+//! the program changes is written with [`crate::py_repr::float_repr`] / [`py_bool`].
+//!
+//! Every action is an [`Element`] tree kept as read until the actions are
+//! ported, so known and unknown action types
+//! both round-trip. Raw XML with mixed content is written without added
+//! indentation, so repeated saves do not grow it (to-do 168, quirk Q1).
+
+mod read;
+mod write;
+
+#[cfg(test)]
+mod tests;
+
+pub(crate) use read::{action_ids, read_input};
+pub use read::{mode_warnings, parse_element, read, read_with_warnings};
+pub(crate) use write::qualify_namespaces;
+#[cfg(test)]
+pub use write::to_file_bytes;
+pub use write::{input_element, write, write_filtered};
+
+use crate::error::{GremlinError, Result};
+
+/// The version a new profile is written with.
+pub const CURRENT_VERSION: u32 = 16;
+/// The versions that can be read.
+pub const READABLE_VERSIONS: [u32; 3] = [14, 15, 16];
+
+const BOM: char = '\u{feff}';
+
+/// One piece of an element's content.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Node {
+    Element(Element),
+    Text(String),
+}
+
+/// An XML element kept as read: tag, attributes in file order, content.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Element {
+    pub tag: String,
+    pub attributes: Vec<(String, String)>,
+    pub children: Vec<Node>,
+}
+
+impl Element {
+    pub fn new(tag: &str) -> Self {
+        Self {
+            tag: tag.to_owned(),
+            ..Self::default()
+        }
+    }
+
+    /// An element holding only `text`.
+    pub fn with_text(tag: &str, text: &str) -> Self {
+        let mut element = Self::new(tag);
+        element.set_text(text);
+        element
+    }
+
+    pub fn attribute(&self, name: &str) -> Option<&str> {
+        self.attributes
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// Sets an attribute, keeping its place when it already exists.
+    pub fn set_attribute(&mut self, name: &str, value: &str) {
+        match self.attributes.iter_mut().find(|(key, _)| key == name) {
+            Some(slot) => slot.1 = value.to_owned(),
+            None => self.attributes.push((name.to_owned(), value.to_owned())),
+        }
+    }
+
+    /// The child elements, in order.
+    pub fn elements(&self) -> impl Iterator<Item = &Element> {
+        self.children.iter().filter_map(|node| match node {
+            Node::Element(element) => Some(element),
+            Node::Text(_) => None,
+        })
+    }
+
+    /// The first child element named `tag`.
+    pub fn child(&self, tag: &str) -> Option<&Element> {
+        self.elements().find(|element| element.tag == tag)
+    }
+
+    /// The text of an element with no child elements ("" when empty); None
+    /// when it has child elements.
+    pub fn text(&self) -> Option<String> {
+        let mut out = String::new();
+        for node in &self.children {
+            match node {
+                Node::Text(text) => out.push_str(text),
+                Node::Element(_) => return None,
+            }
+        }
+        Some(out)
+    }
+
+    /// Replaces the content with `text` ("" leaves the element empty).
+    pub fn set_text(&mut self, text: &str) {
+        self.children.clear();
+        if !text.is_empty() {
+            self.children.push(Node::Text(text.to_owned()));
+        }
+    }
+
+    /// Writes a changed float value in its `str()` form.
+    pub fn set_float(&mut self, value: f64) {
+        self.set_text(&crate::py_repr::float_repr(value));
+    }
+
+    /// Writes a changed bool value in its `str()` form.
+    pub fn set_bool(&mut self, value: bool) {
+        self.set_text(py_bool(value));
+    }
+
+    fn child_text(&self, tag: &str) -> Option<String> {
+        self.child(tag).and_then(Element::text)
+    }
+
+    fn required_text(&self, tag: &str) -> Result<String> {
+        self.child_text(tag)
+            // A missing entry is a profile error here (logged when made).
+            .ok_or_else(|| GremlinError::profile(format!("<{}> has no <{tag}> entry", self.tag)))
+    }
+
+    fn is_mixed(&self) -> bool {
+        let has_text = self.children.iter().any(|n| matches!(n, Node::Text(_)));
+        has_text && self.elements().next().is_some()
+    }
+}
+
+/// One mode; `parent` names the mode it inherits from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mode {
+    pub name: String,
+    pub parent: Option<String>,
+}
+
+/// One binding of an input (`<action-configuration>`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Binding {
+    pub root_action: String,
+    pub behavior: String,
+    /// Axis- or hat-as-button settings, kept as read.
+    pub virtual_button: Option<Element>,
+}
+
+/// One bound input (`<input>`); values are the text as read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Input {
+    pub device_id: String,
+    pub input_type: String,
+    pub mode: String,
+    pub input_id: String,
+    pub osc_uid: Option<String>,
+    pub bindings: Vec<Binding>,
+    pub action_name: String,
+}
+
+/// One entry of the device list (`<device>`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Device {
+    pub device_id: String,
+    pub device_name: String,
+}
+
+/// A profile file as a document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Profile {
+    /// The version read; a new profile has [`CURRENT_VERSION`].
+    pub version: u32,
+    pub inputs: Vec<Input>,
+    /// `<settings>` kept as read.
+    pub settings: Element,
+    /// The `<action>` elements of `<library>`, kept as read.
+    pub library: Vec<Element>,
+    /// Modes in the saved order (each parent before its children).
+    pub modes: Vec<Mode>,
+    /// `<scripts>` kept as read.
+    pub scripts: Element,
+    pub devices: Vec<Device>,
+}
+
+impl Default for Profile {
+    /// A new profile, as the old program wrote it (`test/golden_files/profile/empty.xml`).
+    fn default() -> Self {
+        Self {
+            version: CURRENT_VERSION,
+            inputs: Vec::new(),
+            settings: default_settings(),
+            library: Vec::new(),
+            modes: vec![Mode {
+                name: "Default".to_owned(),
+                parent: None,
+            }],
+            scripts: Element::new("scripts"),
+            devices: Vec::new(),
+        }
+    }
+}
+
+impl Profile {
+    /// The library action with this id.
+    pub fn action(&self, id: &str) -> Option<&Element> {
+        self.library.iter().find(|a| a.attribute("id") == Some(id))
+    }
+
+    /// `name` and the modes it inherits from, nearest first ([`mode_chain`]).
+    pub fn mode_chain<'a>(&'a self, name: &'a str) -> Vec<&'a str> {
+        mode_chain(name, |mode| {
+            let found = self.modes.iter().find(|m| m.name == mode)?;
+            Some(found.parent.as_deref())
+        })
+    }
+}
+
+/// The one rule of mode inheritance (04; 07 G12): `name`, then its parent, its parent's
+/// parent... nearest first. `parent` gives a mode's parent (`Some(None)` for a top mode) and
+/// `None` for a mode that does not exist. A mode that does not exist is its own chain
+/// (`[name]`); a parent that does not exist ends the chain before it; the walk stops at the
+/// first mode met twice (a parent loop).
+pub fn mode_chain<'a>(
+    name: &'a str,
+    parent: impl Fn(&str) -> Option<Option<&'a str>>,
+) -> Vec<&'a str> {
+    let mut chain: Vec<&'a str> = vec![name];
+    let mut next = parent(name).flatten();
+    while let Some(mode) = next {
+        if chain.contains(&mode) {
+            break;
+        }
+        let Some(above) = parent(mode) else {
+            break;
+        };
+        chain.push(mode);
+        next = above;
+    }
+    chain
+}
+
+fn default_settings() -> Element {
+    let mut settings = Element::new("settings");
+    for (tag, text) in [
+        ("startup-mode", "Last Active"),
+        ("macro-default-delay", "0.05"),
+        ("macro-delay-source", "options"),
+    ] {
+        settings
+            .children
+            .push(Node::Element(Element::with_text(tag, text)));
+    }
+    settings
+}
+
+/// A bool as its `str` text (`True` or `False`).
+pub fn py_bool(value: bool) -> &'static str {
+    if value {
+        "True"
+    } else {
+        "False"
+    }
+}
