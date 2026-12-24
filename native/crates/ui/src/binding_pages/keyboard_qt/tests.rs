@@ -86,6 +86,9 @@ impl KeyboardEnv for QBackend {
     fn friendly_name(&self, ident: i64) -> String {
         self.k.friendly_name(ident)
     }
+    fn held_names(&self) -> Vec<(String, String)> {
+        self.k.held_names()
+    }
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
         self.k.set_pending(layout, names);
     }

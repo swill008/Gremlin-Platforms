@@ -74,6 +74,9 @@ pub trait KeyboardEnv {
     fn friendly_name_for(&self, ident: i64) -> String;
     /// `store.friendly_name`: the file's name for a key.
     fn friendly_name(&self, ident: i64) -> String;
+    /// The Keyboard's held names now (`"key:<id>"` keys; empty when none held), the keys the
+    /// page does not list included: a deleted key's name stays held (B1).
+    fn held_names(&self) -> Vec<(String, String)>;
     /// `store.set_pending_layout(GUID_TEXT, layout, names, "Keyboard")` (the layout is
     /// normalised already; names are `(key:<id>, name)` in dict order).
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]);
@@ -142,11 +145,19 @@ impl KeyboardStore {
             }
         }
         // The held names that differ from the file's (an earlier page's renames, or what an
-        // Undo put back, B1), so a step's memento holds them and its Undo keeps them.
-        let held: Vec<(i64, String)> = self
-            .all_codes(env)
+        // Undo put back, B1), so a step's memento holds them and its Undo keeps them. Those of
+        // keys the page does not list too (a deleted key's name stays held): the backend's
+        // restore resets a held name its memento lacks to the file's.
+        let mut idents: Vec<i64> = self.all_codes(env).into_iter().map(|(i, _)| i).collect();
+        for (key, _) in env.held_names() {
+            if let Some(i) = ident(key.as_str()) {
+                if !idents.contains(&i) {
+                    idents.push(i);
+                }
+            }
+        }
+        let held: Vec<(i64, String)> = idents
             .into_iter()
-            .map(|(ident, _)| ident)
             .filter_map(|ident| {
                 let name = env.friendly_name_for(ident);
                 (name != env.friendly_name(ident)).then_some((ident, name))

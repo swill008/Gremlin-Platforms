@@ -168,6 +168,9 @@ impl KeyboardEnv for KFake {
             .unwrap_or("")
             .to_owned()
     }
+    fn held_names(&self) -> Vec<(String, String)> {
+        self.pending_names.borrow().clone().unwrap_or_default()
+    }
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
         *self.pending.borrow_mut() = Some(layout.clone());
         *self.pending_names.borrow_mut() = Some(names.to_vec());

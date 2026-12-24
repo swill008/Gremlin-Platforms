@@ -589,6 +589,37 @@ mod walks {
         assert!(held().is_empty(), "{:?}", held());
     }
 
+    /// B1 (16 S88): a key's name stays held after its Delete, and the page that reads its saved
+    /// layout again (a tab switch, a notice, any Undo) still has it. So the key's Add Key, then
+    /// Undo and Redo, bring the key back with its name. Fails before: the read skipped the names
+    /// of keys the page does not list, the Add Key step's memento lacked the name, and the
+    /// backend's restore reset it to the file's name.
+    #[test]
+    fn a_deleted_key_s_name_comes_back_with_it_through_undo_and_redo() {
+        let tw = TestWorld::empty();
+        tw.set_facts(Arc::new(NoFacts));
+        let w = world(&golden_layout());
+        let mut m = page_over(&w, &tw);
+        let shown = |m: &Page, key: &str| -> Option<String> {
+            m.rows()
+                .iter()
+                .find(|r| r.key == key)
+                .map(|r| r.user_name.clone())
+        };
+        let key = m.add_key(&[1, 0], "Default").unwrap();
+        m.set_user_name(&key, "Zoom").unwrap();
+        assert_eq!(shown(&m, &key).as_deref(), Some("Zoom"));
+        m.delete_parents(std::slice::from_ref(&key)).unwrap();
+        assert_eq!(shown(&m, &key), None);
+        m.redraw_saved().unwrap();
+        assert_eq!(m.add_key(&[1, 0], "Default").unwrap(), key);
+        assert_eq!(shown(&m, &key).as_deref(), Some("Zoom"));
+        m.undo().unwrap();
+        assert_eq!(shown(&m, &key), None);
+        m.redo().unwrap();
+        assert_eq!(shown(&m, &key).as_deref(), Some("Zoom"));
+    }
+
     #[test]
     fn the_page_shows_the_profile_s_keys_and_notes_and_names_them_from_the_layout() {
         let golden: Value = serde_json::from_str(GOLDEN).unwrap();
