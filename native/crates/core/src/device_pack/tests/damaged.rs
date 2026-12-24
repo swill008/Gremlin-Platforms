@@ -57,8 +57,8 @@ fn two_boxes_with_one_id_are_both_imported_and_the_report_names_the_one_given_a_
     assert!(out.ok, "{}", out.error);
     assert!(
         out.report.contains(
-            "2 actions from the file; 1 had the same id as another and was given a new one: Map \
-             to vJoy."
+            "1 of the 2 actions from the file had the same id as another, so it was given a new \
+             one: Map to vJoy."
         ),
         "{}",
         out.report
@@ -237,5 +237,50 @@ fn names_under_old_btn_keys_are_said_in_the_report() {
         !out.report.contains("named in an older way"),
         "{}",
         out.report
+    );
+}
+
+/// P1 with three boxes of one id (the lead's plural, word for word: "M of the N actions from the
+/// file had the same id as others, so they were given new ones: A, B."): all three are imported,
+/// the first keeps the id, the two others are named. Old code: one box was imported, and the
+/// plural said "3 actions from the file; 2 had the same id ...".
+#[test]
+fn three_boxes_with_one_id_are_named_in_the_plural() {
+    let wires = |boxes: &[u8]| {
+        let block = |n: u8| {
+            format!("<action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>{n}</value></property></action>")
+        };
+        let input = "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id=\"51111111-1111-4000-8000-000000000001\"><behavior>button</behavior><connect id=\"c1111111-1111-4000-8000-000000000001\" to=\"22222222-2222-4222-8222-222222222222\"/></binding></input>";
+        serde_json::json!({
+            "modes": [{"name": "Default", "inputs": [input]}],
+            "actions": boxes.iter().map(|n| block(*n)).collect::<Vec<_>>(),
+            "tree": {"Default": ""},
+        })
+        .to_string()
+    };
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1],"axes":[],"hats":[],"keys":[],"friendly":{}},"nodes":[]}"#;
+    let file = pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", module),
+        ("bindings/wires.json", &wires(&[2, 3, 4])),
+    ]);
+    let mut profile = empty_profile();
+    let out = import(&file, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    assert!(
+        out.report.contains(
+            "2 of the 3 actions from the file had the same id as others, so they were given new \
+             ones: Map to vJoy, Map to vJoy."
+        ),
+        "{}",
+        out.report
+    );
+    assert_eq!(
+        vjoy_boxes(&profile),
+        [
+            ("2".to_owned(), false),
+            ("3".to_owned(), true),
+            ("4".to_owned(), true)
+        ]
     );
 }

@@ -789,23 +789,23 @@ pub(super) fn lane_fresh_boxes(mut plan: Plan) -> Plan {
     plan
 }
 
-/// The report's line for the boxes [`fresh_box_id`] moved (the lead's words): "2 actions from
-/// the file; 1 had the same id as another and was given a new one: Map to vJoy."; with more
-/// than one, "N actions from the file; M had the same id as others and were given new ones:
-/// A, B.". None when there were none.
+/// The report's line for the boxes [`fresh_box_id`] moved, in the lead's shape (2026-12-24
+/// follow-up): "M of the N actions from the file had the same id as others, so they were given
+/// new ones: A, B."; for one, "1 of the 2 actions from the file had the same id as another, so
+/// it was given a new one: Map to vJoy.". None when there were none.
 fn fresh_boxes_line(plan: &Plan) -> Option<String> {
     let names: Vec<&str> = plan.fresh_boxes.iter().map(|(_, n)| n.as_str()).collect();
     let all = plan.file_boxes;
     match names.len() {
         0 => None,
         1 => Some(format!(
-            "{all} actions from the file; 1 had the same id as another and was given a new one: \
-             {}.",
+            "1 of the {all} actions from the file had the same id as another, so it was given a \
+             new one: {}.",
             names[0]
         )),
         n => Some(format!(
-            "{all} actions from the file; {n} had the same id as others and were given new ones: \
-             {}.",
+            "{n} of the {all} actions from the file had the same id as others, so they were given \
+             new ones: {}.",
             names.join(", ")
         )),
     }
