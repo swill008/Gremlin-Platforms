@@ -816,3 +816,64 @@ Studies: Q1 suites on deploy-c, Q2 speed/memory, Q3 damaged files; Stage 2 contr
 4. Questions come in batches, hourly or at 5; blockers at once.
 5. 16 S317: every dropped input is listed, a nameless one by its control (4b2ac414e; the box's D7 commits the patch).
 The map-fragment tool is merged (2fc41988f) and CLAUDE.md rule 6 and AGENTS.md now say agents write fragments.
+
+## 22. State at 07:18 (2026-12-24): Stage 1 fix rounds finishing; trial builds 3 and 4 built; Stage 2 being written; the PC kept full
+
+**Read this first after a compaction** (then 21, 20). No question is open with the user. Nothing installed, no push, no release,
+no version bump. Rules in force: the overnight rule extended to the rest of Stage 1 (take the recommended option, mark it, batch list
+about every 2 hours; feature removal and safety still wait); scouts and checks that serve approved work start without asking;
+questions in batches (hourly or at 5; blockers at once).
+
+### The user's answers since section 21 (all recorded on mem/tools)
+- 05:47: quick tap keeps the press's lights (16 S107/S112; reason proven by TAPLIGHT: a Smart Toggle's press sends, its release
+  stops, so the release replaced the output's lights) - CONFIRMED 06:18 "approve 1a"; program.exit waits for a conversion even with
+  discard (13 S61); the shared save flushes before its swap (01 S242).
+- 06:00 set: overnight rule extended; scouts for approved work; Stage 2 written on side branches; questions in batches; 16 S317 lists
+  every dropped input.
+- 06:03: a value changer inside a Condition converts to connections (16 S314) - the dry run on a COPY of the user's data had refused
+  their "test profile Gremlin Platforms.xml" (Normal/Precision Axis Sensitivity in a Condition); trial build 3's dry run: it CONVERTS.
+- 06:40: ALL 56 Stage 2 questions as recommended (record claude/plans/2026-12-24-binding-flow-stage2-questions-answered.md).
+- 07:1x: the 07:05 batch (claude/plans/2026-12-24-batch-list-0705.md) approved: the Stage 2 words table with all 12 alternatives
+  (claude/plans/2026-12-24-binding-flow-stage2-words-table.md); 16 S317's line "Button 3 in mode Default wasn't carried over, because
+  none of its actions led anywhere."; the lead's 16 calls since 05:00 confirmed.
+- PC load (06:53-07:16): "keep the heavy build work going ... it needs to stay steady"; the build limit is DYNAMIC, not 4; memory may
+  go to 8 GB unless spiking; judge CPU on a short window (builds last minutes). See memory keep-heavy-builds-steady, pc-load-limits,
+  cpu-measure-averaged.
+
+### PC branches (E:/RustBuild/wt/...)
+- pf/trial2 cebc16fc2 = box 103e3724c + PF rounds 1-7 + texts + Q1 fixes + pf8/tray + pf8/convert f51f3e37e + pf7/q1-save + pf8/boxadd.
+  Trial build 3 = E:/RustBuild/stage1-trial3-deploy (d2e62afd7): windows 37 ok; dry run on the copy: both profiles convert.
+  Trial build 4 = E:/RustBuild/stage1-trial4-deploy (cebc16fc2), its window checks queued (they abort while test copies run).
+- Still in rounds (merge each into pf/trial2 when its check passes): pf8/convert (CONVERT-CHAIN-2: Tempo/Double Tap/hang fixes),
+  pf8/taplight (QUICKTAP-3), pf8/rowsperf (ROWS-PERF-2: 500-binding page 778 -> 533 ms), pf8/apisave (API-SAVE: the API's save no
+  longer drops unfinished boxes silently), pf8/xthread (XTHREAD: every off-Qt-thread API call audited), pf8/f8 (F8-ENC on the box's
+  shared sentence aa55c1796; then the W3 display parts and the 'old layout' version check), pf8/boxadd done.
+- Docs: spec/stage2-answers (E:/RustBuild/wt/spec-s2) 00d56acb4 + SPEC-S2-FIX; spec/pass6 + docs merges; map fragments on every
+  branch (claude/program-map/fragments/, tools/apply_map_fragments.py, CLAUDE.md rule 6).
+- after/* (six, to-dos 251-256): built on the box (core/actions), Qt parts by AFTER-QT; NOT merged until after Stage 1.
+- Running on the PC (workflows): RUST-SUITES-T3 + PY-SUITES-T3 + DRYRUN-FIX-4 (pc-fill-0653), AFTER-QT + PICCMP-T3 (heavy-fill-0659),
+  the lead's compile check of cebc16fc2 in j3 (bcrlmf5vq), the rounds above, SPEC-S2-FIX.
+
+### The box (Master (fresh 10))
+C chain on bf/stage1-c b086d8124 (+ PF merged) with SF7, G1-G4, D3b, D5, D7, D8, GA, GE, GH, GI, Undo round 2 (5 patches),
+H9 (+ second commit), cline-wording; post-C batch 1: W1 (3f9ac96f4), W2 (8e44f0bbd), W3 (Q3b items, running); job e: checking the
+PC's pf/trial2-b bundle (cebc16fc2) in Wine + VM, then merging it into stage1-c. Stage 2 (side branches, merged only after Stage 1
+is installed): STORE done (s2/a-store 03fc73022), LIBHOST in the VM, C-CUT, D-CORE, D-PLAN, B1 LIBCORE running; Stage 3 F/G
+briefs; reviews: the one-piece review of W1/W2/W3/H9/pf7/q1-save; damaged-file round 3 (merge onto a device, OSC, Logical Device,
+History restore); the page-golden checker. The VM is managed dynamically (add a builder under a 75% 3-min average, step back over 95%).
+
+### Monitors to re-arm after a compaction
+- slot_check.py (SLOT-CHECK, prints the ready queue under 10 agents);
+- queue_watch.py (QUEUE LOW when <=2 startable items and <10 agents);
+- util_monitor.sh (PC UTILISATION: CPU averaged over every full minute, judged on 2 minutes; dynamic limit in
+  E:/RustBuild/tmp/build-limit.txt, start 4, max 8; raise under 75% with 14 GB+ free, lower over 95% / under 8 GB / memory
+  falling fast; log E:/RustBuild/tmp/pc-utilisation.csv). The old fixed-4 load guard is RETIRED.
+- the status window (scratch status_window.ps1 on the side monitor; restart it if closed).
+
+### Next
+1. Merge each pf8 branch as its check passes; compile check; trial build 5; the final dry run on the copy; the picture compare.
+2. The box's C chain lands (checkpoint C), then the final merge (box stage1-c + PF/pf8 rounds + docs + mem/tools), the final build,
+   every suite, the picture compare, the control API reference refresh, the installer.
+3. The install on the user's PC (backup, Not Now at the first start, wait for the setup log), then the check-every-function loop
+   (scratch stage1/CHECK-EVERY-FUNCTION.md); then Windows Update back on in the box's VM.
+4. Batch lists to the user about every 2 hours (scratch stage1/SPEC-PENDING.md holds the items).
