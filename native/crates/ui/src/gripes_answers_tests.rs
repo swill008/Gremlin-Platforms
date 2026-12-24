@@ -31,7 +31,10 @@ fn merge_axis_and_dual_axis_deadzone_pick_their_axes_by_a_press() {
         assert_eq!(text.matches("InputListener {").count(), 2, "{name}");
         for which in [1, 2] {
             let call = format!("action.setAxisFromInputs({which}, inputs)");
-            assert!(text.contains(&call), "{name}: axis {which} is set by a press");
+            assert!(
+                text.contains(&call),
+                "{name}: axis {which} is set by a press"
+            );
         }
     }
 }
