@@ -340,7 +340,10 @@ impl<'a, 'n> Walk<'a, 'n> {
     }
 }
 
-/// The Chain's step count as its setting (16 S23), after its other properties.
+/// The Chain's step count as its setting (16 S23), after its own settings and before the
+/// label and activation mode every box has, where the Chain's writer puts it
+/// (`actions/gmap_write/chain.rs`: timeout, steps; job 56), so converted files and written ones
+/// agree.
 fn add_steps(element: &mut Element, steps: usize) {
     let mut property = Element::new("property");
     property.set_attribute("type", "int");
@@ -351,11 +354,25 @@ fn add_steps(element: &mut Element, steps: usize) {
         "value",
         &steps.to_string(),
     )));
+    let common = |e: &Element| {
+        e.tag == "property"
+            && matches!(
+                e.child("name").and_then(Element::text).as_deref(),
+                Some("action-label" | "activation-mode")
+            )
+    };
     let at = element
         .children
         .iter()
-        .rposition(|n| matches!(n, Node::Element(e) if e.tag == "property"))
-        .map_or(element.children.len(), |i| i + 1);
+        .position(|n| matches!(n, Node::Element(e) if common(e)))
+        .or_else(|| {
+            element
+                .children
+                .iter()
+                .rposition(|n| matches!(n, Node::Element(e) if e.tag == "property"))
+                .map(|i| i + 1)
+        })
+        .unwrap_or(element.children.len());
     element.children.insert(at, Node::Element(property));
 }
 

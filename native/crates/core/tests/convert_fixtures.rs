@@ -23,8 +23,10 @@
 //! The report, also written to `<target>/tmp/convert_fixtures_report.txt`, lists what was
 //! converted, what failed and why, and every file still holding old-layout text: old XML, or in a
 //! JSON file an old-layout key (`root_action`, `action-configuration`, an old list tag) or a text
-//! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids are made
-//! from one counter, so a second run on the same tree gives the same files.
+//! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids come
+//! from the converter's own rule, `ids_from` the unit's old text (box review E-16; job 56): the same
+//! seed the program uses (a profile's text, a pack's bytes, a History entry's input and box texts),
+//! so the same old text gets the same ids wherever it appears and a second run gives the same files.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -33,8 +35,8 @@ use std::path::{Path, PathBuf};
 
 use gremlin_core::action_registry::{self, ActionDeclaration, Heading, Points};
 use gremlin_core::converter::{
-    convert_pack, convert_profile_text, convert_snapshot, convert_wires, is_old_layout_pack,
-    is_old_layout_profile, same_meaning,
+    convert_pack, convert_profile_text, convert_snapshot, convert_wires, ids_from,
+    is_old_layout_pack, is_old_layout_profile, same_meaning,
 };
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::InputSnapshot;
@@ -234,15 +236,6 @@ fn shown(path: &Path) -> String {
 }
 
 /// One counter for every id made, so the same tree gives the same files.
-struct Ids(u64);
-
-impl Ids {
-    fn next(&mut self) -> String {
-        self.0 += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.0)
-    }
-}
-
 #[derive(Default)]
 struct Run {
     converted: Vec<String>,
@@ -258,11 +251,11 @@ fn split_bom(text: &str) -> (&str, &str) {
 }
 
 /// Converts every old profile, History snapshot and pack wires object inside a JSON value.
-fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> bool {
+fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
     let mut changed = false;
     match value {
         Value::String(text) if is_old_layout_profile(text) => {
-            match convert_profile_text(text, &mut || ids.next()) {
+            match convert_profile_text(text, &mut ids_from(text)) {
                 Ok(done) => {
                     *text = done.text;
                     changed = true;
@@ -280,8 +273,10 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
             });
             if let (Some(input), Some(actions)) = (snapshot, actions.clone()) {
                 if OLD_MARKS.iter().any(|m| input.contains(m)) {
+                    // The History entry's seed, as history_profile/old_entry.rs makes it.
+                    let seed = format!("{input}\n{}", actions.join("\n"));
                     let old = InputSnapshot { input, actions };
-                    match convert_snapshot(&old, &mut || ids.next()) {
+                    match convert_snapshot(&old, &mut ids_from(&seed)) {
                         Ok(new) => {
                             map.insert("input".into(), Value::String(new.input));
                             let new: Vec<Value> =
@@ -297,7 +292,7 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
                 let wires = Value::Object(map.clone());
                 let text = wires.to_string();
                 if OLD_MARKS.iter().any(|m| text.contains(m)) {
-                    match convert_wires(&wires, &mut || ids.next()) {
+                    match convert_wires(&wires, &mut ids_from(&text)) {
                         Ok((Value::Object(new), _)) => {
                             *map = new;
                             return true;
@@ -308,12 +303,12 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
                 }
             }
             for item in map.values_mut() {
-                changed |= convert_json(item, ids, failed);
+                changed |= convert_json(item, failed);
             }
         }
         Value::Array(items) => {
             for item in items {
-                changed |= convert_json(item, ids, failed);
+                changed |= convert_json(item, failed);
             }
         }
         _ => {}
@@ -361,7 +356,7 @@ fn indent_of(text: &str) -> usize {
         .map_or(0, |line| line.len() - line.trim_start().len())
 }
 
-fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
+fn convert_file(path: &Path, run: &mut Run) {
     let name = shown(path);
     let extension = path
         .extension()
@@ -375,7 +370,7 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
             if !is_old_layout_pack(&bytes) {
                 return;
             }
-            match convert_pack(&bytes, &mut || ids.next()) {
+            match convert_pack(&bytes, &mut ids_from(&String::from_utf8_lossy(&bytes))) {
                 Ok((new, _)) => {
                     std::fs::write(path, new).expect("written");
                     run.converted.push(name);
@@ -388,7 +383,7 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
             let text = String::from_utf8_lossy(&bytes).into_owned();
             let (bom, body) = split_bom(&text);
             if is_old_layout_profile(body) {
-                match convert_profile_text(body, &mut || ids.next()) {
+                match convert_profile_text(body, &mut ids_from(body)) {
                     Ok(done) => match same_meaning(body, &done.text) {
                         Ok(()) => {
                             std::fs::write(path, format!("{bom}{}", done.text)).expect("written");
@@ -406,7 +401,7 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
             if OLD_MARKS.iter().any(|m| body.contains(m)) || body.contains("version=\\\"1") {
                 if let Ok(mut value) = serde_json::from_str::<Value>(body) {
                     let mut failed = Vec::new();
-                    if convert_json(&mut value, ids, &mut failed) {
+                    if convert_json(&mut value, &mut failed) {
                         let indent = indent_of(body);
                         let mut out = if indent == 0 {
                             value.to_string()
@@ -467,10 +462,9 @@ fn convert_the_test_data() {
         .collect();
     files.sort();
     files.dedup();
-    let mut ids = Ids(0);
     let mut run = Run::default();
     for path in &files {
-        convert_file(path, &mut ids, &mut run);
+        convert_file(path, &mut run);
     }
     let mut report = format!(
         "Converted {} files; {} failed; {} still hold old-layout text.\n",
@@ -523,4 +517,27 @@ fn the_tool_reads_every_test_data_folder_and_reports_old_json_keys() {
             "text naming the old root at /rows/0/error",
         ]
     );
+}
+
+/// Job 56 (one id source, E-16): the same old profile text converts to the same text wherever it
+/// appears, with the ids the program's own conversion gives it, so a fixture made from one old file
+/// in two places (a pack's wires and its profile) agrees with itself.
+#[test]
+fn the_same_old_text_gets_the_same_ids_wherever_it_appears() {
+    install_registry();
+    let old = "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input>\
+        <device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type>\
+        <mode>Default</mode><input-id>1</input-id><action-configuration>\
+        <root-action>r1</root-action><behavior>button</behavior></action-configuration></input>\
+        </inputs><library><action id=\"r1\" type=\"root\"><actions><action-id>d1</action-id>\
+        <action-id>d2</action-id></actions></action><action id=\"d1\" type=\"description\"/>\
+        <action id=\"d2\" type=\"description\"/></library><modes><mode>Default</mode></modes>\
+        </profile>";
+    let mut value = serde_json::json!({ "first": old, "again": [old] });
+    let mut failed = Vec::new();
+    assert!(convert_json(&mut value, &mut failed), "{failed:?}");
+    let first = value["first"].as_str().unwrap();
+    assert_eq!(Some(first), value["again"][0].as_str());
+    let program = convert_profile_text(old, &mut ids_from(old)).unwrap().text;
+    assert_eq!(first, program, "the program's own ids for this text");
 }
