@@ -329,10 +329,7 @@ fn a_running_profile_and_a_library_row_are_refused() {
     let mut model = fresh();
     env.locked.set(true);
     let error = remove_binding(&mut model, &env, &row(1, "map-to-vjoy", Some("5"))).unwrap_err();
-    assert_eq!(
-        error.0,
-        "The profile is running: stop it to change its bindings."
-    );
+    assert_eq!(error.0, PROFILE_RUNNING);
     assert!(!model.has_unsaved_changes());
 }
 

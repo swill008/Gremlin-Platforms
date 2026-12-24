@@ -96,10 +96,7 @@ pub(super) fn library_apply(p: &Parts, args: &Map<String, Value>) -> Result<Valu
         ));
     }
     if p.state.as_ref().is_some_and(|s| s.run_active()) {
-        return Err(CallError::new(
-            "The profile is running. Stop it first.",
-            Code::NotReady,
-        ));
+        return Err(CallError::new(RUNNING_TEXT, Code::NotReady));
     }
     let key = str_arg(args, "key");
     let choices = args.get("choices").cloned().unwrap_or_else(|| json!({}));

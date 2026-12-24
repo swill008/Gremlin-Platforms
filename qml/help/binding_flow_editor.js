@@ -107,7 +107,7 @@ function topics() {
                     "Choose <b>View › Show Everything</b> to show every path again. <b>Show Only the Picked Control</b> does what picking does."
                 ])
                 + _good([
-                    "You can drag a control from the tree onto an open end. A control dropped on empty chart does nothing.",
+                    "A control dropped on empty chart does nothing.",
                     "To start a binding on a control that has none, see " + _link("start-binding", "Start a binding on a control with no binding") + "."
                 ]),
             related: ["binding-flow-editor-start-binding", "binding-flow-editor-lanes", "binding-flow-editor-about"]

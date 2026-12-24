@@ -806,7 +806,7 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<table><tr><th>Check</th><th>What it means</th></tr>"
                 + "<tr><td><b>Binding output not found</b></td><td>The output isn't there: the device is missing or off, or doesn't have that button or axis.</td></tr>"
-                + "<tr><td><b>Loop without a Wait box</b></td><td>Boxes of a binding loop with no Wait box in the loop, so the profile leaves them out. <b>Open</b> shows the loop in the Binding Flow Editor.</td></tr>"
+                + "<tr><td><b>Loop without a Wait box</b></td><td>Boxes of a binding loop with no Wait box in the loop, so the profile leaves them out. The line names the boxes. <b>Open</b> shows the loop in the Binding Flow Editor.</td></tr>"
                 + "<tr><td><b>Used twice</b></td><td>Two or more inputs send to the same output in the same mode of the same profile.</td></tr>"
                 + "<tr><td><b>No bindings</b></td><td>Nothing is bound to the input in that mode.</td></tr>"
                 + "<tr><td><b>Not plugged in</b></td><td>That device isn't connected now.</td></tr>"

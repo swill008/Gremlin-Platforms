@@ -148,7 +148,7 @@ function topics() {
                 + _see([
                     "\"Current mode\" is the mode the program is in when the Condition runs, not the mode of the lane the binding is drawn in.",
                     "A mode that inherits Default doesn't count as Default. To cover both, list both modes.",
-                    "A new mode test starts with the mode in the box settings dialog's title already chosen. It stays on that mode when you change the mode on the status bar.",
+                    "A new mode test starts with the mode in the settings form's title already chosen. It stays on that mode when you change the mode on the status bar.",
                     "When the Condition holds only the mode test, its false point is labeled \"any other mode\"."
                 ])
                 + _good([

@@ -563,7 +563,7 @@ fn device_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallErro
         }));
     }
     if (w.running)() {
-        return Err(not_ready("The profile is running. Stop it first."));
+        return Err(not_ready(RUNNING_TEXT));
     }
     let done =
         gremlin_core::history::made_by("api", || parsed(w.port.import(path, device, &selection)))?;

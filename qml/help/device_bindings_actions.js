@@ -46,7 +46,7 @@ function topics() {
                 ])
                 + _see([
                     "Click the device's name (it has a small arrow beside it) to open a list of devices, then pick one. The arrows beside the title still step to the previous or next device.",
-                    "Each input's row shows its <b>Note</b>. A row with one plain output shows it as a box, and a row with more shows a small path. See <a href=\"topic:binding-flow-editor-small-path\">Read the small path on a row</a>.",
+                    "Each input's row shows its <b>Note</b>. See <a href=\"topic:binding-flow-editor-small-path\">Read the small path on a row</a>.",
                     "After an input's name, <b>Bindings [2]</b> shows how many bindings it has in this mode. A row with one plain output shows it as a chip, for example [vJoy 1 · Button 1]; a row with more shows a small path instead.",
                     "The boxes line up in one column. If they don't all fit, the row ends with \"…\", and you can point at it to see them all.",
                     "A row with nothing bound shows no Bindings count."
@@ -200,7 +200,7 @@ function topics() {
                 ])
                 + _good([
                     "To go back, choose Treat as <b>Axis</b> or <b>Hat</b>.",
-                    "If the binding has actions, changing <b>Treat as</b> asks you first and says how many actions it will remove. Choose the red <b>Change and Remove</b> to go ahead. It is applied when you choose <b>OK</b>, as one Undo step (\"Edit Button 3\"), so <b>Edit › Undo</b> takes it back.",
+                    "If the binding has actions, changing <b>Treat as</b> asks you first and says how many actions it will remove. Choose the red <b>Change and Remove</b> to go ahead. It is applied when you choose <b>OK</b>, as one Undo step (for example \"Edit Button 3\"), so <b>Edit › Undo</b> takes it back.",
                     "An axis already inside the range when you choose <b>Run</b> gives no press until it leaves and comes back."
                 ]),
             related: ["device-bindings-actions-bindings", "device-bindings-actions-choose-action"]
@@ -393,7 +393,7 @@ function topics() {
                 + "<p>Example with the first three on: 29 buttons [30 bindings] · 6 axes [6 bindings] · [1 with no bindings]</p>"
                 + "<h4>Row details</h4>"
                 + "<table cellpadding=\"3\"><tr><th align=\"left\">Setting</th><th align=\"left\">Shows</th><th align=\"left\">On by default</th></tr>"
-                + "<tr><td><b>Bindings and targets</b></td><td>Bindings [2] and the output chip, or the small path when there is more than one output</td><td>Yes</td></tr>"
+                + "<tr><td><b>Bindings and targets</b></td><td>Bindings [2] and the output chip, or the small path when the binding is more than one plain output</td><td>Yes</td></tr>"
                 + "<tr><td><b>Action types</b></td><td>[Map to vJoy, Map to Xbox]</td><td>No</td></tr>"
                 + "<tr><td><b>Binding output not found</b></td><td>[binding output not found], in the warning color</td><td>No</td></tr>"
                 + "<tr><td><b>Other modes</b></td><td>[also in mode Combat]</td><td>No</td></tr>"

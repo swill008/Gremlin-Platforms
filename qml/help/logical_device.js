@@ -35,7 +35,7 @@ function topics() {
                 + "</ul>"
                 + _good([
                     "Controls are named by type and number: Button 1, Axis 1, Hat 1.",
-                    "You can't edit it while the profile runs; the page says \"The profile is running.\".",
+                    "You can't edit it while the profile runs; the page says \"The profile is running.\"",
                     "At Stop and each time the profile starts, its axes go to 0, buttons go up and hats go to center. See <a href=\"topic:getting-started-what-stop-releases\">What Stop lets go of</a>.",
                     "Its card always shows on <a href=\"topic:home-devices-home\">Home</a>.",
                     "To give its card an image, right-click the card and choose <b>Add Device Image…</b> in the menu's <b>Device</b> section. Later you can choose <b>Change Device Image…</b> or <b>Remove Device Image</b>.",
