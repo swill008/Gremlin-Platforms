@@ -5,9 +5,8 @@
 // of comparator and the hat list. Each call reads what it needs from the action's data
 // (`cond_list` / `cond_one` / `cond_cmp`, read live), runs the rule
 // on a one-condition copy (a list call on the whole list), writes what changed back
-// before anything is replayed (`ConditionCalls::apply`: the objects' own fields; the
-// counted edits the rule listed are noted once there) and then replays the effects in
-// order. The calls are the backend's typed ones (`RustEditorBackend::condition`). No
+// before anything is replayed (`ConditionCalls::apply`: the objects' own fields; nothing
+// counts as an edit, the dialog's OK is the one step) and then replays the effects in order. The calls are the backend's typed ones (`RustEditorBackend::condition`). No
 // borrow is held across a backend call or a signal. The editors of a handle are kept in `CND`
 // (the condition's number in its record, the editor's address); a removed condition's
 // editor keeps its condition (the record keeps it) and stops following device names.
@@ -22,6 +21,7 @@ pub use self::bridge::qobject;
 
 use crate::action_editor_backend::condition::ConditionEnv;
 use crate::action_editors::condition as cnd;
+use cxx_qt_lib::QStringList;
 
 /// One condition's editor (a child of the list model) and the key of its condition.
 struct CondEntry {
@@ -64,6 +64,9 @@ fn shared_for(handle: Handle, model: usize) -> Rc<CondShared> {
     made
 }
 
+/// The list's `addCondition` number of a mode test (`Kind::Mode`'s value).
+const KIND_MODE: i32 = 6;
+
 fn kind_index(kind: cnd::Kind) -> i32 {
     match kind {
         cnd::Kind::Joystick => 0,
@@ -71,6 +74,7 @@ fn kind_index(kind: cnd::Kind) -> i32 {
         cnd::Kind::CurrentInput => 2,
         cnd::Kind::VJoy => 3,
         cnd::Kind::LogicalDevice => 4,
+        cnd::Kind::Mode => 5,
     }
 }
 
@@ -237,6 +241,7 @@ fn cmp_editor(handle: Handle, ckey: i64) -> Option<cnd::ConditionEditor> {
             kind: cnd::Kind::Joystick,
             comparator: Some(comparator),
             states: Vec::new(),
+            modes: Vec::new(),
         }],
     ))
 }
@@ -335,7 +340,7 @@ fn run_cond<T>(
         editor_call(handle, slot, |cx| {
             cx.backend
                 .condition()?
-                .apply(cx, key, after.comparator.as_ref(), &after.states, edits)
+                .apply(cx, key, after.comparator.as_ref(), &after.states)
         });
     }
     let mut sink = CondSink {
@@ -362,9 +367,7 @@ fn run_cmp<T>(
     if let Some(after) = &after {
         if Some(after) != before.as_ref() || edits > 0 {
             editor_call(handle, slot, |cx| {
-                cx.backend
-                    .condition()?
-                    .apply_comparator(cx, ckey, after, edits)
+                cx.backend.condition()?.apply_comparator(cx, ckey, after)
             });
         }
     }
@@ -617,6 +620,84 @@ impl qobject::LogicalDeviceConditionModel {
     }
 }
 
+// ---- the mode test ----------------------------------------------------------------------
+
+/// Rust state behind a mode test's editor: its record and condition.
+#[derive(Default)]
+pub struct ModeConditionModelRust {
+    handle: Handle,
+    key: i64,
+}
+
+/// A list of names as QML reads it.
+fn strings_of(names: &[String]) -> QStringList {
+    let mut list = QList::<QString>::default();
+    for name in names {
+        list.append(QString::from(name.as_str()));
+    }
+    QStringList::from(&list)
+}
+
+/// One mode test's rule: read, run on the one-item list, write the modes back, replay.
+fn run_mode<T>(
+    handle: Handle,
+    key: i64,
+    slot: &str,
+    f: impl FnOnce(&mut cnd::ConditionEditor) -> Outcome<T>,
+) -> Option<T> {
+    let mut ed = one_editor(handle, key)?;
+    let before = ed.modes(0).to_vec();
+    let outcome = f(&mut ed);
+    let after = ed.modes(0).to_vec();
+    let changed = after != before;
+    if changed {
+        editor_call(handle, slot, |cx| {
+            cx.backend.condition()?.apply_modes(cx, key, &after)
+        });
+    }
+    let mut sink = CondSink {
+        handle,
+        key,
+        ckey: None,
+    };
+    host::finish_changed(handle, slot, outcome, &mut sink, changed)
+}
+
+impl qobject::ModeConditionModel {
+    fn set_ref(mut self: Pin<&mut Self>, handle: u64, key: i64) {
+        self.as_mut().rust_mut().handle = handle;
+        self.as_mut().rust_mut().key = key;
+    }
+
+    fn condition_type_get(&self) -> QString {
+        QString::from(cnd::Kind::Mode.name())
+    }
+
+    fn is_valid_get(&self) -> bool {
+        one_editor(self.rust().handle, self.rust().key).is_some_and(|e| e.is_valid(0))
+    }
+
+    fn modes_get(&self) -> QStringList {
+        one_editor(self.rust().handle, self.rust().key)
+            .map(|e| strings_of(e.modes(0)))
+            .unwrap_or_default()
+    }
+
+    fn all_modes_get(&self) -> QStringList {
+        let all = editor_call(self.rust().handle, "allModes", |cx| {
+            cx.backend.condition()?.all_modes(cx)
+        })
+        .unwrap_or_default();
+        strings_of(&all)
+    }
+
+    fn set_mode(self: Pin<&mut Self>, name: &QString, on: bool) {
+        let (h, k) = (self.rust().handle, self.rust().key);
+        let name = name.to_string();
+        run_mode(h, k, "setMode", |e| e.set_mode(0, &name, on));
+    }
+}
+
 // ---- comparators ------------------------------------------------------------------------
 
 macro_rules! cmp_editor {
@@ -857,35 +938,38 @@ impl qobject::ConditionModel {
             return;
         };
         let outcome = ed.set_logical_operator(&value.to_string());
-        let edits = counted(&outcome);
-        if edits > 0 {
+        if counted(&outcome) > 0 {
             let op = ed.logical_operator().parse::<i64>().unwrap_or(0);
             editor_call(h, "logicalOperator", |cx| {
-                cx.backend.condition()?.set_operator(cx, op, edits)
+                cx.backend.condition()?.set_operator(cx, op)
             });
         }
         host::finish(h, "logicalOperator", outcome, &mut self.list_sink());
     }
 
-    fn add_condition(self: Pin<&mut Self>, a0: i32) {
+    /// `addCondition(kind, mode)`: `mode` is the mode a new mode test starts on (the dialog's
+    /// own, USER 14); "" asks the backend for the box's (16 S45; `default_mode`). Other kinds
+    /// ignore it.
+    fn add_condition(self: Pin<&mut Self>, a0: i32, mode: &QString) {
         let h = self.rust().handle;
         let Some(mut ed) = list_editor(h) else {
             return;
         };
+        let mut mode = mode.to_string();
+        if a0 == KIND_MODE && mode.is_empty() {
+            mode = editor_call(h, "addCondition", |cx| {
+                cx.backend.condition()?.default_mode(cx)
+            })
+            .unwrap_or_default();
+        }
         let before = ed.conditions().len();
-        let outcome = ed.add_condition(i64::from(a0), &CondEnv(h));
-        let edits = counted(&outcome);
+        let outcome = ed.add_condition(i64::from(a0), &mode, &CondEnv(h));
         if ed.conditions().len() == before + 1 {
             if let Some(made) = ed.conditions().last() {
                 editor_call(h, "addCondition", |cx| {
-                    cx.backend.condition()?.append(cx, made, edits)
+                    cx.backend.condition()?.append(cx, made)
                 });
             }
-        } else if edits > 0 {
-            // The condition was begun (its edits counted) and the add then raised.
-            editor_call(h, "addCondition", |cx| {
-                cx.backend.condition()?.note(cx, edits)
-            });
         }
         host::finish(h, "addCondition", outcome, &mut self.list_sink());
     }
@@ -897,7 +981,6 @@ impl qobject::ConditionModel {
         };
         let before = ed.conditions().len();
         let outcome = ed.remove_condition(i64::from(a0));
-        let edits = counted(&outcome);
         if ed.conditions().len() + 1 == before {
             let len = i64::try_from(before).unwrap_or(0);
             let at = if a0 < 0 {
@@ -906,7 +989,7 @@ impl qobject::ConditionModel {
                 i64::from(a0)
             };
             let gone = editor_call(h, "removeCondition", |cx| {
-                cx.backend.condition()?.remove(cx, at, edits)
+                cx.backend.condition()?.remove(cx, at)
             });
             if let Some(key) = gone {
                 // Its editor no longer follows device names.

@@ -7,8 +7,8 @@
 use super::{
     ConditionModelRust, CurrentInputConditionModelRust, DirectionComparatorModelRust,
     HatDirectionsRust, JoystickConditionModelRust, KeyboardConditionModelRust,
-    LogicalDeviceConditionModelRust, PressedComparatorModelRust, RangeComparatorModelRust,
-    VJoyConditionModelRust,
+    LogicalDeviceConditionModelRust, ModeConditionModelRust, PressedComparatorModelRust,
+    RangeComparatorModelRust, VJoyConditionModelRust,
 };
 
 #[cxx_qt::bridge]
@@ -269,6 +269,29 @@ pub mod qobject {
         fn hat_north_west_set(self: Pin<&mut HatDirections>, value: bool);
         /// Its condition's record and the comparator's number; set once by the factory.
         fn set_ref(self: Pin<&mut HatDirections>, handle: u64, key: i64);
+
+        /// A mode test (16 S41, S45): "current mode is" any of the listed modes.
+        #[qobject]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, CONSTANT)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = modes_changed)]
+        #[qproperty(QStringList, modes, cxx_name = "modes", READ = modes_get, NOTIFY = modes_changed)]
+        #[qproperty(QStringList, all_modes, cxx_name = "allModes", READ = all_modes_get, NOTIFY = modes_changed)]
+        type ModeConditionModel = super::ModeConditionModelRust;
+
+        #[qsignal]
+        #[cxx_name = "modesChanged"]
+        fn modes_changed(self: Pin<&mut ModeConditionModel>);
+
+        fn condition_type_get(self: &ModeConditionModel) -> QString;
+        fn is_valid_get(self: &ModeConditionModel) -> bool;
+        fn modes_get(self: &ModeConditionModel) -> QStringList;
+        fn all_modes_get(self: &ModeConditionModel) -> QStringList;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut ModeConditionModel>, handle: u64, key: i64);
+        /// Adds the mode to the test or takes it out.
+        #[qinvokable]
+        #[cxx_name = "setMode"]
+        fn set_mode(self: Pin<&mut ModeConditionModel>, name: &QString, on: bool);
         // END CONDITION OBJECTS
         // BEGIN EDITOR ConditionModel
         #[qobject]
@@ -355,9 +378,11 @@ pub mod qobject {
         fn logical_operator_get(self: &ConditionModel) -> QString;
         fn logical_operator_set(self: Pin<&mut ConditionModel>, value: &QString);
 
+        /// Adds a test of kind `a0`; `mode` is the mode a new mode test starts on ("" = the
+        /// box's own, 16 S45).
         #[qinvokable]
         #[cxx_name = "addCondition"]
-        fn add_condition(self: Pin<&mut ConditionModel>, a0: i32);
+        fn add_condition(self: Pin<&mut ConditionModel>, a0: i32, mode: &QString);
 
         #[qinvokable]
         #[cxx_name = "removeCondition"]

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Condition editor's own backend calls (ACT-HOSTS part 2, family 2), typed, over the
-//! action's XML. No live data objects are kept: the
-//! conditions are the action's `<condition>` children, read as `from_xml` reads them and
+//! box draft's settings. No live data objects are kept: the
+//! conditions are the settings' `<condition>` children, read as `from_xml` reads them and
 //! written as `to_xml` writes them.
 //!
 //! The editor's side (`action_editor_models/condition_model.rs`) reaches the calls through
@@ -29,6 +29,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
+use gremlin_actions::condition::mode_test::{modes_of, CURRENT_MODE};
 use gremlin_core::action_write::{
     all_properties, property_node, py_uuid, read_bool, read_float, read_int, read_string,
     read_string_or, read_text_of,
@@ -44,18 +45,19 @@ pub use crate::action_editors::condition::{Comparator, Cond, It, Kind, OscRow, S
 use crate::action_editor_host::Handle;
 use crate::editor_error::EditorError;
 
-use super::{key_error, CallCx, Record, RustEditorBackend, TagCalls};
+use super::{CallCx, Record, RustEditorBackend, TagCalls};
 
 #[cfg(test)]
 mod tests;
 
 /// The kinds of condition (`ConditionType.to_string`).
-const KINDS: [&str; 5] = [
+const KINDS: [&str; 6] = [
     "joystick",
     "keyboard",
     "current_input",
     "vjoy",
     "logical_device",
+    CURRENT_MODE,
 ];
 
 /// `HatDirection` member names and their profile names (`HatDirection.to_string`).
@@ -364,6 +366,15 @@ fn cond_of(v: &Value) -> Option<Cond> {
             .iter()
             .filter_map(state_of)
             .collect(),
+        modes: v
+            .get("modes")
+            .and_then(Value::as_array)
+            .map(|l| {
+                l.iter()
+                    .filter_map(|m| m.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 
@@ -550,6 +561,7 @@ impl ConditionCalls {
                 }
             }
             "current_input" => states.push(json!({"k": "current"})),
+            CURRENT_MODE => {}
             "vjoy" => {
                 if let (Ok(id), Ok(t), Ok(input)) =
                     (int_of(el, "vjoy-id"), type_of(el), int_of(el, "input-id"))
@@ -564,7 +576,12 @@ impl ConditionCalls {
                 }
             }
         }
-        Ok(json!({"kind": kind, "comparator": comparator, "states": states}))
+        let modes = if kind == CURRENT_MODE {
+            modes_of(el)
+        } else {
+            Vec::new()
+        };
+        Ok(json!({"kind": kind, "comparator": comparator, "states": states, "modes": modes}))
     }
 
     /// A state as `_make_state` builds it (the old one stays when it is the same).
@@ -602,7 +619,12 @@ impl ConditionCalls {
         for (n, sj) in cj["states"].as_array().into_iter().flatten().enumerate() {
             states.push(self.make_state(old.get(n), sj)?);
         }
-        Ok(json!({"kind": current["kind"], "comparator": comparator, "states": states}))
+        Ok(json!({
+            "kind": current["kind"],
+            "comparator": comparator,
+            "states": states,
+            "modes": current["modes"],
+        }))
     }
 
     /// The conditions' keys, one for each `<condition>` of the action (made as needed).
@@ -629,7 +651,7 @@ impl ConditionCalls {
             )
         });
         if let Some(p) = at {
-            let action = snapshot(cx)?;
+            let action = cx.settings()?;
             let Some(el) = conditions(&action).get(p).copied() else {
                 return Ok(None);
             };
@@ -694,7 +716,7 @@ impl ConditionCalls {
     /// `conditions`: the list as the editor reads it.
     pub fn list(&self, cx: &CallCx<'_>) -> Result<CondList, EditorError> {
         let handle = cx.record.handle;
-        let action = snapshot(cx)?;
+        let action = cx.settings()?;
         let op = operator_of(&action)?;
         let behavior = cx.behavior()?;
         let mut found = Vec::new();
@@ -765,18 +787,9 @@ impl ConditionCalls {
         Ok(cmp_of(&json))
     }
 
-    /// Notes the counted edits that changed no data (and the base of every rule here).
-    fn note_edits(cx: &CallCx<'_>, edits: u64) -> Result<(), EditorError> {
-        cx.with_action(|m, _| {
-            for _ in 0..edits {
-                m.note_edit();
-            }
-            Ok(())
-        })
-    }
-
-    /// Writes a condition's new state: onto its `<condition>` or, for a removed
-    /// condition, what the editor keeps.
+    /// Writes a condition's new state: onto its `<condition>` in the draft's settings or, for
+    /// a removed condition, what the editor keeps. Nothing counts as an edit here: the
+    /// dialog's OK is the one step (05 S21, S24).
     fn store(
         &self,
         cx: &CallCx<'_>,
@@ -784,7 +797,6 @@ impl ConditionCalls {
         at: Option<usize>,
         current: &Value,
         new: Value,
-        edits: u64,
     ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         self.rekey(handle, key, &current["comparator"], &new["comparator"]);
@@ -792,37 +804,72 @@ impl ConditionCalls {
             Some(p) => {
                 if new != *current {
                     let el = cond_element(&new)?;
-                    cx.with_action(|m, id| {
-                        m.edit_action_counted(id, edits, |a| replace_nth(a, p, el));
+                    cx.write_settings(|_, a| {
+                        replace_nth(a, p, el);
                         Ok(())
                     })?;
-                } else {
-                    Self::note_edits(cx, edits)?;
                 }
             }
             None => {
                 self.st(handle, |st| st.detached.insert(key, new));
-                Self::note_edits(cx, edits)?;
             }
         }
         Ok(())
     }
 
     /// `cond_apply`: the condition `key` takes the comparator and states the rule left
-    /// (its kind stays); `edits` counted edits are noted.
+    /// (its kind and its modes stay).
     pub fn apply(
         &self,
         cx: &CallCx<'_>,
         key: i64,
         comparator: Option<&Comparator>,
         states: &[State],
-        edits: u64,
     ) -> Result<(), EditorError> {
         let Some((at, current)) = self.cond_by_key(cx, key)? else {
             return Err(int_key(key));
         };
         let new = self.written(&current, &written_json(comparator, states))?;
-        self.store(cx, key, at, &current, new, edits)
+        self.store(cx, key, at, &current, new)
+    }
+
+    /// `cond_apply_modes`: the mode test `key` takes the modes the rule left (16 S45).
+    pub fn apply_modes(
+        &self,
+        cx: &CallCx<'_>,
+        key: i64,
+        modes: &[String],
+    ) -> Result<(), EditorError> {
+        let Some((at, current)) = self.cond_by_key(cx, key)? else {
+            return Err(int_key(key));
+        };
+        let mut new = current.clone();
+        new["modes"] = json!(modes);
+        self.store(cx, key, at, &current, new)
+    }
+
+    /// The mode a new mode test starts on when the form names none (16 S45): the mode of the
+    /// input of the first start that reaches the box, else the box's own `<lane mode>`, else the
+    /// profile's first mode; never empty.
+    pub fn default_mode(&self, cx: &CallCx<'_>) -> Result<String, EditorError> {
+        cx.with_settings(|m, _| {
+            if let Some(input) = m.item_input(&cx.record.item) {
+                if !input.mode.is_empty() {
+                    return Ok(input.mode.clone());
+                }
+            }
+            let lane = m
+                .action(&cx.record.action)
+                .and_then(gremlin_core::flow::lane_of)
+                .map(|l| l.mode)
+                .filter(|mode| !mode.is_empty());
+            Ok(lane.unwrap_or_else(|| m.first_mode()))
+        })
+    }
+
+    /// Every mode of the profile, in Manage Modes' order: the check boxes of a mode test.
+    pub fn all_modes(&self, cx: &CallCx<'_>) -> Result<Vec<String>, EditorError> {
+        cx.with_settings(|m, _| Ok(m.mode_names()))
     }
 
     /// `cond_apply_cmp`: the comparator `ckey` takes the values the rule left.
@@ -831,7 +878,6 @@ impl ConditionCalls {
         cx: &CallCx<'_>,
         ckey: i64,
         comparator: &Comparator,
-        edits: u64,
     ) -> Result<(), EditorError> {
         let cj = cmp_json(comparator);
         let handle = cx.record.handle;
@@ -858,7 +904,7 @@ impl ConditionCalls {
             Some((o, at, current)) if current["comparator"]["type"] == held["type"] => {
                 let mut new = current.clone();
                 new["comparator"] = cj;
-                self.store(cx, o, at, &current, new, edits)?;
+                self.store(cx, o, at, &current, new)?;
             }
             _ => {
                 self.st(handle, |st| {
@@ -866,14 +912,13 @@ impl ConditionCalls {
                         r.json = cj;
                     }
                 });
-                Self::note_edits(cx, edits)?;
             }
         }
         Ok(())
     }
 
     /// `cond_set_operator`: 1 any, 2 all.
-    pub fn set_operator(&self, cx: &CallCx<'_>, value: i64, edits: u64) -> Result<(), EditorError> {
+    pub fn set_operator(&self, cx: &CallCx<'_>, value: i64) -> Result<(), EditorError> {
         let text = match value {
             1 => "any",
             2 => "all",
@@ -883,27 +928,27 @@ impl ConditionCalls {
                 )))
             }
         };
-        cx.with_action(|m, id| {
-            m.edit_action_counted(id, edits, |a| {
-                super::fields::set_property(a, "logical-operator", "string", text);
-            });
+        cx.write_settings(|_, a| {
+            super::fields::set_property(a, "logical-operator", "string", text);
             Ok(())
         })
     }
 
     /// `cond_append`: the rule's new condition goes after the last one; its key.
-    pub fn append(&self, cx: &CallCx<'_>, cond: &Cond, edits: u64) -> Result<i64, EditorError> {
+    pub fn append(&self, cx: &CallCx<'_>, cond: &Cond) -> Result<i64, EditorError> {
         let handle = cx.record.handle;
-        let blank = json!({"kind": cond.kind.name(), "comparator": null, "states": []});
-        let new = self.written(
+        let blank =
+            json!({"kind": cond.kind.name(), "comparator": null, "states": [], "modes": []});
+        let mut new = self.written(
             &blank,
             &written_json(cond.comparator.as_ref(), &cond.states),
         )?;
+        new["modes"] = json!(cond.modes);
         let el = cond_element(&new)?;
-        let count = conditions(&snapshot(cx)?).len();
+        let count = conditions(&cx.settings()?).len();
         self.sync_order(handle, count);
-        cx.with_action(|m, id| {
-            m.edit_action_counted(id, edits, |a| insert_condition(a, el));
+        cx.write_settings(|_, a| {
+            insert_condition(a, el);
             Ok(())
         })?;
         Ok(self.st(handle, |st| {
@@ -913,16 +958,11 @@ impl ConditionCalls {
         }))
     }
 
-    /// `cond_note`: counted edits of a rule that changed no condition.
-    pub fn note(&self, cx: &CallCx<'_>, edits: u64) -> Result<(), EditorError> {
-        Self::note_edits(cx, edits)
-    }
-
     /// `cond_remove`: the condition at `index` (negative: from the end) leaves the list;
     /// its key (its editor keeps what it last was).
-    pub fn remove(&self, cx: &CallCx<'_>, index: i64, edits: u64) -> Result<i64, EditorError> {
+    pub fn remove(&self, cx: &CallCx<'_>, index: i64) -> Result<i64, EditorError> {
         let handle = cx.record.handle;
-        let action = snapshot(cx)?;
+        let action = cx.settings()?;
         let list = conditions(&action);
         let count = list.len() as i64;
         let at = if index < 0 { index + count } else { index };
@@ -932,8 +972,8 @@ impl ConditionCalls {
         let at = at as usize;
         let removed = self.read_cond(list[at])?;
         self.sync_order(handle, list.len());
-        cx.with_action(|m, id| {
-            m.edit_action_counted(id, edits, |a| remove_nth(a, at));
+        cx.write_settings(|_, a| {
+            remove_nth(a, at);
             Ok(())
         })?;
         Ok(self.st(handle, |st| {
@@ -1070,10 +1110,6 @@ fn conditions(action: &Element) -> Vec<&Element> {
     action.elements().filter(|e| e.tag == "condition").collect()
 }
 
-fn snapshot(cx: &CallCx<'_>) -> Result<Element, EditorError> {
-    cx.with_action(|m, id| m.action(id).cloned().ok_or_else(|| key_error(id)))
-}
-
 fn operator_of(action: &Element) -> Result<i64, EditorError> {
     match read_string(action, "logical-operator").as_deref() {
         Some("any") => Ok(1),
@@ -1185,6 +1221,16 @@ pub(crate) fn cond_element(cond: &Value) -> Result<Element, EditorError> {
     if !cond["comparator"].is_null() {
         node.children
             .push(Node::Element(comparator_element(&cond["comparator"])?));
+    }
+    if kind == CURRENT_MODE {
+        let mut modes = Element::new("modes");
+        for name in cond["modes"].as_array().into_iter().flatten() {
+            let mut mode = Element::new("mode");
+            mode.children
+                .push(Node::Text(name.as_str().unwrap_or_default().to_owned()));
+            modes.children.push(Node::Element(mode));
+        }
+        node.children.push(Node::Element(modes));
     }
     let states: &[Value] = cond["states"].as_array().map_or(&[], Vec::as_slice);
     let text = |s: &Value, k: &str| {

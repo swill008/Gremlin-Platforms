@@ -265,6 +265,7 @@ fn matches_the_python_model_step_by_step() {
                         other => other,
                     })
                     .collect(),
+                modes: Vec::new(),
             })
             .collect();
         let start: Vec<String> = texts(&ini["connected"]);
@@ -289,7 +290,7 @@ fn matches_the_python_model_step_by_step() {
             let c = || step[1].as_u64().unwrap() as usize;
             let mut ret = Value::Null;
             let o = match text(0) {
-                "add" => e.add_condition(step[1].as_i64().unwrap(), &table),
+                "add" => e.add_condition(step[1].as_i64().unwrap(), "", &table),
                 "remove" => e.remove_condition(step[1].as_i64().unwrap()),
                 "setop" => e.set_logical_operator(text(1)),
                 "lower" => e.set_lower(c(), text(2).parse().unwrap()),
@@ -347,9 +348,14 @@ fn matches_the_python_model_step_by_step() {
                             )
                         })
                         .collect();
+                    // The recorded list has the five tests of the old program: the mode test
+                    // (16 S41) is one more at the end (`the_condition_list_offers_current_mode`).
+                    let mut operators = ConditionEditor::condition_operators();
+                    let last = operators.as_array_mut().and_then(Vec::pop);
+                    assert_eq!(last.map(|m| m["text"].clone()), Some(json!("Current Mode")));
                     ret = json!({
                         "logicalOperators": ConditionEditor::logical_operators(),
-                        "conditionOperators": ConditionEditor::condition_operators(),
+                        "conditionOperators": operators,
                         "osc": osc,
                     });
                     Outcome {
@@ -430,6 +436,7 @@ fn a_vjoy_condition_with_no_output_opens_unfinished_and_can_be_picked() {
             kind: Kind::VJoy,
             comparator: None,
             states: Vec::new(),
+            modes: Vec::new(),
         }],
     );
     assert!(!editor.is_valid(0));
@@ -452,7 +459,104 @@ fn a_current_input_condition_with_no_test_is_unfinished() {
             kind: Kind::CurrentInput,
             comparator: None,
             states: vec![State::Current],
+            modes: Vec::new(),
         }],
     );
     assert!(!editor.is_valid(0));
+}
+
+// ---- the mode test (16 S41-S46; 05 S195) -----------------------------------------------
+
+fn mode_table() -> Table {
+    Table {
+        env: json!({}),
+        connected: Vec::new(),
+    }
+}
+
+fn mode_editor(modes: &[&str]) -> ConditionEditor {
+    ConditionEditor::new(
+        1,
+        it("button"),
+        vec![Cond {
+            kind: Kind::Mode,
+            comparator: None,
+            states: Vec::new(),
+            modes: modes.iter().map(|m| (*m).to_owned()).collect(),
+        }],
+    )
+}
+
+/// 16 S41: "Current Mode" is the sixth kind, last in the Add Condition list. Fails on the old
+/// code, which has five kinds and refuses 6.
+#[test]
+fn the_condition_list_offers_current_mode() {
+    assert_eq!(Kind::Mode.name(), "current_mode");
+    assert_eq!(Kind::from_name("current_mode"), Some(Kind::Mode));
+    let operators = ConditionEditor::condition_operators();
+    let last = operators.as_array().unwrap().last().unwrap().clone();
+    assert_eq!(last, json!({"value": "6", "text": "Current Mode"}));
+}
+
+/// 16 S45: a new mode test starts on the mode the editor names. Fails on the old code (no mode
+/// kind).
+#[test]
+fn a_new_mode_test_starts_on_the_mode_the_editor_names() {
+    let mut e = ConditionEditor::new(1, it("button"), Vec::new());
+    let o = e.add_condition(6, "Combat", &mode_table());
+    assert!(o.result.is_ok());
+    assert_eq!(e.conditions().len(), 1);
+    assert_eq!(e.conditions()[0].kind, Kind::Mode);
+    assert_eq!(e.modes(0), ["Combat"]);
+    assert!(e.is_valid(0));
+    assert!(!e.can_switch(0));
+    assert_eq!(e.condition_type(0), "current_mode");
+    let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
+    assert_eq!(
+        effects.last().map(String::as_str),
+        Some("sig:conditionsChanged")
+    );
+}
+
+/// 16 S44; 05 S195: a mode test that lists no mode is unfinished; one that lists a mode is
+/// finished. Fails on the old code (no mode kind).
+#[test]
+fn a_mode_test_with_no_mode_is_not_valid() {
+    assert!(!mode_editor(&[]).is_valid(0));
+    assert!(mode_editor(&["Default"]).is_valid(0));
+    // A test added with no mode named (nothing to fall back on) is unfinished too.
+    let mut e = ConditionEditor::new(1, it("button"), Vec::new());
+    let _ = e.add_condition(6, "", &mode_table());
+    assert!(!e.is_valid(0));
+}
+
+/// 05 S195: the check boxes add a mode at the end of the list or take it out; a box set to
+/// what it already is changes nothing; the last mode can be taken out (the test is then
+/// unfinished). Fails on the old code (no `set_mode`).
+#[test]
+fn a_mode_test_takes_modes_in_and_out() {
+    let mut e = mode_editor(&["Default"]);
+    let o = e.set_mode(0, "Combat", true);
+    assert_eq!(e.modes(0), ["Default", "Combat"]);
+    let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
+    assert_eq!(effects, ["edit_noted", "sig:modesChanged[0]"]);
+    let o = e.set_mode(0, "Combat", true);
+    assert!(o.effects.is_empty());
+    let _ = e.set_mode(0, "Default", false);
+    assert_eq!(e.modes(0), ["Combat"]);
+    let o = e.set_mode(0, "Missing", false);
+    assert!(o.effects.is_empty());
+    let _ = e.set_mode(0, "Combat", false);
+    assert!(!e.is_valid(0));
+}
+
+/// The state view (the golden files' form) lists a mode test's modes and no other kind's.
+#[test]
+fn the_state_of_a_mode_test_lists_its_modes() {
+    let table = mode_table();
+    let mut e = mode_editor(&["A", "B"]);
+    let state = e.state(&table);
+    assert_eq!(state["conds"][0]["type"], json!("current_mode"));
+    assert_eq!(state["conds"][0]["modes"], json!(["A", "B"]));
+    assert_eq!(state["conds"][0]["isValid"], json!(true));
 }

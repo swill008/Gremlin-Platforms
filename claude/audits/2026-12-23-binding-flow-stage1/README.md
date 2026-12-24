@@ -1,0 +1,1 @@
+- FORMS-B (wave 2): `forms_b_trim_axis_pair_golden.py` dropped the `switch` steps (the instance pick list, 16 S16) from `axis_pair_golden.json` and recomputed the later states; `forms_b_trim_condition_golden.py` dropped the child-list and root calls from the Condition backend replay `condition.json` (16 S129).
