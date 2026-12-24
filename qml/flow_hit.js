@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 .pragma library
+.import "flow_values.js" as Values
 
 // What is under a point of the Binding Flow Editor's chart, and where a box's
 // connection points are (16 S68, S78). Pure: everything comes in as arguments,
@@ -60,10 +61,31 @@ function pointLabelShown(points, index) {
 function nodeAt(nodes, px, py, layout) {
     for (var i = nodes.length - 1; i >= 0; i--) {
         var n = nodes[i]
-        if (inRect(px, py, n.x, n.y, layout.box.w, layout.box.h))
+        if (inRect(px, py, n.x, n.y, layout.box.w, nodeHeight(n, layout)))
             return n
     }
     return null
+}
+
+// A box's own height: chart_json's `h` (a box with value lines is taller, 16 S67), else the
+// layout's. Only the hit rectangle and the drawing use it: the connection points above stay on
+// `layout.box.h`, so a box that grows lines never moves its points, the gates or saved places.
+function nodeHeight(node, layout) {
+    if (node && node.h)
+        return node.h
+    if (node && node.kind === "box" && node.box && node.box.h)
+        return node.box.h
+    if (node && node.binding && node.binding.control && node.binding.control.h)
+        return node.binding.control.h
+    return layout.box.h
+}
+
+// The value part under (px, py): {box, key, rect} or null (the click that edits a value, 16 S83).
+// `measure(text)` is the drawing's text width (flow_values.js); a click away from every value
+// gives null, so a double-click there opens the settings window.
+function valueAt(nodes, px, py, layout, measure) {
+    var n = nodeAt(nodes, px, py, layout)
+    return n ? Values.valueAt(n, px, py, layout, measure) : null
 }
 
 // The action box whose way in is within `radius` of (px, py), or null (a

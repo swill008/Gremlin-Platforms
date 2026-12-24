@@ -58,6 +58,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_save_as_flow.qml": 5,
     "gremlin_style/tst_flow_canvas_view.qml": 9,
     "gremlin_style/tst_flow_live.qml": 3,
+    "gremlin_style/tst_flow_value_editor.qml": 24,
     "gremlin_style/tst_flow_lane_words.qml": 3,
     "gremlin_style/tst_library_details.qml": 19,
     "gremlin_style/tst_library_flow_chart.qml": 7,
