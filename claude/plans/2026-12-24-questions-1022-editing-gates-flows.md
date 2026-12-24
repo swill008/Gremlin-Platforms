@@ -23,3 +23,6 @@ The user's answer, ~10:23: "approve all as recommneded." (all ten: a)
 
 **The starter flows (Stage 2)**
 10. a) The four picks stand: "Hold to repeat a key" is one Macro box (not 04b); "Throttle detents" sends to vJoy 1 Z Axis, has one zone and keeps its name; "Cycle through modes" uses Default and Shift.
+
+**Asked after pictures AX-1 and AX-2 (~10:27):**
+11. Live axis values on the lines: the user, ~10:30: "not now for the live numbers on axis lines" (a: not now; to-do 261, New features batch).
