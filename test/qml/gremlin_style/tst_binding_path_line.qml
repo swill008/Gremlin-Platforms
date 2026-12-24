@@ -15,6 +15,8 @@ TestCase {
     id: testCase
     name: "BindingPathLine"
     when: windowShown
+    // A TestCase is invisible until told otherwise; the checks below read the items' own visible.
+    visible: true
     width: 700
     height: 120
 

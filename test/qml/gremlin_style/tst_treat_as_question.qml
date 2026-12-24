@@ -32,6 +32,8 @@ TestCase {
         }
     }
 
+    // Confirm.isOpen takes an item of the asking window (as the program passes); the
+    // ApplicationWindow itself names its inner content item, not the root the question is kept under.
     function make(connections) {
         var w = createTemporaryObject(harness, testCase)
         verify(w !== null)
@@ -41,19 +43,21 @@ TestCase {
 
     function cleanup() {
         Confirm.clearAutoYes()
+        // A question left open by a test belongs to that test's window (gone now): forget it.
+        Confirm._open.splice(0, Confirm._open.length)
     }
 
     function test_no_connections_changes_at_once_without_asking() {
         var w = make(0)
         w.behaviorRow.treatAs("button")
-        compare(Confirm.isOpen(w), false)
+        compare(Confirm.isOpen(w.behaviorRow), false)
         compare(w.model.behavior, "button")
     }
 
     function test_connections_ask_first_and_change_nothing_yet() {
         var w = make(2)
         w.behaviorRow.treatAs("button")
-        compare(Confirm.isOpen(w), true)
+        compare(Confirm.isOpen(w.behaviorRow), true)
         compare(w.model.behavior, "axis")
     }
 
