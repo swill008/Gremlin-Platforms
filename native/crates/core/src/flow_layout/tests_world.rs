@@ -240,7 +240,10 @@ fn tidy_everything_lays_nothing_over_a_free_control_box() {
         heights: &HashMap::new(),
     };
     let tidied: HashMap<BoxId, Place> = tidy(&input, None).into_iter().collect();
-    assert!(!tidied.contains_key(&free), "the free box stays where it is");
+    assert!(
+        !tidied.contains_key(&free),
+        "the free box stays where it is"
+    );
     let s1 = tidied["s1"];
     assert_eq!(s1.x, LEFT);
     assert!(

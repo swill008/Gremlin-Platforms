@@ -191,6 +191,7 @@ pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
 }
 
 /// The layout of what the window shows, every box `BOX.h` high (the tests' plain layout).
+#[cfg(test)]
 pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
     let graph = FlowGraph::of(model.document());
     let laid = lay_out_graph(model, view, &graph, &HashMap::new());

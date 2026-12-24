@@ -390,7 +390,11 @@ fn tidy_everything_after_deleting_a_bands_first_binding_uses_its_first_row() {
         .find(|b| b.id == "s2")
         .unwrap()
         .place;
-    assert_eq!(s2, Some(first), "X Axis's binding is on Default's first row");
+    assert_eq!(
+        s2,
+        Some(first),
+        "X Axis's binding is on Default's first row"
+    );
 }
 
 /// 16 S96, S99 (an inherited chip is an item: laid out once, it stays): Combat's chip, never
