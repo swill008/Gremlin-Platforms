@@ -17,6 +17,8 @@ use gremlin_core::flow_layout::joined::joined_of;
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 
+use crate::backends::flow_editor::LiveNews;
+
 use super::tests_central::{
     binding, bindings, chart_of, editor, env_with, gates, lane, only, place, row_starts, Path, SIX,
     STICK, THROTTLE,
@@ -262,4 +264,39 @@ fn one_controls_view_draws_its_own_gates_and_everything_the_central_box() {
     assert_eq!(ed.show_everything(), "");
     let all = lane(&chart_of(&ed), "Default").clone();
     assert_eq!(row_starts(only(&all, "mode")).len(), 8, "{all}");
+}
+
+/// The chart the window reads after a Pause with no press shows the Pause box: the rules make
+/// the chart again for the new run state (`with_chart`). A guard: it passes on ad38974aa too,
+/// where the fault was that nothing told the window to read again (next test).
+#[test]
+fn the_chart_read_after_a_pause_with_no_press_shows_the_pause_box() {
+    let env = env_with(&SIX, "Default", &stick_claim());
+    let ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
+    env.paused.store(true, Ordering::SeqCst);
+    let paused = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(row_starts(only(&paused, "pause")).len(), 6, "{paused}");
+}
+
+/// 16 S75 (the lead: the chart must show Pause and Resume during a Run at once, not at the next
+/// press): a Pause or a Resume the chart wasn't made for tells the window to read it again
+/// (`live` answers true, the model's `changed`), and the chart then has the Pause box, or no
+/// longer has it; news that changes nothing asks for no read. Fails on ad38974aa: there was no
+/// `LiveNews::RunChanged`, and nothing told an open window of a Pause until a press came.
+#[test]
+fn a_pause_and_a_resume_during_a_run_redraw_the_chart_with_no_press() {
+    let env = env_with(&SIX, "Default", &stick_claim());
+    let mut ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
+    assert!(!ed.live(LiveNews::RunChanged), "nothing changed: no read");
+    env.paused.store(true, Ordering::SeqCst);
+    assert!(ed.live(LiveNews::RunChanged), "the Pause asks for a read");
+    let paused = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(row_starts(only(&paused, "pause")).len(), 6, "{paused}");
+    env.paused.store(false, Ordering::SeqCst);
+    assert!(ed.live(LiveNews::RunChanged), "the Resume asks for a read");
+    assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
 }

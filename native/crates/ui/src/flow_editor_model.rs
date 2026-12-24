@@ -504,7 +504,9 @@ impl qobject::FlowEditor {
     }
 
     /// A record asks only for the lights (`lightsChanged`); `changed` only when the rules say
-    /// the rest of the window moved too (a stop, a mode switch or Pause during a Run).
+    /// the rest of the window moved too: a stop, a Pause or Resume during a Run (`RunChanged`),
+    /// or a record made in a mode the chart wasn't made for (a Change Mode action). A mode switch
+    /// from outside comes as the `ModeShown` notice (`notice`).
     fn live(mut self: Pin<&mut Self>, news: LiveNews) {
         let whole = self
             .as_mut()

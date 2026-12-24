@@ -337,8 +337,9 @@ impl FlowEditor {
     }
 
     /// `f` over the chart last made (made now when there is none).
-    /// The gates read the Run's mode and pause (R8; 16 S70, S73, S75), and no notice reports a
-    /// mode switch or a Pause during a Run, so a chart made for another state is made again.
+    /// The gates read the Run's mode and pause (R8; 16 S70, S73, S75), so a chart made for another
+    /// state is made again. A mode switch during a Run reaches the window as `ModeShown`, a Pause
+    /// or Resume as [`LiveNews::RunChanged`] ([`live`](Self::live)); each makes it read again.
     fn with_chart<T>(&self, f: impl FnOnce(&Chart) -> T) -> Option<T> {
         let mut known = self.known();
         let stale = self
@@ -1154,14 +1155,27 @@ impl FlowEditor {
 
     /// What the live observer heard (06 S202): the newest record replaces the lights (16
     /// S107), only while the profile is running (16 S113); a stop clears them.
-    /// True when the rest of the window must be read again too (`changed`): a stop, or a run
-    /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
-    /// A record alone asks only for the lights: its status line is `lights_json.status`.
+    /// True when the rest of the window must be read again too (`changed`): a stop, a Pause or
+    /// Resume the chart's gates were not made for (16 S75: at once, with no press), or a record
+    /// whose run state they were not made for (a Change Mode action; 16 S70). A record alone asks
+    /// only for the lights: its status line is `lights_json.status`.
     pub fn live(&mut self, news: LiveNews) -> bool {
         match news {
             LiveNews::Stopped => {
                 self.clear_lights();
                 true
+            }
+            LiveNews::RunChanged => {
+                let known = self.known();
+                let stale = self
+                    .chart
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|c| !c.made_for(&known.run));
+                if stale {
+                    self.refresh();
+                }
+                stale
             }
             LiveNews::Path(record) => {
                 let known = self.known();

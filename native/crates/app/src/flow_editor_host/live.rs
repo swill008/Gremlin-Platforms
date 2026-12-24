@@ -6,8 +6,9 @@
 //! (the wiring holds the rest back and sends the last value when the window ends), and hands
 //! each record to the window's sink, which queues it onto the window's thread and never waits.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use gremlin_core::sync::lock;
 use gremlin_core::trace;
 use gremlin_core::wiring::path_record::PathRecord;
 use gremlin_core::wiring::{ObserverId, Observers, RunObserver};
@@ -47,22 +48,47 @@ impl Watches {
         Self { list }
     }
 
-    /// Adds one observer for a window (06 S202).
+    /// Adds one observer for a window (06 S202), and its sink to the windows told of a Pause or
+    /// Resume ([`run_changed`]).
     pub(crate) fn watch(&self, sink: LiveSink) -> ObserverId {
-        self.list.add(Arc::new(LiveObserver { sink }))
+        let id = self.list.add(Arc::new(LiveObserver {
+            sink: Arc::clone(&sink),
+        }));
+        lock(&SINKS).push((self.key(), id, sink));
+        id
     }
 
-    /// Removes the window's observer; an id not added does nothing.
+    /// Removes the window's observer and its sink; an id not added does nothing.
     pub(crate) fn unwatch(&self, id: ObserverId) {
         self.list.remove(id);
+        let key = self.key();
+        lock(&SINKS).retain(|(list, own, _)| !(*list == key && *own == id));
+    }
+
+    /// Which observer list a sink was added with (each test has its own).
+    fn key(&self) -> usize {
+        std::ptr::from_ref(self.list) as usize
+    }
+}
+
+/// The open windows' sinks, for what no Run observer hears: a Pause or a Resume.
+static SINKS: Mutex<Vec<(usize, ObserverId, LiveSink)>> = Mutex::new(Vec::new());
+
+/// The Run was paused or resumed (16 S75; the engine's `on_activity_changed`): every open window
+/// hears [`LiveNews::RunChanged`] at once, so its gates follow with no press. Each sink queues
+/// the news onto its window's thread and never waits; the list's lock isn't held while they run.
+pub(crate) fn run_changed() {
+    let sinks: Vec<LiveSink> = lock(&SINKS)
+        .iter()
+        .map(|(_, _, sink)| Arc::clone(sink))
+        .collect();
+    for sink in sinks {
+        sink(LiveNews::RunChanged);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
-
-    use gremlin_core::sync::lock;
     use gremlin_core::wiring::path_record::ClaimStep;
 
     use super::*;
@@ -99,6 +125,7 @@ mod tests {
                 let word = match news {
                     LiveNews::Path(r) => format!("path {}", r.control),
                     LiveNews::Stopped => "stopped".to_owned(),
+                    LiveNews::RunChanged => "run changed".to_owned(),
                 };
                 lock(&into).push(word);
             }),
@@ -122,5 +149,25 @@ mod tests {
         assert_eq!(*lock(&heard), vec!["path button 3", "stopped"]);
         assert!(observer.wants_path());
         assert!(observer.axis_rate().is_some());
+    }
+    /// 16 S75 (the lead: a Pause and a Resume during a Run show at once): `run_changed` tells
+    /// every open window's sink, and a closed window hears nothing more. Fails on ad38974aa:
+    /// there was no `run_changed`, nothing told an open window of a Pause until a press came.
+    #[test]
+    fn a_pause_or_resume_reaches_each_open_windows_sink_at_once() {
+        let list = own_list();
+        let watches = Watches::new(list);
+        let heard: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let into = Arc::clone(&heard);
+        let id = watches.watch(Arc::new(move |news| {
+            if matches!(news, LiveNews::RunChanged) {
+                lock(&into).push("run changed".to_owned());
+            }
+        }));
+        run_changed();
+        assert_eq!(*lock(&heard), vec!["run changed"]);
+        watches.unwatch(id);
+        run_changed();
+        assert_eq!(lock(&heard).len(), 1, "a closed window hears nothing");
     }
 }

@@ -97,6 +97,9 @@ pub struct FlowRunState {
 pub enum LiveNews {
     Path(PathRecord),
     Stopped,
+    /// The Run was paused or resumed (16 S75): no observer of the Run's events hears it, so the
+    /// program side tells each open window at once (`flow_editor_host::live::run_changed`).
+    RunChanged,
 }
 
 /// Where the observer hands its news: queues them onto the window's thread, never waits.
