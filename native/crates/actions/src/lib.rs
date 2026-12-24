@@ -45,6 +45,8 @@ pub(crate) mod log_once;
 pub mod props;
 pub mod registry; // 16 S47-S50: each kind's declaration, installed into core's registry
 #[cfg(test)]
+mod starter_flow_tests; // 16 S208, S209: the starter set on the real kinds (E-CORE)
+#[cfg(test)]
 mod test_log;
 #[cfg(test)]
 mod testkit;

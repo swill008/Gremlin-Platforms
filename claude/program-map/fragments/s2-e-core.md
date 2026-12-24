@@ -1,0 +1,15 @@
+page: 16
+section: 2
+- S2 group E core (2026-12-24, branch `s2/e-core`; Spec: 16 S165, S169, S208, S209): the nine built-in flows, one `.gflow` file each in `native/crates/core/src/action_library/starter/` (`01-toggle-on-press.gflow` ... `09-two-stage-trigger.gflow`, numbered in S208's order, each the one place its boxes and its four texts are written, in the store's normal form with `<texts>`), compiled in by `native/crates/core/src/action_library/starter.rs` (`STARTER`, one `include_str!` entry per file; `ItemKey::BuiltIn(n)` is the place there). Checks: `native/crates/core/src/action_library/tests/starter.rs` (the data) and `native/crates/actions/src/starter_flow_tests.rs` (every box finished and written as a profile writes it). DRAFTS until the user's pictures step (E-Q1 a, BF-G39).
+
+page: 16
+section: 10
+- **S2-E-PICTURES** (2026-12-24, open; S208, S209, BF-G39, E-Q1 a): the nine built-in flows and their texts on `s2/e-core` are drafts; the lead checked the words (review/e-words-check.md) and made four picks under the user's standing approval (review/s2-e-words-final.md), and the user sees a picture of each before they merge. Hold to repeat a key is one Macro with Repeat: Hold that taps F5 every 200 ms while held (down, 30 ms, up, 170 ms; no repeat delay), and the 4-box Wait loop version is kept outside the set (review/s2-e-pictures/profiles/04b-hold-to-repeat-a-key-4-box.gflow) as a pick the user can overrule; Throttle detents is one zone (-1.0 to -0.9) on vJoy 1's Z Axis.
+
+page: 16
+section: 10
+- **S2-E-BEHAVIOUR** (2026-12-24, open; S209, contract E 5.2, 5.3): no behaviour test yet shows each built-in doing what its What it does says once inserted (the engine tests with D's insert, the real-path tests through the control API); `s2/e-core` checks the data and each box's settings only.
+
+page: 16
+section: 11
+- S2 group E core (`s2/e-core`; plain `cargo test -p gremlin_core` and `-p gremlin_actions`): S208 [test: rs:core::action_library::tests::starter::the_starter_set_is_s208s_list_in_its_order, rs:core::action_library::tests::starter::each_built_in_has_s208s_level_and_fits]; S209 [test: rs:core::action_library::tests::starter::each_built_in_uses_only_kinds_the_program_has, rs:core::action_library::tests::starter::each_built_in_has_one_open_end, rs:core::action_library::tests::starter::each_output_names_what_it_sends_and_the_settings_text_says_so, rs:core::action_library::tests::starter::no_built_in_names_a_stick_an_osc_target_a_host_or_a_file, rs:actions::starter_flow_tests::each_built_in_box_is_finished_and_written_as_a_profile_writes_it]; S165 [test: rs:core::action_library::tests::starter::each_built_in_has_all_four_texts_and_notes_that_point_into_it, py:test/unit/test_checkbox_words.py::test_gflow_scan_reads_the_built_in_flows_texts]; S169 [test: rs:core::action_library::tests::starter::the_built_ins_are_read_only_and_have_no_file]; S184 (built-in files) [test: rs:core::action_library::tests::starter::each_built_in_reads_and_writes_back_the_same, rs:core::action_library::tests::starter::each_built_in_is_already_in_normal_form_and_keeps_the_rules]. The behaviour part of S209 is S2-E-BEHAVIOUR.

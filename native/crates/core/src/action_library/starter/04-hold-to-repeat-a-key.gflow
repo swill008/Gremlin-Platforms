@@ -1,0 +1,88 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Hold to repeat a key</name>
+    <description>While the button is held, it taps F5 every 200 ms. Letting go stops it.</description>
+    <level>simple</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="macro">
+            <property type="bool">
+                <name>is-exclusive</name>
+                <value>False</value>
+            </property>
+            <property type="bool">
+                <name>is-preemptive</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>repeat-mode</name>
+                <value>Hold</value>
+            </property>
+            <property type="int">
+                <name>repeat-count</name>
+                <value>1</value>
+            </property>
+            <property type="float">
+                <name>repeat-delay</name>
+                <value>0.0</value>
+            </property>
+            <macro-action type="key">
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>63</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+                <property type="bool">
+                    <name>is-pressed</name>
+                    <value>True</value>
+                </property>
+            </macro-action>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.03</value>
+                </property>
+            </macro-action>
+            <macro-action type="key">
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>63</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+                <property type="bool">
+                    <name>is-pressed</name>
+                    <value>False</value>
+                </property>
+            </macro-action>
+            <macro-action type="pause">
+                <property type="float">
+                    <name>duration</name>
+                    <value>0.17</value>
+                </property>
+            </macro-action>
+            <property type="string">
+                <name>action-label</name>
+                <value>Macro</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
+            </property>
+            <place x="0" y="0"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>A button you hold for a repeating key: weapon fire, trim, zoom steps. Not for an axis or a hat. In a game that repeats keys by itself you don't need it.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">taps F5 every 200 ms while held: presses it, waits 30 ms, lets it go, waits 170 ms (change the key)</note>
+        </how-it-flows>
+        <settings-to-change>The key (F5) in both key steps of the Macro; the pause after the release (170 ms) sets the time between taps.</settings-to-change>
+    </texts>
+</gremlin-flow>
