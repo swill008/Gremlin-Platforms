@@ -384,7 +384,7 @@ pub mod qobject {
         #[qproperty(QString, behavior, READ = get_behavior, WRITE = set_behavior, NOTIFY = behavior_changed)]
         #[qproperty(QString, input_type, READ = get_input_type, NOTIFY = input_type_changed)]
         #[qproperty(*mut QObject, virtual_button, READ = get_virtual_button, NOTIFY = virtual_button_changed)]
-        #[qproperty(*mut QObject, root_action, READ = get_root_action, NOTIFY = root_action_changed)]
+        #[qproperty(QString, note, READ = get_note, WRITE = set_note, NOTIFY = note_changed)]
         #[qproperty(QList_QVariant, user_feedback, READ = get_user_feedback, NOTIFY = user_feedback_changed)]
         type InputItemBindingModel = super::InputItemBindingModelRust;
 
@@ -393,7 +393,7 @@ pub mod qobject {
         #[qsignal]
         fn virtual_button_changed(self: Pin<&mut InputItemBindingModel>);
         #[qsignal]
-        fn root_action_changed(self: Pin<&mut InputItemBindingModel>);
+        fn note_changed(self: Pin<&mut InputItemBindingModel>);
         #[qsignal]
         fn input_type_changed(self: Pin<&mut InputItemBindingModel>);
         #[qsignal]
@@ -402,7 +402,8 @@ pub mod qobject {
         fn set_behavior(self: Pin<&mut InputItemBindingModel>, text: &QString);
         fn get_input_type(self: &InputItemBindingModel) -> QString;
         fn get_virtual_button(self: &InputItemBindingModel) -> *mut QObject;
-        fn get_root_action(self: &InputItemBindingModel) -> *mut QObject;
+        fn get_note(self: &InputItemBindingModel) -> QString;
+        fn set_note(self: Pin<&mut InputItemBindingModel>, text: &QString);
         fn get_user_feedback(self: &InputItemBindingModel) -> QList_QVariant;
         #[qinvokable]
         fn action_count(self: &InputItemBindingModel) -> i32;
@@ -483,6 +484,7 @@ pub mod qobject {
 
 use std::cell::RefCell;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use cxx_qt::CxxQtType;
@@ -574,6 +576,8 @@ enum Init {
     Hat(Vec<HatDirection>),
     InputItem(ItemRef, i32),
     Binding(BindingAt, Option<i32>),
+    /// The control box dialog's binding model: its edits are held until OK ([`new_binding`]).
+    HeldBinding(BindingAt, Option<i32>),
 }
 
 thread_local! {
@@ -634,6 +638,79 @@ pub fn new_input_item(parent: usize, item: ItemRef, enumeration_index: i32) -> u
         parent,
         Init::InputItem(item, enumeration_index),
     )
+}
+
+/// What the control box dialog holds until OK (`None`: unchanged; the virtual button's
+/// `Some(None)` is "none"). EDBACK's `box_ok(0)` reads it and writes it in one Undo step.
+pub use crate::profile_qml::bindings::HeldEdits as HeldBindingEdits;
+
+thread_local! {
+    /// The control box dialog models made by [`new_binding`]: address to start id.
+    static HELD_MODELS: RefCell<Vec<HeldModel>> = const { RefCell::new(Vec::new()) };
+}
+
+/// One dialog model: its address, its start and the editor's flag (true while it holds an edit).
+struct HeldModel {
+    address: usize,
+    start: String,
+    flag: Option<Arc<AtomicBool>>,
+}
+
+/// Gives the dialog model at `address` the editor's flag: the model stores `true` into it while it
+/// holds an edit and `false` when nothing is held (or it is gone). Call it right after
+/// [`new_binding`]; `delete_later` drops the model's clone.
+pub fn set_edits_flag(address: usize, has_edits: Arc<AtomicBool>) {
+    HELD_MODELS.with(|h| {
+        if let Some(m) = h.borrow_mut().iter_mut().find(|m| m.address == address) {
+            m.flag = Some(has_edits);
+        }
+    });
+}
+
+/// Stores into the flags of the dialog models of `start` whether they hold an edit.
+pub(crate) fn report_held(start: &str) {
+    let on = crate::profile_qml::bindings::held(start).is_some_and(|e| !e.is_empty());
+    HELD_MODELS.with(|h| {
+        for m in h.borrow().iter().filter(|m| m.start == start) {
+            if let Some(flag) = &m.flag {
+                flag.store(on, Ordering::SeqCst);
+            }
+        }
+    });
+}
+
+/// The `InputItemBindingModel` of the control box's settings dialog (16 S85; USER 1 a)): a child
+/// of `parent` over one binding, which holds its Treat as, virtual button and Note edits until the
+/// editor's OK writes them ([`held_binding_edits`]) and drops the model (`delete_later`).
+pub fn new_binding(parent: usize, at: BindingAt, enumeration_index: i32) -> usize {
+    let start = at.root.clone();
+    let made = make_child(
+        "InputItemBindingModel",
+        parent,
+        Init::HeldBinding(at, Some(enumeration_index)),
+    );
+    if made != 0 {
+        HELD_MODELS.with(|h| {
+            h.borrow_mut().push(HeldModel {
+                address: made,
+                start,
+                flag: None,
+            });
+        });
+    }
+    made
+}
+
+/// What the dialog model at `address` holds (Qt thread). None for an address `new_binding` did not
+/// make, or when nothing is held.
+pub fn held_binding_edits(address: usize) -> Option<HeldBindingEdits> {
+    let start = HELD_MODELS.with(|h| {
+        h.borrow()
+            .iter()
+            .find(|m| m.address == address)
+            .map(|m| m.start.clone())
+    })?;
+    crate::profile_qml::bindings::held(&start).filter(|e| !e.is_empty())
 }
 
 /// A `LabelValueSelectionModel`, a child of `parent` (the action editors' pick lists).

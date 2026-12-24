@@ -52,12 +52,17 @@ impl qobject::VirtualButtonModel {
             _ => return,
         };
         match outs {
-            Ok(outs) => replay(outs, |name| match name {
-                "lowerLimitChanged" => self.as_mut().lower_limit_changed(),
-                "upperLimitChanged" => self.as_mut().upper_limit_changed(),
-                "directionChanged" => self.as_mut().direction_changed(),
-                _ => self.as_mut().hat_direction_changed(),
-            }),
+            Ok(outs) => {
+                if let Some(vb) = &self.st {
+                    report_held(&vb.at().root);
+                }
+                replay(outs, |name| match name {
+                    "lowerLimitChanged" => self.as_mut().lower_limit_changed(),
+                    "upperLimitChanged" => self.as_mut().upper_limit_changed(),
+                    "directionChanged" => self.as_mut().direction_changed(),
+                    _ => self.as_mut().hat_direction_changed(),
+                });
+            }
             Err(e) => raised(slot, &e),
         }
     }

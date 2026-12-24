@@ -19,7 +19,8 @@ Item {
         && inputBinding.inputType !== "button"
         && inputBinding.inputType !== "key"
 
-    // Switching behavior removes the binding's actions, so ask first.
+    // Switching behavior removes the connections out of the binding's start (the boxes stay),
+    // so ask first (05 S46). The dialog's OK writes the change; Cancel drops it.
     function treatAs(kind) {
         var b = inputBinding
         if (!b || b.behavior == kind)
@@ -33,7 +34,7 @@ Item {
         Confirm.ask(_root, {
             title: "Treat as " + kind[0].toUpperCase() + kind.slice(1) + "?",
             text: "Changing how this input is treated removes the "
-                + (n === 1 ? "action it has now." : n + " actions it has now."),
+                + (n === 1 ? "connection it has now." : n + " connections it has now."),
             undoable: false,
             action: "Change and Remove",
             onAccept: function() {
