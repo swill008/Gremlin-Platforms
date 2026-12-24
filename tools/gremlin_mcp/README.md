@@ -21,7 +21,7 @@ Run by hand (it waits for an MCP client on stdin):
 
 The full reference for every call (arguments with types and limits, answers, examples, spec lines) is `claude/control-api-reference.md`, made from the program's own `help` list by `tools/control_api_reference.py`.
 
-One tool per API call (`@_tool` in `server.py`, and `more_tools.py` for the Future rows; the tool lines below are the batch 1 and 2 ones). Each returns the call's result as JSON text.
+One tool per API call (`@_tool` in the subject files whose tools `server.py` registers in its `_ORDER`: `window_tools.py`, `run_trace_tools.py`, `profile_tools.py`, `device_tools.py`, `library_tools.py`, `io_tools.py`, `plugin_tools.py`, `program_tools.py` and `diag_tools.py`; `more_tools.py` for the Future rows; the tool lines below are the batch 1 and 2 ones). Each returns the call's result as JSON text.
 
 | Tool | API call | Arguments |
 |---|---|---|
@@ -174,9 +174,12 @@ rechecked against the real CallSpecs at the merge (2026-12-19).
 
 ## Future rows: `more_tools.py`, the caller name and the self-check
 
-`server.py` stays at its size; the tools of the Future rows (spec 13 S138-S158)
-are in `more_tools.py`, which `server.py` imports last and registers through its
-own `_tool` and `_call`. The control API guard reads both files.
+`server.py` holds the startup, the MCP object, the client helpers and the tool
+order; its tools are in the subject files (split by subject, job 65; the shared
+parts in `tool_kit.py` and `tool_types.py`). The tools of the Future rows (spec
+13 S138-S158) are in `more_tools.py`, which `server.py` imports last and
+registers through its own `_tool` and `_call`. The control API guard reads all
+the tool files.
 
 | Tool | API call | Arguments |
 |---|---|---|

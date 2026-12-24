@@ -6,7 +6,8 @@
 subject", user 2026-12-21): no program file over 1,500 lines and no test
 file over 2,000. A file that grows past the limit is split by subject, never
 by line count alone. Files are the ones git tracks; generated build output is
-not tracked. Pure file reading; no Qt."""
+not tracked. The Python files count too, the tools/ ones included (job 65, once
+server.py was split by subject). Pure file reading; no Qt."""
 
 from __future__ import annotations
 
@@ -15,8 +16,8 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[2]
 _PROGRAM_LIMIT = 1500
 _TEST_LIMIT = 2000
-_EXTENSIONS = (".rs", ".qml", ".js", ".cpp", ".h")
-_ROOTS = ("native/", "qml/", "plugins/", "action_plugins/")
+_EXTENSIONS = (".rs", ".qml", ".js", ".cpp", ".h", ".py")
+_ROOTS = ("native/", "qml/", "plugins/", "action_plugins/", "tools/")
 
 
 def _is_test(path: str) -> bool:

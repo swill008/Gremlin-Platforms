@@ -6,7 +6,8 @@
 
 The calls and their arguments come from the program's own `help` call, saved
 in claude/control-api-help.json; what each call answers comes from its MCP
-tool's description (tools/gremlin_mcp/server.py) and the spec lines that name
+tool's description (tools/gremlin_mcp/server.py and its subject files, see
+TOOL_FILES) and the spec lines that name
 it (claude/program-map/13-control-api.md). So the reference can't drift from
 the program: test/unit/test_control_api_reference.py fails when a registered
 call is missing from the saved list or the reference is not the one these
@@ -36,6 +37,24 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 HELP_JSON = ROOT / "claude" / "control-api-help.json"
 REFERENCE = ROOT / "claude" / "control-api-reference.md"
 SERVER = ROOT / "tools" / "gremlin_mcp" / "server.py"
+# server.py and the subject files that hold its tools (split by subject, job
+# 65). more_tools.py and bindings_tools.py are not read: the reference lists
+# server.py's own tools.
+TOOL_FILES = tuple(
+    SERVER.parent / name
+    for name in (
+        "server.py",
+        "window_tools.py",
+        "run_trace_tools.py",
+        "profile_tools.py",
+        "device_tools.py",
+        "library_tools.py",
+        "io_tools.py",
+        "plugin_tools.py",
+        "program_tools.py",
+        "diag_tools.py",
+    )
+)
 SPEC = ROOT / "claude" / "program-map" / "13-control-api.md"
 
 # A spec line naming more calls than this is a list of calls (S10), not about
@@ -43,6 +62,11 @@ SPEC = ROOT / "claude" / "program-map" / "13-control-api.md"
 LIST_LINE_CALLS = 6
 
 _NAME_CHAR = re.compile(r"[a-z0-9_.]")
+
+
+def server_source() -> str:
+    """The text of server.py and its subject files (TOOL_FILES), joined."""
+    return "\n".join(path.read_text(encoding="utf-8") for path in TOOL_FILES)
 
 
 def read_help() -> list[dict[str, Any]]:
@@ -282,7 +306,7 @@ def main() -> int:
     help_list = json.loads(HELP_JSON.read_text(encoding="utf-8"))
     text = render(
         help_list,
-        SERVER.read_text(encoding="utf-8"),
+        server_source(),
         SPEC.read_text(encoding="utf-8"),
     )
     REFERENCE.write_text(text, encoding="utf-8", newline="\n")
