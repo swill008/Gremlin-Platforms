@@ -20,9 +20,8 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
-
 import pytest
+from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import pack_helpers as ph
 from . import wtools
@@ -174,7 +173,9 @@ def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
     control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{new_box}")
     wtools.drag(
-        ui, title, _out_point(control),
+        ui,
+        title,
+        _out_point(control),
         wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
     )
     after = _binding(program, guid)["connections"]
@@ -195,7 +196,9 @@ def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> 
     control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{axis_box}")
     wtools.drag(
-        ui, title, _out_point(control),
+        ui,
+        title,
+        _out_point(control),
         wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
     )
     assert len(_binding(program, guid)["connections"]) == before
