@@ -242,6 +242,9 @@ pub(crate) fn python_ids(model: &mut ProfileModel, first: u64) {
     });
 }
 
+/// The Logical Device's controls with their uids.
+type LogicalUids = Vec<(InputType, i64, String)>;
+
 /// An open profile (or none) as a [`LayoutWorld`]: what the pages ask of the program is a
 /// field a test sets.
 pub(crate) struct TestWorld {
@@ -258,7 +261,7 @@ pub(crate) struct TestWorld {
     /// R6: how many times a page announced a change.
     pub(crate) announced: Mutex<u32>,
     /// The Logical Device's controls with their uids (`logical_uids`).
-    pub(crate) logical_uids: Mutex<Vec<(InputType, i64, String)>>,
+    pub(crate) logical_uids: Mutex<LogicalUids>,
     /// How many times the profile was asked for (`with`): a batch is one.
     pub(crate) with_calls: std::sync::atomic::AtomicU32,
 }
