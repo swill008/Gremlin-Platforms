@@ -451,6 +451,7 @@ def test_save_diagnostics_has_trace_log(
     wtools.wait(ui, LOG, lambda i: has_text(i, STARTED), "trace lines")
     _api_tick(ui, "traceTick_device_", False)
     ui.open("help.diagnostics", "Save Diagnostics")
+    wtools.wait_save_enabled(ui)  # Save stays off until the file list is complete
     dest = tmp_path / "diag.zip"
     program.call("test.answer_dialog", path=str(dest))
     ui.act("Save Diagnostics", "diagnostics.save")

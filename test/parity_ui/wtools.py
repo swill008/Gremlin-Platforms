@@ -74,6 +74,15 @@ def wait(
         time.sleep(POLL_S)
 
 
+def wait_save_enabled(ui: Ui, title: str = "Save Diagnostics") -> None:
+    """Waits (bounded, `WAIT_S`) until the Save Diagnostics window's Save...
+    button (objectName `diagSave`) is enabled: it stays off, tool tip "Still
+    finding files...", until the full file list is in (01 S252). Reads the
+    button's own enabled state through `window.wait`, never a heading's text:
+    "Files in the zip (20 selected)" shows ~0.3 s before Save turns on."""
+    ui.wait_for(title, item="diagSave", enabled=True)
+
+
 def named_all(items: list[Item], name: str) -> list[Item]:
     return [i for i in items if i.get("name") == name]
 

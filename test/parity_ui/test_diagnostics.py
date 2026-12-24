@@ -47,8 +47,10 @@ def _result_text(items: list[Item]) -> str:
 
 
 def _listed(ui: Ui) -> list[Item]:
-    """Waits for the file tree's files (01 S252: the parts show at once, the
-    files follow): the heading then reads "Files in the zip (N selected)"."""
+    """Waits for the file tree's whole list (01 S252: the parts show at once,
+    the files follow): Save... is enabled (wtools.wait_save_enabled), and the
+    heading then reads "Files in the zip (N selected)" with the final N."""
+    wtools.wait_save_enabled(ui, TITLE)
     return wtools.wait(
         ui,
         TITLE,
