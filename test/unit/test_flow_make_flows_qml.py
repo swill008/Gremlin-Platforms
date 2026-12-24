@@ -100,7 +100,9 @@ def test_the_menu_and_chart_rows_run_flow_save() -> None:
 def test_the_window_declares_the_make_actions_and_places_the_pieces() -> None:
     window = _code(_text("WindowBindingFlowEditor.qml"))
     assert 'import "flow_make_actions.js" as FlowMakeActions' in window
-    assert "FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win))" in window
+    # The window's one list: the frame's actions, then each group's (the Library's, these, the values').
+    concat = re.search(r"FlowActions\.list\(_win\)\.concat\(([^\n]*)\)\)", window)
+    assert concat and "FlowMakeActions.list(_win)" in concat.group(1), "the make actions join the window's list"
     assert "FlowMakeFlows { id: _makeFlows; editor: _editor }" in window
     assert "readonly property alias makeFlows: _makeFlows" in window
 
