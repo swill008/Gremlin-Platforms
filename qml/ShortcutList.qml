@@ -171,14 +171,17 @@ Item {
             clip: true
             model: _list.shown
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar { id: _bar; objectName: "shortcutsBar" }
             delegate: Item {
                 id: _row
                 required property var modelData
                 required property int index
                 readonly property bool heading: !!modelData.heading
-                width: _view.width
-                height: heading ? Style.menuRowH + Style.dp(8) : Style.menuRowH + Style.dp(2)
+                // The rows stop where the scroll bar starts, so the key column is never under it.
+                width: _view.width - (_bar.visible ? _bar.width : 0)
+                // A long key text wraps in its column and the row grows to hold it.
+                height: heading ? Style.menuRowH + Style.dp(8)
+                                : Math.max(Style.menuRowH + Style.dp(2), _keys.height + Style.dp(8))
 
                 SectionHeading {
                     visible: _row.heading
@@ -195,17 +198,27 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         x: Style.dp(10)
-                        width: parent.width - x - _keys.implicitWidth - Style.dp(24)
+                        width: parent.width - x - _keys.width - Style.dp(24)
                         text: _row.modelData.text || ""
                         font.pixelSize: Style.menuTextPx
                         color: Style.menuText
                         elide: Text.ElideRight
                     }
+                    TextMetrics {
+                        id: _keysSize
+                        text: _row.modelData.keys || ""
+                        font.pixelSize: Style.menuTextPx - Style.dp(1)
+                    }
                     Text {
                         id: _keys
+                        objectName: "shortcutKeys"
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right
                         anchors.rightMargin: Style.dp(10)
+                        // The key's own width, at most 55% of the row; longer text wraps.
+                        width: Math.ceil(Math.min(_keysSize.width, parent.width * 0.55))
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignRight
                         text: _row.modelData.keys || ""
                         font.pixelSize: Style.menuTextPx - Style.dp(1)
                         color: Style.menuHint

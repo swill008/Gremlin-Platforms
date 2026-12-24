@@ -525,6 +525,8 @@ fn the_add_action_menu_and_auto_loading_rows_are_saved_as_lists() {
     let r = rig("saved_lists");
     r.backend
         .set_action_priorities(&[("Macro".into(), false), ("Tempo".into(), true)]);
+    // 16 S135: the open Binding Flow Editor follows this notice. Fails on the old code (none sent).
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), 1);
     assert_eq!(
         r.backend.action_priorities(),
         [("Macro".to_owned(), false), ("Tempo".to_owned(), true)]

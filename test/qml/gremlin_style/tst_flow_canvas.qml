@@ -398,6 +398,65 @@ TestCase {
         compare(callsOf("zoom")[0].args.percent, 125)
     }
 
+    // 16 S105: "into view" leaves out the part of the chart under an open unpinned side
+    // panel. Fails on the old code: the box at x 1024..1184 counted as in view while the
+    // panel (400 wide) covered it, so the chart stayed where it was.
+    function test_bring_into_view_leaves_out_the_part_under_a_panel() {
+        var view = find("flowCanvasView")
+        verify(view !== null)
+        win.canvas.coveredRight = 400
+        win.canvas.bringIntoView(["b4"])
+        var right = (1024 + testCase.layout.box.w) * win.canvas.zoom
+        verify(right <= view.contentX + view.width - 400 + 1,
+               "the box ends at " + right + ", the visible part at " + (view.contentX + view.width - 400))
+    }
+
+    // 16 S105, covered left: the box is brought to the right of a left panel. Fails on the old
+    // code: it had no coveredLeft and put the box at the view's own left edge.
+    function test_bring_into_view_with_a_left_panel_clears_it() {
+        var view = find("flowCanvasView")
+        win.ed.zoomPercent = 400
+        tryVerify(function() { return win.canvas.zoom === 4 })
+        win.canvas.coveredLeft = 300
+        view.contentX = 2300
+        win.canvas.bringIntoView(["b1"])
+        var left = 624 * 4
+        verify(left >= view.contentX + 300 - 1, "box at " + left + ", visible part from " + (view.contentX + 300))
+        verify(left + 160 * 4 <= view.contentX + view.width + 1)
+    }
+
+    // A box already wholly in the visible part does not scroll the chart; with no cover the
+    // result is today's.
+    function test_a_box_wholly_in_view_does_not_scroll() {
+        var view = find("flowCanvasView")
+        win.canvas.bringIntoView(["b1"])
+        compare(view.contentX, 0)
+        win.canvas.coveredRight = 300
+        win.canvas.bringIntoView(["b1"])
+        compare(view.contentX, 0)
+    }
+
+    // A panel over the right edge grows the scroll range by its width, and gives it back.
+    function test_a_right_panel_grows_the_scroll_range_by_its_width() {
+        var view = find("flowCanvasView")
+        var before = view.contentWidth
+        win.canvas.coveredRight = 300
+        compare(view.contentWidth, before + 300)
+        win.canvas.coveredRight = 0
+        compare(view.contentWidth, before)
+    }
+
+    // Zoom to Selection centres the selection in the part of the view not under a panel.
+    function test_zoom_to_selection_centres_in_the_visible_part() {
+        var view = find("flowCanvasView")
+        win.canvas.coveredRight = 300
+        win.act("select.box", { box: "b2" })
+        win.canvas.zoomToSelection()
+        var seen = view.width - 300
+        var centre = (824 + 80) * win.canvas.zoom
+        compare(Math.round(centre - (view.contentX + seen / 2)), 0)
+    }
+
     function test_only_boxes_in_view_are_made() {
         win.ed.chartJson = bigChart()
         var made = countPrefix("flowBox:")
