@@ -260,6 +260,10 @@ fn read_binding(
         behavior,
         virtual_button,
         note: entry.child_text("note").unwrap_or_default(),
+        plugin_command: entry
+            .attribute("plugin-command")
+            .filter(|v| !v.is_empty())
+            .map(str::to_owned),
         place: place_of(entry),
         connections: connections_of(entry),
     })

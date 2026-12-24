@@ -351,3 +351,33 @@ fn a_start_without_its_id_or_virtual_button_is_refused() {
     assert_eq!(fine.inputs[0].bindings[0].note, "");
     assert_eq!(fine.inputs[0].bindings[0].place, None);
 }
+
+/// 15 S10, 16 S3: a start made from a plugin command keeps `plugin-command` as an attribute
+/// of `<binding>`; a start without one writes no such attribute. Fails on the code before
+/// this change: `Binding` had no `plugin_command` and the reader ignored the attribute.
+#[test]
+fn a_start_keeps_the_plugin_command_it_came_from() {
+    let profile = sample();
+    assert_eq!(
+        start(&profile, FIRE).plugin_command.as_deref(),
+        Some("demo-plugin:fire-gear")
+    );
+    assert_eq!(start(&profile, LANE_ONLY).plugin_command, None);
+    let text = write(&profile);
+    assert_eq!(text.matches("plugin-command=").count(), 1);
+    assert!(text.contains(
+        "<binding id=\"9f36fc0b-e362-5169-bd56-084a6cf1db8e\" plugin-command=\"demo-plugin:fire-gear\">"
+    ));
+    let mut linked = profile.clone();
+    for input in &mut linked.inputs {
+        for binding in &mut input.bindings {
+            binding.plugin_command = None;
+        }
+    }
+    assert!(!write(&linked).contains("plugin-command"));
+    assert_eq!(
+        read(&write(&profile)).unwrap(),
+        profile,
+        "the link survives a save and load"
+    );
+}
