@@ -414,6 +414,9 @@ pub struct ProfileModel {
     /// The modes `make_modes_for_insert` made in the step being captured (16 S196, S198): the
     /// outermost capture takes them into its change (the lead's D-3).
     insert_made_modes: Vec<crate::profile_xml::Mode>,
+    /// An insert's outside part (place FlowEditor) made in the step being captured (16 S198; the lead's Q4 b): the
+    /// outermost capture takes it into its change.
+    insert_outside: Option<PagePart>,
     /// A box's or control's settings dialog has edits open: Undo and Redo wait (16 S84).
     settings_open: bool,
     /// Inputs per device in the order the profile keeps them; `doc.inputs` is these, flattened.

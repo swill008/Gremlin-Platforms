@@ -235,13 +235,19 @@ impl FlowPlan {
     fn logical_names(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
         for (kind, number, _) in &self.missing_logical {
-            let name = format!("{} {number}", plan_lines::kind_word(kind));
+            let name = logical_name(kind, *number);
             if !names.contains(&name) {
                 names.push(name);
             }
         }
         names
     }
+}
+
+/// How the Before box lists a missing Logical Device input, "Button 3" (the one rule: the box's rows, the
+/// choices that name them, and the Create that reads them back).
+pub(crate) fn logical_name(kind: &str, number: i64) -> String {
+    format!("{} {number}", plan_lines::kind_word(kind))
 }
 
 /// The control as the box names it: "Button 4", "X Axis", "Hat 1" (keys by their number; the
