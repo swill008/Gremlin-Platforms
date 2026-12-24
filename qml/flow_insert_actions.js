@@ -8,14 +8,22 @@
 // box Before you insert "<name>" (D-Q8 a) and the Setup tree's connection onto a box (S204).
 // flow_actions.js's list() adds them with its own helpers:
 //
-//   .concat(InsertActions.actions(w, a, arg, edit, answer, _withBox, _place))
+//   .concat(InsertActions.actions(w, arg, edit, answer, _withBox, _place))
 //
-// a(id, text, run, o) declares "flowEditor." + id; arg(name, type, required, about) one
-// argument; edit(o) greys a run while the profile is running ("The profile is running.");
+// a(id, text, run, o) declares "flowEditor." + id (the shape flow_actions.js's a() makes, here
+// again so the action guard reads this file's ids from the file itself); arg(name, type,
+// required, about) one argument; edit(o) greys a run while the profile is running ("The profile is running.");
 // answer(text) turns an invokable's answer into the run's (R3); _withBox(w, name, f) resolves a
 // box argument through the editor's boxNamed (13 S170); _place(v) is -1 for a point left out.
 
-function actions(w, a, arg, edit, answer, _withBox, _place) {
+function a(id, text, run, o) {
+    var s = { id: "flowEditor." + id, text: text, run: run }
+    for (var k in (o || {}))
+        s[k] = o[k]
+    return s
+}
+
+function actions(w, arg, edit, answer, _withBox, _place) {
     return [
         a("flow.insert", "Insert",
           function(args) {
