@@ -19,9 +19,7 @@ use gremlin_core::profile_model::InputKey;
 use gremlin_core::profile_model::{CreateEnv, StepKind, StepPlace};
 use serde_json::{json, Value};
 
-use super::bindings::{
-    held, held_has_edits, release, take_held, BindingAt, InputItem, ItemBinding,
-};
+use super::bindings::{held, release, take_held, BindingAt, InputItem, ItemBinding};
 use super::buttons::{HatDirections, VirtualButton};
 use super::fake::{load, FakePort};
 use super::modes::{ModeHierarchy, ModeList};
@@ -1190,6 +1188,11 @@ fn dropping_a_row_moves_the_start() {
 
 // ---- the control box dialog keeps its changes until OK (USER 1 a) ------------------------
 
+/// Whether the hold on `start` holds an edit (what the model tells the editor's flag).
+fn has_edits(start: &str) -> bool {
+    held(start).is_some_and(|e| !e.is_empty())
+}
+
 /// The holds are the process's: the tests that open one run one at a time.
 static HOLDS: Mutex<()> = Mutex::new(());
 
@@ -1205,7 +1208,7 @@ fn the_control_box_dialog_holds_its_edits_until_ok() {
     };
     let dialog = ItemBinding::held(at.clone(), None);
     let before = port.xml();
-    assert!(!held_has_edits());
+    assert!(!has_edits(&start));
     // Treat as, the virtual button and the Note read back from the dialog, and write nothing.
     let outs = dialog.set_behavior(&port, "button").expect("behavior");
     assert_eq!(outs, vec![Out::Signal("behaviorChanged")]);
@@ -1216,10 +1219,10 @@ fn the_control_box_dialog_holds_its_edits_until_ok() {
     dialog.set_note(&port, "Roll").expect("note");
     assert_eq!(dialog.note(&port), "Roll");
     assert_eq!(port.xml(), before);
-    assert!(held_has_edits());
+    assert!(has_edits(&start));
     // OK: the held edits are written in one Undo step.
     let held = take_held(&start).expect("a hold");
-    assert!(!held_has_edits());
+    assert!(!has_edits(&start));
     with_open(&port, |m| {
         m.record_step(
             StepPlace::FlowEditor,
@@ -1250,9 +1253,9 @@ fn cancel_drops_what_the_dialog_held() {
     let dialog = ItemBinding::held(at.clone(), Some(0));
     let before = port.xml();
     dialog.set_note(&port, "Never saved").expect("note");
-    assert!(held_has_edits());
+    assert!(has_edits(&start));
     release(&start);
-    assert!(!held_has_edits());
+    assert!(!has_edits(&start));
     assert!(held(&start).is_none());
     assert_eq!(port.xml(), before);
     // With no hold open the same call writes at once, as a page row's model does.

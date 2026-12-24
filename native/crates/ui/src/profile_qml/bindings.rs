@@ -22,7 +22,9 @@ use gremlin_core::action_analysis::sequence_feedback;
 use gremlin_core::event::InputType;
 use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::{default_virtual_button, normalize_uuid, ProfileModel, Refusal};
+use gremlin_core::profile_model::{
+    default_virtual_button, needs_virtual_button, normalize_uuid, ProfileModel, Refusal,
+};
 use gremlin_core::profile_xml::{Binding, Element};
 
 use super::{edit_refused, with_open, Out, ProfilePort, SlotError};
@@ -110,17 +112,10 @@ pub fn release(start: &str) {
     drop(take_held(start));
 }
 
-/// True while any open hold holds an edit (the control box dialog has changes not applied yet).
-pub fn held_has_edits() -> bool {
-    with_held(|h| h.values().any(|e| !e.is_empty()))
-}
-
 /// What Treat as `behavior` gives an input of `input_type`: a virtual button for an axis or a hat
 /// treated as a button (`ProfileModel::set_behavior`'s rule, 04 S70).
 fn virtual_button_for(input_type: InputType, behavior: InputType) -> Option<Element> {
-    if behavior == InputType::JoystickButton
-        && matches!(input_type, InputType::JoystickAxis | InputType::JoystickHat)
-    {
+    if needs_virtual_button(input_type, behavior) {
         default_virtual_button(input_type)
     } else {
         None
