@@ -142,8 +142,8 @@ pub trait HistoryFiles: Send + Sync {
     fn ends_cut(&self, area: &str) -> bool;
     /// Appends text (making the folder when needed).
     fn append_area(&self, area: &str, text: &str) -> io::Result<()>;
-    /// Replaces the file with text (written safely).
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()>;
+    /// Replaces the file with these bytes (written safely).
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()>;
     fn remove_area(&self, area: &str) -> io::Result<()>;
     fn area_size(&self, area: &str) -> u64;
     fn kept_read(&self, name: &str) -> Option<Vec<u8>>;

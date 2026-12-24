@@ -152,8 +152,8 @@ impl PruneError {
 pub enum PruneStep {
     /// The file stays as it is; the kept files its entries need.
     Same(HashSet<String>),
-    /// The file is rewritten with this text; the kept files its entries need.
-    Write(String, HashSet<String>),
+    /// The file is rewritten with these bytes; the kept files its entries need.
+    Write(Vec<u8>, HashSet<String>),
     /// The old program's clean-up raised here: nothing more is written, no kept file removed.
     Fail(Unwritable),
 }
@@ -179,18 +179,44 @@ impl Limit {
 /// One area file's clean-up (`history.prune`'s loop body): entries older than
 /// `oldest` (`clock.now() - days * 86400`) go ("History cleared" ones stay), only the
 /// newest [`SNAPSHOTS`] whole profiles of each profile stay whole, then the oldest go
-/// until the file fits `limit`. `text` is the file's text as read (`_text`).
-pub fn prune_area(text: &str, oldest: f64, limit: Limit) -> PruneStep {
-    let mut kept: Vec<Entry> = history_parse(text)
-        .into_iter()
-        .filter(|e| at_of(e) >= oldest || is_cleared(e))
-        .collect();
+/// until the file fits `limit`. `data` is the file's bytes as read.
+///
+/// A line with bytes that aren't UTF-8 (read with each one replaced) is written again from its
+/// own bytes, never with U+FFFD, and never trimmed (the lead's H2 words): it stays whole.
+pub fn prune_area(data: &(impl AsRef<[u8]> + ?Sized), oldest: f64, limit: Limit) -> PruneStep {
+    let data = data.as_ref();
+    // Each line read: its entry and, when a byte had to be replaced, its own bytes.
+    let mut kept: Vec<Entry> = Vec::new();
+    let mut raw: Vec<Option<&[u8]>> = Vec::new();
+    for line in data.split(|b| *b == b'\n') {
+        let text = String::from_utf8_lossy(line);
+        let replaced = matches!(text, std::borrow::Cow::Owned(_));
+        for entry in history_parse(&text) {
+            if at_of(&entry) >= oldest || is_cleared(&entry) {
+                kept.push(entry);
+                raw.push(replaced.then_some(line));
+            }
+        }
+    }
+    let read = kept.clone();
     trim_snapshots(&mut kept);
-    let mut lines: Vec<String> = Vec::with_capacity(kept.len());
-    for entry in &kept {
-        match writable_line(entry) {
-            Ok(line) => lines.push(line),
-            Err(e) => return PruneStep::Fail(e),
+    for (i, own) in raw.iter().enumerate() {
+        if own.is_some() {
+            kept[i].clone_from(&read[i]);
+        }
+    }
+    let mut lines: Vec<Vec<u8>> = Vec::with_capacity(kept.len());
+    for (entry, own) in kept.iter().zip(&raw) {
+        match own {
+            Some(bytes) => {
+                let mut line = bytes.to_vec();
+                line.push(b'\n');
+                lines.push(line);
+            }
+            None => match writable_line(entry) {
+                Ok(line) => lines.push(line.into_bytes()),
+                Err(e) => return PruneStep::Fail(e),
+            },
         }
     }
     let mut total: i128 = lines.iter().map(|l| l.len() as i128).sum();
@@ -205,11 +231,11 @@ pub fn prune_area(text: &str, oldest: f64, limit: Limit) -> PruneStep {
         total -= lines[i].len() as i128;
         dropped.insert(i);
     }
-    let new_text: String = lines
+    let new_text: Vec<u8> = lines
         .iter()
         .enumerate()
         .filter(|(i, _)| !dropped.contains(i))
-        .map(|(_, l)| l.as_str())
+        .flat_map(|(_, l)| l.iter().copied())
         .collect();
     let mut needed = HashSet::new();
     for (i, item) in kept.iter().enumerate() {
@@ -217,7 +243,7 @@ pub fn prune_area(text: &str, oldest: f64, limit: Limit) -> PruneStep {
             file_refs(&Value::Object(item.clone()), &mut needed);
         }
     }
-    if new_text == text {
+    if new_text == data {
         PruneStep::Same(needed)
     } else {
         PruneStep::Write(new_text, needed)

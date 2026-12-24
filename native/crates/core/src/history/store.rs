@@ -190,8 +190,7 @@ impl History {
             let Some(data) = self.files.read_area(area) else {
                 continue;
             };
-            let text_before = String::from_utf8_lossy(&data).into_owned();
-            match prune_area(&text_before, oldest, limit) {
+            match prune_area(&data, oldest, limit) {
                 PruneStep::Same(refs) => needed.extend(refs),
                 PruneStep::Write(text, refs) => {
                     self.files.write_area(area, &text).map_err(PruneError::Os)?;
@@ -267,7 +266,7 @@ impl History {
                     };
                     let file = format!("{area}.jsonl");
                     let result = match clear_area(&String::from_utf8_lossy(&data))? {
-                        Some(text) => self.files.write_area(area, &text),
+                        Some(text) => self.files.write_area(area, text.as_bytes()),
                         None => self.files.remove_area(area),
                     };
                     if let Err(e) = result {
