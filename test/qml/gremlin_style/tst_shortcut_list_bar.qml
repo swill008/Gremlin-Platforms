@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// qml/ShortcutList.qml (07 S133, 16 S58): with enough rows to show the scroll bar, every
+// row's key column ends before the bar and nothing is under it. Fails on the old code: the rows
+// were as wide as the list, so the bar covered "Ctrl+W", "Delete" and the rest of the column.
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import "../../../qml"
+
+TestCase {
+    id: testCase
+    name: "ShortcutListBar"
+    when: windowShown
+    width: 100
+    height: 100
+
+    Component {
+        id: harness
+        ApplicationWindow {
+            width: 420
+            height: 300
+            visible: true
+            property alias list: _list
+            ShortcutList {
+                id: _list
+                anchors.fill: parent
+                mouseRows: {
+                    var out = []
+                    for (var i = 0; i < 60; i++)
+                        out.push({ group: "Mouse", text: "Row " + i, keys: i === 3 ? "Drag from a point to a box, or from a box to a point" : "Ctrl+W" })
+                    return out
+                }
+            }
+        }
+    }
+
+    function find(name, from) {
+        if (from.objectName === name)
+            return from
+        var kids = from.children
+        for (var i = 0; i < kids.length; i++) {
+            var f = find(name, kids[i])
+            if (f)
+                return f
+        }
+        return null
+    }
+
+    function test_the_key_column_ends_before_the_scroll_bar() {
+        var win = createTemporaryObject(harness, testCase)
+        verify(win !== null)
+        tryVerify(function() { return win.visible })
+        var view = find("shortcutsList", win.contentItem)
+        var bar = find("shortcutsBar", win.contentItem)
+        verify(view !== null && bar !== null)
+        tryVerify(function() { return bar.visible })
+        var keys = find("shortcutKeys", view.contentItem)
+        verify(keys !== null)
+        var right = keys.mapToItem(view, keys.width, 0).x
+        var barLeft = bar.mapToItem(view, 0, 0).x
+        verify(right <= barLeft, "the keys end at " + right + ", the bar starts at " + barLeft)
+    }
+}

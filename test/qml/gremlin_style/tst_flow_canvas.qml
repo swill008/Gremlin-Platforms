@@ -398,6 +398,19 @@ TestCase {
         compare(callsOf("zoom")[0].args.percent, 125)
     }
 
+    // 16 S105: "into view" leaves out the part of the chart under an open unpinned side
+    // panel. Fails on the old code: the box at x 1024..1184 counted as in view while the
+    // panel (400 wide) covered it, so the chart stayed where it was.
+    function test_bring_into_view_leaves_out_the_part_under_a_panel() {
+        var view = find("flowCanvasView")
+        verify(view !== null)
+        win.canvas.coveredRight = 400
+        win.canvas.bringIntoView(["b4"])
+        var right = (1024 + testCase.layout.box.w) * win.canvas.zoom
+        verify(right <= view.contentX + view.width - 400 + 1,
+               "the box ends at " + right + ", the visible part at " + (view.contentX + view.width - 400))
+    }
+
     function test_only_boxes_in_view_are_made() {
         win.ed.chartJson = bigChart()
         var made = countPrefix("flowBox:")

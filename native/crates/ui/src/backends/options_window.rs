@@ -589,7 +589,12 @@ impl RustOptionsWindowBackend {
     fn write_json(&self, key: (&str, &str, &str), call: &str, json: Json) {
         if let Err(error) = self.config.set(key.0, key.1, key.2, Setting::Json(json)) {
             log_raised(call, &error);
+            return;
         }
+        // The Add Action Menu and the auto-loading list are read live by the windows that show
+        // them (the Binding Flow Editor's Action Library, 16 S135): they follow this notice.
+        self.notices
+            .send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
     }
 }
 

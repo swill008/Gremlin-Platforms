@@ -171,7 +171,7 @@ Item {
             clip: true
             model: _list.shown
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { id: _bar }
+            ScrollBar.vertical: ScrollBar { id: _bar; objectName: "shortcutsBar" }
             delegate: Item {
                 id: _row
                 required property var modelData
@@ -211,6 +211,7 @@ Item {
                     }
                     Text {
                         id: _keys
+                        objectName: "shortcutKeys"
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right
                         anchors.rightMargin: Style.dp(10)
