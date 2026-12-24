@@ -15,12 +15,25 @@
 //! (`combined`), when an event out of order resets them, to both lists one after the other. A
 //! Hat Buttons never did (each direction gets a button value of its own), nor a Double Tap acting
 //! on one or the other. Connections can't keep "now and then", so one of the three holding a
-//! changer that could change its value, with something after it, is refused. The converter and
-//! the check read every container the same way here; a case that can't be shown the same is
-//! refused with the reason (16 S296).
+//! changer that could change its value, with something after it, is refused.
+//!
+//! A Tempo and every Double Tap also handed one value to both their lists at times, so a changer
+//! in one list changed what the other got: on a reset (the first list, then the second, with one
+//! value), and every time in three cases: a Tempo acting on press (the short list's press value
+//! is the long list's; the release after a long press runs the long list, then the short one,
+//! with one value) and a Double Tap acting on both taps (single, then double, with one value on
+//! the second tap and its release). Connections give each list its own copy, so those are refused
+//! too. The converter and the check read every container the same way here; a case that can't
+//! be shown the same is refused with the reason (16 S296).
+//!
+//! The check reads the old side through these same functions, so it can't catch a case this
+//! file misreads: only tests built from the old Python code can.
+
+use std::collections::HashMap;
 
 use super::memory_split::MemoryRule;
 use super::old_reader::{self, OldLibrary, OldList, CHANGED_THE_VALUE, OLD_LISTS, REFERENCE};
+use crate::flow::OUT;
 use crate::profile_xml::Element;
 
 const CONDITION: &str = "condition";
@@ -46,18 +59,36 @@ const HAT: &str = "the input is treated as a hat, and a push that changes the br
 const MEMORY: &str = "an action after it keeps a memory (a Tempo, a Chain or a Condition, for \
     example), and each of its lists would get its own.";
 
-/// ONE-TIME (OT-8): why a value changer inside a container that handed its value on now and then
-/// can't be converted (16 S296).
+/// ONE-TIME (OT-8): why a value changer inside a container that handed its value on now and then,
+/// or to its other list, can't be converted (16 S296). Each sentence says when the old one did it.
 const NOW_AND_THEN: &str = "connections can't keep a change that reached them only then.";
+const OWN_COPY: &str = "connections give each list its own copy of the value.";
 const SMART_TOGGLE_WHEN: &str = "A Response Curve, Axis Sensitivity or Merge Axis inside a Smart \
     Toggle changed the value the actions after the Smart Toggle got on the press that started it, \
     and only then: ";
 const TEMPO_WHEN: &str = "A Response Curve or Merge Axis inside a Tempo changed the value the \
-    actions after the Tempo, or its long list, got when a second press came before the release \
-    (it reset the Tempo), and only then: ";
+    actions after the Tempo got when a second press came before the release (it reset the Tempo, \
+    running both its lists with that press's value), and only then: ";
+const TEMPO_RESET: &str = "A Response Curve or Merge Axis in a Tempo's short list changed the \
+    value its long list got when a second press came before the release (it reset the Tempo, \
+    running both lists with one value, the short list first), and only then: ";
+const TEMPO_PRESS_LONG: &str = "A Response Curve or Merge Axis in a Tempo's short list changed \
+    the value its long list got: the Tempo acts on press, so on every long press both lists got \
+    the one press value, the short list first; ";
+const TEMPO_PRESS_SHORT: &str = "A Response Curve or Merge Axis in a Tempo's long list changed \
+    the value its short list got: the Tempo acts on press, so on the release after every long \
+    press both lists got the one release value, the long list first; ";
 const DOUBLE_TAP_WHEN: &str = "A Response Curve or Merge Axis inside a Double Tap acting on both \
-    taps changed the value the actions after the Double Tap, or its double-tap list, got when a \
-    release came with no press before it (it reset the Double Tap), and only then: ";
+    taps changed the value the actions after the Double Tap got when a release came with no \
+    press before it (it reset the Double Tap, running both its lists with that release), and \
+    only then: ";
+const DOUBLE_TAP_RESET: &str = "A Response Curve or Merge Axis in a Double Tap's single-tap list \
+    changed the value its double-tap list got when an event out of order (a press while a tap \
+    was still held, for example) reset the Double Tap, running both lists with one value, the \
+    single-tap list first, and only then: ";
+const DOUBLE_TAP_BOTH: &str = "A Response Curve or Merge Axis in a Double Tap's single-tap list \
+    changed the value its double-tap list got: the Double Tap acts on both taps, so on every \
+    second tap and its release both lists got the one value, the single-tap list first; ";
 
 /// True for a Condition and a Chain: they handed the value they were given to the one list they
 /// ran (a branch, a step), so the actions after them follow the end of each ([`branches`]).
@@ -65,10 +96,15 @@ pub(super) fn branched(kind: &str) -> bool {
     kind == CONDITION || kind == CHAIN
 }
 
-/// True for a Double Tap acting on both taps (`activate-on` "combined").
-fn combined(action: &Element) -> bool {
+/// True when the old action's `activate-on` is `on`: a Double Tap acting on both taps
+/// ("combined"), a Tempo acting on press ("press").
+fn activates_on(action: &Element, on: &str) -> bool {
     old_reader::property_value(action, "activate-on")
-        .is_some_and(|on| on.trim().eq_ignore_ascii_case("combined"))
+        .is_some_and(|value| value.trim().eq_ignore_ascii_case(on))
+}
+
+fn combined(action: &Element) -> bool {
+    activates_on(action, "combined")
 }
 
 /// True when the old action handed the value it was given to its lists, always or now and then.
@@ -80,10 +116,15 @@ fn hands_on(action: &Element) -> bool {
     }
 }
 
+/// The answers of [`changes`] for one question, per old action and `buttons`.
+type Known = HashMap<(String, bool), bool>;
+
 /// True when the old action `id`, given a value handed on, changed it: a value changer, or a
 /// container that handed it on to a list that changed it. `buttons`: the value is a button's (a
-/// Tempo and a Double Tap ran on those alone), which an Axis Sensitivity left as it was.
-fn changes(library: &OldLibrary<'_>, id: &str, buttons: bool, depth: usize) -> bool {
+/// Tempo and a Double Tap ran on those alone), which an Axis Sensitivity left as it was. Each
+/// answer is worked out once; an id met again while it is being worked out (an old loop, which
+/// the walks refuse after this) adds nothing, as in [`MemoryRule::copied`].
+fn changes(library: &OldLibrary<'_>, id: &str, buttons: bool, known: &mut Known) -> bool {
     let Some(action) = library.get(id) else {
         return false;
     };
@@ -91,25 +132,42 @@ fn changes(library: &OldLibrary<'_>, id: &str, buttons: bool, depth: usize) -> b
     if CHANGED_THE_VALUE.contains(&kind) {
         return !(buttons && kind == AXIS_SENSITIVITY);
     }
-    if depth > 32 || !hands_on(action) {
+    if !hands_on(action) {
         return false;
     }
-    let buttons = buttons || kind == TEMPO || kind == DOUBLE_TAP;
-    list_changes(library, &old_reader::lists_of(action), buttons, depth)
+    let key = (old_reader::key(id), buttons);
+    if let Some(answer) = known.get(&key) {
+        return *answer;
+    }
+    known.insert(key.clone(), false);
+    let inner = buttons || kind == TEMPO || kind == DOUBLE_TAP;
+    let answer = list_changes(library, &old_reader::lists_of(action), inner, known);
+    known.insert(key, answer);
+    answer
 }
 
-fn list_changes(library: &OldLibrary<'_>, lists: &[OldList], buttons: bool, depth: usize) -> bool {
+fn list_changes(
+    library: &OldLibrary<'_>,
+    lists: &[OldList],
+    buttons: bool,
+    known: &mut Known,
+) -> bool {
     lists
         .iter()
         .flat_map(|list| list.ids.iter())
-        .any(|child| changes(library, child, buttons, depth + 1))
+        .any(|child| changes(library, child, buttons, known))
 }
 
 /// True when the old action is a Condition or a Chain whose lists change the value it was given,
 /// so the actions after it follow the end of each of its lists.
 pub(super) fn carries(library: &OldLibrary<'_>, action: &Element) -> bool {
     branched(old_reader::kind_of(action))
-        && list_changes(library, &old_reader::lists_of(action), false, 0)
+        && list_changes(
+            library,
+            &old_reader::lists_of(action),
+            false,
+            &mut Known::new(),
+        )
 }
 
 /// The Condition's or Chain's lists, one per point in its old order (true, then false; step 1 to
@@ -194,26 +252,48 @@ fn runs_something(library: &OldLibrary<'_>, list: &OldList) -> bool {
 }
 
 /// Why the Smart Toggle, Tempo or Double Tap `action` can't be converted, in plain words; None
-/// when it can (or it is another kind). `later`: actions run after it in its list. A change in
-/// its first list also reached its second when a reset ran both (a Tempo, a Double Tap).
+/// when it can (or it is another kind). `later`: actions run after it in its list. Also refused:
+/// a change in a Tempo's or a Double Tap's first list (short, single) that reached its second,
+/// and in a Tempo acting on press, a change in its long list that reached its short one.
 pub(super) fn now_and_then(
     library: &OldLibrary<'_>,
     action: &Element,
     later: bool,
 ) -> Option<String> {
-    let (buttons, when) = match old_reader::kind_of(action) {
-        SMART_TOGGLE => (false, SMART_TOGGLE_WHEN),
-        TEMPO => (true, TEMPO_WHEN),
-        DOUBLE_TAP if combined(action) => (true, DOUBLE_TAP_WHEN),
+    let kind = old_reader::kind_of(action);
+    let ((first, second), buttons) = match kind {
+        SMART_TOGGLE => ((OUT, ""), false),
+        TEMPO => (("short", "long"), true),
+        DOUBLE_TAP => (("single", "double"), true),
         _ => return None,
     };
     let lists = old_reader::lists_of(action);
-    let changed: Vec<bool> = lists
-        .iter()
-        .map(|list| list_changes(library, std::slice::from_ref(list), buttons, 0))
-        .collect();
-    // Both lists held something: the first is the short or single one (their old order).
-    let into_second = lists.len() == 2 && changed[0] && runs_something(library, &lists[1]);
-    let into_after = later && changed.iter().any(|c| *c);
-    (into_second || into_after).then(|| format!("{when}{NOW_AND_THEN}"))
+    let list = |point: &str| lists.iter().find(|l| l.point == point);
+    let changed = |point: &str| {
+        list(point).is_some_and(|l| {
+            list_changes(library, std::slice::from_ref(l), buttons, &mut Known::new())
+        })
+    };
+    let runs = |point: &str| list(point).is_some_and(|l| runs_something(library, l));
+    let on_press = kind == TEMPO && activates_on(action, "press");
+    let every_time = on_press || (kind == DOUBLE_TAP && combined(action));
+    let why = if later && hands_on(action) && (changed(first) || changed(second)) {
+        match kind {
+            SMART_TOGGLE => format!("{SMART_TOGGLE_WHEN}{NOW_AND_THEN}"),
+            TEMPO => format!("{TEMPO_WHEN}{NOW_AND_THEN}"),
+            _ => format!("{DOUBLE_TAP_WHEN}{NOW_AND_THEN}"),
+        }
+    } else if kind != SMART_TOGGLE && changed(first) && runs(second) {
+        match (kind, every_time) {
+            (TEMPO, true) => format!("{TEMPO_PRESS_LONG}{OWN_COPY}"),
+            (TEMPO, false) => format!("{TEMPO_RESET}{NOW_AND_THEN}"),
+            (_, true) => format!("{DOUBLE_TAP_BOTH}{OWN_COPY}"),
+            (_, false) => format!("{DOUBLE_TAP_RESET}{NOW_AND_THEN}"),
+        }
+    } else if on_press && changed(second) && runs(first) {
+        format!("{TEMPO_PRESS_SHORT}{OWN_COPY}")
+    } else {
+        return None;
+    };
+    Some(why)
 }
