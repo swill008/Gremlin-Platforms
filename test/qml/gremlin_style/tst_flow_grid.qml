@@ -217,7 +217,7 @@ TestCase {
         verify(w !== null)
         var rows = [{ id: "dev/button 1", device: "dev", control: "button 1", label: "Button 1", bound: true,
                       kind: "button", index: 1 }]
-        w.editor.setupJson = JSON.stringify({ filter: "all", find: "", selected: "",
+        w.editor.setupJson = JSON.stringify({ filter: "all", find: "", selected: "dev/button 1",
                                               devices: [{ id: "dev/", name: "Stick", plugged: true,
                                                           groups: [{ title: "Buttons", rows: rows }] }] })
         var item = null
