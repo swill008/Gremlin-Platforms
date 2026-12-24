@@ -17,7 +17,7 @@ use crate::flow::{
     connections_of, place_of, remap_ids, set_place, BoxConnection, BoxId, FlowGraph,
 };
 use crate::naming::clean;
-use crate::pack_refs::{rewrite, FileMoves, RefMoves};
+use crate::pack_refs::{refs_of, rewrite, FileMoves, PackRef, RefMoves};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_xml::{parse_element, Element, Node};
 
@@ -126,9 +126,18 @@ pub struct SavedFlow {
     /// setting; "reply" names none), with what an insert needs to Create it. Empty for a flow with
     /// no Send OSC box. Id order = first use in `boxes`.
     pub osc_targets: Vec<FlowOscTarget>,
+    /// One row for each OSC input a box of the flow names (a reference by its uid, else by type
+    /// and number), as OSC's file holds it (`OscRow::to_json`: uid, type, id, label, address and
+    /// the settings) and a Device Pack's `osc` rows do, so an insert can Create a missing one with
+    /// its address (the lead, 2026-12-24, as Q4 a for targets). Empty when no box names one.
+    /// Order = first use in `boxes`.
+    pub osc_inputs: Vec<OscInputRow>,
     /// Built-ins only (16 S165); None for Mine and Imported, and never written by Export.
     pub texts: Option<FlowTexts>,
 }
+
+/// An OSC input's row, as OSC's file holds it (see [`SavedFlow::osc_inputs`]).
+pub type OscInputRow = serde_json::Map<String, serde_json::Value>;
 
 /// Why a flow breaks the rules of a kept flow (contract A 3.4).
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -292,6 +301,8 @@ impl SavedFlow {
             .iter()
             .filter_map(|id| self.osc_targets.iter().find(|t| &t.id == id).cloned())
             .collect();
+        // 6 b. Only the OSC input rows a box names, once each (the lead, 2026-12-24).
+        let osc_inputs = osc_inputs_named(&boxes, &self.osc_inputs);
         SavedFlow {
             name: item_name(&self.name),
             description: self.description.clone(),
@@ -300,6 +311,7 @@ impl SavedFlow {
             open_ends,
             stick: self.stick.as_deref().map(stick_id),
             osc_targets,
+            osc_inputs,
             texts: self.texts.clone(),
         }
     }
@@ -381,6 +393,39 @@ pub fn number_open_ends(spots: Vec<(BoxId, Place)>) -> Vec<OpenEnd> {
         .zip(1..)
         .map(|((to, _), n)| OpenEnd { n, to })
         .collect()
+}
+
+/// The one owner of which OSC input rows the boxes name (the lead, 2026-12-24): each OSC
+/// reference a box holds (`pack_refs`, `PackRef::Osc`) matched to a row of `rows` by its uid,
+/// else, when it has no uid, by type and number; each row once, in the order the boxes first
+/// name them. A reference no row matches names none. `normalized` and the cut call it.
+pub(crate) fn osc_inputs_named(boxes: &[Element], rows: &[OscInputRow]) -> Vec<OscInputRow> {
+    let text = |row: &OscInputRow, key: &str| {
+        row.get(key)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase()
+    };
+    let mut named: Vec<OscInputRow> = Vec::new();
+    for found in boxes.iter().flat_map(|b| refs_of(&et_tostring(b))) {
+        let PackRef::Osc { uid, kind, number } = found else {
+            continue;
+        };
+        let row = rows.iter().find(|row| {
+            if uid.is_empty() {
+                number != 0
+                    && text(row, "type") == kind
+                    && row.get("id").and_then(serde_json::Value::as_i64) == Some(number)
+            } else {
+                text(row, "uid") == uid
+            }
+        });
+        if let Some(row) = row.filter(|row| !named.contains(row)) {
+            named.push(row.clone());
+        }
+    }
+    named
 }
 
 /// The OSC target ids the boxes' Send OSC `target` settings name, in the order the boxes first

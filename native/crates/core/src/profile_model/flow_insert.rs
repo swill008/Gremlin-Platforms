@@ -166,6 +166,7 @@ impl ProfileModel {
                 boxes: boxes.clone(),
                 open_ends: open_ends.clone(),
                 osc_targets: Vec::new(),
+                osc_inputs: Vec::new(),
                 stick: None,
                 texts: None,
             };

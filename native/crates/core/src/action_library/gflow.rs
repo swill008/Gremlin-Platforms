@@ -8,15 +8,16 @@
 //! `<level>`, `<origin>` and `<saved>` (folder files only), one `<open-end n to/>` per open end
 //! in number order, `<stick id/>` (open end 1's stick, when the flow names one; Q3 a), `<boxes>` holding the `<action>` elements as a version 17 profile's
 //! `<library>` holds them, `<osc-targets>` (when a box names one, D-Q9 a; with each target's
-//! network address and port in folder files and exports alike, the user's Q4 a), then `<texts>`
-//! (built-ins only). `program` is information
+//! network address and port in folder files and exports alike, the user's Q4 a), `<osc-inputs>`
+//! (one `<osc-input>` per OSC input row a box names, the row as JSON text, in folder files and
+//! exports alike; the lead, 2026-12-24), then `<texts>` (built-ins only). `program` is information
 //! only, never checked.
 
 use crate::profile_xml::{document_text, parse_element, Element, Node};
 
 use super::flow::{
     stick_id, FlowFault, FlowLevel, FlowNote, FlowOscTarget, FlowTexts, NoteTarget, OpenEnd,
-    SavedFlow,
+    OscInputRow, SavedFlow,
 };
 use super::store::{ItemOrigin, SavedAt};
 use super::{FLOW_FORMAT, READABLE_FLOW_FORMATS};
@@ -153,6 +154,10 @@ pub fn read_gflow(text: &str) -> Result<(SavedFlow, FolderFacts), FlowFileError>
         None => Vec::new(),
         Some(node) => read_osc_targets(node)?,
     };
+    let osc_inputs = match root.child("osc-inputs") {
+        None => Vec::new(),
+        Some(node) => read_osc_inputs(node)?,
+    };
     let texts = match root.child("texts") {
         None => None,
         Some(node) => Some(read_texts(node)?),
@@ -165,6 +170,7 @@ pub fn read_gflow(text: &str) -> Result<(SavedFlow, FolderFacts), FlowFileError>
         open_ends,
         stick,
         osc_targets,
+        osc_inputs,
         texts,
     };
     flow.check()?;
@@ -218,6 +224,16 @@ pub fn write_gflow(flow: &SavedFlow, used: FileUse, program_version: &str) -> St
         }
         push(&mut root, targets);
     }
+    // The lead (2026-12-24, the same reasoning as Q4 a): every file, an export too, holds the row
+    // of each OSC input a box names, so an insert can Create a missing one with its address.
+    if !flow.osc_inputs.is_empty() {
+        let mut inputs = Element::new("osc-inputs");
+        for row in &flow.osc_inputs {
+            let json = serde_json::Value::Object(row.clone()).to_string();
+            push(&mut inputs, Element::with_text("osc-input", &json));
+        }
+        push(&mut root, inputs);
+    }
     if let (FileUse::BuiltIn, Some(texts)) = (used, &flow.texts) {
         push(&mut root, write_texts(texts));
     }
@@ -269,6 +285,27 @@ fn read_osc_targets(node: &Element) -> Result<Vec<FlowOscTarget>, FlowFileError>
                 host: text("host"),
                 port,
             })
+        })
+        .collect()
+}
+
+/// The `<osc-input>` rows, each OSC's own row as JSON text: one that isn't a JSON object, or has
+/// no text `uid`, is damaged (main's Q5 a; the details go to the log only).
+fn read_osc_inputs(node: &Element) -> Result<Vec<OscInputRow>, FlowFileError> {
+    node.elements()
+        .filter(|e| e.tag == "osc-input")
+        .map(|e| {
+            let row = e
+                .text()
+                .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
+            let Some(serde_json::Value::Object(row)) = row else {
+                return Err(damaged("an OSC input row isn't a set of settings"));
+            };
+            let uid = row.get("uid").and_then(serde_json::Value::as_str);
+            if uid.is_none_or(|uid| uid.trim().is_empty()) {
+                return Err(damaged("an OSC input has no uid"));
+            }
+            Ok(row)
         })
         .collect()
 }

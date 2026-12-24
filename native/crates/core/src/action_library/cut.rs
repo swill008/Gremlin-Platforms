@@ -134,6 +134,7 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
             description: String::new(),
             level: FlowLevel::Advanced,
             osc_targets,
+            osc_inputs: Vec::new(),
             boxes,
             open_ends,
             stick,

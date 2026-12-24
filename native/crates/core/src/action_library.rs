@@ -26,7 +26,7 @@ pub mod store;
 pub use built_in::{load_built_ins, BuiltInEntry};
 pub use flow::{
     number_open_ends, FlowFault, FlowLevel, FlowNote, FlowOscTarget, FlowTexts, NoteTarget,
-    OpenEnd, SavedFlow,
+    OpenEnd, OscInputRow, SavedFlow,
 };
 pub use gflow::{read_gflow, write_gflow, FileUse, FlowFileError, FolderFacts};
 pub use store::{

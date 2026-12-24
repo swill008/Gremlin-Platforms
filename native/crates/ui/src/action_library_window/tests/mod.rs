@@ -135,6 +135,7 @@ pub(super) fn flow(
             .collect(),
         stick: None,
         osc_targets: Vec::new(),
+        osc_inputs: Vec::new(),
         texts: None,
     }
 }

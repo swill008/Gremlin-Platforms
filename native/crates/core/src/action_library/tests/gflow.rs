@@ -379,3 +379,54 @@ fn a_stick_id_that_isnt_a_device_id_is_one_rule_for_reader_and_writer() {
         ))
     );
 }
+
+#[test]
+fn osc_input_rows_round_trip_in_folder_files_and_exports() {
+    // The lead (2026-12-24, as Q4 a): every file keeps each named OSC input's row, so an insert
+    // can Create a missing one with its address; a flow with none writes no <osc-inputs> part.
+    use super::support::{osc_row, osc_test};
+    let mut flow = osc_flow();
+    flow.boxes.push(osc_test("b5", "button", 5, "u-fader"));
+    flow.osc_inputs = vec![osc_row("u-fader", "button", 5, "/fader/1")];
+    let flow = flow.normalized(&places());
+    assert_eq!(flow.osc_inputs.len(), 1);
+    for used in [
+        FileUse::Export,
+        FileUse::Folder(ItemOrigin::Mine, SavedAt(3)),
+        FileUse::BuiltIn,
+    ] {
+        let text = write_gflow(&flow, used, "2.0.7");
+        assert!(
+            text.contains("</osc-targets>\n    <osc-inputs>\n        <osc-input>{"),
+            "{text}"
+        );
+        assert!(text.contains("/fader/1"), "{text}");
+        assert_eq!(read_gflow(&text).unwrap().0, flow);
+    }
+    let plain = write_gflow(&press("x"), FileUse::Export, "2.0.7");
+    assert!(!plain.contains("osc-input"), "{plain}");
+    assert!(!GOLDEN.contains("osc-inputs"));
+}
+
+#[test]
+fn an_osc_input_row_that_cant_be_read_makes_the_file_damaged() {
+    for (row, detail) in [
+        ("not json", "an OSC input row isn't a set of settings"),
+        ("[1, 2]", "an OSC input row isn't a set of settings"),
+        (r#"{"type": "button", "id": 5}"#, "an OSC input has no uid"),
+        (
+            r#"{"uid": " ", "type": "button"}"#,
+            "an OSC input has no uid",
+        ),
+    ] {
+        let file = file_with("1", "", ONE_TEMPO).replace(
+            "</boxes>",
+            &format!("</boxes><osc-inputs><osc-input>{row}</osc-input></osc-inputs>"),
+        );
+        assert_eq!(
+            read_gflow(&file),
+            Err(FlowFileError::Damaged(detail.to_owned())),
+            "{row}"
+        );
+    }
+}

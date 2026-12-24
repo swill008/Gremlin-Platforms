@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use crate::action_library::{ActionLibrary, FlowLevel, OpenEnd, SavedFlow};
+use crate::action_library::{ActionLibrary, FlowLevel, OpenEnd, OscInputRow, SavedFlow};
 use crate::clock::VirtualClock;
 use crate::file_refs::Places;
 use crate::profile_xml::{parse_element, Element};
@@ -104,6 +104,7 @@ pub(super) fn flow(name: &str, boxes: Vec<Element>, open_ends: &[(u32, &str)]) -
             .collect(),
         stick: None,
         osc_targets: Vec::new(),
+        osc_inputs: Vec::new(),
         texts: None,
     }
 }
@@ -211,4 +212,30 @@ impl World {
         out.sort();
         out
     }
+}
+
+/// A Condition box that tests OSC input `kind` `number` (`uid`: its `osc-uid`, "" for none).
+pub(super) fn osc_test(id: &str, kind: &str, number: i64, uid: &str) -> Element {
+    let prop = |t: &str, name: &str, value: &str| {
+        format!(r#"<property type="{t}"><name>{name}</name><value>{value}</value></property>"#)
+    };
+    let mut input = prop("string", "device-guid", crate::device_class::UUID_OSC)
+        + &prop("string", "input-type", kind)
+        + &prop("int", "input-id", &number.to_string());
+    if !uid.is_empty() {
+        input += &prop("string", "osc-uid", uid);
+    }
+    element(&format!(
+        r#"<action id="{id}" type="condition"><condition>{}<input>{input}</input></condition></action>"#,
+        prop("string", "condition-type", "joystick")
+    ))
+}
+
+/// An OSC input row as OSC's file holds it (`OscRow::to_json`'s keys, a few settings).
+pub(super) fn osc_row(uid: &str, kind: &str, number: i64, address: &str) -> OscInputRow {
+    serde_json::json!({"uid": uid, "type": kind, "id": number, "label": address,
+        "address": address, "mode": "button", "data": [], "deadzone": [0.0, 1.0]})
+    .as_object()
+    .unwrap()
+    .clone()
 }

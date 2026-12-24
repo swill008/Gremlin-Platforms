@@ -318,3 +318,26 @@ fn only_a_device_that_isnt_built_in_or_vjoy_is_a_stick() {
     assert!(!is_stick("", "T.16000M"), "no device");
     assert!(!is_stick("  ", ""), "no device");
 }
+
+#[test]
+fn normalized_keeps_only_the_osc_input_rows_a_box_names_once_each() {
+    // The lead (2026-12-24): the flow keeps a row for each OSC input its boxes name; by uid,
+    // else by type and number.
+    use super::support::{osc_row, osc_test};
+    let mut f = press("Osc");
+    f.boxes.push(osc_test("b4", "button", 5, "u-fader"));
+    f.boxes.push(osc_test("b5", "button", 5, "u-fader"));
+    f.boxes.push(osc_test("b6", "axis", 2, ""));
+    let fader = osc_row("u-fader", "button", 9, "/fader/1");
+    let knob = osc_row("u-knob", "axis", 2, "/knob/2");
+    let unused = osc_row("u-unused", "button", 1, "/unused");
+    f.osc_inputs = vec![unused, knob.clone(), fader.clone()];
+    let got = f.normalized(&places());
+    assert_eq!(
+        got.osc_inputs,
+        vec![fader, knob],
+        "named ones, once each, box order"
+    );
+    assert_eq!(got.normalized(&places()), got, "idempotent");
+    assert!(press("None").normalized(&places()).osc_inputs.is_empty());
+}
