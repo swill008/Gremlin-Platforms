@@ -39,7 +39,7 @@ How the lead's base names were read:
 | a_free_control_box_travels_with_its_device (changed) | core device_pack/tests/connections.rs | WORLD2 | 8c688a1c9 | FAILS-ON-OLD: connections.rs:556 | |
 | an_import_gives_taken_boxes_connections_and_starts_new_ids_and_keeps_places (changed) | core device_pack/tests/flow_import.rs | WORLD2 | 8c688a1c9 | FAILS-ON-OLD: flow_import.rs:64 (Place 40,120 vs 40,40) | |
 | tidy_everything_lays_out_with_the_drawn_heights | ui flow_editor_window/tests_box_lines.rs | WAPPLY (4465547e5) | 0fb74c9a2 | FAILS-ON-OLD: tests_box_lines.rs:118 "Tidy moved items off their bands' rows" | |
-| paused_draws_a_pause_gate_and_a_move_keeps_the_saved_place (changed) | ui flow_editor_window/tests_central.rs | WAPPLY (0ddff165b) | 0fb74c9a2 | FAILS-ON-OLD: tests_central.rs:530 (`origin {x:200}` still on the paused box) | Two other tests in the same file also fail on 0fb74c9a2 (not WAPPLY's, not changed by it): not_run_paused_is_on_the_pause_gate (:553) and a_binding_that_did_not_run_lights_up_to_the_gate_that_held_it (:577). Likely T9-OLD-REDS or the pause part; not checked further. |
+| paused_draws_a_pause_gate_and_a_move_keeps_the_saved_place (changed) | ui flow_editor_window/tests_central.rs | WAPPLY (0ddff165b) | 0fb74c9a2 | FAILS-ON-OLD: tests_central.rs:530 (`origin {x:200}` still on the paused box) | Two other tests in the same file also fail on 0fb74c9a2 (not WAPPLY's, not changed by it; the lead: known old reds, FINAL-A's list, fixed on pf9/t9): not_run_paused_is_on_the_pause_gate (:553) and a_binding_that_did_not_run_lights_up_to_the_gate_that_held_it (:577). Likely T9-OLD-REDS or the pause part; not checked further. |
 | a_lost_release_leaves_nothing_down | actions map_to_vjoy/tests.rs | F57B (f81c5da61) | 88ea6c388 | FAILS-ON-OLD: tests.rs:1391 "held after the lost release: [tempo on press: Button 6, tempo on release: 5, 6, double-tap exclusive: 5, 6, combined: 6]" | |
 | one_press_that_reaches_a_box_twice_leaves_no_hold_behind (changed) | actions map_to_vjoy/tests.rs | F57B | 88ea6c388 | FAILS-ON-OLD: tests.rs:1357 "held after the press: [tempo: Button 6]" | |
 | a_reset_after_a_dropped_release_lets_go_on_its_next_release (renamed and changed; not on the lead's list) | actions map_to_vjoy/tests.rs | F57B | 88ea6c388 | PASSES-ON-OLD | Press, Pause, release, Resume, press, release, 600 ms: nothing down on the old code too. Not diagnosed why the probe-free read does not catch it. |
@@ -56,22 +56,28 @@ How the lead's base names were read:
 
 ## Counts (rows above, one per test; the 12 frames Rust tests counted singly)
 
-FAILS-ON-OLD 33, PASSES-ON-OLD 4, DOESN'T COMPILE 13 (1 world test + 12 frames Rust tests), HANG 0. Total 50.
-By writer: WORLD-CORE 19 (16 fail, 2 pass, 1 no compile); WORLD2 6 (5 fail, 1 pass); WAPPLY 2 (2 fail); F57B 3 (2 fail, 1 pass); FRAMES 20 (8 QML fail, 12 no compile).
+FAILS-ON-OLD 35 (33 + the 2 VM tests below), PASSES-ON-OLD 4, DOESN'T COMPILE 13 (1 world test + 12 frames Rust tests), HANG 0. Total 52.
+By writer: WORLD-CORE 19 (16 fail, 2 pass, 1 no compile); WORLD2 6 (5 fail, 1 pass); WAPPLY 2 (2 fail); F57B 3 (2 fail, 1 pass); FRAMES 20 (8 QML fail, 12 no compile). The two VM tests (added after the lead's go): FRAMES 1 fail, WORLD2 1 fail.
 
 ## PASSES-ON-OLD
 
 1. core tests_world::a_place_kept_for_an_item_the_profile_no_longer_has_covers_nothing (WORLD-CORE 8c688a1c9): passes on c32526110, but FAILS on its own parent c6fbdef69 (tests_world.rs:175). Fine as a proof of 8c688a1c9; the base named in the brief is just older than the code it pins.
 2. core tests::five_hundred_bindings_lay_out_within_the_proposed_figure (changed only by the removal of the `bindings_total` check and a helper split): no behaviour change tested.
 3. core device_pack/tests/arrival.rs::a_restore_keeps_the_points_as_they_were_saved (WORLD2): a guard that restore keeps saved points; the old code already did.
-4. actions map_to_vjoy::tests::a_reset_after_a_dropped_release_lets_go_on_its_next_release (F57B, renamed): passes on 88ea6c388, so it does not prove f81c5da61. Not on the lead's list; the two on it fail correctly.
+4. actions map_to_vjoy::tests::a_reset_after_a_dropped_release_lets_go_on_its_next_release (F57B, renamed): passes on 88ea6c388, so it does not prove f81c5da61. Not on the lead's list; the two on it fail correctly. The lead: it is a guard (it releases and then checks, so it passes on both rules); F57B's proof is carried by the other two.
 
 Also, against 8c688a1c9's real parent c6fbdef69 (not the brief's base), two more pass: core tests::five_hundred_placed_bindings_lay_out_within_the_proposed_figure and ui tests_items::a_band_lists_every_binding_and_its_title_has_no_count. Both pin what c6fbdef69 already did, so they do not prove 8c688a1c9's applied checks (they fail on c32526110 only because that is the pre-world code).
 
-## Not done
+## Notes
 
-- ui qt_base cargo test `flow_actions_qml_tests.rs::action_list_reads_the_menus_rule` (changed by FRAMES: two new expected lines, "running frame" and "running insert"): not run, no VM cargo build was started (it needs a Qt build of ui; not in the lead's list). The new QML ran on the VM without cargo.
-- app `data_calls/tests_connections.rs::export_and_import_carry_the_flow` (WORLD2 changed it; app crate): not built.
+
+## The two VM tests (the lead's request, run on the VM, own target D:\target-ocpt9, claim.sh vm ocpt9 before each cargo command)
+
+| Test | File | Writer | Old commit | Result | Note |
+|---|---|---|---|---|---|
+| action_list_reads_the_menus_rule (the new lines "running frame" and "running insert") | ui flow_actions_qml_tests.rs (qt_base) | FRAMES | bd0497978 (the frames branch's base, parent of 3c7981285) | FAILS-ON-OLD: flow_actions_qml_tests.rs:364 `left == right`. Old code gives `running frame delete=off:The profile is running. ...` (new rule: delete=on) and `running insert box.add=off:The profile is running. frame.add=missing` (new rule: frame.add=on). The earlier lines (none, one, two, connection, running) are identical on both. | Test file from 918c1ba89 on bd0497978; `cargo test -p gremlin_ui --features qt_base --lib -- action_list_reads_the_menus_rule`, compiles, runs in its own process, 0.10 s. |
+| export_and_import_carry_the_flow (changed) | app shell/data_calls/tests_connections.rs (feature qt) | WORLD2 | 8c688a1c9 (bd0497978's parent) | FAILS-ON-OLD: tests_connections.rs:472 `assertion left == right failed: 0` (left 20, right 0): the imported flow was not moved down a row onto the band's first free row. | Test file from bd0497978 on 8c688a1c9; `cargo test -p gremlin_app --features qt --bins -- export_and_import_carry_the_flow`, compiles, 0.02 s. |
+
 - Per-test `--exact` runs were not needed: each file's tests ran together in under 4 s with no HANG; results are per test from the same run.
 
-Work places: box worktree /var/tmp/aibox-scratch/master/ocpt9/wt/w (detached, test files copied over, nothing committed), logs in ocpt9/logs/, target ocpt9/target; VM D:\src\ocpt9 (checked out at 918c1ba89), D:\tmp\ocpt9.
+Work places: box worktree /var/tmp/aibox-scratch/master/ocpt9/wt/w (detached, test files copied over, nothing committed), logs in ocpt9/logs/, target ocpt9/target; VM D:\src\ocpt9, D:\target-ocpt9 (the target can be deleted), D:\tmp\ocpt9.
