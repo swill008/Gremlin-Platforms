@@ -42,7 +42,8 @@ function boxState(lights, id) {
 }
 
 // The words under a lit box: its count (16 S108), its axis values (16 S110)
-// and where it stopped (16 S109), one per line.
+// and where it stopped (16 S109), on one line: the band under a row holds one
+// (flow_cull.js), and the words are never cut.
 function boxNote(lights, id) {
     if (!lights)
         return ""
@@ -60,7 +61,7 @@ function boxNote(lights, id) {
         lines.push(String(b.value_out))
     if (b.stop)
         lines.push(String(b.stop))
-    return lines.join("\n")
+    return lines.join(" · ")
 }
 
 // A connection's light: {lit, value, tip} (16 S110, S111).
@@ -74,6 +75,17 @@ function connection(lights, id) {
 // A gate's words for this record ("not run: another mode"), or "".
 function gateText(lights, start, gate) {
     return lights ? (lights.gates[start + "/" + gate] || "") : ""
+}
+
+// The words a drawn gate shows: the first of the gates `names` (flow_cull.js
+// gatesOf()'s `words`) that has some, or "".
+function gateWords(lights, start, names) {
+    for (var i = 0; names && i < names.length; i++) {
+        var t = gateText(lights, start, names[i])
+        if (t !== "")
+            return t
+    }
+    return ""
 }
 
 // A gate is lit when its path is lit and the record left it no words.

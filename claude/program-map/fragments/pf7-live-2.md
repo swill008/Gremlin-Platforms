@@ -4,7 +4,7 @@ section: 2
 
 page: 16
 section: 10
-- **PF7-F3A-1** (open, 2026-12-24; PF7-2; 16 S105; decision for the lead): the found words now cover what runs under them, but they still sit in the band between two rows, so they hide part of a loop note of the binding above ("loops through the W..." behind the backing). Removing the overlap needs the chart layout (Rust, `flow_layout`) to reserve that band, or the words placed elsewhere (picture 07 puts them right of the outline, at its top); not done.
+- **PF7-F3A-1** (closed 2026-12-24 by PF8-LIVEFIX and LIVEFIX-2: the found words are level with the row's boxes, right of the frame, and the layout keeps a band under each row (`flow_layout` `ROW` = `BOX.h` + `UNDER_ROW`, `qml/flow_cull.js`); was open, 2026-12-24; PF7-2; 16 S105; decision for the lead): the found words now cover what runs under them, but they still sit in the band between two rows, so they hide part of a loop note of the binding above ("loops through the W..." behind the backing). Removing the overlap needs the chart layout (Rust, `flow_layout`) to reserve that band, or the words placed elsewhere (picture 07 puts them right of the outline, at its top); not done.
 
 page: 16
 section: 11
