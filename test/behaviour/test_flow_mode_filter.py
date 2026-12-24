@@ -386,3 +386,23 @@ def test_the_choice_writes_nothing(ui: Ui, program: Program, rig: Rig) -> None:
     assert rig.path.read_bytes() == before, "the mode choice changed the profile"
     assert len(need(program, "history.list", limit=500)["entries"]) == entries
     assert need(program, "state").get("unsaved") is not True
+
+
+def test_a_mode_the_profile_lacks_is_not_found_and_changes_nothing(
+    ui: Ui, rig: Rig
+) -> None:
+    """Contract 3 (`set_mode_focus`: an unknown mode is `{"error": "No mode <name>.",
+    "code": "not_found"}`; flow_actions.js gives that JSON as the run's `result`, as
+    show.control's): the run answers `ran` true with `result.code` `not_found`, and
+    the chart keeps the mode chosen before (and nothing is dim from the bad name).
+    Fails on a build without it: the id `flowEditor.show.mode` is not declared."""
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    wait_for(ui, title, "Combat")
+    answer = ui.act(title, SHOW_MODE, mode="Nope")
+    assert answer.get("ran") is True, answer
+    result = answer["result"]
+    assert result["code"] == "not_found", answer
+    assert result["error"] == "No mode Nope.", answer
+    assert_dim(chart(ui, title), "Default")
+    assert chart(ui, title)["modeFocus"] == "Combat"
