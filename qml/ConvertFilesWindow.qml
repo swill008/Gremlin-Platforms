@@ -34,6 +34,19 @@ ApplicationWindow {
     // report, up to the screen; a longer content scrolls in the ScrollView.
     height: Math.min(Style.fitHeight(Style.dp(900), Screen),
                      _column.implicitHeight + 2 * Style.dp(16))
+    // The middle line the window is centred on (MainConvert sets it to the main window's); the
+    // window keeps it, and stays on the screen, as its height changes. NaN: not centred.
+    property real centreY: NaN
+    function keepCentred() {
+        if (isNaN(centreY))
+            return
+        var top = Screen.virtualY
+        var room = Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : Screen.height
+        var wanted = Math.round(centreY - height / 2)
+        y = room > 0 ? Math.max(top, Math.min(wanted, top + room - height)) : wanted
+    }
+    onHeightChanged: keepCentred()
+    onCentreYChanged: keepCentred()
     minimumWidth: Style.fitWidth(Style.dp(560), Screen)
     minimumHeight: Math.min(Style.dp(160), height)
     color: Style.background

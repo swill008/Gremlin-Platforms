@@ -140,6 +140,9 @@ TestCase {
         var column = named(win.contentItem, "convertIntro").parent
         function check(state) {
             var wanted = column.implicitHeight + 2 * 16
+            var cap = Style.fitHeight(Style.dp(900), win.screen)
+            verify(win.height >= Math.min(wanted, cap) - 4, state + ": height " + win.height
+                   + " cuts the content " + wanted + " (screen cap " + cap + ")")
             verify(win.height <= wanted + 40, state + ": height " + win.height
                    + " is not more than the content " + wanted + " plus margins")
         }
@@ -151,5 +154,32 @@ TestCase {
         win._files.canClose = true
         report(win)
         check("report")
+    }
+
+    // Fix round finding: y was set once from the first height, so a taller report left the window
+    // off-centre or past the screen's bottom. Fails on the old code (y never changed with height).
+    function test_the_window_stays_centred_and_on_screen_as_its_height_changes() {
+        var win = open()
+        var top = win.screen.virtualY
+        var room = win.screen.desktopAvailableHeight
+        win.centreY = top + room / 2
+        function check(state) {
+            tryVerify(function() { return win.y >= top }, 1000, state + ": not above the screen")
+            verify(win.y + win.height <= top + room + 1, state + ": bottom " + (win.y + win.height)
+                   + " is past the screen edge " + (top + room))
+            var middle = win.y + win.height / 2
+            verify(Math.abs(middle - (top + room / 2)) <= 1 || win.y === top
+                   || win.y + win.height === top + room, state + ": centred (middle " + middle + ")")
+        }
+        check("list")
+        win._files.phase = "converting"
+        win._files.canClose = false
+        win._files.changed()
+        check("converting")
+        win._files.canClose = true
+        report(win)
+        check("report")
+        win.centreY = top + room - 10  // a main window low on the screen: clamped, not off it
+        check("low main window")
     }
 }
