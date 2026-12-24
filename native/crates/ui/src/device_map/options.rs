@@ -45,8 +45,15 @@ pub const PROPS_SPLIT_MIN: f64 = 0.2;
 pub const PROPS_SPLIT_MAX: f64 = 0.8;
 pub const PRINT_AREA_SHOWN_DEFAULT: bool = false;
 pub const PROPS_SHOWN_DEFAULT: bool = true;
-/// Windows of their own, not editor panels: Reset Panels keeps their pin.
-const RESET_KEEPS: [&str; 2] = ["shortcuts", "options"];
+/// Windows of their own, not editor panels, and the Binding Flow Editor's panels (2.1): the
+/// Device Mapping Editor's Reset Panels keeps them.
+const RESET_KEEPS: [&str; 5] = [
+    "shortcuts",
+    "options",
+    "flow-setup",
+    "flow-library",
+    "flow-shortcuts",
+];
 pub const STYLE_KINDS: [&str; 4] = ["chip", "shape", "line", "text"];
 /// The Options pane's last group (`_PANE_GROUP`).
 pub const PANE_GROUP: (&str, &str, &str) = ("global", "internal", "device-map-options-group");
@@ -514,6 +521,9 @@ pub fn side_panel_default(panel_id: &str) -> Map<String, Json> {
     let (width, pinned, open) = match panel_id {
         "chips" => (260, true, true),
         "layers" => (300, false, false),
+        // The Binding Flow Editor's panels open pinned (approved pictures 03, 04, 05, 07).
+        "flow-setup" => (260, true, true),
+        "flow-library" => (300, true, true),
         _ => (260, false, false),
     };
     props(json!({"width": width, "pinned": pinned, "open": open}))
@@ -690,6 +700,28 @@ pub fn reset_panels(cfg: &dyn Settings) -> Res<()> {
         PANELS_GROUP,
         PROPS_SHOWN_KEY,
         Value::Bool(PROPS_SHOWN_DEFAULT),
+    ))
+}
+
+/// Another editor's Reset Panels (16 S59): only these panels' entries go back to their
+/// defaults; every other panel, and the divider and Properties, stay.
+pub fn reset_side_panels(cfg: &dyn Settings, ids: &[&str]) -> Res<()> {
+    panels_ready(cfg)?;
+    let stored = read(cfg, PANELS_GROUP, SIDE_PANELS_KEY)?;
+    let kept: Map<String, Json> = stored
+        .as_object()
+        .map(|m| {
+            m.iter()
+                .filter(|(k, _)| !ids.contains(&k.as_str()))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    gremlin(cfg.set(
+        SECTION,
+        PANELS_GROUP,
+        SIDE_PANELS_KEY,
+        Value::Json(Json::Object(kept)),
     ))
 }
 
