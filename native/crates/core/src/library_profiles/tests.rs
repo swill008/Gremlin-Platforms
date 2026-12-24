@@ -873,8 +873,9 @@ fn a_batch_never_writes_back_a_closed_profile_whose_read_replaced_characters() {
 
 /// The replaced-characters sentence is logged once per file, not on each re-read (a Search
 /// reads the same closed profile often): `load_here` asks `first_replaced_log` on each read of a
-/// file with replaced characters, and a file read clean never asks. Fails on the old code: no
-/// such rule (it logged on every read; `first_replaced_log` was not in the read at all).
+/// file with replaced characters, and a file read clean never asks. Fails on the old code
+/// (95e88fd7e) only because the test doesn't compile there (the decoder's result is new); it
+/// fails on a `load_here` that stops asking `first_replaced_log`.
 #[test]
 fn the_replaced_characters_log_line_comes_once_per_file() {
     let files = FakeFiles::default();

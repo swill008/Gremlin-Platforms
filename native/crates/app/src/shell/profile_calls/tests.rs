@@ -20,6 +20,8 @@ struct FakeWindow {
     unsaved: Mutex<bool>,
     takes: Mutex<bool>,
     problem: Mutex<String>,
+    /// What the open profile's read noted (`load_warnings`).
+    warnings: Mutex<Vec<String>>,
     asked: Mutex<Vec<String>>,
     /// The window's Starting, Paused and mode.
     starting: Mutex<bool>,
@@ -46,6 +48,7 @@ impl Window for FakeWindow {
                 "load_problem": lock(&self.problem).clone(),
                 "starting": *lock(&self.starting),
             }),
+            "load_warnings" => json!(lock(&self.warnings).clone()),
             "gremlin_paused" => json!(*lock(&self.paused)),
             "current_mode" => json!(lock(&self.mode).clone()),
             other => panic!("unexpected call {other}"),
@@ -386,6 +389,32 @@ fn profile_load_reads_the_file_once_and_leaves_the_runs_copy_to_the_window() {
     );
     // The engine did not read the file itself (its own `profile.load` would have set this).
     assert_eq!(engine.state()["profile"], "");
+    w.finish();
+}
+
+/// The real `profile.load` answers what the read noted in `load_warnings`, as `profile.import`
+/// does. Fails on the old code: the answer was `{"profile"}` alone, so a file whose characters
+/// were replaced opened with no word to the caller.
+#[test]
+fn profile_load_says_what_the_read_noted_in_load_warnings() {
+    let w = world("ctl-warnings");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.takes) = true;
+    let sentence = gremlin_core::error::CHARACTERS_REPLACED_SENTENCE;
+    *lock(&window.warnings) = vec![sentence.to_owned()];
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let file = w.dir.join("warn.xml");
+    std::fs::write(&file, "<profile/>").unwrap();
+    let path = file.display().to_string();
+    assert_eq!(
+        profile_load(&parts, &args(&path)).unwrap(),
+        json!({"profile": path, "load_warnings": [sentence]})
+    );
     w.finish();
 }
 

@@ -81,3 +81,56 @@ fn another_declared_encoding_is_refused_naming_it() {
     engine.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
+
+fn load_args(path: &std::path::Path) -> serde_json::Map<String, Value> {
+    let mut args = serde_json::Map::new();
+    args.insert("path".into(), json!(path.to_str().unwrap()));
+    args
+}
+
+/// Test mode's `profile.load` says replaced characters in `load_warnings`, a list of the
+/// sentence, the field and form `profile.import` answers with; a clean file has no such field.
+/// Fails on the old code: the answer's field was `note` (a string).
+#[test]
+fn profile_load_says_replaced_characters_in_load_warnings() {
+    let (engine, dir) = behaviour_engine("encoding-load-warnings", AVJOY);
+    let mut bytes = AVJOY.as_bytes().to_vec();
+    bytes.extend_from_slice(b"<!-- caf\xE9 -->");
+    let bad = dir.join("bad.xml");
+    fs::write(&bad, bytes).unwrap();
+    let answer = engine.profile_load(&load_args(&bad)).unwrap();
+    assert_eq!(
+        answer,
+        json!({
+            "profile": bad.to_str().unwrap(),
+            "load_warnings": [gremlin_core::error::CHARACTERS_REPLACED_SENTENCE],
+        })
+    );
+    let good = dir.join("good.xml");
+    fs::write(&good, AVJOY).unwrap();
+    assert_eq!(
+        engine.profile_load(&load_args(&good)).unwrap(),
+        json!({"profile": good.to_str().unwrap()})
+    );
+    engine.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A refusal that already ends with a full stop is not given a second one. Fails on the old
+/// code: the answer ended "Windows-1252.." (the stop was added without looking).
+#[test]
+fn a_refused_profile_load_ends_with_one_full_stop() {
+    let (engine, dir) = behaviour_engine("encoding-one-stop", AVJOY);
+    let text = AVJOY.replacen(
+        "<?xml version=\"1.0\" ?>",
+        "<?xml version=\"1.0\" encoding=\"Shift_JIS\"?>",
+        1,
+    );
+    let path = dir.join("sjis.xml");
+    fs::write(&path, text).unwrap();
+    let error = engine.profile_load(&load_args(&path)).unwrap_err();
+    assert!(error.text.ends_with("Windows-1252."), "{}", error.text);
+    assert!(!error.text.ends_with(".."), "{}", error.text);
+    engine.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}

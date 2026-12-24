@@ -59,8 +59,8 @@ impl Engine {
                 CallError::failed(format!("The profile '{path}' didn't open: {reason}{stop}"))
             })?;
         if replaced {
-            let note = gremlin_core::error::CHARACTERS_REPLACED_SENTENCE;
-            return Ok(json!({"profile": path, "note": note}));
+            let sentence = gremlin_core::error::CHARACTERS_REPLACED_SENTENCE;
+            return Ok(json!({"profile": path, "load_warnings": [sentence]}));
         }
         Ok(json!({"profile": path}))
     }

@@ -447,15 +447,29 @@ fn save_pack<P: ExportPort + Clone + Send + 'static>(
 const EXPORT_UNREADABLE_LABEL: &str =
     "Export failed: some characters in the device file's gmap.json couldn't be read, so nothing was exported.";
 
+/// Why [`labelled`] gave no file: the label's bytes can't be read (its own sentence), or any
+/// other plain reason.
+#[derive(Debug, PartialEq, Eq)]
+enum LabelError {
+    Unreadable,
+    Other(String),
+}
+
+impl From<String> for LabelError {
+    fn from(why: String) -> Self {
+        Self::Other(why)
+    }
+}
+
 /// The device file `data` with the texts of its configuration in the label (S73): name,
 /// description, Made by and the date it was saved. A file that says the same stays as it is.
-fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, String> {
+fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, LabelError> {
     let mut pack = PackMembers::read(data).map_err(|e| e.to_string())?;
     let Some((_, bytes)) = pack.members.iter_mut().find(|(n, _)| n == GMAP_JSON) else {
-        return Err(format!("The file has no {GMAP_JSON}."));
+        return Err(format!("The file has no {GMAP_JSON}.").into());
     };
     // Read as it is, never with replaced characters: they would go into the exported file.
-    let text = std::str::from_utf8(bytes).map_err(|_| EXPORT_UNREADABLE_LABEL.to_owned())?;
+    let text = std::str::from_utf8(bytes).map_err(|_| LabelError::Unreadable)?;
     let mut head = crate::pyjson::parse(text)?;
     let texts = LabelTexts {
         name: setup.name.clone(),
@@ -467,14 +481,14 @@ fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, String> {
         return Ok(data.to_vec());
     }
     let Some(label) = head.as_object_mut() else {
-        return Err(format!("{GMAP_JSON} isn't a label."));
+        return Err(format!("{GMAP_JSON} isn't a label.").into());
     };
     label.insert("name".into(), texts.name.into());
     label.insert("note".into(), texts.description.into());
     label.insert("madeBy".into(), texts.made_by.into());
     label.insert("savedAt".into(), texts.made.into());
     *bytes = (dumps_indent2(&head) + "\n").into_bytes();
-    pack.write().map_err(|e| e.to_string())
+    Ok(pack.write().map_err(|e| e.to_string())?)
 }
 
 impl LibraryBuild<'_> {
@@ -520,14 +534,14 @@ impl LibraryBuild<'_> {
             if setup.origin == "pack" {
                 Ok(data)
             } else {
-                share_file::clean(&data, &port.places())
+                share_file::clean(&data, &port.places()).map_err(LabelError::Other)
             }
         });
         let data = match data {
             Ok(data) => data,
             // Its own sentence already says "Export failed".
-            Err(why) if why == EXPORT_UNREADABLE_LABEL => return fail(&why),
-            Err(why) => return fail(&format!("Export failed. {why}")),
+            Err(LabelError::Unreadable) => return fail(EXPORT_UNREADABLE_LABEL),
+            Err(LabelError::Other(why)) => return fail(&format!("Export failed. {why}")),
         };
         let out = save_pack(port, &data, &name, &size_text(data.len()), &dest);
         if out.ok {
