@@ -496,3 +496,46 @@ fn helpers() {
     assert_eq!(uuid_text("not-a-uuid"), None);
     assert_eq!(capitalize("vIRTUAL"), "Virtual");
 }
+
+/// The set_links scenario's setup (golden.json): its Logical Device has no Button 77.
+fn set_links_page() -> Model {
+    let all: Value = serde_json::from_str(include_str!("testdata/golden.json")).unwrap();
+    let sc = all["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "set_links")
+        .unwrap();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(LogicalPage::new(Fake::new(&sc["setup"], log)));
+    m.rebuild();
+    m
+}
+
+/// Assign Hardware to a control that is not on the page: a link that is made is one Undo step
+/// with the control's name; one that changes nothing pushes no step. Fails on f4bceb0e3: the
+/// step had an empty name ("Undo ", "Last change: ").
+#[test]
+fn assign_hardware_to_a_control_not_on_the_page_names_its_step() {
+    let mut m = set_links_page();
+    assert!(m.item_for("parent:button:77").is_none());
+    let pushed = m.page.b.base.undo.pushed;
+    let nothing = ["bad".to_owned()];
+    m.set_links("parent:button:77", &nothing, true).unwrap();
+    assert_eq!(
+        m.page.b.base.undo.pushed, pushed,
+        "nothing changed: no step"
+    );
+    let key = ["11111111-1111-1111-1111-111111111111|button|1|0".to_owned()];
+    m.set_links("parent:button:77", &key, true).unwrap();
+    assert_eq!(
+        m.page.b.base.undo.pushed,
+        pushed + 1,
+        "the link is one step"
+    );
+    assert_eq!(m.undo_tip(), "Undo Assign Hardware to Button 77");
+    assert_eq!(m.last_change(), "Last change: Assign Hardware to Button 77");
+    m.undo().unwrap();
+    assert_eq!(m.undone(), "Undone: Assign Hardware to Button 77");
+    assert_eq!(m.redo_tip(), "Redo Assign Hardware to Button 77");
+}

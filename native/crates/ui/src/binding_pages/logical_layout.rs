@@ -780,9 +780,14 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
         }) else {
             return Ok(());
         };
+        // The step's name names the control, also one that is not on the page: its system name,
+        // what the row's choice label is when the control has no name of its own.
         let label = match self.item_for(parent) {
             Some(owner) => format!("Assign Hardware to {}", owner.choice_label),
-            None => String::new(),
+            None => format!(
+                "Assign Hardware to {} {logical_id}",
+                capitalize(kind_word(logical_kind))
+            ),
         };
         let mode = self.mode().to_owned();
         // What changes, read before the step (R7): each control's record, once.
