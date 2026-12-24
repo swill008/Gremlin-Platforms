@@ -52,6 +52,8 @@ SIZE = (1200, 4000)  # tall: the list draws only the rows in view
 OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
 MEMORY_PARTS = ("Process", "Windows", "Breakdown", "QML objects")
 QT_CATEGORIES = ("Memory", "Speed")
+# A row's object name carries its shown short name (01 S146 (4): the note in
+# "Live Log (read and draw)" moved into the tool tip, so the row reads "Live Log").
 # 01 S225 (trace-tab-future-rows.png): the two new Response Times ticks after Live Log,
 # and the seven rows after the Qt categories row, by their names only.
 NEW_RESPONSE_PARTS = ("Calls per window open", "Startup")
@@ -278,7 +280,7 @@ def test_the_seven_rows_and_two_ticks_are_as_the_picture(ui: Ui) -> None:
     ticked."""
     items = _open_trace(ui)
     names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
-    live_log = names.index("traceRow_response-part_Live Log (read and draw)")
+    live_log = names.index("traceRow_response-part_Live Log")
     assert names[live_log + 1 : live_log + 3] == [
         f"traceRow_response-part_{n}" for n in NEW_RESPONSE_PARTS
     ]
