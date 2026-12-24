@@ -1976,3 +1976,20 @@ fn entry_keeps_its_registered_default() {
     assert_eq!(cfg.default_of(&key("b")), Some(Value::Int(5)));
     assert_eq!(cfg.default_of(&key("zz")), None);
 }
+
+/// `value_if_exists` gives the value, or `None` for a missing key without making (or logging)
+/// an error: it is what a reader inside a log write uses.
+#[test]
+fn value_if_exists_gives_none_for_a_missing_key_and_logs_nothing() {
+    crate::log::tests::test_log();
+    let dir = Dir::new();
+    let cfg = open(&dir);
+    reg_int(&cfg, "int", 7);
+    let _ = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+    assert_eq!(
+        cfg.value_if_exists("global", "general", "int"),
+        Some(Value::Int(7))
+    );
+    assert_eq!(cfg.value_if_exists("no", "such", "key"), None);
+    assert!(crate::error::LOGGED.with(|l| l.borrow().is_empty()));
+}

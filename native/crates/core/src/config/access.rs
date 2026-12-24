@@ -88,6 +88,14 @@ impl Config {
         lock(&self.inner).data.contains_key(&key)
     }
 
+    /// The value of a setting that may not exist, in one lock and with no error made (so none
+    /// logged): for readers inside a log write (`log_file::limits`), which cannot afford a
+    /// second lock or a log line.
+    pub fn value_if_exists(&self, section: &str, group: &str, name: &str) -> Option<Value> {
+        let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
+        lock(&self.inner).data.get(&key).map(|e| e.value.clone())
+    }
+
     pub fn count(&self) -> usize {
         lock(&self.inner).data.len()
     }

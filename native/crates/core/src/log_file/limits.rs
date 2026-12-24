@@ -74,13 +74,10 @@ impl Setting {
             .unwrap_or(self.default)
     }
 
-    /// The saved value. `exists` first: reading a missing key logs an error, and this is read
-    /// inside a log write.
+    /// The saved value, in one lock and with no error made when the key is missing: this is
+    /// read inside a log write, where a logged error would write a line from a line.
     pub fn read(&self, config: &Config) -> i64 {
-        let saved = config
-            .exists(SECTION, GROUP, self.name)
-            .then(|| config.value(SECTION, GROUP, self.name).ok())
-            .flatten();
+        let saved = config.value_if_exists(SECTION, GROUP, self.name);
         self.pick(match saved {
             Some(Value::Int(v)) => Some(v),
             _ => None,
@@ -254,6 +251,85 @@ mod tests {
         );
         std::fs::write(&path, b"not json").unwrap_or_default();
         assert_eq!(limits(), Limits::DEFAULT);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Fails if the stamp used the length only (the other test changes the length each time).
+    #[test]
+    fn a_same_length_change_is_seen_when_the_time_changes() {
+        let dir = temp("same_length");
+        let path = dir.join(SETTINGS_FILE);
+        let limits = from_settings_file(path.clone());
+        std::fs::write(&path, settings("3", "3")).unwrap_or_default();
+        let first = std::fs::metadata(&path).and_then(|m| m.modified()).unwrap();
+        assert_eq!(
+            limits(),
+            Limits {
+                max_bytes: 3 * MB,
+                copies: 3
+            }
+        );
+        // The same length ("4" for "3"), with its time moved forward on purpose: a quick
+        // rewrite can land on the same clock tick.
+        std::fs::write(&path, settings("4", "3")).unwrap_or_default();
+        let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+        file.set_modified(first + std::time::Duration::from_secs(5))
+            .unwrap();
+        drop(file);
+        assert_eq!(
+            limits(),
+            Limits {
+                max_bytes: 4 * MB,
+                copies: 3
+            }
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Fails to compile on the old code (no `value_if_exists`); the old two-step read could also
+    // make and log an error inside a log write when the setting went between the two locks.
+    #[test]
+    fn reading_a_missing_log_setting_gives_the_default_and_logs_nothing() {
+        use crate::error::LOGGED;
+        let dir = temp("missing_setting");
+        let config = Config::open(
+            dir.join(SETTINGS_FILE),
+            Arc::new(crate::clock::SystemClock),
+        );
+        crate::log::tests::test_log();
+        let _ = LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        assert_eq!(MAX_MB.read(&config), MAX_MB.default);
+        assert_eq!(COPIES.read(&config), COPIES.default);
+        assert_eq!(Limits::from_config(&config), Limits::DEFAULT);
+        assert_eq!(LOGGED.with(|l| l.borrow().clone()), Vec::<String>::new());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // The saved value is read through the one-lock path.
+    #[test]
+    fn a_saved_log_setting_is_read() {
+        let dir = temp("saved_setting");
+        let config = Config::open(
+            dir.join(SETTINGS_FILE),
+            Arc::new(crate::clock::SystemClock),
+        );
+        let range = serde_json::json!({"min": COPIES.low, "max": COPIES.high});
+        config
+            .register(
+                SECTION,
+                GROUP,
+                COPIES.name,
+                crate::config::PropertyType::Int,
+                Value::Int(COPIES.default),
+                "",
+                range.as_object().cloned().unwrap_or_default(),
+                true,
+            )
+            .unwrap_or_default();
+        config
+            .set(SECTION, GROUP, COPIES.name, Value::Int(4))
+            .unwrap_or_default();
+        assert_eq!(COPIES.read(&config), 4);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
