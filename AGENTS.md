@@ -158,7 +158,7 @@ The program lives in the Cargo workspace `native/`. A pure move uses `Spec: none
 
 ### Style
 
-- Files stay small and split by subject (`.claude/CLAUDE.md`, user 2026-12-21): no program file (`.rs`, `.qml`, `.js`, `.cpp`) over 1,500 lines, test files over 2,000; a new owner or feature gets its own small module, never appended to a big file; a split is a pure move with the same public paths.
+- Files stay small and split by subject (`.claude/CLAUDE.md`, user 2026-12-21): no program file (`.rs`, `.qml`, `.js`, `.cpp`) and no Python file under `tools/` over 1,500 lines, test files over 2,000; a new owner or feature gets its own small module, never appended to a big file; a split is a pure move with the same public paths.
 - Every `.rs` file starts with `// SPDX-License-Identifier: GPL-3.0-only`; every
   `Cargo.toml` has `license = "GPL-3.0-only"`.
 - `cargo fmt --check` with the checked-in `rustfmt.toml`.

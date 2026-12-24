@@ -78,7 +78,7 @@ we were trying to prevent for maintaianablity" ... "we should be able to split
 them by what they contain" ... "we need to save this to our workflow so it
 dosent happpen again".
 
-- No program file (`.rs`, `.qml`, `.js`, `.cpp`) over 1,500 lines; test files
+- No program file (`.rs`, `.qml`, `.js`, `.cpp`) and no Python file under `tools/` over 1,500 lines; test files
   over 2,000 are split too. A change never makes a file cross the limit.
 - Split by subject: one subject per file (e.g. rename, pack import, merge
   helpers), tests split along the same subjects in `<name>/tests.rs` or
