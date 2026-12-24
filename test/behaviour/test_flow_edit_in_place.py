@@ -233,8 +233,9 @@ def test_a_send_osc_box_shows_its_values_as_lines(ui: Ui, osc_boxes: list[str]) 
     assert run(ui, "box.value.cancel")["ran"] is True
     assert shown(ui, box, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
     # A key the box lacks is bad_args and lists its keys (13 S170's form).
-    bad = run(ui, "box.value.edit", box=box, value="no-such-value")
-    assert bad.get("ran") is not True and "address" in json.dumps(bad), bad
+    with pytest.raises(ctl.CallError) as bad:
+        run(ui, "box.value.edit", box=box, value="no-such-value")
+    assert bad.value.code == "bad_args" and "address" in str(bad.value), str(bad.value)
 
 
 def test_a_set_is_one_undo_step_and_redo_puts_it_back(
