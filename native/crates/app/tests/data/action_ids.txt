@@ -447,7 +447,10 @@ flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
 flowEditor.delete
 flowEditor.distribute
+flowEditor.flow.export
+flowEditor.flow.import
 flowEditor.flow.insert
+flowEditor.flow.save
 flowEditor.followPresses
 flowEditor.gate.open
 flowEditor.help
