@@ -425,9 +425,17 @@ pub(super) fn profile_parts(
         &crate::profile_model::LoadContext::default(),
     )
     .ok()?;
-    let mut actions: Vec<String> = again.library().iter().map(et_tostring).collect();
+    // Places are no difference (08 S15, 16 S97).
+    let mut actions: Vec<String> = again
+        .library()
+        .iter()
+        .map(|a| et_tostring(&crate::flow::strip_places(a)))
+        .collect();
     actions.sort();
-    let mut inputs: Vec<String> = again.inputs().map(input_xml).collect();
+    let mut inputs: Vec<String> = again
+        .inputs()
+        .map(|i| crate::flow::strip_places_text(&input_xml(i)))
+        .collect();
     inputs.sort();
     let mut modes = again.mode_names();
     modes.sort();
