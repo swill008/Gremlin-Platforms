@@ -860,6 +860,8 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 - Stage 1 wave 2 and the early wave 3 (2026-12-23, MAP-W2; branches `bf/<group>`, written, not yet compiled; every file's full description is on page 16 section 2), section 10: BINDING-FLOW-05-PANE, -DECLARE, -UNDO, -REFERENCE and -SENS are closed in code (struck through above); one new gap, BINDING-FLOW-05-HELP-ROW. Closed 5, opened 1 on this page.
 
 - **BINDING-FLOW-05-HELP-ROW** (open, 2026-12-23, MAP-W2; S125a, HELP): `qml/help/device_bindings_actions.js` (lines 130 and 348) and `qml/help/logical_device.js` (line 271) still say "Action Row"; 05 S125a needs the 9 a) rewording. Found by ROWS-QML; the Help files are not in its block.
+- **EDITOR-BACKEND-SLOT-PARALLEL** (open, 2026-12-24, bf/c-d9; test isolation, no behaviour change): In a parallel test run, a flow editor test can still overlap an action_editor_host test while its backend is installed (the slot is process-wide; ~900 tests apart today). D9 (816838743) empties the slot when a host test's Open goes away, under the serial lock. Fragment: `claude/program-map/fragments/bf-c-d9.md`.
+- **EDITOR-BACKEND-SLOT-APP** (open, 2026-12-24, bf/c-d9; test isolation, no behaviour change): App tests that install the program's editors backend (editor_world.rs:406) never empty the process-wide slot; no failure seen. Fragment: `claude/program-map/fragments/bf-c-d9.md`.
 
 ## 11. Size and test coverage
 
