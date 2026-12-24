@@ -193,8 +193,6 @@ pub(super) fn take_id(node: &mut Value) -> Option<String> {
 /// part of the binding (10 S79).
 pub(super) struct CurvePart<'s, 'a> {
     pub(super) shape: &'s Shape<'a>,
-    /// A lone Linear curve: it leaves the value as it is, as no curve does.
-    pub(super) linear: bool,
 }
 
 /// The shape's curves: the Normal one, then the Precision one when there is one.
@@ -299,12 +297,12 @@ impl<'a> Actions<'a> {
     }
 
     /// What a start's connections lead to past the Sensitivity window's boxes (10 S79): what
-    /// the curves connect to takes the place of the start's connection to the first box. A lone
-    /// Linear curve leaves the value as it is, so its connections stand among the start's in the
-    /// order a value reaches them, as if it weren't there. Otherwise the boxes after the curves
-    /// get another value than the boxes beside them, which the start's later connections lead
-    /// to (16 S17), so each list is kept apart: the Normal curve's, the start's later ones, the
-    /// Precision curve's when they aren't the Normal's, and the Condition's other connections.
+    /// the curves connect to takes the place of the start's connection to the first box. The
+    /// boxes after the curves get another value than the boxes beside them, which the start's
+    /// later connections lead to (16 S17), even when the curve is Linear, so each list is kept
+    /// apart: the Normal curve's, the start's later ones, the Precision curve's when they aren't
+    /// the Normal's, and the Condition's other connections. With nothing beside it a Linear curve
+    /// reads as no curve.
     fn past_the_curve(&self, binding: &Binding, curve: &CurvePart<'_, '_>) -> Vec<String> {
         let shape = curve.shape;
         let first = id_of(shape.condition.unwrap_or(shape.normal));
@@ -312,21 +310,6 @@ impl<'a> Actions<'a> {
         let mut start: Vec<&BoxConnection> = binding.connections.iter().collect();
         start.sort_by_key(|c| (c.point.clone(), c.order));
         let normal = connections_of(shape.normal);
-        if curve.linear {
-            let mut leaving: Vec<BoxConnection> = Vec::new();
-            for connection in start {
-                if into_first(connection) {
-                    leaving.extend(normal.iter().cloned());
-                } else {
-                    leaving.push(connection.clone());
-                }
-            }
-            // Numbered again, in the order a value reaches them.
-            for (connection, order) in leaving.iter_mut().zip(1u32..) {
-                connection.order = order;
-            }
-            return vec![self.points(&leaving, &mut Vec::new())];
-        }
         let after = self.points(&normal, &mut Vec::new());
         let precision = shape
             .precision
@@ -696,9 +679,9 @@ mod tests {
     }
 
     /// The text of `binding` with `shape`'s boxes as its curve part.
-    fn curved(library: &[Element], binding: &Binding, shape: &Shape<'_>, linear: bool) -> String {
+    fn curved(library: &[Element], binding: &Binding, shape: &Shape<'_>) -> String {
         let actions = Actions::new(library, "own", &Doc::new(), HashMap::new());
-        actions.binding(binding, Some(&CurvePart { shape, linear }))
+        actions.binding(binding, Some(&CurvePart { shape }))
     }
 
     /// The curve's own settings are no part of the binding's text; what follows it is (10 S79).
@@ -713,16 +696,15 @@ mod tests {
             ]
         };
         let s = start("s", &[("c", "g")]);
-        let read = |library: &[Element]| curved(library, &s, &shape(&library[0], None), false);
+        let read = |library: &[Element]| curved(library, &s, &shape(&library[0], None));
         assert_eq!(read(&library("0.4", "0.1")), read(&library("0.8", "0.1")));
         assert_ne!(read(&library("0.4", "0.1")), read(&library("0.4", "0.2")));
     }
 
     /// A box after a curve gets the curve's value, a box beside it (a later connection of the
     /// start) the value as it came (16 S17): one moved from after the curve to beside it is a
-    /// difference. A Linear curve leaves the value as it is, so the binding reads as without
-    /// it, its boxes in the order a value reaches them. Old code: what follows the curve was
-    /// left out, so a Linear curve before x, z and w read as no box at all.
+    /// difference, a Linear curve too, which equals no curve only with nothing beside it. Old
+    /// code: a Linear curve with a box beside it read as no curve, its boxes in one list.
     #[test]
     fn a_box_beside_a_curve_is_no_box_after_it() {
         let named = [
@@ -742,7 +724,7 @@ mod tests {
             library
         };
         let gentle = |library: &[Element], binding: &Binding| {
-            curved(library, binding, &shape(&library[0], None), false)
+            curved(library, binding, &shape(&library[0], None))
         };
         // g sends to x and y; or g sends to x and the start's next connection to y.
         let after = with(&[("k1", OUT, "x"), ("k2", OUT, "y")]);
@@ -751,7 +733,8 @@ mod tests {
             gentle(&after, &start("s", &[("c1", "g")])),
             gentle(&beside, &start("s", &[("c1", "g"), ("c2", "y")]))
         );
-        // A Linear g sends to x, z and w; then the start goes on to y and v.
+        // A Linear g sends to x, z and w; then the start goes on to y and v: those two get the
+        // value as it came, so it is no list of five after no curve.
         let linear = with(&[("k1", OUT, "x"), ("k2", OUT, "z"), ("k3", OUT, "w")]);
         let s = start("s", &[("c1", "g"), ("c2", "y"), ("c3", "v")]);
         let plain = [
@@ -761,9 +744,12 @@ mod tests {
             ("c4", "y"),
             ("c5", "v"),
         ];
+        assert_ne!(gentle(&linear, &s), text(&leaves, &start("s", &plain)));
+        // With nothing beside it the Linear g is no curve.
+        let alone = start("s", &[("c1", "g")]);
         assert_eq!(
-            curved(&linear, &s, &shape(&linear[0], None), true),
-            text(&leaves, &start("s", &plain))
+            gentle(&linear, &alone),
+            text(&leaves, &start("s", &plain[..3]))
         );
     }
 
@@ -791,7 +777,7 @@ mod tests {
         let s = start("s", &[("c", "cond")]);
         let read = |library: &[Element]| {
             let found = shape(&library[1], Some((&library[0], &library[2])));
-            curved(library, &s, &found, false)
+            curved(library, &s, &found)
         };
         let both_to_a = library("0.5", "0.2", "a");
         assert_ne!(read(&both_to_a), read(&library("0.5", "0.2", "b")));

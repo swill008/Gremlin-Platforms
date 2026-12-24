@@ -610,13 +610,9 @@ impl Reader<'_> {
             // box: those boxes are the Sensitivity row, what follows them is the binding's.
             let words = shape_words(&shape);
             // A linear curve leaves the axis as it is.
-            let linear = words == LINEAR;
-            let part = CurvePart {
-                shape: &shape,
-                linear,
-            };
+            let part = CurvePart { shape: &shape };
             canon.push(self.actions.binding(binding, Some(&part)));
-            if !linear {
+            if words != LINEAR {
                 curves.push(words);
                 curve_canon.push(self.actions.curve_settings(&shape));
             }

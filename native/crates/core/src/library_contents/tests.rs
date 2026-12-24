@@ -73,6 +73,14 @@ fn precision_condition() -> Act {
     ("condition", inside)
 }
 
+/// Marks an action that connects from the binding's start, a later connection of it, though
+/// boxes come before it.
+const BESIDE: &str = "<!--beside-->";
+
+fn beside(act: Act) -> Act {
+    (act.0, format!("{BESIDE}{}", act.1))
+}
+
 fn run(path: &str) -> Act {
     ("run-command", prop("string", "executable", path))
 }
@@ -199,8 +207,13 @@ impl Setup {
             let mut condition: Option<(usize, Vec<&str>)> = None;
             for (tag, inside) in acts {
                 let own = id();
+                // A box `beside` connects from the start, whatever came before it.
+                let (beside, inside) = match inside.strip_prefix(BESIDE) {
+                    Some(rest) => (true, rest.to_owned()),
+                    None => (false, inside.clone()),
+                };
                 let inside = if seed == 0 {
-                    inside.clone()
+                    inside
                 } else {
                     inside.replace("<value>40</value>", "<value>+40</value>")
                 };
@@ -220,7 +233,7 @@ impl Setup {
                         boxes[at].3.push_str(&link(0, point));
                         from.push(boxes.len());
                     }
-                    None if from.is_empty() => {
+                    None if from.is_empty() || beside => {
                         from_start.push_str(&format!("<connect id=\"c-{own}\" to=\"{own}\"/>"));
                     }
                     None => {
@@ -663,6 +676,25 @@ fn a_changed_curve_is_a_sensitivity_row_only() {
     let mut linear = setup();
     linear.binds[2].3[0] = curve(0);
     expect(&linear, &right, &[]);
+}
+
+/// A box beside a curve (a later connection of the start) gets the value as it came, so a
+/// Linear curve there is not no curve (10 S79, 16 S17): only the curve changes, only its row.
+/// Old code: a Linear curve read as no curve in the binding, so the box beside it made a
+/// Bindings row too.
+#[test]
+fn a_curve_set_to_linear_with_a_box_beside_it_is_a_sensitivity_row_only() {
+    let with = |curvature: i64| {
+        let mut one = setup();
+        one.binds[2].3 = vec![
+            curve(curvature),
+            vjoy(1, "axis", 1),
+            beside(run("C:\\Tools\\hello.exe")),
+        ];
+        one
+    };
+    let rows = differences(&with(40), &with(0));
+    assert_eq!(titles(&rows), ["Sensitivity"], "{rows:?}");
 }
 
 /// What a curve passes on is part of the binding, not of the curve (10 S79): a changed output
