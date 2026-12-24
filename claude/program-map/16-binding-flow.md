@@ -312,7 +312,7 @@ The rules: one owner per job, pieces declare their own references, no dead code,
   Touches: 05 S24, S25, and the per-action forms.
 - **S84** The settings editor should not block the Binding Flow Editor: while it is open, the chart can be scrolled and zoomed and boxes can be moved. **Edit › Undo** and **Redo** should be greyed (01 S66) until it is closed. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (F; question 21 a)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
   Touches: 05 S36 (the dialog is not modal on the editor).
-- **S85** **Treat as**, a control's virtual button settings and its Note should be edited in the control box's own settings dialog (double-click the control box). A control with several bindings in a mode has one control box for each, each with its own **Treat as**, virtual button settings and Note; the starts are ordered (S21). The dialog's **OK** and **Cancel** are the box dialog's own. A control box whose **Treat as** is not the control's own kind should carry a small label beside its name, for example "axis as button". [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (F; question 29 a, P25)] [changed 2026-12-23, user: 'all are approved as recommended' (Stage 1 contract question 2 a)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
+- **S85** **Treat as**, a control's virtual button settings and its Note should be edited in the control box's own settings dialog (double-click the control box). A control with several bindings in a mode has one control box for each, each with its own **Treat as**, virtual button settings and Note; the starts are ordered (S21). The dialog's **OK** and **Cancel** are the box dialog's own. A control box whose **Treat as** is not the control's own kind should carry a small label beside its name, for example "axis as button". [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (F; question 29 a, P25)] [changed 2026-12-23, user: 'all are approved as recommended' (Stage 1 contract question 2 a)] [changed 2026-12-23, user: 'approved as recommended' (Stage 1 contract question 19 a: each binding's start is drawn as the control's box with its own settings dialog)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
   Touches: 04 S69-S70 (Treat as; asked before changing on a binding that has connections), 05 S4, S5.
 - **S86** A change should be named so Undo shows what it will take back. **Edit › Undo** and **Edit › Redo** should read "Undo <name>" and "Redo <name>", and the status bar should show "Last change: <name>". [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (F)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
   Touches: 07 (Edit › Undo / Redo), 01 S143.
@@ -396,7 +396,7 @@ The rules: one owner per job, pieces declare their own references, no dead code,
 
 - **S116** On Device Bindings, Keyboard, Logical Device and OSC, a control row whose binding is one plain output (one output box, nothing else) should show that output as its chip, as today. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (pages)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 - **S117** A control row whose binding is anything more than one plain output should show a small path in place of the chip: one tag for each box, in order; a fork drawn as a split with each connection point named (short / long, true / false); a join drawn as the branches meeting again at one output; and a loop through a Wait box drawn as a turn-back arrow with the word "repeats". Each tag names the action and where it goes, as the chip does today (vJoy output label, keys, mouse button or "Motion", profile, program or sound file name, mode). [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (pages, A, K)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
-- **S118** A control with more than one binding should show one small path for each binding, each on its own line, in the order of the control's bindings in the mode (16 S21). After three it should show "+N more bindings", and hovering the row shows all of them. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (pages, I; question 33 a)] [changed 2026-12-23, user: 'all are approved as recommended' (Stage 1 contract question 2 a)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
+- **S118** A control with more than one binding should show one small path for each binding, each on its own line, in the order of the control's bindings in the mode (16 S21: the order Move Earlier and Move Later change), each binding's path in the order of its connections. After three it should show "+N more bindings", and hovering the row shows all of them. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (pages, I; question 33 a)] [changed 2026-12-23, user: 'all are approved as recommended' (Stage 1 contract question 2 a)] [changed 2026-12-23, user: 'approved as recommended' (Stage 1 contract question 19 a)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 - **S119** A small path of more than about six tags should fold into "… +N" after the sixth, and hovering the row shows the whole path. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (pages; question 34 a)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 - **S120** The small path should read the same on all four pages, and should change at once when the binding changes, whether it was changed in the Binding Flow Editor, by Undo, by a History restore or from another window. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (pages, C)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 - **S121** Hovering a control row should show a small picture of that binding's chart with its Mode and Claim gates drawn, a button **Edit in Flow Editor**, and the line "Double-click the row or press Enter to open it in the Binding Flow Editor." The button does what the row menu's **Edit in Flow Editor** does (16 S133). [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (J; question 84 a)] (not built yet: BINDING-FLOW stage 1) [test: to be written]
@@ -1233,45 +1233,25 @@ Not taken (16): P2 a "Go back to" shortcut on the Wait box; P7 a dashed Logical 
 
 **D-BINDING-FLOW-STAGE1-ANSWERS** (user, 2026-12-23 19:08: "all are approved as recommended"; the 18 questions of section 12 of `claude/plans/2026-12-23-binding-flow-stage1-contract.md`; each answer is that question's a)):
 
-
-
 | Q | Decision |
-
 |---|---|
-
 | 1 | Double Tap has two points, **single** and **double** (S48; 05 S191 follows) |
-
 | 2 | Each binding has its own start (control box) with its own Treat as, virtual button and Note; the starts of one control in one mode are ordered; 04 S68 reads "one input entry per device, input and mode", 06 S197 "a binding is one start of a control in a mode"; Insert and a dropped Plain action connect from the first binding and make one when there is none (S118, S134, S192, S85 follow) |
-
 | 3 | The box dialog shows the label and **Activate on press** / **Activate on release** above the form (ids `flowEditor.box.set.label`, `.activateOnPress`, `.activateOnRelease`; S83) |
-
 | 4 | New ids `flowEditor.window.close`, `flowEditor.box.ok`, `flowEditor.box.cancel`, `message.updateFiles`, `flowEditor.gate.open` (13 S169, S174, S184) |
-
 | 5 | The editor shares the Device Mapping Editor's side panel and shortcuts window (section 5) |
-
 | 6 | **Delete actions…** is the last of the listed row-menu items; Group, Groups and Order stay below it (S132) |
-
 | 7 | The start scan covers every folder the settings name; files outside the data folder follow S303 under their folder's name (S277, S286, S289, S303) |
-
 | 8 | Connecting a control from the Setup tree (`flowEditor.connection.fromSetup`) comes with stage 2 (13 S172) |
-
 | 9 | Picking a control with no binding draws its control box with an empty out point, not saved until connected; `flowEditor.binding.add {device, control, mode}` makes the binding as one Undo step (S62, S63; 13 S172) |
-
 | 10 | The control box's right-click menu has **Move Earlier** and **Move Later** (`flowEditor.binding.moveEarlier`, `.moveLater`; S21; 04 S76) |
-
 | 11 | An OSC Feedback row naming several copies shows the first copy's box name with "(+n copies)"; another action replaces the list; a clean keeps it (S311, S312) |
-
 | 12 | Dual Axis Deadzone's points are **first** and **second** (S48) |
-
 | 13 | The control whose press started a Wait loop owns it: only its release ends Hold; any press reaching the box stops a Toggle loop (S33) |
-
 | 14 | The Claim gate is not drawn on a path that ends only at an Xbox pad; a path with a vJoy output shows the vJoy claim (S71); gap BF-G38's Xbox part closed |
-
 | 15 | A shared Map to vJoy and Map to Logical Device stay one shared box (S309), because both places wrote the same output control |
-
 | 16 | A box no binding reaches gets no History entry until a connection reaches it; adding and deleting it are still Undo steps (08 S142) |
-
 | 17 | A box reached from two modes' bindings is drawn once, in the lane of the first binding that reaches it in Manage Modes' order, the other connection crossing, with the shared mark (S69) |
-
 | 18 | In stage 1 only `flowEditor.library.select`, `flowEditor.library.filter {find?, fits?}` and `flowEditor.flow.insert` are declared; `show`, `level` and `flowEditor.library.open` come with stage 2 (13 S176) |
+| 19-21 | (user, 2026-12-23 19:53: "approved as recommended") 19: S118 orders a control's paths by its bindings (the order Move Earlier and Move Later change), each binding's path by its connections, and S85 gives each binding's start its own settings dialog; 20: the plugin link (15 S10) is an attribute `plugin-command` on the binding's start; 21: the old-layout Python comparison tests of binding edits (READERS) and of History (HISTORY) are dropped, replaced by version 17 tests, the refusal texts still compared with Python |
 
