@@ -184,6 +184,7 @@ def test_the_flow_editor_opens_by_its_tools_id_not_the_pane_id() -> None:
         for i in (
             "tools.deviceMappingEditor",
             "tools.bindingFlowEditor",
+            "tools.actionLibrary",
             "tools.autoMappingTool",
         )
     ]
@@ -191,8 +192,16 @@ def test_the_flow_editor_opens_by_its_tools_id_not_the_pane_id() -> None:
     # The pane's open id and its functions are gone (SHELL deletes them).
     for gone in ("editor.bindingAction", "_openBindingAction", "_bindingActionShows"):
         assert gone not in ids, gone
-    # Stage 1 has no Action Library command (16 S143; it comes with stage 2).
-    assert "tools.actionLibrary" not in commands
+    # Stage 2 adds the Action Library right after it, text without "..." (16 S143, S258;
+    # 13 S162). Fails on the base: there is no such command.
+    library = re.search(
+        r'\{\s*id:\s*"tools\.actionLibrary",\s*text:\s*"([^"]*)",\s*'
+        r'group:\s*"([^"]*)",\s*window:\s*true',
+        commands,
+    )
+    assert library, "tools.actionLibrary is not a window command"
+    assert library.group(1) == "Action Library"
+    assert library.group(2) == "Tools \u203a Mapping"
     # The one window opens through MainWindows.qml (16 S54: one window).
     windows = _text("MainWindows.qml")
     assert "function openBindingFlowEditor(" in windows

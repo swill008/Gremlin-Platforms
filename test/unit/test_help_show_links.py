@@ -334,10 +334,11 @@ def test_the_flow_editor_ways_in_can_be_shown_by_help() -> None:
     assert "flow editor" in toolbar_names()
     mapping = {p for p in menu_paths() if p[:2] == ("tools", "mapping")}
     assert ("tools", "mapping", "binding flow editor") in mapping
-    # Stage 1 shows no Action Library item (16 S143; it comes with stage 2).
-    assert ("tools", "mapping", "action library") not in mapping
+    # Stage 2: Action Library sits in the same menu (16 S143, S258), so Help may point at it.
+    assert ("tools", "mapping", "action library") in mapping
     allowed = _read(ROOT / "qml" / "help_links.js")
     assert '"tools.bindingFlowEditor"' in allowed
+    assert '"tools.actionLibrary"' in allowed
 
 
 def test_every_show_link_names_something_real() -> None:
