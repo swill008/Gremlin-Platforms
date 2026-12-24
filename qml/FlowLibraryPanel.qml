@@ -183,23 +183,37 @@ Item {
                     font.bold: _row.isGroup
                     color: _row.modelData.enabled ? Style.fg : Style.fgDisabled
                 }
-                // The drag (Drag.Automatic, as ActionNode's): the chart's DropArea reads the row's
-                // shown name under the drag key (section 3); an internal drag would carry no
-                // Drag.mimeData. The picture under the pointer is the row, grabbed on press.
+                // The dragged copy (Drag.Internal, no system drag): the chart's DropArea takes the
+                // drag key and reads the row's shown name from the dragged item's `flowItem`
+                // (EDCANVAS's dragName). While it is dragged it is drawn over the whole window,
+                // not clipped to this list; the release drops it.
                 Item {
                     id: _ghost
+                    property string flowItem: _row.modelData.name
+                    z: 1000
                     width: _row.width
                     height: _row.height
                     Drag.active: _rowArea.drag.active
-                    Drag.dragType: Drag.Automatic
-                    Drag.supportedActions: Qt.CopyAction
-                    Drag.proposedAction: Qt.CopyAction
-                    Drag.mimeData: { let m = {}; m[_library.dragKey] = _row.modelData.name; return m }
+                    Drag.dragType: Drag.Internal
+                    Drag.keys: [_library.dragKey]
                     Drag.hotSpot.x: Style.dp(12)
                     Drag.hotSpot.y: height / 2
-                    Drag.onDragFinished: {
-                        _ghost.x = 0
-                        _ghost.y = 0
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: _rowArea.drag.active
+                        radius: Style.dp(3)
+                        color: Style.bgRaised
+                        border.color: Style.accent
+                        opacity: 0.85
+                        Label {
+                            x: Style.dp(8)
+                            width: parent.width - Style.dp(16)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: _row.modelData.text
+                            elide: Text.ElideRight
+                            font.pixelSize: Style.dp(12)
+                            color: Style.fg
+                        }
                     }
                 }
                 MouseArea {
@@ -227,9 +241,24 @@ Item {
                     drag.target: _win.editor.running || !_row.modelData.enabled ? null : _ghost
                     drag.threshold: Style.dp(6)
                     onClicked: _win.act("library.select", { row: _row.modelData.name })
-                    onPressed: {
-                        if (drag.target)
-                            _row.grabToImage(function(result) { _ghost.Drag.imageSource = result.url })
+                    drag.onActiveChanged: {
+                        if (!drag.active)
+                            return
+                        var p = _ghost.mapToItem(_win.contentItem, 0, 0)
+                        _ghost.parent = _win.contentItem
+                        _ghost.x = p.x
+                        _ghost.y = p.y
+                    }
+                    onReleased: {
+                        if (_ghost.Drag.active)
+                            _ghost.Drag.drop()
+                        _putGhostBack()
+                    }
+                    onCanceled: _putGhostBack()
+                    function _putGhostBack() {
+                        _ghost.parent = _row
+                        _ghost.x = 0
+                        _ghost.y = 0
                     }
                     ToolTip.visible: containsMouse && !drag.active && _row.modelData.what.length > 0
                     ToolTip.text: _library._firstSentence(_row.modelData.what)

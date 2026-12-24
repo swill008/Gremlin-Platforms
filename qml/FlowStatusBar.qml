@@ -5,7 +5,8 @@
 // right: the zoom ("View 100%"), what is shown, the mode, then the last change, or the last
 // event while the profile is running. While a box's settings are open it says "Editing: …
 // (OK is one Undo step)"; a refused change says why in one red line (S80) until the next
-// change. Every word comes from the editor (status_json, refusal); this file lays them out.
+// change. Every word comes from the editor (status_json, refusal, and lights_json's status
+// while running); this file lays them out.
 // Part of WindowBindingFlowEditor.qml (_statusBar); names it uses are the window's.
 
 import QtQuick

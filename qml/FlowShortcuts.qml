@@ -6,7 +6,9 @@
 // `flowShortcuts` in the action list (13 S6, S161), its pin kept as the editor's `shortcuts`
 // panel state (`flow-shortcuts`), and the keys and mouse moves of the chart that no menu
 // shows (16 S78, S81-S83, S96, S102, S105). Its title stays the glossary's "Keyboard
-// Shortcuts" (U4).
+// Shortcuts" (U4), the same as the Device Mapping Editor's, so the control API names it by
+// its key: action.list and action.run take {window: "flowShortcuts"} (commands.js matches a
+// window's key as well as its title).
 // Part of WindowBindingFlowEditor.qml (_shortcutsWin); names it uses are the window's.
 
 import QtQuick
@@ -30,7 +32,7 @@ ShortcutsWindow {
     }
     keyRows: [
         { group: "Keys", text: "Open the selected box's settings", keys: "Enter" },
-        { group: "Keys", text: "Cancel a drag, else select nothing", keys: "Esc" },
+        { group: "Keys", text: "Cancel a drag, else Select None", keys: "Esc" },
         { group: "Keys", text: "In the Action Library: insert the selected row", keys: "Enter" },
         { group: "Keys", text: "Delete", keys: "Backspace" },
         { group: "Keys", text: "Redo", keys: "Ctrl+Shift+Z" }

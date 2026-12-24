@@ -10,6 +10,10 @@ S101; 13 S161, S168-S177; Stage 1 contract 3.11 and the wave 2 addendum 2.2).
 * The menus hold their rows in the spec's order with the spec's keys beside them, every key
   shown in a menu is bound to the same action, and the stage 2 rows are not shown (01 S66).
 * No on-screen word says "Flow window" (16 S56).
+* The Action Library's row drag is Drag.Internal and carries the row's name as the dragged
+  item's `flowItem`, the drop made on release (no system drag, no mime data).
+* The Keyboard Shortcuts window keeps the glossary's title and is found by its key
+  `flowShortcuts` (action.list and action.run match a window's key).
 
 The generic action guard (`native/crates/app/tests/action_guard.rs`) checks that a control
 has an id at all; this adds "an id of 3.11, in the order and with the keys of S58-S60". Fails
@@ -223,3 +227,31 @@ def test_every_run_naming_a_box_asks_box_named_first() -> None:
         code = _code(_text(name))
         for gone in ("moveBoxes", "selectBoxByLabel", "pressOk", "pressCancel", "moveJson"):
             assert gone not in code, f"{name}: {gone} is gone (addendum 2.1, 2.2)"
+
+
+def test_the_library_drag_is_internal_and_carries_flow_item() -> None:
+    """W2-SYNC 22:35 (option c): the chart's dragName reads the dragged item's `flowItem`, and
+    its DropArea filters on the drag key; an internal drag has no mime data to read."""
+    src = _code(_text("FlowLibraryPanel.qml"))
+    ghost = next(b for b in _blocks(src, "Item") if "id: _ghost" in b)
+    assert "property string flowItem: _row.modelData.name" in ghost
+    assert "Drag.dragType: Drag.Internal" in ghost and "Drag.keys: [_library.dragKey]" in ghost
+    assert "Drag.active: _rowArea.drag.active" in ghost
+    for gone in ("Drag.mimeData", "Drag.Automatic", "Drag.imageSource", "grabToImage"):
+        assert gone not in src, f"FlowLibraryPanel.qml: {gone} belongs to the system drag"
+    release = next(b for b in _blocks(src, "onReleased:"))
+    assert "_ghost.Drag.drop()" in release
+
+
+def test_the_shortcuts_window_is_found_by_its_key() -> None:
+    """The title stays "Keyboard Shortcuts" (glossary, U4), the Device Mapping Editor's too, so
+    the control API names the Binding Flow Editor's copy by its key."""
+    flow = _code(_text("FlowShortcuts.qml"))
+    assert _prop(flow, "windowKey") == "flowShortcuts"
+    assert not re.search(r"(?m)^\s*title:", flow), "the shared window's title is kept"
+    shared = _code(_text("ShortcutsWindow.qml"))
+    assert _prop(shared, "title") == "Keyboard Shortcuts"
+    assert "Commands.openWindow(_win, _win.windowKey)" in shared
+    commands = (QML.parent / "theme" / "Gremlin" / "Menus" / "commands.js").read_text(encoding="utf-8")
+    names = next(_blocks(_code(commands), "function _names(w)"))
+    assert "out.push(_fold(w.key))" in names, "action.list and action.run match a window's key"
