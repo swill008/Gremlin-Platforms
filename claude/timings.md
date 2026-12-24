@@ -3625,3 +3625,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: early cargo check + tests of pf9/frames (j3): program compiles on 3 lines; core tests_frames.rs has type errors; QML frames pass | compile check | 8-15 min | 6 min | 16:10-16:16 |
 | 2026-12-24 | frames-compile-fix workflow: FRAMESFIX (Sonnet, cargo in j3, 5 min: Result alias + fixture settings) + check | batch compile fix | 10-20 min | 5 min + check | 16:17-16:23 |
 | 2026-12-24 | frames-insert-running workflow: FRAMES31 (Sonnet, 5 min: Insert > Frame while running; S60/S92/S338; QML fail-first) + check | agent fix + check | 3-8 min | 5 min + check | 16:30-16:36 |
+| 2026-12-24 | OCP-T9 (box, Sonnet): old-code proofs of 50 new trial 9 tests | old-code proofs | rough guess 20-30 min | ~12 min | 16:38-16:50 |
