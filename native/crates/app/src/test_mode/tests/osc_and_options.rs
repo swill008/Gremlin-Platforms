@@ -378,7 +378,7 @@ fn the_options_macro_delay_reaches_the_macro() {
     let xml = format!(
         "<profile version=\"17\"><inputs>{}</inputs><settings><startup-mode>Default\
              </startup-mode><macro-delay-source>options</macro-delay-source>\
-             <macro-default-delay>0.05</macro-default-delay></settings><library>{macro_xml}{}\
+             <macro-default-delay>0.05</macro-default-delay></settings><library>{macro_xml}\
              </library><modes><mode>Default</mode></modes></profile>",
         input_item(
             "7e570001-0001-7e57-7e57-000000000001",

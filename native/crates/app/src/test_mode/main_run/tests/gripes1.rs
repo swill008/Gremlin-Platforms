@@ -757,7 +757,10 @@ fn load_profile_over_unsaved_changes_waits() {
     w.rig
         .host
         .host
-        .with_open(|model| model.remove_binding(&key, 0))
+        .with_open(|model| {
+            let start = model.input(&key).expect("the input").bindings[0].id.clone();
+            model.remove_start(&start)
+        })
         .unwrap();
     w.rig.activate(true);
     w.rig.heard();
