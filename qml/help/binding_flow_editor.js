@@ -281,7 +281,8 @@ function topics() {
                     "Drag a box, or several selected boxes. The move is one Undo step, made when you let go.",
                     "Choose <b>Arrange › Tidy Everything</b> to lay out every box in the shown lanes, or <b>Tidy Selection</b> for the selected boxes.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
-                    "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything."
+                    "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
+                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down, a tall lane first, then the chart."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",

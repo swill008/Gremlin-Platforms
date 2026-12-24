@@ -478,8 +478,22 @@ Item {
         _runCall(FlowDrag.doubleClick(hit))
     }
 
+    // The chart's own menu works anywhere in the view (16 S15, D-16-NO-EMPTY-MENU):
+    // a place outside every lane takes the lane nearest by height, so Insert is
+    // offered there too.
+    function _menuHit(wx, wy) {
+        var hit = hitAt(wx, wy)
+        if (hit.kind !== "chart" || hit.lane >= 0 || frames.length === 0)
+            return hit
+        var li = wy < frames[0].screenTop ? 0 : frames.length - 1
+        var f = frames[li]
+        var top = f.screenTop
+        var inside = Math.max(top, Math.min(wy, top + f.drawnHeight - 1))
+        return { kind: "chart", lane: li, x: wx, y: Cull.chartY(f, scrollOf(li), inside) }
+    }
+
     function menuAt(wx, wy, item, ix, iy) {
-        var ctx = FlowDrag.menuContext(hitAt(wx, wy))
+        var ctx = FlowDrag.menuContext(_menuHit(wx, wy))
         return ctx ? _menu.openFor(ctx, item, ix, iy) : false
     }
 
@@ -645,15 +659,19 @@ Item {
         _scrollTo(p.x, p.y)
     }
 
+    // The wheel (16 S336, D-16-WHEEL-ZOOM): plain zooms at the pointer; Shift scrolls
+    // across; Ctrl scrolls up and down, a tall lane first, then the chart. A
+    // touchpad's sideways-only event scrolls across.
     function _wheel(wheel) {
-        if (wheel.modifiers & Qt.ControlModifier) {
+        var sideways = !wheel.angleDelta.y && wheel.angleDelta.x
+        if (!(wheel.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) && !sideways) {
             _zoomTo(Zoom.step(percent, wheel.angleDelta.y > 0 ? 1 : -1, layout),
                     wheel.x - _view.contentX, wheel.y - _view.contentY)
             return
         }
         var steps = -(wheel.angleDelta.y || wheel.angleDelta.x) / 120
         var by = steps * layout.box.h
-        if (wheel.modifiers & Qt.ShiftModifier) {
+        if ((wheel.modifiers & Qt.ShiftModifier) || sideways) {
             _view.contentX = Math.max(0, Math.min(_view.contentWidth - _view.width, _view.contentX + by * zoom))
             return
         }
