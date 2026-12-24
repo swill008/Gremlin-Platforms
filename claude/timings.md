@@ -3506,3 +3506,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | SPEC-PASS4 + check + fix + re-check (+ lead's 3 fixes) | spec pass | rough 10-20 min | 2 + 4 + 1 + 3 min (lead 4 min) | 01:07-01:22 |
 | 2026-12-24 | MAP-W2-FIX + re-check | map fix round | rough 10-15 min | 2 + 3 min | 00:15-00:20 |
 | 2026-12-24 | Box job 69: wave 2 batches 8-12 merged (19 groups, checks after each) | box merge | no timing data yet | batch 8 5 min, 9 4 min, 10 12 min, 11 19 min, 12 5 min | 00:07-00:52 |
+| 2026-12-24 | Lead compile check of bf/docs-end (fmt + 4 clippy lines, j3b, box stage1-c + mem/tools) | compile check | 10-20 min (j3b colder for this tree) | 5 min (the app line stopped early at the ui lints) | 02:06-02:11 |
