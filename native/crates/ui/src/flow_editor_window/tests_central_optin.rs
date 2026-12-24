@@ -65,7 +65,7 @@ fn with_nothing_joined_every_binding_keeps_its_own_gates() {
         default["central"].as_array().is_some_and(Vec::is_empty),
         "{default}"
     );
-    for b in bindings(&default) {
+    for b in bindings(default) {
         assert!(b.get("through").is_none(), "{b}");
         let own = kinds(b, "gate_places");
         assert!(
@@ -79,7 +79,7 @@ fn with_nothing_joined_every_binding_keeps_its_own_gates() {
         default["central"].as_array().is_some_and(Vec::is_empty),
         "{default}"
     );
-    for b in bindings(&default) {
+    for b in bindings(default) {
         assert!(kinds(b, "gate_places").contains(&"pause".to_owned()), "{b}");
     }
 }
@@ -91,11 +91,11 @@ fn a_joined_mode_gate_keeps_the_claim_gates_on_their_paths() {
     let env = env_with(&eight(), "Default", &mode_only());
     let ed = editor(&env);
     let default = &lane(&chart_of(&ed), "Default");
-    let mode = only(&default, "mode");
+    let mode = only(default, "mode");
     assert_eq!(mode["id"], "jm");
     assert_eq!(row_starts(mode).len(), 8);
-    assert!(gates(&default, "claim").is_empty(), "{default}");
-    for b in bindings(&default) {
+    assert!(gates(default, "claim").is_empty(), "{default}");
+    for b in bindings(default) {
         assert_eq!(kinds(b, "gate_places"), ["claim"], "{b}");
         assert_eq!(b["joinable"], json!(["claim"]), "{b}");
     }
@@ -110,8 +110,8 @@ fn paused_a_joined_claim_box_gets_its_pause_box_and_the_rest_their_own() {
     env.paused.store(true, Ordering::SeqCst);
     let ed = editor(&env);
     let default = &lane(&chart_of(&ed), "Default");
-    let claim = only(&default, "claim");
-    let pause = only(&default, "pause");
+    let claim = only(default, "claim");
+    let pause = only(default, "pause");
     assert_eq!(row_starts(pause), row_starts(claim));
     assert_eq!(pause["device"], STICK);
     assert_eq!(pause["id"], "jc");
@@ -122,9 +122,9 @@ fn paused_a_joined_claim_box_gets_its_pause_box_and_the_rest_their_own() {
             y: place(&claim["place"]).y
         }
     );
-    assert!(gates(&default, "mode").is_empty());
+    assert!(gates(default, "mode").is_empty());
     for start in ["t1", "t2"] {
-        let b = binding(&default, start);
+        let b = binding(default, start);
         assert!(kinds(b, "gate_places").contains(&"pause".to_owned()), "{b}");
         assert!(b.get("through").is_none(), "{b}");
     }
@@ -139,16 +139,16 @@ fn make_a_central_box_and_split_it_into_gates() {
     let env = env_with(&SIX, "Default", "");
     let mut ed = editor(&env);
     let before = &lane(&chart_of(&ed), "Default");
-    assert_eq!(binding(&before, "s3")["joinable"], json!(["mode", "claim"]));
+    assert_eq!(binding(before, "s3")["joinable"], json!(["mode", "claim"]));
     let answer: Value = serde_json::from_str(&ed.join_central("s3", "mode")).expect("JSON");
     let id = answer["central"].as_str().expect("an id").to_owned();
     assert_eq!(ed.undo_text(), "Undo Make a Central Box");
     let default = &lane(&chart_of(&ed), "Default");
-    let mode = only(&default, "mode");
+    let mode = only(default, "mode");
     assert_eq!(mode["id"], id.as_str());
     assert_eq!(row_starts(mode), ["s1", "s2", "s3", "s4", "s5", "s6"]);
-    assert!(gates(&default, "claim").is_empty());
-    assert_eq!(binding(&default, "s3")["joinable"], json!(["claim"]));
+    assert!(gates(default, "claim").is_empty());
+    assert_eq!(binding(default, "s3")["joinable"], json!(["claim"]));
 
     // The same place as a joined gate with none saved: the rules' place, as a world point.
     let ruled = env_with(&SIX, "Default", &mode_only());
@@ -187,11 +187,11 @@ fn a_claim_box_joins_its_devices_paths() {
     let answer: Value = serde_json::from_str(&ed.join_central("t1", "claim")).expect("JSON");
     assert!(answer["central"].is_string(), "{answer}");
     let default = &lane(&chart_of(&ed), "Default");
-    let claim = only(&default, "claim");
+    let claim = only(default, "claim");
     assert_eq!(claim["device"], THROTTLE);
     assert_eq!(row_starts(claim), ["t1", "t2"]);
-    assert!(gates(&default, "mode").is_empty());
-    assert!(kinds(binding(&default, "s1"), "gate_places").contains(&"claim".to_owned()));
+    assert!(gates(default, "mode").is_empty());
+    assert!(kinds(binding(default, "s1"), "gate_places").contains(&"claim".to_owned()));
 }
 
 /// Make a Central Box is refused where no other drawn path of the lane passes the gate, on a
@@ -262,11 +262,14 @@ fn one_controls_view_draws_its_own_gates_and_everything_the_central_box() {
     let env = env_with(&eight(), "Default", &mode_only());
     let mut ed = editor(&env);
     assert_eq!(ed.show_control(STICK, "button 1", "Default"), "");
-    let one = lane(&chart_of(&ed), "Default").clone();
-    assert!(one["central"].as_array().is_some_and(Vec::is_empty), "{one}");
+    let one = lane(&chart_of(&ed), "Default");
+    assert!(
+        one["central"].as_array().is_some_and(Vec::is_empty),
+        "{one}"
+    );
     assert_eq!(bindings(&one).len(), 1, "{one}");
     assert!(kinds(binding(&one, "s1"), "gate_places").contains(&"mode".to_owned()));
     assert_eq!(ed.show_everything(), "");
-    let all = lane(&chart_of(&ed), "Default").clone();
+    let all = lane(&chart_of(&ed), "Default");
     assert_eq!(row_starts(only(&all, "mode")).len(), 8, "{all}");
 }

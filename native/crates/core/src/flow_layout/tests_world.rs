@@ -306,7 +306,8 @@ fn tidy_selection_lines_up_from_the_selections_top_left() {
 
 /// 16 S63, S121 (D-16-NO-BANDS, new test 8): the view of one control draws its unplaced boxes
 /// where the view of everything draws them (one path: everything laid out, the rest left out).
-/// A guard, not a proof: it passes on d30865f7a too (the shared `Bands`).
+/// A guard, not a proof: its main check passes on d30865f7a too (the shared `Bands`); only its
+/// case line does not (there s3 stays in its band whatever s2 does).
 #[test]
 fn a_view_of_one_control_draws_its_unplaced_boxes_where_everything_does() {
     let profile = profile_of(false);
