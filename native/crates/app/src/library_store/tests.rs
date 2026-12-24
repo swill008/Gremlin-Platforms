@@ -1032,7 +1032,7 @@ fn two_operations_at_once_finish_independently() {
 /// Swap, then Restore to This Stick from the Swap's autosave, over the real store, against
 /// what the old program's real Library did for the same layout and profile.
 #[test]
-fn swap_then_restore_match_pythons_whole_run() {
+fn swap_then_restore_match_the_saved_whole_run() {
     let fix = Fix::build("libstore-e2e", true);
     let g = golden();
     let r = fix.swap(

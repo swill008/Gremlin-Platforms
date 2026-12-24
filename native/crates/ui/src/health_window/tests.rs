@@ -440,7 +440,7 @@ fn run_op(win: &mut HealthWindow, be: &Fake, op: &Value, log: &mut Vec<Value>) -
 }
 
 #[test]
-fn the_window_matches_the_python_model() {
+fn the_window_matches_the_saved_answers() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let mut steps = 0;
     for scenario in expected["scenarios"].as_array().unwrap() {

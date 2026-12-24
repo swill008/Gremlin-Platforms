@@ -174,7 +174,7 @@ fn narrowed_golden(item: &Value) -> Value {
 }
 
 #[test]
-fn the_items_of_every_device_match_the_python_backend() {
+fn the_items_of_every_device_match_the_saved_answers() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let mut items = 0;
     for run in golden["runs"].as_array().unwrap() {

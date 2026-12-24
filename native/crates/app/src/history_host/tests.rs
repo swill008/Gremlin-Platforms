@@ -353,7 +353,7 @@ fn options_names_choices_and_titles_are_the_words_options_shows() {
 }
 
 #[test]
-fn library_lines_and_plugin_names_are_python_s() {
+fn library_lines_and_plugin_names_are_the_saved_answers() {
     let r = rig("texts-library");
     let doc = golden();
     for key in ["libraryText", "libraryTextMore"] {

@@ -188,7 +188,7 @@ impl Pairing for World {
 }
 
 #[test]
-fn chips_match_python() {
+fn chips_match_the_saved_answers() {
     let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let mut world = World {
         w: golden["world"].clone(),
