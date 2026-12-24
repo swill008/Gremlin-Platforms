@@ -317,3 +317,41 @@ fn the_restore_check_writes_no_open_lines_to_the_log() {
     assert_eq!(log_lines_with("'V3b twice' is listed more than once"), 1);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// V3b (rv4-N8): a group whose whole-profile part is refused stops there; the parts before it
+/// stay restored, and the message says what they did before the refusal. Old code: only the
+/// refusal was said, and the settings part's "Settings restored." was dropped.
+#[test]
+fn a_group_stopped_by_a_refused_profile_part_still_says_what_the_earlier_parts_did() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let token = h.begin_group("Saved two things", "profile", None);
+    h.record(
+        "settings",
+        "Changed an option",
+        serde_json::json!({"keys": ["a/b/c"]}),
+        serde_json::json!({"a/b/c": 1}),
+        serde_json::json!({"a/b/c": 2}),
+        "save",
+    );
+    whole_profile_entry(
+        &h,
+        include_str!("../testdata/q3c_hp1_snapshot_v17_marked_16.xml"),
+    );
+    h.end_group(&token);
+    let group = h.entries(None)[0].clone();
+    assert_eq!(str_of(&group, "kind"), "group");
+    let r = h.restore(str_of(&group, "id"), "after", false);
+    assert!(!r.ok, "{r:?}");
+    assert_eq!(
+        r.message,
+        "Settings restored. It couldn't be restored: This file says version 16 but is already \
+         in the new layout."
+    );
+    assert!(
+        lock(&host.calls).iter().any(|c| c == "set a/b/c=2"),
+        "{:?}",
+        lock(&host.calls)
+    );
+    assert!(lock(&host.written).is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+}

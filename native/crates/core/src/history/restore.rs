@@ -158,7 +158,15 @@ profile until you delete it.",
         }
         self.end_group(&token);
         match failed {
-            Some(m) => (false, m),
+            // V3b (rv4-N8): the parts restored before the one that failed stay restored, so
+            // what they said is shown too, before the failure.
+            Some(m) => {
+                let mut said = messages;
+                if !m.is_empty() {
+                    said.push(m);
+                }
+                (false, said.join(" "))
+            }
             None if messages.is_empty() => (true, "Restored.".into()),
             None => (true, messages.join(" ")),
         }
