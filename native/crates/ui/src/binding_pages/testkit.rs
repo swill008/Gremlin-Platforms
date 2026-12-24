@@ -266,7 +266,7 @@ pub(crate) struct FakeSide {
     links: Vec<Value>,
 }
 
-// TEMP (TMP-1244): removed at GP item 1 (when the page fake holds a real v17 Profile and runs the real core list).
+// TEMP (TMP-1244): removed at to-do 259: when the pages' tests run over the real profile backend.
 impl FakeSide {
     /// The side without what is in `mode`: its inputs and its links there.
     fn without_mode(&self, mode: &str) -> Self {
@@ -325,7 +325,7 @@ impl FakeUndo {
     /// goes when it names the mode, its profile part loses the inputs and links in the mode
     /// and goes when nothing else of it changed, and a step left with no part goes. When the
     /// newest Redo step goes, "Undone: …" no longer names it.
-    // TEMP (TMP-1244): removed at GP item 1 (when the page fake holds a real v17 Profile and runs the real core list).
+    // TEMP (TMP-1244): removed at to-do 259: when the pages' tests run over the real profile backend.
     fn forget_mode(&mut self, mode: &str) {
         let without = |mut step: FakeStep| {
             step.page = step.page.filter(|p| !p.modes.iter().any(|m| m == mode));
