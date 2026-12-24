@@ -15,7 +15,7 @@ use std::time::Duration;
 use super::conditions::{held, sensitivity, to, vjoy_axis};
 use super::*;
 use crate::converter::{convert_profile_text, same_meaning, ConvertError};
-use crate::flow::{self, OUT};
+use crate::flow::OUT;
 
 /// A Chain with these steps (`chain-0` is step 1), no timeout.
 fn chain(id: &str, steps: &[&[&str]]) -> String {
@@ -99,11 +99,12 @@ fn refusal(old: &str) -> String {
     failed.to_string()
 }
 
-/// 16 S314 (PF8-CHAIN-VALUE): `[Chain(step: Response Curve), Map]`: the old Chain handed its step
-/// the value it was given, so the Map got the curved value. The Map follows the curve's out
-/// point, and an empty second step straight from the Chain's point "2"; one Map box.
+/// 16 S314 (user, 2026-12-24, question 11 a): the old Chain moved on by the value its step LEFT
+/// (`17603e9ab^:action_plugins/chain/__init__.py:78-83`); the new Chain decides before it.
+/// `[Chain(1: Response Curve, 2: empty), Map]` is refused by the converter and by the check, with
+/// one reason; so is a Chain whose step holds a Sensitivity on an axis, but not on a button.
 #[test]
-fn a_curve_in_a_chain_step_has_the_map_after_it_follow_the_step() {
+fn a_curve_in_a_chain_step_is_refused_by_the_converter_and_the_check() {
     let old = one_binding(
         "axis",
         &["c1", "m1"],
@@ -113,24 +114,21 @@ fn a_curve_in_a_chain_step_has_the_map_after_it_follow_the_step() {
             vjoy_axis("m1", 1),
         ],
     );
-    let (done, new) = converted(&old);
-    assert_eq!(to(&new, "r1", OUT), ["c1"], "the Map is not on the start");
-    assert_eq!(to(&new, "c1", "1"), ["rc"]);
-    assert_eq!(to(&new, "rc", OUT), ["m1"], "the Map gets the curved value");
-    assert_eq!(
-        to(&new, "c1", "2"),
-        ["m1"],
-        "the empty step: Chain 2 -> Map"
-    );
-    assert_eq!(boxes_of_kind(&new, "map-to-vjoy").len(), 1, "one Map");
-    same_meaning(&old, &done.text).expect("same meaning");
-}
+    let why = refusal(&old);
+    assert!(why.contains("A Chain step changes the value"), "{why}");
+    assert!(why.contains("decides before it,"), "{why}");
+    let other = one_binding("axis", &["m1"], &[vjoy_axis("m1", 1)]);
+    let (done, _) = converted(&other);
+    let checked = same_meaning(&old, &done.text).expect_err("the check can't show it either");
+    assert_eq!(checked, why);
 
-/// 16 S314: `[Chain(step: [Condition(true: Sensitivity)]), Map]`: the Chain handed the value to
-/// the Condition, which handed it to its branch: the Map follows the end of both branches.
-#[test]
-fn a_condition_in_a_chain_step_has_the_map_after_each_branch() {
-    let old = one_binding(
+    let sens = one_binding(
+        "axis",
+        &["c1"],
+        &[chain("c1", &[&["s1"]]), sensitivity("s1", 40, 50)],
+    );
+    assert!(refusal(&sens).contains("A Chain step changes the value"));
+    let held_in = one_binding(
         "axis",
         &["c1", "m1"],
         &[
@@ -140,63 +138,29 @@ fn a_condition_in_a_chain_step_has_the_map_after_each_branch() {
             vjoy_axis("m1", 1),
         ],
     );
-    let (done, new) = converted(&old);
-    assert_eq!(to(&new, "r1", OUT), ["c1"], "the Map is not on the start");
-    assert_eq!(to(&new, "c1", "1"), ["k1"]);
-    assert_eq!(to(&new, "k1", "true"), ["precision"]);
-    assert_eq!(to(&new, "precision", OUT), ["m1"]);
-    assert_eq!(to(&new, "k1", "false"), ["m1"]);
-    same_meaning(&old, &done.text).expect("same meaning");
-}
-
-/// 16 S292: the check reads a Chain by the old rule, so the old walk (the Map straight from the
-/// start, getting the value unchanged) fails it.
-#[test]
-fn the_check_fails_a_chain_with_the_map_on_the_start() {
-    let old = one_binding(
-        "axis",
-        &["c1", "m1"],
-        &[chain("c1", &[&["rc"]]), curve("rc"), vjoy_axis("m1", 1)],
+    assert!(refusal(&held_in).contains("A Chain step changes the value"));
+    let button = one_binding(
+        "button",
+        &["c1"],
+        &[chain("c1", &[&["s1"]]), sensitivity("s1", 40, 50)],
     );
-    let (_, mut wrong) = converted(&old);
-    let ids: Vec<String> = outs(&wrong, "rc", OUT).into_iter().map(|c| c.id).collect();
-    assert!(!ids.is_empty(), "the curve leads to the Map");
-    let rc = wrong
-        .library
-        .iter_mut()
-        .find(|a| a.attribute("id") == Some("rc"))
-        .expect("the curve box");
-    for id in &ids {
-        assert!(flow::remove_connection(rc, id));
-    }
-    wrong.inputs[0].bindings[0].connections.push(BoxConnection {
-        id: "x1".to_owned(),
-        from: "r1".to_owned(),
-        point: OUT.to_owned(),
-        to: "m1".to_owned(),
-        order: 2,
-    });
-    let why = same_meaning(&old, &profile_xml::write(&wrong)).expect_err("the old walk differs");
-    assert!(why.contains("doesn't reach the same"), "{why}");
+    converted(&button);
 }
 
-/// 16 S296: a Chain carrying a change, with an action after it that keeps a memory, is refused
-/// with the reason (each step would get its own Tempo).
+/// 16 S314: a Chain with no value changer in a step still converts, with the Map on its out.
 #[test]
-fn a_chain_with_a_memory_after_it_is_refused() {
+fn a_chain_with_no_changer_in_a_step_still_converts() {
     let old = one_binding(
-        "axis",
-        &["c1", "t1"],
+        "button",
+        &["c1"],
         &[
-            chain("c1", &[&["rc"], &[]]),
-            curve("rc"),
-            tempo("t1", &["m1"], &[]),
-            vjoy_axis("m1", 1),
+            chain("c1", &[&["b1"], &["b2"]]),
+            vjoy("b1", 1),
+            vjoy("b2", 2),
         ],
     );
-    let why = refusal(&old);
-    assert!(why.contains("inside a Chain"), "{why}");
-    assert!(why.contains("keeps a memory"), "{why}");
+    let (done, _) = converted(&old);
+    same_meaning(&old, &done.text).expect("same meaning");
 }
 
 /// 16 S296: a Smart Toggle handed the value it was given on only on the press that started it:

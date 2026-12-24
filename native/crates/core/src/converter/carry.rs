@@ -90,6 +90,32 @@ const DOUBLE_TAP_BOTH: &str = "A Response Curve or Merge Axis in a Double Tap's 
     changed the value its double-tap list got: the Double Tap acts on both taps, so on every \
     second tap and its release both lists got the one value, the single-tap list first; ";
 
+/// ONE-TIME (OT-8): why a Chain with a value changer in a step can't be converted (16 S314). The
+/// old Chain decided whether to move on from the value its step left; the new one decides from
+/// the value before the step.
+const CHAIN_DECIDES: &str = "A Chain step changes the value the Chain uses to decide when to move \
+    on (a Response Curve, Axis Sensitivity or Merge Axis can turn a value from zero to non-zero \
+    or back); the old Chain decided after its step, the new Chain decides before it, so it would \
+    move on at other times.";
+
+/// Why the Chain `action` can't be converted because a step changes the value it moves on by, in
+/// plain words; None when it can (or it is another kind). `behavior`: how the binding treats its
+/// input; a button's values were not changed by an Axis Sensitivity.
+pub(super) fn chain_decides(
+    library: &OldLibrary<'_>,
+    action: &Element,
+    behavior: &str,
+) -> Option<String> {
+    (old_reader::kind_of(action) == CHAIN
+        && list_changes(
+            library,
+            &old_reader::lists_of(action),
+            behavior == "button",
+            &mut Known::new(),
+        ))
+    .then(|| CHAIN_DECIDES.to_owned())
+}
+
 /// True for a Condition and a Chain: they handed the value they were given to the one list they
 /// ran (a branch, a step), so the actions after them follow the end of each ([`branches`]).
 pub(super) fn branched(kind: &str) -> bool {
