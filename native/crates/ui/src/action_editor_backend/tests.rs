@@ -238,7 +238,6 @@ pub(crate) fn golden_call(
             backend.actions_changed(handle);
             Ok(json!(true))
         }
-        "note_edit" => backend.note_edit(handle).map(|()| Value::Null),
         "trace" => {
             backend.trace(handle, arg_str(&args, 0)?, arg_str(&args, 1)?);
             Ok(Value::Null)

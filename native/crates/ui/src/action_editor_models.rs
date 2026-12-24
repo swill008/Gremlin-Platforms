@@ -229,6 +229,9 @@ action_base!(UnknownActionModel);
 #[cfg(test)]
 mod unknown_tests;
 
+#[cfg(test)]
+mod condition_tests;
+
 impl qobject::UnknownActionModel {
     fn note_get(&self) -> QString {
         text_of(&host::base_get(self.handle(), BaseProp::Note))

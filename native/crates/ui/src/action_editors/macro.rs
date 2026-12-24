@@ -19,9 +19,6 @@
 //!   `list.rowsMoved` ("from>to", the destination as Qt's `rowsMoved` gives it) /
 //!   `list.actionAdded` are the end of `beginInsertRows` / `beginRemoveRows` /
 //!   `beginMoveRows` (the caller makes the matching "begin" itself) and `actionAdded`.
-//!   `NoteEdit` is the list model's explicit `note_edit()` (append, remove, move);
-//!   `EditNoted` is an `EditNoted` attribute of a step or of the macro data set to another
-//!   value.
 //! * Other backends, as `Backend(name, text)` lines in their order: `config.set`
 //!   (`record-event-types=['key', 'mouse']`, `record-timings=True`: `Configuration().set`),
 //!   `highlight.hold` / `highlight.release` (the recorder's holder name),

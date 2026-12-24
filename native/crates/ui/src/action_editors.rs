@@ -33,11 +33,6 @@ pub enum Effect {
     ItemSignal(&'static str, usize),
     /// The program-wide `signal.actionsChanged` (an attached editor's `action_edited`).
     ActionsChanged,
-    /// The edit note that a changed attribute makes.
-    NoteEdit,
-    /// An `EditNoted` object had an attribute set to another value: moves the
-    /// edit count like [`Effect::NoteEdit`].
-    EditNoted,
     /// One WINDOW trace line: control "Response Curve" etc., then the text. Only produced
     /// while the caller says the Window trace row is on.
     Trace(&'static str, String),
@@ -57,8 +52,6 @@ impl Effect {
             Effect::Signal(name) => format!("sig:{name}"),
             Effect::ItemSignal(name, i) => format!("sig:{name}[{i}]"),
             Effect::ActionsChanged => "program:actionsChanged".to_owned(),
-            Effect::NoteEdit => "note_edit".to_owned(),
-            Effect::EditNoted => "edit_noted".to_owned(),
             Effect::Trace(control, text) => format!("trace:{control}:{text}"),
             Effect::Program(name) => format!("program:{name}"),
             Effect::Backend(name, arg) => format!("backend:{name}:{arg}"),

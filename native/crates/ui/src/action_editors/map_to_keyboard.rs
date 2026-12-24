@@ -51,11 +51,6 @@ impl MapToKeyboardEditor {
                 .chain(normal)
                 .map(|k| k.name.clone())
                 .collect();
-            // `data.keys` is an `EditNoted` attribute: another list is a counted edit (a key
-            // is the same key when its scan code is, which is when its name is).
-            if keys != self.keys {
-                self.out.push(Effect::EditNoted);
-            }
             self.keys = keys;
             // `changed` notifies keyCombination; `super().actionChanged` notifies the name.
             self.out.push(Effect::ActionsChanged);

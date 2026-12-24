@@ -793,10 +793,7 @@ impl SimpleEditor {
             .collect()
     }
 
-    /// Every data field is an `EditNoted` attribute: setting one to another value than it
-    /// has is a counted edit (`gremlin.edits`), before whatever signal follows.
-    /// A list the data owns, changed in place by the model: no attribute is set, so no edit
-    /// is counted (Chain notes its own with `note_edit()`).
+    /// A list the data owns, changed in place by the model.
     fn put_in_place(&mut self, field: &str, value: Val) {
         if !self.in_place.iter().any(|f| f == field) {
             self.in_place.push(field.to_owned());
@@ -805,17 +802,6 @@ impl SimpleEditor {
     }
 
     fn set_field(&mut self, field: &str, value: Val) {
-        // A NaN set over a NaN is the same float object in the golden's generator, so
-        // the `old is value` identity check sees no edit; `NaN != NaN` alone would.
-        let nan_over_nan =
-            |old: &Val| matches!((old, &value), (Val::F(a), Val::F(b)) if a.is_nan() && b.is_nan());
-        if self
-            .data
-            .get(field)
-            .is_some_and(|old| *old != value && !nan_over_nan(old))
-        {
-            self.out.push(Effect::EditNoted);
-        }
         self.data.insert(field.to_owned(), value);
     }
 
@@ -1004,8 +990,6 @@ impl SimpleEditor {
                 // The list is the data's own: the change stays when the setter refuses it.
                 e.put_in_place("target_modes", Val::L(modes.clone()));
                 e.check_modes(modes.len())?;
-                // The same list set back on the data: a counted edit once the setter agrees.
-                e.out.push(Effect::EditNoted);
                 e.emit("modelChanged");
                 Ok(None)
             }
@@ -1026,7 +1010,6 @@ impl SimpleEditor {
                 modes.remove(at as usize);
                 e.put_in_place("target_modes", Val::L(modes.clone()));
                 e.check_modes(modes.len())?;
-                e.out.push(Effect::EditNoted);
                 e.emit("modelChanged");
                 Ok(None)
             }
@@ -1051,7 +1034,6 @@ impl SimpleEditor {
                     modes[at as usize] = mode;
                     e.put_in_place("target_modes", Val::L(modes.clone()));
                     e.check_modes(modes.len())?;
-                    e.out.push(Effect::EditNoted);
                     e.emit("modelChanged");
                 }
                 Ok(None)

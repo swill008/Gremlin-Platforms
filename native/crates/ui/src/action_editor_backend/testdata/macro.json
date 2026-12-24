@@ -1665,8 +1665,7 @@
        "repeat_mode": "Hold",
        "count": 5
       },
-      [],
-      2
+      []
      ],
      "answer": null,
      "log": [],
@@ -1761,8 +1760,7 @@
        "is_exclusive": false,
        "is_preemptive": false
       },
-      [],
-      0
+      []
      ],
      "answer": null,
      "log": [],
@@ -1808,8 +1806,7 @@
       {
        "count": 5
       },
-      [],
-      3
+      []
      ],
      "answer": null,
      "log": [],
@@ -1853,8 +1850,7 @@
      "name": "macro_write",
      "args": [
       {},
-      [],
-      0
+      []
      ],
      "answer": null,
      "log": [],
@@ -1900,8 +1896,7 @@
       {
        "repeat_mode": "Bad"
       },
-      [],
-      1
+      []
      ],
      "error": "not found: 'Bad'",
      "log": [],
@@ -1949,8 +1944,7 @@
        "count": 3,
        "delay": 0.25
       },
-      [],
-      0
+      []
      ],
      "answer": null,
      "log": [],
@@ -2137,8 +2131,7 @@
          "axis_mode": "absolute"
         }
        }
-      ],
-      4
+      ]
      ],
      "answer": null,
      "log": [],
@@ -4561,8 +4554,7 @@
          "duration": 0.0
         }
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -6470,8 +6462,7 @@
       54,
       {
        "is_pressed": false
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -6517,8 +6508,7 @@
       54,
       {
        "is_pressed": false
-      },
-      0
+      }
      ],
      "answer": null,
      "log": [],
@@ -6568,8 +6558,7 @@
         31,
         false
        ]
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -6619,8 +6608,7 @@
         150,
         false
        ]
-      },
-      0
+      }
      ],
      "error": "keyboard: Invalid scan code specified: (150, False)",
      "log": [],
@@ -6666,8 +6654,7 @@
       54,
       {
        "key": null
-      },
-      0
+      }
      ],
      "answer": null,
      "log": [],
@@ -6717,8 +6704,7 @@
         31,
         true
        ]
-      },
-      0
+      }
      ],
      "answer": null,
      "log": [],
@@ -6762,8 +6748,7 @@
      "name": "step_write",
      "args": [
       46,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -6807,8 +6792,7 @@
      "name": "step_write",
      "args": [
       47,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -6852,8 +6836,7 @@
      "name": "step_write",
      "args": [
       48,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -6897,8 +6880,7 @@
      "name": "step_write",
      "args": [
       49,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -6942,8 +6924,7 @@
      "name": "step_write",
      "args": [
       50,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -6987,8 +6968,7 @@
      "name": "step_write",
      "args": [
       51,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7032,8 +7012,7 @@
      "name": "step_write",
      "args": [
       52,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7077,8 +7056,7 @@
      "name": "step_write",
      "args": [
       53,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7122,8 +7100,7 @@
      "name": "step_write",
      "args": [
       54,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7167,8 +7144,7 @@
      "name": "step_write",
      "args": [
       55,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7212,8 +7188,7 @@
      "name": "step_write",
      "args": [
       56,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7257,8 +7232,7 @@
      "name": "step_write",
      "args": [
       57,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7302,8 +7276,7 @@
      "name": "step_write",
      "args": [
       58,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7347,8 +7320,7 @@
      "name": "step_write",
      "args": [
       59,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7392,8 +7364,7 @@
      "name": "step_write",
      "args": [
       60,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7437,8 +7408,7 @@
      "name": "step_write",
      "args": [
       61,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7482,8 +7452,7 @@
      "name": "step_write",
      "args": [
       62,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7527,8 +7496,7 @@
      "name": "step_write",
      "args": [
       63,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7572,8 +7540,7 @@
      "name": "step_write",
      "args": [
       64,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7617,8 +7584,7 @@
      "name": "step_write",
      "args": [
       65,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7662,8 +7628,7 @@
      "name": "step_write",
      "args": [
       66,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7707,8 +7672,7 @@
      "name": "step_write",
      "args": [
       67,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7752,8 +7716,7 @@
      "name": "step_write",
      "args": [
       68,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7797,8 +7760,7 @@
      "name": "step_write",
      "args": [
       69,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7842,8 +7804,7 @@
      "name": "step_write",
      "args": [
       70,
-      {},
-      1
+      {}
      ],
      "answer": null,
      "log": [],
@@ -7889,8 +7850,7 @@
       53,
       {
        "device_guid": "11111111-2222-3333-4444-555555555555"
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -7938,8 +7898,7 @@
        "input_type": "axis",
        "value": 0.5,
        "axis_mode": "relative"
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -7988,8 +7947,7 @@
        "value": {
         "hat": "south"
        }
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -8036,8 +7994,7 @@
       {
        "input_type": "key",
        "value": true
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -8085,8 +8042,7 @@
        "input_type": "button",
        "value": false,
        "input_id": 9
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -8132,8 +8088,7 @@
       53,
       {
        "input_type": "bogus"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid type in lookup",
      "log": [],
@@ -8179,8 +8134,7 @@
       53,
       {
        "device_guid": "nope"
-      },
-      1
+      }
      ],
      "error": "bad value: not a valid device id",
      "log": [],
@@ -8226,8 +8180,7 @@
       53,
       {
        "device_guid": "00000000-0000-0000-0000-000000000000"
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -9719,8 +9672,7 @@
        "value": {
         "hat": "west"
        }
-      },
-      4
+      }
      ],
      "answer": null,
      "log": [],
@@ -9767,8 +9719,7 @@
       {
        "_input_id": null,
        "_uid": null
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -9816,8 +9767,7 @@
        "value": {
         "nohat": 1
        }
-      },
-      1
+      }
      ],
      "error": "not found: 'hat'",
      "log": [],
@@ -9865,8 +9815,7 @@
        "value": {
         "hat": "up"
        }
-      },
-      1
+      }
      ],
      "error": "refused: Invalid HatDirection in lookup",
      "log": [],
@@ -10014,8 +9963,7 @@
       72,
       {
        "uid": null
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -10063,8 +10011,7 @@
        "uid": "osc-b",
        "input_type": "button",
        "value": false
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -10208,8 +10155,7 @@
       73,
       {
        "uid": null
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -10257,8 +10203,7 @@
        "uid": "osc-b",
        "input_type": "button",
        "value": false
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -10406,8 +10351,7 @@
        "vjoy_id": 4,
        "input_id": 7,
        "axis_mode": "absolute"
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -10453,8 +10397,7 @@
       74,
       {
        "axis_mode": "sideways"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid AxisMode in lookup",
      "log": [],
@@ -10598,8 +10541,7 @@
       75,
       {
        "duration": 1.5
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -10741,8 +10683,7 @@
       {
        "dx": 12,
        "dy": -4
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -10889,8 +10830,7 @@
        "vjoy_id": 4,
        "input_id": 7,
        "axis_mode": "absolute"
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -10936,8 +10876,7 @@
       77,
       {
        "axis_mode": "sideways"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid AxisMode in lookup",
      "log": [],
@@ -11393,8 +11332,7 @@
       {
        "button": "Wheel Up",
        "is_pressed": false
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -11440,8 +11378,7 @@
       81,
       {
        "button": "Nope"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid type in lookup",
      "log": [],
@@ -11582,8 +11519,7 @@
       82,
       {
        "duration": 1.5
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -11723,8 +11659,7 @@
       83,
       {
        "duration": 1.5
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -11979,8 +11914,7 @@
        "value": {
         "hat": "west"
        }
-      },
-      4
+      }
      ],
      "answer": null,
      "log": [],
@@ -12027,8 +11961,7 @@
       {
        "_input_id": null,
        "_uid": null
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -12076,8 +12009,7 @@
        "value": {
         "nohat": 1
        }
-      },
-      1
+      }
      ],
      "error": "not found: 'hat'",
      "log": [],
@@ -12125,8 +12057,7 @@
        "value": {
         "hat": "up"
        }
-      },
-      1
+      }
      ],
      "error": "refused: Invalid HatDirection in lookup",
      "log": [],
@@ -12378,8 +12309,7 @@
       {
        "button": "Wheel Up",
        "is_pressed": false
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -12425,8 +12355,7 @@
       87,
       {
        "button": "Nope"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid type in lookup",
      "log": [],
@@ -12569,8 +12498,7 @@
       {
        "dx": 12,
        "dy": -4
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -12717,8 +12645,7 @@
        "vjoy_id": 4,
        "input_id": 7,
        "axis_mode": "absolute"
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -12764,8 +12691,7 @@
       89,
       {
        "axis_mode": "sideways"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid AxisMode in lookup",
      "log": [],
@@ -12915,8 +12841,7 @@
        "vjoy_id": 4,
        "input_id": 7,
        "axis_mode": "absolute"
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -12962,8 +12887,7 @@
       90,
       {
        "axis_mode": "sideways"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid AxisMode in lookup",
      "log": [],
@@ -13115,8 +13039,7 @@
        "vjoy_id": 4,
        "input_id": 7,
        "axis_mode": "absolute"
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -13162,8 +13085,7 @@
       91,
       {
        "axis_mode": "sideways"
-      },
-      1
+      }
      ],
      "error": "refused: Invalid AxisMode in lookup",
      "log": [],
@@ -13420,8 +13342,7 @@
        "value": {
         "hat": "west"
        }
-      },
-      4
+      }
      ],
      "answer": null,
      "log": [],
@@ -13468,8 +13389,7 @@
       {
        "_input_id": null,
        "_uid": null
-      },
-      2
+      }
      ],
      "answer": null,
      "log": [],
@@ -13517,8 +13437,7 @@
        "value": {
         "nohat": 1
        }
-      },
-      1
+      }
      ],
      "error": "not found: 'hat'",
      "log": [],
@@ -13566,8 +13485,7 @@
        "value": {
         "hat": "up"
        }
-      },
-      1
+      }
      ],
      "error": "refused: Invalid HatDirection in lookup",
      "log": [],
@@ -13715,8 +13633,7 @@
       94,
       {
        "uid": null
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -13764,8 +13681,7 @@
        "uid": "osc-b",
        "input_type": "button",
        "value": false
-      },
-      3
+      }
      ],
      "answer": null,
      "log": [],
@@ -13996,8 +13912,7 @@
      "name": "step_write",
      "args": [
       999999,
-      {},
-      0
+      {}
      ],
      "error": "not found: 999999",
      "log": [],
@@ -14664,8 +14579,7 @@
       97,
       {
        "is_pressed": true
-      },
-      1
+      }
      ],
      "answer": null,
      "log": [],
@@ -16098,8 +16012,7 @@
         "make": "recorded",
         "token": 101
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16161,8 +16074,7 @@
         "make": "recorded",
         "token": 102
        }
-      ],
-      0
+      ]
      ],
      "error": "keyboard: Invalid scan code specified: (200, False)",
      "log": [],
@@ -16224,8 +16136,7 @@
         "make": "recorded",
         "token": 103
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16286,8 +16197,7 @@
         "make": "recorded",
         "token": 104
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16348,8 +16258,7 @@
         "make": "recorded",
         "token": 105
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16410,8 +16319,7 @@
         "make": "recorded",
         "token": 106
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16472,8 +16380,7 @@
         "make": "recorded",
         "token": 107
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16532,8 +16439,7 @@
         "make": "recorded",
         "token": 108
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16592,8 +16498,7 @@
         "make": "recorded",
         "token": 109
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],
@@ -16652,8 +16557,7 @@
         "make": "recorded",
         "token": 4242
        }
-      ],
-      0
+      ]
      ],
      "error": "not found: 4242",
      "log": [],
@@ -16702,8 +16606,7 @@
         "make": "pause",
         "duration": 0.123
        }
-      ],
-      0
+      ]
      ],
      "answer": null,
      "log": [],

@@ -414,7 +414,7 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
     ));
     // A write to a step kept as saved changes nothing in it.
     on(&backend, h, |cx, t| {
-        t.step_write(cx, keys[n - 2].0, &no_fields(), 0)
+        t.step_write(cx, keys[n - 2].0, &no_fields())
     });
     let row = i64::try_from(n - 2).unwrap();
     on(&backend, h, |cx, t| t.remove(cx, row));
@@ -431,12 +431,12 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
 fn an_unfinished_step_is_marked_and_a_filled_in_one_is_not() {
     let (backend, port, _world, _tag, h) = macro_editor();
     let new = [create("key", json!({"key": null, "is_pressed": true}))];
-    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new, 0));
+    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new));
     let (made, _) = on(&backend, h, |cx, t| t.insert(cx, 0));
     assert!(port.xml().contains("unfinished=\"true\""));
     let key = json!({"key": ["x", 30, false]});
     on(&backend, h, |cx, t| {
-        t.step_write(cx, made, key.as_object().unwrap(), 1)
+        t.step_write(cx, made, key.as_object().unwrap())
     });
     assert!(!port.xml().contains("unfinished"));
     let (_, read) = on(&backend, h, |cx, t| t.step_read(cx, made));
@@ -537,7 +537,7 @@ fn events_queued_from_other_threads_reach_the_editor_in_order_on_the_qt_thread_o
     // Each queued event's token is gone once delivered (the editor took it or it was not
     // wanted), so a late macro_write for it fails as the old program's did.
     let late = [NewStep::Recorded { token: tokens[0] }];
-    let late = try_on(&backend, h, |cx, t| t.write(cx, &no_fields(), &late, 0));
+    let late = try_on(&backend, h, |cx, t| t.write(cx, &no_fields(), &late));
     assert!(late.is_err());
 }
 
@@ -562,14 +562,13 @@ fn osc_events_are_delivered_as_numbers_and_taken_by_token() {
 
 #[test]
 fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
-    // The old program's macro insert / macro remove / macro move only change the list; the
-    // editor's own `note_edit` follows.
+    // The old program's macro insert / macro remove / macro move only change the list.
     let (backend, port, _world, _tag, h) = macro_editor();
     let new = [
         create("pause", json!({"duration": 0.5})),
         create("pause", json!({"duration": 0.25})),
     ];
-    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new, 0));
+    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new));
     let edits = || crate::profile_qml::with_open(&*port, |m| m.edit_count()).unwrap();
     let before = edits();
     on(&backend, h, |cx, t| t.insert(cx, 0));
@@ -650,7 +649,7 @@ fn a_macro_write_counts_no_edit_until_ok() {
     let edits = || crate::profile_qml::with_open(&*port, |m| m.edit_count()).unwrap();
     let before = edits();
     let new = [create("pause", json!({"duration": 0.5}))];
-    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new, 3));
+    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new));
     on(&backend, h, |cx, t| t.insert(cx, 0));
     assert_eq!(edits(), before);
 }

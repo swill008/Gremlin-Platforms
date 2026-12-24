@@ -63,12 +63,8 @@ pub(super) fn index_of(row: i64, len: usize) -> Option<usize> {
 }
 
 /// Applies the change to the draft's settings. Nothing counts as an edit until OK (16 S83: the
-/// dialog's OK is one step), so the rule's edit count (`_total`) is not kept.
-pub(super) fn commit(
-    cx: &CallCx<'_>,
-    _total: usize,
-    change: Option<Change<'_>>,
-) -> Result<(), EditorError> {
+/// dialog's OK is one step).
+pub(super) fn commit(cx: &CallCx<'_>, change: Option<Change<'_>>) -> Result<(), EditorError> {
     if let Some(change) = change {
         cx.write_settings(|_, a| {
             change(a);

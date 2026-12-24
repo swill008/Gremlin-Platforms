@@ -324,12 +324,6 @@ impl RustEditorBackend {
         }
     }
 
-    /// A rule's `NoteEdit`: nothing counts as an edit until OK, where the one step is made
-    /// (16 S83), so this changes nothing; it answers as before so the rules' lines still replay.
-    pub fn note_edit(&self, _handle: Handle) -> Result<(), EditorError> {
-        Ok(())
-    }
-
     /// `trace.window(control, text)`.
     pub fn trace(&self, handle: Handle, control: &str, text: &str) {
         if self.notices_reach(handle) {

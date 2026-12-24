@@ -48,7 +48,7 @@ use crate::editor_error::EditorError;
 use super::{CallCx, Record, RustEditorBackend, TagCalls};
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// The kinds of condition (`ConditionType.to_string`).
 const KINDS: [&str; 6] = [

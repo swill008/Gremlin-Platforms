@@ -76,8 +76,6 @@ impl AxisPairEditor {
         self.out.clear();
         if value != self.axes[idx - 1] {
             self.axes[idx - 1] = value;
-            // The data's axis is an `EditNoted` attribute set to a different value.
-            self.out.push(Effect::EditNoted);
             self.out.push(Effect::ActionsChanged);
             self.out.push(Effect::Signal("modelChanged"));
         }

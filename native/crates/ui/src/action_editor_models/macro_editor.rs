@@ -9,8 +9,7 @@
 //! Each call reads what it needs (the macro's settings and its number of steps, or the one
 //! step), runs the rule with nothing borrowed (the editor is taken out of its cell while the
 //! rule runs, so a backend read the rule makes never meets a borrow), writes what the rule
-//! changed back (new steps, changed fields, then the edit count padded to the rule's
-//! `EditNoted` count), then replays the effects in order. List changes happen in the
+//! changed back (new steps, changed fields), then replays the effects in order. List changes happen in the
 //! replay, between the list model's begin and end rows calls.
 //!
 //! Recording: the recorder's state (on or off, the types recorded, each axis's tracker, the
@@ -211,11 +210,6 @@ fn changed_fields(before: &Map<String, Value>, after: &Map<String, Value>) -> Ma
         .filter(|(k, v)| before.get(*k) != Some(*v))
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect()
-}
-
-/// How many times the rule's assignments moved the edit count.
-fn edits_noted(effects: &[Effect]) -> usize {
-    effects.iter().filter(|e| **e == Effect::EditNoted).count()
 }
 
 /// A recorded event as the recorder's callable sends it (`kind`, `guid`, `synthetic` and
@@ -767,13 +761,10 @@ impl qobject::MacroModel {
                 });
             }
         }
-        let expected = edits_noted(&outcome.effects);
         self.put_editor(ed);
-        if !fields.is_empty() || !new_steps.is_empty() || expected > 0 {
+        if !fields.is_empty() || !new_steps.is_empty() {
             editor_call(handle, slot, |cx| {
-                cx.backend
-                    .macro_tag()?
-                    .write(cx, &fields, &new_steps, expected)
+                cx.backend.macro_tag()?.write(cx, &fields, &new_steps)
             });
         }
         let (_, model) = self.at();
@@ -1225,14 +1216,11 @@ impl qobject::MacroStep {
             .first()
             .map(|s| changed_fields(&before, &step_json(s)))
             .unwrap_or_default();
-        let expected = edits_noted(&outcome.effects);
-        let changed = !fields.is_empty() || expected > 0;
+        let changed = !fields.is_empty();
         if changed {
             let key = self.rust().key;
             editor_call(handle, slot, |cx| {
-                cx.backend
-                    .macro_tag()?
-                    .step_write(cx, key, &fields, expected)
+                cx.backend.macro_tag()?.step_write(cx, key, &fields)
             });
         }
         let mut sink = StepSink {
