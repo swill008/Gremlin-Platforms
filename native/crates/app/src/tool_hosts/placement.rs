@@ -3,7 +3,7 @@
 //! The window placement settings over the program's settings (read, ensure and write):
 //! [`AppPlacement`] is `window_placement::PlacementBackend`.
 //! The HidHide window keeps its pane divider here (`pane-splits`). It registers the same
-//! twelve settings in the same order, keeping a value that exists already, on
+//! ten settings in the same order, keeping a value that exists already, on
 //! every call.
 
 use std::sync::Arc;
@@ -11,8 +11,8 @@ use std::sync::Arc;
 use gremlin_core::config::{Config, PropertyType, Value};
 use gremlin_core::pyjson::{self, Style};
 use gremlin_ui::window_placement::{
-    PlacementBackend, DEFAULT_H, DEFAULT_W, KEY_CLOSE_PANE, KEY_DISPLAY_PANELS, KEY_H,
-    KEY_LIST_APPEARANCE, KEY_MAX, KEY_PANE_W, KEY_TOOLS, KEY_TOOL_ROWS, KEY_W, KEY_X, KEY_Y,
+    PlacementBackend, DEFAULT_H, DEFAULT_W, KEY_DISPLAY_PANELS, KEY_H, KEY_LIST_APPEARANCE,
+    KEY_MAX, KEY_TOOLS, KEY_TOOL_ROWS, KEY_W, KEY_X, KEY_Y,
 };
 use serde_json::{Map, Value as Json};
 
@@ -28,15 +28,13 @@ enum Kind {
     Text(&'static str),
 }
 
-const SPECS: [(&str, Kind); 12] = [
+const SPECS: [(&str, Kind); 10] = [
     (KEY_X, Kind::Int(0)),
     (KEY_Y, Kind::Int(0)),
     (KEY_W, Kind::Int(DEFAULT_W)),
     (KEY_H, Kind::Int(DEFAULT_H)),
     (KEY_MAX, Kind::Bool(false)),
     (KEY_DISPLAY_PANELS, Kind::Text("{}")),
-    (KEY_CLOSE_PANE, Kind::Bool(false)),
-    (KEY_PANE_W, Kind::Int(560)),
     (KEY_TOOLS, Kind::Text("{}")),
     (KEY_SPLITS, Kind::Text("{}")),
     (KEY_TOOL_ROWS, Kind::Text("{}")),

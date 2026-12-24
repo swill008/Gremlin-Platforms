@@ -1330,29 +1330,6 @@
  {
   "section": "global",
   "group": "internal",
-  "name": "close-pane-after-ok",
-  "type": "bool",
-  "default": false,
-  "description": "Saved main window placement.",
-  "properties": {},
-  "expose": false
- },
- {
-  "section": "global",
-  "group": "internal",
-  "name": "action-pane-width",
-  "type": "int",
-  "default": 560,
-  "description": "Saved main window placement.",
-  "properties": {
-   "min": -100000,
-   "max": 100000
-  },
-  "expose": false
- },
- {
-  "section": "global",
-  "group": "internal",
   "name": "tool-windows",
   "type": "string",
   "default": "{}",

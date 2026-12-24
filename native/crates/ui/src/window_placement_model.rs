@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `WindowPlacement`: where windows reopen, the pane and panel settings and the list pages'
+//! `WindowPlacement`: where windows reopen, the panel settings and the list pages'
 //! Appearance (01 S145); every window and page that remembers its place makes one
 //! (`import Gremlin.Backend`). The name and
 //! slots. The rules are [`crate::window_placement`]; the screens and windows are `src/placement.cpp`;
@@ -103,18 +103,6 @@ pub mod qobject {
 
         #[qinvokable]
         fn save_tool_row_state(self: &WindowPlacement, name: &QString, state_json: &QString);
-
-        #[qinvokable]
-        fn close_pane_after_ok(self: &WindowPlacement) -> bool;
-
-        #[qinvokable]
-        fn set_close_pane_after_ok(self: &WindowPlacement, close_after: bool);
-
-        #[qinvokable]
-        fn action_pane_width(self: &WindowPlacement) -> i32;
-
-        #[qinvokable]
-        fn set_action_pane_width(self: &WindowPlacement, width: i32);
 
         #[qinvokable]
         fn display_panel_open(self: &WindowPlacement, kind: &QString, device_id: &QString) -> bool;
@@ -418,26 +406,6 @@ impl qobject::WindowPlacement {
     fn save_tool_row_state(&self, name: &QString, state_json: &QString) {
         if let Some(s) = store("saveToolRowState") {
             rules::save_tool_row_state(&s, &text(name), &text(state_json));
-        }
-    }
-
-    fn close_pane_after_ok(&self) -> bool {
-        store("closePaneAfterOk").is_some_and(|s| rules::close_pane_after_ok(&s))
-    }
-
-    fn set_close_pane_after_ok(&self, close_after: bool) {
-        if let Some(s) = store("setClosePaneAfterOk") {
-            rules::set_close_pane_after_ok(&s, close_after);
-        }
-    }
-
-    fn action_pane_width(&self) -> i32 {
-        store("actionPaneWidth").map_or(0, |s| rules::action_pane_width(&s) as i32)
-    }
-
-    fn set_action_pane_width(&self, width: i32) {
-        if let Some(s) = store("setActionPaneWidth") {
-            rules::set_action_pane_width(&s, i64::from(width));
         }
     }
 
