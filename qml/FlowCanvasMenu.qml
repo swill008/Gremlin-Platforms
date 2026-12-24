@@ -119,11 +119,11 @@ ContextMenu {
             return MenuModel.menu("flow-connection", "", [
                 MenuModel.action(qsTr("Move Earlier"), _run("connection.moveEarlier", { connection: c }),
                                  on && !_moveWhy(c, true),
-                                 { shownOff: true, tip: _moveWhy(c, true),
+                                 { shownOff: on, tip: _moveWhy(c, true),
                                    actionId: "flowEditor.connection.moveEarlier" }),
                 MenuModel.action(qsTr("Move Later"), _run("connection.moveLater", { connection: c }),
                                  on && !_moveWhy(c, false),
-                                 { shownOff: true, tip: _moveWhy(c, false),
+                                 { shownOff: on, tip: _moveWhy(c, false),
                                    actionId: "flowEditor.connection.moveLater" }),
                 MenuModel.action(qsTr("Delete"), _run("connection.delete", { connection: c }), on,
                                  { danger: true, hint: "Delete", actionId: "flowEditor.connection.delete" })
