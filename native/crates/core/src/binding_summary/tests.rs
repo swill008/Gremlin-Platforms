@@ -7,7 +7,10 @@
 //! updated to version 17 by the one-time converter), under the usages generator's faked
 //! program states. The leaves are read through connections now: a Tempo's short point comes
 //! before its long one (the kind's point order, 16 S19), where the old editors listed long
-//! first.
+//! first. The answers the conversion changed were given again by this program and checked to
+//! differ only there (U1 a): no Root box, an input whose binding reached nothing is not written
+//! (04 S68), a shared box counts once (06 S200), and what came after a Merge Axis or a curve in an
+//! old list is after its out point (16 S290).
 
 use serde_json::{json, Value};
 
@@ -25,7 +28,7 @@ fn leaves_json(leaves: &[Leaf]) -> Value {
 }
 
 #[test]
-fn every_input_and_action_reads_as_python_says() {
+fn every_input_and_action_reads_as_saved() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     assert_eq!(json!(type_filter_names()), expected["type_filter_names"]);
     let no_names = |_: &str, _: InputType, _: i64| None;

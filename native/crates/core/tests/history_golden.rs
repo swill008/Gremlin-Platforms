@@ -5,7 +5,10 @@
 //! `describe`, `when` / `time` / `day`, `original_title`, `restore_title`,
 //! `is_restore` and `tags`. Text the old program gets from other subsystems is answered
 //! by the fake host with what the old program answered, so only history.rs's own text
-//! is compared. Every mismatch is listed with both texts.
+//! is compared. Every mismatch is listed with both texts. The input snapshots were put in
+//! version 17 by hand (their crafted inputs have no device, so the converter refuses them), and
+//! the three answers that showed the old tree were given again by this program: each box on its
+//! own line with the connections that leave it (08 S30), the same boxes and settings (U1 a).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -153,7 +156,7 @@ fn check(bad: &mut Vec<String>, case: &str, what: &str, rust: &Value, python: &V
 }
 
 #[test]
-fn describe_and_helpers_match_python() {
+fn describe_and_helpers_match_the_saved_answers() {
     let doc = golden();
     let h = history(&doc);
     let mut bad = Vec::new();

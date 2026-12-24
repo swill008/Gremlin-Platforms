@@ -1846,6 +1846,23 @@
     "findings": []
    },
    {
+    "action_tag": "map-to-mouse",
+    "mode": "Default",
+    "inherited_from": "",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Default mode."
+     ]
+    ]
+   },
+   {
     "action_tag": "axis-sensitivity",
     "mode": "Combat",
     "inherited_from": "Default",
@@ -1937,6 +1954,23 @@
      "Xbox 360 Controller right_trigger"
     ],
     "findings": []
+   },
+   {
+    "action_tag": "map-to-mouse",
+    "mode": "Combat",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Combat mode."
+     ]
+    ]
    },
    {
     "action_tag": "axis-sensitivity",
@@ -2047,6 +2081,23 @@
     ]
    },
    {
+    "action_tag": "map-to-mouse",
+    "mode": "Cargo & <bay>",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
+     ]
+    ]
+   },
+   {
     "action_tag": "axis-sensitivity",
     "mode": "Landing",
     "inherited_from": "Default",
@@ -2138,6 +2189,23 @@
      "Xbox 360 Controller right_trigger"
     ],
     "findings": []
+   },
+   {
+    "action_tag": "map-to-mouse",
+    "mode": "Landing",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Landing mode."
+     ]
+    ]
    },
    {
     "action_tag": "dual-axis-deadzone",
@@ -4859,6 +4927,27 @@
     ]
    },
    {
+    "action_tag": "map-to-mouse",
+    "mode": "Default",
+    "inherited_from": "",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Default mode."
+     ],
+     [
+      "notPlugged",
+      "Stick é & <1> isn't plugged in."
+     ]
+    ]
+   },
+   {
     "action_tag": "axis-sensitivity",
     "mode": "Combat",
     "inherited_from": "Default",
@@ -4995,6 +5084,27 @@
      [
       "notFound",
       "Xbox 360 Controller is not Found."
+     ],
+     [
+      "notPlugged",
+      "Stick é & <1> isn't plugged in."
+     ]
+    ]
+   },
+   {
+    "action_tag": "map-to-mouse",
+    "mode": "Combat",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Combat mode."
      ],
      [
       "notPlugged",
@@ -5159,6 +5269,27 @@
     ]
    },
    {
+    "action_tag": "map-to-mouse",
+    "mode": "Cargo & <bay>",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
+     ],
+     [
+      "notPlugged",
+      "Stick é & <1> isn't plugged in."
+     ]
+    ]
+   },
+   {
     "action_tag": "axis-sensitivity",
     "mode": "Landing",
     "inherited_from": "Default",
@@ -5295,6 +5426,27 @@
      [
       "notFound",
       "Xbox 360 Controller is not Found."
+     ],
+     [
+      "notPlugged",
+      "Stick é & <1> isn't plugged in."
+     ]
+    ]
+   },
+   {
+    "action_tag": "map-to-mouse",
+    "mode": "Landing",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Landing mode."
      ],
      [
       "notPlugged",
@@ -7822,6 +7974,23 @@
     "findings": []
    },
    {
+    "action_tag": "map-to-mouse",
+    "mode": "Default",
+    "inherited_from": "",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Default mode."
+     ]
+    ]
+   },
+   {
     "action_tag": "axis-sensitivity",
     "mode": "Combat",
     "inherited_from": "Default",
@@ -7923,6 +8092,23 @@
      "Xbox 360 Controller right_trigger"
     ],
     "findings": []
+   },
+   {
+    "action_tag": "map-to-mouse",
+    "mode": "Combat",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Combat mode."
+     ]
+    ]
    },
    {
     "action_tag": "axis-sensitivity",
@@ -8041,6 +8227,23 @@
     ]
    },
    {
+    "action_tag": "map-to-mouse",
+    "mode": "Cargo & <bay>",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
+     ]
+    ]
+   },
+   {
     "action_tag": "axis-sensitivity",
     "mode": "Landing",
     "inherited_from": "Default",
@@ -8142,6 +8345,23 @@
      "Xbox 360 Controller right_trigger"
     ],
     "findings": []
+   },
+   {
+    "action_tag": "map-to-mouse",
+    "mode": "Landing",
+    "inherited_from": "Default",
+    "input_type": "axis",
+    "input_id": "1",
+    "binding_index": 0,
+    "targets": [
+     "Mouse Motion"
+    ],
+    "findings": [
+     [
+      "usedTwice",
+      "2 inputs send to Mouse Motion in the Landing mode."
+     ]
+    ]
    },
    {
     "action_tag": "dual-axis-deadzone",

@@ -4,7 +4,10 @@
 //! `testdata/expected.json`: `search_index.profile_rows` over the profile fixtures, and one
 //! `SearchIndex` over a profiles folder, an open profile, two sources, a re-read and the
 //! open profile closed), then its threads: each race made to happen with gates and the
-//! fake clock.
+//! fake clock. The rows the conversion changed were given again by this program and checked to
+//! differ only in the layout (U1 a): a binding's text names a shared box once (06 S200) and every
+//! box its connections reach, a row's path holds the boxes before it on the way (16 S290), and a
+//! box copied for a second place has its own rows (16 S307).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -194,7 +197,7 @@ fn fixture_rows(relative: &str, facts: &dyn UsageFacts, name: &str) -> Vec<Searc
 // ---- against the old program -------------------------------------------------------------------
 
 #[test]
-fn profile_rows_match_python() {
+fn profile_rows_match_the_saved_answers() {
     let all = expected();
     let mut total = 0;
     for run in all["runs"].as_array().unwrap() {
@@ -221,7 +224,7 @@ fn setup_uids_match_python() {
 }
 
 #[test]
-fn index_matches_python() {
+fn index_matches_the_saved_answers() {
     let all = expected();
     let spec = &all["index"];
     let facts = Hooked::new(spec["scenario"].as_str().unwrap());

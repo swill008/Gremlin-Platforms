@@ -87,7 +87,9 @@
   "<action id=\"f0000000-0000-4000-8000-000000000081\" type=\"tempo\"><property type=\"float\"><name>threshold</name><value>0.75</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>Label tempo &amp; &lt;27&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>deactivated</value></property><connect id=\"448b168d-d7bc-8892-a983-25a7a455e0ff\" point=\"long\" to=\"8dbe14e3-ba46-5cbb-819f-9ec2450dd7db\" /><connect id=\"37b64418-cc87-8d69-ae3b-1aa8c0703469\" point=\"long\" to=\"0cc10f87-1b31-5ea8-b192-176a1a13b743\" /><lane mode=\"Default\" /></action>",
   "<action id=\"f0000000-0000-4000-8000-000000000082\" type=\"split-axis\"><property type=\"float\"><name>split-value</name><value>-0.25</value></property><property type=\"string\"><name>action-label</name><value>Label split &amp; &lt;32&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property><connect id=\"a929c1a1-1f58-8656-8b37-11e9a3f3ba85\" point=\"upper\" to=\"d8bf921e-0103-5387-8ea3-cd56f6158926\" /><lane mode=\"Default\" /></action>",
   "<action id=\"f0000000-0000-4000-8000-000000000083\" type=\"smart-toggle\"><property type=\"float\"><name>delay</name><value>1e-05</value></property><property type=\"string\"><name>action-label</name><value>Label toggle &amp; &lt;29&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>release</value></property><connect id=\"565df738-f611-8350-a5e1-3a1421a6dbd1\" point=\"out\" to=\"0ed00319-e5c7-5786-8c32-3f44efefd830\" /><lane mode=\"Default\" /></action>",
-  "<action id=\"f0000000-0000-4000-8000-000000000085\" type=\"future-thing\"><property type=\"string\"><name>knob</name><value>7</value></property><property type=\"string\"><name>action-label</name><value>Future</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property><lane mode=\"Default\" /></action>"
+  "<action id=\"f0000000-0000-4000-8000-000000000085\" type=\"future-thing\"><property type=\"string\"><name>knob</name><value>7</value></property><property type=\"string\"><name>action-label</name><value>Future</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property><lane mode=\"Default\" /></action>",
+  "<action id=\"f0000000-0000-4000-8000-000000000086\" type=\"wait\"><property type=\"int\"><name>wait-ms</name><value>200</value></property><property type=\"string\"><name>repeat-mode</name><value>hold</value></property><property type=\"int\"><name>repeat-count</name><value>2</value></property><property type=\"string\"><name>action-label</name><value>Label wait</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property><lane mode=\"Default\" /></action>",
+  "<action id=\"f0000000-0000-4000-8000-000000000087\" type=\"wait\"><property type=\"int\"><name>wait-ms</name><value>5</value></property><property type=\"string\"><name>repeat-mode</name><value>hold</value></property><property type=\"int\"><name>repeat-count</name><value>2</value></property><property type=\"string\"><name>action-label</name><value>Label wait</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property><lane mode=\"Default\" /></action>"
  ],
  "cases": [
   {
@@ -1247,6 +1249,33 @@
     [
      2,
      "This program has no 'future-thing' action. It is kept as it is and saved with the profile, but does nothing."
+    ]
+   ]
+  },
+  {
+   "name": "wait: 200 ms, Hold",
+   "id": "f0000000-0000-4000-8000-000000000086",
+   "tag": "wait",
+   "facts": {
+    "files": [],
+    "xbox": true,
+    "speech": true
+   },
+   "feedback": []
+  },
+  {
+   "name": "wait: under 10 ms",
+   "id": "f0000000-0000-4000-8000-000000000087",
+   "tag": "wait",
+   "facts": {
+    "files": [],
+    "xbox": true,
+    "speech": true
+   },
+   "feedback": [
+    [
+     3,
+     "Set a wait time of at least 10 ms."
     ]
    ]
   }

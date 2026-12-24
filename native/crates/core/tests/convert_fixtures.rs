@@ -13,12 +13,18 @@
 //! `test/unit/xml/` (box job 51: the wider crate folders hold old files too). The old-shape copies under
 //! `native/crates/core/src/converter/testdata/` are left as they are (16 RB5).
 //!
-//! - `.xml`: an old profile is converted and checked (`same_meaning`).
+//! - `.xml`: an old profile is converted.
 //! - `.gmap` and `.zip`: an old pack is converted (`convert_pack`).
 //! - `.json`: every string that is an old profile (a recovery copy's `xml`, a golden's text), every
 //!   `{input, actions}` History snapshot and every `{modes, actions}` pack wires object inside is
 //!   converted; the file keeps its indent. A string that is a lone old block is left and listed.
 //! - Anything else (the `.md` and `.txt` files with old XML) is listed for FIXTURES to do by hand.
+//!
+//! Every conversion is checked with the converter's own `same_meaning` before it is kept (a pack
+//! and a wires object by their input and box blocks, a History snapshot as its input and boxes): a
+//! refused one stays old and is listed. `CONVERT_FIXTURES_DRY` set makes a dry run
+//! that writes nothing, and `CONVERT_FIXTURES_ROOT` names another tree to read (a copy of the old
+//! test data), so the conversion can be checked again after it was done.
 //!
 //! The report, also written to `<target>/tmp/convert_fixtures_report.txt`, lists what was
 //! converted, what failed and why, and every file still holding old-layout text: old XML, or in a
@@ -27,8 +33,10 @@
 //! by the converter's own id functions: a connection's, a copy's and a start's that can't keep its
 //! root's from the link itself (the lead's D-1 b), so an input fixture and its expected file,
 //! converted apart, give the same link the same id; a box nothing reaches that can't keep its own
-//! from the text converted (`ids_from`, as History and Save Zip and Convert do; a History snapshot
-//! is read by History's own `snapshot_in_new_layout`). A second run on the same tree gives the same
+//! from a seed (`ids_from`). The seeds are not always the program's: an `.xml` file is seeded with
+//! its text after the byte order mark (Convert seeds with the whole file's bytes), and a wires
+//! object with its compact JSON; a History snapshot is read by History's own
+//! `snapshot_in_new_layout`, so it gets History's ids. A second run on the same tree gives the same
 //! files.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
@@ -43,8 +51,11 @@ use gremlin_core::converter::{
     convert_pack, convert_profile_text, convert_wires, ids_from, is_old_layout_pack,
     is_old_layout_profile, same_meaning,
 };
+use gremlin_core::device_zip::WIRES_ENTRY;
 use gremlin_core::history_profile::old_entry::snapshot_in_new_layout;
 use gremlin_core::profile_model::InputSnapshot;
+use gremlin_core::profile_xml::CURRENT_VERSION;
+use gremlin_core::stores::PackMembers;
 use serde_json::Value;
 
 const KEPT_OLD: &str = "native/crates/core/src/converter/testdata";
@@ -73,8 +84,12 @@ const OLD_KEYS: [&str; 16] = [
 /// The code names of the old root in a JSON text (an expected output that names it).
 const OLD_NAMES: [&str; 2] = ["root_action", "RootAction"];
 
+/// The tree the tool reads: the repository, or `CONVERT_FIXTURES_ROOT`.
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+    std::env::var_os("CONVERT_FIXTURES_ROOT").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."),
+        PathBuf::from,
+    )
 }
 
 // ---- the files -------------------------------------------------------------------------------
@@ -140,9 +155,74 @@ fn shown(path: &Path) -> String {
 
 #[derive(Default)]
 struct Run {
+    /// Writes nothing (`CONVERT_FIXTURES_DRY`).
+    dry: bool,
     converted: Vec<String>,
     failed: Vec<String>,
     still_old: Vec<String>,
+}
+
+impl Run {
+    fn write(&self, path: &Path, bytes: &[u8]) {
+        if !self.dry {
+            std::fs::write(path, bytes).expect("written");
+        }
+    }
+}
+
+/// One document of input blocks and box blocks, for `same_meaning` (`version` for the new one).
+fn document(version: Option<u32>, inputs: &[String], boxes: &[String]) -> String {
+    let version = version.map_or_else(String::new, |v| format!(" version=\"{v}\""));
+    format!(
+        "<profile{version}><inputs>{}</inputs><library>{}</library></profile>",
+        inputs.concat(),
+        boxes.concat()
+    )
+}
+
+/// A wires object's input blocks (every mode's) and box blocks, as the converter's check reads them.
+fn wires_blocks(wires: &Value) -> (Vec<String>, Vec<String>) {
+    let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
+    let inputs = wires["modes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|m| m["inputs"].as_array().into_iter().flatten())
+        .map(text)
+        .collect();
+    let boxes = wires["actions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(text)
+        .collect();
+    (inputs, boxes)
+}
+
+/// `same_meaning` of a wires object before and after its conversion.
+fn same_wires_meaning(old: &Value, new: &Value) -> Result<(), String> {
+    let (old_inputs, old_boxes) = wires_blocks(old);
+    let (new_inputs, new_boxes) = wires_blocks(new);
+    same_meaning(
+        &document(None, &old_inputs, &old_boxes),
+        &document(Some(CURRENT_VERSION), &new_inputs, &new_boxes),
+    )
+}
+
+/// A pack's wires (none: nothing to compare).
+fn pack_wires(bytes: &[u8]) -> Result<Value, String> {
+    let pack = PackMembers::read(bytes).map_err(|e| e.to_string())?;
+    pack.members
+        .iter()
+        .find(|(name, _)| name == WIRES_ENTRY)
+        .map_or(Ok(Value::Null), |(_, member)| {
+            serde_json::from_slice(member).map_err(|e| e.to_string())
+        })
+}
+
+/// `same_meaning` of a pack before and after its conversion, by its wires.
+fn same_pack_meaning(old: &[u8], new: &[u8]) -> Result<(), String> {
+    same_wires_meaning(&pack_wires(old)?, &pack_wires(new)?)
 }
 
 fn split_bom(text: &str) -> (&str, &str) {
@@ -158,12 +238,15 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
     match value {
         Value::String(text) if is_old_layout_profile(text) => {
             let converted = convert_profile_text(text, &mut ids_from(text));
-            match converted {
+            match converted.map_err(|e| e.to_string()).and_then(|done| {
+                same_meaning(text, &done.text)?;
+                Ok(done)
+            }) {
                 Ok(done) => {
                     *text = done.text;
                     changed = true;
                 }
-                Err(e) => failed.push(e.to_string()),
+                Err(e) => failed.push(e),
             }
         }
         Value::Object(map) => {
@@ -178,7 +261,18 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
                 if OLD_MARKS.iter().any(|m| input.contains(m)) {
                     // History's own reading of an old entry, so both give the same ids.
                     let old = InputSnapshot { input, actions };
-                    match snapshot_in_new_layout(&old) {
+                    let checked = snapshot_in_new_layout(&old).and_then(|new| {
+                        same_meaning(
+                            &document(None, std::slice::from_ref(&old.input), &old.actions),
+                            &document(
+                                Some(CURRENT_VERSION),
+                                std::slice::from_ref(&new.input),
+                                &new.actions,
+                            ),
+                        )?;
+                        Ok(new)
+                    });
+                    match checked {
                         Ok(new) => {
                             map.insert("input".into(), Value::String(new.input));
                             let new: Vec<Value> =
@@ -196,8 +290,13 @@ fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
                 if OLD_MARKS.iter().any(|m| text.contains(m)) {
                     match convert_wires(&wires, &mut ids_from(&text)) {
                         Ok((Value::Object(new), _)) => {
-                            *map = new;
-                            return true;
+                            match same_wires_meaning(&wires, &Value::Object(new.clone())) {
+                                Ok(()) => {
+                                    *map = new;
+                                    return true;
+                                }
+                                Err(why) => failed.push(why),
+                            }
                         }
                         Ok(_) => {}
                         Err(e) => failed.push(e.to_string()),
@@ -267,14 +366,22 @@ fn convert_file(path: &Path, run: &mut Run) {
     let Ok(bytes) = std::fs::read(path) else {
         return;
     };
+    // What the file holds after this run (a dry run writes nothing, but is checked the same way).
+    let mut kept: Option<Vec<u8>> = None;
     match extension.as_str() {
         "gmap" | "zip" => {
             if !is_old_layout_pack(&bytes) {
                 return;
             }
-            match convert_pack(&bytes, &mut ids_from(&String::from_utf8_lossy(&bytes))) {
-                Ok((new, _)) => {
-                    std::fs::write(path, new).expect("written");
+            let converted = convert_pack(&bytes, &mut ids_from(&String::from_utf8_lossy(&bytes)))
+                .map_err(|e| e.to_string())
+                .and_then(|(new, _)| {
+                    same_pack_meaning(&bytes, &new)?;
+                    Ok(new)
+                });
+            match converted {
+                Ok(new) => {
+                    run.write(path, &new);
                     run.converted.push(name);
                 }
                 Err(e) => run.failed.push(format!("{name}: {e}")),
@@ -288,7 +395,9 @@ fn convert_file(path: &Path, run: &mut Run) {
                 match convert_profile_text(body, &mut ids_from(body)) {
                     Ok(done) => match same_meaning(body, &done.text) {
                         Ok(()) => {
-                            std::fs::write(path, format!("{bom}{}", done.text)).expect("written");
+                            let new = format!("{bom}{}", done.text).into_bytes();
+                            run.write(path, &new);
+                            kept = Some(new);
                             run.converted.push(name.clone());
                         }
                         Err(why) => run.failed.push(format!("{name}: {why}")),
@@ -313,7 +422,9 @@ fn convert_file(path: &Path, run: &mut Run) {
                         if body.ends_with('\n') {
                             out.push('\n');
                         }
-                        std::fs::write(path, format!("{bom}{out}")).expect("written");
+                        let new = format!("{bom}{out}").into_bytes();
+                        run.write(path, &new);
+                        kept = Some(new);
                         run.converted.push(name.clone());
                     }
                     for why in failed {
@@ -324,7 +435,7 @@ fn convert_file(path: &Path, run: &mut Run) {
         }
         _ => {}
     }
-    let after = std::fs::read(path).unwrap_or_default();
+    let after = kept.unwrap_or(bytes);
     let after = String::from_utf8_lossy(&after);
     let mut why = Vec::new();
     if OLD_MARKS.iter().any(|m| after.contains(m)) {
@@ -364,12 +475,20 @@ fn convert_the_test_data() {
         .collect();
     files.sort();
     files.dedup();
-    let mut run = Run::default();
+    let mut run = Run {
+        dry: std::env::var_os("CONVERT_FIXTURES_DRY").is_some(),
+        ..Run::default()
+    };
     for path in &files {
         convert_file(path, &mut run);
     }
     let mut report = format!(
-        "Converted {} files; {} failed; {} still hold old-layout text.\n",
+        "{}Converted {} files; {} failed; {} still hold old-layout text.\n",
+        if run.dry {
+            "Dry run, nothing written. "
+        } else {
+            ""
+        },
         run.converted.len(),
         run.failed.len(),
         run.still_old.len()

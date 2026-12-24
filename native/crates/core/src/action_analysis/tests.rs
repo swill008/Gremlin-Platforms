@@ -65,7 +65,7 @@ fn every_binding_matches_the_saved_answers() {
     // The crafted profile, converted, still reaches the deadzone message; actions_all has none.
     // Its "after it" warnings came from an old list's order (a curve after a Map to vJoy in one
     // list); connections from one point have no "after", so the converted answers have none, and
-    // the warning for a box after a Map to Mouse is checked on its own below.
+    // the warnings for a box after a Map to Mouse or a Map to vJoy are checked on their own below.
     assert!(asked >= 100, "{asked}");
     assert!(warned >= 4, "{warned}");
 }
@@ -106,6 +106,9 @@ const HEAD: &str = r#"<?xml version="1.0" ?>
 <library>"#;
 
 const MOUSE_AND_VJOY_WARNING: &str = "Actions are executed sequentially, the Map to Mouse action \
+         will not be affected by actions after it.";
+
+const VJOY_WARNING: &str = "Actions are executed sequentially, the Map to vJoy action \
          will not be affected by actions after it.";
 
 /// 16 S27, 06 S200: a loop of connections ends the walk (each box once) and the warnings are the
@@ -162,4 +165,29 @@ fn a_box_before_the_mouse_box_is_no_warning() {
         .replace("TMP", "map-to-mouse");
     let model = load(&flipped);
     assert_eq!(sequence_feedback(&model, "s1", "axis").len(), 1);
+}
+
+/// A curve connected from the Map to vJoy box's out point comes after it, so the vJoy warning
+/// is given; side by side from the start (as the converted crafted profile has them), nothing
+/// comes after the vJoy box and there is none. Fails on code without the vJoy check: no other
+/// test reaches it since the crafted answers were converted.
+#[test]
+fn a_curve_after_the_vjoy_box_warns() {
+    let text = format!(
+        r#"{HEAD}
+<action id="m" type="map-to-vjoy"><connect id="k2" point="out" to="c"/></action>
+<action id="c" type="response-curve"/>
+</library></profile>"#
+    );
+    let found = sequence_feedback(&load(&text), "s1", "axis");
+    let messages: Vec<&str> = found.iter().map(|f| f.message.as_str()).collect();
+    assert_eq!(messages, [VJOY_WARNING]);
+    assert_eq!(found[0].kind, FeedbackKind::Warning);
+    let side_by_side = text
+        .replace(r#"<connect id="k2" point="out" to="c"/>"#, "")
+        .replace(
+            r#"<connect id="k1" to="m"/>"#,
+            r#"<connect id="k1" to="m"/><connect id="k9" to="c"/>"#,
+        );
+    assert!(sequence_feedback(&load(&side_by_side), "s1", "axis").is_empty());
 }
