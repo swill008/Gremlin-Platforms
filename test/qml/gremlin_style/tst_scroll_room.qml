@@ -100,6 +100,42 @@ TestCase {
         compare(tall.ScrollBar.vertical.visible, true)
     }
 
+    // The bar must not take a layout cell of its own (a visible child of a layout is one):
+    // the list keeps exactly one bar width of room, not two.
+    Component {
+        id: columnMaker
+        ColumnLayout {
+            width: 300
+            height: 200
+            spacing: 0
+            property alias list: _list
+            JGListView {
+                id: _list
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                model: 50
+                delegate: Rectangle { width: ListView.view.width; height: 20; color: "gray" }
+            }
+        }
+    }
+    Component {
+        id: gridMaker
+        GridLayout {
+            width: 300
+            height: 200
+            columns: 1
+            rowSpacing: 0
+            columnSpacing: 0
+            property alias list: _list
+            JGListView {
+                id: _list
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                model: 50
+                delegate: Rectangle { width: ListView.view.width; height: 20; color: "gray" }
+            }
+        }
+    }
     Component {
         id: stackMaker
         StackLayout {
@@ -112,6 +148,36 @@ TestCase {
                 delegate: Rectangle { width: ListView.view.width; height: 20; color: "gray" }
             }
         }
+    }
+
+    function check_one_bar_of_room(layout) {
+        var list = layout.list
+        var bar = list.ScrollBar.vertical
+        tryVerify(function() { return bar.visible }, 3000, "the bar shows")
+        tryVerify(function() { return list.width < 300 }, 3000, "room is kept")
+        tryCompare(list, "width", 300 - bar.width, 3000, "exactly one bar width of room")
+        compare(list.y, 0, "the bar took no cell above the list")
+        compare(list.height, 200, "the bar took no cell below the list")
+        tryCompare(bar, "x", list.x + list.width, 3000, "the bar starts where the rows end")
+        compare(bar.y, list.y)
+        compare(bar.height, list.height)
+    }
+
+    function test_column_layout_keeps_no_double_room() {
+        check_one_bar_of_room(createTemporaryObject(columnMaker, testCase))
+    }
+
+    function test_grid_layout_keeps_no_double_room() {
+        check_one_bar_of_room(createTemporaryObject(gridMaker, testCase))
+    }
+
+    function test_row_layout_keeps_no_double_room() {
+        // The first test only checks the order; this one checks the amount.
+        var row = createTemporaryObject(listMaker, testCase)
+        var bar = row.list.ScrollBar.vertical
+        tryVerify(function() { return bar.visible }, 3000, "the bar shows")
+        tryCompare(row.list, "width", 300 - bar.width, 3000, "exactly one bar width of room")
+        tryCompare(bar, "x", 300 - bar.width, 3000, "the bar ends at the row's edge")
     }
 
     function test_stack_layout_overlays_without_room() {
