@@ -82,7 +82,7 @@ impl ProfileModel {
                         key.mode
                     )));
                 }
-                let (library, input, fresh) = check_snapshot_mended(snap, &mut *self.new_id)?;
+                let (library, input, fresh) = check_snapshot_mended(snap)?;
                 Some((library, input, fresh))
             }
             None => None,
@@ -183,7 +183,7 @@ impl ProfileModel {
         }
         // F1-F3 (post-C batch 1): the one duplicate-id repair of every way in, inside the blocks,
         // before the ids the profile has are given new ones (that keeps one id one id).
-        let fresh = crate::flow::fresh_duplicate_ids(&mut nodes, &mut actions, &mut *self.new_id);
+        let fresh = crate::flow::fresh_duplicate_ids(&mut nodes, &mut actions);
         let moved = self.remap_action_ids(&mut actions, &mut nodes, &shared);
         let added_ids: Vec<String> = actions
             .iter()

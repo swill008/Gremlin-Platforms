@@ -506,12 +506,9 @@ fn bound_inputs(wires: &Doc) -> Bound {
         }
     }
     // F1-F3 (post-C batch 1): the one duplicate-id repair of every way in, on the blocks as
-    // read. The Library shows the file and changes nothing, so it is said once in the log.
-    let fresh = crate::flow::fresh_duplicate_ids(
-        &mut nodes,
-        &mut library,
-        &mut crate::profile_model::random_uuid,
-    );
+    // read (the same file gives the same ids). The Library shows the file and changes nothing,
+    // so it is said once in the log.
+    let fresh = crate::flow::fresh_duplicate_ids(&mut nodes, &mut library);
     let known: HashSet<String> = library
         .iter()
         .filter_map(|a| a.attribute("id"))

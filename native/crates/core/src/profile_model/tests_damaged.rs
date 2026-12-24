@@ -526,3 +526,39 @@ fn added_blocks_with_two_starts_of_one_id_and_a_box_of_that_id_keep_them_all() {
     );
     assert!(logged(added.fresh_line.as_deref().unwrap()));
 }
+
+/// N3 (ids are canonical on every way in): the duplicate-id repair's fresh ids come from the
+/// file, so two opens of one damaged file give the same ids, and so do two reads of one kept
+/// copy or one set of added blocks. Before (random fresh ids) each open gave others.
+#[test]
+fn two_opens_of_a_damaged_file_give_the_same_ids() {
+    for text in [
+        include_str!("testdata/q3_h1_two_starts_one_id.xml"),
+        include_str!("testdata/q3_h2_box_with_a_starts_id.xml"),
+        include_str!("testdata/q3_h3_same_connect_id_one_dangling.xml"),
+    ] {
+        let (first, second) = (load(text), load(text));
+        assert!(!first.load_warnings().is_empty());
+        assert_eq!(first.xml_text(), second.xml_text());
+    }
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let copy = InputSnapshot {
+        input: format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>18</input-id><binding id=\"{START}\"><behavior>button</behavior>\
+             </binding><binding id=\"{START}\"><behavior>button</behavior></binding></input>"
+        ),
+        actions: Vec::new(),
+    };
+    let ids = || {
+        check_snapshot(&copy)
+            .unwrap()
+            .1
+            .bindings
+            .iter()
+            .map(|b| b.id.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_ne!(ids()[0], ids()[1]);
+    assert_eq!(ids(), ids());
+}

@@ -35,30 +35,24 @@ pub fn read(text: &str) -> Result<Profile> {
 /// modes, a parent that isn't in the profile or makes a loop (gripe 87: said on screen, and
 /// also written to the system log).
 pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
-    read_mended(text, None).map(|(profile, warnings, _)| (profile, warnings))
+    read_mended(text, false).map(|(profile, warnings, _)| (profile, warnings))
 }
 
 /// [`read_with_warnings`] for the load: the duplicate-id repair ([`fresh_duplicate_ids`], the
-/// one owner on every way in) runs on the blocks as read, with fresh ids from `new_id`, and what
-/// it did comes back for the load report (post-C batch 1, F1-F3).
-pub fn read_with_fresh_ids(
-    text: &str,
-    new_id: &mut dyn FnMut() -> String,
-) -> Result<(Profile, Vec<String>, FreshIds)> {
-    read_mended(text, Some(new_id))
+/// one owner on every way in; the same file gives the same ids) runs on the blocks as read, and
+/// what it did comes back for the load report (post-C batch 1, F1-F3).
+pub fn read_with_fresh_ids(text: &str) -> Result<(Profile, Vec<String>, FreshIds)> {
+    read_mended(text, true)
 }
 
-fn read_mended(
-    text: &str,
-    new_id: Option<&mut dyn FnMut() -> String>,
-) -> Result<(Profile, Vec<String>, FreshIds)> {
+fn read_mended(text: &str, mend: bool) -> Result<(Profile, Vec<String>, FreshIds)> {
     let root = parse_element(text)?;
     let version = readable_version(&root)?;
     let warnings = mode_warnings(&root);
     for warning in &warnings {
         log::warn!(target: "system", "{warning}");
     }
-    let (profile, fresh) = read_root(&root, version, new_id)?;
+    let (profile, fresh) = read_root(&root, version, mend)?;
     Ok((profile, warnings, fresh))
 }
 
@@ -154,11 +148,7 @@ pub fn is_new_layout(root: &Element) -> bool {
             .any(|action| action.child("connect").is_some() || action.child("lane").is_some())
 }
 
-fn read_root(
-    root: &Element,
-    version: u32,
-    new_id: Option<&mut dyn FnMut() -> String>,
-) -> Result<(Profile, FreshIds)> {
+fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, FreshIds)> {
     let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
     let mut library: Vec<Element> = sections("library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action").cloned())
@@ -168,9 +158,10 @@ fn read_root(
         .flat_map(|s| s.elements().filter(|e| e.tag == "input").cloned())
         .collect();
     nodes.iter_mut().for_each(canonical_ids);
-    let fresh = match new_id {
-        Some(new_id) => fresh_duplicate_ids(&mut nodes, &mut library, new_id),
-        None => FreshIds::default(),
+    let fresh = if mend {
+        fresh_duplicate_ids(&mut nodes, &mut library)
+    } else {
+        FreshIds::default()
     };
     let mut inputs = Vec::new();
     for node in &nodes {

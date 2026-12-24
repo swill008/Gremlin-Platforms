@@ -9,7 +9,7 @@
 //! connections are kept grouped by point in the kind's point order, so their numbers need no
 //! attribute and close up when one is removed.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::{BoxConnection, Lane, Place, OUT};
 use crate::action_registry;
@@ -229,13 +229,11 @@ pub fn remap_box_names(element: &mut Element, map: &HashMap<String, String>) {
 }
 
 /// Gives each `<connect>` of this box or start whose id an earlier `<connect>` of it already has
-/// a fresh id from `new_id` (post-C batch 1, F3: one box's connections are told apart by their
-/// ids). Returns how many were given one.
-pub fn fresh_repeated_connection_ids(
-    action: &mut Element,
-    new_id: &mut dyn FnMut() -> String,
-) -> usize {
-    let mut seen: HashSet<String> = HashSet::new();
+/// a fresh id (post-C batch 1, F3: one box's connections are told apart by their ids), made by
+/// [`repaired_id`] from the id, `place` (where the holder is) and the occurrence, so the same
+/// file gives the same ids every time. Returns how many were given one.
+pub fn fresh_repeated_connection_ids(action: &mut Element, place: &str) -> usize {
+    let mut seen: HashMap<String, u32> = HashMap::new();
     let mut moved = 0;
     for node in &mut action.children {
         let Node::Element(connect) = node else {
@@ -245,14 +243,43 @@ pub fn fresh_repeated_connection_ids(
             continue;
         }
         let id = connect.attribute("id").unwrap_or_default().to_owned();
-        if !seen.insert(id) {
-            let fresh = new_id();
+        let times = seen.entry(id.clone()).or_default();
+        *times += 1;
+        if *times > 1 {
+            let fresh = repaired_id("connection", &id, place, *times);
             connect.set_attribute("id", &fresh);
-            seen.insert(fresh);
             moved += 1;
         }
     }
     moved
+}
+
+/// The fresh id the duplicate-id repair gives (N3: ids are canonical on every way in, so two
+/// opens of one file give the same ids): made from what is mended (`role`), its id as read,
+/// where it is in the file (`place`) and which occurrence of that id it is. UUID form
+/// (version 8, from SHA-256).
+fn repaired_id(role: &str, id: &str, place: &str, occurrence: u32) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    for part in ["repaired id", role, id, place] {
+        hasher.update(part.as_bytes());
+        hasher.update(b"\n");
+    }
+    hasher.update(occurrence.to_le_bytes());
+    let digest = hasher.finalize();
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    bytes[6] = (bytes[6] & 0x0f) | 0x80;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex = hex::encode(bytes);
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
 }
 
 /// Gives new ids, at any depth under `element` ([`for_each_id`]): box, start and connection ids and
@@ -282,8 +309,9 @@ pub struct FreshIds {
 /// "keep both"), on the blocks as read, after their ids are canonical
 /// ([`crate::profile_xml::canonical_ids`]): `starts` holds `<input>` elements (their `<binding>`
 /// children are the starts) or `<binding>` elements, `boxes` the `<action>` elements, both in
-/// file order. In file order the first holder keeps an id and a later one gets a fresh id from
-/// `new_id`:
+/// file order. In file order the first holder keeps an id and a later one gets a fresh id, made
+/// from the id, where the holder is and the occurrence ([`repaired_id`]), so the same file gives
+/// the same ids on every open (N3):
 /// - a second start with a start's id;
 /// - a box with a start's id: every `<connect to>` naming it, in the boxes and the starts,
 ///   follows it ([`remap_box_names`]; a `to` names only a box), a `<lane binding>` names the
@@ -292,14 +320,10 @@ pub struct FreshIds {
 ///
 /// Two boxes with one id are not mended here (not even when a start has it too): every way in
 /// refuses them as before.
-pub fn fresh_duplicate_ids(
-    starts: &mut [Element],
-    boxes: &mut [Element],
-    new_id: &mut dyn FnMut() -> String,
-) -> FreshIds {
+pub fn fresh_duplicate_ids(starts: &mut [Element], boxes: &mut [Element]) -> FreshIds {
     let mut done = FreshIds::default();
-    let mut seen: HashSet<String> = HashSet::new();
-    for holder in starts.iter_mut() {
+    let mut seen: HashMap<String, u32> = HashMap::new();
+    for (at, holder) in starts.iter_mut().enumerate() {
         let bindings: Vec<&mut Element> = if is_start(holder) {
             vec![holder]
         } else {
@@ -312,13 +336,14 @@ pub fn fresh_duplicate_ids(
                 })
                 .collect()
         };
-        for binding in bindings {
+        for (n, binding) in bindings.into_iter().enumerate() {
             let id = binding.attribute("id").unwrap_or_default().to_owned();
-            let mut moved = fresh_repeated_connection_ids(binding, new_id);
-            if !seen.insert(id) {
-                let fresh = new_id();
-                binding.set_attribute("id", &fresh);
-                seen.insert(fresh);
+            let place = format!("start {at} {n}");
+            let mut moved = fresh_repeated_connection_ids(binding, &place);
+            let times = seen.entry(id.clone()).or_default();
+            *times += 1;
+            if *times > 1 {
+                binding.set_attribute("id", &repaired_id("start", &id, &place, *times));
                 moved += 1;
             }
             if moved > 0 {
@@ -334,11 +359,12 @@ pub fn fresh_duplicate_ids(
         *box_ids.entry(id.to_owned()).or_default() += 1;
     }
     let mut renamed: HashMap<String, String> = HashMap::new();
-    for action in boxes.iter_mut() {
-        let mut moved = fresh_repeated_connection_ids(action, new_id);
+    for (at, action) in boxes.iter_mut().enumerate() {
+        let place = format!("box {at}");
+        let mut moved = fresh_repeated_connection_ids(action, &place);
         let id = action.attribute("id").map(str::to_owned);
-        if let Some(id) = id.filter(|id| seen.contains(id) && box_ids.get(id) == Some(&1)) {
-            let fresh = new_id();
+        if let Some(id) = id.filter(|id| seen.contains_key(id) && box_ids.get(id) == Some(&1)) {
+            let fresh = repaired_id("box", &id, &place, 1);
             action.set_attribute("id", &fresh);
             renamed.insert(id, fresh);
             moved += 1;

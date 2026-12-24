@@ -74,13 +74,13 @@ impl ProfileModel {
                 .ok_or_else(|| profile_error("Missing settings node in profile."))?;
             Settings::check_element(settings)?;
         }
-        let mut model = Self::new_in(ctx);
         // F1, F2, F3 (post-C batch 1): the reader gives an id that two starts, a start and a
         // box, or two connections of one box or start have anew to the later one (the one
-        // owner, flow::fresh_duplicate_ids), so nothing is lost and the leave-out below takes
-        // only the dangling connection; it is said in one line.
-        let (mut doc, mode_warnings, fresh) =
-            profile_xml::read_with_fresh_ids(text, &mut *model.new_id)?;
+        // owner, flow::fresh_duplicate_ids; the same file gives the same ids), so nothing is
+        // lost and the leave-out below takes only the dangling connection; it is said in one
+        // line.
+        let (mut doc, mode_warnings, fresh) = profile_xml::read_with_fresh_ids(text)?;
+        let mut model = Self::new_in(ctx);
         model.fpath = fpath;
         model.settings = Settings::from_element(&doc.settings);
         let entries: Vec<&Element> = doc.library.iter().collect();

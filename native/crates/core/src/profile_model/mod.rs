@@ -703,18 +703,17 @@ fn action_label(action: &Element) -> String {
         .unwrap_or_else(|| action.attribute("type").unwrap_or_default().to_owned())
 }
 
-/// The snapshot's actions and input read back on their own (fresh ids from random UUIDs, what
-/// the repair did not told: a check).
+/// The snapshot's actions and input read back on their own (the duplicate-id repair's report
+/// is not wanted: a check).
 fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
-    check_snapshot_mended(snapshot, &mut random_uuid).map(|(library, input, _)| (library, input))
+    check_snapshot_mended(snapshot).map(|(library, input, _)| (library, input))
 }
 
 /// [`check_snapshot`], with the duplicate-id repair of every way in
-/// ([`crate::flow::fresh_duplicate_ids`], post-C batch 1 F1-F3) given fresh ids from `new_id`,
-/// and what it did.
+/// ([`crate::flow::fresh_duplicate_ids`], post-C batch 1 F1-F3; the same copy gives the same
+/// ids), and what it did.
 fn check_snapshot_mended(
     snapshot: &InputSnapshot,
-    new_id: &mut dyn FnMut() -> String,
 ) -> Result<(Vec<Element>, Input, crate::flow::FreshIds)> {
     let wrap = |e: GremlinError| match e {
         GremlinError::Profile(_) => e,
@@ -750,8 +749,7 @@ fn check_snapshot_mended(
     }
     let mut node = node;
     profile_xml::canonical_ids(&mut node);
-    let fresh =
-        crate::flow::fresh_duplicate_ids(std::slice::from_mut(&mut node), &mut library, new_id);
+    let fresh = crate::flow::fresh_duplicate_ids(std::slice::from_mut(&mut node), &mut library);
     let input = parse_input(&node, |id| {
         library.iter().any(|a| a.attribute("id") == Some(id))
     })
