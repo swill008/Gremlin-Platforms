@@ -3612,3 +3612,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | NOBANDS-SCOUT (Opus, read-only): the no-bands + grid/snap contract (281 lines), 5 questions | contract scout | 15-25 min | 12 min | 15:09-15:21 |
 | 2026-12-24 | Lead: early compile + tests of the fix round (pf9/fixchk, j3b): 4 clippy lines clean, actions 536/0, ui flow_editor_window+gg4g 156/0, QML 4/4 | compile check + targeted tests | 8-15 min | 8 min | 15:16-15:24 |
 | 2026-12-24 | F57B (Sonnet, no cargo) + Sonnet check: every resetting press holds until its release; 06 S191 reworded; 2 fail-first tests; lead fixed 2 nits | agent fix + check | 10-15 min | 2 min + 1 min | 15:33-15:36 |
+| 2026-12-24 | Lead: behaviour suite (test/behaviour) on fixchk-deploy, temp home | behaviour suite | 3-8 min | 2.5 min | 15:43-15:45 |
+| 2026-12-24 | Lead: full suites + release + deploy on pf9/fixchk (j3b) | 4 Rust lines + QML + release + deploy | 15-25 min | 15 min | 15:26-15:41 |
