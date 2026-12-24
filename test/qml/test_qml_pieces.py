@@ -53,6 +53,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_canvas.qml": 32,
     "gremlin_style/tst_flow_connection_value.qml": 3,
     "gremlin_style/tst_flow_library_panel.qml": 19,
+    "gremlin_style/tst_flow_save_as_flow.qml": 5,
     "gremlin_style/tst_flow_canvas_view.qml": 9,
     "gremlin_style/tst_flow_live.qml": 3,
     "gremlin_style/tst_flow_lane_words.qml": 3,

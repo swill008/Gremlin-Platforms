@@ -9,7 +9,7 @@ use gremlin_core::file_refs::Places;
 use serde_json::{Map, Value};
 
 /// `KINDS`.
-pub const KINDS: [&str; 10] = [
+pub const KINDS: [&str; 11] = [
     "device",
     "picture",
     "profile",
@@ -19,6 +19,8 @@ pub const KINDS: [&str; 10] = [
     "log",
     "diagnostics",
     "template",
+    // Import Flow… and Export Flow… (both windows, 16 S184, S185; question C-Q6 a).
+    "flow",
     "other",
 ];
 

@@ -43,6 +43,7 @@ pub mod qobject {
         #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
+        #[qproperty(QString, save_flow_reason, READ = get_save_flow_reason, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -63,6 +64,7 @@ pub mod qobject {
         fn get_undo_text(self: &FlowEditor) -> QString;
         fn get_redo_text(self: &FlowEditor) -> QString;
         fn get_zoom_percent(self: &FlowEditor) -> i32;
+        fn get_save_flow_reason(self: &FlowEditor) -> QString;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -219,6 +221,27 @@ pub mod qobject {
         fn lane_title(self: &FlowEditor, mode: &QString, shown: i32) -> QString;
         #[qinvokable]
         fn gate_device(self: &FlowEditor, start: &QString) -> QString;
+        /// What the Save as Flow box shows when it opens (16 S178, S181).
+        #[qinvokable]
+        fn save_flow_form(self: &FlowEditor) -> QString;
+        /// Save as Flow's Save (16 S178, S183): `{saved}`, `{asked}` or `{refused}`.
+        #[qinvokable]
+        fn save_flow(
+            self: Pin<&mut FlowEditor>,
+            name: &QString,
+            description: &QString,
+            level: &QString,
+            clash: &QString,
+        ) -> QString;
+        /// Import Flow… (16 S185): a JSON list of local paths.
+        #[qinvokable]
+        fn import_flows(self: Pin<&mut FlowEditor>, paths_json: &QString) -> QString;
+        /// Export Flow… (16 S184).
+        #[qinvokable]
+        fn export_flow(self: &FlowEditor, key: &QString, path: &QString) -> QString;
+        /// The Save box's suggested file name (16 S184).
+        #[qinvokable]
+        fn export_name(self: &FlowEditor, key: &QString) -> QString;
     }
 
     impl cxx_qt::Initialize for FlowEditor {}
@@ -237,6 +260,8 @@ use gremlin_core::wiring::observe::ObserverId;
 use crate::backends::flow_editor::{self as env_mod, LiveNews};
 use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
+
+mod make_flow; // Save as Flow, Import Flow… and Export Flow…: the bodies of their invokables
 
 /// The notices the window follows (2.1's env).
 pub(crate) const TOPICS: [Topic; 12] = [

@@ -16,6 +16,7 @@ pub(crate) mod chart;
 mod edits;
 pub(crate) mod library_panel;
 mod lights;
+mod make_flow;
 mod setup;
 mod status;
 #[cfg(test)]
