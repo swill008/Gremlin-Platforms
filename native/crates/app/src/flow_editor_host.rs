@@ -36,7 +36,6 @@ pub(crate) fn install(
         devices: runtime.devices().cloned(),
         engine: runtime.engine().map(Arc::downgrade),
         watches: live::Watches::new(gremlin_core::wiring::observers()),
-        edits: std::sync::Mutex::new(std::sync::Weak::new()),
     };
     gremlin_ui::backends::flow_editor::install(Arc::new(env));
 }

@@ -31,7 +31,7 @@ pub(super) fn profile_state(w: &World, _args: &Map<String, Value>) -> Result<Val
             "load_warnings": model.load_warnings(),
             // True while a box's settings dialog has edits not applied (13 S68; it was
             // `pane_open`). Read here, inside the lend this call already holds.
-            "settings_open": crate::binding_builder::settings_have_edits(model),
+            "settings_open": model.settings_have_edits(),
         }))
     })?;
     // The window and the Run are asked with the profile let go.

@@ -168,4 +168,6 @@ impl QtOps for RealQt {
 #[cfg(test)]
 mod qt; // the Qt objects, off-screen, in a child process
 #[cfg(test)]
+mod qt_settings_edits; // the window's own page passes on a settings dialog's edits, off-screen
+#[cfg(test)]
 mod tests;

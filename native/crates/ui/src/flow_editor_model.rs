@@ -354,8 +354,8 @@ impl qobject::FlowEditor {
         }
     }
 
-    /// CONTROLBOX's binding model for the open control box dialog, a child of this object,
-    /// given this editor's held-edits flag (USER 1 a).
+    /// CONTROLBOX's binding model for the open control box dialog, a child of this object: it
+    /// tells the open profile while it holds edits (USER 1 a; `ProfileModel::set_held_edits`).
     fn make_control_model(mut self: Pin<&mut Self>) {
         let Some((key, start)) = self.rules.as_ref().and_then(Rules::control_binding) else {
             return;
@@ -367,7 +367,6 @@ impl qobject::FlowEditor {
         };
         let address = crate::profile_qml_model::new_binding(me, at, -1);
         if let Some(rules) = self.as_mut().rust_mut().rules.as_mut() {
-            crate::profile_qml_model::set_edits_flag(address, rules.edits_flag());
             rules.set_control_model(address);
         }
     }

@@ -5,14 +5,21 @@
 use super::*;
 
 impl qobject::SensitivityWindowModel {
-    /// A pane the write waited on closed.
-    pub(super) fn on_pane_changed(mut self: Pin<&mut Self>) {
+    /// A settings dialog's edits were applied, dropped or made (the open profile's one fact,
+    /// `ProfileModel::settings_have_edits`, turned): the axes a write waited on are asked
+    /// again, and once nothing holds them the window shows Save as it can run.
+    pub(super) fn on_settings_have_edits_changed(mut self: Pin<&mut Self>) {
         let handle = self.handle();
         let held: Vec<String> = self.rust().rules.pane_held().to_vec();
         if held.is_empty() {
             return;
         }
-        if be_bool(handle, "_on_pane_changed", "pane_holds", vec![json!(held)]) {
+        if be_bool(
+            handle,
+            "_on_settings_edits",
+            "pane_holds",
+            vec![json!(held)],
+        ) {
             return;
         }
         self.as_mut().rust_mut().rules.set_pane_held(Vec::new());

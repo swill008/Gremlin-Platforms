@@ -145,18 +145,9 @@ impl Drop for InputItemBindingModelRust {
     fn drop(&mut self) {
         if self.held {
             let me = self.me;
-            let flag = HELD_MODELS.with(|h| {
-                let mut h = h.borrow_mut();
-                let flag = h
-                    .iter()
-                    .find(|m| m.address == me)
-                    .and_then(|m| m.flag.clone());
-                h.retain(|m| m.address != me);
-                flag
-            });
-            if let Some(flag) = flag {
-                flag.store(false, Ordering::SeqCst);
-            }
+            HELD_MODELS.with(|h| h.borrow_mut().retain(|m| m.address != me));
+            // The dialog is gone: its edits were never applied, so the profile holds none for it.
+            tell_held(me, false);
         }
     }
 }
@@ -179,7 +170,6 @@ impl cxx_qt::Initialize for qobject::InputItemBindingModel {
                     h.borrow_mut().push(HeldModel {
                         address: me,
                         hold: hold.clone(),
-                        flag: None,
                     });
                 });
             }

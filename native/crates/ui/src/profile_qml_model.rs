@@ -488,7 +488,6 @@ pub mod qobject {
 
 use std::cell::RefCell;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use cxx_qt::CxxQtType;
@@ -652,35 +651,37 @@ thread_local! {
     static HELD_MODELS: RefCell<Vec<HeldModel>> = const { RefCell::new(Vec::new()) };
 }
 
-/// One dialog model: its address, its own hold and the editor's flag (true while it holds an edit).
+/// One dialog model: its address and its own hold.
 struct HeldModel {
     address: usize,
     hold: Hold,
-    flag: Option<Arc<AtomicBool>>,
 }
 
-/// Gives the dialog model at `address` the editor's flag: the model stores `true` into it while it
-/// holds an edit and `false` when nothing is held (or it is gone). Call it right after
-/// [`new_binding`]; `delete_later` drops the model's clone.
-pub fn set_edits_flag(address: usize, has_edits: Arc<AtomicBool>) {
-    HELD_MODELS.with(|h| {
-        if let Some(m) = h.borrow_mut().iter_mut().find(|m| m.address == address) {
-            has_edits.store(m.hold.has_edits(), Ordering::SeqCst);
-            m.flag = Some(has_edits);
-        }
-    });
+/// Tells the open profile whether the dialog model at `address` holds an edit (13 S58 (4); 16 S85;
+/// USER 1 a)): the profile owns the fact ([`ProfileModel::settings_have_edits`]), the model
+/// only its edits.
+///
+/// [`ProfileModel::settings_have_edits`]: gremlin_core::profile_model::ProfileModel::settings_have_edits
+pub(crate) fn tell_held(address: usize, held: bool) {
+    if let Some(p) = port() {
+        let holder = address as u64;
+        p.with_profile(&mut |m| m.set_held_edits(holder, held));
+    }
 }
 
-/// Stores into the flag of the dialog model that owns `hold` whether it holds an edit.
+/// Tells the open profile whether the dialog model that owns `hold` holds an edit.
 pub(crate) fn report_held(hold: &Hold) {
     let on = hold.has_edits();
-    HELD_MODELS.with(|h| {
-        for m in h.borrow().iter().filter(|m| m.hold.same_as(hold)) {
-            if let Some(flag) = &m.flag {
-                flag.store(on, Ordering::SeqCst);
-            }
-        }
+    let owners: Vec<usize> = HELD_MODELS.with(|h| {
+        h.borrow()
+            .iter()
+            .filter(|m| m.hold.same_as(hold))
+            .map(|m| m.address)
+            .collect()
     });
+    for address in owners {
+        tell_held(address, on);
+    }
 }
 
 /// The `InputItemBindingModel` of the control box's settings dialog (16 S85; USER 1 a)): a child
@@ -761,7 +762,9 @@ fn make_bare(name: &str) -> usize {
 }
 
 #[cfg(test)]
-mod tests; // QML-PROFILE: the types load in QML and follow the program, off-screen
+mod held_tests;
+#[cfg(test)]
+mod tests; // QML-PROFILE: the types load in QML and follow the program, off-screen // the control box dialog's model tells the open profile it holds edits, off-screen
 
 // The models' Rust side, one file per subject (the bridge above stays in this file).
 mod bindings; // InputItemModel, InputItemBindingModel

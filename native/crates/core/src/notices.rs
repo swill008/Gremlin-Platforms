@@ -83,6 +83,12 @@ pub enum Topic {
     /// `goToBindingAt(str json)`: a plugin's window asks the main window to show one binding
     /// (15 S19). Not an old signal: added for the program plugins.
     GoToBinding,
+    /// `settingsHaveEditsChanged()`: the open profile's "a box's settings dialog has edits not
+    /// applied" (`ProfileModel::settings_have_edits`; 13 S58 (4), 05 S21, 15 S9, 16 S85) turned
+    /// true or false. Sent only by the open profile's owner, once the lend that flipped it ends.
+    /// Not an old signal and not a program event: in neither [`Topic::ALL`] nor
+    /// [`Topic::EVENTS`] (the pages pass it on as their own Qt signal).
+    SettingsHaveEditsChanged,
     // The program events (13 S62): sent on the hub for the control API's event feed
     // (`events.tail`), never Qt signals (not in [`Topic::ALL`]; see [`Topic::EVENTS`]). Each
     // is a [`Notice::Event`] with its data as a JSON object.
@@ -188,6 +194,7 @@ impl Topic {
             Topic::ShowError => "showError",
             Topic::ShowNotification => "showNotification",
             Topic::GoToBinding => "goToBindingAt",
+            Topic::SettingsHaveEditsChanged => "settingsHaveEditsChanged",
             Topic::RunStarted => "runStarted",
             Topic::RunStopped => "runStopped",
             Topic::DevicePlugged => "devicePlugged",
@@ -354,6 +361,20 @@ mod contract_tests {
             };
             assert_eq!(event.topic(), topic);
         }
+    }
+
+    /// Fails on the old code: there was no topic for the settings dialogs' edits.
+    #[test]
+    fn settings_have_edits_changed_is_plain_and_neither_a_signal_nor_an_event() {
+        let topic = Topic::SettingsHaveEditsChanged;
+        assert_eq!(topic.name(), "settingsHaveEditsChanged");
+        assert!(!Topic::ALL.contains(&topic) && !Topic::EVENTS.contains(&topic));
+        assert!(Topic::ALL
+            .into_iter()
+            .chain(Topic::EVENTS)
+            .all(|t| t.name() != topic.name()));
+        assert!(Notice::is_plain(topic) && !topic.is_event());
+        assert_eq!(Notice::Plain(topic).topic(), topic);
     }
 
     #[test]

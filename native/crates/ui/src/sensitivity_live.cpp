@@ -5,6 +5,7 @@
 #include "gremlin_ui_action_editors.h"
 #include "gremlin_ui/src/sensitivity_world.cxxqt.h"
 #include "gremlin_ui/src/action_editor_response_curve_bridge.cxxqt.h"
+#include "gremlin_ui/src/control_layout_model.cxxqt.h"
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>
@@ -71,8 +72,17 @@ bool gremlin_ui_sens_set_layout(std::size_t model, std::size_t layout)
     if (state.layout.isNull()) {
         return true;
     }
-    state.pane = QObject::connect(state.layout.data(), SIGNAL(paneModelChanged()), object,
-                                  SLOT(onPaneChanged()));
+    auto* page = qobject_cast<ControlLayoutModel*>(state.layout.data());
+    if (page == nullptr) {
+        return false;
+    }
+    // The model is the context: the connection goes with it. Its handler is an invokable,
+    // not a slot, so it is called by name.
+    state.pane = QObject::connect(page, &ControlLayoutModel::settingsHaveEditsChanged, object,
+                                  [object]() {
+                                      QMetaObject::invokeMethod(object, "onSettingsHaveEditsChanged",
+                                                                Qt::DirectConnection);
+                                  });
     return static_cast<bool>(state.pane);
 }
 
@@ -124,11 +134,6 @@ QVariant gremlin_ui_sens_page_property(std::size_t model, const QString& name)
 QString gremlin_ui_sens_variant_text(const QVariant& value)
 {
     return value.toString();
-}
-
-bool gremlin_ui_sens_variant_bool(const QVariant& value)
-{
-    return value.toBool();
 }
 
 bool gremlin_ui_sens_wire_editor(std::size_t editor, std::size_t model, const QString& slot)

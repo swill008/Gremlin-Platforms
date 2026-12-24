@@ -32,7 +32,7 @@ use gremlin_core::profile_model::{ModelChange, Settings, LAST_ACTIVE};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::sync::lock;
 
-use crate::binding_builder::{settings_have_edits, NO_PROFILE, PANE_OPEN, RUNNING};
+use crate::binding_builder::{NO_PROFILE, PANE_OPEN, RUNNING};
 
 /// Steps kept.
 pub(crate) const STEPS: usize = 50;
@@ -125,7 +125,7 @@ impl Journal {
                 Err(OTHER_PROFILE.to_owned())
             } else if model.edits_locked() {
                 Err(RUNNING.to_owned())
-            } else if settings_have_edits(model) {
+            } else if model.settings_have_edits() {
                 Err(PANE_OPEN.to_owned())
             } else {
                 let played = step

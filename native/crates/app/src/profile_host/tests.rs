@@ -622,6 +622,42 @@ fn a_library_change_announces_once_unless_it_said_so_itself() {
     assert_eq!(w.env.bindings_notified.load(Ordering::SeqCst), 2);
 }
 
+/// 13 S58 (4), 16 S85: the open profile's "a settings dialog has edits not applied" is told as
+/// `settingsHaveEditsChanged` once per lend that turned it, after the lock is let go, and not
+/// for a lend that left it as it was; another profile opened turns it too. Fails on the old
+/// code: there was no such notice (the Sensitivity window listened for a signal no page had).
+#[test]
+fn a_settings_dialogs_edits_are_told_once_per_flip_after_the_lend() {
+    let w = world("settings-edits", 0);
+    let heard = Arc::new(AtomicUsize::new(0));
+    let h = Arc::clone(&heard);
+    w.hub.subscribe(
+        Topic::SettingsHaveEditsChanged,
+        Delivery::Direct,
+        Arc::new(move |_: &Notice| {
+            h.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    let told = || heard.load(Ordering::SeqCst);
+    w.host.with_open(|m| {
+        m.set_held_edits(1, true);
+        assert_eq!(told(), 0, "nothing is told while the profile is lent");
+    });
+    assert_eq!(told(), 1, "held edits set");
+    w.host.with_open(|m| m.set_held_edits(2, true));
+    w.host.with_open(|_| {});
+    assert_eq!(told(), 1, "still edits: nothing turned");
+    w.host.with_open(|m| {
+        m.set_held_edits(1, false);
+        m.set_held_edits(2, false);
+    });
+    assert_eq!(told(), 2, "every dialog's edits dropped: told once");
+    w.host.with_open(|m| m.set_held_edits(1, true));
+    assert_eq!(told(), 3);
+    w.host.open_new();
+    assert_eq!(told(), 4, "the new profile has no dialog with edits");
+}
+
 #[test]
 fn the_device_list_reads_the_open_profiles_names() {
     let w = world("names", 0);

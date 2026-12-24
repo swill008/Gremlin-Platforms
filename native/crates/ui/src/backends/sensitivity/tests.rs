@@ -922,7 +922,7 @@ fn stick_button_without_a_name_shows_its_id() {
 
 /// 05 S156: the write is refused while a settings dialog has edits, with the one sentence, and
 /// nothing is written or announced; the dialog's edits applied or dropped (nothing open), the
-/// same Save goes through. The fact is the profile's (`box_drafts_have_edits`), for any axis.
+/// same Save goes through. The fact is the profile's (`settings_have_edits`), for any axis.
 /// Fails on the old code: the refusal read the page's `canDelete` and `paneDirty`, and the
 /// write did not check at all.
 #[test]
@@ -986,6 +986,43 @@ fn save_is_refused_while_a_settings_dialog_has_edits() {
             .flatten(),
         Some("Sensitivity of X Axis".to_owned())
     );
+}
+
+/// 13 S58 (4), 05 S21, 15 S9, 16 S85: a control box dialog that keeps its changes until OK is a
+/// box settings dialog with edits not applied, so the Save is refused while it holds edits and
+/// goes through once they are dropped. Fails on the old code: the window read only the box
+/// drafts (`box_drafts_have_edits`), so held control box edits were never seen.
+#[test]
+fn save_is_refused_while_a_control_box_dialog_holds_edits() {
+    let golden = golden();
+    let steps = golden["scenarios"][0]["steps"].as_array().expect("steps");
+    let args = steps[16]["args"].as_array().expect("save args").clone();
+    let keys = json!(["parent:axis:1"]);
+    let rig = rig(&golden);
+    let before = pieces_of(&rig.world.inner);
+
+    rig.world.inner.run_model(|m| m.set_held_edits(41, true));
+    assert_eq!(
+        rig.backend.call(1, "pane_holds", vec![keys.clone()]),
+        Ok(json!(true))
+    );
+    assert_eq!(
+        rig.backend.call(1, "save_write", args.clone()),
+        Err(EditorError::Refused(
+            "Close the action editor on this axis first.".to_owned()
+        ))
+    );
+    assert_eq!(pieces_of(&rig.world.inner), before, "nothing was written");
+    assert_eq!(rig.world.announced.load(Ordering::SeqCst), 0);
+
+    // The dialog's edits dropped (Cancel, or the dialog closed): the same Save is written.
+    rig.world.inner.run_model(|m| m.set_held_edits(41, false));
+    assert_eq!(
+        rig.backend.call(1, "pane_holds", vec![keys]),
+        Ok(json!(false))
+    );
+    assert_eq!(rig.backend.call(1, "save_write", args), Ok(json!(true)));
+    assert_eq!(rig.world.announced.load(Ordering::SeqCst), 1);
 }
 
 /// 05 S157 (kept): a Response Curve alone on the axis, made some other way, is read as the

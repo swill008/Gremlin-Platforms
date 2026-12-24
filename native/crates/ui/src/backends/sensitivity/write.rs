@@ -494,7 +494,7 @@ fn write(env: &WriteEnv<'_>, key: &str, label: &str, job: &Job<'_>) -> Result<bo
             StepKind::Wiring,
             label,
             |model| {
-                if model.box_drafts_have_edits() {
+                if model.settings_have_edits() {
                     return Err(Refusal(PANE_OPEN.to_owned()));
                 }
                 let found = ours(model, &real, facts);
