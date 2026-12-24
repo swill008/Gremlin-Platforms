@@ -114,4 +114,23 @@ your answer. The wave 2 addendum's questions will be added below as 9, 10, 11 ..
 
 ## Taken as recommended overnight (question 9 a)
 
-(none yet)
+The wave 2 addendum's section 7 (claude/plans/2026-12-23-binding-flow-stage1-wave2-addendum.md), 21:20:
+
+1 a) the control box dialog keeps its changes until OK (one Undo step "Edit <control>"; Cancel drops them).
+2 a) every Sensitivity Save and Remove is one step per axis on the one Undo list.
+3 a) keep the Python-recorded replays and trim only what the spec removes, with a small script run once by each group
+   (not committed; the trimmed files are), consistent with the user's U1 a).
+4 a) one settings dialog at a time in the Binding Flow Editor.
+5 a) First axis / Second axis rows use the press-to-pick listener (qml/InputListener.qml); no Use This Axis button.
+6 a) flowEditor.binding.add {device, control, mode, to?, kind?}: with `to` it also connects, one Undo step.
+7 HELD for the user (a) would remove the confirmation the user decided in 06 Q6, a safety prompt): build b) overnight:
+   Run asks "Save or discard the open settings first?" (Save = the dialog's OK as one Undo step, Discard = its Cancel);
+   ask the user in the morning whether to drop it (a).
+8 a) Undo puts that device's layout back in its own saved layout, whichever device is shown.
+9 a) keep the Appearance settings that still act, renamed for the rows that remain; drop the ones with nothing left.
+10 a) bindings.list gives input.custom_name and inherited_from in stage 1.
+11 a) the Setup tree lists a Keyboard entry with the keys that have bindings; pressing a key finds it.
+12 a) Insert > Action... is a submenu of the kinds that fit, in the Add Action Menu's order.
+13 a) Help > Keyboard Shortcuts... (Ctrl+K), id flowEditor.shortcuts.open; added to 16 S60.
+14 a) a new "current mode is" test starts on the dialog's own mode; 16 S45 and 05 S195 reworded.
+15 a) a lane is drawn at most as tall as the chart's visible height less the next lane's title row; taller lanes scroll.
