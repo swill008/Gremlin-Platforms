@@ -140,12 +140,15 @@ function clampScroll(frame, s) {
     return Math.max(0, Math.min(frame.maxScroll, s))
 }
 
-// The scroll that shows chart y `y` (a box's top) in its lane, or the scroll it
-// has when the box is in view already.
+// The scroll that shows chart y `y` (the top of something `h` tall) in its
+// lane, or the scroll it has when it is in view already: in the middle of the
+// lane's window, or from its top, under the lane's title row, when it is taller.
 function scrollToShow(frame, scroll, y, h, titleRow) {
     var top = y - frame.top
     if (top - titleRow >= scroll && top + h <= scroll + frame.drawnHeight)
         return scroll
+    if (h + titleRow > frame.drawnHeight)
+        return clampScroll(frame, top - titleRow)
     return clampScroll(frame, top - (frame.drawnHeight - h) / 2)
 }
 
@@ -185,6 +188,19 @@ function pathOf(c, from, to, layout) {
     return [{ x: p.x, y: p.y }, { x: mid, y: p.y }, { x: mid, y: q.y }, { x: q.x, y: q.y }]
 }
 
+// The rectangle round a line's points, at least one unit each way.
+function lineBounds(pts) {
+    return _bounds(pts)
+}
+
+// Whether a drawn part meets the window it is clipped to (a lane's window, or
+// the view; null: nothing of it is in view). A Shape wholly outside its clip
+// is not made visible: the software scene graph paints such a Shape with no
+// clip at all, over the menu and status bars (01 S223, picture compare N2).
+function meets(window, rect) {
+    return Hit.intersects(window, rect)
+}
+
 function _bounds(pts) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
     for (var i = 0; i < pts.length; i++) {
@@ -222,25 +238,27 @@ function windowsInside(now, made) {
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "folded", text, state, pause, x, y, w}] (16 S70-S72, S75, S102).
-function gatesOf(b, layout, chips) {
+// "folded", mode, text, state, pause, x, y, w}] (16 S70-S72, S75, S102). `mode`
+// is the lane's: a binding is drawn in its own mode's lane (16 S69), and the
+// Mode gate is titled by it.
+function gatesOf(b, mode, layout, chips) {
     if (b.pending || !b.gates || !b.gate_places)
         return []
     var w = layout.box.w
-    var mode = b.gate_places.mode
+    var at = b.gate_places.mode
     var claim = b.gate_places.claim
     if (chips) {
-        var right = claim ? claim.x + w : mode.x + w
-        return [{ start: b.start, gate: "folded", text: "", state: b.gates.mode.state,
-                  pause: !!b.gates.pause, claim: !!claim, x: mode.x, y: mode.y, w: right - mode.x }]
+        var right = claim ? claim.x + w : at.x + w
+        return [{ start: b.start, gate: "folded", mode: mode, text: "", state: b.gates.mode.state,
+                  pause: !!b.gates.pause, claim: !!claim, x: at.x, y: at.y, w: right - at.x }]
     }
     var pause = !!b.gates.pause
     // The Pause gate goes under the last gate drawn (16 S75).
-    var out = [{ start: b.start, gate: "mode", text: b.gates.mode.text, state: b.gates.mode.state,
-                 pause: pause && !(claim && b.gates.claim), x: mode.x, y: mode.y, w: w }]
+    var out = [{ start: b.start, gate: "mode", mode: mode, text: b.gates.mode.text, state: b.gates.mode.state,
+                 pause: pause && !(claim && b.gates.claim), x: at.x, y: at.y, w: w }]
     if (claim && b.gates.claim)
-        out.push({ start: b.start, gate: "claim", text: b.gates.claim.text, state: b.gates.claim.state,
-                   pause: pause, x: claim.x, y: claim.y, w: w })
+        out.push({ start: b.start, gate: "claim", mode: mode, text: b.gates.claim.text,
+                   state: b.gates.claim.state, pause: pause, x: claim.x, y: claim.y, w: w })
     return out
 }
 
@@ -266,7 +284,7 @@ function visible(chart, all, rects, layout, chips) {
     for (var li = 0; li < chart.lanes.length; li++) {
         var list = chart.lanes[li].bindings || []
         for (var j = 0; j < list.length; j++) {
-            var gs = gatesOf(list[j], layout, chips)
+            var gs = gatesOf(list[j], chart.lanes[li].mode, layout, chips)
             for (var g = 0; g < gs.length; g++) {
                 if (rects[li] && Hit.intersects(rects[li], { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh }))
                     lanes[li].gates.push(gs[g])
@@ -395,17 +413,54 @@ function numberOf(all, c) {
 // The lane scrolls that show the boxes `ids` (16 S105), and the drawn rectangle
 // round them (null when none is drawn): {scrolls, rect}.
 function bringIntoView(all, frames, scrolls, ids, layout, titleRow) {
-    var next = {}
-    for (var k in scrolls)
-        next[k] = scrolls[k]
     var rects = []
     for (var i = 0; i < ids.length; i++) {
         var n = all[ids[i]]
-        if (!n || !frames[n.lane])
-            continue
-        var f = frames[n.lane]
-        next[n.lane] = scrollToShow(f, next[n.lane] || 0, n.y, layout.box.h, titleRow)
-        rects.push({ x: n.x, y: screenY(f, next[n.lane], n.y), w: layout.box.w, h: layout.box.h })
+        if (n)
+            rects.push({ lane: n.lane, x: n.x, y: n.y, w: layout.box.w, h: layout.box.h })
     }
-    return { scrolls: next, rect: Zoom.bounds(rects) }
+    return bringRectsIntoView(frames, scrolls, rects, titleRow)
+}
+
+// The lane scrolls that show each rectangle `rects` ({lane, x, y, w, h}, chart
+// places) in its lane, whole or from its top (scrollToShow), and the drawn
+// rectangle round them (null when none is drawn): {scrolls, rect}.
+function bringRectsIntoView(frames, scrolls, rects, titleRow) {
+    var next = {}
+    for (var k in scrolls)
+        next[k] = scrolls[k]
+    var shown = []
+    for (var i = 0; i < rects.length; i++) {
+        var r = rects[i]
+        var f = frames[r.lane]
+        if (!f)
+            continue
+        next[r.lane] = scrollToShow(f, next[r.lane] || 0, r.y, r.h, titleRow)
+        var y = screenY(f, next[r.lane], r.y)
+        var bottom = Math.min(y + r.h, f.screenTop + f.drawnHeight)
+        shown.push({ x: r.x, y: y, w: r.w, h: Math.max(1, bottom - y) })
+    }
+    return { scrolls: next, rect: Zoom.bounds(shown) }
+}
+
+// The rectangle round one binding's path in its lane (16 S105): its control's
+// box, its gates and the boxes of its band, in chart places, `pad` round them:
+// {lane, x, y, w, h}, or null when the start is not drawn.
+function pathRect(chart, all, start, layout, pad) {
+    var n = all[start]
+    if (!n)
+        return null
+    var bw = layout.box.w
+    var bh = layout.box.h
+    var rects = [{ x: n.x, y: n.y, w: bw, h: bh }]
+    var places = n.binding && n.binding.gate_places ? n.binding.gate_places : {}
+    for (var g in places)
+        rects.push({ x: places[g].x, y: places[g].y, w: bw, h: bh })
+    for (var k = 0; n.kind === "start" && k < chart.boxes.length; k++) {
+        var b = all[chart.boxes[k].id]
+        if (b && b.box.binding === start && b.lane === n.lane)
+            rects.push({ x: b.x, y: b.y, w: bw, h: bh })
+    }
+    var r = Zoom.bounds(rects)
+    return { lane: n.lane, x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
 }

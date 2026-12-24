@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import Gremlin.Style
+import "flow_cull.js" as Cull
 import "flow_drag.js" as FlowDrag
 
 // One mode's lane on the Binding Flow Editor's chart (16 S69, S74, S104): a
@@ -12,7 +13,8 @@ import "flow_drag.js" as FlowDrag
 // its frame scrolls on its own (user question 15 a); its title then says how
 // many bindings are in view, in Rust's words (`laneTitle`). Only what the canvas
 // culled is made (16 S103): `made` is flow_cull.js visible()'s part for this
-// lane. Places inside are chart_json's; the lane's scroll moves them.
+// lane. Places inside are chart_json's; the lane's scroll moves them. A found
+// control's path is outlined here, "found: you pressed it" beside it (16 S105).
 Item {
     id: _lane
     objectName: "flowLane:" + (frame ? frame.mode : "")
@@ -29,6 +31,14 @@ Item {
     property string title: ""
     property var layout: null
     property bool chips: false
+    // The part of the lane in view, in its chart places (flow_cull.js
+    // windows()), or null: what is drawn with a Shape shows only where it meets
+    // it (flow_cull.js meets()).
+    property var window: null
+    // A control's box line (picture 03): "<mode>'s own" in a lane that shows a
+    // parent's bindings as its inherited chip, else "your control".
+    readonly property string ownLine: !lane ? ""
+                                      : lane.inherited ? qsTr("%1's own").arg(lane.mode) : qsTr("your control")
 
     y: frame ? frame.screenTop : 0
     height: frame ? frame.drawnHeight : 0
@@ -51,6 +61,7 @@ Item {
 
             FlowInheritedChip {
                 visible: !!_lane.lane && !!_lane.lane.inherited
+                         && Cull.meets(_lane.window, { x: x, y: y, w: width, h: height })
                 inherited: _lane.lane ? (_lane.lane.inherited || null) : null
                 chip: _lane.chips
                 x: _lane.canvas ? _lane.canvas.leftEdge : 0
@@ -70,6 +81,8 @@ Item {
                     lit: _lane.canvas.connectionLight(modelData.id).lit
                     value: _lane.canvas.connectionLight(modelData.id).value
                     number: _lane.canvas.numberOf(modelData.c)
+                    shown: Cull.meets(_lane.window, Cull.lineBounds(modelData.pts))
+                    chip: _lane.chips
                 }
             }
 
@@ -79,6 +92,8 @@ Item {
                     required property var modelData
                     gate: modelData
                     layout: _lane.layout
+                    zoom: _lane.canvas.zoom
+                    window: _lane.window
                     x: modelData.x
                     y: modelData.y + (modelData.gate === "folded" ? layout.box.h * 0.2 : 0)
                     lit: _lane.canvas.gateLit(modelData.start, modelData.gate)
@@ -103,8 +118,43 @@ Item {
                     light: _lane.canvas.boxLight(modelData.id)
                     note: _lane.canvas.boxNote(modelData.id)
                     found: _lane.canvas.isFound(modelData.id)
-                    foundText: _lane.canvas.foundText
                     target: _lane.canvas.targetOf(modelData.id)
+                    zoom: _lane.canvas.zoom
+                    ownLine: _lane.ownLine
+                }
+            }
+
+            // The found control's path, outlined, and the words beside it (16 S105).
+            Repeater {
+                model: _lane.canvas.foundPaths.filter(function(p) { return p.lane === _lane.index })
+                delegate: Item {
+                    id: _found
+                    required property var modelData
+                    objectName: "flowFoundPath:" + modelData.start
+                    x: modelData.x
+                    y: modelData.y
+                    width: modelData.w
+                    height: modelData.h
+                    Rectangle {
+                        objectName: "flowFoundOutline"
+                        anchors.fill: parent
+                        radius: Math.min(height / 2, 12 / Math.max(0.01, _lane.canvas.zoom))
+                        color: "transparent"
+                        border.color: Style.okBright
+                        // About 2 px on screen at any zoom.
+                        border.width: Math.max(1, 2 / Math.max(0.01, _lane.canvas.zoom))
+                    }
+                    Text {
+                        objectName: "flowBoxFound"
+                        visible: text !== ""
+                        x: parent.width + 6 / Math.max(0.01, _lane.canvas.zoom)
+                        y: 0
+                        text: _lane.canvas.foundText
+                        color: Style.okText
+                        // 11 px on screen: readable at every zoom (picture 07).
+                        font.pixelSize: 11 / Math.max(0.01, _lane.canvas.zoom)
+                        font.bold: true
+                    }
                 }
             }
         }
@@ -126,7 +176,8 @@ Item {
             width: Math.min(implicitWidth, _lane.width - 24)
             text: _lane.title
             color: Style.fgSoft
-            font.pixelSize: 12
+            // Readable below 60% zoom too (16 S102), inside the lane's head.
+            font.pixelSize: _lane.canvas ? _lane.canvas.titlePx : 12
             elide: Text.ElideRight
         }
     }
