@@ -105,7 +105,8 @@ impl<'a> PackImport<'a> {
                     // P1: a later box with a box's id is kept, under a fresh id.
                     key = fresh_box_id(&mut node, place, *seen);
                     text = et_tostring(&node);
-                    plan.fresh_boxes.push((key.clone(), box_name(&node)));
+                    plan.fresh_boxes
+                        .push((key.clone(), crate::profile_model::box_name(&node)));
                 }
                 at.insert(key.clone(), by_id.len());
                 by_id.push((key, text));
@@ -755,13 +756,6 @@ fn fresh_box_id(action: &mut Element, place: usize, occurrence: u32) -> String {
     let fresh = crate::flow::xml::repaired_id("box", &id, &format!("box {place}"), occurrence);
     action.set_attribute("id", &fresh);
     id_key(&fresh)
-}
-
-/// A box's name in the import's report: the one helper the kept-box line uses too
-/// ([`crate::profile_model::box_name`], the one core box-naming function: its own label, else
-/// its kind's shown name).
-fn box_name(action: &Element) -> String {
-    crate::profile_model::box_name(action)
 }
 
 /// The boxes [`fresh_box_id`] moved, as the profile holds them after `add_inputs` (which gave
