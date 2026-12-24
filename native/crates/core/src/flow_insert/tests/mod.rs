@@ -4,4 +4,5 @@
 //! `profile_model/tests_flow_insert.rs`.
 
 mod copy;
+mod outside;
 mod plan;
