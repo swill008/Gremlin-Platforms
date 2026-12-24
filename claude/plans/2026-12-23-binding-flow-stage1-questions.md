@@ -149,3 +149,5 @@ Later overnight decisions (21:45):
   box is named (bindings.get shows it, flowEditor.box.move takes it); a point with no box yet (select.area, box.add,
   a drop) is a point on the drawn chart. 13 S125 and S170 get reworded to say which. Taken a) overnight.
 - The Trace line for an OSC feedback row that names several copies of a box reads "action <its first id> (+n copies)" (OSC group). Taken overnight.
+- Sensitivity Save on several selected axes now makes its pieces per axis (the old program shared one set across them);
+  this follows answer 2 a) (one Undo step per axis). Taken overnight; the replay test now checks counts and wiring.
