@@ -273,17 +273,40 @@ pub fn setting_labels(b: &dyn OptionsBackend, sections: &[Section]) -> Vec<Strin
     labels
 }
 
+/// Titles a setting had before it was renamed, with its on-screen label now: a Help link or a
+/// script that still types the old words finds the row (user, 2026-12-23, question 42 a).
+pub const OLD_TITLES: &[(&str, &str)] = &[(
+    "Refresh axes when Run starts",
+    "Refresh axes when the profile starts",
+)];
+
 /// `[section row, group heading, on-screen label]` of the setting with this label (any case;
-/// a repeated label such as "Duration" also by its group's name, "Tempo duration"), else
-/// nothing.
+/// a repeated label such as "Duration" also by its group's name, "Tempo duration"; or a title
+/// the setting had before, [`OLD_TITLES`]), else nothing.
 pub fn find_setting(
     b: &dyn OptionsBackend,
     sections: &[Section],
     label: &str,
 ) -> Option<(usize, String, String)> {
-    let needle = b.search_text(label);
+    find_setting_with(b, sections, label, OLD_TITLES)
+}
+
+/// [`find_setting`] with the table of old titles given.
+fn find_setting_with(
+    b: &dyn OptionsBackend,
+    sections: &[Section],
+    label: &str,
+    old_titles: &[(&str, &str)],
+) -> Option<(usize, String, String)> {
+    let mut needle = b.search_text(label);
     if needle.is_empty() {
         return None;
+    }
+    if let Some((_, now)) = old_titles
+        .iter()
+        .find(|(old, _)| b.search_text(old) == needle)
+    {
+        needle = b.search_text(now);
     }
     let all = settings(b, sections);
     for (row, group, shown, _full) in &all {
@@ -590,5 +613,22 @@ mod tests {
         );
         assert_eq!(find_setting(&Fake, &sections, ""), None);
         assert_eq!(find_setting(&Fake, &sections, "no such setting"), None);
+    }
+
+    #[test]
+    fn find_setting_also_takes_a_title_the_setting_had_before() {
+        let sections = Fake.sections();
+        let old = [("Scale of the window", "UI scale")];
+        assert_eq!(
+            find_setting_with(&Fake, &sections, " scale OF the window ", &old),
+            Some((0, "Window".into(), "UI scale".into()))
+        );
+        // Without the table the old words find nothing.
+        assert_eq!(
+            find_setting_with(&Fake, &sections, "scale of the window", &[]),
+            None
+        );
+        // The label itself still works with the table.
+        assert!(find_setting_with(&Fake, &sections, "ui scale", &old).is_some());
     }
 }
