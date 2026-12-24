@@ -606,8 +606,13 @@ fn the_tester_log_status_names_no_fixed_number_of_copies() {
     let core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
     assert_eq!(core.log_source(), "tester");
     let status = core.log_status();
-    assert!(status.starts_with("tester.log "), "{status}");
     assert!(!status.contains("older copy"), "{status}");
+    // The whole line: the file's name, its size against the 1 MB limit, the lines shown. The
+    // pointer to Options > Logs is the tab's own line (qml/tester/LogsView.qml, checked by
+    // test_debug_menu_log_files.py), not this status.
+    let lines = core.log_lines().as_array().map_or(0, Vec::len);
+    let size = logfiles::size_text(core.log_tail.size);
+    assert_eq!(status, format!("tester.log {size} of 1 MB · {lines} lines"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

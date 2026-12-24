@@ -65,6 +65,8 @@ _GUARDED = {
     "ui/src/system_tray.rs": 1,  # the real tray icon (moved from system_tray_python.rs, J3-OWN)
     "input_tester/src/qt_model.rs": 2,  # Input Tester clipboard, open a folder
     "app/src/main_window.rs": 1,  # open a folder in the file manager
+    "app/src/log_files_host.rs": 3,  # File Explorer, Recycle Bin, open a folder (Log Files, 01 S250)
+    "ui/src/backends/diagnostics/show_file.rs": 1,  # File Explorer (Save Diagnostics)
     "app/src/hook_host.rs": 1,  # RealHooks::new (HOOK-B)
 }
 

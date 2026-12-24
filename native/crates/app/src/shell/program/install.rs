@@ -8,10 +8,12 @@ use super::AppProgram;
 use crate::runtime::Runtime;
 use crate::shell::start_steps::{self, StartArgs};
 use crate::shell::StartupError;
+use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::trace;
 use gremlin_ui::backends;
+use gremlin_ui::diagnostics_window::choice::TraceControl;
 use gremlin_ui_shim::app_ffi::app_shim;
 use std::path::Path;
 use std::sync::Arc;
@@ -150,20 +152,14 @@ impl AppProgram {
             engine,
             trace::global().clone(),
         ));
-        backends::diagnostics::install(Arc::new(
-            backends::diagnostics::RustDiagnosticsBackend::new(
-                source,
-                Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
-                    app_shim::desktop_location,
-                ))),
-                Arc::clone(&self.clock),
-                Arc::new(backends::diagnostics::TracerControl::new(
-                    trace::global().clone(),
-                    targets,
-                )),
-            )
-            .with_last_run(Arc::new(crate::previous_run::last_run_clean)),
-        ));
+        backends::diagnostics::install(Arc::new(diagnostics_backend(
+            source,
+            Arc::clone(&self.clock),
+            Arc::new(backends::diagnostics::TracerControl::new(
+                trace::global().clone(),
+                targets,
+            )),
+        )));
     }
 
     /// WIRE-4: Reset Devices + Drivers + HidHide + Update (`tool_hosts`); in test mode over fakes
@@ -245,3 +241,25 @@ impl AppProgram {
         Ok(())
     }
 }
+
+/// The Save Diagnostics backend as the program installs it: this PC's names, and Suggested
+/// asking the previous-run record how the last run ended (01 S251, S233). One function so a
+/// test builds exactly what the program installs.
+fn diagnostics_backend(
+    source: Arc<dyn backends::diagnostics::ProgramFacts>,
+    clock: Arc<dyn Clock>,
+    trace: Arc<dyn TraceControl>,
+) -> backends::diagnostics::RustDiagnosticsBackend {
+    backends::diagnostics::RustDiagnosticsBackend::new(
+        source,
+        Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
+            app_shim::desktop_location,
+        ))),
+        clock,
+        trace,
+    )
+    .with_last_run(Arc::new(crate::previous_run::last_run_clean))
+}
+
+#[cfg(test)]
+mod tests;
