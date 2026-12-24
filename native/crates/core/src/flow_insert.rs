@@ -19,6 +19,7 @@ pub mod lacks;
 pub mod outside;
 pub mod plan;
 pub mod plan_facts;
+pub mod shared_edit;
 
 #[cfg(test)]
 mod tests;
