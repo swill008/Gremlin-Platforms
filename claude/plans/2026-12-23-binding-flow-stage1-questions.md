@@ -119,7 +119,7 @@ The wave 2 addendum's section 7 (claude/plans/2026-12-23-binding-flow-stage1-wav
 1 a) the control box dialog keeps its changes until OK (one Undo step "Edit <control>"; Cancel drops them).
 2 a) every Sensitivity Save and Remove is one step per axis on the one Undo list.
 3 a) keep the Python-recorded replays and trim only what the spec removes, with a small script run once by each group
-   (not committed; the trimmed files are), consistent with the user's U1 a).
+   the script is kept with the stage records under claude/audits/ (the addendum's a), consistent with the user's U1 a).
 4 a) one settings dialog at a time in the Binding Flow Editor.
 5 a) First axis / Second axis rows use the press-to-pick listener (qml/InputListener.qml); no Use This Axis button.
 6 a) flowEditor.binding.add {device, control, mode, to?, kind?}: with `to` it also connects, one Undo step.
