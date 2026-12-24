@@ -547,33 +547,22 @@ function loopSide(layout) {
     return layout.box.h / 4
 }
 
-// The found words' backing beside a found frame (FlowLane.qml), px on screen:
-// FOUND_GAP right of the frame, FOUND_PAD each side of the words.
-var FOUND_GAP = 2
-var FOUND_PAD = 4
 // The room the chart keeps right of the furthest part drawn (chartRight()):
 // a box's out point reaches 4 units past its edge; clear of the lane's border.
 var RIGHT_ROOM = 8
 
-// How far right the found words reach beside found frame `path` (pathRect())
-// at `zoom`, the words `wordsW` wide (chart units).
-function foundWordsRight(path, wordsW, zoom) {
-    return path.x + path.w + (FOUND_GAP + 2 * FOUND_PAD) / Math.max(0.01, zoom) + wordsW
-}
-
 // How far right the chart reaches, in chart units (16 S105, S109): its boxes
 // (chart_json's size), the live words drawn (`words`, wordRects()), the found
-// frames (`found`, pathRect()s) and the found words beside them (`foundW`
-// wide; 0: none), and the lines made (`made`, visible(); a loop's uprights
-// where loopClearOf() moves them), with RIGHT_ROOM past them. The chart
+// frames (`found`, pathRect()s), and the lines made (`made`, visible(); a
+// loop's uprights where loopClearOf() moves them), with RIGHT_ROOM past them. The chart
 // scrolls this far (FlowCanvas.qml chartWidth), so nothing drawn is cut at its
 // right edge: live words are never cut (16 S109).
-function chartRight(chart, made, words, found, foundW, layout, zoom) {
+function chartRight(chart, made, words, found, layout) {
     var right = chart.size.w
     for (var i = 0; i < words.length; i++)
         right = Math.max(right, words[i].x + words[i].w)
     for (var f = 0; f < found.length; f++)
-        right = Math.max(right, foundW > 0 ? foundWordsRight(found[f], foundW, zoom) : found[f].x + found[f].w)
+        right = Math.max(right, found[f].x + found[f].w)
     for (var l = 0; l < made.length; l++) {
         var cs = made[l].connections
         for (var k = 0; k < cs.length; k++) {

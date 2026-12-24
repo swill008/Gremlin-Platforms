@@ -317,7 +317,7 @@ TestCase {
         win.ed.zoomPercent = 35
         win.canvas.setLaneScroll(0, 100000)
         verify(find("flowBox:s0_2") === null, "Button 3 starts out of view")
-        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
         tryVerify(function() { return find("flowFoundPath:s0_2") !== null })
         wait(50)
@@ -326,18 +326,13 @@ TestCase {
         // The outline goes round the whole path: control, gates and Map to vJoy.
         verify(path.width >= 760 && path.height >= 56)
         verify(find("flowFoundOutline", path).visible)
-        var words = find("flowBoxFound", path)
-        verify(words.visible)
-        compare(words.text, "found: you pressed it")
-        verify(words.contentHeight * 0.35 >= 10, "the words are " + words.contentHeight * 0.35 + " px")
-        verify(inView(words).x >= 0 && inView(words).y >= 0 && inView(words).y < view().height)
     }
 
     // 16 S105: "in every lane that has one".
     function test_a_control_found_in_two_lanes_shows_both_paths() {
         win.ed.chartJson = chart(60, 4, false)
         win.ed.zoomPercent = 35
-        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40", text: "found: you pressed it" })
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40" })
         win.ed.found()
         tryVerify(function() { return find("flowFoundPath:s0_39") !== null && find("flowFoundPath:s1_0") !== null })
         wait(50)

@@ -31,7 +31,6 @@ Item {
     // Assigned, never bound (a binding would be overwritten); read through foundIds.
     property var _setFound
     readonly property var foundIds: _setFound || ({})
-    property string foundText: ""
 
     readonly property var setup: editor && editor.setupJson ? JSON.parse(editor.setupJson) : null
     readonly property var controls: Find.controls(setup)
@@ -108,7 +107,6 @@ Item {
             }
         }
         _setFound = found
-        foundText = f ? (f.text || "") : ""
         canvas.bringIntoView(ids)
     }
 

@@ -622,16 +622,31 @@ TestCase {
         compare(find("flowBoxNote", find("flowBox:b1")).text, "×3")
     }
 
-    // The found control's path is outlined, the words beside it (16 S105).
-    function test_found_outlines_the_control_and_says_so() {
-        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
+    // The found control's path is outlined and carries no words (16 S105,
+    // D-16-FOUND-NO-WORDS). Fails on the old code: "flowBoxFound" beside the
+    // outline said "found: you pressed it".
+    function test_found_outlines_the_control_with_no_words() {
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
         verify(find("flowBox:s1").found)
         var path = find("flowFoundPath:s1", find("flowLane:Default"))
         verify(path !== null)
-        verify(find("flowBoxFound", path).visible)
-        compare(find("flowBoxFound", path).text, "found: you pressed it")
+        verify(find("flowFoundOutline", path).visible)
+        verify(find("flowBoxFound", path) === null, "no found words item")
+        verify(find("flowBoxFoundBacking", path) === null, "no found words backing")
+        verify(!hasText(win.contentItem, "found: you pressed it"), "no item shows the found words")
         verify(!find("flowBox:b1").found)
+    }
+
+    // True when an item at or under `from` has `text` as its text.
+    function hasText(from, text) {
+        if (from.text === text)
+            return true
+        for (var i = 0; i < from.children.length; i++) {
+            if (hasText(from.children[i], text))
+                return true
+        }
+        return false
     }
 
     // Joystick buttons, axes and hats only (user question 11 a): not the

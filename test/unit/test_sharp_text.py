@@ -35,9 +35,9 @@ _CHART_TEXT = {
     "FlowBox.qml": 8,
     "FlowConnection.qml": 4,
     "FlowGate.qml": 4,
-    "FlowLane.qml": 2,
+    "FlowLane.qml": 1,
     "FlowInheritedChip.qml": 2,
-    "FlowCanvas.qml": 2,
+    "FlowCanvas.qml": 1,
 }
 
 
@@ -70,7 +70,7 @@ def test_chart_text_uses_qt_rendering(name: str) -> None:
 
 def test_chart_measuring_items_use_qt_rendering() -> None:
     source = (_QML / "FlowCanvas.qml").read_text(encoding="utf-8")
-    for probe in ("_titleProbe", "_foundProbe"):
+    for probe in ("_titleProbe",):
         block = re.search(r"Text\s*\{[^{}]*id:\s*%s[^{}]*\}" % probe, source)
         assert block, probe
         assert render_types(block.group(0)) == ["QtRendering"], probe
