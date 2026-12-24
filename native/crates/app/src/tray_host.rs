@@ -101,7 +101,7 @@ pub(crate) trait TrayControl: Send + Sync {
     fn set_tooltip(&self, _tip: &str) {}
 }
 
-/// The tray's lock stayed held past [`API_WAIT`] (a stuck tray call): the API answers `not_ready`.
+/// The tray's lock stayed held past [`API_WAIT`] (a stuck tray call): the API answers `busy` ("The tray is busy; try again.").
 #[cfg(feature = "qt")]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct TrayBusy;
