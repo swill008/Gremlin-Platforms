@@ -338,3 +338,20 @@ fn an_api_undo_of_an_added_box_and_its_connection_takes_both_and_redo_puts_both_
     assert_eq!(connections_of(m.doc.action("d").unwrap()).len(), 1);
     assert!(m.doc.action("c").is_some());
 }
+
+/// N6 (review-undo-four): a refused write's rollback (`play_change`: the API's and the plugin
+/// Applier's) gives a box it had taken away back as the same object, with its generation, as
+/// `record_step`'s own rollback does (U2-1): the write never happened. Fails on the code before:
+/// `play_change` played an Undo, so the box came back as a new object.
+#[test]
+fn a_refused_write_s_rollback_gives_a_box_back_its_object_generation() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    m.new_object("a");
+    let had = m.object_generation("a");
+    let ((), change) = m.capture_change(|m| m.delete_action("a"));
+    assert!(m.doc.action("a").is_none());
+    assert_eq!(m.play_change(&change, true), Ok(()));
+    assert!(m.doc.action("a").is_some());
+    assert_eq!(m.object_generation("a"), had);
+}

@@ -17,9 +17,12 @@
 //!   doesn't claim is selected there, as the Auto Mapping Tool's "Also claim the matching
 //!   outputs" does (`MapperWorld::write_claim`).
 //! - Undo of the plugin's own changes: the model's captured change (`capture_change`), played
-//!   back with `play_change`, one step per add or removal, for this profile: exactly the inputs
-//!   and boxes it touched go back, and a box is never dropped by a rule (13 S188). The profile
-//!   is then unsaved; History records it at the next Save Profile, as any edit.
+//!   back with `play_journal_change`, one step per add or removal, for this profile: exactly
+//!   the inputs and boxes it touched go back, and nothing else by a rule (13 S188) but a box a
+//!   mode delete pruned out of the change, which nothing holds after the play (16 S91). A step
+//!   that can't be played stays (05 S39, `api_journal::step_stays`). A refused add's rollback
+//!   is `play_change`. The profile is then unsaved; History records it at the next Save
+//!   Profile, as any edit.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

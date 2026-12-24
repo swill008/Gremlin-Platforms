@@ -39,11 +39,17 @@ use crate::binding_builder::{NO_PROFILE, PANE_OPEN, RUNNING};
 /// 05 S39 for the lists kept outside the profile (this journal, the plugin Applier's Undo), the
 /// one rule with the person's own list (review-undo-four S3): a step that couldn't be played
 /// stays when the model refused its put-back (`refused`: "That change couldn't be put back.",
-/// 16 S90, or a mode that is gone) or when the profile runs or a dialog holds edits (it plays
-/// once that ends). The named drops: another profile open (the list forgets that profile's steps)
-/// and a step's own play-back (a script's) that failed.
+/// 16 S90, or a mode that is gone), while the profile runs or a dialog holds edits (it plays
+/// once that ends), and when another profile is open (13 S70: "refused `not_ready` and kept";
+/// the list forgets that profile's steps when it opens another, `forget_other_profiles`). The
+/// named drops: no profile open (NO_PROFILE), and a step's own play-back (a script's) that
+/// failed (nothing of the profile played: such a step has no change).
 pub(crate) fn step_stays(text: &str, refused: bool) -> bool {
-    refused || text == RUNNING || text == PANE_OPEN
+    refused
+        || text == RUNNING
+        || text == PANE_OPEN
+        || text == OTHER_PROFILE
+        || text == crate::plugin_host::apply::OTHER_PROFILE
 }
 
 /// Steps kept.
@@ -422,7 +428,8 @@ mod tests {
         assert!(with(&slot, |m| m.action(&made).is_none()));
     }
 
-    /// A step of another profile is refused and then forgotten.
+    /// 13 S70: a step of another profile is refused `not_ready` and kept, and forgotten when the
+    /// journal forgets that profile. Fails on the old code: the refused step was dropped.
     #[test]
     fn another_profile_refuses_and_forgets_the_steps() {
         let running = Arc::new(AtomicBool::new(false));
@@ -433,6 +440,8 @@ mod tests {
         other.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         *lock(&slot.profile) = Some(other);
         assert_eq!(journal.undo(&slot).unwrap_err(), OTHER_PROFILE);
+        // 13 S70: refused `not_ready` and kept (review-undo-four N5).
+        assert_eq!(journal.texts().0, ["Add a binding to button 1"]);
         add(&slot, &journal, 2);
         let current = lock(&slot.profile).as_ref().map(ProfileModel::id);
         journal.forget_other_profiles(current);

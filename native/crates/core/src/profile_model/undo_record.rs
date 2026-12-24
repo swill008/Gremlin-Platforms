@@ -4,7 +4,9 @@
 //! program-driven lists (the control API's journal, the plugin Applier: 16 S90; 13 S188): the
 //! inputs and boxes an edit changed, each as it was before and after with its place in its list,
 //! worked out by comparing the profile before and after the edit. Playing a side puts back exactly
-//! those and removes nothing by a rule (13 S188), so a change made outside the list stays. A
+//! those and removes nothing else by a rule (13 S188), so a change made outside the list stays;
+//! only a box a mode delete pruned out of the change, which nothing holds after the play, goes
+//! too, and the change keeps it (16 S91; `let_go_of_unheld`). A
 //! change can't be played when its inputs or boxes were changed since (the control API, a plugin,
 //! Search's fix: 16 S90), when it would leave a connection to a box or start that isn't there
 //! (05 S40), or when it would put an input or box back in a mode that is gone (04 S48).
@@ -715,46 +717,57 @@ impl ProfileModel {
         (result, change)
     }
 
-    /// Plays one side of a captured change: `back` puts back how it was before (Undo), else how
-    /// it was after (Redo): exactly the inputs and boxes it touched, each in its place, and
-    /// nothing removed by a rule (13 S188). Refused while the profile is running unless only
-    /// places changed (04 S49). Refused, with the profile left as it is, when one of them was
-    /// changed since or a connection would be left to a box or start that isn't there
-    /// ([`CANT_PUT_BACK`]), or when it would put an input or box back into a mode that is gone
-    /// ("The mode '<name>' isn't in the profile.", 04 S48).
+    /// The rollback of a refused write (the API's, the plugin Applier's failed make): one side
+    /// of a captured change put back (`back`: how it was before), exactly the inputs and boxes it
+    /// touched, each in its place, as [`Play::Rollback`] (the write never happened: a box it took
+    /// away comes back as the same object, review-undo-four N6), and nothing else taken away.
+    /// Refused while the profile is running unless only places changed (04 S49). Refused, with
+    /// the profile left as it is, when one of them was changed since or a connection would be
+    /// left to a box or start that isn't there ([`CANT_PUT_BACK`]), or when it would put an input
+    /// or box back into a mode that is gone ("The mode '<name>' isn't in the profile.", 04 S48).
     pub fn play_change(&mut self, change: &ModelChange, back: bool) -> Result<(), Refusal> {
-        if let Some(refusal) = self.lock_refusal(change.places_only()) {
-            return Err(refusal);
+        if self.may_play(change, back)? {
+            self.put_back_change(change, back, Play::Rollback);
         }
-        if change.is_empty() {
-            return Ok(());
-        }
-        if let Err(not) = self.can_put_back(change, back) {
-            log::warn!(target: "system", "Change not played: {}", not.why);
-            return Err(not.refusal);
-        }
-        self.put_back_change(change, back, Play::UndoRedo);
         Ok(())
     }
 
     /// The control API journal's and the plugin Applier's own Undo and Redo of a captured change
-    /// (13 S70, S188): [`play_change`](Self::play_change), then a box a mode delete pruned out of
-    /// the change that the play lets go of goes too, and `change` keeps it (16 S91: "a box
-    /// nothing holds after the play goes"; the one owner of that rule, `let_go_of_unheld`, as for
-    /// the person's Undo list; its scope, the lead's B1). A refused write's rollback stays
-    /// [`play_change`](Self::play_change): the edit never happened, so it puts back exactly what
-    /// was and takes nothing else away.
+    /// (13 S70, S188): checked as [`play_change`](Self::play_change), played as an Undo or Redo
+    /// ([`Play::UndoRedo`]), then a box a mode delete pruned out of the change that the play
+    /// lets go of goes too, and `change` keeps it (16 S91: "a box nothing holds after the play
+    /// goes"; the one owner of that rule, `let_go_of_unheld`, as for the person's Undo list; its
+    /// scope, the lead's B1). The journal's other play puts it back; the Applier keeps no Redo.
     pub fn play_journal_change(
         &mut self,
         change: &mut ModelChange,
         back: bool,
     ) -> Result<(), Refusal> {
+        if !self.may_play(change, back)? {
+            return Ok(());
+        }
+        // N1: the graph only for a play that may let a box go, and after the checks.
         let held_before = change.lets_go(back).then(|| self.held_boxes());
-        self.play_change(change, back)?;
+        self.put_back_change(change, back, Play::UndoRedo);
         if let Some(held_before) = held_before {
             self.let_go_of_unheld(change, &held_before, back);
         }
         Ok(())
+    }
+
+    /// The checks of a program-driven play: Ok(false) when the change is empty (nothing to do).
+    fn may_play(&self, change: &ModelChange, back: bool) -> Result<bool, Refusal> {
+        if let Some(refusal) = self.lock_refusal(change.places_only()) {
+            return Err(refusal);
+        }
+        if change.is_empty() {
+            return Ok(false);
+        }
+        if let Err(not) = self.can_put_back(change, back) {
+            log::warn!(target: "system", "Change not played: {}", not.why);
+            return Err(not.refusal);
+        }
+        Ok(true)
     }
 
     /// One named step for the person's own edit: the boxes and inputs `f` changed, before and
