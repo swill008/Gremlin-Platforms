@@ -87,14 +87,22 @@ Item {
         return out
     }
 
-    // A dropped item's top left (x, y) on the grid while Snap to Grid is on (16 S340).
-    function dropPlace(x, y) {
-        var on = !!canvas && canvas.snapOn
+    // A dropped item's top left (x, y) on the grid while Snap to Grid is on (16 S340), unless Ctrl
+    // was held at the drop (`off`, 07 S142: a drop ends a drag).
+    function dropPlace(x, y, off) {
+        var on = !!canvas && canvas.snapOn && !off
         var size = canvas ? canvas.gridSize : Snap.DEFAULT_SIZE
         return { x: Snap.snapWorld(x, size, on), y: Snap.snapWorld(y, size, on) }
     }
 
     // ---- inside ---------------------------------------------------------------------------
+
+    // Ctrl held at a drop: what the drag's source says (`snapOff`, set by the Setup tree's row
+    // from its own mouse events). Qt's drop event has no keys (DragEvent in Qt 6.11.2), so a
+    // row from the Action Library (a system drag, its source not ours) always snaps: a known limit.
+    function offAtDrop(event) {
+        return !!(event && event.source && event.source.snapOff)
+    }
 
     function _setLines(l) {
         moveLines = l || { x: null, xKind: "", y: null, yKind: "" }

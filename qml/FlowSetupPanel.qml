@@ -276,6 +276,9 @@ Item {
                                                   control: String(_row.modelData.control || "") })
                     // The row id the chart's empty-chart drop reads (16 S63, D-16-FREE-CONTROL).
                     property string flowControl: _row.modelData.id
+                    // Ctrl is held: the chart's drop skips snapping (07 S142, D-16-NO-BANDS; Qt's
+                    // drop event has no keys, so the row's own mouse events give them).
+                    property bool snapOff: false
                     width: 1
                     height: 1
                     Drag.active: _rowArea.drag.active
@@ -295,6 +298,11 @@ Item {
                         // The drag item starts under the pointer.
                         _payload.x = _rowArea.x + mouse.x
                         _payload.y = _rowArea.y + mouse.y
+                        _payload.snapOff = (mouse.modifiers & Qt.ControlModifier) !== 0
+                    }
+                    onPositionChanged: (mouse) => {
+                        if (pressed)
+                            _payload.snapOff = (mouse.modifiers & Qt.ControlModifier) !== 0
                     }
                     cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
