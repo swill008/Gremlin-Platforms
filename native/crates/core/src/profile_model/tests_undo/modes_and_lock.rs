@@ -43,8 +43,10 @@ fn a_step_naming_a_deleted_mode_is_dropped() {
 }
 
 /// 04 S48: Undo never puts an input or a box back into a mode that is gone, and says the mode
-/// isn't in the profile; the profile stays as it is. (`delete_mode` drops the steps that name
-/// the mode, 16 S91; this is the guard behind that, for a mode gone without the drop.)
+/// isn't in the profile; the profile stays as it is, and so does the step (05 S39), so it plays
+/// once the mode is back. (`delete_mode` drops the steps that name the mode, 16 S91; this is the
+/// guard behind that, for a mode gone without the drop.) Fails on the old code: the refused
+/// steps were dropped.
 #[test]
 fn undo_never_puts_an_input_back_into_a_deleted_mode() {
     let mut m = ProfileModel::new();
@@ -68,8 +70,19 @@ fn undo_never_puts_an_input_back_into_a_deleted_mode() {
     ));
     assert_eq!(m.binding_undo(), gone, "the input");
     assert!(m.input(&key(1, "Combat")).is_none());
-    assert_eq!(m.binding_undo(), gone, "the box in Combat's lane");
+    assert_eq!(
+        m.binding_undo_label().as_deref(),
+        Some("Delete"),
+        "it stays"
+    );
+    assert_eq!(m.binding_undo(), gone, "still the input");
     assert!(m.doc.library.is_empty());
+    // The mode back: both steps play.
+    m.add_mode("Combat").unwrap();
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.input(&key(1, "Combat")).is_some());
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.doc.action("box").is_some(), "the box in Combat's lane");
     assert!(!m.can_binding_undo());
 }
 

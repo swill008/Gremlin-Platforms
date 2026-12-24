@@ -263,9 +263,11 @@ fn a_page_step_with_no_restore_is_dropped() {
     assert_eq!(ids(&m), ["a"]);
 }
 
-/// 16 S90; 06 S83: a change made outside the list (the control API, a plugin) is no step, and
-/// Ctrl+Z doesn't take it back: a step whose box was changed since is dropped and leaves the
-/// box as it is. A change to another box doesn't stop a step.
+/// 16 S90; 05 S39: a change made outside the list (the control API, a plugin) is no step, and
+/// Ctrl+Z doesn't take it back: a step whose box was changed since is refused, leaves the box as
+/// it is, and stays ("That change couldn't be put back."), so it plays once the outside change is
+/// taken back. A change to another box doesn't stop a step. Fails on the old code: the refused
+/// step was dropped.
 #[test]
 fn a_change_made_outside_the_list_is_not_taken_back() {
     let mut m = ProfileModel::new();
@@ -277,6 +279,106 @@ fn a_change_made_outside_the_list_is_not_taken_back() {
     assert_eq!(m.binding_undo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
     assert_eq!(m.doc.library[1].attribute("by"), Some("api"));
     assert!(!m.can_binding_redo());
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add b"), "it stays");
+    assert_eq!(m.binding_undo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
+    // The outside change taken back: the step plays.
+    m.doc.library[1].attributes.retain(|(name, _)| name != "by");
     assert_eq!(m.binding_undo(), MODEL);
-    assert_eq!(ids(&m), ["b", "api"]);
+    assert_eq!(ids(&m), ["a", "api"]);
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(ids(&m), ["api"]);
+}
+
+// ---- F4 (cdiag-d5): a step blocked by the API's change stays, and plays after the API's undo --
+
+/// The button's start and, when `to` is given, its box `o`.
+fn a_bound_button(m: &mut ProfileModel, to: &[&str]) {
+    let one = Input {
+        bindings: vec![a_start("s1", to)],
+        ..an_input(3, "Default", "one")
+    };
+    m.group_mut(STICK).push(one);
+    m.sync();
+}
+
+/// The API's `bindings.set` on box `id`, captured as the journal keeps it.
+fn api_set(m: &mut ProfileModel, id: &str) -> ModelChange {
+    let ((), change) = m.capture_change(|m| {
+        let at = m
+            .doc
+            .library
+            .iter()
+            .position(|b| b.attribute("id") == Some(id));
+        m.doc.library[at.unwrap()].set_attribute("keys", "118");
+    });
+    change
+}
+
+/// F4, shape 1 (flowEditor.box.add after the start, then an API bindings.set on the new box):
+/// the editor's Undo is refused (the box was changed since, 16 S90) and the step stays (05 S39);
+/// after undo with scope api the editor's Undo takes the insert back and the box goes. Fails on
+/// the old code: the refused step was dropped, so the second Undo had nothing to take back and
+/// the box stayed.
+#[test]
+fn an_added_box_the_api_changed_comes_out_after_the_api_s_undo() {
+    let mut m = ProfileModel::new();
+    a_bound_button(&mut m, &[]);
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Insert", |m| {
+        m.doc.library.push(a_box("k"));
+        m.group_mut(STICK)[0].bindings[0] = a_start("s1", &["k"]);
+        Ok(())
+    })
+    .unwrap();
+    let mut api = api_set(&mut m, "k");
+    assert_eq!(m.binding_undo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
+    assert_eq!(
+        m.binding_undo_label().as_deref(),
+        Some("Insert"),
+        "it stays"
+    );
+    assert_eq!(
+        m.play_journal_change(&mut api, true),
+        Ok(()),
+        "undo with scope api"
+    );
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.doc.action("k").is_none(), "the insert is taken back");
+    assert!(m.inputs().next().unwrap().bindings[0]
+        .connections
+        .is_empty());
+}
+
+/// F4, shape 2 (flowEditor.flow.insert between the start and its box o, then an API
+/// bindings.set on the inserted box): the same, and the start leads to o again. Fails on the old
+/// code: the refused step was dropped and the inserted box stayed between them.
+#[test]
+fn an_inserted_box_the_api_changed_comes_out_after_the_api_s_undo() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("o"));
+    a_bound_button(&mut m, &["o"]);
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Insert", |m| {
+        let mut k = a_box("k");
+        add_connection(&mut k, "k-o", OUT, "o", None);
+        m.doc.library.push(k);
+        m.group_mut(STICK)[0].bindings[0] = a_start("s1", &["k"]);
+        Ok(())
+    })
+    .unwrap();
+    let mut api = api_set(&mut m, "k");
+    assert_eq!(m.binding_undo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
+    assert_eq!(
+        m.binding_undo_label().as_deref(),
+        Some("Insert"),
+        "it stays"
+    );
+    assert_eq!(
+        m.play_journal_change(&mut api, true),
+        Ok(()),
+        "undo with scope api"
+    );
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.doc.action("k").is_none());
+    let start = &m.inputs().next().unwrap().bindings[0];
+    let to: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(to, ["o"]);
 }

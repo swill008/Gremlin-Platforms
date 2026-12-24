@@ -85,9 +85,11 @@ fn a_page_s_steps_go_on_its_discard() {
     assert_eq!(m.binding_undo(), Ok(None));
 }
 
-/// 16 S90; 05 S40: Undo never leaves a connection to a box that isn't there. A box the control
-/// API connected to after the step that added it stays, with the connection; a connection a step
-/// would put back to a box the API deleted since is not put back.
+/// 16 S90; 05 S40, S39: Undo never leaves a connection to a box that isn't there. A box the
+/// control API connected to after the step that added it stays, with the connection; a
+/// connection a step would put back to a box the API deleted since is not put back. Each
+/// refused step stays: "Add b" plays once the API's connection to b is taken back, and
+/// "Disconnect" still can't (c is gone). Fails on the old code: each refused step was dropped.
 #[test]
 fn undo_leaves_no_connection_to_a_box_that_isn_t_there() {
     let mut m = ProfileModel::new();
@@ -106,7 +108,19 @@ fn undo_leaves_no_connection_to_a_box_that_isn_t_there() {
     let refused: std::result::Result<Option<UndoOutcome>, Refusal> =
         Err(Refusal(CANT_PUT_BACK.to_owned()));
     assert_eq!(m.binding_undo(), refused, "Add b: a connects to b");
+    assert_eq!(lists(&m), kept);
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add b"), "it stays");
+    // The API's connection to b taken back: "Add b" plays.
+    assert!(remove_connection(&mut m.doc.library[0], "ab"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.doc.action("b").is_none());
+    let kept = lists(&m);
     assert_eq!(m.binding_undo(), refused, "Disconnect: c is gone");
+    assert_eq!(
+        m.binding_undo_label().as_deref(),
+        Some("Disconnect"),
+        "it stays"
+    );
     assert_eq!(lists(&m), kept);
 }
 

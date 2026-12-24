@@ -119,6 +119,7 @@ fn no_restore(place: StepPlace) -> NotPlayed {
     NotPlayed {
         why: format!("the {} page can't put it back", place.words()),
         refusal: Refusal(CANT_PUT_BACK.to_owned()),
+        stays: false,
     }
 }
 
@@ -322,9 +323,11 @@ impl ProfileModel {
 
     /// Takes back the newest step. `Ok(None)`: no step, or a settings dialog is open (16 S84).
     /// Refused while the profile is running unless the step is a move or an OSC feedback step, and
-    /// the step stays (04 S49, 16 S93); a step that can't be played is dropped and logged, and the
-    /// profile is left as it is (06 S83): [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the
-    /// profile." when it would put an input or box back into a mode that is gone (04 S48).
+    /// the step stays (04 S49, 16 S93); a step that can't be played is logged, the profile is
+    /// left as it is (06 S83) and the step stays (05 S39), so it plays once what blocks it is
+    /// undone: [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the profile." when it would put
+    /// an input or box back into a mode that is gone (04 S48). A step whose page part's place has
+    /// no restore is dropped (contract 3.5).
     pub fn binding_undo(&mut self) -> Result<Option<UndoOutcome>, Refusal> {
         self.play_binding_step(true)
     }
@@ -376,12 +379,25 @@ impl ProfileModel {
                 list.just_undid = back;
                 Ok(Some(outcome))
             }
-            Err(NotPlayed { why, refusal }) => {
+            Err(NotPlayed {
+                why,
+                refusal,
+                stays,
+            }) => {
                 log::warn!(target: "system", "Undo step not played: {}: {why}", step.label);
-                if !back {
+                let list = &mut self.binding_undo;
+                if stays {
+                    // 05 S39: it stays and says "That change couldn't be put back.", so it plays
+                    // once what blocks it is undone (the API's change first, 16 S90).
+                    if back {
+                        list.undo.push(step);
+                    } else {
+                        list.redo.push(step);
+                    }
+                } else if !back {
                     // U-25: the Redo step that went was the one undone last; "Undone: …" names
                     // it no more.
-                    self.binding_undo.just_undid = false;
+                    list.just_undid = false;
                 }
                 Err(refusal)
             }

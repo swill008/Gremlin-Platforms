@@ -209,14 +209,20 @@ fn names_mode(held: Option<&Held<Element>>, mode: &str) -> bool {
 pub(super) struct NotPlayed {
     pub(super) why: String,
     pub(super) refusal: Refusal,
+    /// The step stays on its list (05 S39: it "should stay and say 'That change couldn't be put
+    /// back.'"), so it plays once what blocks it is undone; false: it goes (a page part whose
+    /// page has no restore, contract 3.5).
+    pub(super) stays: bool,
 }
 
 impl NotPlayed {
-    /// What it touched was changed since (06 S83: "That change couldn't be put back.").
+    /// What it touched was changed since (16 S90: "That change couldn't be put back."; 05 S39:
+    /// the step stays).
     fn changed(why: String) -> Self {
         Self {
             why,
             refusal: Refusal(CANT_PUT_BACK.to_owned()),
+            stays: true,
         }
     }
 
@@ -226,6 +232,7 @@ impl NotPlayed {
         Self {
             why: refusal.0.clone(),
             refusal,
+            stays: true,
         }
     }
 }
