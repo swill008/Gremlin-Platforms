@@ -204,7 +204,6 @@ function standardActions(page, key, o) {
     var L = o.layout
     var T = o.tree
     var unlocked = function() { return _unlocked(page) }
-    var needUnlocked = function() { return "The profile is running; stop it to edit." }
     // A layout step (a move, a group, a sort): also off while no known device is
     // shown; the reason is the model's sentence (a refusal of the control API too).
     var layoutOn = function() { return _unlocked(page) && !layoutOff(L).length }
@@ -273,7 +272,7 @@ function standardActions(page, key, o) {
           args: [_rowArg(T),
                  { name: "name", type: "string", required: false,
                    about: "Your name for the input; without it the rename box opens, as a click does." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) {
               var r = aim(page, T, a.row)
               if (a.name === undefined) {
@@ -300,7 +299,7 @@ function standardActions(page, key, o) {
           args: [_rowArg(T)],
           destructive: !o.clearName, undoable: true,   // a page's own clearName asks nothing
           enabled: function(a) {
-              if (!_unlocked(page))
+              if (!layoutOn())
                   return false
               if (o.clearNameEnabled && a && a.row !== undefined) {
                   var r = T.rowsNamed(a.row, ["parent"])
@@ -308,8 +307,9 @@ function standardActions(page, key, o) {
               }
               return true
           },
-          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
-                                : "This input has no name of yours." },
+          reason: function() {
+              return !layoutOn() ? needLayout() : "This input has no name of yours."
+          },
           run: function(a) {
               var r = aim(page, T, a.row)
               if (o.clearName)
@@ -443,10 +443,12 @@ function standardMenu(page, opts) {
             quick.push(Insert.insertRow(page, o.tree, L, key, firstKey))
         quick = quick.concat(_call(o.quickAfterAdd, st))
         if (single)
-            quick.push(_row(page, key + ".row.rename", "Rename", undefined, null, rowArgs))
+            quick.push(_row(page, key + ".row.rename", "Rename", offOn ? undefined : false,
+                            _gate(off), rowArgs))
         var clearOn = o.clearNameEnabled ? !!o.clearNameEnabled(st)
                                          : (page._menuUser || "").length > 0
-        quick.push(_row(page, key + ".row.clearName", "Clear Name", clearOn, null, rowArgs))
+        quick.push(_row(page, key + ".row.clearName", "Clear Name", offOn ? clearOn : false,
+                        _gate(off), rowArgs))
         if (!many)
             quick.push(_row(page, key + ".row.history", "History", undefined, null, rowArgs))
         if (!many && typeof L.findQuery === "function")
