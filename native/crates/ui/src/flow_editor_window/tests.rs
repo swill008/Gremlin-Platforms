@@ -1137,13 +1137,22 @@ fn a_pause_with_no_press_redraws_the_gates() {
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
 
     env.paused.store(true, Ordering::SeqCst);
-    assert!(ed.live(LiveNews::RunState, env.stamp()), "the whole window moves");
+    assert!(
+        ed.live(LiveNews::RunState, env.stamp()),
+        "the whole window moves"
+    );
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
-    assert!(!ed.live(LiveNews::RunState, env.stamp()), "same state: nothing");
+    assert!(
+        !ed.live(LiveNews::RunState, env.stamp()),
+        "same state: nothing"
+    );
 
     env.paused.store(false, Ordering::SeqCst);
-    assert!(ed.live(LiveNews::RunState, env.stamp()), "Resume moves it back");
+    assert!(
+        ed.live(LiveNews::RunState, env.stamp()),
+        "Resume moves it back"
+    );
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
 }
