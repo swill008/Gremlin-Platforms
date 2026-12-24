@@ -129,6 +129,19 @@ impl RunChanges {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often [`run_changed`] ran on this thread: a test's own count, which tests running at
+    /// the same time on other threads (a Pause there tells every open window) can't change.
+    static CALLS_HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How often [`run_changed`] ran on this test's thread.
+#[cfg(test)]
+pub(crate) fn run_changed_calls_here() -> usize {
+    CALLS_HERE.with(std::cell::Cell::get)
+}
+
 /// The open windows' sinks, for what no Run observer hears: a Pause or a Resume.
 static SINKS: Mutex<Vec<(usize, ObserverId, LiveSink)>> = Mutex::new(Vec::new());
 
@@ -136,6 +149,8 @@ static SINKS: Mutex<Vec<(usize, ObserverId, LiveSink)>> = Mutex::new(Vec::new())
 /// hears [`LiveNews::RunChanged`] at once, so its gates follow with no press. Each sink queues
 /// the news onto its window's thread and never waits; the list's lock isn't held while they run.
 pub(crate) fn run_changed() {
+    #[cfg(test)]
+    CALLS_HERE.with(|calls| calls.set(calls.get() + 1));
     let sinks: Vec<LiveSink> = lock(&SINKS)
         .iter()
         .map(|(_, _, sink)| Arc::clone(sink))
@@ -228,11 +243,14 @@ mod tests {
             }),
         );
         run_changed();
-        assert_eq!(*lock(&heard), 1);
+        // At least this test's own call: a Pause in a test running at the same time tells every
+        // open window too.
+        assert!(*lock(&heard) >= 1);
         drop(watched);
         assert!(!list.active(), "dropping the watch removes its observer");
+        let closed = *lock(&heard);
         run_changed();
-        assert_eq!(*lock(&heard), 1, "a closed window hears nothing");
+        assert_eq!(*lock(&heard), closed, "a closed window hears nothing");
     }
 
     /// The lead: a scope guard so a panicking test can't leave a sink in SINKS: a watch dropped
@@ -253,7 +271,10 @@ mod tests {
         }));
         assert!(unwound.is_err());
         assert!(!list.active());
+        // What it heard while open (other tests' Pauses too) is not the question: after the
+        // unwinding nothing more reaches it.
+        let unwatched = *lock(&heard);
         run_changed();
-        assert_eq!(*lock(&heard), 0, "the sink was left in SINKS");
+        assert_eq!(*lock(&heard), unwatched, "the sink was left in SINKS");
     }
 }
