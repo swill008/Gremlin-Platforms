@@ -8,7 +8,7 @@
 // library_json. A click selects a row (flowEditor.library.select; the selection is this
 // panel's, nothing saved changes), hovering shows the first sentence of what it does, Enter
 // inserts it (flowEditor.flow.insert), and a row dragged onto the chart is placed there by the
-// chart's drop (the drag key of section 3). While the profile is running the rows are greyed
+// chart's drop (one system drag, LibraryRowDrag.qml). While the profile is running the rows are greyed
 // and can't be dragged (S94). No (i) button and no Open Library before stage 2 (S161).
 // Part of WindowBindingFlowEditor.qml (_libraryPanel); names it uses are the window's.
 
@@ -21,9 +21,6 @@ import Gremlin.Style
 
 Item {
     id: _library
-
-    // The drag key the chart's drop area takes (addendum section 3).
-    readonly property string dragKey: "application/x-gremlin-flow-item"
 
     readonly property var data_: {
         try {
@@ -65,7 +62,8 @@ Item {
                     out.push({ kind: "heading", text: heading, name: "", key: "", open: false, what: "", enabled: true })
                 lastHeading = heading
                 out.push({ kind: "row", text: String(rows[r].name), name: String(rows[r].name), key: "",
-                           open: false, what: String(rows[r].what_it_does || ""), enabled: rows[r].enabled !== false })
+                           open: false, what: String(rows[r].what_it_does || ""), enabled: rows[r].enabled !== false,
+                           source: rows[r] })
             }
         }
         return out
@@ -191,38 +189,14 @@ Item {
                     font.bold: _row.isGroup || _row.isHeading
                     color: _row.isHeading ? Style.fgMuted : (_row.modelData.enabled ? Style.fg : Style.fgDisabled)
                 }
-                // The dragged copy (Drag.Internal, no system drag): the chart's DropArea takes the
-                // drag key and reads the row's shown name from the dragged item's `flowItem`
-                // (EDCANVAS's dragName). While it is dragged it is drawn over the whole window,
-                // not clipped to this list; the release drops it.
-                Item {
-                    id: _ghost
-                    property string flowItem: _row.modelData.name
-                    z: 1000
-                    width: _row.width
-                    height: _row.height
-                    Drag.active: _rowArea.drag.active
-                    Drag.dragType: Drag.Internal
-                    Drag.keys: [_library.dragKey]
-                    Drag.hotSpot.x: Style.dp(12)
-                    Drag.hotSpot.y: height / 2
-                    Rectangle {
-                        anchors.fill: parent
-                        visible: _rowArea.drag.active
-                        radius: Style.dp(3)
-                        color: Style.bgRaised
-                        border.color: Style.accent
-                        opacity: 0.85
-                        Label {
-                            x: Style.dp(8)
-                            width: parent.width - Style.dp(16)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: _row.modelData.text
-                            elide: Text.ElideRight
-                            font.pixelSize: Style.dp(12)
-                            color: Style.fg
-                        }
-                    }
+                // The row's drag (16 S202, D-Q3 a): one system drag carrying the row under the
+                // program's own data type (LibraryRowDrag.qml); the chart's drop reads it.
+                LibraryRowDrag {
+                    id: _rowDrag
+                    row: _row.modelData.source || null
+                    picture: _row
+                    active: _rowArea.drag.active
+                    enabled: !_win.editor.running && !!_row.modelData.enabled
                 }
                 MouseArea {
                     id: _groupArea
@@ -246,28 +220,10 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     // A greyed row still shows its card and can be picked to read (16 S92);
                     // only its drag stops (S94).
-                    drag.target: _win.editor.running || !_row.modelData.enabled ? null : _ghost
+                    drag.target: _rowDrag.enabled ? _rowDrag : null
                     drag.threshold: Style.dp(6)
                     onClicked: _win.act("library.select", { row: _row.modelData.name })
-                    drag.onActiveChanged: {
-                        if (!drag.active)
-                            return
-                        var p = _ghost.mapToItem(_win.contentItem, 0, 0)
-                        _ghost.parent = _win.contentItem
-                        _ghost.x = p.x
-                        _ghost.y = p.y
-                    }
-                    onReleased: {
-                        if (_ghost.Drag.active)
-                            _ghost.Drag.drop()
-                        _putGhostBack()
-                    }
-                    onCanceled: _putGhostBack()
-                    function _putGhostBack() {
-                        _ghost.parent = _row
-                        _ghost.x = 0
-                        _ghost.y = 0
-                    }
+                    onPressed: _rowDrag.grab()
                     ToolTip.visible: containsMouse && !drag.active && _row.modelData.what.length > 0
                     ToolTip.text: _library._firstSentence(_row.modelData.what)
                 }
