@@ -71,14 +71,18 @@ impl FlowInsertWorld for AppInsertWorld {
     }
 }
 
-/// Installs the program's insert world (with the other screens, before any QML loads; `program/screens.rs`).
-pub(crate) fn install(store: &Arc<LibraryStore>, owners: &ProgramOwners) {
+/// Installs the program's insert world (with the other screens, before any QML loads; `program/screens.rs`). Hands back
+/// the world's [`OutsideOwners`] (a clone: it shares the same owners and the same Redo note), so the screens can give
+/// the in-place shared edits the same owners.
+pub(crate) fn install(store: &Arc<LibraryStore>, owners: &ProgramOwners) -> OutsideOwners {
     let world = AppInsertWorld::new(
         Arc::clone(store),
         owners,
         Arc::new(crate::program_screens::QtTurns),
     );
+    let outside = world.outside.clone();
     gremlin_ui::backends::flow_insert::install(Arc::new(world));
+    outside
 }
 
 #[cfg(test)]

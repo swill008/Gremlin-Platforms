@@ -196,7 +196,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
                 key: "curve_type",
                 label: "Curve type",
                 line: 1,
-                editor: ValueEditor::List,
+                editor: ValueEditor::Card,
                 shared: None,
             },
             BoxValue {

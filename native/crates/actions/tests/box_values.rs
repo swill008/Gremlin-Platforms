@@ -191,6 +191,26 @@ fn shared_values_are_the_three_the_contract_names() {
     );
 }
 
+/// A value the box shows as a List is written in place from the box. A value whose write must also change another
+/// (Response Curve's curve type: its points change with it) is refused in place, so it opens its settings window:
+/// it is a Card. (key: kind, value key)
+const CARDS: &[(&str, &str)] = &[("response-curve", "curve_type")];
+
+#[test]
+fn a_value_that_changes_others_opens_its_settings_window() {
+    for (tag, key) in CARDS {
+        let v = declared()
+            .into_iter()
+            .find(|(t, v)| t == tag && v.key == *key)
+            .map(|(_, v)| v)
+            .unwrap_or_else(|| panic!("{tag}.{key}: not declared"));
+        assert!(
+            matches!(v.editor, ValueEditor::Card),
+            "{tag}.{key}: its in-place write is refused, so it must be a Card",
+        );
+    }
+}
+
 #[test]
 fn the_types_answer_is_unchanged() {
     let want: Vec<serde_json::Value> = serde_json::from_str(GOLDEN).unwrap_or_default();
