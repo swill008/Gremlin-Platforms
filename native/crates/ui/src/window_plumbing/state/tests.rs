@@ -115,7 +115,7 @@ fn the_readers_answer_what_was_registered() {
     let (state, _) = store();
     assert_eq!(state.tray_says(), None);
     assert_eq!(state.state_text(), None, "Python raised without a reader");
-    state.set_tray_state_reader(Some(Arc::new(|| true)));
+    state.set_tray_state_reader(Some(Arc::new(|| Some(true))));
     state.set_state_reader(Some(Arc::new(|| "block".to_owned())));
     assert_eq!(state.tray_says(), Some(true));
     assert_eq!(state.state_text().as_deref(), Some("block"));

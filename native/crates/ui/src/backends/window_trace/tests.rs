@@ -48,7 +48,7 @@ fn the_host_reads_and_writes_the_store() {
     assert_eq!(host.recent_max(), RECENT_MAX as i64);
     assert_eq!(host.screen_saver_text(), "on, keeping displays off no");
     assert_eq!(host.tray_says(), None);
-    state.set_tray_state_reader(Some(Arc::new(|| false)));
+    state.set_tray_state_reader(Some(Arc::new(|| Some(false))));
     assert_eq!(host.tray_says(), Some(false));
 }
 

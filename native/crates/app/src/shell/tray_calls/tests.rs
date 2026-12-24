@@ -28,14 +28,14 @@ impl Fake {
 }
 
 impl TrayControl for Fake {
-    fn shown(&self) -> bool {
-        self.shown
+    fn shown(&self) -> Result<bool, TrayBusy> {
+        Ok(self.shown)
     }
-    fn trayed(&self) -> bool {
-        self.trayed.load(Ordering::SeqCst)
+    fn trayed(&self) -> Result<bool, TrayBusy> {
+        Ok(self.trayed.load(Ordering::SeqCst))
     }
-    fn tooltip(&self) -> String {
-        (if self.shown { "Gremlin-Platforms" } else { "" }).to_owned()
+    fn tooltip(&self) -> Result<String, TrayBusy> {
+        Ok((if self.shown { "Gremlin-Platforms" } else { "" }).to_owned())
     }
     fn request(&self, in_tray: bool) -> bool {
         self.requests.fetch_add(1, Ordering::SeqCst);
@@ -82,7 +82,7 @@ fn set_outside_test_mode_without_confirm_is_refused_and_asks_nothing() {
     assert_eq!(reply["code"], "refused");
     assert!(reply["error"].as_str().unwrap().contains("confirm: true"));
     assert_eq!(tray.requests.load(Ordering::SeqCst), 0);
-    assert!(!tray.trayed());
+    assert!(!tray.trayed().unwrap());
     // In test mode no confirm is needed.
     let api = make(true, &tray);
     let reply = api.dispatch("tray.set", Some(&json!({"state": "in"})));
@@ -134,4 +134,38 @@ fn state_is_a_read_and_a_bad_state_is_bad_args() {
     assert!(!api.is_read("tray.set"));
     let reply = api.dispatch("tray.set", Some(&json!({"state": "sideways"})));
     assert_eq!(reply["code"], "bad_args");
+}
+
+/// A tray whose lock a stuck call holds: every read says busy.
+struct Stuck;
+
+impl TrayControl for Stuck {
+    fn shown(&self) -> Result<bool, TrayBusy> {
+        Err(TrayBusy)
+    }
+    fn trayed(&self) -> Result<bool, TrayBusy> {
+        Err(TrayBusy)
+    }
+    fn tooltip(&self) -> Result<String, TrayBusy> {
+        Err(TrayBusy)
+    }
+    fn request(&self, _in_tray: bool) -> bool {
+        true
+    }
+}
+
+// XTHREAD-2: a busy tray answers `not_ready` from both calls, never a hang. Fails on the old
+// code: the trait had no busy answer (these do not compile there).
+#[test]
+fn a_busy_tray_answers_not_ready_from_state_and_set() {
+    let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+    register_with(&api, true, Arc::new(Stuck), Duration::from_millis(100));
+    for reply in [
+        api.dispatch("tray.state", None),
+        api.dispatch("tray.set", Some(&json!({"state": "in"}))),
+        api.dispatch("tray.set", Some(&json!({"state": "out"}))),
+    ] {
+        assert_eq!(reply["code"], "not_ready", "{reply}");
+        assert_eq!(reply["error"], "The tray is busy; try again.");
+    }
 }
