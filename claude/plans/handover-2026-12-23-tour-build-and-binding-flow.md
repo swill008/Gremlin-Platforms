@@ -944,3 +944,43 @@ The user swaps BOTH lead sessions (this PC's and the box's) at the same time, wi
 **Records.** Words: claude/plans/2026-12-24-words-round.md (all approved; W87, the Action Library Help chapter, is shown with the Library window pictures before the Stage 2 merge). Deferred fixes for the user's later fixing session: claude/plans/2026-12-24-deferred-fixes.md (DF-1 to DF-86; to-do 262). The user's process rules: memory lean-rounds-and-briefs (rounds only for shipped-program faults; Sonnet checks small fixes; exact-statement briefs; 20-line reports; ask before off-path studies, no token counts) and quote-approval-in-briefs (every brief quotes the user's approval words).
 
 **Monitors to re-arm** (scratchpad E:/Claude/claude/s/386170182178/scratchpad): slot_check.py, queue_watch.py, util_monitor.sh; notes LEAD-CHECK.md and SPEC-PENDING.md; queue READY-QUEUE.md.
+
+## 25. State at about 15:55 (2026-12-24): trial 7 installed; check loop round 1 fixed in pf9/batch; trial 8 built, its test failures being fixed; Stage 2 next
+
+Read this first in a fresh session (then 24). The lead session "pc-lead" (fresh at 12:15) did this.
+
+**Installed on the user's PC:** trial 7 (pf/trial2 fd95f1665) at 12:17 (backup E:\RustBuild\backup\gremlin-data-20261224-1217;
+Not Now at the first start: the user's 2 profiles are still old layout). Trial 8 is NOT installed yet.
+
+**The user's answers today (all recorded):** claude/plans/2026-12-24-questions-1235-check-loop.md, -1350-fix-round.md,
+-1325-gates.md, -1340-replaced-characters.md, -1350-lights.md, -1425-wheel.md, -1540-central-box.md, and the restated list
+claude/plans/2026-12-24-approvals-confirmed-1420.md (confirmed "approved"). Items taken as recommended: scratch
+stage1/SPEC-PENDING.md (13:20-15:55 lines) for the next batch list. The fix list: E:/RustBuild/tmp/check-stage1/FIX-LIST.md
+(items 1-53); check results FAULTS-LIVE/VJOY/COPY/COPY2.md; what-to-check for the user claude/audits/2026-12-24-trial8-what-to-check.md.
+
+**Branches (local, repo E:/Users/Stacie/Documents/GitHub/Gremlin-Platforms, worktrees E:/RustBuild/wt/pf9-*):**
+- pf/trial2 0344280f8 = trial 7 + e326b9ec5 + the box's post-C 1, batch 13, post-C 2, post-C 3 (merged by the lead today).
+- pf9/batch (pf9-batch) 2db3f8cb0 = pf/trial2 + 19 fix branches + BUILD-FIX's compile fixes + gateopen: TRIAL 8 was built
+  from it (deploy E:/RustBuild/stage1-trial8-deploy, installer E:/RustBuild/installers/trial8/...-trial8-2db3f8cb0.exe,
+  sha256 e79578d7...). Trial 8's checks: Rust 7 fails (6 new: control_api_guard profile.save confirm not declared,
+  gremlin-ctl help, device_class guard in setup.rs, trace_response createComponent in MainWindows.qml, health loop column,
+  gripes_batch2a window; profile_qml warnings unsure/old), QML 5 new fails (test stand-ins/offscreen warnings, one chart
+  number). BUILD-FIX2 (Sonnet, cargo in j3) is fixing them on pf9/batch now; then re-run the post-build checks
+  (scratch postbuild-s1-trial8.sh; it refuses while any gremlin_app.exe test copy runs: copy A was stopped 15:50), a new
+  release build + installer, the install (backup first, runbook section 6), and fill the what-to-check list.
+- pf9/lights (pf9-lights) c06d2e475 = pf9/batch + pf9/gates (GATES-MOVE: every chart item movable, free control box);
+  GATES-MOVE is still adding 3 follow-ups on pf9/gates (lane-relative places, first-layout places kept in the model, free
+  boxes in Device Library/Device Packs, page 13 lines). On top: workflow wf_99bfa232-a3a (LIGHTSA: per-control lights,
+  coloured ends, Setup rows lit/held/scrolled, View > Fade Highlights; CANVASB: plain wheel zooms, no empty menu) running;
+  pf9/libdrag 7a98c62fb (the Library drag drops under the pointer, test proven) is done.
+- Trial 9 = pf9/batch (fixed) + pf9/gates (+ follow-ups) + pf9/lightsa + pf9/canvasb + pf9/libdrag + the box's post-C 4
+  + Stage 2 (s2/batch, owned by the box until it sends it back) + the central box change (only when chosen: the user
+  ~15:40; Stage 2 design to write at the merge). The box's merge preview: Z:\projects\program-plugins\findings\
+  s2-onto-pf9-batch-preview.md (Pause a, F8 one constant + kind Repaired; gate legs vs central gates waited for the
+  central-box answer: now "only when I choose it").
+
+**The box (The box, bridge:session_019nw5XxvFxnXPWh3C7nd3pd):** post-C 4 f063d71eb ready to bundle; s2/batch step B
+c4bf5e746; lightsc (early compile of pf9/lights); maxis waits for a quiet VM. VM disk cleaned 14:40 with the user's yes.
+
+**Monitors:** PC UTILISATION (util_monitor.sh, re-arm every 30 min); status window (DISPLAY6) and the agent log window
+(DISPLAY5) are open (scratch E:/Claude/claude/s/919146358888/scratchpad/log_window.ps1).
