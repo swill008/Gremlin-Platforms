@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import shutil
 import time
+import xml.etree.ElementTree as ElementTree
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -268,6 +269,35 @@ def press(program: Program, rig: Rig, number: int) -> None:
         )
 
 
+def without_places(data: bytes) -> bytes:
+    """The profile text with every `<place>` removed, at any depth, in a compact form
+    with no layout white space: the program's own rule for comparing profiles
+    with places left out (core `flow::places::strip_places` /
+    `strip_places_text`; History, diff and Compare skip places, 16 S97, S98)."""
+    root = ElementTree.fromstring(data)
+
+    def strip(element: ElementTree.Element) -> None:
+        for child in list(element):
+            if child.tag == "place":
+                element.remove(child)
+            else:
+                strip(child)
+        for node in element.iter():
+            if node.text is not None and not node.text.strip():
+                node.text = None
+            if node.tail is not None and not node.tail.strip():
+                node.tail = None
+
+    strip(root)
+    return ElementTree.tostring(root)
+
+
+def central_boxes(data: bytes) -> list[dict[str, str]]:
+    """The file's `<flow-layout>` `<central-box>` entries, as their attributes."""
+    root = ElementTree.fromstring(data)
+    return [dict(box.attrib) for box in root.iter("central-box")]
+
+
 def history_count(program: Program) -> int:
     return len(need(program, "history.list", limit=500)["entries"])
 
@@ -457,10 +487,13 @@ def test_nothing_of_the_box_is_saved_diffed_or_put_in_history(
 ) -> None:
     """16 S72, S97, S102: opening the editor, running, pausing and switching
     modes draws and lights the box but writes none of it: the file saved after
-    equals the one saved before the editor opened, `profile.diff` against it is
-    empty and History gets no entry. Fails on the old build: the first
-    assertion of the box itself (the central Mode gate) is absent, so the
-    run proves nothing there."""
+    equals the one saved before the editor opened once places are left out (the
+    world plane saves each item's first layout place at the next save, "laid
+    out once, it stays there"; History, diff and Compare skip places, 16 S97,
+    S98), its `<central-box>` entries are the ones it had (none written, none
+    moved), `profile.diff` against it is empty and History gets no entry. Fails
+    on the old build: the first assertion of the box itself (the central Mode
+    gate) is absent, so the run proves nothing there."""
     before_file = tmp_path / "before.xml"
     shutil.copyfile(rig.path, before_file)
     before = rig.path.read_bytes()
@@ -479,7 +512,11 @@ def test_nothing_of_the_box_is_saved_diffed_or_put_in_history(
     assert gate_items(read(ui, title), MODE_GATE) is not None
 
     need(program, "profile.save")
-    assert rig.path.read_bytes() == before, "saving wrote something the box drew"
+    after = rig.path.read_bytes()
+    assert without_places(after) == without_places(before), (
+        "saving wrote something the box drew"
+    )
+    assert central_boxes(after) == central_boxes(before), "a central box was written"
     diff = need(program, "profile.diff", a=str(before_file), b="open")
     assert diff["differences"] == [], diff
     assert history_count(program) == entries, (
