@@ -645,18 +645,6 @@ impl FlowEditor {
         String::new()
     }
 
-    /// A lane partly shown (16 S104): "Mode Default · 12 of 74 bindings shown (the lane
-    /// scrolls)"; the plain title when all are shown.
-    pub fn lane_title(&self, mode: &str, shown: i32) -> String {
-        let total = self
-            .with_chart(|c| c.lanes.iter().find(|(m, _)| m == mode).map(|(_, t)| *t))
-            .flatten()
-            .unwrap_or(0);
-        let shown = u32::try_from(shown.max(0)).unwrap_or(0);
-        self.read(|m| chart::partly_shown(&chart::lane_heading(m, mode), shown, total))
-            .unwrap_or_default()
-    }
-
     /// The device whose Module Setup a Claim gate opens (16 S72): "" when no Claim gate is
     /// drawn for the start.
     pub fn gate_device(&self, start: &str) -> String {

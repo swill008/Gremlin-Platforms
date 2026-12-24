@@ -612,7 +612,8 @@ fn a_shared_label_is_bad_args_naming_the_ids() {
 }
 
 /// 13 S171, 16 S96 (2.1 `move_box`, USER 16 a): moving a selected box moves the rest of the
-/// selection by the same offset, in saved units, as one step; an unselected box moves alone.
+/// selection by the same offset, in saved units (points on the world plane), as one step; an
+/// unselected box moves alone.
 #[test]
 fn moving_a_selected_box_moves_the_selection_as_one_step() {
     let env = fake();
@@ -641,7 +642,7 @@ fn moving_a_selected_box_moves_the_selection_as_one_step() {
     );
     assert_eq!(place("t1"), None, "not selected, not moved");
     drop(model);
-    // The chart's origin turns a drawn place into these numbers (drawn - origin).
+    // The chart draws a box at its saved place (D-16-WORLD-CANVAS).
     let chart = parsed(&ed.chart_json());
     let k1_json = chart["boxes"]
         .as_array()
@@ -650,10 +651,7 @@ fn moving_a_selected_box_moves_the_selection_as_one_step() {
         .find(|b| b["id"] == "k1")
         .unwrap()
         .clone();
-    assert_eq!(
-        k1_json["place"]["y"].as_i64().unwrap() - k1_json["origin"]["y"].as_i64().unwrap(),
-        i64::from(k1.y + 8)
-    );
+    assert_eq!(k1_json["place"], json!({"x": k1.x + 30, "y": k1.y + 8}));
     // An unselected box moves alone, one step of its own.
     assert_eq!(ed.move_box("t1", t1.x, t1.y + 80), "");
     assert_eq!(undo_label(&env).as_deref(), Some("Move Tempo"));
@@ -806,7 +804,7 @@ fn press_found_sets_found_json() {
 }
 
 /// R4, 04 S14: a Plain action dropped inside a shown binding's band belongs to that binding,
-/// its saved place measured from the band's top.
+/// its saved place the point it was dropped at (D-16-WORLD-CANVAS).
 #[test]
 fn a_drop_inside_a_band_belongs_to_that_binding() {
     let env = fake();
@@ -826,7 +824,13 @@ fn a_drop_inside_a_band_belongs_to_that_binding() {
             binding: Some("s1".to_owned())
         })
     );
-    assert_eq!(flow::place_of(action).map(|p| p.y), Some(10));
+    assert_eq!(
+        flow::place_of(action),
+        Some(flow::Place {
+            x: 700,
+            y: band_top + 10
+        })
+    );
     assert_eq!(
         model.binding_undo_label().as_deref(),
         Some("Insert Map to Keyboard")
@@ -1146,11 +1150,6 @@ fn the_chart_names_lanes_boxes_and_points() {
             {"name": "long", "label": "long", "number_shown": false}
         ])
     );
-    assert_eq!(
-        ed.lane_title("Default", 1),
-        "Mode Default · 1 of 2 bindings shown (the lane scrolls)"
-    );
-    assert_eq!(ed.lane_title("Default", 2), "Mode Default");
 }
 
 /// USER 1 a), REV-W2-EDBACK should-fix 3 (the lead's (c)): held edits are the open profile's

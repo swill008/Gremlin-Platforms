@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The chart's items that are not boxes (D-16-MOVE-ANY; 16 S72, S74, S96, S99, S100): a start's
-//! Mode and Claim gates and a mode lane's inherited chip, with saved places of their own. Old
-//! code: gates were fixed in the two columns after their start and the chip had no place, so
-//! every test here fails on it (`gate_home`, `CHIP_HOME`, `drawn_place` and `inherited_place` did
-//! not exist; a `<start>/mode` place was read as no place at all).
+//! Mode and Claim gates and a mode lane's inherited chip, with saved places of their own (a
+//! gate's from its start, a chip's a point on the world plane, D-16-WORLD-CANVAS). Old code:
+//! gates were fixed in the two columns after their start and the chip had no place, so every
+//! test here fails on it (`gate_home`, `drawn_place` and `inherited_place` did not exist; a
+//! `<start>/mode` place was read as no place at all).
 
 use std::collections::HashMap;
 
@@ -52,7 +53,7 @@ fn place(x: i32, y: i32) -> Place {
 }
 
 /// A gate's and a chip's saved places are read from the file by their item ids; a gate is drawn
-/// from its start's place, so it follows the start; the chip from its row.
+/// from its start's place, so it follows the start; the chip at its point.
 #[test]
 fn a_gate_and_a_chip_are_drawn_at_their_saved_places() {
     let mut chart = Chart::new();
@@ -68,11 +69,11 @@ fn a_gate_and_a_chip_are_drawn_at_their_saved_places() {
     assert_eq!(laid.saved_place("s1/mode", mode), Some(place(200, 108)));
     let combat = laid.lanes.iter().find(|l| l.mode == "Combat").unwrap();
     let row = combat.inherited_top.unwrap();
-    assert_eq!(combat.inherited_place, Some(place(300, row + 6)));
+    assert_eq!(combat.inherited_place, Some(place(300, 6)));
     assert_eq!(laid.drawn_place("inherited/Combat"), combat.inherited_place);
     assert_eq!(
         laid.saved_place("inherited/Combat", place(310, row + 20)),
-        Some(place(310, 20))
+        Some(place(310, row + 20))
     );
     // The start moved: its gates follow it, keeping their places from it.
     chart.placed.insert("s1".to_owned(), place(424, 0));
@@ -107,16 +108,24 @@ fn saved_places_of_items_moved_together_keep_a_gate_with_its_start() {
     assert_eq!(alone, [("s1/mode".to_owned(), place(250, 118))]);
 }
 
-/// 16 S100 (D-16-MOVE-ANY): Tidy Everything puts every shown gate and inherited chip back home;
-/// Tidy Selection only the named ones.
+/// 16 S100 (D-16-MOVE-ANY): Tidy Everything puts every shown gate back home and the inherited
+/// chip at the left of its row in its band, as a point on the world plane; Tidy Selection only
+/// the named ones.
 #[test]
 fn tidy_puts_gates_and_chips_back_home() {
     let chart = Chart::new();
+    let laid = lay_out(&chart.input());
+    let row = laid
+        .lanes
+        .iter()
+        .find(|l| l.mode == "Combat")
+        .and_then(|l| l.inherited_top)
+        .unwrap();
     let everything: HashMap<String, Place> = tidy(&chart.input(), None).into_iter().collect();
     assert_eq!(everything["s1/mode"], gate_home(Gate::Mode));
     assert_eq!(everything["s1/claim"], gate_home(Gate::Claim));
     assert_eq!(everything["s2/mode"], gate_home(Gate::Mode));
-    assert_eq!(everything["inherited/Combat"], CHIP_HOME);
+    assert_eq!(everything["inherited/Combat"], place(LEFT, row));
     let chosen = tidy(&chart.input(), Some(&["inherited/Combat"][..]));
-    assert_eq!(chosen, [("inherited/Combat".to_owned(), CHIP_HOME)]);
+    assert_eq!(chosen, [("inherited/Combat".to_owned(), place(LEFT, row))]);
 }

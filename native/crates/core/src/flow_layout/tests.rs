@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The layout of the Binding Flow Editor's chart (16 S99-S104, S121), on version 17 profiles
+//! The layout of the Binding Flow Editor's chart (16 S99-S103, S121), on version 17 profiles
 //! written here. Kinds' points come from the registry's frozen table (core's unit tests):
 //! Tempo's short then long, a Wait box's and a Smart Toggle's one point. Old code: no layout
 //! code exists, so every test here fails to build on it.
@@ -182,7 +182,6 @@ fn the_first_way_out_goes_straight_on_and_the_next_starts_a_row_below() {
     assert_eq!(at(&laid, "w"), place(LEFT + 4 * COLUMN, LANE_HEAD + ROW));
     let lane = &laid.lanes[0];
     assert_eq!(lane.height, LANE_HEAD + 2 * ROW + LANE_FOOT);
-    assert_eq!(lane.bindings_total, 1);
 }
 
 /// 16 S79, S24-S26: a Wait loop's return doesn't count for depth (the Tempo stays in the first
@@ -295,9 +294,11 @@ fn a_placed_box_keeps_its_place_and_the_others_stay() {
     }
 }
 
-/// 16 S96, S99: a saved place is kept relative to its binding: when a binding above it gets
-/// another row, the moved box goes down with its own binding, and the view of its control
-/// alone draws it in the same place beside its control.
+/// 16 S96, S99 (D-16-WORLD-CANVAS): a saved place is a point on the world plane: when a binding
+/// above it gets another row, the moved box stays at its point (only its control, which has no
+/// place, is laid out a row lower), and the view of its control alone draws it at the same
+/// point. Fails on the old code: the place was measured from its binding's band, so the box
+/// went down a row with it.
 #[test]
 fn a_moved_box_keeps_its_place_beside_its_control_when_a_binding_above_grows() {
     let with = |above: &[&str]| {
@@ -317,23 +318,21 @@ fn a_moved_box_keeps_its_place_beside_its_control_when_a_binding_above_grows() {
         ));
         chart
             .placed
-            .insert("st".to_owned(), place(LEFT + 5 * COLUMN, 37));
+            .insert("st".to_owned(), place(LEFT + 5 * COLUMN, 637));
         chart
     };
     let small = with(&["a"]).laid();
     let grown = with(&["a", "b"]).laid();
     assert_eq!(at(&grown, "s1").y - at(&small, "s1").y, ROW);
-    assert_eq!(at(&grown, "st").y - at(&small, "st").y, ROW);
-    assert_eq!(at(&grown, "st").x, LEFT + 5 * COLUMN);
+    assert_eq!(at(&small, "st"), place(LEFT + 5 * COLUMN, 637));
+    assert_eq!(at(&grown, "st"), at(&small, "st"), "the moved box moved");
     let chart = with(&["a", "b"]);
     let alone = lay_out(&chart.input(Shown::Control {
         device: DEV.to_owned(),
         control: "button 2".to_owned(),
     }));
-    assert_eq!(
-        at(&alone, "st").y - at(&alone, "s1").y,
-        at(&grown, "st").y - at(&grown, "s1").y
-    );
+    assert_eq!(at(&alone, "st"), at(&grown, "st"));
+    assert_eq!(at(&alone, "s1"), at(&grown, "s1"));
 }
 
 /// 16 S100: Tidy Selection answers places for the selected boxes only; the other moved box
@@ -525,9 +524,11 @@ fn a_lane_box_a_connection_reaches_still_heads_its_part_of_the_chart() {
     }
 }
 
-/// 16 S63, S69, S104: the view of one control draws a lane for every mode, with only that
-/// control's bindings, each lane counting the bindings it holds; "" shows the whole device,
-/// never another device's.
+/// 16 S63, S69 (D-16-WORLD-CANVAS): the view of one control draws a band for every mode, with
+/// only that control's bindings, each where the view of everything draws it, in the same bands
+/// (one world plane, the rest left out); "" shows the whole device, never another device's.
+/// Fails on the old code for the places: the view of one control laid its bindings out from
+/// its lanes' first rows, so Button 2's control was drawn where Button 1's is.
 #[test]
 fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
     let chart = Chart::new(profile(
@@ -544,23 +545,28 @@ fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
         device: DEV.to_owned(),
         control: "button 2".to_owned(),
     }));
-    let lanes: Vec<(&str, u32)> = laid
-        .lanes
-        .iter()
-        .map(|lane| (lane.mode.as_str(), lane.bindings_total))
-        .collect();
-    assert_eq!(lanes, [("Default", 2), ("Combat", 1)]);
+    let lanes: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    assert_eq!(lanes, ["Default", "Combat"]);
     let mut ids: Vec<&str> = laid.places.keys().map(String::as_str).collect();
     ids.sort_unstable();
     assert_eq!(ids, ["s2", "s2b", "s3"]);
+    let world = chart.laid();
+    for id in ids {
+        assert_eq!(at(&laid, id), at(&world, id), "{id}");
+    }
+    let rows = |laid: &Laid| -> Vec<(i32, i32, i32)> {
+        laid.lanes
+            .iter()
+            .map(|lane| (lane.top, lane.height, lane.rest_top))
+            .collect()
+    };
+    assert_eq!(rows(&laid), rows(&world));
     let device = lay_out(&chart.input(Shown::Control {
         device: DEV.to_owned(),
         control: String::new(),
     }));
     assert_eq!(device.places.len(), 4);
     assert!(!device.places.contains_key("s4"));
-    let everything = chart.laid();
-    assert_eq!(everything.lanes[0].bindings_total, 4);
 }
 
 /// 16 S69, S73, S74: a child mode's lane holds a row for the chip of the bindings it inherits
@@ -587,7 +593,6 @@ fn a_child_lane_keeps_a_row_for_what_it_inherits() {
     assert_eq!(at(&laid, "s3").y, combat.top + LANE_HEAD + ROW);
     assert_eq!(laid.lanes[0].inherited_top, None);
     let spare = &laid.lanes[2];
-    assert_eq!(spare.bindings_total, 0);
     assert_eq!(spare.height, LANE_HEAD + ROW + LANE_FOOT);
     assert_eq!(spare.top, combat.top + combat.height + LANE_GAP);
 }
@@ -704,8 +709,8 @@ fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
     let laid = lay_out(&input);
     let took = SystemClock.monotonic().saturating_sub(began).as_millis();
     assert_eq!(laid.places.len(), 2500);
-    let totals: Vec<u32> = laid.lanes.iter().map(|lane| lane.bindings_total).collect();
-    assert_eq!(totals, [400, 100]);
+    let modes: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    assert_eq!(modes, ["Default", "Combat"]);
     assert!(
         took <= LAYOUT_500_BINDINGS_MS,
         "500 bindings took {took} ms to lay out (the proposed figure is {LAYOUT_500_BINDINGS_MS} ms)"

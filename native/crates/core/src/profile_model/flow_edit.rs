@@ -184,7 +184,7 @@ impl ProfileModel {
     // ---- free control boxes (16 S63, D-16-FREE-CONTROL) ------------------------------------
 
     /// A control put on the chart with no binding: its free control box in `key`'s mode, at
-    /// `place` from that lane's top (a box already there moves). Refused while the profile is
+    /// `place` on the world plane (a box already there moves). Refused while the profile is
     /// running and for a control that has a binding in that mode (the editor shows that one).
     pub fn place_free_control(&mut self, key: &InputKey, place: Place) -> Result<(), Refusal> {
         self.refuse_running()?;
@@ -419,11 +419,12 @@ impl ProfileModel {
     }
 
     /// Gives the chart's items their places (a drag let go, Tidy, Align, Distribute: 16 S96;
-    /// D-16-MOVE-ANY): boxes and starts, a start's gates (by [`flow::gate_id`], saved from the
-    /// start's place) and a lane's inherited chip (by [`flow::chip_id`]). A gate or chip put
-    /// back at its home ([`flow_layout::gate_home`], [`flow_layout::CHIP_HOME`]) keeps no place,
-    /// so the file holds only what was moved. It works while the profile is running (04 S49): a
-    /// place is not part of what runs.
+    /// D-16-MOVE-ANY): boxes, starts, free control boxes and a lane's inherited chip (by
+    /// [`flow::chip_id`]), each a point on the chart's world plane (D-16-WORLD-CANVAS), and a
+    /// start's gates (by [`flow::gate_id`]), saved from the start's place. A gate put back at its
+    /// home ([`flow_layout::gate_home`]) keeps no place, so the file holds only the gates that
+    /// were moved. It works while the profile is running (04 S49): a place is not part of what
+    /// runs.
     pub fn move_boxes(&mut self, places: &[(&str, Place)]) -> Result<(), Refusal> {
         let mut changed = false;
         for (id, place) in places {
@@ -460,13 +461,9 @@ impl ProfileModel {
                 }
                 Item::Chip { mode } => {
                     if self.mode_exists(mode) {
-                        let kept = Some(*place).filter(|p| *p != flow_layout::CHIP_HOME);
                         let lanes = &mut self.doc.lane_places;
-                        changed |= lanes.get(mode).copied() != kept;
-                        match kept {
-                            Some(place) => lanes.insert(mode.to_owned(), place),
-                            None => lanes.remove(mode),
-                        };
+                        changed |= lanes.get(mode) != Some(place);
+                        lanes.insert(mode.to_owned(), *place);
                     }
                 }
             }

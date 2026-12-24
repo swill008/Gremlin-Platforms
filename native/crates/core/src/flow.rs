@@ -53,7 +53,7 @@ pub struct Place {
 }
 
 /// A control box put on the chart with no binding yet (16 S63, D-16-FREE-CONTROL): its control as
-/// the file spells it, the mode lane it is drawn in and its place from that lane's top. Saved as a
+/// the file spells it, the mode it lives in and its place, a point on the chart's world plane. Saved as a
 /// layout entry (`<inputs><place device input-type input-id mode x y>`), never as a binding
 /// (04 S68); its first connection makes it a binding there.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]

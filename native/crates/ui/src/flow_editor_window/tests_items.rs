@@ -229,7 +229,7 @@ fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
     assert!(reopened.document().inputs.iter().all(|i| i.input_id.trim() != "3"));
     // It moves like a box.
     assert_eq!(ed.select_box(&id, false), "");
-    assert_eq!(ed.move_box(&id, 1600, 80), "");
+    assert_eq!(ed.move_box(&id, 1600, lane_top + 80), "");
     let moved = drawn(&ed, &[&id])[&id];
     assert_eq!(moved, Place { x: 1600, y: lane_top + 80 });
     // Its first box makes the binding, drawn where the free box was, in one step.
@@ -242,4 +242,79 @@ fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
     let undone = doc(&ed);
     assert_eq!(undone.free_controls.len(), 1, "Undo brings the free box back");
     assert!(undone.inputs.iter().all(|i| i.bindings.iter().all(|b| b.id != start)));
+}
+
+/// 16 S69 (16 S104 removed), D-16-WORLD-CANVAS: the chart JSON gives every band its title and
+/// its world rectangle and no lane count or scroll field, and every item its world point: a box
+/// moved below the last band is drawn there, still in its own mode's band (`lane`), inside the
+/// chart's `bounds`. Fails on the old code: the chart had `size`, each lane `total`, `top`,
+/// `height` and `rest_top`, each item an `origin`, and the moved box was drawn its band's top
+/// lower.
+#[test]
+fn the_chart_json_has_bands_with_world_rects_and_every_item_a_world_point() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let combat_bottom = ed
+        .with_chart(|c| c.laid.lanes[1].top + c.laid.lanes[1].height)
+        .unwrap();
+    let below = Place {
+        x: 900,
+        y: combat_bottom + 300,
+    };
+    assert_eq!(ed.move_box("k1", below.x, below.y), "");
+    let chart = parsed(&ed.chart_json());
+    assert!(chart.get("size").is_none(), "{chart}");
+    let bounds = chart["bounds"].clone();
+    let drawn = ed.with_chart(|c| c.laid.places.clone()).unwrap();
+    let lanes = chart["lanes"].as_array().unwrap();
+    assert_eq!(lanes.len(), 2);
+    for lane in lanes {
+        for gone in [
+            "total",
+            "top",
+            "height",
+            "rest_top",
+            "inherited_top",
+            "maxScroll",
+        ] {
+            assert!(lane.get(gone).is_none(), "{gone} in {lane}");
+        }
+        assert!(lane["title"].is_string(), "{lane}");
+        let rect = &lane["rect"];
+        assert_eq!(
+            (&rect["x"], &rect["w"]),
+            (&bounds["x"], &bounds["w"]),
+            "{lane}"
+        );
+        assert!(
+            rect["y"].is_i64() && rect["h"].as_i64().unwrap() > 0,
+            "{lane}"
+        );
+        assert!(lane["inherited"].get("origin").is_none(), "{lane}");
+        for binding in lane["bindings"].as_array().unwrap() {
+            assert!(binding.get("origin").is_none(), "{binding}");
+            if let Some(start) = binding["start"].as_str().filter(|s| !s.is_empty()) {
+                let at = drawn[start];
+                assert_eq!(binding["place"], json!({"x": at.x, "y": at.y}), "{start}");
+            }
+        }
+    }
+    let boxes = chart["boxes"].as_array().unwrap();
+    for b in boxes {
+        assert!(b.get("origin").is_none(), "{b}");
+        let id = b["id"].as_str().unwrap();
+        assert_eq!(
+            b["place"],
+            json!({"x": drawn[id].x, "y": drawn[id].y}),
+            "{id}"
+        );
+    }
+    let k1 = boxes.iter().find(|b| b["id"] == "k1").unwrap();
+    assert_eq!(k1["place"], json!({"x": below.x, "y": below.y}));
+    assert_eq!(k1["lane"], 0, "it still lives in Default's band");
+    let bottom = bounds["y"].as_i64().unwrap() + bounds["h"].as_i64().unwrap();
+    assert!(
+        bottom >= i64::from(below.y + gremlin_core::flow_layout::BOX.h),
+        "{bounds}"
+    );
 }

@@ -227,8 +227,6 @@ pub mod qobject {
         #[qinvokable]
         fn move_binding(self: Pin<&mut FlowEditor>, start: &QString, earlier: bool) -> QString;
         #[qinvokable]
-        fn lane_title(self: &FlowEditor, mode: &QString, shown: i32) -> QString;
-        #[qinvokable]
         fn gate_device(self: &FlowEditor, start: &QString) -> QString;
     }
 
@@ -740,11 +738,6 @@ impl qobject::FlowEditor {
     fn move_binding(self: Pin<&mut Self>, start: &QString, earlier: bool) -> QString {
         let start = start.to_string();
         self.step(|r| r.move_binding(&start, earlier))
-    }
-
-    fn lane_title(&self, mode: &QString, shown: i32) -> QString {
-        let mode = mode.to_string();
-        qs(&self.read(|r| r.lane_title(&mode, shown)))
     }
 
     fn gate_device(&self, start: &QString) -> QString {

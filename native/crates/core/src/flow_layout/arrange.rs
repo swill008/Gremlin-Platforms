@@ -3,81 +3,94 @@
 //! Where the boxes of each band go (16 S99), and the Arrange menu's Align and Distribute
 //! (16 S101), which work as the Device Mapping Editor's do (`qml/rig_align.js`).
 //!
-//! A band is a grid of cells: a column for each depth (the control, its two gates, then its
+//! The bands are stacked in Manage Modes' order on the one world plane (16 S69,
+//! D-16-WORLD-CANVAS), each as tall as its rows when no item has a place: [`place`] with no
+//! `bands` stacks them so, and with `bands` (that layout) draws every lane where `bands` has
+//! it. An item with a saved place is drawn at it, wherever that is. Every other item is laid out
+//! in its band, a grid of cells: a column for each depth (the control, its two gates, then its
 //! boxes) and a row for each way out. A box goes on the row of the box it came from when that
 //! box is still the last one on its row, else on the first free row below; so the first way out
 //! of a box goes straight on and every other starts a row of its own, and the connections of a
-//! tree never cross. A box with a saved place keeps it and takes the cells it covers, so no box
-//! is laid over it; so does a start's gate moved off its column (D-16-MOVE-ANY).
+//! tree never cross. A cell is free when nothing on the world plane covers it: no item with a
+//! place (of any band, a start's gate moved off its column, a free control box and a moved
+//! inherited chip included) and no item laid out before it (D-16-MOVE-ANY).
 
 use std::collections::{HashMap, HashSet};
 
 use super::lanes::{control_text_of, ShownLane};
-use super::order::{Band, Plan};
+use super::order::{Band, LanePlan, Plan};
 use super::{
-    gate_home, Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, CHIP_HOME, COLUMN,
+    gate_home, Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, CHIP, COLUMN,
     GATES, LANE_FOOT, LANE_GAP, LANE_HEAD, LEFT, ROW,
 };
-use crate::flow::{self, BoxId, Gate, Place};
+use crate::flow::{self, BoxId, Gate, Item, Place};
 
 /// A saved place is kept within this many chart units of the origin, so a damaged file's
 /// number can't overflow the sums below.
 const FAR: i32 = 1_000_000;
 
-/// The chart of `lanes`, and every drawn box and start in the order it was placed.
-pub(super) fn place(input: &LayoutInput, lanes: &[ShownLane], plan: &Plan) -> (Laid, Vec<BoxId>) {
+/// The chart of `lanes`, and every drawn box and start in the order it was placed. `bands` is the
+/// layout whose bands the lanes are drawn in (one with no places); None stacks them here, each
+/// as tall as the rows its items are laid out in.
+pub(super) fn place(
+    input: &LayoutInput,
+    lanes: &[ShownLane],
+    plan: &Plan,
+    bands: Option<&Laid>,
+) -> (Laid, Vec<BoxId>) {
     let mut sheet = Sheet {
         laid: Laid::default(),
         order: Vec::new(),
+        taken: None,
     };
-    let mut top: i32 = 0;
+    // A lane `bands` doesn't have (none does when it is None) goes below the ones it has.
+    let mut top = bands
+        .and_then(|laid| laid.lanes.iter().map(|l| l.top + l.height + LANE_GAP).max())
+        .unwrap_or(0);
     for (index, (lane, lane_plan)) in lanes.iter().zip(&plan.lanes).enumerate() {
-        let inherited_top = (!lane.inherited.is_empty()).then_some(top.saturating_add(LANE_HEAD));
-        let first = top
-            .saturating_add(LANE_HEAD)
-            .saturating_add(if inherited_top.is_some() { ROW } else { 0 });
-        let mut y = first;
-        for band in &lane_plan.bands {
-            let height = sheet.band(input, plan, band, index, y);
-            y = y.saturating_add(height);
-        }
-        let rest_top = y;
-        let height = sheet.band(input, plan, &lane_plan.rest, index, y);
-        y = y.saturating_add(height);
-        // The lane's free control boxes (16 S63), each at its place from the lane's top; the
-        // lane reaches below the lowest.
-        let mut lowest = y;
+        let from = bands.and_then(|laid| {
+            let at = laid.lanes.iter().find(|l| l.mode == lane.mode)?;
+            Some((laid, at))
+        });
+        let mut lane_box = match from {
+            Some((laid, at)) => {
+                for band in &lane_plan.bands {
+                    let band_top = band
+                        .start
+                        .as_deref()
+                        .and_then(|start| laid.members.get(start))
+                        .map_or(at.rest_top, |member| member.band_top);
+                    sheet.band(input, plan, band, index, band_top);
+                }
+                sheet.band(input, plan, &lane_plan.rest, index, at.rest_top);
+                LaneBox {
+                    mode: lane.mode.clone(),
+                    top: at.top,
+                    height: at.height,
+                    inherited: lane.inherited.clone(),
+                    inherited_top: (!lane.inherited.is_empty())
+                        .then(|| at.inherited_top.unwrap_or(at.top + LANE_HEAD)),
+                    inherited_place: None,
+                    rest_top: at.rest_top,
+                }
+            }
+            None => {
+                let stacked = sheet.stack(input, plan, lane, lane_plan, index, top);
+                top = stacked.top + stacked.height + LANE_GAP;
+                stacked
+            }
+        };
+        // The lane's free control boxes (16 S63), each at its place.
         for (id, saved) in free_in(input, &lane.mode) {
-            let drawn = Place {
-                x: saved.x,
-                y: top.saturating_add(saved.y),
-            };
-            lowest = lowest.max(drawn.y.saturating_add(ROW));
-            sheet.laid.free.insert(id, drawn);
+            sheet.laid.free.insert(id, saved);
         }
-        let y = lowest;
-        let height = (y - top).max(first - top + ROW).saturating_add(LANE_FOOT);
-        let inherited_place = inherited_top.map(|row| {
-            let saved = input
+        lane_box.inherited_place = lane_box.inherited_top.map(|row| {
+            input
                 .placed
                 .get(&flow::chip_id(&lane.mode))
-                .map_or(CHIP_HOME, |place| near(*place));
-            Place {
-                x: saved.x,
-                y: row.saturating_add(saved.y),
-            }
+                .map_or(Place { x: LEFT, y: row }, |place| near(*place))
         });
-        sheet.laid.lanes.push(LaneBox {
-            mode: lane.mode.clone(),
-            top,
-            height,
-            bindings_total: u32::try_from(lane.starts.len()).unwrap_or(u32::MAX),
-            inherited: lane.inherited.clone(),
-            inherited_top,
-            inherited_place,
-            rest_top,
-        });
-        top = top.saturating_add(height).saturating_add(LANE_GAP);
+        sheet.laid.lanes.push(lane_box);
     }
     (sheet.laid, sheet.order)
 }
@@ -86,10 +99,47 @@ pub(super) fn place(input: &LayoutInput, lanes: &[ShownLane], plan: &Plan) -> (L
 struct Sheet {
     laid: Laid,
     order: Vec<BoxId>,
+    /// What covers the world plane, made when the first item with no place is laid out.
+    taken: Option<Taken>,
 }
 
 impl Sheet {
-    /// Places one band's boxes from `band_top` down; answers the band's height.
+    /// One lane stacked from `top`: its title, its chip's row, its bindings' bands, then its
+    /// other boxes' rows.
+    fn stack(
+        &mut self,
+        input: &LayoutInput,
+        plan: &Plan,
+        lane: &ShownLane,
+        lane_plan: &LanePlan,
+        index: usize,
+        top: i32,
+    ) -> LaneBox {
+        let inherited_top = (!lane.inherited.is_empty()).then_some(top.saturating_add(LANE_HEAD));
+        let first = top
+            .saturating_add(LANE_HEAD)
+            .saturating_add(if inherited_top.is_some() { ROW } else { 0 });
+        let mut y = first;
+        for band in &lane_plan.bands {
+            let height = self.band(input, plan, band, index, y);
+            y = y.saturating_add(height);
+        }
+        let rest_top = y;
+        let height = self.band(input, plan, &lane_plan.rest, index, y);
+        y = y.saturating_add(height);
+        LaneBox {
+            mode: lane.mode.clone(),
+            top,
+            height: (y - top).max(first - top + ROW).saturating_add(LANE_FOOT),
+            inherited: lane.inherited.clone(),
+            inherited_top,
+            inherited_place: None,
+            rest_top,
+        }
+    }
+
+    /// Places one band's boxes, its rows from `band_top` down; answers the height of the rows
+    /// its items with no place were laid out in.
     fn band(
         &mut self,
         input: &LayoutInput,
@@ -99,20 +149,6 @@ impl Sheet {
         band_top: i32,
     ) -> i32 {
         let saved_of = |id: &str| input.placed.get(id).map(|place| near(*place));
-        let mut cells: HashSet<(i32, i32)> = HashSet::new();
-        let mut bottom = 0;
-        for visit in &band.visits {
-            if let Some(saved) = saved_of(visit.id.as_str()) {
-                take(&mut cells, saved, span(visit.is_start));
-                bottom = bottom.max(saved.y + ROW);
-                if visit.is_start {
-                    for gate in moved_gates(input, &visit.id, saved) {
-                        take(&mut cells, gate, 1);
-                        bottom = bottom.max(gate.y + ROW);
-                    }
-                }
-            }
-        }
         // Each member's row and last column; the last column used on each row.
         let mut at: HashMap<&str, (i32, i32)> = HashMap::new();
         let mut row_end: HashMap<i32, i32> = HashMap::new();
@@ -121,12 +157,9 @@ impl Sheet {
             let width = span(visit.is_start);
             let (row, col, drawn) = match saved_of(visit.id.as_str()) {
                 Some(saved) => (
-                    (saved.y + ROW / 2).div_euclid(ROW),
+                    (saved.y - band_top + ROW / 2).div_euclid(ROW),
                     (saved.x - LEFT + COLUMN / 2).div_euclid(COLUMN),
-                    Place {
-                        x: saved.x,
-                        y: band_top.saturating_add(saved.y),
-                    },
+                    saved,
                 ),
                 None => {
                     let col = if visit.is_start {
@@ -134,36 +167,36 @@ impl Sheet {
                     } else {
                         GATES + plan.depth.get(&visit.id).copied().unwrap_or(1)
                     };
+                    let taken = self.taken.get_or_insert_with(|| Taken::of(input));
+                    let cells = |row: i32| cells_of(band_top, row, col, width);
                     let straight_on = visit
                         .parent
                         .as_deref()
                         .and_then(|parent| at.get(parent))
                         .copied()
                         .filter(|&(row, end)| {
-                            row_end.get(&row) == Some(&end) && free(&cells, row, col, width)
+                            row_end.get(&row) == Some(&end) && !taken.covers(cells(row))
                         })
                         .map(|(row, _)| row);
-                    let row =
-                        straight_on.unwrap_or_else(|| first_free(&cells, next_row, col, width));
-                    for taken in col..col + width {
-                        cells.insert((row, taken));
-                    }
+                    let row = straight_on.unwrap_or_else(|| {
+                        let mut row = next_row;
+                        while taken.covers(cells(row)) {
+                            row += 1;
+                        }
+                        row
+                    });
+                    taken.add(cells(row));
                     next_row = next_row.max(row + 1);
-                    let at = Place {
+                    let drawn = Place {
                         x: LEFT + col * COLUMN,
-                        y: row * ROW,
+                        y: band_top.saturating_add(row * ROW),
                     };
                     if visit.is_start {
                         // A moved gate of a start laid out here keeps the boxes off it too.
-                        for gate in moved_gates(input, &visit.id, at) {
-                            take(&mut cells, gate, 1);
-                            bottom = bottom.max(gate.y + ROW);
+                        for gate in moved_gates(input, &visit.id, drawn) {
+                            taken.add(box_rect(gate, 1));
                         }
                     }
-                    let drawn = Place {
-                        x: at.x,
-                        y: band_top.saturating_add(at.y),
-                    };
                     (row, col, drawn)
                 }
             };
@@ -171,9 +204,17 @@ impl Sheet {
             let last = row_end.entry(row).or_insert(end);
             *last = (*last).max(end);
             at.insert(&visit.id, (row, end));
-            self.put(input, &visit.id, visit.is_start, drawn, lane, band, band_top);
+            self.put(
+                input,
+                &visit.id,
+                visit.is_start,
+                drawn,
+                lane,
+                band,
+                band_top,
+            );
         }
-        (next_row * ROW).max(bottom)
+        next_row * ROW
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -212,15 +253,119 @@ impl Sheet {
     }
 }
 
+/// A rectangle on the world plane.
+#[derive(Clone, Copy)]
+struct Rect {
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+
+impl Rect {
+    fn meets(&self, other: &Rect) -> bool {
+        self.x < other.x + other.w
+            && other.x < self.x + self.w
+            && self.y < other.y + other.h
+            && other.y < self.y + self.h
+    }
+
+    /// The rows of [`ROW`] from the world's top it reaches, for [`Taken`]'s look-up.
+    fn rows(&self) -> std::ops::RangeInclusive<i32> {
+        self.y.div_euclid(ROW)..=(self.y + self.h.max(1) - 1).div_euclid(ROW)
+    }
+}
+
+/// What covers the world plane: every item with a place and every item laid out so far, kept by
+/// the rows of [`ROW`] they reach, so a look-up reads only the few near it.
+struct Taken {
+    by_row: HashMap<i32, Vec<Rect>>,
+}
+
+impl Taken {
+    /// The items of `input` with a place: boxes and starts (a start with its two gate columns),
+    /// a start's moved gates, inherited chips and free control boxes.
+    fn of(input: &LayoutInput) -> Self {
+        let mut taken = Taken {
+            by_row: HashMap::new(),
+        };
+        let starts: HashSet<&str> = input
+            .graph
+            .starts()
+            .iter()
+            .map(|start| start.start.as_str())
+            .collect();
+        for (id, place) in input.placed {
+            let place = near(*place);
+            match flow::item_of(id) {
+                Item::Box(id) => {
+                    let is_start = starts.contains(id);
+                    taken.add(box_rect(place, span(is_start)));
+                    if is_start {
+                        for gate in moved_gates(input, id, place) {
+                            taken.add(box_rect(gate, 1));
+                        }
+                    }
+                }
+                Item::Chip { .. } => taken.add(Rect {
+                    x: place.x,
+                    y: place.y,
+                    w: CHIP.w,
+                    h: CHIP.h,
+                }),
+                Item::Free { .. } => taken.add(box_rect(place, 1)),
+                // A gate with a place is taken with its start, from the start's place.
+                Item::Gate { .. } => {}
+            }
+        }
+        taken
+    }
+
+    fn add(&mut self, rect: Rect) {
+        for row in rect.rows() {
+            self.by_row.entry(row).or_default().push(rect);
+        }
+    }
+
+    fn covers(&self, rect: Rect) -> bool {
+        rect.rows().any(|row| {
+            self.by_row
+                .get(&row)
+                .is_some_and(|rects| rects.iter().any(|r| r.meets(&rect)))
+        })
+    }
+}
+
+/// The cells from column `col`, `width` wide, of row `row` of a band whose rows start at
+/// `band_top`.
+fn cells_of(band_top: i32, row: i32, col: i32, width: i32) -> Rect {
+    Rect {
+        x: LEFT + col * COLUMN,
+        y: band_top.saturating_add(row * ROW),
+        w: width * COLUMN,
+        h: ROW,
+    }
+}
+
+/// What an item drawn at `at` covers: a box, or a start with its gates' columns (`width` 3).
+fn box_rect(at: Place, width: i32) -> Rect {
+    Rect {
+        x: at.x,
+        y: at.y,
+        w: (width - 1) * COLUMN + BOX.w,
+        h: BOX.h,
+    }
+}
+
 /// The free control boxes of `mode` the view shows (16 S63, D-16-FREE-CONTROL), by id, with
-/// their saved places from the lane's top, in id order: the views of everything and of their
-/// control (or of their device) draw them; a row's hover picture doesn't.
+/// their saved places, in id order: the views of everything and of their control (or of their
+/// device) draw them; a row's hover picture doesn't.
 fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
     let mut out: Vec<(String, Place)> = input
         .placed
         .iter()
         .filter_map(|(id, place)| match flow::item_of(id) {
-            flow::Item::Free {
+            Item::Free {
                 device,
                 input_type,
                 input_id,
@@ -258,8 +403,8 @@ fn gate_saved(input: &LayoutInput, start: &str, gate: Gate) -> Place {
         .map_or_else(|| gate_home(gate), |place| near(*place))
 }
 
-/// The places, in the band, of a start's gates that have a saved place (one moved off its
-/// column: a gate at home has none), for a start at `start_at` in the band.
+/// The drawn places of a start's gates that have a saved place (one moved off its column: a
+/// gate at home has none), for a start drawn at `start_at`.
 fn moved_gates(input: &LayoutInput, start: &str, start_at: Place) -> Vec<Place> {
     Gate::ALL
         .into_iter()
@@ -286,32 +431,6 @@ fn near(place: Place) -> Place {
         x: place.x.clamp(-FAR, FAR),
         y: place.y.clamp(-FAR, FAR),
     }
-}
-
-/// Marks the cells a member drawn at the saved place `saved` covers.
-fn take(cells: &mut HashSet<(i32, i32)>, saved: Place, width: i32) {
-    let left = (saved.x - LEFT).div_euclid(COLUMN);
-    let right = (saved.x - LEFT + (width - 1) * COLUMN + BOX.w - 1).div_euclid(COLUMN);
-    let top = saved.y.div_euclid(ROW);
-    let bottom = (saved.y + BOX.h - 1).div_euclid(ROW);
-    for row in top..=bottom {
-        for col in left..=right {
-            cells.insert((row, col));
-        }
-    }
-}
-
-fn free(cells: &HashSet<(i32, i32)>, row: i32, col: i32, width: i32) -> bool {
-    (col..col + width).all(|taken| !cells.contains(&(row, taken)))
-}
-
-/// The first row from `from` down whose cells `col`.. are free.
-fn first_free(cells: &HashSet<(i32, i32)>, from: i32, col: i32, width: i32) -> i32 {
-    let mut row = from;
-    while !free(cells, row, col, width) {
-        row += 1;
-    }
-    row
 }
 
 /// Arrange › Align (16 S101): every box to the left, right, top or bottom edge of the
