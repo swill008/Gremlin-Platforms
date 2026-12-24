@@ -13,11 +13,11 @@ use gremlin_core::event::InputType;
 use gremlin_core::flow::{FlowGraph, Lane, Place, OUT};
 use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, BOX};
 use gremlin_core::profile_model::{
-    normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
+    box_name, normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
 };
 use serde_json::{json, Value};
 
-use super::chart::{self, box_name, Known, Names};
+use super::chart::{self, Known, Names};
 use super::library_panel::{doesnt_fit, tag_of_name};
 use super::setup::{control_label, device_name, held_name, parse_control};
 use super::{answer, Dialog, FlowEditor, View, CONTROL_FORM, NO_PROFILE};

@@ -18,7 +18,7 @@ use gremlin_core::flow_layout::{
 };
 use gremlin_core::health::{self, Facts};
 use gremlin_core::modules::{Claim, Kind};
-use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
+use gremlin_core::profile_model::{box_name, normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::LogicalDevice;
@@ -180,17 +180,6 @@ pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
         lanes: &lanes,
     });
     (graph, laid)
-}
-
-/// What a box is called: its own label (`action-label`), else its kind's shown name (16 S47;
-/// a Merge Axis' "Merge Axis 1" arrives as its label).
-pub fn box_name(action: &Element) -> String {
-    let own = property(action, "action-label").unwrap_or_default();
-    if own.trim().is_empty() {
-        action_registry::shown_name(action.attribute("type").unwrap_or_default())
-    } else {
-        own
-    }
 }
 
 /// A `<property>`'s value by its name.

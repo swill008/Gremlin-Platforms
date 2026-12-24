@@ -456,6 +456,15 @@ impl FlowEditor {
         self.dialog.is_some()
     }
 
+    /// A settings dialog holds edits not applied yet (05 S26: EDFRAME's leave-the-editor guard
+    /// and its program-exit check): the control box dialog's held edits (USER 1 a; this
+    /// editor's own flag, the one its env answers `control_box_has_edits` from) or an open box
+    /// draft that differs from its box.
+    pub fn settings_have_edits(&self) -> bool {
+        self.edits_flag.load(Ordering::SeqCst)
+            || self.read(|m| m.box_drafts_have_edits()).unwrap_or(false)
+    }
+
     pub fn dialog(&self) -> Option<&Dialog> {
         self.dialog.as_ref()
     }
@@ -764,7 +773,7 @@ impl FlowEditor {
             }
             doc.library
                 .iter()
-                .filter(|a| chart::box_name(a) == name)
+                .filter(|a| gremlin_core::profile_model::box_name(a) == name)
                 .filter_map(|a| a.attribute("id").map(str::to_owned))
                 .collect()
         });

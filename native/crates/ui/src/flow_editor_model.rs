@@ -169,6 +169,9 @@ pub mod qobject {
         /// open dialog is not the control box's.
         #[qinvokable]
         fn control_box_model(self: &FlowEditor) -> *mut QObject;
+        /// A settings dialog holds edits not applied yet (05 S26, the leave guard).
+        #[qinvokable]
+        fn settings_have_edits(self: &FlowEditor) -> bool;
         #[qinvokable]
         fn insert_menu(self: &FlowEditor, from: &QString, point: &QString) -> QString;
         #[qinvokable]
@@ -440,6 +443,10 @@ impl qobject::FlowEditor {
 
     fn get_settings_open(&self) -> bool {
         self.read(Rules::settings_open)
+    }
+
+    fn settings_have_edits(&self) -> bool {
+        self.read(Rules::settings_have_edits)
     }
 
     fn get_can_undo(&self) -> bool {

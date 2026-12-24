@@ -1009,3 +1009,36 @@ fn refused_looks_set_refusal_too() {
     assert_eq!(ed.box_cancel(7), "No settings dialog 7 is open.");
     assert_eq!(ed.refusal(), "No settings dialog 7 is open.");
 }
+
+/// 05 S26 (EDFRAME's leave guard): a settings dialog has edits while the control box dialog
+/// holds some (USER 1 a) or an open box draft differs from its box; with neither it has none.
+/// Fails on the old code: there was no `settings_have_edits`.
+#[test]
+fn settings_have_edits_counts_held_edits_and_box_drafts() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert!(!ed.settings_have_edits(), "nothing open");
+
+    ed.edit_box("s1");
+    assert!(
+        !ed.settings_have_edits(),
+        "the control box dialog holds nothing yet"
+    );
+    ed.edits_flag().store(true, Ordering::SeqCst);
+    assert!(ed.settings_have_edits(), "held control box edits");
+    assert_eq!(ed.box_cancel(0), "");
+    assert!(!ed.settings_have_edits());
+
+    let draft = parsed(&ed.edit_box("k1"))["draft"].as_u64().unwrap();
+    assert!(!ed.settings_have_edits(), "a draft as its box is");
+    {
+        let mut model = env.model.lock().unwrap();
+        let id = gremlin_core::profile_model::DraftId::from_number(draft);
+        let mut settings = model.draft_settings(id).unwrap().clone();
+        settings.set_attribute("changed", "yes");
+        model.set_draft_settings(id, settings);
+    }
+    assert!(ed.settings_have_edits(), "a box draft with edits");
+    assert_eq!(ed.box_cancel(draft), "");
+    assert!(!ed.settings_have_edits());
+}
