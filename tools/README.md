@@ -26,6 +26,8 @@ your own copy (see "Test copies" below).
 | `bundle_report.py` | Reads a Save Diagnostics zip (`python tools/bundle_report.py <zip>`) and prints a one-page summary: the doctor's list, the previous run, the versions, the environment, the errors and the memory. It can search the zip, and compare two zips. |
 | `control_api_reference.py` | Writes `claude/control-api-reference.md` from the saved `help` list, the MCP tool descriptions and the spec. Run it with `--refresh` after a build that changed the calls. |
 | `osc_send.py` | Sends OSC messages to the program, for testing. |
+| `apply_map_fragments.py` | Applies the program-map fragment files (`claude/program-map/fragments/`) to the pages after a merge, then recounts S and Q. `--check` writes nothing. |
+| `count_s_q.py` | Counts the unique S and Q ids per map page and compares them with the README table; `--update-readme` rewrites the table cells. |
 
 ## Test copies
 
