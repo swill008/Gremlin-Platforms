@@ -186,3 +186,17 @@ fn the_store_errors_map_to_codes() {
         "A built-in flow is part of the program, so it has no file."
     );
 }
+
+/// Contract B 4.1 "as rename" (main's answer Q2 a, a WORDS point): a Plain action answers
+/// Rename's sentence on Edit Description, Delete, its question and Show in Folder.
+#[test]
+fn a_plain_action_answers_renames_sentence_on_describe_delete_and_show_in_folder() {
+    let env = fake();
+    let mut win = window(&env);
+    let sentence = "A Plain action can't be renamed.";
+    assert_eq!(win.describe("Tempo", "words"), sentence);
+    assert_eq!(win.delete_question("plain:tempo"), sentence);
+    assert_eq!(win.delete("Tempo"), sentence);
+    assert_eq!(win.show_in_folder("Tempo"), sentence);
+    assert!(env.shown.lock().unwrap().is_empty());
+}

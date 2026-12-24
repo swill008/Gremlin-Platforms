@@ -18,6 +18,11 @@ use crate::backends::action_library::ActionLibraryEnv;
 pub const PLAIN_DUPLICATE: &str = "A Plain action can't be duplicated.";
 /// 16 S172; B-Q9 a.
 pub const PLAIN_RENAME: &str = "A Plain action can't be renamed.";
+/// A Plain action on Edit Description, Delete and Show in Folder: contract B 4.1 says "as
+/// rename", so Rename's sentence. A WORDS point (main's answer Q2 a, 2026-12-24): it reads oddly
+/// for Delete and Show in Folder, and the lead or the user may word them; one constant to change.
+/// The menus and buttons never offer these for a Plain action; only the API meets it.
+pub const PLAIN_OTHER: &str = PLAIN_RENAME;
 /// 16 S171 (Show in Folder of a built-in); B-Q9 a with the words table's B17.
 pub const BUILT_IN_NO_FILE: &str = "A built-in flow is part of the program, so it has no file.";
 /// 13 S179.
@@ -107,7 +112,7 @@ pub fn rename(store: &ActionLibrary, key: &RowKey, name: &str) -> Result<ItemKey
 
 /// 16 S172: any length.
 pub fn describe(store: &ActionLibrary, key: &RowKey, description: &str) -> Answer {
-    match flow_key(key, PLAIN_RENAME) {
+    match flow_key(key, PLAIN_OTHER) {
         Ok(item) => store
             .describe(item, description)
             .map_or_else(|e| of_store_error(&e), |()| Answer::Done),
@@ -117,7 +122,7 @@ pub fn describe(store: &ActionLibrary, key: &RowKey, description: &str) -> Answe
 
 /// 16 S174: removes the item's file, after the question was answered.
 pub fn delete(store: &ActionLibrary, key: &RowKey) -> Answer {
-    match flow_key(key, PLAIN_RENAME) {
+    match flow_key(key, PLAIN_OTHER) {
         Ok(item) => store
             .delete(item)
             .map_or_else(|e| of_store_error(&e), |()| Answer::Done),
@@ -129,7 +134,7 @@ pub fn delete(store: &ActionLibrary, key: &RowKey) -> Answer {
 /// `{title, text, warning, yes, no}`: "Delete <name>?", "<name> will be deleted from Mine.",
 /// "This can't be undone.", the red **Delete** and **Cancel** (focused).
 pub fn delete_question(store: &ActionLibrary, key: &RowKey) -> Answer {
-    let item = match flow_key(key, PLAIN_RENAME) {
+    let item = match flow_key(key, PLAIN_OTHER) {
         Ok(item) => item,
         Err(refused) => return refused,
     };
@@ -153,7 +158,7 @@ pub fn delete_question(store: &ActionLibrary, key: &RowKey) -> Answer {
 
 /// 16 S171 (B-Q5 a; detail 3.8 h): File Explorer on the Action Library folder.
 pub fn show_in_folder(env: &Arc<dyn ActionLibraryEnv>, key: &RowKey) -> Answer {
-    let item = match flow_key(key, PLAIN_RENAME) {
+    let item = match flow_key(key, PLAIN_OTHER) {
         Ok(item) => item,
         Err(refused) => return refused,
     };
