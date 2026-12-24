@@ -18,7 +18,7 @@ use gremlin_core::trace::{OscArea, OscOpts, Tracer};
 
 use super::{
     non_finite, py_float, tag_of, tracer_of, value_text, Kind, LimitedLog, OscRoutes, OscShared,
-    Taps,
+    Taps, NOT_RUNNING_REFUSAL,
 };
 use crate::osc_traffic::Direction;
 
@@ -176,7 +176,7 @@ impl OscSender for UdpOscSender {
             return self.refuse(&target, &address, "OSC output is Off".to_owned());
         }
         if !self.running.load(Ordering::Relaxed) {
-            return self.refuse(&target, &address, "the profile isn't running".to_owned());
+            return self.refuse(&target, &address, NOT_RUNNING_REFUSAL.to_owned());
         }
         let (host, port, name) = match self.resolve(&target) {
             Ok(found) => found,

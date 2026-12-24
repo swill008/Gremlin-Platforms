@@ -71,7 +71,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
              where each goes, and what is selected; the rows (the Memory and Qt categories rows \
              and their parts, and the API, Redraws, Path, User actions, System, Plugin \
              activity and Files rows among them); the axis rate and keep_on; and the trace file's \
-             name and size. Unplugged devices that still have trace settings are listed too \
+             name and size. Each unplugged device that still has selected controls is listed too \
              (connected false, with last_seen). The size limit is the option logs/trace-max-mb.",
         )
         .main_thread()
@@ -289,7 +289,7 @@ fn register_waiting(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
                  data folder and the Device Library folder by <user folder>, <data folder> and \
                  <Device Library folder>; nothing else is removed (settings and logs may hold \
                  file names). The answer gives the privacy check's counts per kind, with file and \
-                 line, never the matched text.",
+                 line, never the matched text. privacy is null when the check could not run.",
             )
             .waits()
             .timeout(LONG_TIMEOUT)

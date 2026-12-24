@@ -1020,3 +1020,19 @@ def test_trace_set_takes_exactly_the_arguments_trace_set_declares() -> None:
         "axis_rate", "controls", "devices", "keep_on", "oos", "rows",
     ]
     assert props["controls"]["anyOf"][0]["type"] == "array"
+
+
+def test_trace_controls_docstring_names_unplugged_devices() -> None:
+    """13 S88 (CA-2): the MCP text says an unplugged device is listed when it still has
+    selected controls, the rule the answer follows."""
+    doc = " ".join((server.gremlin_trace_controls.__doc__ or "").split())
+    assert "Each unplugged device that still has selected controls" in doc, doc
+
+
+def test_log_since_help_says_older_copies() -> None:
+    """13 S155 (CA-2): the saved help of log.since's `which` says the search reads every
+    log and its older copies. The saved list is regenerated after the build (CA-1)."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    calls = json.loads((root / "claude" / "control-api-help.json").read_text(encoding="utf-8"))
+    since = next(c for c in calls if c["name"] == "log.since")
+    assert "every log and its older copies" in since["args"]["which"]["help"]

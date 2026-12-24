@@ -58,6 +58,9 @@ pub const REPEAT_NOTE: &str =
     "(further lines like this not logged until the profile is next started)";
 /// Most messages the queue holds; a flood past this drops the newest and counts them.
 pub const QUEUE_LIMIT: usize = 4096;
+/// The refusal when no Run is going (`osc_output.refusal` and `osc.send`; 13 S147).
+pub const NOT_RUNNING_REFUSAL: &str =
+    "the profile isn't running. Start the profile, then try again.";
 /// Most keys a [`LimitedLog`] counts at once.
 const MAX_KEYS: usize = 1000;
 const DATAGRAM_MAX: usize = 65_535;

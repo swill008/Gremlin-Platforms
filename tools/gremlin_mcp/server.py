@@ -1775,8 +1775,8 @@ def gremlin_trace_set(
 def gremlin_trace_controls(device: _DeviceOpt = None) -> str:
     """The Trace tab's controls: each connected device's axes, buttons and hats
     with what is selected and where each goes, the Trace rows and the axis rate (the
-    trace file's size is the option logs/trace-max-mb). Unplugged devices that still
-    have trace settings are listed too (connected false, last_seen)."""
+    trace file's size is the option logs/trace-max-mb). Each unplugged device that
+    still has selected controls is listed too (connected false, last_seen)."""
     return _call("trace.controls", device=device)
 
 

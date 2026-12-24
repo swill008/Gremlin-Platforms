@@ -96,3 +96,14 @@ def test_the_trace_tab_finds_rows_only_through_the_shared_lookup() -> None:
     assert "RowLookup.find(_rows(), row, _key, _name)" in trace
     for own in ("itemAtIndex", "_treeRow", "toLowerCase()"):
         assert own not in trace, own
+
+
+def test_the_select_action_says_select_and_clear() -> None:
+    """13 S160 (CA-4): the about text of `liveLog.trace.select`'s `checked` argument says
+    select and clear, never "follow" (a word the glossary does not give for a control)."""
+    src = _text(QML / "DialogLiveLog.qml")
+    start = src.index('id: "liveLog.trace.select"')
+    arg = src.index('name: "checked"', start)
+    about = re.search(r'about: "([^"]*)"', src[arg:]).group(1)
+    assert "select" in about and "clear" in about, about
+    assert "follow" not in about, about

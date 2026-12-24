@@ -1050,3 +1050,37 @@ fn the_help_names_the_new_parts_and_what_the_calls_give() {
     );
     assert!(bundle.contains("never the matched text"), "{bundle}");
 }
+
+/// The summary a call's help gives (the list the `help` call answers).
+fn summary_of(api: &ControlApi, name: &str) -> String {
+    let calls = api.calls_list();
+    calls
+        .as_array()
+        .and_then(|list| list.iter().find(|c| c["name"] == json!(name)))
+        .and_then(|c| c["summary"].as_str())
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// 13 S88 (CA-2): the trace.controls help says an unplugged device is listed when it still
+/// has selected controls, the rule the answer follows. The old help said "trace settings".
+#[test]
+fn trace_controls_help_names_the_unplugged_rule() {
+    let api = api_of(parts("help-unplugged"));
+    let summary = summary_of(&api, "trace.controls");
+    assert!(
+        summary.contains("Each unplugged device that still has selected controls"),
+        "{summary}"
+    );
+}
+
+/// 13 S93 (CA-5): support.bundle's help says privacy is null when the check could not run.
+#[test]
+fn support_bundle_help_mentions_null_privacy() {
+    let api = api_of(parts("help-privacy"));
+    let summary = summary_of(&api, "support.bundle");
+    assert!(
+        summary.contains("privacy is null when the check could not run"),
+        "{summary}"
+    );
+}

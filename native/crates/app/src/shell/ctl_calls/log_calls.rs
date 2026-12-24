@@ -225,7 +225,7 @@ pub(crate) fn since_spec() -> CallSpec {
     .arg(
         "which",
         Arg::new(ArgType::Str)
-            .help("The system or trace log; all (search only: every log and its backup).")
+            .help("The system or trace log; all (search only: every log and its older copies).")
             .choices(vec![json!("all"), json!("system"), json!("trace")]),
     )
     .arg(
