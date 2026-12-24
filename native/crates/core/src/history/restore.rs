@@ -37,13 +37,15 @@ impl History {
         // Post-C batch 2 (the lead): "A whole-profile copy the program can't open is not
         // written. Restore refuses with the reason, instead of writing it and telling the user
         // to open it." The reason is the one File › Load Profile gives, from the program's own
-        // reader.
+        // reader; V3b (rv4-N3, the lead: "one refusal sentence, not two stacked; keep the
+        // reader's own reason"): its own reason only, without the load's "The profile can't be
+        // used:" in front.
         if let Err(why) = crate::profile_model::ProfileModel::load_python(
             &text,
             None,
             &crate::profile_model::LoadContext::default(),
         ) {
-            return (false, format!("It couldn't be restored: {why}"));
+            return (false, format!("It couldn't be restored: {}", why.detail()));
         }
         let original = Self::profile_path(entry);
         let at = at_of(entry);

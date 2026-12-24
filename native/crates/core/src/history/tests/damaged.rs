@@ -225,7 +225,8 @@ fn a_whole_profile_copy_the_program_cant_open_is_not_written() {
         let reason =
             crate::profile_model::ProfileModel::load_python(text, None, &Default::default())
                 .expect_err("the kept text doesn't open")
-                .to_string();
+                .detail()
+                .to_owned();
         let id = whole_profile_entry(&h, text);
         let r = h.restore(&id, "after", false);
         assert!(!r.ok, "{r:?}");
@@ -246,5 +247,26 @@ fn a_whole_profile_copy_that_opens_is_written() {
     assert!(r.message.starts_with("Written as "), "{}", r.message);
     assert_eq!(lock(&host.written).len(), 1);
     assert_eq!(lock(&host.written)[0].1, text);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// V3b (rv4-N3; the lead: "one refusal sentence, not two stacked; keep the reader's own
+/// reason"): Q3c's HP1 (a version 17 body marked 16, which the converter leaves alone by its
+/// shape) is refused in one sentence, the reader's own reason after "It couldn't be restored:".
+/// Old code: "It couldn't be restored: The profile can't be used: This file says ...".
+#[test]
+fn a_refused_whole_profile_copy_says_one_refusal_with_the_readers_own_reason() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let id = whole_profile_entry(
+        &h,
+        include_str!("../testdata/q3c_hp1_snapshot_v17_marked_16.xml"),
+    );
+    let r = h.restore(&id, "after", false);
+    assert!(!r.ok, "{r:?}");
+    assert_eq!(
+        r.message,
+        "It couldn't be restored: This file says version 16 but is already in the new layout."
+    );
+    assert!(lock(&host.written).is_empty(), "nothing is written");
     let _ = std::fs::remove_dir_all(dir);
 }
