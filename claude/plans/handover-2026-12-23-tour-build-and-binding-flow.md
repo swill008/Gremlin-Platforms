@@ -1122,3 +1122,4 @@ approved heavy work when it does). The status window (DISPLAY6) and the agent lo
 - 16:40 qflake FETCHED (box/qflake cd4eea0fc): the queue-full test helper waits for its hold to run (test-only, cfg(test)); fail-first by a probe; 5/5 under load.
 - 16:44 Box VM clean-up 4 (the user's rule; lead checked): a) target-swp, target-ocpfix, target-ocp, target-f8b (after 15 min), target-beh5 (debug+release only, ~17.7 GB); target-c kept. Tell the user when done.
 - 16:46 Box VM clean-up 4 DONE: D: 18.4 -> 33.3 GB (~15 GB freed): target-swp, target-ocpfix, target-ocp debug; target-beh5 release; target-f8b debug (after 15 min). target-c and in-use folders untouched. Told the user.
+- 16:49 The box: a NEW load flake seen once: app library_host::tests::a_library_change_while_a_profile_loads_lands_on_one_profile_whole (tests.rs:214). t9fix traces it with a probe; a test fault -> box/libflake; a real program race -> lettered options first.
