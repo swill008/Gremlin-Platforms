@@ -133,6 +133,7 @@ pub(super) fn flow(
                 to: (*to).to_owned(),
             })
             .collect(),
+        stick: None,
         osc_targets: Vec::new(),
         texts: None,
     }
