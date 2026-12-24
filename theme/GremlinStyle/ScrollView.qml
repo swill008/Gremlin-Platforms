@@ -20,8 +20,22 @@ T.ScrollView {
     // depend on the room of the vertical one), so it never draws over the content
     // (09 S195, T26). A view that fits keeps no room. A view may set its own padding.
     // Read from the sizes, not from the bar's own state, which depends on this padding.
-    rightPadding: ScrollBar.vertical.policy !== T.ScrollBar.AlwaysOff
-                  && contentHeight > availableHeight ? ScrollBar.vertical.implicitWidth : 0
+    // The state is set from the size changes, not bound: wrapping content gets narrower by the
+    // room, so a binding would loop (room -> width -> content height -> room). Both states can
+    // be self-consistent at one height; the state that holds stays. It is set a turn later, not inside
+    // the change that asked for it, so the width is not changed from inside its own evaluation.
+    property bool _room: false
+    function _updateRoom() {
+        _room = ScrollBar.vertical.policy !== T.ScrollBar.AlwaysOff && contentHeight > availableHeight
+    }
+    onContentHeightChanged: Qt.callLater(_updateRoom)
+    onAvailableHeightChanged: Qt.callLater(_updateRoom)
+    Component.onCompleted: _updateRoom()
+    Connections {
+        target: control.ScrollBar.vertical
+        function onPolicyChanged() { Qt.callLater(control._updateRoom) }
+    }
+    rightPadding: _room ? ScrollBar.vertical.implicitWidth : 0
 
     ScrollBar.vertical: ScrollBar {
         parent: control
