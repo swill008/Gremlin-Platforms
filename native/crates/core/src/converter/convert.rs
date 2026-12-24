@@ -10,7 +10,8 @@
 //! The old lists handed one value along: a Response Curve, an Axis Sensitivity or a Merge Axis
 //! changed it for the actions after it in its list (05 S152). A connection gives each box its own
 //! copy (16 S17), so the actions after such a box are connected from its out point, after its
-//! own; every press keeps its result (16 S314).
+//! own; every press keeps its result (16 S314). A Condition holding one handed it on too: the
+//! actions after the Condition follow the end of each of its branches ([`carry`]).
 //!
 //! A connection's id, the id of a box that can't keep its old one (a copy) and the id of a start
 //! that can't keep its root's are made from the link (the lead's D-1 b), so the same link gets
@@ -22,9 +23,9 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
-use super::memory_split::{leaks_out_of_condition, MemoryRule};
+use super::memory_split::MemoryRule;
 use super::old_reader::{self, OldBinding, OldLibrary, CHANGED_THE_VALUE, REFERENCE, ROOT};
-use super::{detect, link_id, ConvertError, Converted, KeptByHand, Unused};
+use super::{carry, detect, link_id, ConvertError, Converted, KeptByHand, Unused};
 use crate::action_write::is_label_or_mode;
 use crate::device_zip::{dumps_indent2, GMAP_JSON, WIRES_ENTRY};
 use crate::flow::{self, BoxConnection, FlowGraph, Lane, StartRef, OUT};
@@ -35,10 +36,6 @@ use crate::profile_xml::{
 };
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
-/// ONE-TIME (OT-8): why a file with a value changer inside a Condition can't be converted.
-const LEAK: &str =
-    "A Response Curve, Axis Sensitivity or Merge Axis inside a Condition changes the \
-    value the actions after the Condition get, and connections can't keep that.";
 const LOOP: &str =
     "An action holds itself, so its binding never ran; this file can't be converted.";
 
@@ -79,6 +76,9 @@ struct Walk<'a, 'n> {
     made_at: HashMap<String, usize>,
     taken: HashSet<String>,
     path: Vec<String>,
+    /// How the binding being walked treats its input (its Treat as); empty for the boxes no
+    /// binding reaches.
+    behavior: String,
 }
 
 /// The link of a connection, or of the box it reaches, that its id is made from (D-1 b): the box
@@ -110,6 +110,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             made_at: HashMap::new(),
             taken: HashSet::new(),
             path: Vec::new(),
+            behavior: String::new(),
         }
     }
 
@@ -171,6 +172,7 @@ impl<'a, 'n> Walk<'a, 'n> {
         let link = start_link(input, place, &old.root);
         let start = self.fresh(root.attribute("id").unwrap_or(&old.root), Some(&link));
         self.starts.insert(start.clone(), Vec::new());
+        self.behavior.clone_from(&old.behavior);
         let source = Source {
             from: start.clone(),
             point: OUT.to_owned(),
@@ -233,18 +235,38 @@ impl<'a, 'n> Walk<'a, 'n> {
             let later = last.is_some_and(|last| i < last) || continues;
             let kind = old_reader::kind_of(action);
             let id = action.attribute("id").unwrap_or_default();
-            if later && kind == "condition" && leaks_out_of_condition(library, id, 0) {
-                return Err(ConvertError::CheckFailed(LEAK.to_owned()));
+            let after = &ids[i + 1..];
+            let carried = later && carry::carries(library, action);
+            if carried {
+                let why = carry::refused(
+                    library,
+                    action,
+                    after,
+                    continues,
+                    &self.behavior,
+                    &mut self.memory,
+                );
+                if let Some(why) = why {
+                    return Err(ConvertError::CheckFailed(why));
+                }
             }
             if self.path.contains(&old_reader::key(id)) {
                 return Err(ConvertError::Unreadable(LOOP.to_owned()));
+            }
+            if carried {
+                // 16 S314: the rest of this list follows the end of each of the Condition's
+                // branches (its own box: the branches carry this place's rest).
+                let (box_id, _) = self.box_for(action, true, Some((&current, n)));
+                self.connect(&current, n, &box_id);
+                self.made_box(action, &box_id, false, after)?;
+                return Ok(current);
             }
             let changes = CHANGED_THE_VALUE.contains(&kind);
             let own_box = self.memory.copied(library, id) || (changes && later);
             let (box_id, new) = self.box_for(action, own_box, Some((&current, n)));
             self.connect(&current, n, &box_id);
             let end = if new {
-                self.made_box(action, &box_id, later)?
+                self.made_box(action, &box_id, later, &[])?
             } else {
                 None
             };
@@ -292,12 +314,15 @@ impl<'a, 'n> Walk<'a, 'n> {
     }
 
     /// Makes the box `box_id` from `action`: its settings, then its lists as connections. For a
-    /// Merge Axis, answers where its list ends (the actions after it follow from there).
+    /// Merge Axis, answers where its list ends (the actions after it follow from there). `after`:
+    /// for a Condition that handed a changed value on, the ids after it in its list, which end
+    /// each of its branches ([`carry::branches`]); empty otherwise.
     fn made_box(
         &mut self,
         action: &Element,
         box_id: &str,
         later: bool,
+        after: &[String],
     ) -> Result<Option<Source>, ConvertError> {
         let kind = old_reader::kind_of(action).to_owned();
         let mut element = old_reader::settings_of_old(action);
@@ -310,8 +335,13 @@ impl<'a, 'n> Walk<'a, 'n> {
         self.at.insert(box_id.to_owned(), self.boxes.len());
         self.boxes.push(element);
         let key = old_reader::key(action.attribute("id").unwrap_or_default());
+        let lists = if after.is_empty() {
+            old_reader::lists_of(action)
+        } else {
+            carry::branches(action, after)
+        };
         let mut end = None;
-        for list in old_reader::lists_of(action) {
+        for list in lists {
             let merge_out = kind == "merge-axis" && list.point == OUT;
             let source = Source {
                 from: box_id.to_owned(),
@@ -352,6 +382,7 @@ impl<'a, 'n> Walk<'a, 'n> {
     /// it holds after it (box review E-4).
     fn keep_unreached(&mut self, heads: &[&Element], mode: &str) -> Result<(), ConvertError> {
         let library = self.library;
+        self.behavior.clear();
         for head in heads {
             let id = head.attribute("id").unwrap_or_default();
             let own = self.memory.copied(library, id);
@@ -359,7 +390,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             if !new {
                 continue;
             }
-            self.made_box(head, &box_id, false)?;
+            self.made_box(head, &box_id, false, &[])?;
             if let Some(&at) = self.at.get(&box_id) {
                 let lane = Lane {
                     mode: mode.to_owned(),

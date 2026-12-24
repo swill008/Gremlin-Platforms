@@ -4,6 +4,7 @@
 //! `converter/testdata/` (16 RB5); the builders below write old-layout XML for one case each.
 
 mod carriers;
+mod conditions;
 mod files;
 mod lists;
 mod points;

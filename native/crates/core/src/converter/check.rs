@@ -11,10 +11,13 @@
 //!
 //! The old lists handed one value along (05 S152): the actions after a Response Curve, an Axis
 //! Sensitivity or a Merge Axis in a list got the changed value, so in the new layout they follow
-//! its out point, after its own connections; the old side is read that way here.
+//! its out point, after its own connections; the old side is read that way here. A Condition
+//! holding one handed the changed value on too: the actions after it are read as the end of each
+//! of its branches (`carry`, 16 S314).
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::carry;
 use super::old_reader::{self, OldLibrary, CHANGED_THE_VALUE, REFERENCE, ROOT};
 use crate::action_registry;
 use crate::flow::{self, FlowGraph, OUT};
@@ -99,7 +102,8 @@ fn name_of(input: &Element) -> (String, Option<String>) {
     )
 }
 
-/// An old list read as places: the actions after a value changer follow its out point.
+/// An old list read as places: the actions after a value changer follow its out point, and the
+/// actions after a Condition holding one end each of its branches.
 fn old_list(
     library: &OldLibrary<'_>,
     ids: &[String],
@@ -116,7 +120,8 @@ fn old_list(
             .iter()
             .map(|a| a.attribute("id").unwrap_or_default().to_owned())
             .collect();
-        let changes = CHANGED_THE_VALUE.contains(&old_reader::kind_of(action));
+        let changes = CHANGED_THE_VALUE.contains(&old_reader::kind_of(action))
+            || carry::carries(library, action);
         let carried = if changes { rest.as_slice() } else { &[] };
         out.push(old_place(library, action, carried, path)?);
         if !carried.is_empty() {
@@ -126,7 +131,8 @@ fn old_list(
     Ok(out)
 }
 
-/// One old action at one place; `after` are the ids that follow its out point after its own.
+/// One old action at one place; `after` are the ids that follow its out point after its own (a
+/// Condition's: that end each of its branches).
 fn old_place(
     library: &OldLibrary<'_>,
     action: &Element,
@@ -139,11 +145,15 @@ fn old_place(
         return Err(HOLDS_ITSELF.to_owned());
     }
     path.push(key);
-    let mut lists: Vec<(String, Vec<String>)> = old_reader::lists_of(action)
-        .into_iter()
-        .map(|l| (l.point, l.ids))
-        .collect();
-    if !after.is_empty() {
+    let branches = !after.is_empty() && kind == "condition";
+    let lists = if branches {
+        carry::branches(action, after)
+    } else {
+        old_reader::lists_of(action)
+    };
+    let mut lists: Vec<(String, Vec<String>)> =
+        lists.into_iter().map(|l| (l.point, l.ids)).collect();
+    if !after.is_empty() && !branches {
         match lists.iter_mut().find(|(point, _)| point == OUT) {
             Some((_, ids)) => ids.extend_from_slice(after),
             None => lists.push((OUT.to_owned(), after.to_vec())),
