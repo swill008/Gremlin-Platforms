@@ -64,6 +64,7 @@ fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
     let known = Known {
         facts: None,
         run: FlowRunState::default(),
+        values: Default::default(),
     };
     let button2 = View::Control {
         device: STICK.to_owned(),

@@ -129,6 +129,7 @@ fn chart_of(xml: &str) -> Value {
     let known = Known {
         facts: None,
         run: FlowRunState::default(),
+        values: Default::default(),
     };
     build(&model, &known, &View::Everything, "").json
 }
@@ -139,10 +140,8 @@ fn line(chart: &Value, id: &str) -> String {
         .unwrap()
         .iter()
         .find(|b| b["id"] == id)
-        .unwrap_or_else(|| panic!("no box {id}: {chart}"))["line"]
-        .as_str()
-        .unwrap()
-        .to_owned()
+        .map(crate::flow_editor_window::box_lines::joined_text)
+        .unwrap_or_else(|| panic!("no box {id}: {chart}"))
 }
 
 /// 16 S67, S109 (CHECK-PF-TEXT should-fix 1-4): a box's settings line is its settings, never
