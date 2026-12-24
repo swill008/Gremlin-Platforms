@@ -19,6 +19,7 @@ mod library;
 mod load;
 mod load_error;
 mod load_repair;
+pub(crate) use load_repair::fresh_ids_report;
 pub mod refusal;
 mod saved;
 mod snapshots;

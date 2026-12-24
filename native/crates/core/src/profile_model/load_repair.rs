@@ -11,7 +11,7 @@ use super::*;
 /// ([`crate::flow::fresh_ids_line`]), naming the controls whose bindings hold the starts and
 /// boxes it touched (a box no input reaches by its label), as the missing-connection line
 /// names them. None when no id was given anew.
-pub(super) fn fresh_ids_report(doc: &Profile, fresh: &crate::flow::FreshIds) -> Option<String> {
+pub(crate) fn fresh_ids_report(doc: &Profile, fresh: &crate::flow::FreshIds) -> Option<String> {
     if fresh.count == 0 {
         return None;
     }
