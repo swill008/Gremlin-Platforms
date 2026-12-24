@@ -9,6 +9,7 @@ copy and the refusals are tested on fake folders and a fake process."""
 import json
 import pathlib
 import subprocess
+import types
 import sys
 from pathlib import Path
 
@@ -246,3 +247,60 @@ def test_start_points_the_copy_at_the_res_folder_beside_the_program(
     with pytest.raises(RuntimeError, match="stop here"):
         test_copy.start(tmp_path / "home", exe=exe)
     assert seen["env"]["GREMLIN_RESOURCE_DIR"] == str(tmp_path / "res")
+
+
+def test_copy_gets_fonts_and_a_1920x1200_off_screen_screen(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No text was drawn without QT_QPA_FONTDIR and the screen was 800x800: a plain start
+    now passes the fonts folder in the environment and a 1920x1200 screen file."""
+    fonts = tmp_path / "Windows" / "Fonts"
+    fonts.mkdir(parents=True)
+    monkeypatch.setenv("WINDIR", str(tmp_path / "Windows"))
+    monkeypatch.delenv("QT_QPA_FONTDIR", raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
+    env: dict[str, str] = {}
+    args = test_copy.screen_setup(home, env, ["--x"], None)
+    assert env["QT_QPA_FONTDIR"] == str(fonts)
+    assert args[:3] == ["--x", "-platform", args[2]]
+    assert args[2].startswith("offscreen:configfile=")
+    screen = json.loads((home / test_copy.SCREEN_FILE).read_text(encoding="utf-8"))
+    assert (screen["screens"][0]["width"], screen["screens"][0]["height"]) == (
+        1920,
+        1200,
+    )
+    # the drive colon would break Qt's option parser
+    assert ":" not in test_copy.screen_config_arg(Path("E:/a/b.json")).split("=", 1)[1]
+
+
+def test_screen_setup_leaves_a_named_screen_and_own_platform_alone(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("QT_QPA_FONTDIR", raising=False)
+    env: dict[str, str] = {}
+    assert test_copy.screen_setup(tmp_path, env, ["a"], r"\\.\DISPLAY2") == ["a"]
+    assert "QT_QPA_FONTDIR" not in env
+    own = ["-platform", "offscreen"]
+    assert test_copy.screen_setup(tmp_path, {}, own, None) == own
+    assert not (tmp_path / test_copy.SCREEN_FILE).exists()
+
+
+def test_send_axis_steps_the_fake_clock_past_the_axis_rate_window(
+    tmp_path: pathlib.Path,
+) -> None:
+    """C2-2: an axis move right after Run start lit nothing because its record waits for
+    the axis-rate window to end on the fake clock; send_axis steps the clock past it."""
+    calls: list[tuple[str, dict]] = []
+
+    class Fake:
+        def call(self, name: str, **args: object) -> dict:
+            calls.append((name, args))
+            return {"axis_rate": 4.0} if name == "trace.controls" else {"handled": True}
+
+    guard = test_copy.RealDataGuard(tmp_path)
+    copy = test_copy.TestCopy(tmp_path, types.SimpleNamespace(pid=1), _Log(), guard)  # type: ignore[arg-type]
+    copy.client = Fake()  # type: ignore[assignment]
+    assert copy.send_axis("Test Stick", 1, 0.42) == {"handled": True}
+    assert [c[0] for c in calls] == ["test.send_input", "trace.controls", "test.step_clock"]
+    assert calls[-1][1] == {"ms": 260}  # 1 / 4 per second + 10 ms
