@@ -292,10 +292,7 @@ mod tests {
     fn reading_a_missing_log_setting_gives_the_default_and_logs_nothing() {
         use crate::error::LOGGED;
         let dir = temp("missing_setting");
-        let config = Config::open(
-            dir.join(SETTINGS_FILE),
-            Arc::new(crate::clock::SystemClock),
-        );
+        let config = Config::open(dir.join(SETTINGS_FILE), Arc::new(crate::clock::SystemClock));
         crate::log::tests::test_log();
         let _ = LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
         assert_eq!(MAX_MB.read(&config), MAX_MB.default);
@@ -309,10 +306,7 @@ mod tests {
     #[test]
     fn a_saved_log_setting_is_read() {
         let dir = temp("saved_setting");
-        let config = Config::open(
-            dir.join(SETTINGS_FILE),
-            Arc::new(crate::clock::SystemClock),
-        );
+        let config = Config::open(dir.join(SETTINGS_FILE), Arc::new(crate::clock::SystemClock));
         let range = serde_json::json!({"min": COPIES.low, "max": COPIES.high});
         config
             .register(
