@@ -4430,7 +4430,7 @@
    }
   },
   "name": "window.read",
-  "summary": "A window's shown text, buttons, checks and fields {window}."
+  "summary": "A window's shown text, buttons, checks and fields {window}; the Binding Flow Editor also gives its chart as flowEditor."
  },
  {
   "args": {

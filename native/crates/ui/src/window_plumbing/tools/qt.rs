@@ -205,6 +205,11 @@ impl Seam for QtSeam {
         (!text.is_empty()).then_some(text)
     }
 
+    fn flow_chart_json(&self, window: usize) -> Option<String> {
+        let text = ffi::flow_chart_json(window);
+        (!text.is_empty()).then_some(text)
+    }
+
     fn animations_off(&self, off: bool) {
         ffi::animations_set(off);
     }
