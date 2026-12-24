@@ -3580,3 +3580,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: compile check round 1 of pf9/batch (fmt + 4 clippy, warm j3): 11 errors from unbuilt writer code | compile check | 4-8 min | 4 min | 13:19-13:23 |
 | 2026-12-24 | BUILD-FIX (Sonnet, cargo in warm j3): pf9/batch compile-clean in 4 rounds (path, cfg_attr, a test const, 3 register calls, 2 clippy lints, fmt over 26 files) | batch compile fixer | rough guess 15-30 min | 10 min | 13:23-13:33 |
 | 2026-12-24 | FIX-GATEOPEN (Sonnet, no cargo): Module Setup opened from the editor is owned by the editor window, 1 QML test | QML fix without cargo | 5-10 min | 2 min | 13:25-13:27 |
+| 2026-12-24 | GATES-MOVE (Opus, no cargo): every chart item movable + places, auto-arrange only by Tidy, free control box; 2 commits, 13 tests | Opus new feature without cargo | rough guess 25-45 min | 40 min | 13:05-13:45 |
+| 2026-12-24 | SCOUT-LIBDRAG (Opus, test copy D): Library drag cause proven (hot spot), fix + QML test ready | Opus trace + test copy | 15-20 min | 19 min | 13:34-13:53 |
+| 2026-12-24 | trial8-build-and-checks workflow: release build 2.5 min + deploy; Rust suites 7 fails (6 new); QML 5 new fails; post-build blocked by a running test copy; installer 1 min | build + suites + installer | rough guess 60-90 min | 18 min (post-build not run) | 13:37-13:55 |
