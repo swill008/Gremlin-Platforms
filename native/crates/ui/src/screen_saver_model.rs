@@ -970,3 +970,65 @@ pub fn activity(physical_id: &str) {
         now: now(),
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use gremlin_os_win::power_requests::{
+        merge, parse_override_types, parse_overrides, parse_requests, split,
+    };
+
+    use crate::screen_saver_window::{self as w, ProgramInfo, RequestsResult, PROGRAMS, SYSTEM};
+
+    /// A Refresh Programs scan the way the backend reads it: powercfg's requests and overrides
+    /// text through parse, merge and split, then each list through the real row builder.
+    fn both_lists(requests: &str, overrides: &str) -> Vec<w::ProgramRow> {
+        let rows = merge(
+            parse_requests(requests),
+            &parse_overrides(overrides),
+            Some(&parse_override_types(overrides)),
+        );
+        let (display, system) = split(&rows, &|_| {});
+        let mut out = Vec::new();
+        for (which, list) in [(PROGRAMS, display), (SYSTEM, system)] {
+            let infos: Vec<ProgramInfo> = list
+                .into_iter()
+                .map(|p| ProgramInfo {
+                    name: p.name,
+                    path: p.path,
+                    kinds: p.kinds,
+                    ignored: p.ignored,
+                    kind: p.kind,
+                    detail: p.detail,
+                    also_awake: p.also_awake,
+                })
+                .collect();
+            let step = w::take_requests(which, &RequestsResult::Rows(infos), "12:00");
+            out.extend(step.rows.unwrap_or_default());
+        }
+        out
+    }
+
+    /// The QML row key is `<kind>:<name>` and a lookup finds the row by it, so no two rows of the
+    /// Programs and System lists may share a kind and a name (in any letter case). The sample has
+    /// one name under three kinds, one process asked twice (the scan keeps one), and an ignored
+    /// caller that is not asking now.
+    #[test]
+    fn programs_and_system_rows_never_share_kind_and_name() {
+        let requests = "DISPLAY:\n[PROCESS] C:\\Games\\a.exe\n[PROCESS] D:\\Old\\A.exe\n[SERVICE] a.exe\nSYSTEM:\n[SERVICE] Svc\n[DRIVER] a.exe\n";
+        let overrides = "[PROCESS]\nold.exe DISPLAY\n[SERVICE]\nSvc SYSTEM\n";
+        let rows = both_lists(requests, overrides);
+        assert_eq!(rows.len(), 5, "{rows:?}");
+        let mut keys: Vec<(String, String)> = rows
+            .iter()
+            .map(|r| (r.kind.clone(), r.name.to_lowercase()))
+            .collect();
+        keys.sort();
+        let total = keys.len();
+        keys.dedup();
+        assert_eq!(
+            keys.len(),
+            total,
+            "two rows share a kind and name: {rows:?}"
+        );
+    }
+}
