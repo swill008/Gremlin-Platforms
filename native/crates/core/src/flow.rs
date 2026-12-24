@@ -16,7 +16,7 @@ pub mod xml;
 pub use graph::{FlowGraph, Holder};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
-    add_connection, connections_of, lane_of, move_connection, place_of, remap_ids,
+    add_connection, connections_of, for_each_id, lane_of, move_connection, place_of, remap_ids,
     remove_connection, set_lane, set_place, settings_of, with_settings,
 };
 

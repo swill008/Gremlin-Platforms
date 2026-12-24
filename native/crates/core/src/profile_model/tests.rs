@@ -915,10 +915,6 @@ fn uuid_helpers() {
     assert_eq!(normalize_uuid(&id), id);
     assert_eq!(&id[14..15], "4");
     assert_ne!(random_uuid(), id);
-    assert_eq!(
-        uuids_in("x AAAAAAAA-1111-4111-8111-111111111111 y").len(),
-        1
-    );
 }
 
 /// RUST-PROFILE-SECTIONS: the old program's `Profile.from_xml` then `to_xml`

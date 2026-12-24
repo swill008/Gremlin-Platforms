@@ -307,20 +307,27 @@ fn settings_are_read_and_written_without_touching_the_place_connections_or_lane(
     assert_eq!(lane_of(&written), lane_of(&action));
 }
 
+/// RF-5, the one list of ids: a box's and a start's id, a connection's id and `to`, a lane's
+/// start, at any depth; nothing else, even when it is written the same as an id.
 #[test]
-fn remap_ids_changes_connection_ids_targets_and_lane_bindings_at_any_depth() {
+fn remap_ids_changes_box_start_and_connection_ids_and_nothing_else_at_any_depth() {
     let mut library = element(&format!(
         r#"<library>{BOX}<action id="b" type="test-box">
-            <connect id="c9" point="out" to="a"/></action></library>"#
+            <connect id="c9" point="out" to="a"/></action>
+            <binding id="s1"><connect id="c5" to="a"/></binding></library>"#
     ));
     let map: HashMap<String, String> = [
         ("a", "A"),
         ("b", "B"),
         ("c1", "C1"),
+        ("c5", "C5"),
         ("c9", "C9"),
         ("s1", "S1"),
         ("test-box", "wrong"),
         ("Fire", "wrong"),
+        ("Combat", "wrong"),
+        ("first", "wrong"),
+        ("40", "wrong"),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_owned(), v.to_owned()))
@@ -328,9 +335,10 @@ fn remap_ids_changes_connection_ids_targets_and_lane_bindings_at_any_depth() {
     remap_ids(&mut library, &map);
 
     let boxes: Vec<&Element> = library.elements().collect();
-    // The boxes' own ids are their owner's to change.
-    assert_eq!(boxes[0].attribute("id"), Some("a"));
-    assert_eq!(boxes[1].attribute("id"), Some("b"));
+    assert_eq!(boxes[0].attribute("id"), Some("A"));
+    assert_eq!(boxes[1].attribute("id"), Some("B"));
+    assert_eq!(boxes[2].attribute("id"), Some("S1"));
+    assert_eq!(listed(boxes[2]), vec![row("C5", OUT, "A", 1)]);
     assert_eq!(
         listed(boxes[0]),
         vec![
@@ -341,8 +349,11 @@ fn remap_ids_changes_connection_ids_targets_and_lane_bindings_at_any_depth() {
         ]
     );
     assert_eq!(listed(boxes[1]), vec![row("C9", OUT, "A", 1)]);
-    assert_eq!(lane_of(boxes[0]).unwrap().binding.as_deref(), Some("S1"));
-    // Only connections and lanes hold ids: a box's kind and its settings are never changed.
+    let lane = lane_of(boxes[0]).unwrap();
+    assert_eq!(lane.binding.as_deref(), Some("S1"));
+    // A box's kind, a lane's mode, a point, a place and the settings are never changed.
+    assert_eq!(lane.mode, "Combat");
+    assert_eq!(place_of(boxes[0]), Some(Place { x: 40, y: 120 }));
     assert_eq!(boxes[0].attribute("type"), Some("test-box"));
     assert_eq!(
         boxes[0]

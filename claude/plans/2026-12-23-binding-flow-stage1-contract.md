@@ -339,15 +339,20 @@ impl FlowGraph {
 }
 ```
 
-RF-5: ids are made canonical once, as they come in, by one owner: `profile_xml::canonical_ids` (a box's `id`, its
-`<connect to>` and `<lane binding>`, and a start's `id`, anywhere under the node), plus `read_input`, which makes the
-starts it returns canonical (a start's `id` and its connections' `from` and `to`). Canonical is `profile_model::normalize_uuid`:
-lower case, no braces, no `urn:uuid:`, hyphens in place. An id that is not a UUID stays as written. The ways in, all
-through that owner: the profile file (`read_root`), a kept copy (`check_snapshot`, so every `put_input` caller), a Device
-Pack, History, Library-copy or control API import snapshot (`add_inputs`, which canonicalises the blocks before it
-remaps ids, so an id written without hyphens is remapped like any other and never becomes one the profile has), and a
-Library file (`bound_inputs`). So LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`,
-which also compares through `normalize_uuid` (ids it hands back are the ones given).
+RF-5: ids are made canonical once, as they come in, by one owner: `profile_xml::canonical_ids`. The one list of ids
+is `flow::xml::for_each_id` (a box's and a start's `id`, a `<connect id>` and `to`, a `<lane binding>`, anywhere under
+the node); `canonical_ids` and `flow::remap_ids` both walk it, and nothing else in a box or start is an id (its kind, a
+lane's mode, a point and a place are never changed). `read_input` reads each start from canonical text, so the starts
+it returns are canonical (id, connection ids, `from` and `to`). Canonical is `profile_model::normalize_uuid`: lower case,
+no braces, no `urn:uuid:`, hyphens in place. An id that is not a UUID stays as written. The ways in, all through that
+owner: the profile file (`read_root`); a kept copy (`check_snapshot`, so every `put_input` caller, History's restore
+among them); a Device Pack, Library-copy or control API import snapshot (`add_inputs`, which reads the blocks and makes
+them canonical once, before anything else); and a Library file (`bound_inputs`). With `remap`, `add_inputs` gives every
+incoming id the profile already has (a box's, a start's or a connection's, compared without case, whatever its form: a
+UUID, a word, a word with a UUID in it, one with `&`, `<` or `"`) a fresh id on the parsed blocks through
+`flow::remap_ids`, so a box, start or connection already there is never replaced; one id written on a box, a start and
+the connections or lanes that name it gets one fresh id. So LOAD, ENGINE, UNDO and every other reader compare ids raw,
+and agree with `FlowGraph`, which also compares through `normalize_uuid` (ids it hands back are the ones given).
 
 A box is a Wait box when its kind is `action_registry::WAIT`. Health's loop check and LOAD read loops through
 `FlowGraph::of(profile).loops_without_wait()`; there is no separate loop report type.

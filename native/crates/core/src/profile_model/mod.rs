@@ -692,54 +692,6 @@ fn parse_input(node: &Element, has_box: impl Fn(&str) -> bool) -> Result<Input> 
     Ok(input)
 }
 
-/// UUID-shaped text in `text`, lower case, in order.
-fn uuids_in(text: &str) -> Vec<(usize, String)> {
-    let bytes = text.as_bytes();
-    let shape = [8usize, 4, 4, 4, 12];
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i + 36 <= bytes.len() {
-        let mut pos = i;
-        let mut ok = true;
-        for (g, len) in shape.iter().enumerate() {
-            if !bytes[pos..pos + len].iter().all(u8::is_ascii_hexdigit) {
-                ok = false;
-                break;
-            }
-            pos += len;
-            if g < 4 {
-                if bytes[pos] != b'-' {
-                    ok = false;
-                    break;
-                }
-                pos += 1;
-            }
-        }
-        if ok {
-            out.push((i, text[i..i + 36].to_ascii_lowercase()));
-            i += 36;
-        } else {
-            i += 1;
-        }
-    }
-    out
-}
-
-/// `text` with each id of `new_ids` (lower case) replaced, in one pass.
-fn swap_uuids(text: &str, new_ids: &HashMap<String, String>) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut last = 0;
-    for (at, old) in uuids_in(text) {
-        if let Some(new) = new_ids.get(&old) {
-            out.push_str(&text[last..at]);
-            out.push_str(new);
-            last = at + old.len();
-        }
-    }
-    out.push_str(&text[last..]);
-    out
-}
-
 fn action_label(action: &Element) -> String {
     action
         .elements()

@@ -935,8 +935,10 @@ fn assert_remap_keeps_existing(box_id: &str, start_id: &str, to: &str) {
     let input = snap
         .input
         .replace("<input-id>7</input-id>", "<input-id>8</input-id>")
-        .replace(&SPELLED_START.to_uppercase(), start_id)
+        .replace(&format!("{{{}}}", SPELLED_START.to_uppercase()), start_id)
         .replace(&format!("urn:uuid:{}", SPELLED_BOX.to_uppercase()), to);
+    assert!(input.contains(&format!("binding id=\"{start_id}\"")));
+    assert!(input.contains(&format!("to=\"{to}\"")));
     let actions = [a_box(box_id, "test-holder", "")];
     let keys = model.add_inputs(STICK, &[input], &actions, true).unwrap();
     assert_eq!(keys.len(), 1);
@@ -951,6 +953,8 @@ fn assert_remap_keeps_existing(box_id: &str, start_id: &str, to: &str) {
         .to_owned();
     assert_ne!(new_box, SPELLED_BOX);
     assert_eq!(start.connections[0].to, new_box);
+    // Input 7's connection is `c7` too: input 8's gets its own.
+    assert_ne!(start.connections[0].id, "c7");
 }
 
 #[test]
@@ -971,26 +975,90 @@ fn a_remapped_add_of_braced_and_urn_ids_leaves_the_existing_box_and_start() {
 /// An id that is no UUID and is already taken gets a fresh one too, so the box there is not dropped.
 #[test]
 fn a_remapped_add_of_a_taken_plain_id_gets_a_fresh_id() {
-    let existing = a_box("plain", "test-holder", "");
-    let first = button(7, "Default", "<connect id=\"c7\" to=\"plain\"/>");
-    let mut model = load(&profile(&first, &existing));
-    let input = button(8, "Default", "<connect id=\"c8\" to=\"plain\"/>");
-    let input = input
-        .split_once("<input>")
-        .map(|(_, r)| format!("<input>{}", r.split_once("</inputs>").map_or(r, |p| p.0)))
-        .unwrap();
-    model
-        .add_inputs(STICK, &[input], &[a_box("plain", "test-holder", "")], true)
-        .unwrap();
-    assert_eq!(model.document().library.len(), 2);
-    assert_eq!(model.document().library[0].attribute("id"), Some("plain"));
-    let key = InputKey::new(STICK, InputType::JoystickButton, 8, "Default");
-    let to = model.input(&key).unwrap().bindings[0].connections[0]
-        .to
-        .clone();
-    assert_ne!(to, "plain");
-    assert_eq!(
-        model.document().library[1].attribute("id"),
-        Some(to.as_str())
+    assert_taken_id_gets_a_fresh_one("plain", "test-holder");
+}
+
+/// `text` written as an XML attribute value.
+fn attr(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;")
+}
+
+/// RF-5 with `remap`: the box `id` (as read, any form) is in the profile, reached by input 7; the
+/// same id added again, on input 8's box of kind `kind` and its connection, gets a fresh one. The
+/// box there stays as it was and input 7 still reaches it; only ids change, so the kind stays.
+fn assert_taken_id_gets_a_fresh_one(id: &str, kind: &str) {
+    let existing = a_box(&attr(id), "test-holder", "");
+    let first = button(
+        7,
+        "Default",
+        &format!("<connect id=\"c7\" to=\"{}\"/>", attr(id)),
     );
+    let mut model = load(&profile(&first, &existing));
+    let kept = model.document().library[0].clone();
+    assert_eq!(kept.attribute("id"), Some(id));
+    let input = button(
+        8,
+        "Default",
+        &format!("<connect id=\"c8\" to=\"{}\"/>", attr(id)),
+    );
+    model
+        .add_inputs(STICK, &[input], &[a_box(&attr(id), kind, "")], true)
+        .unwrap();
+    let to_of = |n| {
+        let key = InputKey::new(STICK, InputType::JoystickButton, n, "Default");
+        model.input(&key).unwrap().bindings[0].connections[0]
+            .to
+            .clone()
+    };
+    let library = &model.document().library;
+    assert_eq!(library.len(), 2, "the existing box stays");
+    assert_eq!(library[0], kept);
+    assert_eq!(to_of(7), id);
+    let fresh = to_of(8);
+    assert_ne!(fresh, id);
+    assert_eq!(library[1].attribute("id"), Some(fresh.as_str()));
+    assert_eq!(library[1].attribute("type"), Some(kind), "only ids change");
+}
+
+/// An id that holds a UUID but is not one is a plain id: taken, it gets a fresh one.
+#[test]
+fn a_remapped_add_of_a_taken_id_with_a_uuid_in_it_gets_a_fresh_id() {
+    assert_taken_id_gets_a_fresh_one(&format!("{SPELLED_BOX}-copy"), "test-holder");
+}
+
+/// A taken plain id with characters XML escapes (`&`, `"`, `<`) gets a fresh one too.
+#[test]
+fn a_remapped_add_of_a_taken_id_with_xml_escaped_characters_gets_a_fresh_id() {
+    assert_taken_id_gets_a_fresh_one("fire&\"go\"<1", "test-holder");
+}
+
+/// A taken plain id written the same as another attribute (the box's kind) changes only as an id.
+#[test]
+fn a_remapped_add_of_a_taken_id_leaves_an_attribute_written_the_same() {
+    assert_taken_id_gets_a_fresh_one("remap", "remap");
+}
+
+/// A taken connection id gets a fresh one: input 8's connection is its own, so disconnecting it
+/// leaves input 7's as it was (an edit acts on the first connection with the id).
+#[test]
+fn a_remapped_add_of_a_taken_connection_id_gets_its_own_id() {
+    let first = button(7, "Default", "<connect id=\"c7\" to=\"b7\"/>");
+    let mut model = load(&profile(&first, &a_box("b7", "test-holder", "")));
+    let input = button(8, "Default", "<connect id=\"c7\" to=\"b8\"/>");
+    model
+        .add_inputs(STICK, &[input], &[a_box("b8", "test-holder", "")], true)
+        .unwrap();
+    let key = |n| InputKey::new(STICK, InputType::JoystickButton, n, "Default");
+    let added = model.input(&key(8)).unwrap().bindings[0].connections[0].clone();
+    assert_ne!(added.id, "c7");
+    assert_eq!(added.to, "b8");
+    model.disconnect(&added.id).unwrap();
+    assert!(model.input(&key(8)).unwrap().bindings[0]
+        .connections
+        .is_empty());
+    let kept = &model.input(&key(7)).unwrap().bindings[0].connections;
+    assert_eq!(kept.len(), 1);
+    assert_eq!((kept[0].id.as_str(), kept[0].to.as_str()), ("c7", "b7"));
 }

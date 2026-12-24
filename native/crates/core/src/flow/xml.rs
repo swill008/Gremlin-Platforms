@@ -19,6 +19,7 @@ const PLACE: &str = "place";
 const CONNECT: &str = "connect";
 const LANE: &str = "lane";
 const START: &str = "binding";
+const ACTION: &str = "action";
 
 /// The connections leaving this box or start, in file order, each numbered on its point from 1.
 /// `from` is the element's `id`; a `<connect>` with no `point` leaves from [`OUT`].
@@ -179,27 +180,42 @@ pub fn with_settings(action: &Element, settings: &Element) -> Element {
     }
 }
 
-/// Gives new ids, at any depth under `element`: a `<connect>`'s `to` (a box id) and `id` (a
-/// connection id), and a `<lane>`'s `binding` (a start id). Ids `map` doesn't hold stay. The id of
-/// a box or start itself is its owner's to change (packs, Duplicate, History restore).
-pub fn remap_ids(element: &mut Element, map: &HashMap<String, String>) {
-    let names: &[&str] = match element.tag.as_str() {
-        CONNECT => &["to", "id"],
+/// The attributes of `tag` that hold an id: a box's or start's own `id`, a `<connect>`'s `id` (a
+/// connection) and `to` (a box), a `<lane>`'s `binding` (a start). The one list (RF-5): nothing
+/// else in a box or start is an id, so its kind, a lane's mode, a point or a place never change.
+fn id_names(tag: &str) -> &'static [&'static str] {
+    match tag {
+        ACTION | START => &["id"],
+        CONNECT => &["id", "to"],
         LANE => &["binding"],
         _ => &[],
-    };
+    }
+}
+
+/// Calls `f` on every id ([`id_names`]) at any depth under `element`, in file order. The one walker
+/// of ids: [`crate::profile_xml::canonical_ids`] and [`remap_ids`] go through it.
+pub fn for_each_id(element: &mut Element, f: &mut impl FnMut(&mut String)) {
+    let names = id_names(&element.tag);
     for (name, value) in &mut element.attributes {
         if names.contains(&name.as_str()) {
-            if let Some(new) = map.get(value.as_str()) {
-                value.clone_from(new);
-            }
+            f(value);
         }
     }
     for node in &mut element.children {
         if let Node::Element(child) = node {
-            remap_ids(child, map);
+            for_each_id(child, f);
         }
     }
+}
+
+/// Gives new ids, at any depth under `element` ([`for_each_id`]): box, start and connection ids and
+/// the ids that name them. Ids `map` doesn't hold stay; `map` is keyed by the id as written.
+pub fn remap_ids(element: &mut Element, map: &HashMap<String, String>) {
+    for_each_id(element, &mut |value| {
+        if let Some(new) = map.get(value.as_str()) {
+            value.clone_from(new);
+        }
+    });
 }
 
 fn is_start(element: &Element) -> bool {
