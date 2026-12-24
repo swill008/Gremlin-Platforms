@@ -12,7 +12,7 @@
 //! [`HardwareEnv`] and [`ProfileAccess`](super::control_layout::ProfileAccess).
 
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::{StepKind, StepPlace};
+use gremlin_core::profile_model::{normalize_uuid, StepKind, StepPlace};
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
@@ -304,27 +304,13 @@ impl HardwareStore {
         })
     }
 
-    /// Puts a step's layout back. A step of another device than the shown one goes back into
-    /// that device's own held layout, and the shown rows stay as they are (05 S37 keeps the steps
-    /// over a device switch; USER 8 a).
+    /// Puts the shown device's layout back from a memento (a refused step's layout part). A step
+    /// undone on the one list comes back through the backend instead ([`held_of_memento`], B1).
     pub fn restore(&mut self, env: &mut dyn HardwareEnv, memo: &Value) {
-        let layout = &memo["layout"];
-        let guid = memo["guid"].as_str().unwrap_or("");
-        if guid != self.guid {
-            if guid.is_empty() {
-                return;
-            }
-            let doc = KeyLayout {
-                groups: strs(&layout["groups"]),
-                order: strs(&layout["order"]),
-                group_of: pairs(&layout["group_of"]),
-            };
-            let device_name = memo["device_name"].as_str().unwrap_or("");
-            self.writing = true;
-            env.set_pending(guid, &doc, &pairs(&memo["names"]), device_name);
-            self.writing = false;
+        if memo["guid"].as_str() != Some(self.guid.as_str()) {
             return;
         }
+        let layout = &memo["layout"];
         self.groups = strs(&layout["groups"]);
         self.order = strs(&layout["order"]);
         self.group_of = pairs(&layout["group_of"]);
@@ -592,6 +578,35 @@ impl HardwareStore {
     }
 }
 
+/// What a Device Bindings page step puts back into one device's held layout (B1).
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldWrite {
+    /// The device as the store holds it (`HardwareStore::guid`).
+    pub guid: String,
+    pub device_name: String,
+    pub layout: KeyLayout,
+    /// Every claimed input's key ("button:3") with its name, "" when it has none.
+    pub names: Vec<(String, String)>,
+}
+
+/// B1: a Device Bindings page step's memento as the device's held layout, for any device (the
+/// shown one or not, the user's answer 8 a). The backend's once-registered restore writes it
+/// (`set_pending_layout`) and sends the redraw notice. `None`: the memento names no device.
+pub fn held_of_memento(memo: &Value) -> Option<HeldWrite> {
+    let guid = memo["guid"].as_str().filter(|g| !g.is_empty())?;
+    let layout = &memo["layout"];
+    Some(HeldWrite {
+        guid: guid.to_owned(),
+        device_name: memo["device_name"].as_str().unwrap_or("").to_owned(),
+        layout: KeyLayout {
+            groups: strs(&layout["groups"]),
+            order: strs(&layout["order"]),
+            group_of: pairs(&layout["group_of"]),
+        },
+        names: pairs(&memo["names"]),
+    })
+}
+
 fn strs(v: &Value) -> Vec<String> {
     v.as_array()
         .map(|a| {
@@ -748,6 +763,18 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
     fn step_place(&self) -> StepPlace {
         StepPlace::DeviceBindings
     }
+    /// A layout step belongs to the shown device (S1), named in the one id form
+    /// (`normalize_uuid`), as `on_pending` forgets it.
+    fn step_device(&self) -> Option<String> {
+        Some(self.store.guid.as_str())
+            .filter(|g| !g.is_empty())
+            .map(normalize_uuid)
+    }
+    /// The device's held layout, as the backend put it back (B1).
+    fn reload_saved(&mut self) -> Res<()> {
+        self.store.load(&self.b);
+        Ok(())
+    }
     fn device_guid(&self) -> String {
         self.store.device_uuid(&self.b)
     }
@@ -833,7 +860,6 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
             ("kind".into(), json!("")),
             ("hwId".into(), json!(0)),
             ("note".into(), json!("")),
-            ("simple".into(), json!(true)),
         ]
     }
     fn parent_subtitle(&self, item: &Item, _extra: &[Row], mode: &str) -> String {
@@ -918,10 +944,19 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
         self.rebuild();
     }
 
-    /// `_on_pending`: the module store held, discarded or replaced a change.
+    /// `_on_pending`: the module store held, discarded or replaced a change. A Discard or Replace
+    /// forgets that device's page steps, whichever device is shown (06 S83, S1); the other
+    /// devices' steps stay (8 a).
     pub fn on_pending(&mut self, what: &str, guid: &str) {
         if self.page.store.writing {
             return;
+        }
+        let forget = what == "discarded" || what == "replaced";
+        if forget {
+            let device = Some(guid).filter(|g| !g.is_empty()).map(normalize_uuid);
+            self.page
+                .forget_page_steps(StepPlace::DeviceBindings, device.as_deref());
+            self.page.b.event(&Event::RevisionChanged);
         }
         let key = |g: &str| {
             g.trim()
@@ -934,11 +969,7 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
         }
         let page = &mut self.page;
         page.store.load(&page.b);
-        if what == "discarded" || what == "replaced" {
-            self.on_reloaded();
-        } else {
-            self.rebuild();
-        }
+        self.rebuild();
     }
 
     /// `_on_input_changed`.

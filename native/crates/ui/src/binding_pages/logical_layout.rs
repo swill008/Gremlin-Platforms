@@ -27,6 +27,7 @@ use super::control_layout::{
     py_int, type_of_name, ControlLayout, Item, Page, PageError, ProfileAccess, ProfileEdits, Res,
     Row,
 };
+use super::keyboard_layout::key_id;
 use super::live_follow::{follows, FollowState, LiveInputs};
 
 /// An input's number as the profile holds it (`item.input_id`): a joystick number, or a key as
@@ -38,6 +39,15 @@ pub enum SrcId {
 }
 
 impl SrcId {
+    /// The control's page-level id, the form the page traits take: a joystick number, or a
+    /// key's `key_id(scan, extended)`.
+    fn number(&self) -> i64 {
+        match self {
+            Self::Num(n) => *n,
+            Self::Key(scan, ext) => key_id(*scan, *ext),
+        }
+    }
+
     /// `str(item.input_id)`.
     fn text(&self) -> String {
         match self {
@@ -396,7 +406,6 @@ impl<B: LogicalBackend> LogicalPage<B> {
             "axisMode",
             "axisScale",
             "inverted",
-            "sequenceIndex",
             "canInvert",
             "childCount",
             "extraWriters",
@@ -495,6 +504,9 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
         edits.drop_control(&self.device_guid(), item.kind, item.id)
     }
 }
+
+/// The kind of box Assign Hardware adds (2.14 Q7).
+const MAP_TO_LOGICAL_DEVICE: &str = "map-to-logical-device";
 
 /// `_control_key`.
 pub fn control_key(guid: &str, kind: &str, input_id: i64, extended: i64) -> String {
@@ -775,6 +787,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
         let mode = self.mode().to_owned();
         // What changes, read before the step (R7): each control's record, once.
         let mut changed: Vec<Value> = Vec::new();
+        let mut first: Option<Control> = None;
         for control_key in control_keys {
             let b = &self.page.b;
             let Some(spec) = parse_control(control_key, || {
@@ -813,6 +826,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
             if on && !linked {
                 record["op"] = json!("add");
                 changed.push(record);
+                first.get_or_insert(spec);
             } else if !on && linked {
                 record["op"] = json!("remove");
                 // The current axis settings, kept with the link that goes.
@@ -825,20 +839,30 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                     record = b.link_record(source, "remove");
                 }
                 changed.push(record);
+                first.get_or_insert(spec);
             }
         }
-        if changed.is_empty() {
+        let Some(first) = first else {
             return Ok(());
-        }
+        };
+        // What the new Map to Logical Device boxes read from the program, before the step's
+        // lock (R7): every control of one gesture writes the same Logical Device control.
+        let env = self.page.new_box_env(
+            &first.guid,
+            first.kind,
+            first.id.number(),
+            &mode,
+            MAP_TO_LOGICAL_DEVICE,
+        );
         // Every control of the gesture in one Undo step (16 S88).
         self.apply_profile(
             &label,
             StepKind::Wiring,
             &mut |edits: &mut dyn ProfileEdits| {
                 if on {
-                    edits.add_logical_link(&changed)
+                    edits.add_logical_link(&changed, &env)
                 } else {
-                    edits.remove_logical_link(&changed)
+                    edits.remove_logical_link(&changed, &env)
                 }
             },
         )?;

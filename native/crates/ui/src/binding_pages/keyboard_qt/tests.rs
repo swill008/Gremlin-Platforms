@@ -346,7 +346,7 @@ fn a_replaced_layout_during_a_write_reloads_the_store_and_skips_only_the_rebuild
 fn a_dropped_layout_is_read_again() {
     let mut k = KFake::new(&setup(), log());
     // Unsaved changes held: group Fn only, key 57 first.
-    k.pending = Some(read_layout(&serde_json::json!({
+    *k.pending.borrow_mut() = Some(read_layout(&serde_json::json!({
         "groups": ["Fn"], "order": ["key:57", "key:30"], "group_of": {"key:30": "Fn"}
     })));
     let rig = rig_with(k);

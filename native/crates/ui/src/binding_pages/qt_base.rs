@@ -53,12 +53,14 @@
 //! any other call that arrives during a step is skipped and logged. Properties read through
 //! [`Driver::read`].
 //!
-//! **The restores (D3).** The profile's one Undo list hands a page step back to the page's
-//! mailbox, from whichever window pressed Ctrl+Z, under the profile's lock. The base sets the
-//! mailbox's wake where it builds its driver ([`LayoutDriver::set_restore_wake`]), a wake that
-//! queues [`BaseCall::RestoreQueued`] on the Qt thread (`qt_thread().queue`, which posts even
-//! from the Qt thread, so the restore never runs inside the lock); that call puts the layouts
-//! back and rebuilds.
+//! **The restores (B1).** The profile's one Undo list puts a page step back through the place's
+//! long-lived backend, from whichever window pressed Ctrl+Z: the backend writes the layout into
+//! its saved layout and sends the place's [`RedrawNotice`]. The base sets its wake where it
+//! builds its driver ([`LayoutDriver::set_restore_wake`]): the driver listens on the page's
+//! notice while the page is loaded, and the wake queues [`BaseCall::RestoreQueued`] on the Qt
+//! thread (`qt_thread().queue`, which posts even from the Qt thread, so nothing runs inside the
+//! lock); that call reads the saved layout again and rebuilds. A page that is not loaded reads
+//! it when it loads.
 //!
 //! **E (test helper).** Tests read the engine's state through the base model's
 //! `layoutState()` slot (JSON text): `rows` (the engine's rows, [`Row::to_json`] per row),
@@ -76,7 +78,7 @@ use super::control_layout::{
     ControlLayout, Event, InputKey, Item, Page, PageError, ProfileAccess, Res, Row, RowChange,
     USER_ROLE,
 };
-use super::page_restore::Wake;
+use super::page_restore::{RedrawNotice, Wake};
 
 /// Splits a page signal's name from its text argument ([`EventQueue::page_signal_text`]).
 pub const TEXT_SEPARATOR: char = '\u{1f}';
@@ -207,7 +209,7 @@ pub enum BaseCall {
     OnCantSend,
     OnModeRenamed(String, String),
     OnModeDeleted(String),
-    /// The page's mailbox holds layouts the one Undo list handed back (D3).
+    /// The place's backend put a layout back into its saved layout (the redraw notice, B1).
     RestoreQueued,
 }
 
@@ -297,8 +299,8 @@ pub trait LayoutDriver {
     fn property(&self, property: BaseProperty) -> Value;
     /// The engine's state for the test helper (E): see the module's contract.
     fn layout_state(&self) -> Value;
-    /// The wake of the page's restore mailbox (D3): the page model's, which queues
-    /// [`BaseCall::RestoreQueued`] on the Qt thread; `None` lets it go.
+    /// The page model's wake on its place's redraw notice (B1), which queues
+    /// [`BaseCall::RestoreQueued`] on the Qt thread; `None` lets it go (the page unloads).
     fn set_restore_wake(&self, wake: Option<Wake>);
 }
 
@@ -309,6 +311,17 @@ pub struct Driver<P: Page> {
     shown: RefCell<Vec<Row>>,
     roles: Vec<String>,
     running: Cell<Option<&'static str>>,
+    /// The redraw notice this page listens on, and its listener id (B1).
+    listening: RefCell<Option<(RedrawNotice, u64)>>,
+}
+
+impl<P: Page> Drop for Driver<P> {
+    /// A page that unloads stops listening, so the notice wakes no page that is gone.
+    fn drop(&mut self) {
+        if let Some((notice, id)) = self.listening.get_mut().take() {
+            notice.unlisten(id);
+        }
+    }
 }
 
 impl<P: Page> Driver<P> {
@@ -322,6 +335,7 @@ impl<P: Page> Driver<P> {
             shown: RefCell::new(shown),
             roles,
             running: Cell::new(None),
+            listening: RefCell::new(None),
         }
     }
 
@@ -529,7 +543,7 @@ impl<P: Page> LayoutDriver for Driver<P> {
                 BaseCall::OnModeRenamed(old, new) => e.on_mode_renamed(&old, &new),
                 BaseCall::OnModeDeleted(mode) => e.on_mode_deleted(&mode),
                 BaseCall::RestoreQueued => {
-                    if let Err(error) = e.restore_queued() {
+                    if let Err(error) = e.redraw_saved() {
                         e.page
                             .event(&Event::Log("error", error.slot_line("_on_restore")));
                     }
@@ -539,8 +553,8 @@ impl<P: Page> LayoutDriver for Driver<P> {
             return Value::Null;
         }
         match call {
-            // The one list plays the step; the page's own layout comes back through its
-            // mailbox, taken at the end of the same step (D3).
+            // The one list plays the step; the place's backend writes a page layout back into
+            // its saved layout, which the page reads at the end of the same step (B1).
             BaseCall::Undo => self.unit_slot(name, sink, |e| e.undo()),
             BaseCall::Redo => self.unit_slot(name, sink, |e| e.redo()),
             BaseCall::FindQuery(key) => self
@@ -655,15 +669,19 @@ impl<P: Page> LayoutDriver for Driver<P> {
     }
 
     fn set_restore_wake(&self, wake: Option<Wake>) {
-        // The mailbox is shared, so its wake is set even while a step runs.
-        let mailbox = match self.engine.try_borrow() {
-            Ok(engine) => std::sync::Arc::clone(engine.mailbox()),
-            Err(_) => {
-                log::warn!("set_restore_wake skipped: a step is still running");
-                return;
-            }
+        if let Some((notice, id)) = self.listening.borrow_mut().take() {
+            notice.unlisten(id);
+        }
+        let Some(wake) = wake else {
+            return;
         };
-        mailbox.set_wake(wake);
+        // The notice is the backend's; it is read once, so it is skipped (logged) only while
+        // a step runs.
+        let Some(notice) = self.read(|e| e.page.redraw_notice()).flatten() else {
+            return;
+        };
+        let id = notice.listen(wake);
+        *self.listening.borrow_mut() = Some((notice, id));
     }
 }
 
@@ -679,6 +697,9 @@ pub struct MemoryPage<A: ProfileAccess> {
     pub guid: String,
     pub groups: Vec<String>,
     pub items: Vec<Item>,
+    /// Its backend's saved layouts (B1): what the profile's restore wrote back, read on
+    /// [`Page::reload_saved`], newest last.
+    pub saved: Rc<RefCell<Vec<Value>>>,
 }
 
 impl<A: ProfileAccess> MemoryPage<A> {
@@ -701,6 +722,7 @@ impl<A: ProfileAccess> MemoryPage<A> {
             guid: guid.to_owned(),
             groups: groups.to_vec(),
             items,
+            saved: Rc::default(),
         }
     }
 
@@ -757,6 +779,14 @@ impl<A: ProfileAccess> Page for MemoryPage<A> {
     }
     fn step_place(&self) -> gremlin_core::profile_model::StepPlace {
         gremlin_core::profile_model::StepPlace::DeviceBindings
+    }
+    fn reload_saved(&mut self) -> Res<()> {
+        let saved = self.saved.borrow_mut().pop();
+        self.saved.borrow_mut().clear();
+        match saved {
+            Some(layout) => self.restore_memento(&layout),
+            None => Ok(()),
+        }
     }
     fn rows_changed(&self, change: RowChange) {
         self.queue.rows(change);

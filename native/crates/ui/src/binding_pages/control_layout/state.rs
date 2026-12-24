@@ -2,15 +2,13 @@
 
 //! [`ControlLayout`]'s state, its accessors and the signals it takes from the rest of the program
 //! (a mode renamed or deleted, the profile changed, reloaded or edited elsewhere). The Undo steps
-//! are the open profile's one list (3.5); the engine holds only its page's restore mailbox (D3).
-
-use std::sync::Arc;
+//! are the open profile's one list (3.5); a step undone comes back through the place's backend
+//! and its redraw notice (B1), never through the page.
 
 use super::events::{Event, RowChange};
 use super::filter::Filter;
 use super::rows::{InputScan, Item, Leaf, Row, ROLES, USER_ROLE};
 use super::traits::Page;
-use crate::binding_pages::page_restore::RestoreMailbox;
 
 /// The rules of a control page's row model.
 pub struct ControlLayout<P: Page> {
@@ -20,8 +18,6 @@ pub struct ControlLayout<P: Page> {
     pub(super) filter: Filter,
     pub(super) selected: Vec<String>,
     pub(super) writing: bool,
-    /// Where the profile's one Undo list hands this page's layout back (D3).
-    pub(super) mailbox: Arc<RestoreMailbox>,
 }
 
 /// A shown parent: its item, the page's own rows for it and its details.
@@ -53,7 +49,6 @@ impl<P: Page> ControlLayout<P> {
             filter: Filter::default(),
             selected: Vec::new(),
             writing: false,
-            mailbox: RestoreMailbox::new(),
         }
     }
 
@@ -85,11 +80,6 @@ impl<P: Page> ControlLayout<P> {
     /// `self._selected = []`, no signal.
     pub fn reset_selection(&mut self) {
         self.selected.clear();
-    }
-    /// The mailbox the profile's one Undo list hands this page's layout back through (D3); the
-    /// page model sets its wake on it.
-    pub fn mailbox(&self) -> &Arc<RestoreMailbox> {
-        &self.mailbox
     }
     /// Changes one shown row in place and sends the one-row change (the OSC page's `_on_live`:
     /// `self._rows[index].update(...)` then `dataChanged`).
@@ -147,7 +137,7 @@ impl<P: Page> ControlLayout<P> {
     /// its layout steps go from the one list (06 S83; 09 S131); the profile's steps stay.
     pub fn on_reloaded(&mut self) {
         let place = self.page.step_place();
-        self.page.forget_page_steps(place);
+        self.page.forget_page_steps(place, None);
         self.emit(Event::RevisionChanged);
         self.rebuild();
     }

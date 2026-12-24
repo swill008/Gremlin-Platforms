@@ -14,7 +14,7 @@ use gremlin_core::binding_summary::{gates_in, Gates};
 use gremlin_core::flow::{BoxId, FlowGraph, Lane, Place, StartRef};
 use gremlin_core::flow_layout::{lanes_of, lay_out, places_of, Laid, LayoutInput, Shown};
 use gremlin_core::health::Facts;
-use gremlin_core::profile_model::normalize_uuid;
+use gremlin_core::profile_model::{box_name, normalize_uuid};
 use gremlin_core::profile_xml::{Element, Profile};
 use serde_json::{json, Value};
 
@@ -98,10 +98,10 @@ pub fn picture(
         .iter()
         .map(|id| {
             let kind = graph.kind(id).unwrap_or_default().to_owned();
-            let name = box_element(profile, id).map_or_else(
-                || action_registry::shown_name(&kind),
-                |action| box_name(action, &kind),
-            );
+            // One box-name rule (core's): its `action-label` when set, else the kind's shown
+            // name (2.1).
+            let name = box_element(profile, id)
+                .map_or_else(|| action_registry::shown_name(&kind), box_name);
             let place = laid.places.get(id).copied().unwrap_or(Place { x: 0, y: 0 });
             json!({"id": id, "kind": kind, "name": name, "place": {"x": place.x, "y": place.y}})
         })
@@ -124,21 +124,6 @@ fn box_element<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
         .library
         .iter()
         .find(|a| a.attribute("id").is_some_and(|i| normalize_uuid(i) == key))
-}
-
-/// A box's name as the chart shows it (2.1): its `action-label` when set, else the kind's
-/// shown name.
-fn box_name(action: &Element, kind: &str) -> String {
-    action
-        .elements()
-        .find(|p| {
-            p.tag == "property"
-                && p.child("name").and_then(Element::text).as_deref() == Some("action-label")
-        })
-        .and_then(|p| p.child("value"))
-        .and_then(Element::text)
-        .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| action_registry::shown_name(kind))
 }
 
 #[cfg(test)]

@@ -32,6 +32,16 @@ impl<B: OscBackend> Page for OscPage<B> {
     fn step_place(&self) -> StepPlace {
         StepPlace::Osc
     }
+    /// OSC's file as the backend put it back (B1): any layout it handed over is written now,
+    /// then the store reads the file again.
+    fn reload_saved(&mut self) -> Res<()> {
+        let OscPage { store, b, .. } = self;
+        for memo in b.take_restored() {
+            store.restore(b, &memo)?;
+        }
+        store.load(b);
+        Ok(())
+    }
     fn device_guid(&self) -> String {
         UUID_OSC.to_owned()
     }

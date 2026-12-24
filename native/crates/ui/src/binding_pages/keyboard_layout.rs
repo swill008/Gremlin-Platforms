@@ -141,7 +141,18 @@ impl KeyboardStore {
                 omap_set(&mut self.group_of, i, name.clone());
             }
         }
-        self.names.clear();
+        // The held names that differ from the file's (an earlier page's renames, or what an
+        // Undo put back, B1), so a step's memento holds them and its Undo keeps them.
+        let held: Vec<(i64, String)> = self
+            .all_codes(env)
+            .into_iter()
+            .map(|(ident, _)| ident)
+            .filter_map(|ident| {
+                let name = env.friendly_name_for(ident);
+                (name != env.friendly_name(ident)).then_some((ident, name))
+            })
+            .collect();
+        self.names = held;
     }
 
     fn name_of(&self, env: &dyn KeyboardEnv, ident: i64) -> String {
@@ -217,7 +228,24 @@ impl KeyboardStore {
         })
     }
 
+    /// Puts a layout back from a memento (a refused step's layout part). A step undone on the
+    /// one list comes back through the backend instead ([`keyboard_held_of_memento`], B1).
     pub fn restore(&mut self, env: &mut dyn KeyboardEnv, memo: &Value) {
+        let before: Vec<i64> = self.names.iter().map(|(i, _)| *i).collect();
+        self.set_from_memento(memo);
+        // A name set since goes back to the file's (a set difference: ascending ids, as
+        // CPython iterates small ints).
+        let mut gone: Vec<i64> = before
+            .into_iter()
+            .filter(|i| omap_get(&self.names, *i).is_none())
+            .collect();
+        gone.sort_unstable();
+        let back: Vec<(i64, String)> = gone.iter().map(|i| (*i, env.friendly_name(*i))).collect();
+        self.save(env, &back);
+    }
+
+    /// The memento's lists (`groups`, `order`, `group_of`, `names`; key ids as text keys).
+    fn set_from_memento(&mut self, memo: &Value) {
         let read = |v: &Value| -> Vec<(i64, String)> {
             v.as_object()
                 .map(|o| {
@@ -227,17 +255,6 @@ impl KeyboardStore {
                 })
                 .unwrap_or_default()
         };
-        let new_names = read(&memo["names"]);
-        // A name set since goes back to the file's (a set difference: ascending ids, as
-        // CPython iterates small ints).
-        let mut gone: Vec<i64> = self
-            .names
-            .iter()
-            .map(|(i, _)| *i)
-            .filter(|i| omap_get(&new_names, *i).is_none())
-            .collect();
-        gone.sort_unstable();
-        let back: Vec<(i64, String)> = gone.iter().map(|i| (*i, env.friendly_name(*i))).collect();
         self.groups = memo["groups"]
             .as_array()
             .map(|a| {
@@ -251,8 +268,7 @@ impl KeyboardStore {
             .map(|a| a.iter().filter_map(Value::as_i64).collect())
             .unwrap_or_default();
         self.group_of = read(&memo["group_of"]);
-        self.names = new_names;
-        self.save(env, &back);
+        self.names = read(&memo["names"]);
     }
 
     // --- Reading.
@@ -560,6 +576,37 @@ impl KeyboardStore {
     }
 }
 
+/// B1: a Keyboard page step's memento put back into the Keyboard's held layout, with no page:
+/// what the backend's once-registered restore writes (`set_pending_layout`) before it sends the
+/// redraw notice. `held_names`: the held names now (`"key:<id>"` keys); `file_name`: the module
+/// file's friendly name of a key id. A held name the memento does not have goes back to the
+/// file's, as the page's own restore does. Gives the layout and the names (`"key:<id>"` keys);
+/// the caller normalises the layout as its `set_pending` does.
+pub fn keyboard_held_of_memento(
+    memo: &Value,
+    held_names: &[(String, String)],
+    file_name: &dyn Fn(i64) -> String,
+) -> (KeyLayout, Vec<(String, String)>) {
+    let mut store = KeyboardStore::new();
+    store.set_from_memento(memo);
+    let mut gone: Vec<i64> = held_names
+        .iter()
+        .filter_map(|(k, _)| k.strip_prefix(KEY_PREFIX).and_then(py_int))
+        .filter(|i| omap_get(&store.names, *i).is_none())
+        .collect();
+    gone.sort_unstable();
+    gone.dedup();
+    let mut names: Vec<(i64, String)> = gone.iter().map(|i| (*i, file_name(*i))).collect();
+    for (i, n) in &store.names {
+        omap_set(&mut names, *i, n.clone());
+    }
+    let names = names
+        .into_iter()
+        .map(|(i, n)| (format!("{KEY_PREFIX}{i}"), n))
+        .collect();
+    (store.layout_doc(), names)
+}
+
 // --- The page.
 
 /// What the page tells the outside besides the shared engine's events.
@@ -745,6 +792,11 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
     }
     fn step_place(&self) -> StepPlace {
         StepPlace::Keyboard
+    }
+    /// The Keyboard's held layout, as the backend put it back (B1).
+    fn reload_saved(&mut self) -> Res<()> {
+        self.store.load(&self.b);
+        Ok(())
     }
     fn device_guid(&self) -> String {
         self.b.guid_text()

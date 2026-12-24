@@ -177,7 +177,7 @@ fn matches_the_python_model_step_by_step() {
     }
     g.finish();
     assert!(
-        steps_run > 120,
+        steps_run > 160,
         "the golden file holds the steps ({steps_run})"
     );
 }

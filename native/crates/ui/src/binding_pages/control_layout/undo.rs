@@ -2,8 +2,8 @@
 
 //! The page's side of the profile's one Undo list (3.5; 16 S88-S91; 05 S35): the edit lock, the
 //! page's own layout steps (`apply`), the steps that change the profile with the layout or alone
-//! (`apply_with_profile`, `apply_profile`), Undo and Redo through the profile, and the layouts the
-//! list hands back through the page's mailbox (D3).
+//! (`apply_with_profile`, `apply_profile`), Undo and Redo through the profile, and the redraw when
+//! the place's backend put a layout back (B1: the backend owns the restore, not the page).
 
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::{CreateEnv, PagePart, Refusal, StepKind};
@@ -15,12 +15,14 @@ use super::rows::{InputKey, Item, Res};
 use super::state::ControlLayout;
 use super::traits::{Page, ProfileAccess, ProfileEdits};
 
-/// A page step names no mode: a layout is the device's, for every mode (D2).
-fn page_part(before: Value, after: Value) -> PagePart {
+/// A page step names no mode: a layout is the device's, for every mode (D2). `device`: the
+/// page's [`Page::step_device`] (S1).
+fn page_part(before: Value, after: Value, device: Option<String>) -> PagePart {
     PagePart {
         modes: Vec::new(),
         before,
         after,
+        device,
     }
 }
 
@@ -82,10 +84,8 @@ impl<P: Page> ControlLayout<P> {
         let after = self.page.memento();
         if before != after {
             let place = self.page.step_place();
-            let restore = self.mailbox.restore();
-            self.page.set_page_restore(place, restore);
-            self.page
-                .push_page_step(place, label, page_part(before, after), passes_lock);
+            let part = page_part(before, after, self.page.step_device());
+            self.page.push_page_step(place, label, part, passes_lock);
         }
         self.changed();
         Ok(true)
@@ -109,13 +109,8 @@ impl<P: Page> ControlLayout<P> {
         layout(&mut self.page)?;
         let after = self.page.memento();
         let place = self.page.step_place();
-        let part = if before == after {
-            None
-        } else {
-            let restore = self.mailbox.restore();
-            self.page.set_page_restore(place, restore);
-            Some(page_part(before.clone(), after))
-        };
+        let part =
+            (before != after).then(|| page_part(before.clone(), after, self.page.step_device()));
         let with_layout = part.is_some();
         if let Err(e) = self.page.edit_step(place, kind, label, part, edits) {
             if with_layout {
@@ -177,10 +172,8 @@ impl<P: Page> ControlLayout<P> {
             return;
         }
         let place = self.page.step_place();
-        let restore = self.mailbox.restore();
-        self.page.set_page_restore(place, restore);
-        self.page
-            .push_page_step(place, label, page_part(before, after), false);
+        let part = page_part(before, after, self.page.step_device());
+        self.page.push_page_step(place, label, part, false);
     }
 
     // --- Undo and Redo: the profile's one list, from whichever window (16 S88).
@@ -213,29 +206,25 @@ impl<P: Page> ControlLayout<P> {
         };
         match played {
             Ok(_) => {}
-            Err(PageError::Refused(text)) => self.emit(Event::Notify("Undo".into(), text)),
+            Err(PageError::Refused(text)) => {
+                let title = if back { "Undo" } else { "Redo" };
+                self.emit(Event::Notify(title.into(), text));
+            }
             Err(e) => return Err(e),
         }
-        self.take_restores()?;
+        // The place's backend wrote any page layout back into its saved layout (B1).
+        self.page.reload_saved()?;
         self.changed();
         Ok(())
     }
 
-    /// `BaseCall::RestoreQueued` (D3): the layouts the one list handed back since the last take
-    /// (an Undo pressed in another window), put back, then the rows rebuilt.
-    pub fn restore_queued(&mut self) -> Res<()> {
-        if self.take_restores()? {
-            self.changed();
-        }
+    /// `BaseCall::RestoreQueued`, on the redraw notice (B1): the place's backend put a layout
+    /// back (an Undo pressed in another window, or on another tab's page): the store reads its
+    /// saved layout again, then the rows are rebuilt.
+    pub fn redraw_saved(&mut self) -> Res<()> {
+        self.page.reload_saved()?;
+        self.rebuild();
         Ok(())
-    }
-
-    fn take_restores(&mut self) -> Res<bool> {
-        let values = self.mailbox.take();
-        for value in &values {
-            self.page.restore_memento(value)?;
-        }
-        Ok(!values.is_empty())
     }
 }
 
@@ -248,8 +237,8 @@ enum PlannedEdit {
     RemoveStarts(InputKey),
     InsertItem(String, InputType, i64, String, String, CreateEnv),
     DetachLogicalLinks(InputType, i64),
-    AddLogicalLink(Vec<Value>),
-    RemoveLogicalLink(Vec<Value>),
+    AddLogicalLink(Vec<Value>, CreateEnv),
+    RemoveLogicalLink(Vec<Value>, CreateEnv),
 }
 
 impl PlannedEdit {
@@ -265,8 +254,8 @@ impl PlannedEdit {
                 .insert_item(guid, *kind, *id, mode, tag, env)
                 .map(|_| ()),
             Self::DetachLogicalLinks(kind, id) => edits.detach_logical_links(*kind, *id),
-            Self::AddLogicalLink(records) => edits.add_logical_link(records),
-            Self::RemoveLogicalLink(records) => edits.remove_logical_link(records),
+            Self::AddLogicalLink(records, env) => edits.add_logical_link(records, env),
+            Self::RemoveLogicalLink(records, env) => edits.remove_logical_link(records, env),
         }
     }
 }
@@ -350,13 +339,16 @@ impl<A: ProfileAccess + ?Sized> ProfileEdits for Planned<'_, A> {
         self.ops.push(PlannedEdit::DetachLogicalLinks(kind, id));
         Ok(())
     }
-    fn add_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
-        self.ops.push(PlannedEdit::AddLogicalLink(records.to_vec()));
+    fn add_logical_link(&mut self, records: &[Value], env: &CreateEnv) -> Result<(), Refusal> {
+        self.ops
+            .push(PlannedEdit::AddLogicalLink(records.to_vec(), env.clone()));
         Ok(())
     }
-    fn remove_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
-        self.ops
-            .push(PlannedEdit::RemoveLogicalLink(records.to_vec()));
+    fn remove_logical_link(&mut self, records: &[Value], env: &CreateEnv) -> Result<(), Refusal> {
+        self.ops.push(PlannedEdit::RemoveLogicalLink(
+            records.to_vec(),
+            env.clone(),
+        ));
         Ok(())
     }
 }

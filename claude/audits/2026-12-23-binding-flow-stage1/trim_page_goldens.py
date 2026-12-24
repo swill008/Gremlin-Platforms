@@ -8,10 +8,10 @@
 #
 # Rules:
 # - Steps whose op is a pane call (beginPane, beginNewAction, paneDirty, commitPane, discardPane,
-#   endPane), the pane's draft fakes (draft_append, draft_clear) or drop_steps (the page's own Undo
-#   list, now the profile's) go; so does a "repeat" of one of them.
-# - A commitPane or deleteAction (16 S124: no action rows) changed the profile, so every later
-#   expectation of its scenario depends on it: the scenario stops before it.
+#   endPane), the child-row Delete (deleteAction, 16 S124: no action rows), the pane's draft fakes
+#   (draft_append, draft_clear) or drop_steps (the page's own Undo list, now the profile's) go; so
+#   does a "repeat" of one of them. Every other step stays, after them too (the lead's S5 answer:
+#   the steps whose own operations the spec keeps are kept and regenerated at the VM check).
 # - set_state loses "waits" and "outdated" (the pane's states); a set_state left empty goes.
 # - The props "paneDirty" and "paneKey" go (no pane).
 #
@@ -23,8 +23,7 @@ from pathlib import Path
 
 PAGES = ["control_layout", "hardware_layout", "keyboard_layout", "logical_layout", "osc_layout"]
 PANE_OPS = {"beginPane", "beginNewAction", "paneDirty", "commitPane", "discardPane", "endPane",
-            "draft_append", "draft_clear", "drop_steps"}
-STOP_OPS = {"commitPane", "deleteAction"}
+            "deleteAction", "draft_append", "draft_clear", "drop_steps"}
 PANE_STATE = {"waits", "outdated"}
 PANE_PROPS = {"paneDirty", "paneKey"}
 
@@ -35,16 +34,11 @@ def op_name(step):
 
 
 def trim(golden):
-    report = {"steps_dropped": 0, "steps_cut": 0, "scenarios_cut": []}
+    report = {"steps_dropped": 0}
     for scenario in golden["scenarios"]:
         kept = []
-        steps = scenario["steps"]
-        for at, step in enumerate(steps):
+        for step in scenario["steps"]:
             name = op_name(step)
-            if name in STOP_OPS:
-                report["steps_cut"] += len(steps) - at
-                report["scenarios_cut"].append(f"{scenario['name']} at step {at} ({name})")
-                break
             if name in PANE_OPS:
                 report["steps_dropped"] += 1
                 continue
@@ -69,8 +63,7 @@ def main(folder):
         steps = sum(len(s["steps"]) for s in golden["scenarios"])
         text = json.dumps(golden, separators=(",", ":"), ensure_ascii=False) + "\n"
         path.write_text(text, encoding="utf-8", newline="\n")
-        print(f"{page}: {steps} steps kept, {report['steps_dropped']} dropped, "
-              f"{report['steps_cut']} cut; cut: {report['scenarios_cut']}")
+        print(f"{page}: {steps} steps kept, {report['steps_dropped']} dropped")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,8 @@ mod walk;
 struct OFake {
     base: FakePage,
     log: Log,
+    /// The layouts the fake backend's restore kept for the page to write (B1).
+    restored: Rc<RefCell<Vec<Value>>>,
     rows: RefCell<Vec<Value>>,
     layout: RefCell<Value>,
     names: RefCell<Value>,
@@ -90,9 +92,18 @@ impl OFake {
     fn new(sc: &Value, log: Log) -> Self {
         let mut base_sc = sc.clone();
         base_sc["guid"] = json!(gremlin_core::modules::UUID_OSC);
+        let base = FakePage::new(&base_sc, log.clone());
+        // The backend's once-registered restore (B1): it can't write OSC's file under the
+        // lock, so it keeps the layout for the page.
+        let restored: Rc<RefCell<Vec<Value>>> = Rc::default();
+        let kept = restored.clone();
+        *base.restore_hook.borrow_mut() = Some(Box::new(move |memo: &Value| {
+            kept.borrow_mut().push(memo.clone());
+        }));
         Self {
-            base: FakePage::new(&base_sc, log.clone()),
+            base,
             log,
+            restored,
             rows: RefCell::new(sc["osc_inputs"].as_array().cloned().unwrap()),
             layout: RefCell::new(sc["layout"].clone()),
             names: RefCell::new(sc["names"].clone()),
@@ -210,6 +221,9 @@ impl ProfileAccess for OFake {
 }
 
 impl OscBackend for OFake {
+    fn take_restored(&mut self) -> Vec<Value> {
+        std::mem::take(&mut *self.restored.borrow_mut())
+    }
     fn take_notices(&self) -> Vec<OscNotice> {
         std::mem::take(&mut *self.notices.borrow_mut())
     }

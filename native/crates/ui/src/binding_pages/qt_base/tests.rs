@@ -93,7 +93,14 @@ fn items() -> Value {
 fn driver() -> Rc<TestDriver> {
     let queue = EventQueue::new();
     let profile = FakePage::new(&json!({"guid": "G-1"}), Rc::default());
-    let page = MemoryPage::new(profile, queue.clone(), "G-1", &["Grip".into()], &items());
+    // The place's backend (B1): a layout the list puts back goes into the page's saved slot.
+    let saved: Rc<RefCell<Vec<Value>>> = Rc::default();
+    let kept = saved.clone();
+    *profile.restore_hook.borrow_mut() = Some(Box::new(move |layout: &Value| {
+        kept.borrow_mut().push(layout.clone());
+    }));
+    let mut page = MemoryPage::new(profile, queue.clone(), "G-1", &["Grip".into()], &items());
+    page.saved = saved;
     Rc::new(Driver::new(ControlLayout::new(page), queue))
 }
 
@@ -219,9 +226,10 @@ fn a_raising_slot_logs_in_its_place_and_returns_its_default() {
     assert!(d.queue.is_empty());
 }
 
-/// D3: an Undo made in another window hands the page's layout to its mailbox and wakes the page;
-/// the page puts it back only at `RestoreQueued`, on its own step. Fails on today's code: the
-/// page kept its own Undo list, there was no mailbox, no wake and no `RestoreQueued`.
+/// B1: an Undo made in another window writes the page's layout into the place's saved layout
+/// and sends the redraw notice; the loaded page is woken and reads it at `RestoreQueued`. A
+/// page that unloaded (its driver dropped) is no longer woken. Fails on today's code: the page
+/// owned the restore (a mailbox that died with the page), and there was no notice.
 #[test]
 fn a_restore_from_the_editors_undo_waits_for_the_wake() {
     let d = driver();
@@ -229,14 +237,13 @@ fn a_restore_from_the_editors_undo_waits_for_the_wake() {
     d.call(BaseCall::Rebuild, &mut sink);
     let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let seen = Arc::clone(&count);
-    d.set_restore_wake(Some(Box::new(move || {
+    d.set_restore_wake(Some(Arc::new(move || {
         seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     })));
     d.call(BaseCall::AddGroup("Hat".into()), &mut sink);
     let with_hat = d.read(|e| e.page.groups.clone()).unwrap();
     assert_eq!(with_hat, ["Grip", "Hat"]);
-    // The editor's Ctrl+Z: the one list plays the page step through the page's restore, under
-    // the profile's lock, with the page not borrowed by it.
+    // The editor's Ctrl+Z: the one list plays the page step through the place's backend.
     let played = d.step("editor", Call::Slot, &mut sink, |e| e.page.profile.undo());
     assert!(matches!(played, Some(Ok(Some(_)))), "{played:?}");
     assert_eq!(
@@ -252,6 +259,16 @@ fn a_restore_from_the_editors_undo_waits_for_the_wake() {
     d.call(BaseCall::RestoreQueued, &mut sink);
     assert_eq!(d.read(|e| e.page.groups.clone()).unwrap(), ["Grip"]);
     same_rows(&d);
+    // The page unloads: its driver goes, and the notice no longer wakes it.
+    let notice = d.read(|e| e.page.profile.redraw.clone()).unwrap();
+    assert_eq!(notice.listeners(), 1);
+    drop(sink);
+    drop(d);
+    assert_eq!(
+        notice.listeners(),
+        0,
+        "a page that unloaded stopped listening"
+    );
 }
 
 /// 16 S149, 3.16: the row calls reach the engine through the base, by row index.

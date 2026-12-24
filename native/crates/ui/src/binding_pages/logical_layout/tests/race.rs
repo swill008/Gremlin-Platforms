@@ -12,7 +12,7 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::*;
-use crate::binding_pages::control_layout::RowChange;
+use crate::binding_pages::control_layout::{Event as CEvent, RowChange};
 use crate::binding_pages::qt_base::{
     BaseCall, BaseSignal, Call, Driver, EventQueue, LayoutDriver, QtSink,
 };

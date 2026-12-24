@@ -23,8 +23,9 @@ const DEV: &str = "11111111-1111-1111-1111-111111111111";
 struct HFake {
     base: FakePage,
     sc: Value,
-    pending_layout: Option<KeyLayout>,
-    pending_names: Option<Vec<(String, String)>>,
+    /// The held layout and names (shared with the fake backend's restore, B1).
+    pending_layout: Rc<RefCell<Option<KeyLayout>>>,
+    pending_names: Rc<RefCell<Option<Vec<(String, String)>>>>,
     log: Log,
 }
 
@@ -43,15 +44,45 @@ fn read_layout(v: &Value) -> KeyLayout {
     }
 }
 
+/// The line `set_pending` logs.
+fn pending_line(
+    guid: &str,
+    device_name: &str,
+    layout: &KeyLayout,
+    names: &[(String, String)],
+) -> String {
+    let pairs =
+        |p: &[(String, String)]| Value::Array(p.iter().map(|(k, v)| json!([k, v])).collect());
+    let doc = json!({
+        "groups": layout.groups, "order": layout.order,
+        "group_of": pairs(&layout.group_of), "names": pairs(names),
+    });
+    format!("set_pending({guid},{device_name},{doc})")
+}
+
 impl HFake {
     fn new(sc: &Value, log: Log) -> Self {
         let mut fake_sc = sc.clone();
         fake_sc["guid"] = json!(DEV);
+        let base = FakePage::new(&fake_sc, log.clone());
+        let pending_layout: Rc<RefCell<Option<KeyLayout>>> = Rc::default();
+        let pending_names: Rc<RefCell<Option<Vec<(String, String)>>>> = Rc::default();
+        // The backend's once-registered restore (B1): the step's device's held layout.
+        let (layout, names, lines) = (pending_layout.clone(), pending_names.clone(), log.clone());
+        *base.restore_hook.borrow_mut() = Some(Box::new(move |memo: &Value| {
+            if let Some(w) = held_of_memento(memo) {
+                lines
+                    .borrow_mut()
+                    .push(pending_line(&w.guid, &w.device_name, &w.layout, &w.names));
+                *layout.borrow_mut() = Some(w.layout);
+                *names.borrow_mut() = Some(w.names);
+            }
+        }));
         Self {
-            base: FakePage::new(&fake_sc, log.clone()),
+            base,
             sc: sc.clone(),
-            pending_layout: None,
-            pending_names: None,
+            pending_layout,
+            pending_names,
             log,
         }
     }
@@ -122,11 +153,12 @@ impl HardwareEnv for HFake {
     }
     fn layout_for(&self, _guid: &str, _device_name: &str) -> KeyLayout {
         self.pending_layout
+            .borrow()
             .clone()
             .unwrap_or_else(|| read_layout(&self.sc["layout"]))
     }
     fn pending_names(&self, _guid: &str) -> Option<Vec<(String, String)>> {
-        self.pending_names.clone()
+        self.pending_names.borrow().clone()
     }
     fn set_pending(
         &mut self,
@@ -135,15 +167,9 @@ impl HardwareEnv for HFake {
         names: &[(String, String)],
         device_name: &str,
     ) {
-        self.pending_layout = Some(layout.clone());
-        self.pending_names = Some(names.to_vec());
-        let pairs =
-            |p: &[(String, String)]| Value::Array(p.iter().map(|(k, v)| json!([k, v])).collect());
-        let doc = json!({
-            "groups": layout.groups, "order": layout.order,
-            "group_of": pairs(&layout.group_of), "names": pairs(names),
-        });
-        self.put(format!("set_pending({guid},{device_name},{doc})"));
+        *self.pending_layout.borrow_mut() = Some(layout.clone());
+        *self.pending_names.borrow_mut() = Some(names.to_vec());
+        self.put(pending_line(guid, device_name, layout, names));
     }
 }
 
@@ -257,8 +283,8 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             unit
         }
         "pending_external" => {
-            m.page.b.pending_layout = Some(read_layout(&op["layout"]));
-            m.page.b.pending_names = op["names"].as_object().map(|o| {
+            *m.page.b.pending_layout.borrow_mut() = Some(read_layout(&op["layout"]));
+            *m.page.b.pending_names.borrow_mut() = op["names"].as_object().map(|o| {
                 o.iter()
                     .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned()))
                     .collect()
@@ -360,7 +386,7 @@ fn matches_the_python_device_bindings_page_step_by_step() {
     }
     g.finish();
     assert!(
-        steps_run > 90,
+        steps_run > 110,
         "the golden file holds the steps ({steps_run})"
     );
 }
@@ -408,6 +434,63 @@ fn switching_device_keeps_the_list() {
         "Stick A's own held layout was written: {lines:?}"
     );
     assert_eq!(m.page.store.guid, other, "the shown device stayed");
-    let held = m.page.b.pending_layout.clone().unwrap();
+    let held = m.page.b.pending_layout.borrow().clone().unwrap();
     assert!(!held.groups.contains(&"Grip".to_owned()), "{held:?}");
+}
+
+/// B1 (16 S88, 8 a): a layout step undone while its page is unloaded (another tab shown) is
+/// not lost. The place's backend writes it into the device's held layout, and the page reads it
+/// when it loads again; a Redo on the new page brings the change back. Fails on today's code:
+/// the restore was the old page's mailbox, which nothing read once that page was gone.
+#[test]
+fn an_undo_after_the_page_unloaded_is_read_when_it_loads() {
+    let setup = golden().data["scenarios"][1]["setup"].clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&setup, log)));
+    m.set_device(DEV, "Stick A");
+    m.add_group("Grip").unwrap();
+    assert!(m.page.group_names().contains(&"Grip".to_owned()));
+    // The tab closes: the page goes, its backend (the open profile's) stays.
+    let ControlLayout { page, .. } = m;
+    let HardwarePage { mut b, .. } = page;
+    // Ctrl+Z in the Binding Flow Editor while the page is gone.
+    b.base.undo().unwrap();
+    // The tab opens again: a new page over the same backend.
+    let mut again = ControlLayout::new(HardwarePage::new(b));
+    again.set_device(DEV, "Stick A");
+    assert!(
+        !again.page.group_names().contains(&"Grip".to_owned()),
+        "the Undo made while the page was gone shows"
+    );
+    assert_eq!(again.redo_tip(), "Redo New Group Grip");
+    again.redo().unwrap();
+    assert!(again.page.group_names().contains(&"Grip".to_owned()));
+}
+
+/// S1, 06 S83 and 8 a): a Discard of one device's held layout forgets that device's page steps
+/// and keeps the other devices', whichever device is shown. Fails on today's code: a Discard of
+/// a device that is not shown forgot nothing, and one of the shown device forgot every device's.
+#[test]
+fn a_discard_forgets_only_that_devices_steps() {
+    let setup = golden().data["scenarios"][1]["setup"].clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&setup, log)));
+    m.set_device(DEV, "Stick A");
+    m.add_group("Grip").unwrap();
+    let other = "22222222-2222-2222-2222-222222222222";
+    m.set_device(other, "Stick B");
+    m.add_group("Throttle").unwrap();
+    assert_eq!(m.page.b.base.undo.undo.len(), 2);
+    // Stick A's held layout is discarded while Stick B is shown.
+    m.on_pending("discarded", &DEV.to_uppercase());
+    let left: Vec<String> = m
+        .page
+        .b
+        .base
+        .undo
+        .undo
+        .iter()
+        .map(|s| s.label.clone())
+        .collect();
+    assert_eq!(left, ["New Group Throttle"], "only Stick A's step went");
 }

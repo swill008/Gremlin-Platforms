@@ -11,7 +11,7 @@ use std::rc::Rc;
 use serde_json::{json, Value};
 
 use super::*;
-use crate::binding_pages::control_layout::{input_type_value, Event as CEvent};
+use crate::binding_pages::control_layout::input_type_value;
 use crate::binding_pages::testkit::*;
 
 mod race;

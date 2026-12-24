@@ -88,25 +88,37 @@ fn a_page_rename_and_an_editor_connection_undo_in_time_order() {
     );
 }
 
-/// D3: a page step undone from the editor is put back through the page's own restore, taken
-/// from its mailbox on the page's next step.
+/// B1: a page step undone from the editor goes into the place's saved layout (here the fake
+/// backend's own store) and sends the redraw notice; the loaded page's rows follow on the
+/// notice's redraw.
 #[test]
 fn rename_step_restores_through_the_page_restore() {
     let mut m = page();
+    let woken = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = woken.clone();
+    m.page.redraw.listen(std::sync::Arc::new(move || {
+        seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }));
     m.set_user_name("parent:button:3", "Gear").unwrap();
-    // The editor's Ctrl+Z: the one list calls the page's restore; nothing is put back yet.
+    let user_name = |m: &ControlLayout<FakePage>| {
+        m.rows()
+            .iter()
+            .find(|r| r.key == "parent:button:3")
+            .unwrap()
+            .user_name
+            .clone()
+    };
+    assert_eq!(user_name(&m), "Gear");
+    // The editor's Ctrl+Z: the place's backend puts the layout back and sends the notice.
     m.page.undo().unwrap();
-    assert_eq!(m.item_for("parent:button:3").unwrap().second_name, "Gear");
-    m.restore_queued().unwrap();
-    assert_eq!(m.item_for("parent:button:3").unwrap().second_name, "");
-    let title = m
-        .rows()
-        .iter()
-        .find(|r| r.key == "parent:button:3")
-        .unwrap()
-        .title
-        .clone();
-    assert_eq!(title, "Button 3", "the rows were rebuilt");
+    assert_eq!(
+        woken.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the page was told"
+    );
+    assert_eq!(user_name(&m), "Gear", "the rows wait for the redraw");
+    m.redraw_saved().unwrap();
+    assert_eq!(user_name(&m), "", "the rows were rebuilt");
 }
 
 /// 09 S26, 16 S88: deleting a row with bindings is ONE step, its layout and its profile part,
@@ -129,7 +141,7 @@ fn a_combined_delete_is_one_step_from_either_place() {
                 Some("Delete Button 2 (Device Bindings)")
             );
             m.page.undo().unwrap();
-            m.restore_queued().unwrap();
+            m.redraw_saved().unwrap();
         } else {
             m.undo().unwrap();
         }

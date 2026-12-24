@@ -1,91 +1,117 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A binding page's queued restores (16 S88; addendum D3). The profile's one Undo list puts a
-//! page's layout back by calling the page's restore with the step's `before` (Undo) or `after`
-//! (Redo). It calls it under the profile's lock, from whichever window pressed Ctrl+Z, possibly
-//! while the page itself is borrowed, so the restore only keeps the value and wakes the page; the
-//! page takes the values on its own thread ([`RestoreMailbox::take`]) and puts them back. No Qt
-//! here: the wake is the page model's (it queues `BaseCall::RestoreQueued` on the Qt thread).
+//! A place's redraw notice (16 S88; the lead's B1 decision on the D3 design). The profile's one
+//! Undo list puts a page step back through the place's long-lived backend: the backend
+//! registered its restore once, writes the layout into its saved layout (for Device Bindings,
+//! the device's held layout) under the profile's lock, and then calls [`RedrawNotice::notify`].
+//! The notice carries no value. A page that is loaded reads its saved layout again; a page that
+//! is not loaded reads it when it loads. So a step undone while its page's tab is closed is not
+//! lost, and no stale value can wait in a queue. No Qt here: a listener's wake is the page
+//! model's (it queues `BaseCall::RestoreQueued` on the Qt thread).
 
-use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use gremlin_core::profile_model::PageRestore;
-use serde_json::Value;
+/// What wakes a loaded page when its saved layout changed (the page model's: it posts to the Qt
+/// thread). An `Arc`, so the notice clones the wakes out and calls them with no lock held.
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
-/// What wakes the page once a value is queued (the page model's: it posts to the Qt thread).
-pub type Wake = Box<dyn Fn() + Send + Sync>;
-
-/// One page's queued restores (3.5: a page restore only queues and takes no lock of the page).
-#[derive(Default)]
-pub struct RestoreMailbox {
-    queued: Mutex<VecDeque<Value>>,
-    wake: Mutex<Option<Wake>>,
+/// A place's "the saved layout changed" notice: no payload. The backend owns it and outlives
+/// the page; a loaded page listens.
+#[derive(Clone, Default)]
+pub struct RedrawNotice {
+    listeners: Arc<Mutex<Vec<(u64, Wake)>>>,
+    next: Arc<AtomicU64>,
 }
 
-impl RestoreMailbox {
-    pub fn new() -> Arc<Self> {
-        Arc::new(Self::default())
+impl RedrawNotice {
+    pub fn new() -> Self {
+        Self::default()
     }
 
-    /// The page model's wake (ROWS-BRIDGE): queues `BaseCall::RestoreQueued` on the Qt thread.
-    /// `None`: no wake (a page with no Qt object; its own Undo takes the values itself).
-    pub fn set_wake(&self, wake: Option<Wake>) {
-        *self.wake.lock().unwrap_or_else(PoisonError::into_inner) = wake;
-    }
-
-    /// What the model calls: keeps the value, then wakes the page. Never touches the page or the
-    /// model.
-    pub fn restore(self: &Arc<Self>) -> PageRestore {
-        let mailbox = Arc::clone(self);
-        Box::new(move |value: &Value| {
-            mailbox
-                .queued
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push_back(value.clone());
-            let wake = mailbox.wake.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(wake) = wake.as_ref() {
-                wake();
-            }
-        })
-    }
-
-    /// The values queued since the last take, oldest first (on the page's own thread).
-    pub fn take(&self) -> Vec<Value> {
-        self.queued
+    /// A loaded page's model listens with its wake; the id lets go when the page unloads.
+    pub fn listen(&self, wake: Wake) -> u64 {
+        let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
+        self.listeners
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .drain(..)
-            .collect()
+            .push((id, wake));
+        id
+    }
+
+    pub fn unlisten(&self, id: u64) {
+        self.listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|(n, _)| *n != id);
+    }
+
+    /// What the backend's restore calls after it wrote the saved layout: wakes every loaded
+    /// page of the place. The wakes are cloned out first, so none runs under the notice's lock.
+    pub fn notify(&self) {
+        let wakes: Vec<Wake> = self
+            .listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .map(|(_, w)| Arc::clone(w))
+            .collect();
+        for wake in wakes {
+            wake();
+        }
+    }
+
+    /// How many pages listen (a page that unloaded no longer counts).
+    pub fn listeners(&self) -> usize {
+        self.listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .len()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    use serde_json::json;
+    use std::sync::atomic::AtomicUsize;
 
     use super::*;
 
-    /// D3: a restore keeps its value and wakes the page; the page reads it only when it takes.
+    /// B1: the notice wakes every listening page, a page that let go is not woken, and a
+    /// clone (the backend's) reaches the same listeners. Fails on today's code: there is only a
+    /// per-page mailbox that holds values, no notice.
     #[test]
-    fn a_restore_keeps_its_value_and_wakes_the_page() {
-        let mailbox = RestoreMailbox::new();
+    fn a_notice_wakes_the_loaded_pages_and_not_the_unloaded_ones() {
+        let notice = RedrawNotice::new();
         let woken = Arc::new(AtomicUsize::new(0));
-        let count = Arc::clone(&woken);
-        mailbox.set_wake(Some(Box::new(move || {
-            count.fetch_add(1, Ordering::SeqCst);
-        })));
-        let mut restore = mailbox.restore();
-        restore(&json!({"groups": ["A"]}));
-        restore(&json!({"groups": []}));
+        let count = |w: &Arc<AtomicUsize>| -> Wake {
+            let w = Arc::clone(w);
+            Arc::new(move || {
+                w.fetch_add(1, Ordering::SeqCst);
+            })
+        };
+        let first = notice.listen(count(&woken));
+        let _second = notice.listen(count(&woken));
+        let backend = notice.clone();
+        backend.notify();
         assert_eq!(woken.load(Ordering::SeqCst), 2);
+        notice.unlisten(first);
+        assert_eq!(notice.listeners(), 1);
+        backend.notify();
         assert_eq!(
-            mailbox.take(),
-            vec![json!({"groups": ["A"]}), json!({"groups": []})]
+            woken.load(Ordering::SeqCst),
+            3,
+            "the page that unloaded is not woken"
         );
-        assert!(mailbox.take().is_empty(), "a value is taken once");
+    }
+
+    /// A wake that listens again from inside its own call does not deadlock (no lock held).
+    #[test]
+    fn a_wake_runs_with_no_lock_held() {
+        let notice = RedrawNotice::new();
+        let inner = notice.clone();
+        notice.listen(Arc::new(move || {
+            let _ = inner.listeners();
+        }));
+        notice.notify();
     }
 }

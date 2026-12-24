@@ -9,9 +9,7 @@
 use std::sync::Arc;
 
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::{
-    CreateEnv, PagePart, PageRestore, Refusal, StepKind, StepPlace, UndoOutcome,
-};
+use gremlin_core::profile_model::{CreateEnv, PagePart, Refusal, StepKind, StepPlace, UndoOutcome};
 use gremlin_core::usages::UsageFacts;
 use serde_json::Value;
 
@@ -20,6 +18,7 @@ use super::filter::{default_filtering, default_matches, Filter};
 use super::rows::{count_text, InputKey, InputScan, Item, Leaf, Res, Row, TYPE_ORDER};
 use super::rows_build::counts;
 use crate::action_editors::offered::OfferedKinds; // FORMS-A, merged in batch 8
+use crate::binding_pages::page_restore::RedrawNotice;
 
 /// What the rows ask of the open profile, and the one Undo list (3.5; 16 S88-S91). One owner
 /// for every page: the layout profile backend.
@@ -83,18 +82,21 @@ pub trait ProfileAccess {
     /// A page's own layout step (groups, order, names; OSC's address, settings, feedback rows with
     /// passes_lock).
     fn push_page_step(&mut self, place: StepPlace, label: &str, part: PagePart, passes_lock: bool);
-    /// The page's restore on the open model (D3); called before every push_page_step and every
-    /// edit_step with a page part.
-    /// The backend calls the real `set_page_restore(place, Some(restore))` (`undo_list.rs:213`,
-    /// which takes an Option); no second setter.
-    fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore);
+    /// The place's redraw notice (B1). The long-lived backend registered the place's restore
+    /// once (the real `set_page_restore(place, Some(restore))`); that restore writes the layout
+    /// into the backend's saved layout and calls [`RedrawNotice::notify`]. A loaded page listens.
+    /// `None`: no backend restores this place.
+    fn redraw_notice(&self) -> Option<RedrawNotice> {
+        None
+    }
     fn undo(&mut self) -> Res<Option<UndoOutcome>>;
     fn redo(&mut self) -> Res<Option<UndoOutcome>>;
     /// can_binding_undo/redo, binding_undo_label_in/redo_label_in(shown_in),
     /// last_change_in(shown_in).
     fn undo_state(&self, shown_in: StepPlace) -> UndoState;
-    /// Discard and a page file read again (06 S83; 09 S131).
-    fn forget_page_steps(&mut self, place: StepPlace);
+    /// Discard and a page file read again (06 S83; 09 S131): the place's page steps of `device`
+    /// (its page part's `device`), or of the whole place for `None` (W2-CORE).
+    fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>);
 }
 
 /// The profile edits a page makes inside one step, in page-level keys (the backend converts,
@@ -134,11 +136,12 @@ pub trait ProfileEdits {
     /// connected from the hardware control's first binding after its other connections, the
     /// binding made when there is none. Every control of one gesture in one call, inside the
     /// gesture's one edit_step. A control already linked in the record's mode is left as it is.
-    fn add_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal>;
+    /// `env`: the new boxes' facts, read before the profile's lock (R7, `new_box_env`).
+    fn add_logical_link(&mut self, records: &[Value], env: &CreateEnv) -> Result<(), Refusal>;
     /// Assign Hardware off: each record's Map to Logical Device box and its connections go; the
     /// boxes after it stay (16 S9). Every control of one gesture in one call, inside the same
-    /// edit_step.
-    fn remove_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal>;
+    /// edit_step. `env` as `add_logical_link`'s, so the two calls are alike.
+    fn remove_logical_link(&mut self, records: &[Value], env: &CreateEnv) -> Result<(), Refusal>;
 }
 
 /// One row's `paths` (RowPaths, 3.9) and `hover` (D5) roles.
@@ -174,6 +177,16 @@ pub trait Page: ProfileAccess {
     // --- Required hooks.
     /// The place this page's steps carry (DeviceBindings, Keyboard, LogicalDevice, Osc).
     fn step_place(&self) -> StepPlace;
+    /// The device a page step's layout belongs to (its `PagePart.device`): Device Bindings'
+    /// shown device; `None` (the default): the whole place (one device per place).
+    fn step_device(&self) -> Option<String> {
+        None
+    }
+    /// Reads the layout store again from the backend's saved layout (B1): after an Undo or Redo,
+    /// and on the redraw notice. The default: the store is the backend's itself (Logical Device).
+    fn reload_saved(&mut self) -> Res<()> {
+        Ok(())
+    }
     fn device_guid(&self) -> String;
     fn identifier(&self, kind: InputType, input_id: i64) -> String;
     /// `_emit_store_changed`: tell the program the store changed. The engine holds

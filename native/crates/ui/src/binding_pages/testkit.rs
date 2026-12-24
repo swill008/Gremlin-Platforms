@@ -2,17 +2,17 @@
 
 //! Fakes the pages' golden tests share: a layout store and profile that behave as the fakes behind
 //! `control_layout/testdata/golden.json` did, and log every call in the same words; the profile's
-//! one Undo list (3.5) as a small fake ([`FakeUndo`]) that plays page restores and puts the fake
-//! inputs and Logical Device links back.
+//! one Undo list (3.5) as a small fake ([`FakeUndo`]) that puts the fake inputs and Logical Device
+//! links back, and plays page layouts as a place's long-lived backend does (B1): it writes the
+//! layout into the saved layout (the fake's own store, or a test backend's [`RestoreHook`]) and
+//! sends the place's redraw notice.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
-use gremlin_core::profile_model::{
-    CreateEnv, PagePart, PageRestore, Refusal, StepKind, StepPlace, UndoOutcome, CANT_PUT_BACK,
-};
+use gremlin_core::profile_model::{CreateEnv, PagePart, Refusal, StepKind, StepPlace, UndoOutcome};
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
@@ -21,6 +21,7 @@ use super::control_layout::{
     PageError, ProfileAccess, ProfileEdits, Res, Row, RowPicture, UndoState,
 };
 use super::logical_layout::uuid_text;
+use super::page_restore::RedrawNotice;
 use crate::action_editors::offered::{OfferedKind, OfferedKinds};
 
 /// A hook that runs once inside the next `emit_store_changed`.
@@ -96,6 +97,11 @@ pub(crate) struct FakePage {
     pub(crate) place: StepPlace,
     /// The profile's one Undo list.
     pub(crate) undo: FakeUndo,
+    /// The place's redraw notice, the fake backend's (B1).
+    pub(crate) redraw: RedrawNotice,
+    /// Where the fake backend writes a page layout the list puts back: `None`, the fake page's
+    /// own store; a test backend (Device Bindings, Keyboard, OSC) sets its own saved layout.
+    pub(crate) restore_hook: RestoreHook,
     /// Runs once inside the next `emit_store_changed` (a test's re-entrant program event).
     pub(crate) on_emit: EmitHook,
     /// The program's facts `build_facts` hands a build (None: the page asks none).
@@ -145,6 +151,8 @@ impl FakePage {
             next_action: 100,
             place: StepPlace::DeviceBindings,
             undo: FakeUndo::default(),
+            redraw: RedrawNotice::new(),
+            restore_hook: Rc::default(),
             on_emit: Rc::default(),
             facts: None,
             build_facts_calls: std::cell::Cell::new(0),
@@ -268,7 +276,6 @@ pub(crate) struct FakeUndo {
     pub(crate) undo: Vec<FakeStep>,
     pub(crate) redo: Vec<FakeStep>,
     just_undid: bool,
-    restores: Vec<(StepPlace, PageRestore)>,
     /// A settings dialog is open (16 S84).
     pub(crate) settings_open: bool,
     /// How many steps were ever pushed (the walks tell a new step by it).
@@ -286,6 +293,9 @@ impl FakeUndo {
         self.pushed += 1;
     }
 }
+
+/// A test backend's saved-layout writer (B1): what the place's once-registered restore does.
+pub(crate) type RestoreHook = Rc<RefCell<Option<Box<dyn FnMut(&Value)>>>>;
 
 /// A Logical Device link record's link (the profile's Map to Logical Device writer).
 pub(crate) fn kind_by_name(name: &str) -> InputType {
@@ -463,7 +473,7 @@ impl ProfileEdits for FakeEdits<'_> {
         });
         Ok(())
     }
-    fn add_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
+    fn add_logical_link(&mut self, records: &[Value], _env: &CreateEnv) -> Result<(), Refusal> {
         let page = &mut *self.0;
         for record in records {
             page.put(format!("add_link({})", canon(record)));
@@ -487,7 +497,7 @@ impl ProfileEdits for FakeEdits<'_> {
         }
         Ok(())
     }
-    fn remove_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
+    fn remove_logical_link(&mut self, records: &[Value], _env: &CreateEnv) -> Result<(), Refusal> {
         let page = &mut *self.0;
         for record in records {
             page.put(format!("remove_link({})", canon(record)));
@@ -954,9 +964,8 @@ impl ProfileAccess for FakePage {
             passes_lock,
         });
     }
-    fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore) {
-        self.undo.restores.retain(|(p, _)| *p != place);
-        self.undo.restores.push((place, restore));
+    fn redraw_notice(&self) -> Option<RedrawNotice> {
+        Some(self.redraw.clone())
     }
     fn undo(&mut self) -> Res<Option<UndoOutcome>> {
         self.play(true)
@@ -982,8 +991,12 @@ impl ProfileAccess for FakePage {
             last_change,
         }
     }
-    fn forget_page_steps(&mut self, place: StepPlace) {
-        let keep = |s: &FakeStep| !(s.place == place && s.profile.is_none());
+    fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>) {
+        let keep = |s: &FakeStep| {
+            let of_device =
+                device.is_none() || s.page.as_ref().and_then(|p| p.device.as_deref()) == device;
+            !(s.place == place && s.profile.is_none() && of_device)
+        };
         let list = &mut self.undo;
         if list.redo.last().is_some_and(|s| !keep(s)) {
             list.just_undid = false;
@@ -1017,15 +1030,17 @@ impl FakePage {
         }
         .expect("a newest step");
         if let Some(page) = &step.page {
-            let Some((_, restore)) = self
-                .undo
-                .restores
-                .iter_mut()
-                .find(|(p, _)| *p == step.place)
-            else {
-                return Err(PageError::Refused(CANT_PUT_BACK.into()));
-            };
-            restore(if back { &page.before } else { &page.after });
+            // The place's backend: the layout goes into its saved layout, then the notice.
+            let layout = if back { &page.before } else { &page.after };
+            let hook = self.restore_hook.borrow_mut().take();
+            match hook {
+                Some(mut write) => {
+                    write(layout);
+                    *self.restore_hook.borrow_mut() = Some(write);
+                }
+                None => self.restore_memento(layout)?,
+            }
+            self.redraw.notify();
         }
         if let Some((before, after)) = &step.profile {
             let side = if back { before } else { after };

@@ -18,6 +18,12 @@ macro_rules! forward_page {
         fn step_place(&self) -> gremlin_core::profile_model::StepPlace {
             self.$field.step_place()
         }
+        fn step_device(&self) -> Option<String> {
+            self.$field.step_device()
+        }
+        fn reload_saved(&mut self) -> $crate::binding_pages::control_layout::Res<()> {
+            self.$field.reload_saved()
+        }
         fn device_guid(&self) -> String {
             self.$field.device_guid()
         }
@@ -248,12 +254,8 @@ macro_rules! forward_profile {
         ) {
             self.$field.push_page_step(place, label, part, passes_lock)
         }
-        fn set_page_restore(
-            &mut self,
-            place: gremlin_core::profile_model::StepPlace,
-            restore: gremlin_core::profile_model::PageRestore,
-        ) {
-            self.$field.set_page_restore(place, restore)
+        fn redraw_notice(&self) -> Option<$crate::binding_pages::page_restore::RedrawNotice> {
+            self.$field.redraw_notice()
         }
         fn undo(
             &mut self,
@@ -275,8 +277,12 @@ macro_rules! forward_profile {
         ) -> $crate::binding_pages::control_layout::UndoState {
             self.$field.undo_state(shown_in)
         }
-        fn forget_page_steps(&mut self, place: gremlin_core::profile_model::StepPlace) {
-            self.$field.forget_page_steps(place)
+        fn forget_page_steps(
+            &mut self,
+            place: gremlin_core::profile_model::StepPlace,
+            device: Option<&str>,
+        ) {
+            self.$field.forget_page_steps(place, device)
         }
     };
 }
@@ -291,7 +297,7 @@ pub mod keyboard_qt; // 05 S128, S131: the Keyboard page's Qt-side core (key eve
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page
 pub mod osc_layout; // 09 S122-S164: the OSC page
-pub mod page_restore; // 16 S88, D3: a page's queued restores from the one Undo list
+pub mod page_restore; // 16 S88, B1: a place's redraw notice from the one Undo list
 pub mod qt_base; // 05 S142: the pages' shared Qt side (queue, shown rows, Driver)
 
 #[cfg(test)]

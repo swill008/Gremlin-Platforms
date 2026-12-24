@@ -18,8 +18,9 @@ mod walk;
 pub(crate) struct KFake {
     pub(crate) base: FakePage,
     sc: Value,
-    pub(crate) pending: Option<KeyLayout>,
-    pending_names: Option<Vec<(String, String)>>,
+    /// The held layout and names (shared with the fake backend's restore, B1).
+    pub(crate) pending: Rc<RefCell<Option<KeyLayout>>>,
+    pending_names: Rc<RefCell<Option<Vec<(String, String)>>>>,
     pub(crate) follow: Cell<FollowState>,
     log: Log,
     /// Called inside `set_pending` (a write the page is making).
@@ -46,6 +47,20 @@ pub(crate) fn read_layout(v: &Value) -> KeyLayout {
     }
 }
 
+/// The line `set_pending` logs.
+fn pending_line(layout: &KeyLayout, names: &[(String, String)]) -> String {
+    let pairs = |p: &[(String, String)]| -> Value {
+        Value::Array(p.iter().map(|(k, v)| json!([k, v])).collect())
+    };
+    let doc = json!({
+        "groups": layout.groups,
+        "order": layout.order,
+        "group_of": pairs(&layout.group_of),
+        "names": pairs(names),
+    });
+    format!("set_pending({doc})")
+}
+
 impl KFake {
     pub(crate) fn new(sc: &Value, log: Log) -> Self {
         // The profile fake holds keys by their key id.
@@ -68,11 +83,34 @@ impl KFake {
             })
             .unwrap_or_default();
         fake_sc["inputs"] = Value::Array(inputs);
+        let base = FakePage::new(&fake_sc, log.clone());
+        let pending: Rc<RefCell<Option<KeyLayout>>> = Rc::default();
+        let pending_names: Rc<RefCell<Option<Vec<(String, String)>>>> = Rc::default();
+        // The backend's once-registered restore (B1): the Keyboard's held layout.
+        let (layout, names, lines, file) = (
+            pending.clone(),
+            pending_names.clone(),
+            log.clone(),
+            sc["names"].clone(),
+        );
+        *base.restore_hook.borrow_mut() = Some(Box::new(move |memo: &Value| {
+            let held = names.borrow().clone().unwrap_or_default();
+            let file_name = |ident: i64| {
+                file[format!("key:{ident}")]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_owned()
+            };
+            let (doc, named) = keyboard_held_of_memento(memo, &held, &file_name);
+            lines.borrow_mut().push(pending_line(&doc, &named));
+            *layout.borrow_mut() = Some(doc);
+            *names.borrow_mut() = Some(named);
+        }));
         Self {
-            base: FakePage::new(&fake_sc, log.clone()),
+            base,
             sc: sc.clone(),
-            pending: None,
-            pending_names: None,
+            pending,
+            pending_names,
             follow: Cell::new(FollowState {
                 input_highlighting: true,
                 suspended: false,
@@ -103,12 +141,13 @@ impl KeyboardEnv for KFake {
             return other;
         }
         self.pending
+            .borrow()
             .clone()
             .unwrap_or_else(|| read_layout(&self.sc["layout"]))
     }
     fn friendly_name_for(&self, ident: i64) -> String {
         let key = format!("key:{ident}");
-        match &self.pending_names {
+        match &*self.pending_names.borrow() {
             Some(names) => names
                 .iter()
                 .find(|(k, _)| *k == key)
@@ -130,18 +169,9 @@ impl KeyboardEnv for KFake {
             .to_owned()
     }
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
-        self.pending = Some(layout.clone());
-        self.pending_names = Some(names.to_vec());
-        let pairs = |p: &[(String, String)]| -> Value {
-            Value::Array(p.iter().map(|(k, v)| json!([k, v])).collect())
-        };
-        let doc = json!({
-            "groups": layout.groups,
-            "order": layout.order,
-            "group_of": pairs(&layout.group_of),
-            "names": pairs(names),
-        });
-        self.put(format!("set_pending({doc})"));
+        *self.pending.borrow_mut() = Some(layout.clone());
+        *self.pending_names.borrow_mut() = Some(names.to_vec());
+        self.put(pending_line(layout, names));
         if let Some(hook) = self.on_write.as_mut() {
             hook();
         }
