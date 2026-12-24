@@ -88,6 +88,18 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
     out
 }
 
+/// A whole XML document for `root` in the profile file's form: the `<?xml version="1.0" ?>`
+/// header, then one element per line with a four-space indent (namespaced names qualified as
+/// [`write`] does); no byte order mark. The one XML writer for other files that keep boxes
+/// (the Action Library's `.gflow` files).
+pub fn document_text(root: &Element) -> String {
+    let mut root = root.clone();
+    qualify_namespaces(&mut root);
+    let mut out = String::from("<?xml version=\"1.0\" ?>\n");
+    write_pretty(&mut out, &root, 0);
+    out
+}
+
 /// Which starts and boxes the file gets, and the lanes the writer adds.
 struct Written<'a> {
     starts: HashSet<&'a str>,

@@ -27,7 +27,7 @@ pub use read::{is_old_layout, mode_warnings, parse_element, read, read_with_warn
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]
 pub use write::to_file_bytes;
-pub use write::{input_element, write, write_filtered};
+pub use write::{document_text, input_element, write, write_filtered};
 
 use crate::error::{GremlinError, Result};
 
