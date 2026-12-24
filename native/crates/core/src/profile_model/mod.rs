@@ -140,6 +140,10 @@ pub struct InputSnapshot {
 pub struct AddedInputs {
     pub keys: Vec<InputKey>,
     pub moved: Vec<(String, String)>,
+    /// What the duplicate-id repair of every way in did inside the blocks, in the lead's line
+    /// ([`crate::flow::fresh_ids_line`]), for the caller's notice (it is also logged once);
+    /// None when it did nothing (post-C batch 1, F1-F3).
+    pub fresh_line: Option<String>,
 }
 
 /// What a swap changed.

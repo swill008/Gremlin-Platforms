@@ -181,6 +181,9 @@ impl ProfileModel {
                 )));
             }
         }
+        // F1-F3 (post-C batch 1): the one duplicate-id repair of every way in, inside the blocks,
+        // before the ids the profile has are given new ones (that keeps one id one id).
+        let fresh = crate::flow::fresh_duplicate_ids(&mut nodes, &mut actions, &mut *self.new_id);
         let moved = self.remap_action_ids(&mut actions, &mut nodes, &shared);
         let added_ids: Vec<String> = actions
             .iter()
@@ -206,7 +209,38 @@ impl ProfileModel {
         let keys = items.iter().map(InputKey::of).collect();
         self.group_mut(&device).extend(items);
         self.sync();
-        Ok(AddedInputs { keys, moved })
+        let fresh_line = self.fresh_ids_said(&fresh, &moved);
+        // Said once in the log too, so no caller drops it silently (main, 2026-12-24); a caller
+        // with a notice of its own (the Device Pack import) shows `fresh_line` there.
+        if let Some(line) = &fresh_line {
+            log::warn!(target: "system", "{line}");
+        }
+        Ok(AddedInputs {
+            keys,
+            moved,
+            fresh_line,
+        })
+    }
+
+    /// The lead's line for what the duplicate-id repair did to blocks just added, naming them as
+    /// the load does, by their ids after `moved` ([`load_repair::fresh_ids_report`]).
+    fn fresh_ids_said(
+        &self,
+        fresh: &crate::flow::FreshIds,
+        moved: &[(String, String)],
+    ) -> Option<String> {
+        let now = |id: &String| {
+            moved
+                .iter()
+                .find(|(was, _)| was == id)
+                .map_or_else(|| id.clone(), |(_, new)| new.clone())
+        };
+        let after = crate::flow::FreshIds {
+            count: fresh.count,
+            starts: fresh.starts.iter().map(now).collect(),
+            boxes: fresh.boxes.iter().map(now).collect(),
+        };
+        load_repair::fresh_ids_report(&self.doc, &after)
     }
 
     /// Gives every incoming id the profile already has a fresh one, on the parsed blocks, through

@@ -474,3 +474,54 @@ fn a_kept_copy_with_two_starts_of_one_id_puts_both_back() {
          Button 17 (Default)."
     ));
 }
+
+/// F1-F3 on the blocks a Device Pack, a Library copy or a control API import adds
+/// (`add_inputs`): two starts with one id and a box with that id too (H1's and H2's damage)
+/// are all added, the later ones with fresh ids, and the lead's line comes back for the
+/// import's notice and is logged once. Old code: the two starts kept one id (both got the same new one), so the
+/// save left the first start's box out.
+#[test]
+fn added_blocks_with_two_starts_of_one_id_and_a_box_of_that_id_keep_them_all() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let mut model = load(include_str!(
+        "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+    ));
+    let input = |n: u32| {
+        format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>{n}</input-id><binding id=\"{START}\"><behavior>button</behavior>\
+             <connect id=\"c{n}\" to=\"added-{n}\"/></binding></input>"
+        )
+    };
+    let actions: Vec<String> = (21..=22)
+        .map(|n| format!("<action id=\"added-{n}\" type=\"zz\"/>"))
+        .chain([format!(
+            "<action id=\"{START}\" type=\"zz\"><lane mode=\"Default\"/></action>"
+        )])
+        .collect();
+    let added = model
+        .add_inputs(stick, &[input(21), input(22)], &actions, &HashSet::new())
+        .unwrap();
+    let starts: Vec<String> = added
+        .keys
+        .iter()
+        .map(|key| model.input(key).unwrap().bindings[0].id.clone())
+        .collect();
+    assert_ne!(starts[0], starts[1]);
+    let saved = model.xml_text();
+    for n in 21..=22 {
+        assert!(
+            saved.contains(&format!("<action id=\"added-{n}\"")),
+            "{saved}"
+        );
+    }
+    assert_eq!(saved.matches("type=\"zz\"").count(), 3, "{saved}");
+    assert_eq!(
+        added.fresh_line.as_deref(),
+        Some(
+            "2 boxes or connections had the same id as others; they were given new ids and \
+             kept: Button 22 (Default), zz."
+        )
+    );
+    assert!(logged(added.fresh_line.as_deref().unwrap()));
+}
