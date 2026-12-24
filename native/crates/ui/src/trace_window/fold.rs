@@ -5,7 +5,7 @@
 //! opens on a click. trace.log and state.txt keep every line; only the tab folds them, and
 //! not while Find has text (a found line shows where it is).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::Line;
 
@@ -27,9 +27,27 @@ fn starts_block(line: &Line) -> bool {
     line.1 == STATE && line.3.starts_with("State (")
 }
 
-/// Which block a line starts: its time (a block's lines share their first line's time).
-pub fn block_id(time: &str) -> String {
-    time.to_string()
+/// Which block a line starts: its time, and how many blocks before it in the list started at
+/// that same time (two sections changed within one millisecond, or one time on two days, are
+/// two blocks, and each opens on its own click). The first block at a time is the time alone.
+pub fn block_id(time: &str, earlier: usize) -> String {
+    if earlier == 0 {
+        time.to_string()
+    } else {
+        format!("{time} #{earlier}")
+    }
+}
+
+/// The [`block_id`] of the block the shown row `at` stands for (a folded or opened State
+/// line), counted the way [`fold`] counts them: every block shows one such row, in order.
+/// None for a plain line or a row that is not there.
+pub fn shown_block_id(rows: &[Shown], at: usize) -> Option<String> {
+    let row = rows.get(at).filter(|row| row.5 != FOLD_NONE)?;
+    let earlier = rows[..at]
+        .iter()
+        .filter(|r| r.5 != FOLD_NONE && r.0 == row.0)
+        .count();
+    Some(block_id(&row.0, earlier))
 }
 
 fn shown(line: Line, fold: i32) -> Shown {
@@ -43,10 +61,12 @@ pub fn fold(lines: Vec<Line>, open: &HashSet<String>, fold: bool) -> Vec<Shown> 
         return lines.into_iter().map(|l| shown(l, FOLD_NONE)).collect();
     }
     let mut out: Vec<Shown> = Vec::with_capacity(lines.len());
+    // The blocks started so far at each time (for `block_id`).
+    let mut started: HashMap<String, usize> = HashMap::new();
     // The block being read: where its first line stands in `out`, how many lines it has so
-    // far, and whether it shows open. A line of the State control belongs to the block that
-    // began before it even when lines of other controls came in between (the tracer writes the
-    // sections one at a time), so those lines stay where they are and only the block folds.
+    // far, and whether it shows open. The tracer writes a block in one piece (core
+    // `write_section_lines`); a State line still belongs to the block that began before it if
+    // a line of another control stands between them, which stays where it is.
     let mut current: Option<(usize, usize, bool)> = None;
     fn close(out: &mut [Shown], block: Option<(usize, usize, bool)>) {
         if let Some((at, count, false)) = block {
@@ -56,7 +76,9 @@ pub fn fold(lines: Vec<Line>, open: &HashSet<String>, fold: bool) -> Vec<Shown> 
     for line in lines {
         if starts_block(&line) {
             close(&mut out, current.take());
-            let is_open = open.contains(&block_id(&line.0));
+            let earlier = started.entry(line.0.clone()).or_default();
+            let is_open = open.contains(&block_id(&line.0, *earlier));
+            *earlier += 1;
             let kind = if is_open { FOLD_OPEN } else { FOLD_CLOSED };
             let mut first = shown(line, kind);
             if is_open {

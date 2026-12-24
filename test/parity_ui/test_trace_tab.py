@@ -29,10 +29,12 @@ Log Files….
 
 from __future__ import annotations
 
+import collections
 import os
 import pathlib
+import time
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from behaviour.harness import (  # pyright: ignore[reportMissingImports]
@@ -41,7 +43,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 )
 
 from . import wtools
-from .harness import Item, Ui, has_text
+from .harness import POLL_S, WAIT_S, Item, Ui, has_text
 
 LOG = "Live Log Reader"
 LOG_FILES = "Log Files"
@@ -667,3 +669,87 @@ def test_the_list_folds_to_a_tab_and_opens_again(ui: Ui) -> None:
         ),
         "the list open again",
     )
+
+
+# A second stick for the row-name check (test mode's `test.plug`; unplugged at the end).
+SECOND_STICK = "Trace Second Stick"
+
+
+def _row_names(ui: Ui) -> list[str]:
+    """The names an action can give a Trace row: `liveLog.trace.select`'s choices, every
+    row of the list with a key, as the view declares them (13 S124)."""
+    select = next(a for a in ui.actions(LOG) if a["id"] == "liveLog.trace.select")
+    return [str(n) for n in select["args"][0]["choices"]]
+
+
+def _shared_names(names: list[str]) -> list[str]:
+    """The names more than one row has, compared as the one shared row lookup compares
+    them (qml/row_lookup.js: trimmed, without case)."""
+    counts = collections.Counter(n.strip().lower() for n in names)
+    return sorted(n for n, k in counts.items() if k > 1)
+
+
+def _has_controls(names: list[str], device: str) -> bool:
+    """The device is open: its controls are rows ("<device> / X Axis"), besides its
+    Out-of-step check, which shows while it is closed too."""
+    oos = f"{device} / Out-of-step check"
+    return any(n.startswith(f"{device} / ") and n != oos for n in names)
+
+
+def _names_when(ui: Ui, ready: Callable[[list[str]], bool], what: str) -> list[str]:
+    """The row names once `ready` says so (bounded, `WAIT_S`)."""
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        names = _row_names(ui)
+        if ready(names):
+            return names
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"Waited {WAIT_S:.0f} s for {what}; the rows: {names}")
+        time.sleep(POLL_S)
+
+
+def test_no_two_trace_rows_share_a_name(program: Program, ui: Ui) -> None:
+    """ROWLOOKUP-LIVE (13 S124: two rows in one tree never share a name; 01 S146 (1)):
+    on the live Trace tab, with two sticks plugged in and both open, every row an
+    action can name has a name of its own. TRACE-OOS-SAME-NAME came from a live run
+    with several sticks, every stick's Out-of-step row under one name; the only
+    whole-tree check was over a fake. A tripwire, not a bug fix: it passes on today's
+    program and fails when a row is added whose name another row already has."""
+    # The check itself finds a name two rows share, without case.
+    assert _shared_names(["A / Out-of-step check", " a / out-of-step check", "B"]) == [
+        "a / out-of-step check"
+    ]
+    _open_trace(ui)
+    plugged = program.call(
+        "test.plug", name=SECOND_STICK, axes=2, buttons=2, hats=1, settle=True
+    )
+    opened: list[str] = []
+    try:
+        items = wtools.wait(
+            ui,
+            LOG,
+            lambda i: bool(wtools.named_all(i, f"traceTick_device_{SECOND_STICK}")),
+            "the second stick's row",
+        )
+        devices = [
+            str(i["name"]).split("_", 2)[2]
+            for i in items
+            if str(i["name"]).startswith("traceTick_device_")
+        ]
+        assert len(devices) >= 2, devices
+        for device in devices:
+            if not _has_controls(_row_names(ui), device):
+                ui.act(LOG, "liveLog.trace.toggleOpen", row=device)
+                opened.append(device)
+                _names_when(
+                    ui,
+                    lambda n, d=device: _has_controls(n, d),
+                    f"the controls of '{device}'",
+                )
+        names = _row_names(ui)
+        assert all(_has_controls(names, d) for d in devices), names
+        assert _shared_names(names) == [], names
+    finally:
+        for device in opened:
+            ui.act(LOG, "liveLog.trace.toggleOpen", row=device)
+        program.call("test.unplug", device=plugged["device"], settle=True)
