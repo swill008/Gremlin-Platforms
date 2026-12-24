@@ -10,28 +10,20 @@ the answers 13 a, 14 a, 17 a, 2a; the grid call, `Laid::next_row` / `snap_up`).
 The program in test mode on a test copy, driven only through the control API and
 the declared ids of `qml/flow_actions.js`. Nothing here imports the program's code.
 
-How the chart is read. There is no control-API read of the chart JSON today (no
-`flowEditor.*` id, no `window.read` key), so there are two readers:
-
-- Where a check can be made from the window's items, it is: `window.read` with
-  details lists `flowBox:<id>` (a control box: id = the binding's start), `flowGate:...`
-  and `flowCanvasWorld` (the scaled plane; at 100 % zoom its window x, y is the world's
-  (0, 0)), each with x, y, width, height in window pixels; a drawn place is the item's
-  x, y less the plane's. `world()` below does this at 100 % zoom in a large window.
-- Where only the JSON has the fact (no `lanes`, the `modes` entries, the `tag`s), the
-  one seam `chart()` reads it. NOT YET BUILT (nobands): `window.read(window=title)
-  ["flowEditor"]` is the chart JSON; the mode-filter test file uses the same seam, so
-  both change together when the lead names the real path.
+How the chart is read. The chart JSON (NOT YET BUILT (box/flowread): `window.read` on
+the Binding Flow Editor answers it as its `flowEditor` key, the user, question 35 a) is
+read only through the one seam `chart()`, the same in the mode-filter test file. Places,
+heights and `bounds` are the JSON's world points (`drawn()`, `at()`), so no zoom, window
+pixel or plane origin is involved. Window items are used only for "is it drawn" checks
+(no `flowLane` item).
 
 Places and the grid. A first place with no drop point rounds UP to the grid
-(`flow_layout::snap_up`),
-through `Laid::next_row(grid)` (a new binding, a picked control
-with no binding) and `arrival_shift` (an import's block); a drop goes to the NEAREST
-line. The tests choose the lowest item's place so that up and nearest differ.
+(`flow_layout::snap_up`), through `Laid::next_row(grid)` (a new binding, a picked
+control with no binding) and `arrival_shift` (an import's block); a drop goes to the
+NEAREST line. The tests choose the lowest item's place so that up and nearest differ.
 
-Constants are the layout's (`flow_layout.rs`): LEFT 24, TOP 24, UNDER_ROW 52. If the
-lead
-sets UNDER_ROW 56 (contract, lead detail 3), change it here.
+Constants are the layout's (`flow_layout.rs`): LEFT 24, TOP 24, UNDER_ROW 52 (kept, as
+NOBANDS-CONTRACT line 280 recommends; one named constant below).
 
 Needs:
 - NOT YET BUILT (nobands): the whole of box/nobands-core (`Laid::next_row`, `TOP`,
@@ -42,7 +34,7 @@ Needs:
 - NOT YET MERGED (grid, box/grid): `flowEditor.snap.grid {on?}`,
   `flowEditor.grid.size {size}` (13 S169). Their defaults are on and 8 (answer 21), so
   every test sets them itself.
-- `flowEditor.zoom {percent}`, `flowEditor.box.move`, `flowEditor.binding.add`,
+- `flowEditor.box.move`, `flowEditor.binding.add`,
   `flowEditor.box.add`, `flowEditor.show.control`, `flowEditor.show.everything` and
   `flowEditor.tidy.everything` are on 2d460a1f1.
 
@@ -66,7 +58,9 @@ from .harness import STICK_ID, AnotherCopyOpen, Program
 EDITOR = "Binding Flow Editor"
 LEFT = 24  # flow_layout::LEFT
 TOP = 24  # flow_layout::TOP (NOT YET BUILT (nobands))
-UNDER_ROW = 52  # flow_layout::UNDER_ROW
+# flow_layout::UNDER_ROW; NOBANDS-CONTRACT lead detail 3 (line 280) recommends leaving
+# the constants, so 52 stays unless the lead changes it (then also flow_cull.js).
+UNDER_ROW = 52
 
 PROFILE = """<?xml version="1.0" ?>
 <profile version="17">
@@ -188,8 +182,7 @@ def one_mode(program: Program, tmp_path: Path) -> Iterator[Rig]:
 
 
 def open_editor(ui: Ui) -> str:
-    """The editor opened on the stick's Button 1, then Show Everything and 100 %
-    zoom in a large window, so every drawn item is a shown item at scale 1."""
+    """The editor opened on the stick's Button 1, then Show Everything."""
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
@@ -203,9 +196,7 @@ def open_editor(ui: Ui) -> str:
             break
         assert time.monotonic() < deadline, f"no shown window titled '{EDITOR}'"
         time.sleep(POLL_S)
-    ui.call("window.resize", window=title, width=1600, height=1100)
     ui.act(title, "flowEditor.show.everything")
-    ui.act(title, "flowEditor.zoom", percent=100)
     return title
 
 
@@ -223,38 +214,50 @@ def chart(ui: Ui, title: str) -> dict[str, Any]:
 Rect = tuple[int, int, int, int]  # world x, y, width, height
 
 
-def world(ui: Ui, title: str) -> dict[str, Rect]:
-    """Every drawn box and gate by item name, in world points (zoom 100 %): the
-    item's window x, y less the plane's `flowCanvasWorld`."""
-    rows = items(ui, title)
-    plane = next((i for i in rows if i.get("name") == "flowCanvasWorld"), None)
-    assert plane is not None, "no flowCanvasWorld item"
-    ox, oy = int(plane["x"]), int(plane["y"])
+def drawn(ui: Ui, title: str) -> dict[str, Rect]:
+    """Every drawn control box, box, gate and central gate, from the chart JSON
+    (NOT YET BUILT (box/flowread, nobands); nobands-json.md): `bindings[].place`
+    with `control.h`, `gate_places` (a gate is a layout box), `boxes[].place` with
+    `h`, `central[].place` with `size`. A binding is keyed by its start; the others
+    by "<kind>:<id>". World points, no window pixels and no zoom involved."""
+    c = chart(ui, title)
+    box_w, box_h = c["layout"]["box"]["w"], c["layout"]["box"]["h"]
     out: dict[str, Rect] = {}
-    for i in rows:
-        name = str(i.get("name", ""))
-        if name.startswith(("flowBox:", "flowGate:", "flowCentralGate:")):
-            out[name] = (
-                int(i["x"]) - ox,
-                int(i["y"]) - oy,
-                int(i["width"]),
-                int(i["height"]),
-            )
+    for b in c["bindings"]:
+        key = b["start"] or str(b.get("free", "pending"))
+        out[key] = (b["place"]["x"], b["place"]["y"], box_w, b["control"]["h"])
+        for gate, p in (b.get("gate_places") or {}).items():
+            out[f"gate:{b['start']}/{gate}"] = (p["x"], p["y"], box_w, box_h)
+    for box in c.get("boxes", []):
+        out[f"box:{box['id']}"] = (
+            box["place"]["x"],
+            box["place"]["y"],
+            box_w,
+            box["h"],
+        )
+    for g in c["central"]:
+        out[f"central:{g['id']}"] = (
+            g["place"]["x"],
+            g["place"]["y"],
+            g["size"]["w"],
+            g["size"]["h"],
+        )
     return out
 
 
 def at(ui: Ui, title: str, start: str) -> tuple[int, int]:
-    """A binding's control box's drawn place."""
-    placed = world(ui, title).get(f"flowBox:{start}")
-    assert placed is not None, f"no flowBox:{start} is drawn"
+    """A binding's control box's place, from the chart JSON."""
+    placed = drawn(ui, title).get(start)
+    assert placed is not None, f"no binding {start} in the chart"
     return placed[0], placed[1]
 
 
 def lowest_bottom(ui: Ui, title: str, leave: set[str] | None = None) -> int:
-    """The bottom of the lowest drawn box or gate, leaving out the named items."""
-    drawn = world(ui, title)
+    """The bottom of the lowest drawn item, leaving out the named keys."""
     return max(
-        y + h for name, (x, y, w, h) in drawn.items() if name not in (leave or set())
+        y + h
+        for key, (x, y, w, h) in drawn(ui, title).items()
+        if key not in (leave or set())
     )
 
 
@@ -281,8 +284,8 @@ def move_to(ui: Ui, title: str, start: str, x: int, y: int) -> None:
 
 def wait_for(ui: Ui, title: str, name: str) -> None:
     deadline = time.monotonic() + WAIT_S
-    while f"{name}" not in world(ui, title):
-        assert time.monotonic() < deadline, f"{name} is not drawn"
+    while name not in drawn(ui, title):
+        assert time.monotonic() < deadline, f"{name} is not in the chart"
         time.sleep(POLL_S)
 
 
@@ -370,7 +373,7 @@ def test_a_new_binding_goes_on_the_next_free_row_at_the_left_edge(
         )
         assert made["ran"] is True, made
         new = str(made["result"]["binding"])
-        wait_for(ui, title, f"flowBox:{new}")
+        wait_for(ui, title, new)
         assert at(ui, title, new) == (LEFT, bottom + UNDER_ROW)
 
 
@@ -397,7 +400,7 @@ def test_a_new_binding_rounds_up_to_the_grid_not_to_the_nearest_line(
         )
         assert made["ran"] is True, made
         new = str(made["result"]["binding"])
-        wait_for(ui, title, f"flowBox:{new}")
+        wait_for(ui, title, new)
         assert at(ui, title, new) == (snap_up(LEFT, 32), snap_up(row, 32))
         assert snap_up(row, 32) - row == 28  # up, not the nearest line (row - 4)
 
@@ -412,8 +415,6 @@ def test_a_picked_control_with_no_binding_is_on_the_next_free_row(
     title = open_editor(ui)
     with snapped(ui, title, on=False):
         bottom = _lowest_for_new_row(ui, title, rig, 32)
-        before = set(world(ui, title))
-        ui.act(title, "flowEditor.show.everything")
         shown = ui.act(
             title,
             "flowEditor.show.control",
@@ -422,18 +423,19 @@ def test_a_picked_control_with_no_binding_is_on_the_next_free_row(
             mode="Default",
         )
         assert shown is None or shown.get("ran", True), shown
-        ui.act(title, "flowEditor.show.everything")
         deadline = time.monotonic() + WAIT_S
         while True:
-            added = [
-                n for n in set(world(ui, title)) - before if n.startswith("flowBox:")
+            pending = [
+                b
+                for b in chart(ui, title)["bindings"]  # NOT YET BUILT (box/flowread)
+                if b.get("pending") and not b.get("free")
             ]
-            if added:
+            if pending:
                 break
-            assert time.monotonic() < deadline, "no pending control box is drawn"
+            assert time.monotonic() < deadline, "no pending control box in the chart"
             time.sleep(POLL_S)
-        x, y, _, _ = world(ui, title)[added[0]]
-        assert (x, y) == (LEFT, bottom + UNDER_ROW), (added, x, y)
+        assert pending[0]["place"] == {"x": LEFT, "y": bottom + UNDER_ROW}, pending
+        assert pending[0]["placed"] is False, pending
 
 
 def test_a_drop_on_empty_map_joins_the_status_bars_mode(
@@ -450,6 +452,7 @@ def test_a_drop_on_empty_map_joins_the_status_bars_mode(
     dropped = ui.act(title, "flowEditor.box.add", kind="map-to-vjoy", x=40, y=40)
     assert dropped["ran"] is True, dropped
     got = need(program, "profile.get", part="xml")
+    # The key is assumed: 13 S68 says "the text a Save would write", no key named.
     text = str(got.get("xml", got)) if isinstance(got, dict) else str(got)
     lanes = re.findall(r"<lane\b[^>]*>", text)
     assert len(lanes) == 1, lanes
@@ -478,7 +481,6 @@ def test_tidy_leaves_one_empty_row_between_modes(
             move_to(ui, title, rig.starts[name], x, y)
         tidied = ui.act(title, "flowEditor.tidy.everything")
         assert tidied is None or tidied.get("ran", True), tidied
-        ui.act(title, "flowEditor.zoom", percent=100)
         places = {n: at(ui, title, s) for n, s in rig.starts.items()}
     assert {x for x, _ in places.values()} == {LEFT}, places
     assert places["d1"][1] == TOP, places
@@ -531,7 +533,7 @@ def test_items_from_another_profile_land_as_one_block_below_everything(
             for name, number in (("a", 11), ("b", 12))
         }
         ui.act(title, "flowEditor.show.everything")
-        wait_for(ui, title, f"flowBox:{arrived['b']}")
+        wait_for(ui, title, arrived["b"])
         ax, ay = at(ui, title, arrived["a"])
         bx, by = at(ui, title, arrived["b"])
     assert (bx - ax, by - ay) == (160, 160), ((ax, ay), (bx, by))
