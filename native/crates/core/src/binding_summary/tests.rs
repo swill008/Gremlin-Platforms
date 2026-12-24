@@ -3,8 +3,11 @@
 //! `binding_summary` against the old program it ports: `testdata/expected.json` holds saved answers, kept
 //! by hand, from commit 4cb9187a's `gremlin/
 //! binding_summary.py` and the old sensitivity shape module, over the usages fixtures and
-//! `testdata/shapes.xml` (written by that the old program from its own action objects), under the
-//! usages generator's faked program states.
+//! `testdata/shapes.xml` (written by that the old program from its own action objects, then
+//! updated to version 17 by the one-time converter), under the usages generator's faked
+//! program states. The leaves are read through connections now: a Tempo's short point comes
+//! before its long one (the kind's point order, 16 S19), where the old editors listed long
+//! first.
 
 use serde_json::{json, Value};
 
@@ -98,9 +101,8 @@ fn a_stick_with_its_own_input_names_names_the_precision_button() {
     let named = |_: &str, kind: InputType, id: i64| {
         (kind == InputType::JoystickButton).then(|| format!("Trigger {id}"))
     };
-    let root = find_action(profile, &held.bindings[0].root_action).unwrap();
     assert_eq!(
-        shape_summary(&facts, profile, root, &named),
+        shape_summary(&facts, profile, &held.bindings[0], &named),
         "Sensitivity \u{b7} Precision: Trigger 5 (hold)"
     );
 }
