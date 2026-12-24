@@ -539,6 +539,8 @@ Item {
                 Label {
                     id: _nameLabel
                     objectName: "flowLibraryRow"
+                    // Read by the window.read of the control API (S116): the picked row.
+                    readonly property bool selected: _row.picked
                     x: _row.isGroup ? Style.dp(4) : (_row.isHeading ? Style.dp(12) : Style.dp(24))
                     width: parent.width - x - Style.dp(6) - (_row.isRow ? _row.tagWidth + Style.dp(26) : 0)
                     anchors.verticalCenter: parent.verticalCenter

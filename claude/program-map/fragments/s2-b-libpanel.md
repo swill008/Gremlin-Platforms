@@ -8,11 +8,11 @@ section: 2
 
 page: 16
 section: 2
-- S2 group B LIBPANEL (branch `s2/b-libpanel`, changed files): `native/crates/ui/src/flow_editor_window/library_panel.rs` (121 -> 211 lines): `LibraryState` gains Show and Level, `library_json` is a view of `rows::groups` with the store's items plus `control_input`, `store_items`, `FlowEditor::library_value` and `library_view`; `qml/FlowLibraryPanel.qml` (278 -> 728 lines): Open Library, Show and Level, the four groups, (i), the item menu (right-click, Menu key, Shift+F10), Delete that asks, Rename on the row, the Mine heading's drop and menu (C-UI's rows go in `mineMenuRows`, its `GflowDrop` line at the end of the file), `selectKey` for Save as Flow.
+- S2 group B LIBPANEL (branch `s2/b-libpanel`, changed files): `native/crates/ui/src/flow_editor_window/library_panel.rs` (121 -> 211 lines): `LibraryState` gains Show and Level, `library_json` is a view of `rows::groups` with the store's items plus `control_input`, `store_items`, `FlowEditor::library_value` and `library_view`; `qml/FlowLibraryPanel.qml` (278 -> 735 lines): Open Library, Show and Level, the four groups, (i), the item menu (right-click, Menu key, Shift+F10), Delete that asks, Rename on the row, the Mine heading's drop and menu (C-UI's rows go in `mineMenuRows`, its `GflowDrop` line at the end of the file), `selectKey` for Save as Flow.
 
 page: 16
 section: 2
-- S2 group B LIBPANEL (branch `s2/b-libpanel`, tests): `test/behaviour/test_library_panel.py` (new, 233 lines, the real path), `test/qml/gremlin_style/tst_flow_library_panel.qml` (19 cases), `test/qml/stand_ins/Gremlin/Backend/ActionLibrary.qml` (new, a stand-in of the Action Library element for the panel's QML tests; listed in that folder's `qmldir`).
+- S2 group B LIBPANEL (branch `s2/b-libpanel`, tests): `test/behaviour/test_library_panel.py` (new, 380 lines, the real path), `test/qml/gremlin_style/tst_flow_library_panel.qml` (19 cases), `test/qml/stand_ins/Gremlin/Backend/ActionLibrary.qml` (new, a stand-in of the Action Library element for the panel's QML tests; listed in that folder's `qmldir`).
 
 page: 16
 section: 2
@@ -32,10 +32,6 @@ section: 10
 
 page: 16
 section: 10
-- **S2-B-PANEL-DELETE-NAME** (2026-12-24, open; S174): the panel calls its Action Library element's delete invokable as `deleteRow(row)` and the question as `deleteQuestion(row)`: `delete` is a C++ keyword, so LIBWIN's element can't carry that name; the two names are to be matched at the merge (`FlowLibraryPanel.qml`, `_lib.deleteRow`, `_lib.deleteQuestion`).
-
-page: 16
-section: 10
 - **S2-B-PANEL-EDIT-DESCRIPTION** (2026-12-24, open; S172, B-Q3 a): `flowEditor.library.describe {row}` with no description opens the Library window on the row (`openLibrary`); it does not yet put the cursor in the description field, which needs a window action of the Library window that takes no text (`actionLibrary.describe {row}`) called across the two windows.
 
 page: 16
@@ -52,7 +48,7 @@ section: 11
 
 page: 16
 section: 10
-- **S2-B-PANEL-MERGE-NAMES** (2026-12-24, open; S171, S172, S174, S157): for the batch merge, from CHECK-LIBPANEL. (1) The invokable names `deleteQuestion`, `deleteRow` and `menuJson` that `FlowLibraryPanel.qml` calls on its Action Library element must match LIBWIN's; the lead names them in the contract (`delete_question`, `delete_row`, `menu_json`) and LIBWIN uses them. (2) `Topic::ActionLibraryChanged` now exists on the box's LIBHOST (016d3ba04): at the batch merge its line goes into `TOPICS` in `flow_editor_model.rs`, which closes S2-B-PANEL-CHANGES-LIST. (3) Edit Description without a description needs LIBWIN's `actionLibrary.describe {row}` with no text, called from `describe(row)` instead of `openLibrary(key)`, which closes S2-B-PANEL-EDIT-DESCRIPTION. (4) The panel's inline row and item menu are TMP-1253 (`FlowLibraryPanel.qml`), swapped for LIBWIN's `LibraryItemRow.qml` and `ActionLibraryItemMenu.qml` at the B1 merge (MERGE-ONLY, the lead). (5) The stand-in `test/qml/stand_ins/Gremlin/Backend/ActionLibrary.qml` and its `qmldir` line are LIBPANEL's until the merge: LIBWIN's real element replaces it, one owner, the lead removes the stand-in then.
+- **S2-B-PANEL-MERGE-NAMES** (2026-12-24, open; S171, S172, S174, S157): for the batch merge, from CHECK-LIBPANEL. (1) (this one gap also holds the earlier S2-B-PANEL-DELETE-NAME, S174: `delete` is a C++ keyword, so the panel calls `deleteRow(row)` and `deleteQuestion(row)`) The invokable names `deleteQuestion`, `deleteRow` and `menuJson` that `FlowLibraryPanel.qml` calls on its Action Library element must match LIBWIN's; the lead names them in the contract (`delete_question`, `delete_row`, `menu_json`) and LIBWIN uses them. (2) `Topic::ActionLibraryChanged` now exists on the box's LIBHOST (016d3ba04): at the batch merge its line goes into `TOPICS` in `flow_editor_model.rs`, which closes S2-B-PANEL-CHANGES-LIST. (3) Edit Description without a description needs LIBWIN's `actionLibrary.describe {row}` with no text, called from `describe(row)` instead of `openLibrary(key)`, which closes S2-B-PANEL-EDIT-DESCRIPTION. (4) The panel's inline row and item menu are TMP-1253 (`FlowLibraryPanel.qml`), swapped for LIBWIN's `LibraryItemRow.qml` and `ActionLibraryItemMenu.qml` at the B1 merge (MERGE-ONLY, the lead). (5) The stand-in `test/qml/stand_ins/Gremlin/Backend/ActionLibrary.qml` and its `qmldir` line are LIBPANEL's until the merge: LIBWIN's real element replaces it, one owner, the lead removes the stand-in then.
 
 page: 16
 section: 10
@@ -60,5 +56,5 @@ section: 10
 
 page: 16
 section: 11
-- S2 group B LIBPANEL (branch `s2/b-libpanel`, real path, flows in the test home, LIBPANEL-2): `test_library_panel.py` now writes three flow files before the program starts (Mine "Panel Mine" and "Panel Doomed", Imported "Panel Imported"): S171, S172 [test: test_library_panel.py::test_duplicate_to_mine_copies_an_imported_flow, test_library_panel.py::test_rename_changes_a_mine_flow_and_refuses_a_name_in_use]; S172 [test: test_library_panel.py::test_describe_sets_the_description_of_a_mine_flow]; S174 [test: test_library_panel.py::test_delete_asks_first_and_then_removes_the_file]. Show in Folder of a flow is not run (it would open Explorer on the PC); only its Plain refusal is.
+- S2 group B LIBPANEL (branch `s2/b-libpanel`, real path, flows in the test home, LIBPANEL-2): `test_library_panel.py` now writes three flow files before the program starts (Mine "Panel Mine" and "Panel Doomed", Imported "Panel Imported"): S171, S172 [test: test_library_panel.py::test_duplicate_to_mine_copies_an_imported_flow, test_library_panel.py::test_rename_changes_a_mine_flow_and_refuses_a_name_in_use]; S172 [test: test_library_panel.py::test_describe_sets_the_description_of_a_mine_flow]; S174 [test: test_library_panel.py::test_delete_asks_first_and_then_removes_the_file]. Show in Folder of a flow is not run (it may open Explorer on the PC; `ActionLibraryEnv::show_folder` is documented as quiet in test mode, to be checked at the merge before a case is added); only its Plain refusal is. LIBPANEL-3: each changing test has its own flow file (no order dependence under --random-order), group counts are compared with the files on disk, Delete answers No with `message.cancel` before yes, and the Duplicate test checks the copy's row reports `selected` (the row label now has a `selected` property for window.read; not run until the batch build).
 
