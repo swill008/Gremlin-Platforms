@@ -29428,7 +29428,7 @@
    ]
   },
   {
-   "profile": "native/crates/core/tests/testdata/profile_script_variable.xml",
+   "profile": "native/crates/actions/tests/testdata/profile_script_variable.xml",
    "scenario": "partly",
    "refs": [],
    "finds": []

@@ -1,9 +1,725 @@
 <?xml version="1.0" ?>
-<profile version="16">
-<inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000001</root-action><behavior>axis</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000002</root-action><behavior>axis</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>3</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000003</root-action><behavior>axis</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>4</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000004</root-action><behavior>axis</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>5</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000005</root-action><behavior>axis</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>hat</input-type><mode>Default</mode><input-id>6</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000006</root-action><behavior>hat</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>hat</input-type><mode>Default</mode><input-id>7</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000007</root-action><behavior>hat</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>hat</input-type><mode>Default</mode><input-id>8</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000008</root-action><behavior>hat</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>hat</input-type><mode>Default</mode><input-id>9</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000009</root-action><behavior>hat</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>hat</input-type><mode>Default</mode><input-id>10</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000010</root-action><behavior>hat</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>11</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000011</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>12</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000012</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>13</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000013</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>14</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000014</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>15</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000015</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>16</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000016</root-action><behavior>key</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>17</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000017</root-action><behavior>key</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>18</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000018</root-action><behavior>key</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>19</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000019</root-action><behavior>key</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>20</input-id><action-configuration><root-action>00000000-0000-4000-8000-000000000020</root-action><behavior>key</behavior></action-configuration></input></inputs>
-<library><action id="00000000-0000-4000-8000-000000000001" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000002" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value></value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000003" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>bogus</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000004" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value> Left-Stick-X </value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000005" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>dpad_up</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000006" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000007" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value></value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000008" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>bogus</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000009" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value> Left-Stick-X </value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000010" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>dpad_up</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000011" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000012" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value></value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000013" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>bogus</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000014" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value> Left-Stick-X </value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000015" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>dpad_up</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000016" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000017" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value></value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000018" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>bogus</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000019" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value> Left-Stick-X </value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action><action id="00000000-0000-4000-8000-000000000020" type="map-to-xbox"><property type="int"><name>xbox-device-id</name><value>1</value></property><property type="string"><name>xbox-target</name><value>dpad_up</value></property><property type="bool"><name>button-inverted</name><value>False</value></property><property type="string"><name>trigger-range</name><value>full</value></property><property type="string"><name>action-label</name><value></value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action></library>
-<settings><startup-mode>Default</startup-mode><macro-default-delay>1e-05</macro-default-delay></settings>
-<modes><mode>Default</mode></modes>
-<scripts/>
-<devices><device><device-id>11111111-1111-4111-8111-111111111111</device-id><device-name>Stick</device-name></device></devices>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="00000000-0000-4000-8000-000000000001">
+                <behavior>axis</behavior>
+                <connect id="45903230-cb9c-8962-adf5-ff6ad4f31431" to="0f717782-062c-82ad-a203-f5d7ded635ba"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <binding id="00000000-0000-4000-8000-000000000002">
+                <behavior>axis</behavior>
+                <connect id="ac86c503-b3ad-8f98-a322-3ef6d84d58f7" to="4a58a21d-a885-86df-ad8c-fb9173768a2f"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>3</input-id>
+            <binding id="00000000-0000-4000-8000-000000000003">
+                <behavior>axis</behavior>
+                <connect id="a448e855-a57b-8196-b96d-c939ce938538" to="e96c130b-2348-8650-9f4f-2ccac50e67a8"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>4</input-id>
+            <binding id="00000000-0000-4000-8000-000000000004">
+                <behavior>axis</behavior>
+                <connect id="c629278a-837d-8c90-9c4e-e68ae506e517" to="93cf565a-8913-8126-97e2-64fa596ea13e"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>5</input-id>
+            <binding id="00000000-0000-4000-8000-000000000005">
+                <behavior>axis</behavior>
+                <connect id="54220cb9-6aff-8ddb-97a5-4927cca337d3" to="3c993eff-a8d7-8974-a51b-60a88a27ef08"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>6</input-id>
+            <binding id="00000000-0000-4000-8000-000000000006">
+                <behavior>hat</behavior>
+                <connect id="c61ebd04-013e-8cd3-95d4-3d86df0da600" to="08360517-88bd-8bf5-97f6-8eb77c22d0de"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>7</input-id>
+            <binding id="00000000-0000-4000-8000-000000000007">
+                <behavior>hat</behavior>
+                <connect id="0d21eae0-b3f8-8728-893c-be9a610bb05a" to="6f27b3bf-de5c-8b16-8666-a20f8b9d3753"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>8</input-id>
+            <binding id="00000000-0000-4000-8000-000000000008">
+                <behavior>hat</behavior>
+                <connect id="a71eb7b7-7b17-82ec-881b-5ddbcef2f36e" to="d04130eb-9bcf-87cf-b070-c014c430f070"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>9</input-id>
+            <binding id="00000000-0000-4000-8000-000000000009">
+                <behavior>hat</behavior>
+                <connect id="f77bc702-9abf-8e38-82db-621a0e650209" to="5c2fbec1-4c54-8f2c-b0a3-4490d23ec00e"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>10</input-id>
+            <binding id="00000000-0000-4000-8000-000000000010">
+                <behavior>hat</behavior>
+                <connect id="7f8913a9-6d3b-884e-8044-322f704bb8f8" to="ce47d9a2-ed70-8b2a-b830-a2e11cf02061"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>11</input-id>
+            <binding id="00000000-0000-4000-8000-000000000011">
+                <behavior>button</behavior>
+                <connect id="56fab65c-ad76-8ce9-86bd-362acb7f9732" to="4f076703-65f2-8de0-ba9c-7d8fc700587e"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>12</input-id>
+            <binding id="00000000-0000-4000-8000-000000000012">
+                <behavior>button</behavior>
+                <connect id="fbc82643-4311-824a-be92-0f6b21faff25" to="205dab8d-2569-880f-ae90-9ee00086a601"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>13</input-id>
+            <binding id="00000000-0000-4000-8000-000000000013">
+                <behavior>button</behavior>
+                <connect id="b7ef9dff-9fbc-876f-bd51-c370b0aed705" to="62cebfac-f0b3-8247-9be8-b7c1be03b466"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>14</input-id>
+            <binding id="00000000-0000-4000-8000-000000000014">
+                <behavior>button</behavior>
+                <connect id="f5033536-ae3a-8d77-be68-6415183973c6" to="acf91055-604d-8b08-b256-78888d071cac"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>15</input-id>
+            <binding id="00000000-0000-4000-8000-000000000015">
+                <behavior>button</behavior>
+                <connect id="4c068938-7930-8a90-9fda-3ff03da9bd4b" to="0af82e33-6606-86bc-b2c9-b3e339c4e99b"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>16</input-id>
+            <binding id="00000000-0000-4000-8000-000000000016">
+                <behavior>key</behavior>
+                <connect id="f1ae0c60-122e-8c31-b73f-d972c85d2f73" to="182d9f9e-3d89-8778-929a-1e80ce656131"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>17</input-id>
+            <binding id="00000000-0000-4000-8000-000000000017">
+                <behavior>key</behavior>
+                <connect id="08b4909a-a895-8f33-b344-a21813c1281b" to="c0713f2b-d947-85e0-ab4a-09d3d5273f6b"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>18</input-id>
+            <binding id="00000000-0000-4000-8000-000000000018">
+                <behavior>key</behavior>
+                <connect id="917241e0-0b6f-835d-919a-f74bdd520358" to="8cab8d7c-3b9e-85ad-a6f5-31df08325d01"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>19</input-id>
+            <binding id="00000000-0000-4000-8000-000000000019">
+                <behavior>key</behavior>
+                <connect id="7f1e8cdc-b775-8d38-92e0-7a0cfc8c1642" to="d52c6e3e-817d-8248-9504-af5ebb18d0cd"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>20</input-id>
+            <binding id="00000000-0000-4000-8000-000000000020">
+                <behavior>key</behavior>
+                <connect id="0514cf8c-7d32-889f-88f7-32d4042915f7" to="c5b59b17-ec42-86e9-845c-ea0228d8376f"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>1e-05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="0f717782-062c-82ad-a203-f5d7ded635ba" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="4a58a21d-a885-86df-ad8c-fb9173768a2f" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value/>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="e96c130b-2348-8650-9f4f-2ccac50e67a8" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>bogus</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="93cf565a-8913-8126-97e2-64fa596ea13e" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value> Left-Stick-X </value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="3c993eff-a8d7-8974-a51b-60a88a27ef08" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>dpad_up</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="08360517-88bd-8bf5-97f6-8eb77c22d0de" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="6f27b3bf-de5c-8b16-8666-a20f8b9d3753" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value/>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="d04130eb-9bcf-87cf-b070-c014c430f070" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>bogus</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="5c2fbec1-4c54-8f2c-b0a3-4490d23ec00e" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value> Left-Stick-X </value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="ce47d9a2-ed70-8b2a-b830-a2e11cf02061" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>dpad_up</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="4f076703-65f2-8de0-ba9c-7d8fc700587e" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="205dab8d-2569-880f-ae90-9ee00086a601" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value/>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="62cebfac-f0b3-8247-9be8-b7c1be03b466" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>bogus</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="acf91055-604d-8b08-b256-78888d071cac" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value> Left-Stick-X </value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="0af82e33-6606-86bc-b2c9-b3e339c4e99b" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>dpad_up</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="182d9f9e-3d89-8778-929a-1e80ce656131" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="c0713f2b-d947-85e0-ab4a-09d3d5273f6b" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value/>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="8cab8d7c-3b9e-85ad-a6f5-31df08325d01" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>bogus</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="d52c6e3e-817d-8248-9504-af5ebb18d0cd" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value> Left-Stick-X </value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="c5b59b17-ec42-86e9-845c-ea0228d8376f" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>dpad_up</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+    </devices>
 </profile>

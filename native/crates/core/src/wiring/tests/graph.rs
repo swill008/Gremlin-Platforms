@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One box, one memory (16 S10, S11, S12; 06 S198) and each wiring's own observers (06 S201).
+//! One box, one memory (16 S10, S11, S12; 06 S198), each wiring's own observers (06 S201) and
+//! the reset of what hangs from a point (05 S145).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use super::{action, button, echo, factory, profile, recorder, root, seen, wiring, MODES};
-use crate::profile_xml::read;
+use super::{
+    action, axis, button, connects, echo, factory, linked, profile, recorder, root, seen, wiring,
+    MODES, SEEN,
+};
+use crate::error::Result;
+use crate::event::{Event, Value};
+use crate::profile_xml::{read, Element};
 use crate::sync::lock;
 use crate::wiring::{
-    observers, BindingId, EventSeen, LogicalDevice, ObserverSet, Observers, RunObserver, Wiring,
+    observers, Action, ActionContext, BindingId, BuildContext, EventSeen, LogicalDevice,
+    ObserverSet, Observers, RunObserver, Wiring,
 };
 
 /// 16 S12: a press that reaches one box by two connections (a fork that joins again) runs it
@@ -123,4 +130,72 @@ fn a_wiring_with_its_own_observers_reports_nothing_to_the_runs() {
     assert!(std::ptr::eq(w.observers(), &*own));
     assert_eq!(run.events.load(Ordering::Relaxed), 0);
     assert!(lock(&run.ran).is_empty());
+}
+
+/// Passes what reaches it on along `out`; says "reset <label>" each time it is reset.
+struct ResetProbe(String);
+
+impl Action for ResetProbe {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        ctx.emit("out", event, value);
+        true
+    }
+
+    fn reset(&mut self) {
+        SEEN.with(|s| s.borrow_mut().push(format!("reset {}", self.0)));
+    }
+}
+
+/// A Condition on an axis whose point changed (05 S145): resets what hangs from its point `a`,
+/// then passes the value on along `b`.
+struct PointSwitch;
+
+impl Action for PointSwitch {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        ctx.reset_point("a");
+        ctx.emit("b", event, value);
+        true
+    }
+}
+
+/// 05 S145 (C-1): `reset_point` resets each box the point's connections reach and the boxes
+/// after them, each once, in connection order; a left-out box is skipped with what lies only
+/// past it, and the boxes of another point are not reset. Fails on today's code: the context had
+/// no `reset_point`, so a Condition could not reset what its old point left running.
+#[test]
+fn reset_point_resets_each_box_after_the_point_once() {
+    fn probe(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        let id = e.attribute("id").unwrap_or_default().to_owned();
+        Ok(Some(Box::new(ResetProbe(id))))
+    }
+    fn switch(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(PointSwitch)))
+    }
+    let p = profile(
+        &[("axis", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["sw"]),
+            linked(
+                action("sw", "switch", &[]),
+                &(connects("sw", "a", &["p1", "p2"]) + &connects("sw", "b", &["q"])),
+            ),
+            linked(action("p1", "probe", &[]), &connects("p1", "out", &["p3"])),
+            linked(action("p2", "probe", &[]), &connects("p2", "out", &["p3"])),
+            linked(action("p3", "probe", &[]), &connects("p3", "out", &["n"])),
+            linked(
+                action("n", "unfinished", &[]),
+                &connects("n", "out", &["p4"]),
+            ),
+            action("p4", "probe", &[]),
+            action("q", "probe", &[]),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("probe", probe);
+    f.register("switch", switch);
+    let mut w = Wiring::build(&p, &f).unwrap();
+    w.start("Default");
+    w.process_event(axis(1, 0.5));
+    assert_eq!(seen(), ["reset p1", "reset p3", "reset p2"]);
 }

@@ -5,8 +5,10 @@
 //! name and OSC uid, actions no binding reaches, each point's ordered list, each place's own
 //! memory, and the same ids each time the same old text is read.
 
+use serde_json::json;
+
 use super::*;
-use crate::converter::{convert_profile_text, same_meaning};
+use crate::converter::{convert_profile_text, convert_wires, same_meaning};
 use crate::flow::{lane_of, Lane, OUT};
 use crate::history_profile::old_entry::{profile_in_new_layout, snapshot_in_new_layout};
 use crate::profile_model::InputSnapshot;
@@ -117,28 +119,44 @@ fn an_inputs_name_and_osc_uid_are_kept_and_checked() {
     assert!(why.contains("name"), "{why}");
 }
 
-/// E-5 (lead, answer b): an input whose bindings reach nothing is not written in the new layout
-/// (04 S68); when it had a name or an OSC uid, it is listed by name.
+/// E-5 (lead, answer b) and the ops_filter rule: an input whose bindings reach nothing is not
+/// written in the new layout (04 S68), whether its lists were empty or named only actions the
+/// file doesn't hold (05 Q3: they ran nothing). The version 17 writer decides, on what the old
+/// file holds: the converter adds no connection of its own. When the input had a name or an OSC
+/// uid, it is listed by name; a pack's blocks follow the same writer.
 #[test]
 fn an_input_the_new_layout_drops_is_listed_by_name() {
-    let old = profile(
-        16,
-        &[
-            named_input("1", "r1", "Gear lever", "osc-7"),
-            input("button", "2", "Default", &["r2"]),
-            input("button", "3", "Default", &["r3"]),
-        ],
-        &[
-            root("r1", "", &[]),
-            root("r2", "", &[]),
-            root("r3", "", &["v1"]),
-            vjoy("v1", 1),
-        ],
-    );
+    let inputs = [
+        named_input("1", "r1", "Gear lever", "osc-7"),
+        input("button", "2", "Default", &["r2"]),
+        input("button", "3", "Default", &["r3"]),
+        named_input("4", "r4", "Flaps", "osc-8"),
+    ];
+    let actions = [
+        root("r1", "", &[]),
+        root("r2", "", &[]),
+        root("r3", "", &["v1"]),
+        vjoy("v1", 1),
+        root("r4", "", &["gone"]),
+    ];
+    let old = profile(16, &inputs, &actions);
     let (done, new) = converted(&old);
     assert_eq!(new.inputs.len(), 1, "only the input that reaches something");
-    assert_eq!(done.unused.inputs, ["Gear lever"]);
+    assert_eq!(done.unused.inputs, ["Gear lever", "Flaps"]);
+    assert!(
+        !done.text.contains("gone"),
+        "no connection to an action the file lacks"
+    );
     same_meaning(&old, &done.text).expect("same meaning");
+    let wires = json!({"modes": [{"name": "Default", "inputs": inputs}], "actions": actions});
+    let (new_wires, _) = convert_wires(&wires, &mut counter()).expect("converts");
+    let blocks = new_wires["modes"][0]["inputs"]
+        .as_array()
+        .expect("the blocks");
+    assert_eq!(blocks.len(), 1, "the same inputs in a pack");
+    assert!(blocks[0]
+        .as_str()
+        .is_some_and(|b| b.contains("<binding id=\"r3\"")));
 }
 
 /// E-6: the check sees a list put on the wrong point (a Condition's true and false swapped).

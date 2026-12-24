@@ -35,6 +35,12 @@ pub(super) type LdPath = Vec<(InputType, u32)>;
 
 pub(super) type Table = HashMap<String, HashMap<InputKey, usize>>;
 
+/// How many rounds of fire-at-Stop timers Stop runs. A timer one of them sets is fired in
+/// the next round (a pulse release that reaches a release-activated Tempo starts a pulse of
+/// its own); a profile chains a few at most. What is still set after the last round is
+/// cancelled, not run (logged).
+pub(super) const STOP_FIRE_ROUNDS: usize = 16;
+
 /// Whose observers a wiring reports to: the Run's program-wide registry ([`observers`]), or
 /// one of its own (a test; Preview in stage 3), so an observer added to one never hears the
 /// other (06 S201).
@@ -276,6 +282,7 @@ impl Wiring {
         }
         let known = profile.modes.iter().map(|m| m.name.clone()).collect();
         let device_names = run_device_names(profile, factory);
+        let record_boxes = RecordBoxes::of(profile, &built.left_out);
         Ok(Self {
             dispatch: Dispatch {
                 callbacks,
@@ -283,7 +290,7 @@ impl Wiring {
                 box_index: built.index,
                 graph: built.graph,
                 left_out: built.left_out,
-                record_boxes: RecordBoxes::of(profile),
+                record_boxes,
                 observers,
                 held_releases: HashMap::new(),
                 recording: false,
@@ -345,16 +352,35 @@ impl Wiring {
 
     /// Stop (`run_scope.stop` stages): nothing pending, Run timers cancelled and the
     /// fire-at-Stop ones run, every action reset, held keys and buttons released, temporary
-    /// modes end. What the fired timers request or send to the Logical Device is dropped
-    /// (input is already cut).
+    /// modes end. What the fired timers send on reaches the outputs (a pulse's release lets
+    /// go); what they request or send to the Logical Device is dropped (input is already cut).
+    /// A timer set while they run is cancelled, or fired in the next round, before the boxes
+    /// are reset: none outlives the Run ([`STOP_FIRE_ROUNDS`]).
     pub fn stop(&mut self) {
         let d = &mut self.dispatch;
         d.pending.clear();
         d.ld_notified = false;
         // The listener goes before Stop's own mode change (`ModeChangeActions().reset()`).
         d.mode_watchers.clear();
-        for f in d.run_scope.stop() {
-            d.run_timer(&mut self.outputs, f, false);
+        let mut round = 0;
+        loop {
+            let fire = d.run_scope.stop();
+            if fire.is_empty() {
+                break;
+            }
+            round += 1;
+            if round > STOP_FIRE_ROUNDS {
+                // `stop` has cancelled them; dropping them here means they never run.
+                log::warn!(
+                    target: "system",
+                    "Stop: {} timers still set after {STOP_FIRE_ROUNDS} rounds were cancelled",
+                    fire.len()
+                );
+                break;
+            }
+            for f in fire {
+                d.run_timer(&mut self.outputs, f, false);
+            }
         }
         d.requests.take();
         d.pending_cause = None;
@@ -488,8 +514,6 @@ impl Wiring {
             d.run_timer(&mut self.outputs, f, true);
             d.apply_requests(&mut self.outputs);
         }
-        // An axis that moved inside a path observer's rate window gets its last value now.
-        d.flush_axis_windows();
     }
 
     pub fn modes(&self) -> &ModeStack {

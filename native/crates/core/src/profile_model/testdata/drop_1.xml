@@ -1,64 +1,65 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>22222222-2222-4222-8222-222222222222</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>b72d66de-650e-5c5b-997e-f520007ba079</root-action>
+            <binding id="b72d66de-650e-5c5b-997e-f520007ba079">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="6bb03b54-6815-8dec-b740-966aefb392af" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
+                <connect id="893c78d0-4b5d-8be8-abc5-27269d031805" to="f078295d-2e84-5b19-8709-e34bd9d9a64f"/>
+            </binding>
         </input>
         <input>
             <device-id>22222222-2222-4222-8222-222222222222</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>50ba6787-8eb7-527d-9744-a42873f23865</root-action>
+            <binding id="50ba6787-8eb7-527d-9744-a42873f23865">
                 <behavior>button</behavior>
                 <virtual-button>
                     <lower-limit>-0.30000000000000004</lower-limit>
                     <upper-limit>1e-05</upper-limit>
                     <axis-button-direction>below</axis-button-direction>
                 </virtual-button>
-            </action-configuration>
+                <connect id="767bdfb8-ec57-87bb-9040-7fa0175797c1" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
+            </binding>
         </input>
         <input>
             <device-id>22222222-2222-4222-8222-222222222222</device-id>
             <input-type>hat</input-type>
             <mode>Alt two</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>36534e73-e35f-5f66-8f45-dc8a78df9155</root-action>
+            <binding id="36534e73-e35f-5f66-8f45-dc8a78df9155">
                 <behavior>button</behavior>
                 <virtual-button>
                     <hat-direction>north</hat-direction>
                     <hat-direction>south</hat-direction>
                 </virtual-button>
-            </action-configuration>
+                <connect id="3bd2bc77-3b28-8032-8069-51bf0449e26a" to="af15b4e8-7b58-5177-a27b-be6d98196bfc"/>
+            </binding>
         </input>
         <input>
             <device-id>f0af472f-8e17-493b-a1eb-7333ee8543f2</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>7ebd4658-b6c6-5911-9ca2-c321636e87c2</root-action>
+            <binding id="7ebd4658-b6c6-5911-9ca2-c321636e87c2">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="7a2057fc-41aa-8d7f-95f0-8a37afabeb7e" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
+            </binding>
         </input>
         <input>
             <device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id>
             <input-type>key</input-type>
             <mode>Default</mode>
             <input-id>298</input-id>
-            <action-configuration>
-                <root-action>5f5085a2-2c44-5c75-89e2-2a8d2ab3df37</root-action>
+            <binding id="5f5085a2-2c44-5c75-89e2-2a8d2ab3df37">
                 <behavior>key</behavior>
-            </action-configuration>
+                <connect id="40ce7af0-52df-85fe-aa64-ad6525d24fe6" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -124,28 +125,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="af15b4e8-7b58-5177-a27b-be6d98196bfc" type="map-to-vjoy">
-            <property type="int">
-                <name>vjoy-device-id</name>
-                <value>1</value>
-            </property>
-            <property type="int">
-                <name>vjoy-input-id</name>
-                <value>1</value>
-            </property>
-            <property type="input_type">
-                <name>vjoy-input-type</name>
-                <value>hat</value>
-            </property>
-            <property type="string">
-                <name>action-label</name>
-                <value>Label v3 &amp; &lt;39&gt;</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>deactivated</value>
-            </property>
-        </action>
         <action id="f078295d-2e84-5b19-8709-e34bd9d9a64f" type="map-to-xbox">
             <property type="int">
                 <name>xbox-device-id</name>
@@ -172,70 +151,26 @@
                 <value>release</value>
             </property>
         </action>
-        <action id="b72d66de-650e-5c5b-997e-f520007ba079" type="root">
-            <actions>
-                <action-id>d3d5726a-2ad0-5619-8c43-c2a8a6f92271</action-id>
-                <action-id>f078295d-2e84-5b19-8709-e34bd9d9a64f</action-id>
-            </actions>
+        <action id="af15b4e8-7b58-5177-a27b-be6d98196bfc" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>hat</value>
+            </property>
             <property type="string">
                 <name>action-label</name>
-                <value/>
+                <value>Label v3 &amp; &lt;39&gt;</value>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="50ba6787-8eb7-527d-9744-a42873f23865" type="root">
-            <actions>
-                <action-id>d3d5726a-2ad0-5619-8c43-c2a8a6f92271</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="36534e73-e35f-5f66-8f45-dc8a78df9155" type="root">
-            <actions>
-                <action-id>af15b4e8-7b58-5177-a27b-be6d98196bfc</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="5f5085a2-2c44-5c75-89e2-2a8d2ab3df37" type="root">
-            <actions>
-                <action-id>2551dee1-af6d-5f4d-86b3-14753aa8574b</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="7ebd4658-b6c6-5911-9ca2-c321636e87c2" type="root">
-            <actions>
-                <action-id>d3d5726a-2ad0-5619-8c43-c2a8a6f92271</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value/>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
+                <value>deactivated</value>
             </property>
         </action>
     </library>

@@ -414,7 +414,7 @@ fn a_snapshot_carries_the_starts_boxes_connections_places_and_laned_boxes() {
         [fid(1), fid(2), fid(3), fid(8)],
         "reach order, then the lane"
     );
-    assert!(snap.actions[0].contains("<place x=\"40\" y=\"120\"/>"));
+    assert!(snap.actions[0].contains("<place x=\"40\" y=\"120\" />"));
     assert!(snap.actions[0].contains(&cid(6)));
     assert!(snap.actions[3].contains("<lane mode=\"Default\""));
 }
@@ -660,6 +660,48 @@ fn vjoy_outputs_used_follow_the_connections_once_per_input() {
         .collect();
     assert_eq!(used, ["1/button/5", "1/button/5", "1/axis/1"]);
     assert!(model.vjoy_outputs_used("Combat").is_empty());
+}
+
+/// 08 S98: the vJoy steps inside a Macro the connections reach count, as a Map to vJoy box does,
+/// at any depth of the Macro's steps; a step with no vJoy, type or control number names no
+/// output. Fails on 463e249a6: only Map to vJoy boxes counted, so the Macro's two steps were
+/// left out and `used` was ["1/button/5"].
+#[test]
+fn vjoy_outputs_used_count_a_macros_vjoy_steps() {
+    let step = |vjoy: &str, kind: &str, number: &str| {
+        format!(
+            "<macro-action type=\"vjoy\">{}{}{}{}</macro-action>",
+            prop("int", "vjoy-id", vjoy),
+            prop("input_type", "input-type", kind),
+            prop("int", "input-id", number),
+            prop("bool", "value", "True")
+        )
+    };
+    let steps = format!(
+        "{}<group>{}</group>{}<macro-action type=\"pause\">{}</macro-action>",
+        step("2", "button", "7"),
+        step("3", "axis", "1"),
+        step("", "button", "4"),
+        prop("float", "duration", "0.1")
+    );
+    let library = [a_box(1, "macro", &steps), vjoy(2, "button", 5)].concat();
+    let text = profile(
+        &["Default"],
+        &input(
+            "button",
+            1,
+            "Default",
+            &start(1, "button", &[(1, 1), (2, 2)]),
+        ),
+        &library,
+    );
+    let model = ProfileModel::load(&text, None, &ctx()).unwrap();
+    let used: Vec<String> = model
+        .vjoy_outputs_used("Default")
+        .iter()
+        .map(|u| format!("{}/{}/{}", u.vjoy_id, u.input_type.name(), u.input_id))
+        .collect();
+    assert_eq!(used, ["2/button/7", "3/axis/1", "1/button/5"]);
 }
 
 #[test]

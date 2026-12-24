@@ -4,15 +4,16 @@
 //! Run), and the record made from a run's steps: the bindings that did not run, the boxes' names,
 //! where they send and the claim step (06 S196).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::{not_run_reason, BindingReason, ClaimStep, PathRecord, PathStep, Reason};
 use crate::action_registry;
-use crate::event::{normalize_guid, Event, InputId, InputKey, InputType};
-use crate::flow::{BoxId, FlowGraph};
+use crate::event::{Event, InputType};
+use crate::flow::BoxId;
 use crate::profile_xml::Profile;
 use crate::wiring::callbacks::{monitor_action, CallbackKind};
-use crate::wiring::observe::{BindingId, EventSeen};
+use crate::wiring::graph::LeftOut;
+use crate::wiring::observe::EventSeen;
 use crate::wiring::runtime::Dispatch;
 
 /// One box as the record names it.
@@ -24,27 +25,21 @@ struct RecordBox {
     output: Option<(String, bool)>,
 }
 
-/// The profile's boxes and starts as the record reads them, built with the Run
-/// ([`RecordBoxes::of`]): each box's kind, shown name and output; each binding's start; the boxes
-/// the profile leaves out; and, per start, the boxes it runs while the profile is paused.
+/// The profile's boxes as the record reads them, built with the Run ([`RecordBoxes::of`]): each
+/// box's kind, shown name and output, and the boxes the Run leaves out. The connections are the
+/// Run's own (the engine's box table): the record walks no graph of its own.
 #[derive(Clone, Debug, Default)]
 pub(in crate::wiring) struct RecordBoxes {
-    graph: FlowGraph,
     boxes: HashMap<BoxId, RecordBox>,
-    /// Each binding's start id.
-    starts: HashMap<BindingId, BoxId>,
-    /// Each box of a loop without a Wait box, with the shown names of that loop's boxes (16 S26).
+    /// Each box the Run leaves out, with the shown names of what is left out with it: the boxes
+    /// of its loop without a Wait box (16 S26), or itself when it is unfinished (05 S99).
     left_out: HashMap<BoxId, Vec<String>>,
-    /// Per start, the boxes on its paths to a box that runs while paused (06 S36, 16 S40); a
-    /// start with none is "not run: paused" while the profile is paused.
-    paused_runs: HashMap<BoxId, HashSet<BoxId>>,
 }
 
 impl RecordBoxes {
-    /// What the record needs of `profile`. A binding is named as the wiring names it: the
-    /// device's id, the control's text, the mode, its place among the input's starts from 1.
-    pub(in crate::wiring) fn of(profile: &Profile) -> Self {
-        let graph = FlowGraph::of(profile);
+    /// What the record needs of `profile`'s boxes, with the boxes the Run leaves out
+    /// (`left_out`, the build's).
+    pub(in crate::wiring) fn of(profile: &Profile, left_out: &[LeftOut]) -> Self {
         let mut boxes = HashMap::new();
         for element in &profile.library {
             let Some(id) = element.attribute("id") else {
@@ -64,72 +59,17 @@ impl RecordBoxes {
                 output,
             });
         }
-        let mut starts = HashMap::new();
-        for input in &profile.inputs {
-            let Ok(input_type) = InputType::from_name(&input.input_type) else {
-                continue;
-            };
-            let Ok(identifier) = InputId::parse(input_type, &input.input_id) else {
-                continue;
-            };
-            for (binding, n) in input.bindings.iter().zip(1u32..) {
-                let id = BindingId {
-                    device: normalize_guid(&input.device_id),
-                    control: super::control_text(input_type, identifier),
-                    mode: input.mode.clone(),
-                    n,
-                };
-                starts.entry(id).or_insert_with(|| binding.id.clone());
-            }
-        }
-        let mut left_out = HashMap::new();
-        for part in graph.loops_without_wait() {
-            let names: Vec<String> = part
-                .iter()
-                .map(|id| boxes.get(id).map_or_else(|| id.clone(), |b| b.name.clone()))
-                .collect();
-            for id in part {
-                left_out.insert(id, names.clone());
-            }
-        }
-        let keeps_running = |id: &str| {
-            graph
-                .kind(id)
-                .and_then(action_registry::get)
-                .is_some_and(|d| d.runs_while_paused)
-        };
-        let paused_runs = starts
-            .values()
-            .map(|start| (start.clone(), graph.on_paths_to(start, &keeps_running)))
-            .collect();
-        Self {
-            graph,
+        let mut record = Self {
             boxes,
-            starts,
-            left_out,
-            paused_runs,
+            left_out: HashMap::new(),
+        };
+        for part in left_out {
+            let names: Vec<String> = part.boxes.iter().map(|id| record.name(id)).collect();
+            for id in &part.boxes {
+                record.left_out.insert(id.clone(), names.clone());
+            }
         }
-    }
-
-    pub(super) fn graph(&self) -> &FlowGraph {
-        &self.graph
-    }
-
-    /// The start of `binding`; none for a binding the profile does not have.
-    pub(super) fn start_of(&self, binding: &BindingId) -> Option<&str> {
-        self.starts.get(binding).map(String::as_str)
-    }
-
-    /// The boxes `binding` runs while the profile is paused (06 S36): empty when it runs none.
-    pub(super) fn paused_runs(&self, binding: &BindingId) -> Option<&HashSet<BoxId>> {
-        self.start_of(binding)
-            .and_then(|start| self.paused_runs.get(start))
-    }
-
-    /// `binding` leads to a box that runs while the profile is paused.
-    pub(super) fn runs_while_paused(&self, binding: &BindingId) -> bool {
-        self.paused_runs(binding)
-            .is_some_and(|boxes| !boxes.is_empty())
+        record
     }
 
     /// The kind of box `id` (its tag); "" for an id that is no box.
@@ -147,14 +87,15 @@ impl RecordBoxes {
             .map_or_else(|| id.to_owned(), |b| b.name.clone())
     }
 
-    /// The shown names of the loop without a Wait box that box `id` is on, if it is on one.
+    /// The shown names of what the Run leaves out with box `id`, if it leaves it out: its loop
+    /// without a Wait box, or the box itself, unfinished.
     pub(super) fn left_out(&self, id: &str) -> Option<&Vec<String>> {
         self.left_out.get(id)
     }
 
     /// The steps one binding noted, with what the engine doesn't note filled in: the binding's
     /// number, each box's kind and name, its count among the boxes this event ran (`earlier`,
-    /// then these), and a box the profile leaves out stopped there (16 S26).
+    /// then these), and a box the Run leaves out stopped there (16 S26, 05 S99).
     pub(super) fn fill(
         &self,
         mut steps: Vec<PathStep>,
@@ -202,28 +143,21 @@ impl Dispatch {
         )
     }
 
-    /// Adds the bindings of `key` that did not run: the current mode's while paused that lead to
-    /// no box that runs while paused, and every other mode's.
-    pub(in crate::wiring) fn not_run(
-        &self,
-        key: &InputKey,
-        mode: &str,
-        out: &mut Vec<BindingReason>,
-    ) {
+    /// Adds the bindings of `event`'s control that did not run: the current mode's that the
+    /// pause lets nothing of reach (the walk a press gets, 16 S39, S40), and every other mode's.
+    pub(in crate::wiring) fn not_run(&self, event: &Event, out: &mut Vec<BindingReason>) {
+        let key = event.key();
         let listed = |out: &[BindingReason], cb: usize| {
             out.iter().any(|c| c.binding == self.binding_ids[cb])
         };
         let current = self
             .lookup
-            .get(mode)
-            .and_then(|table| table.get(key))
+            .get(&event.mode)
+            .and_then(|table| table.get(&key))
             .copied();
         if let Some(list) = current {
             for &cb in &self.lists[list] {
-                if !listed(out, cb)
-                    && !self.active
-                    && !self.record_boxes.runs_while_paused(&self.binding_ids[cb])
-                {
+                if !listed(out, cb) && self.walk_for(cb, event).is_none() {
                     out.push(not_run_reason(self, cb, Reason::Paused));
                 }
             }
@@ -231,7 +165,7 @@ impl Dispatch {
         let mut others: Vec<usize> = self
             .lookup
             .values()
-            .filter_map(|table| table.get(key).copied())
+            .filter_map(|table| table.get(&key).copied())
             .filter(|list| Some(*list) != current)
             .flat_map(|list| self.lists[list].iter().copied())
             .collect();

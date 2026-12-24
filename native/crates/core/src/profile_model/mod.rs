@@ -52,9 +52,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::error::{GremlinError, Result};
 use crate::event::InputType;
-use crate::profile_xml::{
-    self, input_element, parse_element, Binding, Device, Element, Input, Node, Profile,
-};
+use crate::profile_xml::{self, input_element, parse_element, Element, Input, Node, Profile};
 
 pub use library_ops::{DraftId, ItemRef, VjoyInput, DRAFT_OUTDATED};
 pub use load_error::ProfileLoadError;
@@ -419,7 +417,6 @@ pub struct ProfileModel {
     /// The input type a box was made with (`Library.create`) or a copy took from its
     /// original (`duplicate_box`); a binding read from a file sets `bound_types` over it.
     made_types: HashMap<String, InputType>,
-    clash_logged: HashSet<String>,
     new_id: IdSource,
     other_unsaved: Option<DirtyCheck>,
     /// A Run is going: the profile is not edited (04 S49, D-04-NO-PROFILE-EDITS-RUNNING).

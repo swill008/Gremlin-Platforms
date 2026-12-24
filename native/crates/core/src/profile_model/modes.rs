@@ -5,6 +5,7 @@
 //! order they joined it.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 use crate::error::{GremlinError, Result};
 use crate::profile_xml::{parse_element, Element, Mode, Node};
@@ -24,11 +25,13 @@ pub struct DeletedMode {
     pub inputs: Vec<(InputKey, InputSnapshot)>,
     /// Every mode in saved order before the delete.
     pub order: Vec<String>,
-    /// The boxes the mode's lane held when it went (04 S46): the ones no start of the mode's
-    /// inputs took with it, put back with the mode.
-    pub lane_boxes: Vec<Element>,
-    /// The boxes whose mode tests named the mode, as (before, after) the delete (16 S44): the
-    /// mode is put back in the test with the mode.
+    /// Every box the delete took out of the library (04 S46): the boxes of the mode's lane,
+    /// what only they reach and the boxes of the mode's inputs, put back with the mode.
+    pub boxes: Vec<Element>,
+    /// The library's box ids before the delete: the order the boxes are put back in.
+    pub library_order: Vec<String>,
+    /// The boxes the delete changed (their mode tests named the mode, 16 S44), as (before,
+    /// after), each pair one box by its id: the mode is put back in the test with the mode.
     pub tests: Vec<(Element, Element)>,
 }
 
@@ -408,23 +411,12 @@ impl ProfileModel {
                 .filter_map(|k| self.input_snapshot(k).map(|s| (k.clone(), s)))
                 .collect(),
             order: self.saved_order(),
-            lane_boxes: self
-                .doc
-                .library
-                .iter()
-                .filter(|a| lane_of(a).is_some_and(|lane| lane.mode == name))
-                .cloned()
-                .collect(),
+            boxes: Vec::new(),
+            library_order: Vec::new(),
             tests: Vec::new(),
         };
-        let tests_before = self.doc.library.clone();
+        let library_before = self.doc.library.clone();
         self.forget_mode_in_mode_tests(name);
-        memo.tests = tests_before
-            .into_iter()
-            .zip(&self.doc.library)
-            .filter(|(before, after)| before != *after)
-            .map(|(before, after)| (before, after.clone()))
-            .collect();
         self.doc.modes.retain(|m| m.name != name);
         for child in &children {
             self.move_to_end(child, parent.clone());
@@ -448,12 +440,31 @@ impl ProfileModel {
             self.settings.startup_mode = LAST_ACTIVE.to_owned();
         }
         self.sync();
+        // What the delete did to the library, box by box and by id, never by place (04 S46):
+        // the boxes it took out and the boxes whose mode tests it changed.
+        let now: HashMap<&str, &Element> = self
+            .doc
+            .library
+            .iter()
+            .filter_map(|a| Some((a.attribute("id")?, a)))
+            .collect();
+        for before in library_before {
+            let Some(id) = before.attribute("id").map(str::to_owned) else {
+                continue;
+            };
+            match now.get(id.as_str()) {
+                None => memo.boxes.push(before),
+                Some(&after) if *after != before => memo.tests.push((before, after.clone())),
+                Some(_) => {}
+            }
+            memo.library_order.push(id);
+        }
         Ok(memo)
     }
 
     /// Puts back a mode [`delete_mode`](Self::delete_mode) removed: in its place under its
-    /// parent, its children still where the delete moved them, its bindings and the Startup
-    /// Mode. All or nothing.
+    /// parent, its children still where the delete moved them, its bindings, every box the
+    /// delete took out (in its old place), its mode tests and the Startup Mode. All or nothing.
     pub fn restore_mode(&mut self, memo: &DeletedMode) -> Result<()> {
         self.refuse_while_running()?;
         self.note_edit();
@@ -488,8 +499,9 @@ impl ProfileModel {
             };
             self.put_input(&key, Some(snapshot), false)?;
         }
+        // Each changed box by its id, when it is still as the delete left it.
         for (before, after) in &memo.tests {
-            let id = after.attribute("id");
+            let id = before.attribute("id");
             if let Some(slot) = self
                 .doc
                 .library
@@ -499,12 +511,8 @@ impl ProfileModel {
                 *slot = before.clone();
             }
         }
-        for lane_box in &memo.lane_boxes {
-            let id = lane_box.attribute("id");
-            if !self.doc.library.iter().any(|a| a.attribute("id") == id) {
-                self.doc.library.push(lane_box.clone());
-            }
-        }
+        // Every box the delete took out, each in its old place; boxes added since stay after.
+        self.put_back(&memo.boxes, &memo.library_order);
         if memo.startup && self.settings.startup_mode == LAST_ACTIVE {
             self.settings.startup_mode = name.clone();
         }
@@ -546,6 +554,8 @@ impl ProfileModel {
                 "Unable to rename '{old}' to '{new}' as a mode with that name already exists"
             )));
         }
+        // An open settings dialog follows the rename (04 S44): its OK still goes through.
+        let current = self.drafts_current();
         for mode in &mut self.doc.modes {
             if mode.name == old {
                 mode.name = new.to_owned();
@@ -560,7 +570,8 @@ impl ProfileModel {
             }
         }
         // Every box that names the mode follows it: Change Mode targets, mode tests and lanes
-        // (04 S44, 16 S44), and the steps of the one Undo list (their boxes too).
+        // (04 S44, 16 S44), and so do the steps of the one Undo list (their boxes too) and the
+        // settings open dialogs hold.
         let originals = self.doc.library.clone();
         self.rename_mode_in_mode_tests(old, new);
         for (action, before) in self.doc.library.iter_mut().zip(originals) {
@@ -573,9 +584,11 @@ impl ProfileModel {
             }
         }
         let (from, to) = (old.to_owned(), new.to_owned());
-        self.rename_mode_in_binding_steps(old, new, &move |element: &mut Element| {
+        let rename_box = move |element: &mut Element| {
             rename_mode_in_box(element, &from, &to);
-        });
+        };
+        self.rename_mode_in_binding_steps(old, new, &rename_box);
+        self.rename_mode_in_box_drafts(&rename_box);
         for node in &mut self.doc.scripts.children {
             let Node::Element(script) = node else {
                 continue;
@@ -601,6 +614,7 @@ impl ProfileModel {
         self.renamed.push((old.to_owned(), new.to_owned()));
         self.renamed.retain(|(was, now)| was != now);
         self.sync();
+        self.keep_drafts_current(&current);
         Ok(memo)
     }
 
@@ -608,6 +622,7 @@ impl ProfileModel {
     /// included; what named the new name before the rename, and wasn't edited since, is put
     /// back as it was.
     pub fn undo_rename(&mut self, memo: &RenamedMode) -> Result<()> {
+        let current = self.drafts_current();
         // A rename keeps the places in both lists.
         let mut library = Vec::new();
         for (at, action) in self.doc.library.iter().enumerate() {
@@ -626,6 +641,8 @@ impl ProfileModel {
         }
         let startup_stays = memo.startup && self.settings.startup_mode == memo.new;
         self.rename_mode(&memo.new, &memo.old)?;
+        // An open settings dialog follows what is put back as it follows the rename (04 S44).
+        let shown = self.draft_boxes_shown();
         for (at, before) in library {
             self.doc.library[at] = before;
         }
@@ -638,7 +655,9 @@ impl ProfileModel {
         for (was, now) in &memo.earlier {
             self.lead_to(was, Some(now.clone()));
         }
+        self.drafts_follow_boxes(&shown);
         self.sync();
+        self.keep_drafts_current(&current);
         Ok(())
     }
 

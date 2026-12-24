@@ -18,7 +18,7 @@ use super::refusal::Refusal;
 use super::{CreateEnv, InputKey, ProfileModel};
 use crate::action_registry;
 use crate::event::InputType;
-use crate::flow::{self, BoxConnection, BoxId, ConnectionId, FlowGraph, Lane, Place, OUT};
+use crate::flow::{self, BoxConnection, BoxId, ConnectionId, FlowGraph, Holder, Lane, Place, OUT};
 use crate::profile_xml::{Binding, Element, Input, Profile};
 
 const TO_ITSELF: &str = "Not connected: a box can't connect to itself.";
@@ -321,7 +321,8 @@ impl ProfileModel {
 
     /// A connection from `point` of `from` (a start or a box) to the box `to`, numbered last on
     /// its point (16 S20), after [`check_connection`](Self::check_connection). The box `to`
-    /// loses its lane: a connection reaches it again.
+    /// loses its lane when a start or another lane reaches it afterwards (04 S14); otherwise
+    /// it keeps it.
     pub fn connect(&mut self, from: &str, point: &str, to: &str) -> Result<ConnectionId, Refusal> {
         self.connect_numbered(from, point, to, None)
     }
@@ -505,39 +506,25 @@ impl ProfileModel {
     // ---- the one removal rule ---------------------------------------------------------
 
     /// The boxes of these starts and of the lane `mode` (04 S46), which go with them: what they
-    /// reach, the boxes whose lane names one of them or lies in `mode` included, less what
-    /// another start or another lane's box reaches (05 S48; 13 S72).
+    /// hold, the boxes whose lane names one of them or lies in `mode` included, less what the
+    /// other holders hold, every other start and every other lane box (05 S48; 13 S72): the one
+    /// "still covered" rule, [`FlowGraph::held_by`].
     pub(super) fn owned_boxes(
         &self,
         graph: &FlowGraph,
         starts: &HashSet<String>,
         mode: Option<&str>,
     ) -> HashSet<String> {
-        let laned: Vec<(&str, Lane)> = self
-            .doc
-            .library
-            .iter()
-            .filter_map(|a| Some((a.attribute("id")?, flow::lane_of(a)?)))
-            .collect();
-        let ours = |lane: &Lane| {
-            lane.binding.as_ref().is_some_and(|b| starts.contains(b))
-                || mode.is_some_and(|m| lane.mode == m)
+        let ours: &dyn Fn(Holder<'_>) -> bool = &|holder| match holder {
+            Holder::Start(start) => starts.contains(&start.start),
+            Holder::Laned(_, lane) => {
+                lane.binding.as_ref().is_some_and(|b| starts.contains(b))
+                    || mode.is_some_and(|m| lane.mode == m)
+            }
         };
-        let mine: Vec<&str> = starts
-            .iter()
-            .map(String::as_str)
-            .chain(laned.iter().filter(|(_, l)| ours(l)).map(|(id, _)| *id))
-            .collect();
-        let others: Vec<&str> = graph
-            .starts()
-            .iter()
-            .map(|s| s.start.as_str())
-            .filter(|s| !starts.contains(*s))
-            .chain(laned.iter().filter(|(_, l)| !ours(l)).map(|(id, _)| *id))
-            .collect();
-        let kept: HashSet<String> = graph.reach(&others).into_iter().collect();
+        let kept: HashSet<String> = graph.held_by(&|h| !ours(h)).into_iter().collect();
         graph
-            .reach(&mine)
+            .held_by(ours)
             .into_iter()
             .filter(|id| !kept.contains(id))
             .collect()
@@ -571,7 +558,9 @@ impl ProfileModel {
     }
 
     /// Gives each of `ids` that no start or lane reaches any more its lane (04 S14; 16 S8, S9):
-    /// the mode and start that reached it in `before`. A box nothing connects into is laned
+    /// the one [`owner_lane`](Self::owner_lane) finds in `before`, which is the mode and start
+    /// that reached it there, or, when nothing did, the lane it had there (a connection made
+    /// into a parked box from what only that box reaches). A box nothing connects into is laned
     /// first, so a box after it, which it reaches, needs none.
     fn lane_unreached(&mut self, before: &FlowGraph, ids: &[String]) {
         self.sync();
@@ -604,8 +593,10 @@ impl ProfileModel {
         }
     }
 
-    /// The lane a box belongs to (04 S14): of the first start that reaches it, else of the
-    /// first box with a lane that reaches it, else its own, else the first mode's.
+    /// The lane a box belongs to in `graph` (04 S14): of the first start that reaches it, else
+    /// of the first box with a lane that reaches it, else its own, else the first mode's. The
+    /// lanes are read from `graph`, so a box after a deleted lane box keeps that box's lane
+    /// (16 S9; 04 S14).
     fn owner_lane(&self, graph: &FlowGraph, id: &str) -> Lane {
         if let Some(start) = graph.starts_reaching(id).into_iter().next() {
             return Lane {
@@ -613,40 +604,24 @@ impl ProfileModel {
                 binding: Some(start.start),
             };
         }
-        let laned = self
-            .doc
-            .library
-            .iter()
-            .filter_map(|a| Some((a.attribute("id")?, flow::lane_of(a)?)));
-        for (from, lane) in laned {
-            if from != id && graph.reach(&[from]).iter().any(|b| b == id) {
-                return lane;
+        for from in graph.boxes() {
+            let Some(lane) = graph.lane(from) else {
+                continue;
+            };
+            if from != id && graph.reach(&[from.as_str()]).iter().any(|b| b == id) {
+                return lane.clone();
             }
         }
-        self.doc
-            .action(id)
-            .and_then(flow::lane_of)
-            .unwrap_or_else(|| Lane {
-                mode: self.first_mode(),
-                binding: None,
-            })
+        graph.lane(id).cloned().unwrap_or_else(|| Lane {
+            mode: self.first_mode(),
+            binding: None,
+        })
     }
 
-    /// The boxes a start or a box with a lane reaches: the boxes the file writes (04 S14).
+    /// The boxes a start or a box with a lane reaches: the boxes the file writes (04 S14), the
+    /// one "still covered" rule ([`FlowGraph::held`]).
     fn reached_from_sources(&self, graph: &FlowGraph) -> HashSet<String> {
-        let sources: Vec<&str> = graph
-            .starts()
-            .iter()
-            .map(|s| s.start.as_str())
-            .chain(
-                self.doc
-                    .library
-                    .iter()
-                    .filter(|a| flow::lane_of(a).is_some())
-                    .filter_map(|a| a.attribute("id")),
-            )
-            .collect();
-        graph.reach(&sources).into_iter().collect()
+        graph.held().into_iter().collect()
     }
 
     // ---- helpers ----------------------------------------------------------------------
@@ -754,14 +729,22 @@ impl ProfileModel {
     ) -> Result<ConnectionId, Refusal> {
         self.refuse_running()?;
         self.check_connection(from, point, to)?;
+        let laned = self
+            .box_index(to)
+            .filter(|&index| flow::lane_of(&self.doc.library[index]).is_some());
+        let before = laned.map(|_| self.flow_graph());
         let id = (self.new_id)();
         let inputs = self
             .groups
             .iter_mut()
             .flat_map(|(_, items)| items.iter_mut());
         insert_connection(inputs, &mut self.doc.library, &id, (from, point, to), order);
-        if let Some(index) = self.box_index(to) {
+        if let (Some(index), Some(before)) = (laned, before) {
+            // The lane goes only when a start or another lane still reaches the box (04 S14): a
+            // connection back into a parked box from what only that box reaches (a loop through
+            // its Wait box, 16 S24) leaves it its lane, so neither is lost at the next save.
             flow::set_lane(&mut self.doc.library[index], None);
+            self.lane_unreached(&before, &[to.to_owned()]);
         }
         self.edited();
         Ok(id)

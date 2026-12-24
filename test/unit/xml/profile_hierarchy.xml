@@ -1,21 +1,23 @@
-<profile version="14">
-    <settings>
-        <startup-mode>Default</startup-mode>
-        <macro-default-delay>0.05</macro-default-delay>
-    </settings>
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>23AB4520-6C28-11EA-8001-444553540000</device-id>
             <input-type>button</input-type>
-            <input-id>1</input-id>
             <mode>Default</mode>
-            <action-configuration>
-                <root-action>ac905a47-9ad3-4b65-b702-fbae1d133609</root-action>
+            <input-id>1</input-id>
+            <binding id="ac905a47-9ad3-4b65-b702-fbae1d133609">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="90b06a39-ed94-8154-a29f-d118f27b01b1" to="0c905a47-9ad3-4b65-b702-fbae1d133600"/>
+                <connect id="7a1a1cb4-404e-8f55-818e-9198dfd24d9f" to="0c905a47-9ad3-4b65-b702-fbae1d133601"/>
+                <connect id="a7554ccb-a20b-8ba0-a598-eaa7421ab4cd" to="0c905a47-9ad3-4b65-b702-fbae1d133603"/>
+            </binding>
         </input>
     </inputs>
-
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
     <library>
         <action id="0c905a47-9ad3-4b65-b702-fbae1d133600" type="description">
             <property type="string">
@@ -24,7 +26,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -40,20 +42,16 @@
                 <name>activate-on</name>
                 <value>release</value>
             </property>
-            <short-actions>
-                <action-id>0c905a47-9ad3-4b65-b702-fbae1d133602</action-id>
-            </short-actions>
-            <long-actions>
-                <action-id>0c905a47-9ad3-4b65-b702-fbae1d133602</action-id>
-            </long-actions>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="0f7f50df-27b8-8efa-957e-64a0f2b604fc" point="short" to="0c905a47-9ad3-4b65-b702-fbae1d133602"/>
+            <connect id="cd2360ce-1cc2-8c8c-9648-6879dc86e990" point="long" to="0c905a47-9ad3-4b65-b702-fbae1d133602"/>
         </action>
         <action id="0c905a47-9ad3-4b65-b702-fbae1d133602" type="description">
             <property type="string">
@@ -62,7 +60,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -76,22 +74,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="ac905a47-9ad3-4b65-b702-fbae1d133609" type="root">
-            <actions>
-                <action-id>0c905a47-9ad3-4b65-b702-fbae1d133600</action-id>
-                <action-id>0c905a47-9ad3-4b65-b702-fbae1d133601</action-id>
-                <action-id>0c905a47-9ad3-4b65-b702-fbae1d133603</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -99,4 +82,9 @@
             </property>
         </action>
     </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
 </profile>

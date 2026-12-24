@@ -1,34 +1,22 @@
-<profile version="14">
-    <settings>
-        <startup-mode>Default</startup-mode>
-        <macro-default-delay>0.05</macro-default-delay>
-    </settings>
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>1ddcef70-0108-11f0-8004-444553540000</device-id>
             <input-type>button</input-type>
-            <input-id>1</input-id>
             <mode>Default</mode>
-            <action-configuration>
-                <root-action>ac905a47-9ad3-4b65-b702-fbae1d133609</root-action>
+            <input-id>1</input-id>
+            <binding id="ac905a47-9ad3-4b65-b702-fbae1d133609">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="79e6815c-b568-8317-9f75-8d28bc1ba957" to="ac905a47-9ad3-4b65-b702-fbae1d133608"/>
+            </binding>
         </input>
     </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
     <library>
-        <action id="ac905a47-9ad3-4b65-b702-fbae1d133609" type="root">
-            <actions>
-                <action-id>ac905a47-9ad3-4b65-b702-fbae1d133608</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value></value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="ac905a47-9ad3-4b65-b702-fbae1d133608" type="description">
             <property type="string">
                 <name>description</name>
@@ -36,7 +24,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>

@@ -19,7 +19,7 @@ use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, BuildContext, Request,
 };
 
-use super::on_a_loop;
+use super::loop_waits;
 use super::rule::{self, Repeat, Settings};
 use crate::props::hat_pressed;
 use crate::props::testkit::{holder, register_holder, Live};
@@ -521,30 +521,44 @@ fn a_new_wait_box_waits_200_ms_and_holds() {
     );
 }
 
-/// 16 S31: a box is on a loop only when what it sends comes back to it, also through a loop
-/// entered before it; otherwise it is a plain delay. Fails today: no such function.
+/// 16 S31, S79: a Wait box is on a loop only when what it sends comes back to it, also through
+/// a loop entered before it, and two Wait boxes on one loop both are; otherwise it is a plain
+/// delay. The one rule is `FlowGraph::loop_returns` (WAIT had a walk of its own, which agreed
+/// with it). Fails on 463e249a6 only to build: there was no `loop_waits`.
 #[test]
-fn a_wait_box_is_on_a_loop_only_when_what_it_sends_comes_back() {
+fn a_wait_box_is_on_a_loop_only_when_a_connection_leaving_it_is_a_loop_return() {
     let graph =
         |library: &[String]| FlowGraph::of(&profile(&[(STICK, "button", "1", "r")], library));
+    let waits = |graph: &FlowGraph| {
+        let mut found: Vec<String> = loop_waits(graph).into_iter().collect();
+        found.sort();
+        found
+    };
     let back = graph(&[
         root("r", &["w"]),
         wait("w", 50, "hold", 2, &["o", "h"]),
         out("o", 5),
         holder("h", &["w"]),
     ]);
-    assert!(on_a_loop(&back, "w"));
+    assert_eq!(waits(&back), ["w"]);
     let entered_before = graph(&[
         root("r", &["a"]),
         holder("a", &["w"]),
         wait("w", 50, "hold", 2, &["b"]),
         holder("b", &["a"]),
     ]);
-    assert!(on_a_loop(&entered_before, "w"));
+    assert_eq!(waits(&entered_before), ["w"]);
+    let two_waits = graph(&[
+        root("r", &["a"]),
+        holder("a", &["w1"]),
+        wait("w1", 50, "hold", 2, &["w2"]),
+        wait("w2", 50, "hold", 2, &["a"]),
+    ]);
+    assert_eq!(waits(&two_waits), ["w1", "w2"]);
     let no_way_back = graph(&[
         root("r", &["w"]),
         wait("w", 50, "hold", 2, &["o"]),
         out("o", 5),
     ]);
-    assert!(!on_a_loop(&no_way_back, "w"));
+    assert!(waits(&no_way_back).is_empty());
 }

@@ -1,15 +1,15 @@
-<?xml version='1.0' encoding='utf-8'?>
-<profile version="16">
+<?xml version="1.0" ?>
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>ffffffff-0000-4000-8000-000000000001</root-action>
+            <binding id="ffffffff-0000-4000-8000-000000000001">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="93b660d6-ba66-8601-aca8-b97d42a213b2" to="ffffffff-0000-4000-8000-000000000004"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -17,6 +17,22 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
+        <action id="ffffffff-0000-4000-8000-000000000004" type="axis-delta">
+            <property type="float">
+                <name>threshold</name>
+                <value>0.3</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Axis Delta</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <connect id="7a88577b-ec12-8354-af99-a22c87099753" point="positive" to="ffffffff-0000-4000-8000-000000000002"/>
+            <connect id="f3c434c1-5ea4-8d44-ab06-1dd56ad530bb" point="negative" to="ffffffff-0000-4000-8000-000000000003"/>
+        </action>
         <action id="ffffffff-0000-4000-8000-000000000002" type="map-to-vjoy">
             <property type="int">
                 <name>vjoy-device-id</name>
@@ -69,43 +85,10 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="ffffffff-0000-4000-8000-000000000004" type="axis-delta">
-            <property type="float">
-                <name>threshold</name>
-                <value>0.3</value>
-            </property>
-            <positive-actions>
-                <action-id>ffffffff-0000-4000-8000-000000000002</action-id>
-            </positive-actions>
-            <negative-actions>
-                <action-id>ffffffff-0000-4000-8000-000000000003</action-id>
-            </negative-actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Axis Delta</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
-        <action id="ffffffff-0000-4000-8000-000000000001" type="root">
-            <actions>
-                <action-id>ffffffff-0000-4000-8000-000000000004</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
     </library>
     <modes>
         <mode>Default</mode>
     </modes>
-    <scripts />
-    <devices />
+    <scripts/>
+    <devices/>
 </profile>

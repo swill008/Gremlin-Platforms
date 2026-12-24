@@ -24,24 +24,29 @@
 //! converted, what failed and why, and every file still holding old-layout text: old XML, or in a
 //! JSON file an old-layout key (`root_action`, `action-configuration`, an old list tag) or a text
 //! naming `root_action` / `RootAction` (an expected output), each with where it was found. Ids are made
-//! from one counter, so a second run on the same tree gives the same files.
+//! by the converter's own id functions: a connection's, a copy's and a start's that can't keep its
+//! root's from the link itself (the lead's D-1 b), so an input fixture and its expected file,
+//! converted apart, give the same link the same id; a box nothing reaches that can't keep its own
+//! from the text converted (`ids_from`, as History and Save Zip and Convert do; a History snapshot
+//! is read by History's own `snapshot_in_new_layout`). A second run on the same tree gives the same
+//! files.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use gremlin_core::action_registry::{self, ActionDeclaration, Heading, Points};
+mod common;
+use common::install_registry;
+
 use gremlin_core::converter::{
-    convert_pack, convert_profile_text, convert_snapshot, convert_wires, is_old_layout_pack,
+    convert_pack, convert_profile_text, convert_wires, ids_from, is_old_layout_pack,
     is_old_layout_profile, same_meaning,
 };
-use gremlin_core::event::InputType;
+use gremlin_core::history_profile::old_entry::snapshot_in_new_layout;
 use gremlin_core::profile_model::InputSnapshot;
-use gremlin_core::profile_xml::Element;
 use serde_json::Value;
 
-const GOLDEN: &str = include_str!("../../../../test/golden_files/action_registry.json");
 const KEPT_OLD: &str = "native/crates/core/src/converter/testdata";
 /// Text that only the old layout holds.
 const OLD_MARKS: [&str; 3] = ["<action-configuration", "<root-action", "<action-id"];
@@ -70,106 +75,6 @@ const OLD_NAMES: [&str; 2] = ["root_action", "RootAction"];
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
-}
-
-// ---- the registry, from the golden table (no actions crate here) -----------------------------
-
-fn leak(text: &str) -> &'static str {
-    Box::leak(text.to_owned().into_boxed_str())
-}
-
-fn property_int(settings: &Element, name: &str) -> Option<i64> {
-    settings
-        .elements()
-        .filter(|e| e.tag == "property")
-        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
-        .and_then(|p| p.child("value").and_then(Element::text))
-        .and_then(|v| v.trim().parse().ok())
-}
-
-fn steps(settings: &Element) -> Vec<String> {
-    let n = property_int(settings, "steps").unwrap_or(1).max(1);
-    (1..=n).map(|n| n.to_string()).collect()
-}
-
-fn directions(settings: &Element) -> Vec<String> {
-    let names: &[&str] = if property_int(settings, "button-count") == Some(8) {
-        &[
-            "North",
-            "North-East",
-            "East",
-            "South-East",
-            "South",
-            "South-West",
-            "West",
-            "North-West",
-            "Center",
-        ]
-    } else {
-        &["North", "East", "South", "West", "Center"]
-    };
-    names.iter().map(|n| (*n).to_owned()).collect()
-}
-
-/// The golden table as declarations: the converter's split rule reads `keeps_memory` and its
-/// writer the points' order.
-fn install_registry() {
-    let rows: Vec<Value> = serde_json::from_str(GOLDEN).expect("the golden registry");
-    let declarations = rows
-        .iter()
-        .map(|row| {
-            let text = |key: &str| leak(row[key].as_str().unwrap_or(""));
-            let flag = |key: &str| row[key].as_bool().unwrap_or(false);
-            let inputs: Vec<InputType> = row["inputs"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|v| InputType::from_name(v.as_str()?).ok())
-                .collect();
-            let points = match &row["points"] {
-                Value::Object(set) => {
-                    let set = leak(set["set"].as_str().unwrap_or(""));
-                    let names: fn(&Element) -> Vec<String> =
-                        if set == "steps" { steps } else { directions };
-                    Points::FromSettings { set, names }
-                }
-                Value::Array(names) if names.is_empty() => Points::None,
-                Value::Array(names) if names.len() == 1 && names[0] == "out" => Points::Out,
-                Value::Array(names) => {
-                    let names: Vec<&'static str> = names
-                        .iter()
-                        .map(|n| leak(n.as_str().unwrap_or("")))
-                        .collect();
-                    Points::Named(Box::leak(names.into_boxed_slice()))
-                }
-                _ => Points::None,
-            };
-            ActionDeclaration {
-                tag: text("tag"),
-                name: text("name"),
-                heading: match row["heading"].as_str().unwrap_or("") {
-                    "map_to" => Heading::MapTo,
-                    "axis_and_hat" => Heading::AxisAndHat,
-                    "logic_and_timing" => Heading::LogicAndTiming,
-                    _ => Heading::Other,
-                },
-                inputs: Box::leak(inputs.into_boxed_slice()),
-                points,
-                point_type: row["point_type"]
-                    .as_str()
-                    .and_then(|n| InputType::from_name(n).ok()),
-                changes_value: flag("changes_value"),
-                runs_while_paused: flag("runs_while_paused"),
-                keeps_memory: flag("keeps_memory"),
-                has_feedback_state: flag("has_feedback_state"),
-                is_timing_box: flag("is_timing_box"),
-                what_it_does: text("what_it_does"),
-                form: text("form"),
-                icon: text("icon"),
-            }
-        })
-        .collect();
-    action_registry::install(declarations);
 }
 
 // ---- the files -------------------------------------------------------------------------------
@@ -233,16 +138,6 @@ fn shown(path: &Path) -> String {
         .replace('\\', "/")
 }
 
-/// One counter for every id made, so the same tree gives the same files.
-struct Ids(u64);
-
-impl Ids {
-    fn next(&mut self) -> String {
-        self.0 += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.0)
-    }
-}
-
 #[derive(Default)]
 struct Run {
     converted: Vec<String>,
@@ -258,11 +153,12 @@ fn split_bom(text: &str) -> (&str, &str) {
 }
 
 /// Converts every old profile, History snapshot and pack wires object inside a JSON value.
-fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> bool {
+fn convert_json(value: &mut Value, failed: &mut Vec<String>) -> bool {
     let mut changed = false;
     match value {
         Value::String(text) if is_old_layout_profile(text) => {
-            match convert_profile_text(text, &mut || ids.next()) {
+            let converted = convert_profile_text(text, &mut ids_from(text));
+            match converted {
                 Ok(done) => {
                     *text = done.text;
                     changed = true;
@@ -280,8 +176,9 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
             });
             if let (Some(input), Some(actions)) = (snapshot, actions.clone()) {
                 if OLD_MARKS.iter().any(|m| input.contains(m)) {
+                    // History's own reading of an old entry, so both give the same ids.
                     let old = InputSnapshot { input, actions };
-                    match convert_snapshot(&old, &mut || ids.next()) {
+                    match snapshot_in_new_layout(&old) {
                         Ok(new) => {
                             map.insert("input".into(), Value::String(new.input));
                             let new: Vec<Value> =
@@ -289,7 +186,7 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
                             map.insert("actions".into(), Value::Array(new));
                             return true;
                         }
-                        Err(e) => failed.push(e.to_string()),
+                        Err(e) => failed.push(e),
                     }
                 }
             }
@@ -297,7 +194,7 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
                 let wires = Value::Object(map.clone());
                 let text = wires.to_string();
                 if OLD_MARKS.iter().any(|m| text.contains(m)) {
-                    match convert_wires(&wires, &mut || ids.next()) {
+                    match convert_wires(&wires, &mut ids_from(&text)) {
                         Ok((Value::Object(new), _)) => {
                             *map = new;
                             return true;
@@ -308,12 +205,12 @@ fn convert_json(value: &mut Value, ids: &mut Ids, failed: &mut Vec<String>) -> b
                 }
             }
             for item in map.values_mut() {
-                changed |= convert_json(item, ids, failed);
+                changed |= convert_json(item, failed);
             }
         }
         Value::Array(items) => {
             for item in items {
-                changed |= convert_json(item, ids, failed);
+                changed |= convert_json(item, failed);
             }
         }
         _ => {}
@@ -361,7 +258,7 @@ fn indent_of(text: &str) -> usize {
         .map_or(0, |line| line.len() - line.trim_start().len())
 }
 
-fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
+fn convert_file(path: &Path, run: &mut Run) {
     let name = shown(path);
     let extension = path
         .extension()
@@ -375,7 +272,7 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
             if !is_old_layout_pack(&bytes) {
                 return;
             }
-            match convert_pack(&bytes, &mut || ids.next()) {
+            match convert_pack(&bytes, &mut ids_from(&String::from_utf8_lossy(&bytes))) {
                 Ok((new, _)) => {
                     std::fs::write(path, new).expect("written");
                     run.converted.push(name);
@@ -388,7 +285,7 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
             let text = String::from_utf8_lossy(&bytes).into_owned();
             let (bom, body) = split_bom(&text);
             if is_old_layout_profile(body) {
-                match convert_profile_text(body, &mut || ids.next()) {
+                match convert_profile_text(body, &mut ids_from(body)) {
                     Ok(done) => match same_meaning(body, &done.text) {
                         Ok(()) => {
                             std::fs::write(path, format!("{bom}{}", done.text)).expect("written");
@@ -406,7 +303,7 @@ fn convert_file(path: &Path, ids: &mut Ids, run: &mut Run) {
             if OLD_MARKS.iter().any(|m| body.contains(m)) || body.contains("version=\\\"1") {
                 if let Ok(mut value) = serde_json::from_str::<Value>(body) {
                     let mut failed = Vec::new();
-                    if convert_json(&mut value, ids, &mut failed) {
+                    if convert_json(&mut value, &mut failed) {
                         let indent = indent_of(body);
                         let mut out = if indent == 0 {
                             value.to_string()
@@ -467,10 +364,9 @@ fn convert_the_test_data() {
         .collect();
     files.sort();
     files.dedup();
-    let mut ids = Ids(0);
     let mut run = Run::default();
     for path in &files {
-        convert_file(path, &mut ids, &mut run);
+        convert_file(path, &mut run);
     }
     let mut report = format!(
         "Converted {} files; {} failed; {} still hold old-layout text.\n",
@@ -495,13 +391,13 @@ fn convert_the_test_data() {
     writeln!(stdout, "Report: {}", out.display()).expect("printed");
 }
 
-/// Box job 51: the tool reads every crate's test data folders (`core/tests/testdata` holds an old
+/// Box job 51: the tool reads every crate's test data folders (`actions/tests/testdata` holds an old
 /// profile), and reports old shapes in a JSON file's keys and expected texts, not only its XML.
 #[test]
 fn the_tool_reads_every_test_data_folder_and_reports_old_json_keys() {
     let folders = folders();
     let has = |rel: &str| folders.iter().any(|f| f.ends_with(rel));
-    assert!(has("native/crates/core/tests/testdata"));
+    assert!(has("native/crates/actions/tests/testdata"));
     assert!(has("native/crates/actions/testdata"));
     assert!(
         has("native/crates/core/src/converter/testdata"),
@@ -523,4 +419,27 @@ fn the_tool_reads_every_test_data_folder_and_reports_old_json_keys() {
             "text naming the old root at /rows/0/error",
         ]
     );
+}
+
+/// Job 56 (one id source, E-16): the same old profile text converts to the same text wherever it
+/// appears, with the ids the program's own conversion gives it, so a fixture made from one old file
+/// in two places (a pack's wires and its profile) agrees with itself.
+#[test]
+fn the_same_old_text_gets_the_same_ids_wherever_it_appears() {
+    install_registry();
+    let old = "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input>\
+        <device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type>\
+        <mode>Default</mode><input-id>1</input-id><action-configuration>\
+        <root-action>r1</root-action><behavior>button</behavior></action-configuration></input>\
+        </inputs><library><action id=\"r1\" type=\"root\"><actions><action-id>d1</action-id>\
+        <action-id>d2</action-id></actions></action><action id=\"d1\" type=\"description\"/>\
+        <action id=\"d2\" type=\"description\"/></library><modes><mode>Default</mode></modes>\
+        </profile>";
+    let mut value = serde_json::json!({ "first": old, "again": [old] });
+    let mut failed = Vec::new();
+    assert!(convert_json(&mut value, &mut failed), "{failed:?}");
+    let first = value["first"].as_str().unwrap();
+    assert_eq!(Some(first), value["again"][0].as_str());
+    let program = convert_profile_text(old, &mut ids_from(old)).unwrap().text;
+    assert_eq!(first, program, "the program's own ids for this text");
 }

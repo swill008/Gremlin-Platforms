@@ -1,6 +1,6 @@
 <?xml version="1.0" ?>
 <!-- a comment before the root -->
-<profile version="16" xmlns:x="urn:a" extra="1">
+<profile version="17" xmlns:x="urn:a" extra="1">
     <!-- a comment inside -->
     <future-section kind="a" x:flag="1">
         some text

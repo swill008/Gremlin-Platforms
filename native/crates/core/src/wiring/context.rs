@@ -31,7 +31,8 @@ impl BoxIndex {
 pub struct Arrival {
     /// The connection it came in on; None from a start.
     pub connection: Option<ConnectionId>,
-    /// That connection comes back round a loop into its Wait box (16 S79).
+    /// That connection leaves a Wait box and its target can reach that Wait box again: the
+    /// loop's return (16 S79).
     pub around_loop: bool,
     /// The round of a Wait loop it belongs to, from 1; 0 outside a round (16 S108, 06 S196).
     pub round: u32,
@@ -43,10 +44,16 @@ pub struct Arrival {
 pub struct ActionContext<'a> {
     pub outputs: &'a mut Outputs,
     pub(super) dispatch: &'a mut Dispatch,
-    /// False for the timers fired at Stop: input is cut, their sends are dropped.
+    /// False for the timers fired at Stop and the boxes their emits reach: input is cut, so
+    /// their requests and Logical Device sends are dropped; their outputs are still written (a
+    /// pulse's release lets go, 06: "fire, or flush_pulses at Stop").
     pub(super) live: bool,
     /// What the boxes before this one set around their emit (16 S10: it travels with it).
     pub(super) properties: Vec<ActionProperty>,
+    /// In a Run timer: the properties passed down when it was set, with what its own code adds
+    /// around an emit ([`with_property`](Self::with_property)), which its
+    /// [`emit_from`](Self::emit_from) sends on (contract 3.6). None outside a timer.
+    pub(super) saved: Option<Vec<ActionProperty>>,
     /// The box running now ([`BoxIndex::NONE`] outside one).
     pub(super) current: BoxIndex,
     pub(super) arrival: Arrival,
@@ -61,6 +68,7 @@ impl<'a> ActionContext<'a> {
             dispatch,
             live,
             properties: Vec::new(),
+            saved: None,
             current: BoxIndex::NONE,
             arrival: Arrival::default(),
             walk: Walk::default(),
@@ -76,20 +84,23 @@ impl<'a> ActionContext<'a> {
     }
 
     /// [`emit`](Self::emit) from a Run timer the box set: `from` is what
-    /// [`current_box`](Self::current_box) gave when the timer was set. A Wait box's timer
-    /// starts a round of its loop (16 S108).
+    /// [`current_box`](Self::current_box) gave when the timer was set. What it sends carries
+    /// the properties passed down when the timer was set (contract 3.6: an Axis Delta's release
+    /// keeps a Smart Toggle's DisableAutoRelease). A Wait box's send is a record of its own, a
+    /// round of its loop when it has one (16 S108). From a timer fired at Stop it still reaches
+    /// the outputs (Tempo's, Double Tap's and Axis Delta's pulse release); what the boxes it
+    /// reaches request or send to the Logical Device is dropped.
     pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
-        if !self.live {
-            return false;
-        }
+        let properties = self.saved.as_deref().unwrap_or(&self.properties);
         self.dispatch.emit_round(
             self.outputs,
             from,
             point,
             event,
             value,
-            &self.properties,
+            properties,
             &self.walk,
+            self.live,
         )
     }
 
@@ -109,6 +120,15 @@ impl<'a> ActionContext<'a> {
         )
     }
 
+    /// Resets ([`Action::reset`](super::Action::reset)) each box the connections leaving `point`
+    /// of the box running now reach, and the boxes after them, each once: what they left running
+    /// stops (05 S145, a Condition on an axis whose point changed). A box left out or of an
+    /// unknown kind is skipped, with what lies only past it.
+    pub fn reset_point(&mut self, point: &str) {
+        let from = self.current;
+        self.dispatch.reset_from(from, point);
+    }
+
     /// The box running now; [`BoxIndex::NONE`] in a timer or outside a box.
     pub fn current_box(&self) -> BoxIndex {
         self.current
@@ -117,6 +137,20 @@ impl<'a> ActionContext<'a> {
     /// How what the box runs for reached it.
     pub fn arrival(&self) -> &Arrival {
         &self.arrival
+    }
+
+    /// Who holds an output through the box running now (06 S191, S193): `own`, the number the
+    /// box's run object holds by, with the binding start the event came through, so each input
+    /// into one shared box (16 S309) holds as a source of its own and the output lets go with
+    /// the last of them. A release comes through its press's start, after a mode change too
+    /// (06 S38), and a Run timer goes on with the start of the event that set it.
+    pub fn hold_source(&self, own: u32) -> u64 {
+        // 0: a run no binding started.
+        let start = self
+            .walk
+            .start
+            .map_or(0, |start| u32::try_from(start + 1).unwrap_or(u32::MAX));
+        (u64::from(own) << 32) | u64::from(start)
     }
 
     /// The mode the program is in now (16 S42), not the mode of the binding's lane.
@@ -148,7 +182,9 @@ impl<'a> ActionContext<'a> {
     }
 
     /// The properties the boxes before this one set around their emit; a binding starts with
-    /// none, and so does a timer (but [`timer_keeping_properties`](Self::timer_keeping_properties)).
+    /// none, and a timer's own code sees only OneEnd (but
+    /// [`timer_keeping_properties`](Self::timer_keeping_properties)); its
+    /// [`emit_from`](Self::emit_from) sends on all of them.
     pub fn properties(&self) -> &[ActionProperty] {
         &self.properties
     }
@@ -158,7 +194,9 @@ impl<'a> ActionContext<'a> {
     }
 
     /// Runs `f` (an emit) with `property` added to what travels with it to every box it
-    /// reaches (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease).
+    /// reaches (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease). In a Run
+    /// timer it is added to what the timer's [`emit_from`](Self::emit_from) sends on, and to
+    /// what a timer set inside `f` keeps, as well.
     pub fn with_property<R>(
         &mut self,
         property: ActionProperty,
@@ -166,8 +204,16 @@ impl<'a> ActionContext<'a> {
     ) -> R {
         let len = self.properties.len();
         self.properties.push(property);
+        let saved_len = self.saved.as_mut().map(|saved| {
+            let before = saved.len();
+            saved.push(property);
+            before
+        });
         let result = f(self);
         self.properties.truncate(len);
+        if let (Some(saved), Some(before)) = (self.saved.as_mut(), saved_len) {
+            saved.truncate(before);
+        }
         result
     }
 
@@ -200,9 +246,15 @@ impl<'a> ActionContext<'a> {
         // S94a: a macro step or a delayed send continues its event's chain).
         let path = self.dispatch.ld_path.clone();
         // A one-end box before this one (a press-only Condition) stays one-end when its timer
-        // fires: no release would end a hold the timer's press started. Nothing else is
-        // carried but the binding the timer belongs to (its rounds' record, 16 S108).
-        let one_end = self.has_property(ActionProperty::OneEnd);
+        // fires: no release would end a hold the timer's press started. What its emit_from
+        // sends carries every property passed down now (a timer set in a timer: the first
+        // one's, with what that timer's code added around it), and the binding the timer
+        // belongs to goes on (its rounds' record, 16 S108).
+        let saved = self
+            .saved
+            .clone()
+            .unwrap_or_else(|| self.properties.clone());
+        let one_end = saved.contains(&ActionProperty::OneEnd);
         let walk = self.walk.timer_walk();
         self.dispatch
             .run_scope
@@ -212,13 +264,14 @@ impl<'a> ActionContext<'a> {
                 if one_end {
                     ctx.properties.push(ActionProperty::OneEnd);
                 }
+                ctx.saved = Some(saved);
                 f(ctx);
             })
     }
 
-    /// Like [`timer`](Self::timer), but `f` runs with the properties the parents pass down
-    /// now: the release keeps `properties`. Other timers
-    /// start with none.
+    /// Like [`timer`](Self::timer), but `f`'s own code also sees the properties the parents
+    /// pass down now ([`properties`](Self::properties), [`has_property`](Self::has_property));
+    /// a plain timer's own code sees only OneEnd. Both timers' `emit_from` send them on.
     pub fn timer_keeping_properties<F>(
         &self,
         name: &str,

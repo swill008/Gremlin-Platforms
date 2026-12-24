@@ -109,6 +109,8 @@ fn profile() -> Profile {
         input("button", 2, "Combat", &[("s9", &["k9"])]),
         input("axis", 1, "Default", &[("s10", &["rc10"])]),
         input("button", 11, "Default", &[("s11", &["la"])]),
+        input("button", 12, "Default", &[("s12", &["sm4"])]),
+        input("button", 13, "Default", &[("s13", &["a13"])]),
     ]
     .concat();
     let library = [
@@ -147,6 +149,16 @@ fn profile() -> Profile {
         vjoy("v10", "axis", 1),
         boxed("la", "smart-toggle", &[connect("cla", "out", "lb")]),
         boxed("lb", "smart-toggle", &[connect("clb", "out", "la")]),
+        boxed(
+            "a13",
+            "smart-toggle",
+            &[
+                connect("ca13b", "out", "b13"),
+                connect("ca13w", "out", "w13"),
+            ],
+        ),
+        boxed("b13", "smart-toggle", &[connect("cb13", "out", "w13")]),
+        boxed("w13", "wait", &[connect("cw13", "out", "a13")]),
     ]
     .concat();
     let text = format!(
@@ -225,15 +237,39 @@ fn a_join_meets_at_one_output() {
     assert!(!tags[0].joins);
 }
 
-/// 16 S117: a loop through a Wait box is drawn as "repeats" on the box it comes back to.
+/// 16 S117, S19 (D-2): a loop through a Wait box is drawn as "repeats" on the box the walk
+/// comes back to, and every box after the Wait box is drawn, wherever the loop is entered:
+/// Button 4 enters w4 -> sm4 -> w4 at the Wait box, Button 12 before it, at sm4. Fails on the
+/// old code for Button 4: the walk skipped `loop_returns` (here w4 -> sm4, the connection that
+/// leaves the Wait box), so the path was only w4, with sm4 and k4 folded into "+2".
 #[test]
-fn a_wait_loop_repeats() {
-    let row = paths_of(&profile(), 4);
-    let tags = &row.paths[0].tags;
-    assert_eq!(ids(tags), ["w4", "sm4", "k4"]);
-    let repeats: Vec<bool> = tags.iter().map(|t| t.repeats).collect();
-    assert_eq!(repeats, [true, false, false]);
-    assert!(tags.iter().all(|t| !t.joins));
+fn a_wait_loop_repeats_wherever_it_is_entered() {
+    let profile = profile();
+    for (number, order) in [(4, ["w4", "sm4", "k4"]), (12, ["sm4", "w4", "k4"])] {
+        let row = paths_of(&profile, number);
+        let path = &row.all[0];
+        assert_eq!(ids(&path.tags), order, "Button {number}");
+        let repeats: Vec<bool> = path.tags.iter().map(|t| t.repeats).collect();
+        assert_eq!(repeats, [true, false, false], "Button {number}");
+        assert!(path.tags.iter().all(|t| !t.joins), "Button {number}");
+        assert_eq!(path.folded, 0, "Button {number}");
+    }
+}
+
+/// 16 S117 (D-2): only the connection that comes back into the way the walk came closes a
+/// loop; one into a box of a Wait loop drawn on another way is a join. Button 13 runs
+/// a13 -> b13 -> w13 -> a13 and also a13 -> w13: the loop comes back into a13 ("repeats"),
+/// and a13's two ways meet at w13. Fails on the code before: a connection to a drawn box that
+/// leads round to where it leaves closed a loop, so a13 -> w13 marked w13 "repeats" and was
+/// not counted, and w13 lost its join.
+#[test]
+fn a_second_way_into_a_wait_loop_is_a_join_not_a_repeat() {
+    let row = paths_of(&profile(), 13);
+    let path = &row.all[0];
+    assert_eq!(ids(&path.tags), ["a13", "b13", "w13"]);
+    let marks: Vec<(bool, bool)> = path.tags.iter().map(|t| (t.repeats, t.joins)).collect();
+    assert_eq!(marks, [(true, false), (false, false), (false, true)]);
+    assert_eq!(path.folded, 0);
 }
 
 /// 16 S118: a control with four bindings shows three, then "+1 more bindings"; the hover has
@@ -259,7 +295,7 @@ fn eight_tags_fold_after_six() {
 }
 
 /// 16 S25, S26; 05 S45: a box on a loop without a Wait box carries the warning, and the walk
-/// draws each box once.
+/// draws each box once. 16 S117: the loop's way back (lb -> la) is no join and no "repeats".
 #[test]
 fn a_loop_without_wait_is_marked_and_drawn_once() {
     let row = paths_of(&profile(), 11);
@@ -270,6 +306,7 @@ fn a_loop_without_wait_is_marked_and_drawn_once() {
             == Some("These boxes loop without a Wait box, so the profile leaves them out.")
     });
     assert!(warned, "{tags:?}");
+    assert!(tags.iter().all(|t| !t.joins && !t.repeats), "{tags:?}");
 }
 
 /// 16 S122; 05 S138: an output that can't be sent shows the chip's tooltip on its tag; on a

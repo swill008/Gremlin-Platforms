@@ -206,7 +206,7 @@ fn owner_lane(
     from_start.or_else(|| {
         laned
             .iter()
-            .find(|(from, _)| *from != id && reaches(*from))
+            .find(|(from, _)| *from != id && reaches(from))
             .map(|(_, lane)| lane.clone())
     })
 }

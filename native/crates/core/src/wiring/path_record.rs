@@ -16,8 +16,8 @@
 //! [`note_reason`] (a Condition whose test is false and that has nothing on false): it is where
 //! the press stopped. Each `note_*` is one check while no record is built.
 //!
-//! A Wait loop's rounds are records of their own, marked `round` ([`PathBuilder::new_round`]), so
-//! a held loop never builds one record without end (06 S196, 16 S108).
+//! A Wait box's later sends are records of their own ([`PathBuilder::later`]), a loop's rounds
+//! marked `round`, so a held loop never builds one record without end (06 S196, 16 S108).
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -308,6 +308,8 @@ pub(super) struct PathBuilder {
     /// Write the PATH line (the Path row); else only the observers get it.
     line: bool,
     round: Option<u32>,
+    /// A Wait box's later send: only the binding it belongs to, no other binding of the control.
+    later: bool,
     bindings: Vec<BindingReason>,
     steps: Vec<PathStep>,
     steps_us: Vec<(String, u64)>,
@@ -333,17 +335,20 @@ impl PathBuilder {
             started,
             line,
             round: None,
+            later: false,
             bindings: Vec::new(),
             steps: Vec::new(),
             steps_us: Vec::new(),
         }
     }
 
-    /// The record of round `round` of a Wait loop (the first is 1): the boxes its Wait box's
-    /// timer runs, for the binding the loop belongs to, with no other binding of the control.
-    pub(super) fn new_round(clock: Arc<dyn Clock>, line: bool, round: u32) -> Self {
+    /// The record of a Wait box's later send: the boxes its timer runs, for the binding it
+    /// belongs to, with no other binding of the control. `round`: round n of its loop (the first
+    /// is 1, 16 S108); None for a plain delay's send or a loop's closing release.
+    pub(super) fn later(clock: Arc<dyn Clock>, line: bool, round: Option<u32>) -> Self {
         Self {
-            round: Some(round),
+            round,
+            later: true,
             ..Self::new(clock, line)
         }
     }
@@ -401,10 +406,10 @@ impl PathBuilder {
         }
     }
 
-    /// The record of `event` (a round: of the event that started the loop) once its bindings ran.
+    /// The record of `event` (a later send: the event the Wait box sends) once its bindings ran.
     pub(super) fn finish(mut self, dispatch: &Dispatch, event: &Event) -> PathRecord {
-        if self.round.is_none() {
-            dispatch.not_run(&event.key(), &event.mode, &mut self.bindings);
+        if !self.later {
+            dispatch.not_run(event, &mut self.bindings);
         }
         self.steps_us.push((
             "total".to_owned(),

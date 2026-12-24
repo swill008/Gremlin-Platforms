@@ -261,6 +261,43 @@ impl ProfileModel {
             }
         }
     }
+
+    /// A mode renamed (04 S44): the settings every open dialog holds follow it as the boxes do
+    /// (`rename_box` is the change the rename made to every box of the library), so OK writes the
+    /// new name, not the old one.
+    pub(super) fn rename_mode_in_box_drafts(&mut self, rename_box: &dyn Fn(&mut Element)) {
+        for draft in &mut self.box_drafts.open {
+            rename_box(&mut draft.settings);
+        }
+    }
+
+    /// Each open dialog's box settings as they are now (for `drafts_follow_boxes`); a draft whose
+    /// box is gone is left out.
+    pub(super) fn draft_boxes_shown(&self) -> Vec<(DraftId, Element)> {
+        self.box_drafts
+            .open
+            .iter()
+            .filter_map(|d| Some((d.id, flow::settings_of(self.doc.action(&d.box_id)?))))
+            .collect()
+    }
+
+    /// After boxes were put back as they were (the Undo of a mode rename, 04 S44): a dialog that
+    /// showed its box's settings as `shown` holds them as the box holds them now; one with edits
+    /// of its own keeps them, as a box edited since a rename keeps its own on that Undo.
+    pub(super) fn drafts_follow_boxes(&mut self, shown: &[(DraftId, Element)]) {
+        for (id, was) in shown {
+            let Some(at) = self.box_drafts.open.iter().position(|d| d.id == *id) else {
+                continue;
+            };
+            let draft = &self.box_drafts.open[at];
+            if draft.settings != *was {
+                continue;
+            }
+            if let Some(action) = self.doc.action(&draft.box_id) {
+                self.box_drafts.open[at].settings = flow::settings_of(action);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

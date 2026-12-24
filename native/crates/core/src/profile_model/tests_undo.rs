@@ -20,6 +20,7 @@ use super::undo_list::{
 use super::*;
 use crate::flow::xml::{add_connection, lane_of, place_of, remove_connection, set_lane, set_place};
 use crate::flow::{BoxConnection, Lane, Place, OUT};
+use crate::profile_xml::Binding;
 use crate::sync::lock;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";

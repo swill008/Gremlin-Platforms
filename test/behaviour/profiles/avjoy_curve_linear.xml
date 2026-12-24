@@ -1,15 +1,15 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>axis</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>00000000-0000-0000-0000-000000a71004</root-action>
+            <binding id="00000000-0000-0000-0000-000000a71004">
                 <behavior>axis</behavior>
-            </action-configuration>
+                <connect id="37483e19-4770-8ea6-99b8-43ccd62a1f02" to="00000000-0000-0000-0000-000000a71005"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -17,20 +17,6 @@
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="00000000-0000-0000-0000-000000a71004" type="root">
-            <actions>
-                <action-id>00000000-0000-0000-0000-000000a71005</action-id>
-                <action-id>00000000-0000-0000-0000-000000a71006</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="00000000-0000-0000-0000-000000a71005" type="response-curve">
             <deadzone>
                 <property type="float">
@@ -72,6 +58,7 @@
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
+            <connect id="a088b13c-8394-8779-af0f-eddb608ce892" point="out" to="00000000-0000-0000-0000-000000a71006"/>
         </action>
         <action id="00000000-0000-0000-0000-000000a71006" type="map-to-vjoy">
             <property type="int">

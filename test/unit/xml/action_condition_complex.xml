@@ -1,19 +1,12 @@
-<profile version="14">
+<?xml version="1.0" ?>
+<profile version="17">
+    <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
-
     <library>
-
         <action id="ac905a47-9ad3-4b65-b702-fbae1d133609" type="condition">
-            <true-actions>
-                <action-id>fbe6be7b-07c9-4400-94f2-caa245ebcc7e</action-id>
-                <action-id>80e29257-f2ad-43bf-b5ab-9229d01e64d7</action-id>
-            </true-actions>
-            <false-actions>
-                <action-id>2bf10c03-a9d3-4410-a56a-70643e2c05b8</action-id>
-            </false-actions>
             <property type="string">
                 <name>logical-operator</name>
                 <value>any</value>
@@ -70,7 +63,6 @@
                     </property>
                 </comparator>
             </condition>
-
             <condition>
                 <property type="string">
                     <name>condition-type</name>
@@ -109,7 +101,6 @@
                     </property>
                 </comparator>
             </condition>
-
             <condition>
                 <property type="string">
                     <name>condition-type</name>
@@ -152,7 +143,6 @@
                     </property>
                 </comparator>
             </condition>
-
             <condition>
                 <property type="string">
                     <name>condition-type</name>
@@ -181,14 +171,17 @@
             </condition>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
+            <connect id="2c6bac1f-7b59-8f47-b335-2eca3df35b79" point="true" to="fbe6be7b-07c9-4400-94f2-caa245ebcc7e"/>
+            <connect id="63f7c220-9fe1-8934-8e84-12cb8b4cfd47" point="true" to="80e29257-f2ad-43bf-b5ab-9229d01e64d7"/>
+            <connect id="82d6a17f-f30e-8a2a-a62e-83ae33c6d1b3" point="false" to="2bf10c03-a9d3-4410-a56a-70643e2c05b8"/>
+            <lane mode="Default"/>
         </action>
-
         <action id="fbe6be7b-07c9-4400-94f2-caa245ebcc7e" type="description">
             <property type="string">
                 <name>description</name>
@@ -196,14 +189,13 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
         </action>
-
         <action id="80e29257-f2ad-43bf-b5ab-9229d01e64d7" type="description">
             <property type="string">
                 <name>description</name>
@@ -211,14 +203,13 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
         </action>
-
         <action id="2bf10c03-a9d3-4410-a56a-70643e2c05b8" type="description">
             <property type="string">
                 <name>description</name>
@@ -226,14 +217,17 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
         </action>
-
     </library>
-
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
 </profile>

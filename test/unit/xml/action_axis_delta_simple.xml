@@ -1,31 +1,28 @@
-<profile version="14">
+<?xml version="1.0" ?>
+<profile version="17">
+    <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
-
     <library>
         <action id="a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d" type="axis-delta">
             <property type="float">
                 <name>threshold</name>
                 <value>0.25</value>
             </property>
-            <positive-actions>
-                <action-id>11111111-2222-4333-8444-555555555555</action-id>
-            </positive-actions>
-            <negative-actions>
-                <action-id>aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee</action-id>
-            </negative-actions>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
+            <connect id="e27ab1c4-752b-8f04-9c91-ba68b682df72" point="positive" to="11111111-2222-4333-8444-555555555555"/>
+            <connect id="70d30c57-d56a-8289-a724-68e4c405c9ad" point="negative" to="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"/>
+            <lane mode="Default"/>
         </action>
-
         <action id="11111111-2222-4333-8444-555555555555" type="description">
             <property type="string">
                 <name>description</name>
@@ -33,14 +30,13 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
         </action>
-
         <action id="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" type="description">
             <property type="string">
                 <name>description</name>
@@ -48,7 +44,7 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
@@ -56,5 +52,9 @@
             </property>
         </action>
     </library>
-
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
 </profile>

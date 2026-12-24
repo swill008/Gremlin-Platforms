@@ -158,7 +158,7 @@ fn an_entry_holds_each_box_the_input_reaches_once_with_its_place() {
     assert!(actions[0]
         .as_str()
         .unwrap()
-        .contains("<place x=\"5\" y=\"6\"/>"));
+        .contains("<place x=\"5\" y=\"6\" />"));
     assert!(actions[1].as_str().unwrap().contains("id=\"b\""));
     assert!(actions[2].as_str().unwrap().contains("id=\"c\""));
 }

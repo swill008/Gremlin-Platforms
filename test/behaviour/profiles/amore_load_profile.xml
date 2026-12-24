@@ -1,25 +1,25 @@
 <?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>66cfa25c-c63d-5060-8480-8470c5f2984c</root-action>
+            <binding id="66cfa25c-c63d-5060-8480-8470c5f2984c">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="fc026536-4ca6-808e-b2ee-5cf1d18c8c31" to="a96b286f-17c0-5334-811b-017bbdc2a56c"/>
+            </binding>
         </input>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>5492c0cf-5389-5f38-8bb6-6aaae1e35523</root-action>
+            <binding id="5492c0cf-5389-5f38-8bb6-6aaae1e35523">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="212a33f4-90eb-89d3-9afe-06a7137497f3" to="43ada960-c951-50c4-ba4c-7ce5cf2baa70"/>
+            </binding>
         </input>
     </inputs>
     <settings>
@@ -53,19 +53,6 @@
                 <value>both</value>
             </property>
         </action>
-        <action id="66cfa25c-c63d-5060-8480-8470c5f2984c" type="root">
-            <actions>
-                <action-id>a96b286f-17c0-5334-811b-017bbdc2a56c</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="43ada960-c951-50c4-ba4c-7ce5cf2baa70" type="load-profile">
             <property type="string">
                 <name>load-profile</name>
@@ -78,19 +65,6 @@
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>press</value>
-            </property>
-        </action>
-        <action id="5492c0cf-5389-5f38-8bb6-6aaae1e35523" type="root">
-            <actions>
-                <action-id>43ada960-c951-50c4-ba4c-7ce5cf2baa70</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
             </property>
         </action>
     </library>

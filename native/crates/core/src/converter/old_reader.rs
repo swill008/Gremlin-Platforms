@@ -400,6 +400,14 @@ pub(super) fn first_mode(root: &Element) -> String {
         .unwrap_or_else(|| "Default".to_owned())
 }
 
+/// ONE-TIME (OT-8): the Note an old Root's label becomes: its label, except the old program's
+/// default label "Root", which nobody typed (Stage 1 question 1 a: dropped).
+pub(super) fn root_note(root: &Element) -> String {
+    property_value(root, "action-label")
+        .filter(|label| label != "Root")
+        .unwrap_or_default()
+}
+
 /// ONE-TIME (OT-8): the plugin command an old Root carried (15 S10), trimmed; none when empty.
 pub(super) fn plugin_command(root: &Element) -> Option<String> {
     (kind_of(root) == ROOT)

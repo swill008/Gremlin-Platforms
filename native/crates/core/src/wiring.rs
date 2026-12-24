@@ -40,6 +40,8 @@ pub use callbacks::{MonitorAction, MonitorBinding, MonitorTap, NoticeFn};
 pub use context::{ActionContext, ActionProperty, Arrival, BoxIndex, ModeChange, ModeWatchKey};
 pub use factory::{ActionBuilder, ActionFactory, BuildContext, BuildHook, DeviceNamer, KeyService};
 pub use graph::{LeftOut, LeftOutWhy};
+// The one input-type rule of the Run, for the load's warning (16 S6; 05 S164).
+pub(crate) use graph::build::{box_types, start_behavior};
 pub use logical::{LogicalControl, LogicalDevice, LogicalValues};
 pub use modes::{Mode, ModeSequence, ModeStack, ResolutionMode, SharedModeSequence};
 pub use observe::{observers, BindingId, EventSeen, ObserverId, Observers, RunObserver};

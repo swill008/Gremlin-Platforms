@@ -1,49 +1,30 @@
 ﻿<?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>
         <input>
             <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <action-configuration>
-                <root-action>78fa7540-8ce4-4d85-8919-02e8630d05ad</root-action>
+            <binding id="78fa7540-8ce4-4d85-8919-02e8630d05ad">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="f8a8266f-9cb4-8b58-8023-954c77933cb5" to="650327b0-9876-4d86-bc9e-55bed3adabbb"/>
+            </binding>
         </input>
     </inputs>
-    <devices/>
     <settings>
         <startup-mode>Default</startup-mode>
         <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library>
-        <action id="78fa7540-8ce4-4d85-8919-02e8630d05ad" type="root">
-            <actions>
-                <action-id>650327b0-9876-4d86-bc9e-55bed3adabbb</action-id>
-            </actions>
-            <property type="string">
-                <name>action-label</name>
-                <value>Root</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>disallowed</value>
-            </property>
-        </action>
         <action id="650327b0-9876-4d86-bc9e-55bed3adabbb" type="chain">
-            <chain-0>
-                <action-id>0e98132d-8d8b-4470-8f47-e9f7312c560a</action-id>
-            </chain-0>
-            <chain-1>
-                <action-id>df543d0e-8126-4560-80eb-a448612b59cd</action-id>
-            </chain-1>
-            <chain-2>
-                <action-id>10f79aa4-26ed-4ea9-8588-16935f385d9f</action-id>
-            </chain-2>
             <property type="float">
                 <name>timeout</name>
                 <value>0.2</value>
+            </property>
+            <property type="int">
+                <name>steps</name>
+                <value>3</value>
             </property>
             <property type="string">
                 <name>action-label</name>
@@ -53,6 +34,9 @@
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
+            <connect id="b4346a08-eb34-8ff1-8fae-a82eb17f71a3" point="1" to="0e98132d-8d8b-4470-8f47-e9f7312c560a"/>
+            <connect id="ff9222b2-3a75-8290-bf96-cb44b0e89ad3" point="2" to="df543d0e-8126-4560-80eb-a448612b59cd"/>
+            <connect id="77e6b9de-c2a8-8436-a620-4d251d227284" point="3" to="10f79aa4-26ed-4ea9-8588-16935f385d9f"/>
         </action>
         <action id="0e98132d-8d8b-4470-8f47-e9f7312c560a" type="map-to-vjoy">
             <property type="int">
@@ -137,4 +121,5 @@
         <mode>Default</mode>
     </modes>
     <scripts/>
+    <devices/>
 </profile>

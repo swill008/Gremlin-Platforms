@@ -16,8 +16,8 @@ use crate::error::{ErrorText, GremlinError, Result};
 use crate::event::{normalize_guid, InputId, InputKey, InputType};
 use crate::flow::{BoxConnection, BoxId, ConnectionId, FlowGraph};
 use crate::mode_notice;
-use crate::profile_xml::{Element, Profile};
-use crate::wiring::actions::Requests;
+use crate::profile_xml::{Binding, Element, Profile};
+use crate::wiring::actions::{property_text, Requests};
 use crate::wiring::callbacks::{monitor_action, MonitorAction};
 use crate::wiring::context::BoxIndex;
 use crate::wiring::dispatch::{describe_input, device_name};
@@ -119,7 +119,31 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
         });
     }
     let returns = graph.loop_returns();
-    let types = box_types(&graph, &inputs, &out);
+    // A kind this program doesn't know passes nothing on (16 S5), so no type goes on past it.
+    let unknown: HashSet<BoxId> = graph
+        .boxes()
+        .iter()
+        .filter(|id| {
+            profile.action(id.as_str()).is_some()
+                && !shared
+                    .factory
+                    .is_registered(graph.kind(id.as_str()).unwrap_or_default())
+        })
+        .cloned()
+        .collect();
+    // So a start's reach and its way while paused stop at them too.
+    let graph = graph.passing_nothing_on(unknown.iter().map(String::as_str));
+    let stops: HashSet<BoxId> = out.union(&unknown).cloned().collect();
+    let (types, clashes) = box_types(
+        &graph,
+        |start| inputs.get(start).map(|i| i.behavior),
+        &stops,
+    );
+    for clash in &clashes {
+        if let Some(input) = inputs.get(&clash.start) {
+            log::warn!(target: "system", "{}", clash.line(profile, &input.place));
+        }
+    }
     let mut boxes = Vec::with_capacity(graph.boxes().len());
     let mut told: HashSet<String> = HashSet::new();
     for id in graph.boxes() {
@@ -146,6 +170,7 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
         boxes.push(RunBox {
             id: id.clone(),
             left_out: action.is_none(),
+            unknown: unknown.contains(id.as_str()),
             action,
             points: points(&graph, id, &index, &returns, &place, &mut told),
             monitor: element
@@ -189,12 +214,7 @@ fn start_inputs(profile: &Profile) -> Result<HashMap<BoxId, StartInput>> {
             mode_notice::input_word(input_type, identifier),
         );
         for binding in &input.bindings {
-            // An axis or hat used as a button works as a button (its virtual button's binding).
-            let behavior = if binding.virtual_button.is_some() {
-                InputType::JoystickButton
-            } else {
-                InputType::from_name(&binding.behavior).unwrap_or(input_type)
-            };
+            let behavior = start_behavior(input_type, binding);
             found.insert(
                 binding.id.clone(),
                 StartInput {
@@ -217,19 +237,68 @@ fn start_inputs(profile: &Profile) -> Result<HashMap<BoxId, StartInput>> {
     Ok(found)
 }
 
-/// The input type each box works as (16 S6, 05 S164): what the first start that reaches it
-/// brings, through each point's declared type (Axis Delta and Hat Buttons pass buttons), with
-/// that start's id. A box reached as two types keeps the first and is logged once (a file the
-/// editor would have refused). The left-out boxes pass nothing on.
-fn box_types<'g>(
+/// The input type a binding start brings (16 S6, 05 S164): its Treat as, else its input's type;
+/// an axis or hat used as a button works as a button (its virtual button's binding).
+pub(crate) fn start_behavior(input_type: InputType, binding: &Binding) -> InputType {
+    if binding.virtual_button.is_some() {
+        InputType::JoystickButton
+    } else {
+        InputType::from_name(&binding.behavior).unwrap_or(input_type)
+    }
+}
+
+/// A box reached by starts of two input types (a file the editor would have refused, 16 S6):
+/// it keeps working as the first start's type (05 S164).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TypeClash {
+    pub(crate) box_id: BoxId,
+    /// The type it keeps, the first start's.
+    pub(crate) kept: InputType,
+    /// The type the other start brings.
+    pub(crate) other: InputType,
+    /// That other start.
+    pub(crate) start: BoxId,
+}
+
+impl TypeClash {
+    /// The warning, for the log of a load or a Run: the box by its label (else its kind's shown
+    /// name) and both types; `place` is the other start's input.
+    pub(crate) fn line(&self, profile: &Profile, place: &str) -> String {
+        let name = profile
+            .action(&self.box_id)
+            .map(|action| {
+                property_text(action, "action-label")
+                    .filter(|label| !label.trim().is_empty())
+                    .unwrap_or_else(|| {
+                        action_registry::shown_name(action.attribute("type").unwrap_or_default())
+                    })
+            })
+            .unwrap_or_else(|| self.box_id.clone());
+        format!(
+            "Action '{name}' is used by inputs of different types ({} and {}); at {place} it \
+             keeps working as {}.",
+            self.kept.name(),
+            self.other.name(),
+            self.kept.name()
+        )
+    }
+}
+
+/// The input type each box works as (16 S6, 05 S164), the one rule of the Run and of a load:
+/// what the first start that reaches it brings (`behavior` of a start id; a start with none is
+/// skipped), through each point's declared type (Axis Delta and Hat Buttons pass buttons), with
+/// that start's id. A box reached as two types keeps the first and is listed once in the clashes.
+/// The boxes in `out` get a type but pass nothing on: the Run gives its loops without a Wait box
+/// and its boxes of a kind it doesn't know (16 S5), so a box only past them gets no type.
+pub(crate) fn box_types<'g>(
     graph: &'g FlowGraph,
-    inputs: &HashMap<BoxId, StartInput>,
+    behavior: impl Fn(&str) -> Option<InputType>,
     out: &HashSet<BoxId>,
-) -> HashMap<&'g str, (InputType, &'g str)> {
+) -> (HashMap<&'g str, (InputType, &'g str)>, Vec<TypeClash>) {
     let mut types: HashMap<&str, (InputType, &str)> = HashMap::new();
-    let mut clashed: HashSet<&str> = HashSet::new();
+    let mut clashes: Vec<TypeClash> = Vec::new();
     for start in graph.starts() {
-        let Some(input) = inputs.get(&start.start) else {
+        let Some(brought) = behavior(&start.start) else {
             continue;
         };
         let first = start.start.as_str();
@@ -237,7 +306,7 @@ fn box_types<'g>(
             .outs(first)
             .into_iter()
             .rev()
-            .map(|c| (c, input.behavior))
+            .map(|c| (c, brought))
             .collect();
         while let Some((connection, brings)) = stack.pop() {
             let to = connection.to.as_str();
@@ -245,14 +314,14 @@ fn box_types<'g>(
                 continue;
             };
             match types.get(to) {
-                Some((had, _)) => {
-                    if *had != brings && clashed.insert(to) {
-                        log::warn!(
-                            target: "system",
-                            "Action '{to}' is used by inputs of different types; at {} it keeps working as {}.",
-                            input.place,
-                            had.name()
-                        );
+                Some(&(had, _)) => {
+                    if had != brings && !clashes.iter().any(|c| c.box_id == to) {
+                        clashes.push(TypeClash {
+                            box_id: to.to_owned(),
+                            kept: had,
+                            other: brings,
+                            start: first.to_owned(),
+                        });
                     }
                     continue;
                 }
@@ -271,7 +340,7 @@ fn box_types<'g>(
             }
         }
     }
-    types
+    (types, clashes)
 }
 
 /// A box's points with their connections, in point order, each lowest number first.

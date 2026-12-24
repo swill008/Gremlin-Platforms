@@ -1,4 +1,6 @@
-<profile version="14">
+<?xml version="1.0" ?>
+<profile version="17">
+    <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
         <macro-default-delay>0.05</macro-default-delay>
@@ -29,19 +31,17 @@
                 <name>axis2-axis</name>
                 <value>2</value>
             </property>
-            <actions>
-                <action-id>80e29257-f2ad-43bf-b5ab-9229d01e64d7</action-id>
-            </actions>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>disallowed</value>
             </property>
+            <connect id="32e05f79-8846-816d-a73e-6cc17fc1b402" point="out" to="80e29257-f2ad-43bf-b5ab-9229d01e64d7"/>
+            <lane mode="Default"/>
         </action>
-
         <action id="80e29257-f2ad-43bf-b5ab-9229d01e64d7" type="description">
             <property type="string">
                 <name>description</name>
@@ -49,12 +49,17 @@
             </property>
             <property type="string">
                 <name>action-label</name>
-                <value></value>
+                <value/>
             </property>
-                <property type="activation-mode">
-                    <name>activation-mode</name>
-                    <value>disallowed</value>
-                </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
         </action>
     </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
 </profile>

@@ -49,12 +49,12 @@ impl EditEnv for TestEnv {
     }
 }
 
-fn vjoy(id: &str, kind: &str, number: u32, connect: &str) -> String {
+fn vjoy(id: &str, kind: &str, number: u32, rest: &str) -> String {
     format!(
         "<action id=\"{id}\" type=\"map-to-vjoy\">\
 <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
 <property type=\"input_type\"><name>vjoy-input-type</name><value>{kind}</value></property>\
-<property type=\"int\"><name>vjoy-input-id</name><value>{number}</value></property>{connect}</action>"
+<property type=\"int\"><name>vjoy-input-id</name><value>{number}</value></property>{rest}</action>"
     )
 }
 
@@ -82,11 +82,16 @@ fn profile_text() -> String {
     ]
     .concat();
     let library = [
-        vjoy("a1", "button", 5, ""),
-        format!(
-            "<action id=\"t\" type=\"tempo\"><connect id=\"t-0\" point=\"short\" to=\"b1\"/>\
-<connect id=\"t-1\" point=\"long\" to=\"b3\"/></action>"
+        // The one box with a button setting set: the replace test needs a "True" to keep or lose.
+        vjoy(
+            "a1",
+            "button",
+            5,
+            "<property type=\"bool\"><name>button-inverted</name><value>True</value></property>",
         ),
+        "<action id=\"t\" type=\"tempo\"><connect id=\"t-0\" point=\"short\" to=\"b1\"/>\
+<connect id=\"t-1\" point=\"long\" to=\"b3\"/></action>"
+            .to_owned(),
         vjoy("b1", "button", 6, "<connect id=\"b1-0\" point=\"out\" to=\"b2\"/>"),
         vjoy("b2", "button", 7, ""),
         vjoy("b3", "button", 8, ""),
@@ -135,6 +140,8 @@ fn env_with_targets() -> TestEnv {
         ("b2", "7"),
         ("b3", "8"),
         ("l1", "9"),
+        ("sh", "10"),
+        ("p", "11"),
     ] {
         env.targets.insert(
             id.to_owned(),
@@ -221,10 +228,66 @@ fn a_box_another_control_reaches_stays_with_its_other_connection() {
     let record = remove_binding(&mut model, &env, &row(5, "map-to-vjoy", Some("10"))).unwrap();
     assert_eq!(record.kind, UndoKind::RemoveBinding);
     assert!(has_box(&model, "sh"));
-    // Last way in: the box is deleted with this connection, the boxes after it stay.
+    // Last way in: the box is deleted with this connection; its sibling box `p` is untouched.
     remove_binding(&mut model, &env, &row(4, "map-to-vjoy", Some("10"))).unwrap();
     assert!(!has_box(&model, "sh"));
     assert!(has_box(&model, "p"));
+}
+
+/// 16 S9, 04 S14 (B-8, the one delete rule): a box this binding's start and another binding's
+/// lane box both lead to stays when Search removes this binding's way into it, with the lane
+/// box's connection, as `remove_start` keeps it; Undo puts the way back. Fails on the old code:
+/// `starts_reaching` found no start once the way was gone (a lane box is no start), so the box
+/// was deleted and the other binding's lane box lost its connection.
+#[test]
+fn a_box_another_bindings_lane_box_leads_to_stays() {
+    let library = [
+        vjoy("x", "button", 12, ""),
+        vjoy("k", "button", 13, ""),
+        vjoy("z", "button", 14, ""),
+        vjoy(
+            "y",
+            "button",
+            15,
+            "<connect id=\"y-0\" point=\"out\" to=\"x\"/><lane mode=\"Default\" binding=\"s7\"/>",
+        ),
+    ]
+    .concat();
+    let text = format!(
+        "<profile version=\"17\"><inputs>{}{}</inputs><settings><startup-mode>Default</startup-mode>\
+<macro-default-delay>0.05</macro-default-delay></settings><library>{library}</library>\
+<modes><mode>Default</mode></modes></profile>",
+        input(6, "s6", &["x", "k"]),
+        input(7, "s7", &["z"]),
+    );
+    let mut model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    model.mark_clean();
+    let mut env = TestEnv::new();
+    env.targets.insert(
+        "x".to_owned(),
+        vec![vec![
+            "vjoy".into(),
+            "1".into(),
+            "button".into(),
+            "12".into(),
+        ]],
+    );
+    let mut record = remove_binding(&mut model, &env, &row(6, "map-to-vjoy", Some("12"))).unwrap();
+    assert_eq!(record.kind, UndoKind::RemoveAction);
+    assert!(
+        has_box(&model, "x"),
+        "the other binding's lane box still leads to it"
+    );
+    let graph = FlowGraph::of(model.document());
+    let from: Vec<&str> = graph.ins("x").iter().map(|c| c.from.as_str()).collect();
+    assert_eq!(from, ["y"], "only this binding's way went");
+    assert!(graph.is_covered("x"));
+    assert!(has_box(&model, "k"));
+    undo(&mut model, &env, &mut record).unwrap();
+    let graph = FlowGraph::of(model.document());
+    let mut from: Vec<&str> = graph.ins("x").iter().map(|c| c.from.as_str()).collect();
+    from.sort_unstable();
+    assert_eq!(from, ["s6", "y"]);
 }
 
 /// The route the row names finds the box, by ids and by the names Search shows.

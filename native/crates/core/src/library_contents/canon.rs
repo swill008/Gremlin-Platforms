@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, HashMap};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+use crate::binding_summary::Shape;
 use crate::device_pack::{normalize_layout, MAP_VIEW_KEYS};
 use crate::device_zip::{guid_hex, truthy};
 use crate::file_refs::{kept, shown};
@@ -187,6 +188,22 @@ pub(super) fn take_id(node: &mut Value) -> Option<String> {
 
 // ---- actions ------------------------------------------------------------------------
 
+/// The Sensitivity window's boxes on an axis binding (05 S157), as its texts read them: they
+/// are compared on their own (`curve_settings`, the Sensitivity row), and what follows them is
+/// part of the binding (10 S79).
+pub(super) struct CurvePart<'s, 'a> {
+    pub(super) shape: &'s Shape<'a>,
+}
+
+/// The shape's curves: the Normal one, then the Precision one when there is one.
+fn curves_of<'a>(shape: &Shape<'a>) -> impl Iterator<Item = &'a Element> {
+    [Some(shape.normal), shape.precision].into_iter().flatten()
+}
+
+fn id_of(element: &Element) -> String {
+    normalize_uuid(element.attribute("id").unwrap_or_default())
+}
+
 /// The actions of a configuration, each in one text with the actions inside it.
 pub(super) struct Actions<'a> {
     library: HashMap<String, &'a Element>,
@@ -247,10 +264,11 @@ impl<'a> Actions<'a> {
         }
     }
 
-    /// A binding start: how it is used, its Note and what its connections lead to, without the
-    /// box `curve` when that is the one the start connects to (compared on its own). Ids, places
-    /// and the ids of connections are left out; the order of the connections on a point is not.
-    pub(super) fn binding(&self, binding: &Binding, curve: Option<&str>) -> String {
+    /// A binding start: how it is used, its Note and what its connections lead to; with
+    /// `curve`, the Sensitivity window's boxes it connects to first are left out and what
+    /// follows them stands in their place (`past_the_curve`). Ids, places and the ids of
+    /// connections are left out; the order of the connections on a point is not.
+    pub(super) fn binding(&self, binding: &Binding, curve: Option<&CurvePart<'_, '_>>) -> String {
         let mut parts = vec![binding.behavior.trim().to_lowercase()];
         if let Some(button) = &binding.virtual_button {
             parts.push(self.element(button, &mut Vec::new()));
@@ -259,14 +277,10 @@ impl<'a> Actions<'a> {
         if !note.is_empty() {
             parts.push(format!("note {note}"));
         }
-        let skip = curve.map(normalize_uuid);
-        let leaving: Vec<BoxConnection> = binding
-            .connections
-            .iter()
-            .filter(|c| skip.as_deref() != Some(normalize_uuid(&c.to).as_str()))
-            .cloned()
-            .collect();
-        parts.push(self.points(&leaving, &mut Vec::new()));
+        match curve {
+            Some(curve) => parts.extend(self.past_the_curve(binding, curve)),
+            None => parts.push(self.points(&binding.connections, &mut Vec::new())),
+        }
         // Boxes only its lane holds (no connection reaches them) are part of it too.
         let mut lane: Vec<String> = self
             .lanes
@@ -280,6 +294,48 @@ impl<'a> Actions<'a> {
             parts.push(json!(lane).to_string());
         }
         digest(json!(parts).to_string().as_bytes())
+    }
+
+    /// What a start's connections lead to past the Sensitivity window's boxes (10 S79): what
+    /// the curves connect to takes the place of the start's connection to the first box. The
+    /// boxes after the curves get another value than the boxes beside them, which the start's
+    /// later connections lead to (16 S17), even when the curve is Linear, so each list is kept
+    /// apart: the Normal curve's, the start's later ones, the Precision curve's when they aren't
+    /// the Normal's, and the Condition's other connections. With nothing beside it a Linear curve
+    /// reads as no curve.
+    fn past_the_curve(&self, binding: &Binding, curve: &CurvePart<'_, '_>) -> Vec<String> {
+        let shape = curve.shape;
+        let first = id_of(shape.condition.unwrap_or(shape.normal));
+        let into_first = |c: &BoxConnection| normalize_uuid(&c.to) == first;
+        let mut start: Vec<&BoxConnection> = binding.connections.iter().collect();
+        start.sort_by_key(|c| (c.point.clone(), c.order));
+        let normal = connections_of(shape.normal);
+        let after = self.points(&normal, &mut Vec::new());
+        let precision = shape
+            .precision
+            .map(|found| self.points(&connections_of(found), &mut Vec::new()))
+            .filter(|text| *text != after);
+        let mut parts = vec![after];
+        let beside: Vec<BoxConnection> = start
+            .into_iter()
+            .filter(|c| !into_first(c))
+            .cloned()
+            .collect();
+        if !beside.is_empty() {
+            parts.push(format!("beside {}", self.points(&beside, &mut Vec::new())));
+        }
+        if let Some(text) = precision {
+            parts.push(format!("precision {text}"));
+        }
+        if let Some(condition) = shape.condition {
+            let curves: Vec<String> = curves_of(shape).map(id_of).collect();
+            let mut own = connections_of(condition);
+            own.retain(|c| !curves.contains(&normalize_uuid(&c.to)));
+            if !own.is_empty() {
+                parts.push(format!("condition {}", self.points(&own, &mut Vec::new())));
+            }
+        }
+        parts
     }
 
     /// Where connections lead, point by point, each point's boxes in their order.
@@ -327,7 +383,29 @@ impl<'a> Actions<'a> {
         text
     }
 
+    /// The Sensitivity window's boxes in one text (the Sensitivity row): each one's own
+    /// settings, without the boxes it connects to (10 S79).
+    pub(super) fn curve_settings(&self, shape: &Shape<'_>) -> String {
+        let texts: Vec<String> = shape
+            .condition
+            .into_iter()
+            .chain(curves_of(shape))
+            .map(|found| self.element_in(found, &mut Vec::new(), false))
+            .collect();
+        digest(json!(texts).to_string().as_bytes())
+    }
+
     fn element(&self, node: &Element, above: &mut Vec<String>) -> String {
+        self.element_in(node, above, true)
+    }
+
+    /// `with_connections`: whether the boxes the box connects to are part of its text.
+    fn element_in(
+        &self,
+        node: &Element,
+        above: &mut Vec<String>,
+        with_connections: bool,
+    ) -> String {
         // An input that has its number: the permanent id beside it differs between PCs.
         let numbered = ["input-id", "logical-input-id"]
             .iter()
@@ -364,7 +442,7 @@ impl<'a> Actions<'a> {
             }
         }
         let connections = connections_of(node);
-        if !connections.is_empty() {
+        if with_connections && !connections.is_empty() {
             parts.push(("connections".to_owned(), self.points(&connections, above)));
         }
         if node.elements().next().is_none() {
@@ -579,20 +657,136 @@ mod tests {
         )
         .unwrap();
         let s = start("s1", &[]);
-        assert_ne!(text(&[held.clone()], &s), text(&[], &s));
+        assert_ne!(text(std::slice::from_ref(&held), &s), text(&[], &s));
         let other = start("s2", &[]);
         assert_eq!(text(&[held], &other), text(&[], &other));
     }
 
+    /// The Sensitivity window's shape (05 S157) over these boxes: `curve` alone, or with
+    /// `precision` (the Condition, the Precision curve) a Precision Condition whose false point
+    /// leads to `curve`.
+    fn shape<'a>(curve: &'a Element, precision: Option<(&'a Element, &'a Element)>) -> Shape<'a> {
+        Shape {
+            normal: curve,
+            precision: precision.map(|(_, precision)| precision),
+            normal_kind: "basic",
+            precision_kind: precision.map(|_| "basic"),
+            condition: precision.map(|(condition, _)| condition),
+            condition_input: None,
+            others: Vec::new(),
+            beside: Vec::new(),
+        }
+    }
+
+    /// The text of `binding` with `shape`'s boxes as its curve part.
+    fn curved(library: &[Element], binding: &Binding, shape: &Shape<'_>) -> String {
+        let actions = Actions::new(library, "own", &Doc::new(), HashMap::new());
+        actions.binding(binding, Some(&CurvePart { shape }))
+    }
+
+    /// The curve's own settings are no part of the binding's text; what follows it is (10 S79).
+    /// Old code: the start's connection to the curve was left out and nothing took its place,
+    /// so another box after the curve read the same.
     #[test]
-    fn the_box_named_as_the_curve_is_left_out() {
-        let none = [None; 3];
-        let (lib, s) = fork(["a1", "b1", "c1"], none, ["k1", "k2", "k3"]);
-        let actions = Actions::new(&lib, "own", &Doc::new(), HashMap::new());
-        let bare = start("s1", &[]);
-        assert_eq!(
-            actions.binding(&s, Some("a1")),
-            actions.binding(&bare, None)
+    fn the_curve_is_left_out_and_what_follows_it_is_not() {
+        let library = |curve: &str, after: &str| {
+            vec![
+                boxed("g", curve, None, &[("k1", OUT, "x")]),
+                boxed("x", after, None, &[]),
+            ]
+        };
+        let s = start("s", &[("c", "g")]);
+        let read = |library: &[Element]| curved(library, &s, &shape(&library[0], None));
+        assert_eq!(read(&library("0.4", "0.1")), read(&library("0.8", "0.1")));
+        assert_ne!(read(&library("0.4", "0.1")), read(&library("0.4", "0.2")));
+    }
+
+    /// A box after a curve gets the curve's value, a box beside it (a later connection of the
+    /// start) the value as it came (16 S17): one moved from after the curve to beside it is a
+    /// difference, a Linear curve too, which equals no curve only with nothing beside it. Old
+    /// code: a Linear curve with a box beside it read as no curve, its boxes in one list.
+    #[test]
+    fn a_box_beside_a_curve_is_no_box_after_it() {
+        let named = [
+            ("x", "0.1"),
+            ("y", "0.2"),
+            ("z", "0.3"),
+            ("w", "0.4"),
+            ("v", "0.5"),
+        ];
+        let leaves: Vec<Element> = named
+            .iter()
+            .map(|(id, threshold)| boxed(id, threshold, None, &[]))
+            .collect();
+        let with = |wires: &[(&str, &str, &str)]| {
+            let mut library = vec![boxed("g", "0.6", None, wires)];
+            library.extend(leaves.iter().cloned());
+            library
+        };
+        let gentle = |library: &[Element], binding: &Binding| {
+            curved(library, binding, &shape(&library[0], None))
+        };
+        // g sends to x and y; or g sends to x and the start's next connection to y.
+        let after = with(&[("k1", OUT, "x"), ("k2", OUT, "y")]);
+        let beside = with(&[("k1", OUT, "x")]);
+        assert_ne!(
+            gentle(&after, &start("s", &[("c1", "g")])),
+            gentle(&beside, &start("s", &[("c1", "g"), ("c2", "y")]))
         );
+        // A Linear g sends to x, z and w; then the start goes on to y and v: those two get the
+        // value as it came, so it is no list of five after no curve.
+        let linear = with(&[("k1", OUT, "x"), ("k2", OUT, "z"), ("k3", OUT, "w")]);
+        let s = start("s", &[("c1", "g"), ("c2", "y"), ("c3", "v")]);
+        let plain = [
+            ("c1", "x"),
+            ("c2", "z"),
+            ("c3", "w"),
+            ("c4", "y"),
+            ("c5", "v"),
+        ];
+        assert_ne!(gentle(&linear, &s), text(&leaves, &start("s", &plain)));
+        // With nothing beside it the Linear g is no curve.
+        let alone = start("s", &[("c1", "g")]);
+        assert_eq!(
+            gentle(&linear, &alone),
+            text(&leaves, &start("s", &plain[..3]))
+        );
+    }
+
+    /// A Precision Condition and its two curves are left out of the binding's text, and what
+    /// the curves send to stays in it (05 S80a, 10 S79): the Precision curve's boxes count only
+    /// when they aren't the Normal curve's, so both sending to one box reads as one curve
+    /// sending to it. Old code: the Condition was left out with what follows it, so another box
+    /// after the Precision curve read the same.
+    #[test]
+    fn a_precision_condition_and_its_curves_are_left_out_and_what_follows_them_is_not() {
+        let library = |test: &str, precision: &str, to: &str| {
+            vec![
+                boxed(
+                    "cond",
+                    test,
+                    None,
+                    &[("t", "true", "p"), ("f", "false", "n")],
+                ),
+                boxed("n", "0.4", None, &[("k1", OUT, "a")]),
+                boxed("p", precision, None, &[("k2", OUT, to)]),
+                boxed("a", "0.1", None, &[]),
+                boxed("b", "0.3", None, &[]),
+            ]
+        };
+        let s = start("s", &[("c", "cond")]);
+        let read = |library: &[Element]| {
+            let found = shape(&library[1], Some((&library[0], &library[2])));
+            curved(library, &s, &found)
+        };
+        let both_to_a = library("0.5", "0.2", "a");
+        assert_ne!(read(&both_to_a), read(&library("0.5", "0.2", "b")));
+        assert_eq!(read(&both_to_a), read(&library("0.9", "0.7", "a")));
+        let lone = vec![
+            boxed("n", "0.4", None, &[("k1", OUT, "a")]),
+            boxed("a", "0.1", None, &[]),
+        ];
+        let one_curve = curved(&lone, &start("s", &[("c", "n")]), &shape(&lone[0], None));
+        assert_eq!(read(&both_to_a), one_curve);
     }
 }

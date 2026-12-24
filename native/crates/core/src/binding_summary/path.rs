@@ -11,8 +11,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{summarize_action, SummaryView};
-use crate::action_registry::{self, Heading};
-use crate::flow::{BoxConnection, BoxId, ConnectionId};
+use crate::action_registry::{self, Heading, WAIT};
+use crate::flow::{BoxConnection, BoxId};
 use crate::profile_model::{normalize_uuid, ActionRules};
 use crate::profile_xml::{Binding, Element, Profile};
 use crate::usages::actions::tag_of;
@@ -142,14 +142,19 @@ struct Paths<'v, 'a> {
     rules: Option<&'v ActionRules>,
     /// The boxes of the loops without a Wait box (the Run leaves them out).
     looped: HashSet<BoxId>,
-    /// The connections that come back round a loop through a Wait box.
-    returns: HashSet<ConnectionId>,
 }
 
-/// One walk of a path: the boxes already drawn.
+/// One walk of a path: the boxes already drawn, and what the connections it met say.
+#[derive(Default)]
 struct Walk {
     seen: HashSet<BoxId>,
     count: usize,
+    /// The way the walk came: the boxes from the binding's first box to the one being drawn.
+    way: Vec<BoxId>,
+    /// How many of the path's connections that close no loop come into each box.
+    ins: HashMap<BoxId, usize>,
+    /// The boxes a connection closing a loop through a Wait box comes back into.
+    repeats: HashSet<BoxId>,
 }
 
 impl<'v, 'a> Paths<'v, 'a> {
@@ -164,7 +169,6 @@ impl<'v, 'a> Paths<'v, 'a> {
             facts,
             rules,
             looped: graph.loops_without_wait().into_iter().flatten().collect(),
-            returns: graph.loop_returns(),
         }
     }
 
@@ -184,16 +188,16 @@ impl<'v, 'a> Paths<'v, 'a> {
                 return path;
             }
         }
-        let mut walk = Walk {
-            seen: HashSet::new(),
-            count: 0,
-        };
+        let mut walk = Walk::default();
         let firsts: Vec<&BoxConnection> = graph.out(&start.id, crate::flow::OUT).iter().collect();
         path.tags = self.sequence(&firsts, &HashSet::new(), &mut walk);
-        let mut on_path: HashSet<&str> = reached.iter().map(String::as_str).collect();
-        on_path.insert(&start.id);
-        let joins = self.joins(&on_path);
-        mark(&mut path.tags, &joins, &self.repeated(&on_path));
+        let joins: HashSet<BoxId> = walk
+            .ins
+            .iter()
+            .filter(|(_, count)| **count > 1)
+            .map(|(id, _)| id.clone())
+            .collect();
+        mark(&mut path.tags, &joins, &walk.repeats);
         let total = reached.len();
         path.folded = u32::try_from(total.saturating_sub(walk.count)).unwrap_or(u32::MAX);
         path
@@ -201,7 +205,8 @@ impl<'v, 'a> Paths<'v, 'a> {
 
     /// The tags of these connections, one after another in run order: a box's own connections
     /// follow it; a box with named points forks. A box in `stop` is where branches meet: it
-    /// is drawn after the fork, not inside a branch.
+    /// is drawn after the fork, not inside a branch. Every connection is followed (16 S19);
+    /// the seen set stops a loop, wherever the walk enters it.
     fn sequence(
         &self,
         connections: &[&BoxConnection],
@@ -210,9 +215,27 @@ impl<'v, 'a> Paths<'v, 'a> {
     ) -> Vec<PathTag> {
         let mut out = Vec::new();
         for connection in connections {
+            self.note(connection, walk);
             self.visit(&connection.to, stop, walk, &mut out);
         }
         out
+    }
+
+    /// Notes a connection as the walk meets it (16 S117). One that comes back into the way the
+    /// walk came closes a loop (the chart's rule too, `flow_layout::order`): the box it comes
+    /// back into "repeats" when the way from that box to here passes a Wait box, and the
+    /// connection is no join. Any other, one into a box drawn on another way included, counts
+    /// towards the joins of the box it comes into.
+    fn note(&self, connection: &BoxConnection, walk: &mut Walk) {
+        let to = connection.to.as_str();
+        let Some(at) = walk.way.iter().position(|id| id == to) else {
+            *walk.ins.entry(to.to_owned()).or_default() += 1;
+            return;
+        };
+        let graph = self.view.graph();
+        if walk.way[at..].iter().any(|id| graph.kind(id) == Some(WAIT)) {
+            walk.repeats.insert(to.to_owned());
+        }
     }
 
     fn visit(&self, id: &str, stop: &HashSet<BoxId>, walk: &mut Walk, out: &mut Vec<PathTag>) {
@@ -224,13 +247,22 @@ impl<'v, 'a> Paths<'v, 'a> {
         };
         walk.seen.insert(id.to_owned());
         walk.count += 1;
+        walk.way.push(id.to_owned());
+        self.draw(id, element, stop, walk, out);
+        walk.way.pop();
+    }
+
+    /// The tag of the box `id` and what comes after it, with the box on the walk's way.
+    fn draw(
+        &self,
+        id: &str,
+        element: &Element,
+        stop: &HashSet<BoxId>,
+        walk: &mut Walk,
+        out: &mut Vec<PathTag>,
+    ) {
         let mut tag = self.tag(id, element);
-        let graph = self.view.graph();
-        let outs: Vec<&BoxConnection> = graph
-            .outs(id)
-            .into_iter()
-            .filter(|c| !self.returns.contains(&c.id))
-            .collect();
+        let outs: Vec<&BoxConnection> = self.view.graph().outs(id);
         let named = action_registry::point_names(tag_of(element), element).len() > 1;
         if !named || outs.is_empty() {
             out.push(tag);
@@ -286,31 +318,6 @@ impl<'v, 'a> Paths<'v, 'a> {
         order
             .into_iter()
             .filter(|id| shared.contains(id) && !after.contains(id))
-            .collect()
-    }
-
-    /// The boxes two or more of this path's connections come into (a loop's way back aside).
-    fn joins(&self, on_path: &HashSet<&str>) -> HashSet<BoxId> {
-        let graph = self.view.graph();
-        on_path
-            .iter()
-            .filter(|id| {
-                let ins = graph.ins(id).iter();
-                let here = ins.filter(|c| on_path.contains(c.from.as_str()));
-                here.filter(|c| !self.returns.contains(&c.id)).count() > 1
-            })
-            .map(|id| (*id).to_owned())
-            .collect()
-    }
-
-    /// The boxes a loop through a Wait box comes back into.
-    fn repeated(&self, on_path: &HashSet<&str>) -> HashSet<BoxId> {
-        let graph = self.view.graph();
-        on_path
-            .iter()
-            .flat_map(|id| graph.outs(id))
-            .filter(|c| self.returns.contains(&c.id))
-            .map(|c| c.to.clone())
             .collect()
     }
 

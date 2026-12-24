@@ -4,7 +4,7 @@
 //! then run (06 S92-S94). Absolute axes, buttons (inverted too) and hats send at once;
 //! a Relative axis moves the control a little every 10 ms in a Run timer loop.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -63,13 +63,14 @@ struct MapToLogicalDevice {
     /// The last button update turned the control on.
     release_on_end: bool,
     relative: Arc<Mutex<Relative>>,
-    /// Who holds the button: this action on this input (each input that shares a library
-    /// action builds its own).
-    source: u64,
+    /// The number this box holds by; with the start the event came through it is who holds
+    /// the button ([`ActionContext::hold_source`], 06 S193).
+    source: u32,
 }
 
-/// The next [`MapToLogicalDevice::source`].
-static SOURCES: AtomicU64 = AtomicU64::new(0);
+/// The next [`MapToLogicalDevice::source`], one count for the whole program (every profile
+/// load builds new boxes): two boxes share a number only once it wraps, after 2^32 boxes.
+static SOURCES: AtomicU32 = AtomicU32::new(0);
 
 /// A value as an axis position: a bool is stored as 1 / 0 there.
 fn as_axis(value: InputValue) -> Option<f64> {
@@ -264,7 +265,8 @@ impl Action for MapToLogicalDevice {
             // Counts who holds the button: it stays pressed until the last input that holds
             // it lets go. An action that never sees its release only sets it.
             InputValue::Button(pressed) if !self.only_sets(value.current, pressed, ctx) => {
-                if !self.logical.hold_button(id, self.source, pressed) {
+                let source = ctx.hold_source(self.source);
+                if !self.logical.hold_button(id, source, pressed) {
                     return true;
                 }
             }

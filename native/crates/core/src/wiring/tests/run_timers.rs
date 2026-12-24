@@ -6,14 +6,18 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use super::context::{context_factory, recorded_with, vjoy_buttons};
-use super::{action, button, profile, root, MODES};
+use super::order::build_pulse;
+use super::{action, button, connects, linked, profile, root, MODES};
 use crate::clock::VirtualClock;
+use crate::error::Result;
+use crate::event::{Event, Value};
 use crate::input_thread::InputThread;
-use crate::output::Recorder as OutputLog;
-use crate::profile_xml::Profile;
+use crate::output::{Recorder as OutputLog, VJoyWrite};
+use crate::profile_xml::{Element, Profile};
 use crate::run_scope::{AtStop, RunScope};
 use crate::sync::lock;
-use crate::wiring::{ActionFactory, Wiring};
+use crate::wiring::runtime::STOP_FIRE_ROUNDS;
+use crate::wiring::{Action, ActionContext, ActionFactory, BuildContext, Wiring};
 
 pub(super) const LONG: Duration = Duration::from_secs(5);
 
@@ -119,6 +123,96 @@ fn stop_cancels_every_run_timer_and_fires_the_fire_at_stop_ones() {
     assert_eq!(lock(&w).run_scope().pending(), 0);
     clock.step(Duration::from_millis(50));
     assert!(vjoy_buttons(&r).is_empty());
+    assert!(t.stop(LONG).unwrap());
+}
+
+/// A timer fired at Stop still sends on to the outputs: the pulse release of a Tempo, Double
+/// Tap or Axis Delta lets its button go (06: "fire, or flush_pulses at Stop"). What the boxes
+/// it reaches send to the Logical Device is dropped (input is cut). Fails on 463e249a6:
+/// `emit_from` returned at once at Stop, so the release never reached vJoy button 7.
+#[test]
+fn a_timer_fired_at_stop_reaches_the_outputs_but_not_the_logical_device() {
+    let p = profile(
+        &[
+            ("button", "Default", "1", "r1", ""),
+            ("button", "Default", "5", "r5", ""),
+        ],
+        &[
+            root("r1", &["p"]),
+            linked(
+                action("p", "pulse", &[]),
+                &connects("p", "out", &["v", "s"]),
+            ),
+            action("v", "vjoy", &[("button", "7")]),
+            action("s", "ld", &[("target", "5")]),
+            root("r5", &["v9"]),
+            action("v9", "vjoy", &[("button", "9")]),
+        ],
+        MODES,
+    );
+    let mut f = context_factory();
+    f.register("pulse", build_pulse);
+    let (w, _clock, t, r) = on_input_thread_with(&p, &f);
+    lock(&w).process_event(button(1, true));
+    assert_eq!(vjoy_buttons(&r), [(7, true), (9, true)]);
+    lock(&w).stop();
+    assert_eq!(
+        vjoy_buttons(&r),
+        [(7, false)],
+        "the release reaches vJoy; its Logical Device send is dropped"
+    );
+    assert_eq!(lock(&w).run_scope().pending(), 0);
+    assert!(t.stop(LONG).unwrap());
+}
+
+/// Sets a fire-at-Stop timer that, when it runs, writes vJoy 1 button 3 and sets the next one:
+/// a chain of timers set while Stop fires them, with no end.
+struct Rearm;
+
+fn rearm(ctx: &mut ActionContext<'_>) {
+    let _ = ctx.timer("rearm", Duration::from_secs(1), AtStop::Fire, |ctx| {
+        ctx.outputs.write_vjoy(1, VJoyWrite::Button(3, true));
+        rearm(ctx);
+    });
+}
+
+impl Action for Rearm {
+    fn process(&mut self, _: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        rearm(ctx);
+        true
+    }
+}
+
+fn build_rearm(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Rearm)))
+}
+
+/// A timer set while Stop fires its timers is fired (or cancelled) by Stop too, round by round,
+/// and a chain with no end is cut after [`STOP_FIRE_ROUNDS`] rounds: Stop ends and no timer
+/// outlives the Run. Fails on 463e249a6: Stop fired one round, so the timer the fired one set
+/// was still pending after Stop.
+#[test]
+fn stop_fires_the_timers_set_at_stop_in_bounded_rounds() {
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[root("r1", &["a"]), action("a", "rearm", &[])],
+        MODES,
+    );
+    let mut f = context_factory();
+    f.register("rearm", build_rearm);
+    let (w, clock, t, r) = on_input_thread_with(&p, &f);
+    lock(&w).process_event(button(1, true));
+    assert_eq!(lock(&w).run_scope().pending(), 1);
+    lock(&w).stop();
+    assert_eq!(
+        vjoy_buttons(&r).len(),
+        STOP_FIRE_ROUNDS,
+        "one write a round"
+    );
+    assert_eq!(lock(&w).run_scope().pending(), 0);
+    clock.step(Duration::from_secs(2));
+    assert!(t.wait_idle(LONG));
+    assert!(vjoy_buttons(&r).is_empty(), "no timer ran after Stop");
     assert!(t.stop(LONG).unwrap());
 }
 

@@ -211,7 +211,7 @@ fn modes_reaching(profile: &Profile, boxes: &HashSet<&str>) -> Vec<String> {
         .library
         .iter()
         .filter_map(|b| Some((b.attribute("id")?, lane_of(b)?)))
-        .filter(|(id, _)| reaches(*id))
+        .filter(|(id, _)| reaches(id))
         .map(|(_, lane)| lane.mode);
     starts.chain(lanes).collect()
 }
@@ -473,7 +473,7 @@ impl ProfileModel {
         };
         if !gone.is_empty() {
             let touched = |i: &Input| change.inputs.iter().any(|c| c.key.matches(i));
-            for input in self.inputs().filter(|i| !touched(*i)) {
+            for input in self.inputs().filter(|i| !touched(i)) {
                 for connection in input.bindings.iter().flat_map(|b| &b.connections) {
                     if gone.contains(connection.to.as_str()) {
                         return Err(loose(connection.from.as_str(), connection.to.as_str()));

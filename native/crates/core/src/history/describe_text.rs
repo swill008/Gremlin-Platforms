@@ -4,6 +4,7 @@
 //! files, inputs and actions.
 
 use super::*;
+use crate::action_write::LABEL_AND_MODE;
 
 impl History {
     // ---- restore ----------------------------------------------
@@ -264,7 +265,7 @@ impl History {
         let (mut vjoy_device, mut vjoy_type, mut vjoy_input) = (None, None, None);
         for prop in elem_children(node, "property") {
             let name = child_text(prop, "name").trim().to_string();
-            if name == "action-label" || name == "activation-mode" || name.is_empty() {
+            if LABEL_AND_MODE.contains(&name.as_str()) || name.is_empty() {
                 continue;
             }
             let value = child_text(prop, "value").trim().to_string();

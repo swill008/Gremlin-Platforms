@@ -90,7 +90,7 @@ fn a_version_17_profile_opens_with_its_starts_and_boxes() {
     assert_eq!(model.document().library.len(), 3);
     let graph = FlowGraph::of(model.document());
     assert_eq!(graph.reach(&["s3"]), ["b1", "b2"]);
-    assert_eq!(graph.unreached(), ["b3"]);
+    assert!(graph.ins("b3").is_empty());
     assert_eq!(
         lane_of(&model.document().library[2]).map(|l| l.mode),
         Some("Combat".to_owned())
@@ -223,6 +223,69 @@ fn an_unknown_box_is_kept_as_read() {
     assert_eq!(
         gizmo.child("connect").and_then(|c| c.attribute("point")),
         Some("left")
+    );
+}
+
+/// 16 S6, 05 S164: the load gives each box the input type the first binding that reaches it
+/// brings, by the Run's own rule; a box bindings of two types reach keeps the first and the load
+/// names it once for the person, with both types; a box of a kind this program doesn't have
+/// passes no type on (16 S5), as in the Run. Fails on 463e249a6: the load bound no types at all
+/// (`bind_behavior` had no caller), so there was no warning and no box had a type.
+#[test]
+fn a_box_two_input_types_reach_is_named_in_a_load_warning_and_keeps_the_first() {
+    let axis = format!(
+        "<input><device-id>{STICK}</device-id><input-type>axis</input-type><mode>Default</mode>\
+         <input-id>1</input-id><binding id=\"s9\"><behavior>axis</behavior>\
+         <connect id=\"c9\" to=\"x\"/></binding></input>"
+    );
+    let inputs = format!(
+        "{}{axis}",
+        button(
+            3,
+            "Default",
+            "<connect id=\"c1\" to=\"x\"/><connect id=\"c2\" to=\"g\"/>"
+        )
+    );
+    let library = [
+        a_box(
+            "x",
+            "test-holder",
+            "<property type=\"string\"><name>action-label</name><value>Fire</value></property>",
+        ),
+        a_box(
+            "g",
+            "gizmo",
+            "<connect id=\"c3\" point=\"out\" to=\"past\"/>",
+        ),
+        a_box("past", "test-holder", ""),
+    ]
+    .concat();
+    let ctx = LoadContext {
+        known_action_types: Some(vec!["test-holder".into()]),
+        ..LoadContext::default()
+    };
+    let model = ProfileModel::load(&profile(&inputs, &library), None, &ctx).unwrap();
+    let clashes: Vec<&String> = model
+        .load_warnings()
+        .iter()
+        .filter(|w| w.contains("is used by inputs of different types"))
+        .collect();
+    assert_eq!(clashes.len(), 1, "{:?}", model.load_warnings());
+    assert!(
+        clashes[0]
+            .starts_with("Action 'Fire' is used by inputs of different types (button and axis)")
+            && clashes[0].contains("axis 1")
+            && clashes[0].ends_with("it keeps working as button."),
+        "{}",
+        clashes[0]
+    );
+    assert_eq!(model.behavior_of("x"), Some(InputType::JoystickButton));
+    assert_eq!(model.behavior_of("s9"), Some(InputType::JoystickAxis));
+    assert_eq!(model.behavior_of("g"), Some(InputType::JoystickButton));
+    assert_eq!(
+        model.behavior_of("past"),
+        None,
+        "nothing passes the unknown box"
     );
 }
 
@@ -362,7 +425,169 @@ fn a_mode_rename_and_delete_reach_the_mode_tests_and_lanes() {
     assert!(model.document().action("held").is_some());
 }
 
+/// 04 S46, GL-027: Undo of Delete Mode puts back every box the delete took, each box as it was
+/// and in its place, with the mode's lane box first in the library, a box reached only from that
+/// lane box, and a box of one of the mode's inputs.
+#[test]
+fn undo_of_delete_mode_puts_back_every_box_it_took_in_its_place() {
+    let library = [
+        a_box(
+            "held",
+            "test-holder",
+            "<lane mode=\"Combat\"/><connect id=\"k1\" point=\"out\" to=\"after\"/>",
+        ),
+        a_box("cond", "condition", &mode_test(&["Default", "Combat"])),
+        a_box("own", "test-holder", ""),
+        a_box("after", "test-holder", ""),
+    ]
+    .concat();
+    let inputs = [
+        button(3, "Default", "<connect id=\"c1\" to=\"cond\"/>"),
+        button(4, "Combat", "<connect id=\"c2\" to=\"own\"/>"),
+    ]
+    .concat();
+    let mut model = load(&profile(&inputs, &library));
+    let before = model.document().library.clone();
+
+    let memo = model.delete_mode("Combat").unwrap();
+    let left: Vec<&str> = model
+        .document()
+        .library
+        .iter()
+        .filter_map(|a| a.attribute("id"))
+        .collect();
+    assert_eq!(left, ["cond"], "the lane's boxes and the input's box go");
+    assert_eq!(test_modes(&model, "cond"), ["Default"]);
+
+    model.restore_mode(&memo).unwrap();
+    assert_eq!(
+        model.document().library,
+        before,
+        "each box once, as it was, in its place"
+    );
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Combat"]);
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.reach(&["held"]), ["held", "after"]);
+    assert_eq!(graph.reach(&["s4"]), ["own"]);
+}
+
+/// 04 S44: a mode renamed while a box's settings dialog is open: the dialog's settings follow the
+/// new name, and its OK goes through and writes the new name; Undo of the rename does the same
+/// the other way. (16 S87 refuses OK after an edit from Manage Modes; a rename is the exception,
+/// which S87 doesn't say yet.)
+#[test]
+fn an_open_settings_dialog_follows_a_mode_rename_and_its_ok_goes_through() {
+    let library = a_box("cond", "condition", &mode_test(&["Default", "Combat"]));
+    let text = profile(
+        &button(3, "Combat", "<connect id=\"c1\" to=\"cond\"/>"),
+        &library,
+    );
+    let mut model = load(&text);
+    let shown = |model: &ProfileModel, draft| {
+        actions::et_tostring(model.draft_settings(draft).expect("the dialog is open"))
+    };
+    let labelled = |model: &ProfileModel, draft, label: &str| {
+        let mut settings = model.draft_settings(draft).unwrap().clone();
+        settings.children.push(Node::Element(actions::property(
+            "string",
+            "action-label",
+            label,
+        )));
+        settings
+    };
+
+    let draft = model.open_box_draft("cond").unwrap();
+    let memo = model.rename_mode("Combat", "Air").unwrap();
+    let settings = shown(&model, draft);
+    assert!(
+        settings.contains("<mode>Air</mode>") && !settings.contains("Combat"),
+        "{settings}"
+    );
+    let edited = labelled(&model, draft, "Fire");
+    model.set_draft_settings(draft, edited);
+    assert_eq!(model.commit_box_draft(draft), Ok(true));
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Air"]);
+
+    let again = model.open_box_draft("cond").unwrap();
+    model.undo_rename(&memo).unwrap();
+    let settings = shown(&model, again);
+    assert!(
+        settings.contains("<mode>Combat</mode>") && !settings.contains("Air"),
+        "{settings}"
+    );
+    let edited = labelled(&model, again, "Fire again");
+    model.set_draft_settings(again, edited);
+    assert_eq!(model.commit_box_draft(again), Ok(true));
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Combat"]);
+}
+
+/// 04 S44: an open settings dialog follows the Undo of a mode rename as its box does: a Change
+/// Mode target that named the old name gets it back, one that already named the new name before
+/// the rename keeps it, and OK then writes what the box holds. Fails on 463e249a6: the Undo
+/// renamed the new name back in every open dialog, so `cm2`'s dialog said Combat while its box
+/// was put back to Air, and OK wrote Combat over it.
+#[test]
+fn an_open_settings_dialog_follows_the_undo_of_a_mode_rename() {
+    let change = |id: &str, target: &str| {
+        a_box(
+            id,
+            "change-mode",
+            &format!(
+                "<property type=\"string\"><name>change-type</name><value>Switch</value>\
+                 </property><target-mode><property type=\"string\"><name>name</name>\
+                 <value>{target}</value></property></target-mode>"
+            ),
+        )
+    };
+    let library = [change("cm1", "Combat"), change("cm2", "Air")].concat();
+    // Two controls, so OK in one dialog leaves the other's inputs as they were (16 S87).
+    let inputs = [
+        button(3, "Default", "<connect id=\"c1\" to=\"cm1\"/>"),
+        button(4, "Default", "<connect id=\"c2\" to=\"cm2\"/>"),
+    ]
+    .concat();
+    let mut model = load(&profile(&inputs, &library));
+    let names = |text: &str| -> (bool, bool) {
+        (
+            text.contains("<value>Combat</value>"),
+            text.contains("<value>Air</value>"),
+        )
+    };
+    let shown = |model: &ProfileModel, draft| {
+        names(&actions::et_tostring(
+            model.draft_settings(draft).expect("the dialog is open"),
+        ))
+    };
+    let saved = |model: &ProfileModel, id: &str| {
+        names(&actions::et_tostring(model.document().action(id).unwrap()))
+    };
+    let (combat, air) = ((true, false), (false, true));
+
+    let d1 = model.open_box_draft("cm1").unwrap();
+    let d2 = model.open_box_draft("cm2").unwrap();
+    let memo = model.rename_mode("Combat", "Air").unwrap();
+    assert_eq!((shown(&model, d1), shown(&model, d2)), (air, air));
+    model.undo_rename(&memo).unwrap();
+    assert_eq!(saved(&model, "cm2"), air, "the box is put back as it was");
+    assert_eq!(shown(&model, d1), combat);
+    assert_eq!(shown(&model, d2), air, "the dialog follows its box");
+    for (draft, label) in [(d1, "One"), (d2, "Two")] {
+        let mut settings = model.draft_settings(draft).unwrap().clone();
+        settings.children.push(Node::Element(actions::property(
+            "string",
+            "action-label",
+            label,
+        )));
+        model.set_draft_settings(draft, settings);
+        assert_eq!(model.commit_box_draft(draft), Ok(true), "{label}");
+    }
+    assert_eq!(saved(&model, "cm1"), combat);
+    assert_eq!(saved(&model, "cm2"), air);
+}
+
 /// 16 S91, 04 S44: the steps of the one Undo list follow a renamed mode and go with a deleted one.
+/// After the rename the step still plays: a step that was not renamed would find its box changed
+/// since and be refused.
 #[test]
 fn the_binding_steps_follow_a_mode_rename_and_go_with_a_delete() {
     let library = a_box("b1", "test-holder", "<lane mode=\"Combat\"/>");
@@ -375,9 +600,21 @@ fn the_binding_steps_follow_a_mode_rename_and_go_with_a_delete() {
         .unwrap();
     assert!(model.can_binding_undo());
     model.rename_mode("Combat", "Air").unwrap();
-    assert!(model.can_binding_undo());
+    assert_eq!(model.binding_undo(), Ok(Some(UndoOutcome::Model)));
+    let b1 = model.document().action("b1").unwrap();
+    assert_eq!(b1.attribute("gain"), None, "the edit is taken back");
+    assert_eq!(
+        lane_of(b1).map(|l| l.mode),
+        Some("Air".to_owned()),
+        "under the new name"
+    );
+    assert_eq!(model.binding_redo(), Ok(Some(UndoOutcome::Model)));
+    let b1 = model.document().action("b1").unwrap();
+    assert_eq!(b1.attribute("gain"), Some("2"));
+    assert_eq!(lane_of(b1).map(|l| l.mode), Some("Air".to_owned()));
     model.delete_mode("Air").unwrap();
     assert!(!model.can_binding_undo(), "the step named the deleted mode");
+    assert!(!model.can_binding_redo());
 }
 
 /// 16 S16: the shown name of a kind comes from the registry, not from a rule's own registration.

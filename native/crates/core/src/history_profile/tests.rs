@@ -448,7 +448,7 @@ const RUN_DEVICE: &str = "11111111-1111-4111-8111-111111111111";
 fn run_input(id: u32, actions: &str) -> String {
     format!(
         "<input><device-id>{RUN_DEVICE}</device-id><input-type>button</input-type>\
-         <input-id>{id}</input-id><mode>Default</mode><binding>{actions}</binding></input>"
+         <input-id>{id}</input-id><mode>Default</mode><binding id=\"s{id}\"><behavior>button</behavior>{actions}</binding></input>"
     )
 }
 
@@ -457,8 +457,8 @@ fn run_profile(v3: u32, v5: u32) -> String {
     format!(
         "<profile><inputs>{}{}</inputs><library><action id=\"a3\" v=\"{v3}\"/>\
          <action id=\"a5\" v=\"{v5}\"/></library></profile>",
-        run_input(3, "<action-id>a3</action-id>"),
-        run_input(5, "<action-id>a5</action-id>"),
+        run_input(3, "<connect id=\"c3\" to=\"a3\"/>"),
+        run_input(5, "<connect id=\"c5\" to=\"a5\"/>"),
     )
 }
 

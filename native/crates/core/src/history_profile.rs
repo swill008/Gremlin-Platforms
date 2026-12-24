@@ -70,13 +70,6 @@ struct XElem {
 }
 
 impl XElem {
-    fn get(&self, name: &str) -> Option<&str> {
-        self.attrib
-            .iter()
-            .find(|(k, _)| k == name)
-            .map(|(_, v)| v.as_str())
-    }
-
     /// `find(tag)`: the first child named `tag`.
     fn find(&self, tag: &str) -> Option<&XElem> {
         self.children.iter().find(|c| c.tag == tag)
@@ -95,17 +88,6 @@ impl XElem {
     /// `findtext(tag)`: the first child's text ("" without text); `None` without the child.
     fn findtext(&self, tag: &str) -> Option<&str> {
         self.find(tag).map(|c| c.text.as_deref().unwrap_or(""))
-    }
-
-    /// `iter()`: this element, then every element inside it, in document order.
-    fn iter(&self) -> Vec<&XElem> {
-        let mut out = Vec::new();
-        let mut stack = vec![self];
-        while let Some(e) = stack.pop() {
-            out.push(e);
-            stack.extend(e.children.iter().rev());
-        }
-        out
     }
 
     /// The element as `profile_xml` holds it (text nodes, tails after each child), without
