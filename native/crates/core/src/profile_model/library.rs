@@ -143,7 +143,7 @@ impl ProfileModel {
             let Ok(input_type) = InputType::from_name(&input.input_type) else {
                 continue;
             };
-            let place = InputKey::of(input).descriptor();
+            let place = start_place(&self.doc, input, input_type);
             for binding in &input.bindings {
                 let behavior = start_behavior(input_type, binding);
                 brought.insert(binding.id.clone(), (behavior, place.clone()));
@@ -171,4 +171,18 @@ impl ProfileModel {
             .or_else(|| self.made_types.get(id))
             .copied()
     }
+}
+
+/// Where a start's input is, for the person reading a load warning, as the Run's log names an
+/// input: the device by the name the profile keeps for it (its GUID when it keeps none), the
+/// input and its mode, e.g. "T.16000M axis 1 (Default)".
+fn start_place(doc: &Profile, input: &Input, input_type: InputType) -> String {
+    let device = normalize_uuid(&input.device_id);
+    let name = doc
+        .devices
+        .iter()
+        .find(|d| normalize_uuid(&d.device_id) == device)
+        .map_or(input.device_id.as_str(), |d| d.device_name.as_str());
+    let number = InputKey::of(input).input_id;
+    format!("{name} {} {number} ({})", input_type.name(), input.mode)
 }

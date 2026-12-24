@@ -8,8 +8,8 @@
             <input-id>1</input-id>
             <binding id="aaaaaaaa-0000-4000-8000-000000000001">
                 <behavior>button</behavior>
-                <connect id="c9f86fb4-d450-86e8-88bd-e98bb613a14d" to="aaaaaaaa-0000-4000-8000-000000000002"/>
-                <connect id="20ddb1ac-30c8-89f9-bcc5-d89a6d012b1a" to="aaaaaaaa-0000-4000-8000-000000000005"/>
+                <connect id="36d74884-311e-8c84-a013-c85681179797" to="aaaaaaaa-0000-4000-8000-000000000002"/>
+                <connect id="95812856-dd1a-8799-b610-ef79cf572396" to="aaaaaaaa-0000-4000-8000-000000000005"/>
             </binding>
         </input>
         <input>
@@ -19,7 +19,7 @@
             <input-id>4</input-id>
             <binding id="aaaaaaaa-0000-4000-8000-000000000009">
                 <behavior>button</behavior>
-                <connect id="0c10f753-b9c6-83d1-9367-9f1e4483365d" to="aaaaaaaa-0000-4000-8000-000000000010"/>
+                <connect id="adf20032-a4e4-801e-b4d6-18e26824a254" to="aaaaaaaa-0000-4000-8000-000000000010"/>
             </binding>
         </input>
         <input>
@@ -29,8 +29,8 @@
             <input-id>5</input-id>
             <binding id="aaaaaaaa-0000-4000-8000-000000000011">
                 <behavior>button</behavior>
-                <connect id="68953d3a-b025-8ddd-8987-176c2c10ba70" to="aaaaaaaa-0000-4000-8000-000000000010"/>
-                <connect id="42cdda79-58a6-8f2e-b19d-ef4f84de2f2f" to="aaaaaaaa-0000-4000-8000-000000000012"/>
+                <connect id="e3c90e73-32f9-8e84-86fb-c26a6e7abda5" to="aaaaaaaa-0000-4000-8000-000000000010"/>
+                <connect id="96083016-efcc-8465-a804-103d46137f54" to="aaaaaaaa-0000-4000-8000-000000000012"/>
             </binding>
         </input>
     </inputs>
@@ -57,7 +57,7 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
-            <connect id="4fc65132-d11c-8a2a-a461-00eef084a39b" point="2" to="aaaaaaaa-0000-4000-8000-000000000004"/>
+            <connect id="c74e0d5c-d0cb-8183-ad09-8e758029ec1d" point="2" to="aaaaaaaa-0000-4000-8000-000000000004"/>
         </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000004" type="run-command">
             <property type="string">
@@ -146,7 +146,7 @@
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
-            <connect id="efb3714f-0c0c-8332-930e-d2ef42e51361" point="1" to="aaaaaaaa-0000-4000-8000-000000000013"/>
+            <connect id="3c504508-488d-8a65-8d0c-d0a8ae6b887d" point="1" to="aaaaaaaa-0000-4000-8000-000000000013"/>
         </action>
         <action id="aaaaaaaa-0000-4000-8000-000000000013" type="map-to-vjoy">
             <property type="int">
