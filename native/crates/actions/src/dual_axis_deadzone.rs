@@ -126,6 +126,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("dual-axis-deadzone", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "dual-axis-deadzone",
+        name: "Dual Axis Deadzone",
+        heading: Heading::AxisAndHat,
+        inputs: &[InputType::JoystickAxis],
+        points: Points::Named(&["first", "second"]),
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Gives two axes a shared round dead zone.",
+        form: "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml",
+        icon: "\u{f1de}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

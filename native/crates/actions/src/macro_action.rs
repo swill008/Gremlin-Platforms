@@ -1152,5 +1152,27 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("macro", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "macro",
+        name: "Macro",
+        heading: Heading::LogicAndTiming,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: true,
+        has_feedback_state: false,
+        is_timing_box: true,
+        what_it_does: "Plays a recorded sequence of key presses, button presses and pauses.",
+        form: "action_plugins/macro/MacroAction.qml",
+        icon: "\u{f585}",
+    }
+}
+
 #[cfg(test)]
 mod tests;

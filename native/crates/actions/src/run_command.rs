@@ -118,6 +118,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("run-command", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "run-command",
+        name: "Run Command",
+        heading: Heading::Other,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Runs a program or command.",
+        form: "action_plugins/run_command/RunCommandAction.qml",
+        icon: "\u{f5c3}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

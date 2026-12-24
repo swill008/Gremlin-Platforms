@@ -142,6 +142,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("text-to-speech", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "text-to-speech",
+        name: "Text to Speech",
+        heading: Heading::Other,
+        inputs: &[InputType::JoystickButton, InputType::Keyboard],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Speaks a text aloud.",
+        form: "action_plugins/text_to_speech/TextToSpeechAction.qml",
+        icon: "\u{f484}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

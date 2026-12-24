@@ -34,3 +34,30 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
 pub fn register(factory: &mut ActionFactory) {
     factory.register("description", build);
 }
+
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "description",
+        name: "Description",
+        heading: Heading::Other,
+        inputs: &[
+            InputType::JoystickAxis,
+            InputType::JoystickButton,
+            InputType::JoystickHat,
+            InputType::Keyboard,
+        ],
+        points: Points::None,
+        point_type: None,
+        changes_value: false,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Holds a note about the binding and does nothing.",
+        form: "action_plugins/description/DescriptionAction.qml",
+        icon: "\u{f3b9}",
+    }
+}

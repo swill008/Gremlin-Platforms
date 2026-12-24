@@ -167,6 +167,28 @@ pub fn register(factory: &mut ActionFactory) {
     factory.register("response-curve", build);
 }
 
+/// The registry's facts about this kind (16 S47-S50).
+pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+    ActionDeclaration {
+        tag: "response-curve",
+        name: "Response Curve",
+        heading: Heading::AxisAndHat,
+        inputs: &[InputType::JoystickAxis],
+        points: Points::Out,
+        point_type: None,
+        changes_value: true,
+        runs_while_paused: false,
+        keeps_memory: false,
+        has_feedback_state: false,
+        is_timing_box: false,
+        what_it_does: "Reshapes how the axis responds.",
+        form: "action_plugins/response_curve/ResponseCurveAction.qml",
+        icon: "\u{f18c}",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

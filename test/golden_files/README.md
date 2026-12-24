@@ -23,6 +23,7 @@ Paths are under `native/crates/` (or as written). A file used by several tests l
 
 | File or folder | Read by |
 |---|---|
+| `action_registry.json` | `core/src/action_registry/tests.rs` (core's stand-in table), `actions/tests/registry.rs` (the real table must equal it) |
 | `axis_math.json` | `actions/src/math.rs` |
 | `calibration_expected.json` | `ui/src/backends/calibration/tests.rs` |
 | `control_answers.json` | `core/src/control.rs`, `core/src/control/tests.rs` |
