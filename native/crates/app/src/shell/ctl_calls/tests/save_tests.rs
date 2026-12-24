@@ -36,6 +36,9 @@ impl gremlin_ui::main_window::backend::api_save::SaveSteps for HostSteps<'_> {
     fn unfinished(&mut self) -> Result<Vec<String>, gremlin_ui::main_window::MainError> {
         Ok(self.0.unfinished_boxes())
     }
+    fn characters_replaced(&mut self) -> bool {
+        self.0.characters_replaced()
+    }
     fn write(&mut self, path: &str) -> gremlin_ui::main_window::backend::api_save::Written {
         use gremlin_ui::main_window::backend::api_save::Written;
         match self.0.save(Path::new(path)) {
@@ -434,5 +437,49 @@ fn the_exit_and_the_save_ask_the_one_main_window() {
         *window.asked.lock().unwrap(),
         ["contains_unsaved", "api_save"]
     );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// 04 S110 (changed 2026-12-24, D-04-ENCODING-SAVE): a profile opened from a file with a byte that
+// isn't UTF-8 (replaced on reading) is not written by profile.save until confirm: true: the call
+// is refused with the question and the file stays byte for byte; one confirmed save writes it
+// (the placeholder) and the next save asks nothing. Fails on the old code: profile.save wrote the
+// placeholder at once (CP-18: Temp\xe9 became Temp\xef\xbf\xbd).
+#[test]
+fn profile_save_of_a_file_with_replaced_characters_asks_until_confirmed() {
+    let dir = temp_dir("save-replaced");
+    let (world, path) = ops_profile("ctl-save-replaced");
+    // The same profile with a stray byte in a comment after the root element.
+    let mut bytes = std::fs::read(&path).unwrap();
+    bytes.extend_from_slice(b"\n<!-- Temp\\\xe9 -->\n");
+    std::fs::write(&path, &bytes).unwrap();
+    world.host.load(&path).unwrap();
+    world.host.set_profile_path(Some(path.clone()));
+    assert!(world.host.characters_replaced());
+    let (api, _) = batch_api_over(
+        &dir,
+        None,
+        Vec::new(),
+        true,
+        ProfileWindow::over(&world.host),
+    );
+    let question = "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?";
+    for args in [json!({}), json!({"confirm": false})] {
+        let got = api.dispatch("profile.save", Some(&args));
+        assert_eq!(got["code"], "refused", "{got}");
+        assert_eq!(got["error"], question, "{got}");
+        assert_eq!(std::fs::read(&path).unwrap(), bytes, "nothing was written");
+    }
+    // Confirmed: unfinished boxes still ask their own question, so leave them out.
+    let got = api.dispatch(
+        "profile.save",
+        Some(&json!({"confirm": true, "without_unfinished": true})),
+    );
+    assert_eq!(got["result"]["saved"], true, "{got}");
+    let saved = std::fs::read(&path).unwrap();
+    assert!(!saved.contains(&0xE9), "the stray byte is not written back");
+    assert!(!world.host.characters_replaced(), "the flag cleared");
+    let got = api.dispatch("profile.save", Some(&json!({})));
+    assert_eq!(got["result"]["saved"], true, "a second save asks nothing: {got}");
     let _ = std::fs::remove_dir_all(dir);
 }

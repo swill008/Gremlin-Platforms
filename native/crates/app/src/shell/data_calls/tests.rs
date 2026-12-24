@@ -1776,3 +1776,27 @@ fn an_api_edit_is_marked_by_api_whoever_saves() {
     assert!(!entries[0].0.contains("(by API)"), "{entries:?}");
     assert_eq!(entries[0].1, Value::Null);
 }
+
+/// 04 S110 (changed 2026-12-24): profile.export of a profile read with replaced characters writes
+/// the placeholder too, so it asks the Save's question: refused with the sentence and nothing
+/// written, unless confirm: true. Fails on the old code: the copy was written at once.
+#[test]
+fn export_of_replaced_characters_is_refused_unless_confirmed() {
+    let desk = desk();
+    desk.ok("bindings.add", keyboard_add(3));
+    desk.with(|m| m.note_characters_replaced());
+    let path = desk.dir.0.join("replaced-copy.xml");
+    let args = json!({"path": path.display().to_string()});
+    let answer = desk.call("profile.export", args.clone());
+    assert_eq!(answer["code"], "refused", "{answer}");
+    assert_eq!(
+        answer["error"],
+        "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?"
+    );
+    assert!(!path.exists(), "nothing was written");
+    let written = desk.ok(
+        "profile.export",
+        json!({"path": path.display().to_string(), "confirm": true}),
+    );
+    assert_eq!(written["bytes"], std::fs::read(&path).unwrap().len());
+}

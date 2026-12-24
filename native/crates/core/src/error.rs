@@ -196,6 +196,10 @@ pub enum GremlinError {
 pub const CHARACTERS_REPLACED_SENTENCE: &str =
     "Some characters in this file couldn't be read and were replaced.";
 
+/// The question before a profile that was opened with replaced characters is written (04 S110,
+/// D-04-ENCODING-SAVE): the window's question and the control API's `refused` answer.
+pub const CHARACTERS_REPLACED_SAVE_QUESTION: &str = "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?";
+
 /// ONE-TIME (OT-8): what an old-layout file says (04 S25, 16 S304, S305).
 pub const OLD_LAYOUT_SENTENCE: &str = "This file uses the old layout. Update it to open it.";
 

@@ -22,6 +22,7 @@ Item {
 
     readonly property alias saveBeforeContinueDialog: _saveBeforeContinueDialog
     readonly property alias unfinishedGate: _unfinishedGate
+    readonly property alias replacedGate: _replacedGate
     readonly property alias lastProfileGate: _lastProfileGate
     readonly property alias noModuleGate: _noModuleGate
     readonly property alias saveResultDialog: _saveResultDialog
@@ -88,6 +89,12 @@ Item {
     // Asks before a save leaves out unfinished actions (saveProfileChecked).
     DismissibleDialog {
         id: _unfinishedGate
+    }
+
+    // Asks before a save writes a placeholder over characters that couldn't be read
+    // (saveProfileChecked; 04 S110).
+    DismissibleDialog {
+        id: _replacedGate
     }
 
     // The profile used last didn't open at start: forget it, or keep it

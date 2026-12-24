@@ -189,7 +189,7 @@ fn usage_errors_match_python() {
     );
     wrong(
         &["profile", "load"],
-        "usage: gremlin-ctl profile [-h] [--without-unfinished]\n                           {load,save,export} [file]\n",
+        "usage: gremlin-ctl profile [-h] [--without-unfinished] [--confirm]\n                           {load,save,export} [file]\n",
         "profile load needs a file",
     );
     wrong(

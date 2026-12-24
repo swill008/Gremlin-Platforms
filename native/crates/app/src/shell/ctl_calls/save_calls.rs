@@ -21,11 +21,26 @@ pub(crate) fn without_unfinished_arg() -> Arg {
     )
 }
 
-/// `profile.save {without_unfinished?}` (13 S20, S61; 04 S11).
+/// The argument that says yes to the replaced-characters question (04 S110, D-04-ENCODING-SAVE).
+pub(crate) const CONFIRM: &str = "confirm";
+
+/// `confirm`'s declaration (`profile.save`, `profile.export`).
+pub(crate) fn confirm_arg() -> Arg {
+    Arg::new(ArgType::Bool).help(
+        "true: write it although the file this profile was read from had characters that \
+         couldn't be read and were replaced, so the written file holds a placeholder there \
+         (04 S110); without it the call is refused with that question. One confirmed save \
+         clears it. program.exit/restart and qml.debug.start with save: true are refused the \
+         same way; run profile.save {confirm: true} first.",
+    )
+}
+
+/// `profile.save {without_unfinished?, confirm?}` (13 S20, S61; 04 S11, S110).
 pub(super) fn profile_save(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     save_checked(
         p,
         args.get(WITHOUT_UNFINISHED) == Some(&Value::Bool(true)),
+        args.get(CONFIRM) == Some(&Value::Bool(true)),
         "The profile wasn't saved",
         "",
     )
@@ -34,17 +49,21 @@ pub(super) fn profile_save(p: &Parts, args: &Map<String, Value>) -> Result<Value
 /// Saves the open profile as `profile.save` does, through the main window's one `api_save`
 /// call (04 S11): while the save would leave unfinished boxes out it is `busy`, naming each
 /// ("<box name> in <control> (<mode>): <first error>", the window's list), and nothing is saved
-/// or changed, unless `without` (the window's "Save without them"). The answer's `left_out` names
+/// or changed, unless `without` (the window's "Save without them"); `refused` with the
+/// replaced-characters question (04 S110) unless `confirm`. The answer's `left_out` names
 /// what the save left out; a save that failed or wrote only the profile is an error that still
 /// carries `left_out` (the save takes the boxes out before it writes). `refused` opens the busy
 /// text and `other` adds the caller's other way out.
 pub(crate) fn save_checked(
     p: &Parts,
     without: bool,
+    confirm: bool,
     refused: &str,
     other: &str,
 ) -> Result<Value, CallError> {
-    let asked = json!([{WITHOUT_UNFINISHED: without, "refused": refused, "other": other}]);
+    let asked = json!([{
+        WITHOUT_UNFINISHED: without, CONFIRM: confirm, "refused": refused, "other": other
+    }]);
     // Not grouped in History: a profile save is several entries; each is marked "(by API)".
     let answer = gremlin_core::history::made_by("api", || backend_call(p, "api_save", &asked))?;
     let Some(text) = answer["error"].as_str() else {

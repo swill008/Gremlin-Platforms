@@ -71,7 +71,7 @@ options:
   -h, --help    show this help message and exit
 "#;
 
-pub const HELP_PROFILE: &str = r#"usage: gremlin-ctl profile [-h] [--without-unfinished]
+pub const HELP_PROFILE: &str = r#"usage: gremlin-ctl profile [-h] [--without-unfinished] [--confirm]
                            {load,save,export} [file]
 
 loads, saves or exports the profile
@@ -84,6 +84,8 @@ options:
   -h, --help            show this help message and exit
   --without-unfinished  save or export without the unfinished boxes (the answer
                         names them); otherwise they make the call busy
+  --confirm             save or export although the file had characters that
+                        couldn't be read; otherwise the call is refused
 "#;
 
 pub const HELP_COMMANDS: &str = r#"usage: gremlin-ctl commands [-h]

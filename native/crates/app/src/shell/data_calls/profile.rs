@@ -146,11 +146,19 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
         ));
     }
     let without = flag(args, crate::shell::ctl_calls::WITHOUT_UNFINISHED);
+    let confirm = flag(args, crate::shell::ctl_calls::CONFIRM);
     let (text, devices, left_out) = with_model(w, |model| {
         // Writing over the open profile's own file would be a Save without History.
         if model.fpath().is_some_and(|own| folded(own) == target) {
             return Err(CallError::new(
                 "That is the open profile's own file; profile.save saves it.",
+                Code::Refused,
+            ));
+        }
+        // The copy holds the placeholder too (04 S110): the Save's question, answered by confirm.
+        if model.characters_replaced() && !confirm {
+            return Err(CallError::new(
+                gremlin_core::error::CHARACTERS_REPLACED_SAVE_QUESTION,
                 Code::Refused,
             ));
         }

@@ -127,6 +127,8 @@ impl ProfileModel {
         let mut bytes = "\u{feff}".as_bytes().to_vec();
         bytes.extend_from_slice(text.as_bytes());
         write(path, &bytes)?;
+        // The file now holds the placeholders: the question was answered once (04 S110).
+        self.characters_replaced = false;
         let before = self.saved_snapshot.clone();
         self.fpath = Some(path.to_path_buf());
         self.set_saved(text.clone());

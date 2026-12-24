@@ -289,6 +289,7 @@ fn end_program(
             let answer = super::save_checked(
                 p,
                 without_unfinished,
+                false,
                 "The program is not ended and the profile wasn't saved",
                 ", or discard: true to end without saving",
             )?;

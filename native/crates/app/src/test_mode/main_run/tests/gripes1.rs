@@ -486,6 +486,9 @@ impl ProfilePort for Profile {
     fn has_unsaved_changes(&self) -> bool {
         self.0.has_unsaved_changes()
     }
+    fn characters_replaced(&self) -> bool {
+        self.0.characters_replaced()
+    }
     fn looks_unsaved(&self) -> bool {
         self.0.looks_unsaved()
     }

@@ -55,11 +55,29 @@ impl BackendRules {
     /// raises.
     pub fn save_profile(&self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
         gremlin_core::trace_response::timed("profile.save", || {
-            self.save_profile_steps(host, qml_url)
+            self.save_profile_steps(host, qml_url, false)
         })
     }
 
-    fn save_profile_steps(&self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
+    /// `saveProfileConfirmed(qml_url)` (slot): as `save_profile`, after the person (or the API's
+    /// `confirm: true`) said yes to the replaced-characters question (04 S110): the one way a
+    /// profile read with replaced characters is written.
+    pub fn save_profile_confirmed(
+        &self,
+        host: &mut dyn BackendHost,
+        qml_url: Option<&str>,
+    ) -> bool {
+        gremlin_core::trace_response::timed("profile.save", || {
+            self.save_profile_steps(host, qml_url, true)
+        })
+    }
+
+    fn save_profile_steps(
+        &self,
+        host: &mut dyn BackendHost,
+        qml_url: Option<&str>,
+        confirmed: bool,
+    ) -> bool {
         *self.save_problem.borrow_mut() = String::new();
         // Why the profile itself wasn't written, for last_save_problem only.
         *self.save_failure.borrow_mut() = String::new();
@@ -68,6 +86,13 @@ impl BackendRules {
         if path.is_empty() || path == "." {
             *self.save_failure.borrow_mut() =
                 "The profile wasn't saved because it has no file yet. Save it with a file name first.".to_owned();
+            return false;
+        }
+        // 04 S110: a profile read with replaced characters is written only once confirmed;
+        // every save (File > Save, the exits' saves, the API's) comes through here.
+        if !confirmed && host.profile_characters_replaced() {
+            *self.save_failure.borrow_mut() =
+                gremlin_core::error::CHARACTERS_REPLACED_SAVE_QUESTION.to_owned();
             return false;
         }
         // Written first: a save that fails leaves the profile on its file.

@@ -17,6 +17,8 @@ struct Steps {
     /// The look after the write fails.
     after_fails: bool,
     writes: Vec<String>,
+    /// The profile was read with replaced characters.
+    replaced: bool,
 }
 
 fn steps(path: &'static str, boxes: &[&str], written: Written) -> Steps {
@@ -27,6 +29,7 @@ fn steps(path: &'static str, boxes: &[&str], written: Written) -> Steps {
         prunes: true,
         after_fails: false,
         writes: Vec::new(),
+        replaced: false,
     }
 }
 
@@ -39,6 +42,9 @@ impl SaveSteps for Steps {
             return Err(MainError::Internal("no look".to_owned()));
         }
         Ok(self.boxes.clone())
+    }
+    fn characters_replaced(&mut self) -> bool {
+        self.replaced
     }
     fn write(&mut self, path: &str) -> Written {
         self.writes.push(path.to_owned());
@@ -169,4 +175,36 @@ fn a_failed_write_whose_second_look_fails_claims_no_removed_boxes() {
         answer["error"],
         "The profile wasn't saved: The disk is full."
     );
+}
+
+/// 04 S110: a profile read with replaced characters is not written without `confirm: true`; the
+/// answer is `refused` with the question's sentence. Fails on the old code: the save wrote it.
+#[test]
+fn replaced_characters_make_the_save_refused_until_confirmed() {
+    let mut s = steps("a.xml", &[], Written::Whole);
+    s.replaced = true;
+    let answer = call(&mut s, json!({}));
+    assert_eq!(answer["code"], "refused");
+    assert_eq!(
+        answer["error"],
+        "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?"
+    );
+    assert!(s.writes.is_empty(), "nothing is written");
+    let answer = call(&mut s, json!({"confirm": false}));
+    assert_eq!(answer["code"], "refused");
+    let answer = call(&mut s, json!({"confirm": true}));
+    assert_eq!(answer["saved"], true, "{answer}");
+    assert_eq!(s.writes, vec!["a.xml".to_owned()]);
+}
+
+/// 04 S110: the window asks the same question in the same words before File > Save (and every
+/// save through `saveProfileChecked`) writes a profile opened with replaced characters, and a yes
+/// goes to the confirmed save. Fails on the old code: `saveProfileChecked` never asked.
+#[test]
+fn the_window_asks_the_replaced_characters_question_before_its_save() {
+    let qml = crate::qml_text_tests::src(include_str!("../../../../../../../qml/MainProfileSave.qml"));
+    assert!(qml.contains(gremlin_core::error::CHARACTERS_REPLACED_SAVE_QUESTION));
+    assert!(qml.contains("backend.charactersReplaced()"));
+    assert!(qml.contains("backend.saveProfileConfirmed(path)"));
+    assert!(qml.contains("\"Save Anyway\""));
 }

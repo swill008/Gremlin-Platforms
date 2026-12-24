@@ -487,7 +487,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     );
     reg(
         "profile.export",
-        CallSpec::new("Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.")
+        CallSpec::new("Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; refused with the replaced-characters question unless confirm: true when the open profile was read from a file with replaced characters (04 S110); the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.")
             .arg("path", str_arg("The copy's full path.").required())
             .arg("overwrite", Arg::new(ArgType::Bool).help("Replace a file that is there."))
             .arg(
@@ -495,7 +495,8 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
                 Arg::new(ArgType::Bool).help(
                     "true: write the copy without the unfinished boxes, as a Save does (the answer's left_out names them); otherwise unfinished boxes make the call busy and nothing is written.",
                 ),
-            ),
+            )
+            .arg(crate::shell::ctl_calls::CONFIRM, crate::shell::ctl_calls::confirm_arg()),
         profile_export,
     );
     reg(

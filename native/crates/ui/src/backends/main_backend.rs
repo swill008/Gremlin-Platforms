@@ -61,6 +61,8 @@ pub trait ProfilePort: Send + Sync {
     fn has_unsaved_changes(&self) -> bool;
     /// `profile.looks_unsaved()`.
     fn looks_unsaved(&self) -> bool;
+    /// The open profile was read with replaced characters and not saved since (04 S110).
+    fn characters_replaced(&self) -> bool;
     /// `profile.to_xml(Path(path))`.
     fn save(&self, path: &str) -> Result<(), SaveIssue>;
     /// `profile.Profile()` to read into.
@@ -793,6 +795,9 @@ impl BackendHost for RustHost<'_> {
             message: message.to_owned(),
             details: details.to_owned(),
         });
+    }
+    fn profile_characters_replaced(&mut self) -> bool {
+        self.ports().profile.characters_replaced()
     }
     fn profile_to_xml(&mut self, path: &str) -> Result<(), SaveIssue> {
         self.ports().profile.save(path)

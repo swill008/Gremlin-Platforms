@@ -122,13 +122,16 @@ fn api() -> Arc<ControlApi> {
     );
     echo(
         "profile.save",
-        CallSpec::new("profile.save").arg("without_unfinished", flag()),
+        CallSpec::new("profile.save")
+            .arg("without_unfinished", flag())
+            .arg("confirm", flag()),
     );
     echo(
         "profile.export",
         CallSpec::new("profile.export")
             .arg("path", Arg::new(ArgType::Str).required())
-            .arg("without_unfinished", flag()),
+            .arg("without_unfinished", flag())
+            .arg("confirm", flag()),
     );
     echo("program.version", CallSpec::new("program.version"));
     echo("program.paths", CallSpec::new("program.paths"));
@@ -665,6 +668,12 @@ fn the_without_unfinished_flag_goes_with_the_save_export_and_exit_words() {
             json!({"without_unfinished": true}),
         ),
         (vec!["profile", "save"], "profile.save", json!({})),
+        // 04 S110a: --confirm answers the replaced-characters question.
+        (
+            vec!["profile", "save", "--confirm"],
+            "profile.save",
+            json!({"confirm": true}),
+        ),
         (
             vec!["program", "exit", "save", "--without-unfinished"],
             "program.exit",

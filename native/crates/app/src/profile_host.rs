@@ -887,6 +887,12 @@ impl ProfileHost {
         self.with_open(|open| open.mode_names())
     }
 
+    /// Whether the open profile was read with replaced characters and not saved since: its
+    /// Save asks first (04 S110).
+    pub fn characters_replaced(&self) -> bool {
+        self.with_open(|open| open.characters_replaced())
+    }
+
     /// `self.profile.library.unfinished_actions()`.
     pub fn unfinished_actions(&self) -> Vec<String> {
         self.with_open(|open| open.unfinished_actions())
