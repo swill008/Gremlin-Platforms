@@ -3607,3 +3607,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | WORLD-CORE workflow: Opus write (c6fbdef69, 26 min) + Opus check (fix-needed, 11 findings) + Opus apply (8c688a1c9, 16 min); 3 questions for the user | new design write + check + apply | rough guess 40-60 min | 56 min | 14:05-15:01 |
 | 2026-12-24 | Lead: two mock-up pictures on the real editor screenshot (no bands + grid + mode tag; a labelled frame), script-drawn | mock-up pictures | 5-10 min | 4 min | 15:59-16:03 |
 | 2026-12-24 | Lead: trial 9 release warm-up (j3b, pf9/trial9 423d2178a) | release build (warm) | 10-20 min | 4 min | 15:06-15:10 |
+| 2026-12-24 | WORLD2 (Sonnet, no cargo): answers 2a (arrival_shifts owner; Device Pack, Library configuration, profile.import) + 3a (13 S125) + Sonnet check (no defect) | agent fix + check | 15-25 min | 8 min | 15:04-15:12 |
