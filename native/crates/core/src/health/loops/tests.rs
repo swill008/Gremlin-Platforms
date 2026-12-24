@@ -48,7 +48,7 @@ fn a_loop_through_a_wait_box_is_no_line() {
 /// The check is listed last, with its label and the API's fix text (13 S74).
 #[test]
 fn the_check_has_its_label_and_fix() {
-    assert_eq!(*crate::health::CHECKS.last().unwrap(), "loop");
+    assert_eq!(crate::health::CHECKS[5], "loop");
     assert_eq!(crate::health::label("loop"), "Loop without a Wait box");
     assert_eq!(
         crate::health::fix("loop"),

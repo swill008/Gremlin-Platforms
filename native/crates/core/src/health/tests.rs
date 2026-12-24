@@ -238,8 +238,9 @@ fn tables_cover_every_check() {
         );
     }
     assert_eq!(label("notFound"), "Binding output not found");
-    // The loop check is the last of six (01 S197, S269).
-    assert_eq!(CHECKS.len(), 6);
+    // The loop check follows the five row checks (01 S197, S269); the box check comes last
+    // (16 S5).
+    assert_eq!(CHECKS.len(), 7);
     assert_eq!(CHECKS[5], "loop");
 }
 

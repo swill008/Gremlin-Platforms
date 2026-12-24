@@ -225,6 +225,23 @@ impl ActionRules {
         Written::Node(written)
     }
 
+    /// A finished box of a known kind whose settings its write hook can't load (16 S5): what
+    /// Health lists and the Binding Flow Editor marks. Only the settings count: the hook reads
+    /// the box under a well-formed id (the Run takes any id), and a box missing only its
+    /// `action-label` or `activation-mode` is not one ([`Self::write`] still keeps it as
+    /// written).
+    pub fn settings_unreadable(&self, action: &Element, ctx: &WriteCtx<'_>) -> bool {
+        let Some(hook) = action.attribute("type").and_then(|t| self.writers.get(t)) else {
+            return false;
+        };
+        if !self.is_valid(action) {
+            return false;
+        }
+        let mut probe = action.clone();
+        probe.set_attribute("id", "00000000-0000-4000-8000-000000000000");
+        hook(&probe, ctx).is_none()
+    }
+
     /// Registers (or replaces) the rule of `tag`; `name` is the action type's shown name.
     pub fn register(&mut self, tag: &str, name: &'static str, rule: ValidityRule) {
         self.entries.insert(tag.to_owned(), Entry { name, rule });
