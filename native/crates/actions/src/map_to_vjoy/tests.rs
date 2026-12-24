@@ -900,9 +900,11 @@ fn a_press_by_a_timer_during_a_pause_leaves_no_hold() {
 }
 
 /// A press that finds the sequence still under way (its release was dropped in a Pause)
-/// resets it and only sets the buttons: nothing is left that no release would end.
+/// resets it and holds what the reset sends until that control's next release (06 S191,
+/// question 19 a): once the button is released, nothing is left down. No probe taps: vJoy
+/// is read directly.
 #[test]
-fn a_reset_after_a_dropped_release_holds_nothing() {
+fn a_reset_after_a_dropped_release_lets_go_on_its_next_release() {
     for tag in ["tempo", "double-tap"] {
         let live = Live::new(&two_inputs("c", &with_timers(tag)), register_containers);
         live.send(button(1, true));
@@ -911,8 +913,8 @@ fn a_reset_after_a_dropped_release_holds_nothing() {
         lock(&live.wiring).apply(Request::Resume);
         live.send(button(1, true));
         live.advance(300);
-        live.send(button(2, true));
-        live.send(button(2, false));
+        live.send(button(1, false));
+        live.advance(600);
         assert!(!on(&live.rec), "{tag}");
     }
 }
