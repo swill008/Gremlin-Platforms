@@ -327,6 +327,56 @@ impl OscDevice {
         true
     }
 
+    /// A FlowEditor step's Undo or Redo of an in-place edit (an OSC input's address edited from its box): the input
+    /// with `row`'s uid set to `row` where it is, in memory (`OscRows::replace`; its place in the list kept). Ok(false),
+    /// nothing changed, when no input has that uid (the caller puts it back). Says nothing.
+    pub fn replace_input_unsaved(&self, row: &Doc) -> Result<bool, RowError> {
+        self.with_rows(|rows| rows.replace(row))
+    }
+
+    /// OSC's targets list as changed in memory and not saved yet (an insert's Create, an in-place edit); None when
+    /// nothing waits (the file's list stands).
+    pub fn targets_unsaved(&self) -> Option<Vec<Doc>> {
+        lock(&self.state.inner).targets.clone()
+    }
+
+    /// A Send OSC target (`id`, `name`, `host`, `port`) put in place of the one with its id, where it is, in memory:
+    /// every reader sees it at once, `dirty()` (the title's `*`), the next File › Save Profile writes it. Ok(false),
+    /// nothing changed, when no target has its id or it is the same already. Says nothing. Err: OSC's targets
+    /// couldn't be read.
+    pub fn replace_target_unsaved(&self, target: &Doc) -> Result<bool, String> {
+        let id = target_id(target);
+        let all = self.files.read_targets().map_err(|e| e.to_string())?;
+        let Some(at) = all.iter().position(|held| target_id(held) == id) else {
+            return Ok(false);
+        };
+        let mut fresh: Doc = ["id", "name", "host", "port"]
+            .into_iter()
+            .filter_map(|key| Some((key.to_owned(), target.get(key)?.clone())))
+            .collect();
+        let mut next = || self.files.new_id();
+        if let Some(clean) = osc_files::clean_targets(
+            Some(&Value::Array(vec![Value::Object(fresh.clone())])),
+            &mut next,
+        )
+        .map_err(|e| e.to_string())?
+        .pop()
+        {
+            fresh = clean;
+        }
+        let mut held = all[at].clone();
+        held.extend(fresh);
+        if held == all[at] {
+            return Ok(false);
+        }
+        let mut all = all;
+        all[at] = held;
+        let mut inner = lock(&self.state.inner);
+        inner.targets = Some(all);
+        inner.rows.changed();
+        Ok(true)
+    }
+
     /// `load_dict(data, keep_unreadable=...)`.
     pub fn load_dict(&self, data: &Value, keep_unreadable: bool) {
         self.with_rows(|r| r.load_dict(data, keep_unreadable));

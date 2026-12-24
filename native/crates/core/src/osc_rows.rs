@@ -1023,6 +1023,61 @@ impl OscRows {
         Ok(())
     }
 
+    /// The input with `row`'s uid set to `row` (a row as OSC's file holds one: `type`, `label` = its address, `id`,
+    /// and [`SETTING_KEYS`]) where it is: its place in the list is kept (an Undo of an in-place edit gives the list
+    /// back exactly). Ok(false), nothing changed, when no input has that uid; Ok(true) when it is there (changed or
+    /// already the same). Refused, nothing changed, by the rules `create` and `update` apply (the address, the
+    /// settings, the type and its mode, an address or a number another input has).
+    pub fn replace(&mut self, row: &Map<String, Value>) -> Result<bool, RowError> {
+        let uid = row.get("uid").map(value_str).unwrap_or_default();
+        let Some(at) = self.position(&uid) else {
+            return Ok(false);
+        };
+        let mut new = self.rows[at].clone();
+        new.label = check_address(row.get("label").unwrap_or(&Value::Null))?;
+        let settings: Map<String, Value> = SETTING_KEYS
+            .iter()
+            .filter_map(|key| Some(((*key).to_owned(), row.get(*key)?.clone())))
+            .collect();
+        for (key, value) in check_settings(&settings)? {
+            new.apply(&key, &value);
+        }
+        if let Some(kind) = row
+            .get("type")
+            .and_then(Value::as_str)
+            .and_then(|name| InputType::from_name(name).ok())
+        {
+            new.input_type = kind;
+        }
+        if let Some(id) = row.get("id").and_then(Value::as_i64) {
+            new.input_id = id;
+        }
+        if new.range_min == new.range_max {
+            return err("OSC range needs two different ends".to_owned());
+        }
+        if type_of_mode(&new.mode, &new.enc_output) != new.input_type {
+            return err(format!(
+                "OSC mode {} doesn't fit {}",
+                new.mode,
+                py_type_name(new.input_type)
+            ));
+        }
+        self.check_unique(&new, Some(at))?;
+        if self
+            .rows
+            .iter()
+            .enumerate()
+            .any(|(i, r)| i != at && r.input_type == new.input_type && r.input_id == new.input_id)
+        {
+            return err(format!("OSC input number {} is taken", new.input_id));
+        }
+        if new != self.rows[at] {
+            self.rows[at] = new;
+            self.changed();
+        }
+        Ok(true)
+    }
+
     /// `update(uid, **settings)`: changes per-input settings. A mode change to or from axis
     /// moves the input to the other type (lowest free number there; uid kept).
     pub fn update(&mut self, uid: &str, settings: &Map<String, Value>) -> Result<OscRow, RowError> {

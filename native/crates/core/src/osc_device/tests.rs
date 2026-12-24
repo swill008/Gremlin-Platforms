@@ -448,3 +448,20 @@ fn a_target_id_here_already_is_not_added_again_and_undo_takes_it_out_once() {
     );
     assert!(fx.device.dirty());
 }
+
+/// An in-place replace onto another input's address is refused (OSC's own rule), and nothing changes.
+#[test]
+fn an_in_place_replace_onto_another_inputs_address_is_refused() {
+    let fx = fixture(None, false);
+    for n in 1..=2 {
+        let row = map(
+            &json!({"uid": format!("o{n}"), "type": "button", "id": n, "label": format!("/f/{n}")}),
+        );
+        fx.device.create_from_row(&row).unwrap();
+    }
+    let before = fx.device.to_dict();
+    let mut clash = map(&fx.device.by_uid("o2").unwrap().to_json());
+    clash.insert("label".into(), json!("/f/1"));
+    assert!(fx.device.replace_input_unsaved(&clash).is_err());
+    assert_eq!(fx.device.to_dict(), before);
+}
