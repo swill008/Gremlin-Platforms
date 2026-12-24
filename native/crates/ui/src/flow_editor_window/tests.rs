@@ -722,7 +722,7 @@ fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
         }],
         round: None,
         actions: vec!["Tempo".to_owned()],
-        outputs: vec!["Key A".to_owned()],
+        outputs: Vec::new(),
         steps_us: vec![("Tempo".to_owned(), 20)],
     }
 }
@@ -749,18 +749,17 @@ fn lights_keep_only_the_newest_record() {
     );
     assert_eq!(
         lights["status"],
-        "Last press: Button 1 → Key A in 0.02 ms end to end"
+        "Last press: Button 1 in 0.02 ms end to end"
     );
 
-    // 16 S112: the whole input's measured time, to three decimals under 0.01 ms, and the
-    // output as the row chips write it.
+    // 16 S112: the whole input's measured time, to three decimals under 0.01 ms (where it went,
+    // named by the row chips' owner: `lights::tests`).
     let mut quick = record(1.0, "t1", 1);
-    quick.outputs = vec!["vJoy 1 button 5".to_owned()];
     quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
     ed.live(LiveNews::Path(quick));
     assert_eq!(
         parsed(&ed.lights_json())["status"],
-        "Last press: Button 1 → vJoy 1 Button 5 in 0.004 ms end to end"
+        "Last press: Button 1 in 0.004 ms end to end"
     );
 
     ed.live(LiveNews::Path(record(0.0, "t1", 1)));
@@ -769,7 +768,7 @@ fn lights_keep_only_the_newest_record() {
     assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
     assert_eq!(
         parsed(&ed.status_json())["last"],
-        "Last release: Button 1 → Key A in 0.02 ms end to end"
+        "Last release: Button 1 in 0.02 ms end to end"
     );
 
     ed.live(LiveNews::Stopped);

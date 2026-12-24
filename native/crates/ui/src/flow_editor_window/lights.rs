@@ -7,14 +7,16 @@
 //! (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a lit
 //! connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
 //! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", 16 S112). The times are the
-//! record's own words (`time_text`, the Path row's too).
+//! record's own words (`time_text`, the Path row's too); an output is named by the row chips'
+//! owner (`binding_summary::action_destination`), its parts joined as S112 writes them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use gremlin_core::action_registry::WAIT;
+use gremlin_core::action_registry::{self, Heading, WAIT};
+use gremlin_core::binding_summary::{self, LINE_JOINER};
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::profile_model::normalize_uuid;
-use gremlin_core::wiring::path_record::{PathRecord, PathStep, Reason};
+use gremlin_core::wiring::path_record::{PathRecord, Reason};
 use serde_json::{json, Value};
 
 use super::chart::{start_control, Names};
@@ -37,19 +39,29 @@ fn value_text(value: f64) -> String {
     format!("{value:.2}")
 }
 
-/// An output as the row chips write it: "vJoy 1 button 5" is "vJoy 1 Button 5" (16 S112); the
-/// record's own words (the Path row's) stay as they are.
-fn output_text(output: &str) -> String {
-    let mut words: Vec<String> = output.split(' ').map(str::to_owned).collect();
-    if words.len() >= 4
-        && words[0] == "vJoy"
-        && matches!(words[2].as_str(), "button" | "axis" | "hat")
-    {
-        let mut kind: Vec<char> = words[2].chars().collect();
-        kind[0] = kind[0].to_ascii_uppercase();
-        words[2] = kind.into_iter().collect();
+/// Where the event went (16 S112): each box under the **Map to** heading that ran and did not
+/// stop, once, in run order, named by the row chips' owner with S112's joiner ("vJoy 1 Button
+/// 5", "vJoy 1 X Axis").
+fn outputs(record: &PathRecord, names: &Names) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut shown: Vec<String> = Vec::new();
+    for step in record.steps.iter().filter(|s| s.stop.is_none()) {
+        if !seen.insert(normalize_uuid(&step.box_id)) {
+            continue;
+        }
+        let Some(action) = names.profile.action(&step.box_id) else {
+            continue;
+        };
+        let tag = action.attribute("type").unwrap_or(&step.kind);
+        if !action_registry::get(tag).is_some_and(|d| d.heading == Heading::MapTo) {
+            continue;
+        }
+        let to = binding_summary::action_destination(names.facts, action, LINE_JOINER);
+        if !to.is_empty() && !shown.contains(&to) {
+            shown.push(to);
+        }
     }
-    words.join(" ")
+    shown
 }
 
 /// The status bar's line for the event (16 S66, S112).
@@ -63,10 +75,10 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
         Some((kind, id)) => control_label(names.facts, &record.device, kind, id),
         None => record.control.clone(),
     };
-    let to = if record.outputs.is_empty() {
+    let shown = outputs(record, names);
+    let to = if shown.is_empty() {
         String::new()
     } else {
-        let shown: Vec<String> = record.outputs.iter().map(|o| output_text(o)).collect();
         format!(" → {}", shown.join(", "))
     };
     // The whole input's measured time (16 S112), in the Path row's words.
@@ -76,34 +88,14 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
     )
 }
 
-/// The start a binding of this record ran from (or ran up to a box that stopped it), with its
-/// number: two modes' bindings can share a number, so a step finds its start by the
-/// connection it came in on, not by the number alone.
-struct RanStart {
-    n: u32,
-    start: String,
-}
-
-/// The connection that brought `step` its value: the record's, or, for a box reached straight
-/// from the start (the record's form gives that step none, 06 S196), the start's own
-/// connection to it (16 S107: the line through the gates), from a start of its binding.
-fn came_in_on(step: &PathStep, graph: &FlowGraph, ran: &[RanStart]) -> Option<String> {
-    if let Some(came) = &step.came_in_on {
-        return Some(came.clone());
-    }
-    let to = normalize_uuid(&step.box_id);
+/// The start that sends on `connection`, among the starts of the bindings that ran (or ran up
+/// to a box that stopped them): two modes' bindings can share a number, so a box reached
+/// straight from a start finds it by the connection it came in on (06 S196), the one line
+/// through the gates (16 S107).
+fn start_sending<'a>(connection: &str, graph: &FlowGraph, ran: &'a [String]) -> Option<&'a str> {
     ran.iter()
-        .filter(|r| r.n == step.binding)
-        .flat_map(|r| graph.outs(&r.start))
-        .find(|c| normalize_uuid(&c.to) == to)
-        .map(|c| c.id.clone())
-}
-
-/// The start that sends on `connection`, among the starts that ran.
-fn start_sending<'a>(connection: &str, graph: &FlowGraph, ran: &'a [RanStart]) -> Option<&'a str> {
-    ran.iter()
-        .find(|r| graph.outs(&r.start).iter().any(|c| c.id == connection))
-        .map(|r| r.start.as_str())
+        .find(|start| graph.outs(start).iter().any(|c| c.id == connection))
+        .map(String::as_str)
 }
 
 /// `lights_json` (2.1) of one record. `graph` is the open profile's (the records name the
@@ -124,7 +116,7 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
     };
     let mut boxes = Vec::new();
     let mut gates = Vec::new();
-    let mut ran: Vec<RanStart> = Vec::new();
+    let mut ran: Vec<String> = Vec::new();
     for reason in &record.bindings {
         let Some(start) = start_of(&reason.binding.mode, reason.binding.n) else {
             continue;
@@ -139,10 +131,7 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
                 .any(|s| s.binding == reason.binding.n && s.stop.as_ref() == Some(&reason.why));
         if reason.ran || stopped_at_a_box {
             boxes.push(json!({"id": start}));
-            ran.push(RanStart {
-                n: reason.binding.n,
-                start,
-            });
+            ran.push(start);
         } else {
             gates.push(json!({
                 "start": start,
@@ -176,10 +165,11 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             entry["stop"] = json!(format!("stopped here: {}", stop.stop_words()));
         }
         boxes.push(entry);
-        if let Some(came) = came_in_on(step, graph, &ran) {
+        // A Wait box that begins a later send came in on nothing: no connection lights.
+        if let Some(came) = &step.came_in_on {
             let from = match sent_by.get(came.as_str()) {
                 Some(id) => names.name(id),
-                None => start_sending(&came, graph, &ran)
+                None => start_sending(came, graph, &ran)
                     .map(|start| names.name(start))
                     .unwrap_or_default(),
             };

@@ -73,7 +73,8 @@ pub struct PathStep {
     pub kind: String,
     /// The kind's shown name.
     pub name: String,
-    /// The connection that brought it the value; None when it came straight from the start.
+    /// The connection that brought it the value, the start's own for a box reached straight
+    /// from the start (06 S196); None only for the Wait box that begins a later send's record.
     pub came_in_on: Option<String>,
     /// The connections it sent on, in the order it sent (16 S19).
     pub took: Vec<TakenConnection>,
@@ -234,8 +235,9 @@ pub fn note_reason(reason: impl FnOnce() -> Reason) {
     });
 }
 
-/// The engine runs box `box_id`, brought by the connection `came_in_on` (None from the start),
-/// with the axis value `value_in`. One check while no record is built.
+/// The engine runs box `box_id`, brought by the connection `came_in_on` (the start's own from
+/// the start; None for the Wait box whose timer sends), with the axis value `value_in`. One
+/// check while no record is built.
 pub fn note_step_begin(box_id: &str, came_in_on: Option<&str>, value_in: Option<f64>) {
     if !noting() {
         return;
