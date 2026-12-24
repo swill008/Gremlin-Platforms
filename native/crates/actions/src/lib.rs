@@ -45,6 +45,7 @@ pub mod action_feedback;
 pub(crate) mod log_once;
 pub mod plugin_table;
 pub mod props;
+pub mod registry; // 16 S47-S50: each kind's declaration, installed into core's registry
 #[cfg(test)]
 mod test_log;
 #[cfg(test)]
@@ -52,11 +53,13 @@ mod testkit;
 #[cfg(test)]
 mod unplug_tests;
 pub mod validity;
+pub mod wait; // 16 S29-S39: the Wait box (declaration now; WAIT adds the run object)
 
 use gremlin_core::wiring::ActionFactory;
 
 /// Registers every ported action with the factory.
 pub fn register_all(factory: &mut ActionFactory) {
+    registry::install();
     axis_delta::register(factory);
     axis_sensitivity::register(factory);
     chain::register(factory);

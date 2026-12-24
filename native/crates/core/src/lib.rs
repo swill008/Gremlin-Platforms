@@ -6,6 +6,7 @@
 pub const NAME: &str = "gremlin_core";
 
 pub mod action_analysis; // ACT-HOSTS part 3: a binding's sequence warnings (gremlin/action_analysis.py)
+pub mod action_registry; // 16 S47-S50: the one list of action kinds and their facts (BINDING-FLOW REG)
 pub mod action_tree; // ACT-HOSTS: a binding's action tree as the editors see it (gremlin/ui/profile.py)
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
@@ -38,6 +39,7 @@ pub mod facts; // 13 S132: the facts owner (named sections read now, kept and co
 pub mod file_refs;
 pub mod file_trace; // 01 S242: the Files row
 pub mod fingerprint;
+pub mod flow; // 16 S1-S27, S97: boxes, connections and places, the one walker (BINDING-FLOW FLOW)
 pub mod health;
 pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)
 pub mod history;

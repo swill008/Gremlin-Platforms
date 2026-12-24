@@ -16,8 +16,11 @@ mod inputs;
 mod library;
 mod load;
 mod load_error;
+pub mod refusal;
 mod saved;
 mod snapshots;
+mod undo_list;
+mod undo_record;
 
 pub mod actions;
 pub mod library_ops;
@@ -30,6 +33,8 @@ pub mod validity;
 mod tests;
 #[cfg(test)]
 mod tests_ops;
+#[cfg(test)]
+mod tests_undo;
 
 use std::borrow::Cow;
 use std::collections::hash_map::RandomState;
@@ -50,8 +55,12 @@ pub use library_ops::{
 };
 pub use load_error::ProfileLoadError;
 pub use modes::{DeletedMode, ModeChange, ModeEdit, RenamedMode};
+pub use refusal::Refusal;
 pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
+pub use undo_list::{
+    PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
+};
 pub use validity::{
     ActionDefaults, ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv,
     WriteHook, Written,
@@ -408,6 +417,10 @@ static NEXT_PROFILE_ID: AtomicU64 = AtomicU64::new(1);
 /// The open profile.
 pub struct ProfileModel {
     doc: Profile,
+    /// The one binding Undo list both windows and the pages share (16 S88-S93).
+    binding_undo: undo_list::BindingUndo,
+    /// A box's or control's settings dialog has edits open: Undo and Redo wait (16 S84).
+    settings_open: bool,
     /// Inputs per device in the order the profile keeps them; `doc.inputs` is these, flattened.
     groups: Vec<(String, Vec<Input>)>,
     settings: Settings,

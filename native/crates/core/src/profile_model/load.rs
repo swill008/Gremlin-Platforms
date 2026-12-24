@@ -40,6 +40,8 @@ impl ProfileModel {
             renamed: Vec::new(),
             mode_steps: modes::ModeSteps::default(),
             api_changed: Vec::new(),
+            binding_undo: undo_list::BindingUndo::default(),
+            settings_open: false,
             doc,
         }
     }
