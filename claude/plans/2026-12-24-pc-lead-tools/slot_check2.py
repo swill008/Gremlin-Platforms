@@ -20,12 +20,20 @@ def box_age():
             try: newest = max(newest, os.path.getmtime(f))
             except OSError: pass
     return int((time.time() - newest) / 60) if newest else -1
+def box_load():
+    try:
+        lines = [l.rstrip() for l in open(BOX + '/review/box-load.md', encoding='utf-8') if l.strip()]
+    except OSError:
+        return 'box-load.md missing'
+    keep = [l for l in lines if any(k in l.lower() for k in ('helpers', 'builds', 'free', 'of 14', 'of 4'))][:4]
+    return ' | '.join(keep)[:400] or (' | '.join(lines[:3])[:400])
 def report():
     b = busy()
     print(time.strftime('%H:%M'), f'SLOT-CHECK: PC agents writing in the last 4 min: {len(b)} of 20: ' + (', '.join(b) or 'none')
           + f'. Box: newest shared-folder file {box_age()} min old. Ask: can more run in parallel on the PC, does the box need work, has any workflow finished or stalled?')
     try: q = [l.rstrip() for l in open(Q, encoding='utf-8') if l.startswith('- [ ]')]
     except OSError: q = []
+    print('BOX LOAD: ' + box_load())
     print('READY QUEUE: ' + (str(len(q)) + ' open' if q else 'empty'))
     for l in q[:8]: print(l)
 if __name__ == '__main__':
