@@ -15,13 +15,20 @@
 //! The store never touches the profile, its model, its edit lock, Undo or History (16 S174,
 //! S175, S179).
 
+pub mod built_in;
 pub mod flow;
+pub mod gflow;
 pub mod names;
+pub mod starter;
+pub mod store;
 
+pub use built_in::{load_built_ins, BuiltInEntry};
 pub use flow::{
     number_open_ends, FlowFault, FlowLevel, FlowNote, FlowOscTarget, FlowTexts, NoteTarget,
     OpenEnd, SavedFlow,
 };
+pub use gflow::{read_gflow, write_gflow, FileUse, FlowFileError, FolderFacts};
+pub use store::{ItemOrigin, SavedAt};
 
 /// The extension of a flow file (16 S170, S187), without the dot.
 pub const GFLOW_EXT: &str = "gflow";
@@ -38,5 +45,6 @@ pub const FOLDER_NAME: &str = "action library";
 #[cfg(test)]
 mod tests {
     mod flow;
+    mod gflow;
     mod support;
 }
