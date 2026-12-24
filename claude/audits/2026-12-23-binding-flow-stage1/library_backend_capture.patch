@@ -1,0 +1,82 @@
+diff --git a/native/crates/app/src/library_owners/tests.rs b/native/crates/app/src/library_owners/tests.rs
+index b1836f1b6..3837d384d 100644
+--- a/native/crates/app/src/library_owners/tests.rs
++++ b/native/crates/app/src/library_owners/tests.rs
+@@ -557,6 +557,12 @@ fn every_call_of_the_python_backend_gives_the_recorded_answer_and_leaves_the_rec
+         } else {
+             (Value::Null, Value::Null, Value::Null)
+         };
++        // ONE-TIME capture (GH): each hashed file's text beside its hash.
++        if writes {
++            if let Some(dir) = std::env::var_os("GOLDEN_CAPTURE") {
++                capture_texts(&rig, &PathBuf::from(dir).join(format!("{i:03}")));
++            }
++        }
+         if record {
+             let mut entry = call.clone();
+             entry["out"] = got;
+@@ -589,6 +595,64 @@ fn every_call_of_the_python_backend_gives_the_recorded_answer_and_leaves_the_rec
+     let _ = (&rig.owners, &rig.os);
+ }
+ 
++/// ONE-TIME capture (GH): the texts the leaves hash, under `dir`: `library/` (library.json as
++/// hashed; a pack as a folder of its members), `modules/` (stamps blanked), `profiles/` (as hashed).
++fn capture_texts(rig: &Rig, dir: &Path) {
++    let put = |rel: &str, bytes: &[u8]| {
++        // `<stamp>` as `{stamp}`: Windows names have no `<` or `>`.
++        let path = dir.join(rel.replace('<', "{").replace('>', "}"));
++        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++        std::fs::write(path, bytes).unwrap();
++    };
++    for p in Rig::files_below(&rig.library) {
++        let rel = p
++            .strip_prefix(&rig.library)
++            .unwrap()
++            .to_string_lossy()
++            .replace('\\', "/");
++        if p.file_name().is_some_and(|n| n == "library.json") {
++            let text = rig.norm(&Value::String(blank_uuids(
++                &std::fs::read_to_string(&p).unwrap(),
++            )));
++            put(&format!("library/{rel}"), text.as_str().unwrap().as_bytes());
++        } else if p.extension().is_some_and(|e| e == "gmap") {
++            let bytes = std::fs::read(&p).unwrap();
++            match gremlin_core::stores::PackMembers::read(&bytes) {
++                Ok(pack) => {
++                    for (name, member) in &pack.members {
++                        put(&format!("library/{rel}/{name}"), member);
++                    }
++                }
++                Err(e) => put(&format!("library/{rel}/UNREADABLE"), e.to_string().as_bytes()),
++            }
++        } else {
++            put(&format!("library/{rel}"), &std::fs::read(&p).unwrap());
++        }
++    }
++    for p in Rig::files_below(&rig.modules) {
++        if p.file_name().is_some_and(|n| n == "device.json") {
++            continue;
++        }
++        let rel = p
++            .strip_prefix(&rig.modules)
++            .unwrap()
++            .to_string_lossy()
++            .replace('\\', "/");
++        put(&format!("modules/{}", stamps(&rel)), &std::fs::read(&p).unwrap());
++    }
++    for entry in std::fs::read_dir(&rig.profiles).unwrap().flatten() {
++        let p = entry.path();
++        if !p.is_file() {
++            continue;
++        }
++        let text = String::from_utf8_lossy(&std::fs::read(&p).unwrap()).into_owned();
++        let name = stamps(&p.file_name().unwrap().to_string_lossy());
++        put(&format!("profiles/{name}"), blank_uuids(&text).as_bytes());
++        // The text itself (ids kept), for the converter's meaning check.
++        put(&format!("profiles_raw/{name}"), text.as_bytes());
++    }
++}
++
+ /// Equal, or the first file that differs and its first differing line.
+ fn same_files(got: &Value, want: &Value, label: &str) {
+     if got == want {

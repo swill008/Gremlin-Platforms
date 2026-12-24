@@ -1,0 +1,37 @@
+diff --git a/native/crates/core/tests/gh_meaning_once.rs b/native/crates/core/tests/gh_meaning_once.rs
+new file mode 100644
+index 000000000..84c7735fc
+--- /dev/null
++++ b/native/crates/core/tests/gh_meaning_once.rs
+@@ -0,0 +1,31 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! ONE-TIME (GH, job 69 checkpoint C): the converter's own meaning check (`same_meaning`, 16
++//! S292: the same controls, the same actions with the same settings, the same outputs) between
++//! the old program's profile text and the program's text after the same Library replay call.
++//! `GH_CAP_OLD` / `GH_CAP_NEW`: the capture folders; `GH_CALLS`: the call numbers.
++
++#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
++
++mod common;
++use common::install_registry;
++
++use gremlin_core::converter::same_meaning;
++
++#[test]
++#[ignore = "ONE-TIME tool (GH)"]
++fn the_profile_after_each_call_means_what_the_old_programs_did() {
++    install_registry();
++    let old = std::path::PathBuf::from(std::env::var_os("GH_CAP_OLD").unwrap());
++    let new = std::path::PathBuf::from(std::env::var_os("GH_CAP_NEW").unwrap());
++    let calls = std::env::var("GH_CALLS").unwrap();
++    for call in calls.split(',') {
++        let rel = format!("{call}/profiles_raw/e2e.xml");
++        let a = std::fs::read_to_string(old.join(&rel)).unwrap();
++        let b = std::fs::read_to_string(new.join(&rel)).unwrap();
++        match same_meaning(a.trim_start_matches('\u{feff}'), b.trim_start_matches('\u{feff}')) {
++            Ok(()) => eprintln!("MEANING {call}: same"),
++            Err(e) => eprintln!("MEANING {call}: DIFFERS: {e}"),
++        }
++    }
++}

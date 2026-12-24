@@ -1140,7 +1140,6 @@
         "warnings": [
           "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
           "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
-          "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
           "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
         ],
         "notes": []
@@ -4897,7 +4896,6 @@
         "warnings": [
           "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
           "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
-          "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
           "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
         ],
         "notes": []
@@ -4936,7 +4934,6 @@
         "warnings": [
           "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
           "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
-          "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
           "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
         ],
         "notes": [
@@ -4981,7 +4978,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "6170eef8f4704f830417be6284cdd03c3f5268f8"
+        "e2e.xml": "a0024e21df6aede14cd1bedb3c7e9bbcb1ea1f04"
       }
     },
     {
@@ -5189,7 +5186,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "c60b6d34d3ba1a5f2802fd254132982e5710e891"
+        "e2e.xml": "c5b1d85752fcb22fe7bc95e3af69e2356d778557"
       }
     },
     {
@@ -5259,7 +5256,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "c60b6d34d3ba1a5f2802fd254132982e5710e891"
+        "e2e.xml": "c5b1d85752fcb22fe7bc95e3af69e2356d778557"
       }
     },
     {
@@ -5438,7 +5435,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "2e1e483d94c28a5e73db4d19b4e99135aa2f87a7"
+        "e2e.xml": "d4248971b0c1ae8a2feaa4235fca6b729d9cdf45"
       }
     },
     {
@@ -5525,7 +5522,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -5568,7 +5565,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "a0e0baf05bd77e95bf8dd5905b2c349297e0a51e"
+        "library.json": "76ab78343d4437936f8112566a1ff732e56bf9e1"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5593,7 +5590,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -5633,7 +5630,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "c160efedf1e43353d2ce48611e3225fa6a39d77f"
+        "library.json": "45cec9ad7af628f39bbfa9baaa5d677938ec8ae2"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5659,7 +5656,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -5691,7 +5688,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "d7ec05f662ed22ef3325d4e125fc3064fe21ec23"
+        "library.json": "baa9d29e3dc9c2f1a63a899023f863c691fef7d9"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5717,7 +5714,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6574,7 +6571,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "d7ec05f662ed22ef3325d4e125fc3064fe21ec23"
+        "library.json": "baa9d29e3dc9c2f1a63a899023f863c691fef7d9"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6600,7 +6597,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6637,7 +6634,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "84b5acb2ee90d947b83cdda346959ac39d578cab"
+        "library.json": "31b263e8cfc369c4adadab00b763e025a7376f58"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6663,7 +6660,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6736,7 +6733,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "ecfd02155ed764c7b6420d7b7a5e052d677b9a99"
+        "library.json": "65912a35270be47d2c13accd643c68724b364a04"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6762,7 +6759,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6805,7 +6802,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "075cabf6e7a152a5ed16be4f063c007898e3249c"
+        "library.json": "247a55354ce8dd01e18bbc65ef511dbc70ff5222"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6831,7 +6828,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6887,7 +6884,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "ea0b00de723eb136db9cc6f52860cba1446b0015"
+        "library.json": "3a5086c1f9a3508ad4a0eb15c3f4cdbcbd89dbb2"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6913,7 +6910,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6960,7 +6957,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "ea0b00de723eb136db9cc6f52860cba1446b0015"
+        "library.json": "3a5086c1f9a3508ad4a0eb15c3f4cdbcbd89dbb2"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6986,7 +6983,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7010,7 +7007,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "e87c5ea4aa118062d9235cd3d3ce9f2275d3e745"
+        "library.json": "5eb1c37e76fed513771552442bdecd4a5780f6c6"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -7036,7 +7033,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7060,7 +7057,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "e87c5ea4aa118062d9235cd3d3ce9f2275d3e745"
+        "library.json": "5eb1c37e76fed513771552442bdecd4a5780f6c6"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -7086,7 +7083,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7111,7 +7108,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "e87c5ea4aa118062d9235cd3d3ce9f2275d3e745"
+        "library.json": "5eb1c37e76fed513771552442bdecd4a5780f6c6"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -7137,7 +7134,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7587,7 +7584,7 @@
               "setup": "set-00000002",
               "profile": ".",
               "module": "2b1fe2567e6b25fd3c8480db26def30ad6cb0c6e6e5b3d54bb692b5282e3c914",
-              "bindings": "ff5e240b3d8ed86e514c1561b83c069ca0a0709f2d70b35bd8dad47c488e8ca8",
+              "bindings": "4b3c9eab6bf060a5fd11e59d606955b80d14c53a3207cb5fd47371673051918f",
               "model": "<model>",
               "editedModule": false,
               "editedBindings": false
