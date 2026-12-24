@@ -736,3 +736,72 @@ deploy-c, Q2 speed and memory vs 2.0.7, Q3 damaged files. P4 batch 13 trial merg
 Then: checkpoint C on the box; batch 13 (wave 3) and checkpoint D; the final build, suites, picture compare; the install (backup,
 Not Now) and the check-every-function loop (scratch stage1/CHECK-EVERY-FUNCTION.md); the after-install list (Windows Update back on
 in the build VM).
+
+## 21. State at 05:31 (2026-12-24): trial build 2 built and window-checked; picture compare, dry-run fixes and docs merge running
+
+**Read this first after a compaction** (then 20, 19). The user is awake and answering. Nothing is installed yet; no push, no release,
+no version bump. Rules in force: the overnight authority (memory overnight-authority-2026-12-23) plus the user's "your decision" on the
+work-flow study. Ask the user only for questions that need them, each with a recommendation (a) first).
+
+### The user's answers since section 20 (all recorded on mem/tools with their tags)
+- 04 S46: a mode delete takes the mode out of Change Mode targets (0ad6d2bc8); a Change Mode left with NO target is KEPT, saved with
+  its connections, shows its warning and is listed in Health, NOT unfinished (f23cd1f6f, "approved as you recommended").
+- 16 S5: a box of a known kind whose settings can't be read is kept as written, not run, marked, listed in Health; every save keeps it.
+- Yes to a conversion dry run on a COPY of the user's data folder after trial build 2.
+- Work-flow study: the user delegated it ("this is your decison"); items 3 (an early trial build, try once in Stage 2) and 11 (map
+  fragments) approved as recommended. Decisions: claude/audits/2026-12-24-workflow-study/DECISIONS.md.
+- "set up the queue filler" (done, see below).
+
+### The lead's calls since section 20 (each follows a rule in force; for the user's next list: scratch stage1/SPEC-PENDING.md)
+- Box P1 Undo rules: shape (a) flips (the delete changed the box); shape (b) uses the approved "a box nothing holds after the play
+  goes"; the API journal and the Applier's Undo use the same owner (play_journal_change); rollbacks stay play_change (13 S70 note).
+- D3b (unreadable boxes): texts "Box settings can't be read" / "This box's settings can't be read, so the profile doesn't run it." /
+  "Open the box's settings and set them again, or remove the box."; counts in the red Health number; the named reason after Stage 1
+  (to-do 257).
+- D5: Undo keeps a step it can't play ("That change couldn't be put back."), 05 S39 in force, both lists.
+- F8 dropped: the plain "made by a newer version" words stay (D-GG4-PLAIN-FILE-ERRORS + 04 2026-12-21 q13a win over 04 S25's sentence;
+  S25 to be aligned). Zoom to Selection follows the F1 enabled rule.
+- Regeneration calls: 1-4 taken; C and D(i) only if the kinds keep a memory (16 S307 vs S309); D(ii) (a dropped input), D(iii) and B
+  to the D7 diagnoser; A to a FORMS-A fixer; E regenerate snapshots in today's layout. Item A: C1 is a real fault (an editor on a
+  filled container says it's empty) -> fixer; C2 take (contract line 632, 05 S62); C3 put the writes back if setButtonCount exists.
+- 06 S13 / 01 S195 aligned with 04 S49 ("The profile is running.", the decision wins), to be shown to the user.
+- Q2 speed baseline: deploy-967 now, the 2.0.7 release build only after checkpoint C.
+
+### PC branches (E:/RustBuild/wt/...)
+- pf/trial2 81274781b = box 103e3724c + every PF round 1-6 (pf/all, pf2/*, pf3/*, pf4/axis, walk, words, startorder, pf5/fixes,
+  pf6/owndev) + fb6bb1060. Trial build 2 = E:/RustBuild/stage1-trial2-deploy (05:24), window audit + open-every-window PASS (37 ok).
+- pf6/texts (TEXT-FIX rounds 1-3; round 3 running): the Help + glossary text fixes; merged at the final merge.
+- docs: docs/base 69282b4b3 (trial 2 + mem/tools resolved); spec/pass6 7286dee3f; map/final 2dc85d268; DOCS-MERGE (running) merges
+  map/final + mem/tools into spec/pass6 and writes the SPEC-PENDING items after 05:00.
+- tools/map-frag (E:/RustBuild/wt/map-frag): tools/apply_map_fragments.py, tools/count_s_q.py, fragments/README.md; round 2 running.
+  When it lands: edit .claude/CLAUDE.md rule 6 (and AGENTS.md if it has the rule) to "each agent writes its entries as a fragment
+  file on its branch; one map owner applies them with tools/apply_map_fragments.py after the merge" (user-approved item 11).
+- after/* side branches (to-do 251-256): NOT merged until after Stage 1.
+- Scratch tools: E:/RustBuild/stage1-dryrun*.ps1/py (DRYRUN-FIX running, then a safety re-check; then the real dry run on a copy).
+
+### The box (Master (fresh 10))
+C chain on 791335f97+ (regenerations being reviewed; P1 99a01cb24, D3 170b5d46c, mode-delete 545844b7a + 791335f97, API orphan
+96dcbbfb3); fixers G1 (F1 + Distribute + F7b = D6 Pause/Resume redraw), G2, G3 (F3 taken, F8 dropped), D5 (keep unplayable steps),
+D3b, D7 (converter copies/drops), GA (item A), FIXTURES (E); then checkpoint C, batch 13 (trial merge clean: P4), checkpoint D.
+Studies: Q1 suites on deploy-c, Q2 speed/memory, Q3 damaged files; Stage 2 contracts A and G done, B, D, F running, C, E next
+(their questions wait for Stage 2 planning: claude/plans/2026-12-24-binding-flow-stage2-plan-study.md).
+
+### Working method added tonight (also in memory)
+- Work-flow speed-ups adopted (memory workflow-speedups-adopted): brief template (callers, crates, "every X" inventory, real-path
+  test), trace scouts before a fault batch, spec check at brief time, writer checklist, overlay check, fix a red base first, separate
+  target folders for old-code proofs, re-measured times in timings.md.
+- Queue filler (memory queue-filler): scratch READY-QUEUE.md (approved work only; "- [~] STARTED" when started), queue_watch.py
+  Monitor (QUEUE LOW at <=2 open), queue_filler.js (Sonnet, proposals to READY-QUEUE-PROPOSED.md, the lead checks each line).
+  Give its note the box's assigned list (run 1 proposed work already sent to the box).
+- Monitors to re-arm after a compaction: slot_check.py (SLOT-CHECK, prints the queue under 10 agents), queue_watch.py, the load
+  guard (cargo builds > 4, clippy's child not counted, or < 8 GB free). The status window (scratch status_window.ps1, side
+  monitor) saves E:/RustBuild/tmp/pc-status-samples.csv every 30 s.
+
+### Next
+1. As each running piece reports: merge pf6/texts and the docs branches; apply the map-fragment tool and edit CLAUDE.md rule 6.
+2. Picture compare result (PICCMP-S2): fix any still-open fault through a PF round.
+3. The real dry run on a COPY of the user's data folder (after DRYRUN-FIX's re-check passes): report the compare to the user.
+4. Checkpoint C on the box, then the final merge (box stage1-c + PF rounds + texts + docs), the final build, every suite, the picture
+   compare, the installer; then the install on the user's PC (backup with E:/RustBuild/stage1-backup.ps1, keep the previous installer,
+   Not Now at the first start, wait for the setup log) and the check-every-function loop (scratch stage1/CHECK-EVERY-FUNCTION.md);
+   then turn Windows Update back on in the box's build VM.
