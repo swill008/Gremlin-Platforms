@@ -529,7 +529,9 @@ mod tests {
         };
         let target = |slot: &OpenSlot| {
             with(slot, |m| {
-                let action = m.action(&made)?.clone();
+                // Borrowed from the model, not a local copy, which the chain's temporaries
+                // would outlive at the block's end (E0597).
+                let action = m.action(&made)?;
                 action
                     .elements()
                     .find(|e| e.tag == "target-mode")
