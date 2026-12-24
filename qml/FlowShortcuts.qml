@@ -1,0 +1,39 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+// The Binding Flow Editor's Keyboard Shortcuts window (Help › Keyboard Shortcuts…, Ctrl+K;
+// 16 S58, wave 2 question 13 a): the shared window, with its own size and place, its pin
+// kept as the editor's `shortcuts` panel state (`flow-shortcuts`), and the keys and mouse
+// moves of the chart that no menu shows (16 S78, S81-S83, S96, S102, S105).
+// Part of WindowBindingFlowEditor.qml (_shortcutsWin); names it uses are the window's.
+
+import QtQuick
+
+ShortcutsWindow {
+    memoryName: "binding-flow-editor-shortcuts"
+    Component.onCompleted: {
+        try {
+            pinned = !!(JSON.parse(String(_win.editor.panelState("shortcuts") || "{}")) || {}).pinned
+        } catch (e) {
+            pinned = false
+        }
+    }
+    onPinnedChanged: _win.editor.setPanelState("shortcuts", JSON.stringify({ pinned: pinned }))
+    keyRows: [
+        { group: "Keys", text: "Open the selected box's settings", keys: "Enter" },
+        { group: "Keys", text: "Cancel a drag", keys: "Esc" },
+        { group: "Keys", text: "In the Action Library: insert the selected row", keys: "Enter" }
+    ]
+    mouseRows: [
+        { group: "Mouse", text: "Draw a connection", keys: "Drag from a connection point to a box" },
+        { group: "Mouse", text: "Select a box or a connection", keys: "Click" },
+        { group: "Mouse", text: "Add to the selection", keys: "Ctrl+click" },
+        { group: "Mouse", text: "Select the boxes in an area", keys: "Drag on empty chart" },
+        { group: "Mouse", text: "Move boxes", keys: "Drag a box" },
+        { group: "Mouse", text: "Open a box's settings", keys: "Double-click a box" },
+        { group: "Mouse", text: "Open Module Setup", keys: "Double-click a Claim gate" },
+        { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
+        { group: "Mouse", text: "Place a Plain action", keys: "Drag a row onto the chart" },
+        { group: "Mouse", text: "Zoom", keys: "Wheel" }
+    ]
+}

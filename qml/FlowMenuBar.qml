@@ -1,0 +1,286 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+// The Binding Flow Editor's menu bar (16 S57-S60, S101; 01 S66): File, Edit, View, Insert,
+// Arrange and Help, each row with its key beside it (the keys themselves are FlowKeys.qml).
+// What can't be used now is greyed, as in the Device Mapping Editor (07 S135): Insert,
+// Delete and Duplicate while the profile is running, Undo and Redo while a box's settings
+// are open or the newest step can't be undone now. Stage 2 rows (Save as Flow…, Insert ›
+// Flow…) are not shown (01 S66). Every row runs a declared action of flow_actions.js
+// through the window's act(id, args).
+// Part of WindowBindingFlowEditor.qml (_menuBar); names it uses are the window's.
+
+import QtQuick
+import QtQuick.Layouts
+
+import Gremlin.Menus
+
+ThemedMenuBar {
+    id: _menuBar
+    Layout.fillWidth: true
+
+    readonly property bool _stopped: !_win.editor.running
+    readonly property var _selection: {
+        try {
+            return JSON.parse(String(_win.editor.selectionJson || "{}")) || {}
+        } catch (e) {
+            return {}
+        }
+    }
+    readonly property int _selectedBoxes: (_selection.boxes || []).length
+    readonly property int _selectedCount: _selectedBoxes + (_selection.connections || []).length
+
+    ThemedMenu {
+        objectName: "flowMenuFile"
+        title: "File"
+        compact: false
+        ThemedMenuItem {
+            actionId: "flowEditor.window.close"
+            text: "Close"
+            hint: "Ctrl+W"
+            onTriggered: _win.act("window.close", {}, "menu-item")
+        }
+    }
+    ThemedMenu {
+        objectName: "flowMenuEdit"
+        title: "Edit"
+        compact: false
+        ThemedMenuItem {
+            actionId: "flowEditor.undo"
+            // "Undo <name>" (16 S86); greyed while settings are open (S84) or running (S93).
+            text: _win.editor.undoText.length ? _win.editor.undoText : "Undo"
+            hint: "Ctrl+Z"
+            enabled: _win.editor.canUndo
+            onTriggered: _win.act("undo", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.redo"
+            text: _win.editor.redoText.length ? _win.editor.redoText : "Redo"
+            hint: "Ctrl+Y"
+            enabled: _win.editor.canRedo
+            onTriggered: _win.act("redo", {}, "menu-item")
+        }
+        ThemedMenuSeparator {}
+        ThemedMenuItem {
+            actionId: "flowEditor.select.all"
+            text: "Select All"
+            hint: "Ctrl+A"
+            onTriggered: _win.act("select.all", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.box.duplicate"
+            text: "Duplicate"
+            hint: "Ctrl+D"
+            enabled: _menuBar._stopped && _menuBar._selectedBoxes === 1
+            onTriggered: _win.act("box.duplicate", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.delete"
+            text: "Delete"
+            hint: "Delete"
+            enabled: _menuBar._stopped && _menuBar._selectedCount > 0
+            onTriggered: _win.act("delete", {}, "menu-item")
+        }
+    }
+    ThemedMenu {
+        objectName: "flowMenuView"
+        title: "View"
+        compact: false
+        ThemedMenuItem {
+            actionId: "flowEditor.zoom"
+            text: "Zoom In"
+            hint: "Ctrl+="
+            onTriggered: _win.canvas.zoomStep(1)
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.zoom"
+            text: "Zoom Out"
+            hint: "Ctrl+-"
+            onTriggered: _win.canvas.zoomStep(-1)
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.zoom"
+            text: "Reset View"
+            hint: "Ctrl+0"
+            onTriggered: _win.act("zoom", { percent: 100 }, "menu-item")
+        }
+        ThemedMenuSeparator {}
+        ThemedMenuItem {
+            actionId: "flowEditor.show.everything"
+            text: "Show Everything"
+            onTriggered: _win.act("show.everything", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.show.control"
+            text: "Show Only the Picked Control"
+            enabled: _win.pickedControl() !== null
+            onTriggered: {
+                var c = _win.pickedControl()
+                if (c)
+                    _win.act("show.control", c, "menu-item")
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.followPresses"
+            text: "Follow Presses"
+            checkable: true
+            checked: _win.editor.followPresses
+            onTriggered: {
+                _win.act("followPresses", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.editor.followPresses)
+            }
+        }
+        ThemedMenuSeparator {}
+        ThemedMenuItem {
+            actionId: "flowEditor.panel.fold"
+            text: "Setup"
+            hint: "F6"
+            checkable: true
+            checked: _win.setupSide.open
+            onTriggered: {
+                _win.act("panel.fold", { panel: "setup", folded: !checked }, "menu-item")
+                checked = Qt.binding(() => _win.setupSide.open)
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.panel.fold"
+            text: "Action Library"
+            hint: "F7"
+            checkable: true
+            checked: _win.librarySide.open
+            onTriggered: {
+                _win.act("panel.fold", { panel: "library", folded: !checked }, "menu-item")
+                checked = Qt.binding(() => _win.librarySide.open)
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.panel.reset"
+            text: "Reset Panels"
+            onTriggered: _win.act("panel.reset", {}, "menu-item")
+        }
+    }
+    ThemedMenu {
+        objectName: "flowMenuInsert"
+        title: "Insert"
+        compact: false
+        // Greyed while the profile is running (16 S60, S92; 01 S66).
+        enabled: _menuBar._stopped
+        // Action… (wave 2 question 12 a): the kinds that fit the shown control, the first
+        // three and then the Add Action Menu's headings (05 S6; 16 S135).
+        ThemedMenu {
+            id: _actionMenu
+            objectName: "flowMenuInsertAction"
+            title: "Action…"
+            property var offered: ({ quick: [], groups: [] })
+            beforeShow: function() { _actionMenu.offered = _win.offeredKinds() }
+            Instantiator {
+                model: _actionMenu.offered.quick || []
+                delegate: ThemedMenuItem {
+                    required property var modelData
+                    actionId: "flowEditor.box.add"
+                    text: String(modelData.name)
+                    onTriggered: _win.insertKind(String(modelData.tag))
+                }
+                onObjectAdded: (index, object) => _actionMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => _actionMenu.removeItem(object)
+            }
+            ThemedMenuSeparator {}
+            Instantiator {
+                model: _actionMenu.offered.groups || []
+                delegate: ThemedMenu {
+                    id: _group
+                    required property var modelData
+                    title: String(modelData.title)
+                    Instantiator {
+                        model: _group.modelData.kinds || []
+                        delegate: ThemedMenuItem {
+                            required property var modelData
+                            actionId: "flowEditor.box.add"
+                            text: String(modelData.name)
+                            onTriggered: _win.insertKind(String(modelData.tag))
+                        }
+                        onObjectAdded: (index, object) => _group.insertItem(index, object)
+                        onObjectRemoved: (index, object) => _group.removeItem(object)
+                    }
+                }
+                onObjectAdded: (index, object) => _actionMenu.insertMenu(
+                    (_actionMenu.offered.quick || []).length + 1 + index, object)
+                onObjectRemoved: (index, object) => _actionMenu.removeMenu(object)
+            }
+        }
+    }
+    ThemedMenu {
+        objectName: "flowMenuArrange"
+        title: "Arrange"
+        compact: false
+        // Tidy, Align and Distribute only move boxes: they work while the profile is running
+        // (16 S93, S100, S101).
+        ThemedMenuItem {
+            actionId: "flowEditor.tidy.everything"
+            text: "Tidy Everything"
+            onTriggered: _win.act("tidy.everything", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.tidy.selection"
+            text: "Tidy Selection"
+            enabled: _menuBar._selectedBoxes > 0
+            onTriggered: _win.act("tidy.selection", {}, "menu-item")
+        }
+        ThemedMenuSeparator {}
+        Repeater {
+            model: [["Align Left", "left"], ["Align Center", "center"], ["Align Right", "right"],
+                    ["Align Top", "top"], ["Align Middle", "middle"], ["Align Bottom", "bottom"]]
+            ThemedMenuItem {
+                required property var modelData
+                actionId: "flowEditor.align"
+                text: modelData[0]
+                enabled: _menuBar._selectedBoxes > 1
+                onTriggered: _win.act("align", { how: modelData[1] }, "menu-item")
+            }
+        }
+        ThemedMenuSeparator {}
+        ThemedMenuItem {
+            actionId: "flowEditor.distribute"
+            text: "Distribute Across"
+            enabled: _menuBar._selectedBoxes > 2
+            onTriggered: _win.act("distribute", { how: "horizontal" }, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.distribute"
+            text: "Distribute Down"
+            enabled: _menuBar._selectedBoxes > 2
+            onTriggered: _win.act("distribute", { how: "vertical" }, "menu-item")
+        }
+        ThemedMenuSeparator {}
+        ThemedMenuItem {
+            actionId: "flowEditor.zoomToSelection"
+            text: "Zoom to Selection"
+            hint: "Ctrl+2"
+            enabled: _menuBar._selectedCount > 0
+            onTriggered: _win.act("zoomToSelection", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.zoomFit"
+            text: "Zoom to Fit"
+            hint: "Ctrl+1"
+            onTriggered: _win.act("zoomFit", {}, "menu-item")
+        }
+    }
+    ThemedMenu {
+        objectName: "flowMenuHelp"
+        title: "Help"
+        compact: false
+        ThemedMenuItem {
+            actionId: "flowEditor.help"
+            text: "Help"
+            hint: "F1"
+            onTriggered: _win.act("help", {}, "menu-item")
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.shortcuts.open"
+            text: "Keyboard Shortcuts…"
+            hint: "Ctrl+K"
+            onTriggered: _win.act("shortcuts.open", {}, "menu-item")
+        }
+    }
+}
