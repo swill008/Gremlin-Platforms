@@ -7,14 +7,17 @@
 //! `--gremlin-dir` they also go to `<gremlin-dir>\tester\tester.log`, which rotates while it
 //! is written at the size and number of older copies set on Gremlin-Platforms' Options › Logs
 //! (02 S116, 01 S249), read from `<gremlin-dir>\configuration.json` again whenever it changes;
-//! when it can't be read, 1 MB and one older copy. Plain mode keeps the lines in memory only.
+//! when it can't be read, 1 MB and one older copy. A refused rotation is tried again
+//! `log_file::RETRY` later, not at every line. Plain mode keeps the lines in memory only.
 
 use std::collections::VecDeque;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::log_file::limits::{fixed, from_settings_file, SETTINGS_FILE};
-use gremlin_core::log_file::{self, Limits, LimitsFn};
+use gremlin_core::log_file::{self, Limits, LimitsFn, RotateRetry};
 use gremlin_core::pytext::splitlines;
 
 use crate::timefmt::{stamp_ms, NowFn};
@@ -39,6 +42,9 @@ fn settings_of(log: &Path) -> Option<PathBuf> {
 pub struct TesterLog {
     path: Option<PathBuf>,
     limits: LimitsFn,
+    retry: RotateRetry,
+    /// What a refused rotation's wait is timed by (its `monotonic()`).
+    clock: Arc<dyn Clock>,
     now: NowFn,
     lines: VecDeque<String>,
     ring: usize,
@@ -60,11 +66,19 @@ impl TesterLog {
         Self {
             path,
             limits,
+            retry: RotateRetry::default(),
+            clock: Arc::new(SystemClock),
             now,
             lines: VecDeque::new(),
             ring,
             version: 0,
         }
+    }
+
+    /// The same log with a refused rotation's wait timed by `clock` (the real clock by default).
+    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
+        self
     }
 
     pub fn path(&self) -> Option<&Path> {
@@ -112,11 +126,14 @@ impl TesterLog {
             }
             let limits = (self.limits)();
             let size = std::fs::metadata(&path).map_or(0, |m| m.len());
-            if log_file::due(size, data.len() as u64, limits.max_bytes) {
-                // A rotation that fails (Windows refuses the move while a log viewer has the
-                // file open, the Log Files window moved a copy meanwhile) changes nothing and
-                // is tried again on the next line; the line is still written.
-                let _ = log_file::rotate(&path, limits.copies);
+            let now = self.clock.monotonic();
+            if log_file::due(size, data.len() as u64, limits.max_bytes) && self.retry.may_try(now) {
+                // A rotation that is refused (Windows refuses the move while a log viewer has
+                // the file open, the Log Files window moved a copy meanwhile) changes nothing
+                // and is tried again `log_file::RETRY` later, not at every line; the line is
+                // still written.
+                let outcome = log_file::rotate(&path, limits.copies);
+                self.retry.tried(&outcome, now);
             }
             let mut file = std::fs::OpenOptions::new()
                 .create(true)
@@ -188,45 +205,65 @@ mod tests {
     }
 
     // 02 S116, 01 S249: tester.log follows Gremlin-Platforms' Options › Logs, read from the
-    // Gremlin folder's settings file at each line. Fails on the old code: 1 MB and one older
-    // copy, fixed (`MAX_BYTES`), and no settings were read.
+    // Gremlin folder's settings file at each line. The size is 2 MB, not the default 1 MB, so a
+    // reader that ignored `max-mb` fails. Fails on the old code: 1 MB and one older copy, fixed
+    // (`MAX_BYTES`), and no settings were read.
     #[test]
     fn the_file_follows_the_gremlin_folders_log_settings() {
+        const MB: u64 = 1024 * 1024;
         let dir = temp("settings");
         std::fs::create_dir_all(&dir).unwrap_or_default();
         let entry = |value: &str| serde_json::json!({"data_type": "int", "expose": true, "properties": {}, "value": value});
         let settings = serde_json::json!({"global": {"logs": {
-            "max-mb": entry("1"),
+            "max-mb": entry("2"),
             "copies": entry("3"),
         }}});
         std::fs::write(dir.join(SETTINGS_FILE), settings.to_string()).unwrap_or_default();
         let path = log_path(&dir);
         let mut log = TesterLog::new(Some(path.clone()), fixed_now());
+        let size = |file: &Path| std::fs::metadata(file).map_or(0, |m| m.len());
+        // Each line is 1015 bytes: about 2066 lines fill 2 MB.
         let text = "z".repeat(1000);
-        // About 5.3 MB at 1 MB a log: five rotations, three older copies kept.
-        for _ in 0..5200 {
+        // About 1.5 MB: past the default 1 MB and still one file.
+        for _ in 0..1500 {
             log.add(&text, false);
         }
-        assert_eq!(
-            log_file::copies(&path),
-            [
-                log_file::numbered(&path, 1),
-                log_file::numbered(&path, 2),
-                log_file::numbered(&path, 3)
-            ]
-        );
-        assert!(std::fs::metadata(&path).map_or(u64::MAX, |m| m.len()) <= 1024 * 1024);
+        assert!(log_file::copies(&path).is_empty(), "rotated before 2 MB");
+        assert!(size(&path) > MB, "{} bytes", size(&path));
+        // About 9.1 MB in all at 2 MB a log: four rotations, three older copies kept.
+        for _ in 1500..9000 {
+            log.add(&text, false);
+        }
+        let older = [
+            log_file::numbered(&path, 1),
+            log_file::numbered(&path, 2),
+            log_file::numbered(&path, 3),
+        ];
+        assert_eq!(log_file::copies(&path), older);
+        assert!(size(&path) <= 2 * MB, "{} bytes", size(&path));
+        for copy in &older {
+            let len = size(copy);
+            assert!(
+                len > MB && len <= 2 * MB,
+                "{} is {len} bytes",
+                copy.display()
+            );
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     // 02 S116, 01 S249: a rotation Windows refuses (a viewer holds tester.log) keeps writing
-    // the file and tries again later. Fails on the old code: only "permission denied" was let
-    // through, so the refused move (a sharing violation) made tester.log window-only for the
-    // rest of the run.
+    // the file and is tried again `RETRY` later, not at every line. Fails on the old code: only
+    // "permission denied" was let through, so the refused move (a sharing violation) made
+    // tester.log window-only for the rest of the run; and each line tried the rotation again,
+    // so the line after the viewer let go rotated at once.
     #[cfg(windows)]
     #[test]
     fn a_refused_rotation_keeps_writing_the_file() {
+        use gremlin_core::clock::VirtualClock;
+        use gremlin_core::log_file::RETRY;
         use std::os::windows::fs::OpenOptionsExt;
+        use std::time::{Duration, SystemTime};
         const FILE_SHARE_READ: u32 = 1;
         const FILE_SHARE_WRITE: u32 = 2;
         let dir = temp("held");
@@ -235,7 +272,9 @@ mod tests {
             max_bytes: 100,
             copies: 1,
         });
-        let mut log = TesterLog::with_limits(Some(path.clone()), fixed_now(), tiny, RING_LINES);
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+        let mut log = TesterLog::with_limits(Some(path.clone()), fixed_now(), tiny, RING_LINES)
+            .with_clock(Arc::new(clock.clone()));
         log.add("the first line, before the viewer opens it", false);
         let held = std::fs::OpenOptions::new()
             .read(true)
@@ -256,7 +295,16 @@ mod tests {
             "{text}"
         );
         drop(held);
+        // The viewer let go, but within `RETRY` of the refusal no line tries again.
+        clock.step(RETRY - Duration::from_secs(1));
         log.add("after the viewer let go", false);
+        assert!(
+            log_file::copies(&path).is_empty(),
+            "tried again before RETRY"
+        );
+        // `RETRY` after the refusal: the next line rotates.
+        clock.step(Duration::from_secs(1));
+        log.add("after the wait", false);
         assert_eq!(log_file::copies(&path), [log_file::numbered(&path, 1)]);
         let _ = std::fs::remove_dir_all(&dir);
     }

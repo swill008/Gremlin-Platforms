@@ -24,7 +24,7 @@ use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::{Clock, SystemClock};
 use crate::error::{GremlinError, Result};
-use crate::log_file::{self, LimitsFn};
+use crate::log_file::{self, LimitsFn, RotateRetry};
 use crate::sync::lock;
 
 /// The level's name as the system log writes it.
@@ -99,7 +99,7 @@ pub fn panic_text(payload: &(dyn Any + Send)) -> String {
 /// The system log: a file (optional) and the last `capacity` lines in memory.
 pub struct SystemLog {
     path: Option<PathBuf>,
-    file: Mutex<Option<File>>,
+    file: Mutex<Open>,
     /// The size and number of older copies the file rotates at; none: it only grows.
     limits: Option<LimitsFn>,
     ring: Mutex<VecDeque<String>>,
@@ -107,6 +107,12 @@ pub struct SystemLog {
     level: LevelFilter,
     clock: Arc<dyn Clock>,
     style: LineStyle,
+}
+
+/// The file and its rotation's wait, under one lock.
+struct Open {
+    file: Option<File>,
+    retry: RotateRetry,
 }
 
 fn open_append(path: &Path) -> Result<File> {
@@ -127,7 +133,10 @@ impl SystemLog {
         let file = path.map(open_append).transpose()?;
         Ok(Self {
             path: path.map(Path::to_path_buf),
-            file: Mutex::new(file),
+            file: Mutex::new(Open {
+                file,
+                retry: RotateRetry::default(),
+            }),
             limits: None,
             ring: Mutex::new(VecDeque::with_capacity(capacity.min(4096))),
             capacity,
@@ -166,31 +175,40 @@ impl SystemLog {
             LineStyle::System => format_line(self.clock.now(), level, message),
             LineStyle::HelperPlain => format_line_plain(self.clock.now(), level, message),
         };
-        // Asked before the file's lock.
-        let limits = self.limits.as_ref().map(|limits| limits());
-        let mut file = lock(&self.file);
-        if let (Some(limits), Some(path)) = (limits, &self.path) {
-            if file.is_none() {
+        // Asked before the file's lock: the settings and the clock have locks of their own.
+        let limits = self
+            .limits
+            .as_ref()
+            .map(|limits| (limits(), self.clock.monotonic()));
+        let mut open = lock(&self.file);
+        if let (Some((limits, now)), Some(path)) = (limits, &self.path) {
+            if open.file.is_none() {
                 // The file couldn't be opened again after a rotation: tried at every line, so
                 // one refused open doesn't end the file log for the rest of the run.
-                *file = open_append(path).ok();
+                open.file = open_append(path).ok();
             }
-            let size = file
+            let size = open
+                .file
                 .as_ref()
                 .and_then(|f| f.metadata().ok())
                 .map_or(0, |m| m.len());
-            if file.is_some() && log_file::due(size, line.len() as u64 + 1, limits.max_bytes) {
-                *file = None;
-                // A rotation that fails (a viewer holds the file) is tried at the next line.
-                let _ = log_file::rotate(path, limits.copies);
-                *file = open_append(path).ok();
+            if open.file.is_some()
+                && log_file::due(size, line.len() as u64 + 1, limits.max_bytes)
+                && open.retry.may_try(now)
+            {
+                open.file = None;
+                // A rotation that is refused (a viewer holds the file) is tried again
+                // `log_file::RETRY` later, not at every line; this line is still written.
+                let outcome = log_file::rotate(path, limits.copies);
+                open.retry.tried(&outcome, now);
+                open.file = open_append(path).ok();
             }
         }
-        if let Some(file) = file.as_mut() {
+        if let Some(file) = open.file.as_mut() {
             // A failed log write has nowhere to be reported.
             let _ = writeln!(file, "{line}");
         }
-        drop(file);
+        drop(open);
         let mut ring = lock(&self.ring);
         if self.capacity > 0 {
             if ring.len() == self.capacity {
@@ -213,7 +231,7 @@ impl Log for SystemLog {
     }
 
     fn flush(&self) {
-        if let Some(file) = lock(&self.file).as_mut() {
+        if let Some(file) = lock(&self.file).file.as_mut() {
             let _ = file.flush();
         }
     }
@@ -393,6 +411,57 @@ pub(crate) mod tests {
         log.write(Level::Info, "back");
         let text = std::fs::read_to_string(&path).unwrap_or_default();
         assert!(text.trim_end().ends_with("INFO back"), "{text:?}");
+        drop(log);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // 01 S249: a refused rotation of the Device Helper's log is tried again `RETRY` later, not
+    // at every line. Fails on the old code: each line tried it again (a close, a folder read, a
+    // refused move and an open per line), so the line after the way was clear rotated at once.
+    #[test]
+    fn a_refused_rotation_waits_before_it_is_tried_again() {
+        use crate::log_file::{copies, limits, numbered, Limits, RETRY};
+        let dir = temp_path("refused");
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("device_helper.log");
+        // A folder where the first older copy goes: the log can't become `.1`, so the rotation
+        // is refused and the log stays where it is.
+        let blocker = numbered(&path, 1);
+        std::fs::create_dir_all(blocker.join("in the way")).unwrap();
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+        let log = SystemLog::new(Some(&path), 0, LevelFilter::Info)
+            .unwrap()
+            .with_clock(Arc::new(clock.clone()))
+            .rotating(limits::fixed(Limits {
+                max_bytes: 100,
+                copies: 1,
+            }));
+        let lines = |file: &Path| {
+            std::fs::read_to_string(file)
+                .unwrap_or_default()
+                .lines()
+                .count()
+        };
+        // Each line is 38 bytes with its newline: the rotation is due from the third line on.
+        for n in 0..6 {
+            log.write(Level::Info, &format!("line {n}"));
+        }
+        assert_eq!(lines(&path), 6, "a refused rotation loses no line");
+        // The way is clear, but within `RETRY` no line tries again.
+        assert!(
+            std::fs::remove_dir_all(&blocker).is_ok(),
+            "the folder could go"
+        );
+        clock.step(RETRY - Duration::from_secs(1));
+        log.write(Level::Info, "line 6");
+        assert!(!blocker.exists(), "tried again before RETRY");
+        assert_eq!(lines(&path), 7);
+        // `RETRY` after the refusal: the next line rotates.
+        clock.step(Duration::from_secs(1));
+        log.write(Level::Info, "line 7");
+        assert_eq!(copies(&path), [blocker.clone()]);
+        assert_eq!(lines(&blocker), 7);
+        assert_eq!(lines(&path), 1);
         drop(log);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -7,6 +7,7 @@
 //! kept by hand):
 //! * qt.log rotates while it is written, at the size and number of older copies set on
 //!   Options › Logs (01 S249; `log_file`'s rotation), so a long run can't push it past the size;
+//!   a refused rotation is tried again `log_file::RETRY` later, not at every write;
 //! * each line starts with the time `YYYY-MM-DD HH:MM:SS ` (local) and loses a trailing
 //!   carriage return; a message that ends without a newline is finished when the log closes;
 //! * each start writes [`MARKER`] through Qt's own message path, so a qt.log with no marker
@@ -26,7 +27,7 @@ use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::log::format_line;
-use gremlin_core::log_file::{self, LimitsFn};
+use gremlin_core::log_file::{self, LimitsFn, RotateRetry};
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, StopFn, ThreadHandle};
 use gremlin_os_win::stderr_pipe::{self, Stopper};
@@ -83,11 +84,13 @@ fn open_append(path: &Path) -> Option<File> {
     OpenOptions::new().create(true).append(true).open(path).ok()
 }
 
-/// The writer: the file, its size and number of copies, and the unfinished line.
+/// The writer: the file, its size and number of copies, its rotation's wait and the unfinished
+/// line.
 pub(crate) struct QtLog {
     path: PathBuf,
     out: Option<File>,
     limits: LimitsFn,
+    retry: RotateRetry,
     clock: Arc<dyn Clock>,
     partial: Vec<u8>,
     recent: Arc<Recent>,
@@ -102,6 +105,7 @@ impl QtLog {
             out: open_append(&path),
             path,
             limits,
+            retry: RotateRetry::default(),
             clock,
             partial: Vec::new(),
             recent: recent(),
@@ -157,10 +161,13 @@ impl QtLog {
             .as_ref()
             .and_then(|f| f.metadata().ok())
             .map_or(0, |m| m.len());
-        if log_file::due(size, text.len() as u64, limits.max_bytes) {
+        let now = self.clock.monotonic();
+        if log_file::due(size, text.len() as u64, limits.max_bytes) && self.retry.may_try(now) {
             self.out = None;
-            // A rotation that fails (a viewer holds the file) is tried again at the next write.
-            let _ = log_file::rotate(&self.path, limits.copies);
+            // A rotation that is refused (a viewer holds the file) is tried again
+            // `log_file::RETRY` later, not at every write; the text is still written.
+            let outcome = log_file::rotate(&self.path, limits.copies);
+            self.retry.tried(&outcome, now);
             self.out = open_append(&self.path);
         }
         if let Some(file) = self.out.as_mut() {
@@ -273,5 +280,62 @@ mod recent_tests {
         let (lines, _, _) = r.since(RECENT_LINES + 3);
         assert_eq!(lines, vec!["line 20003", "line 20004"]);
         assert!(r.since(usize::MAX).0.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod rotate_tests {
+    use super::*;
+    use gremlin_core::clock::VirtualClock;
+    use gremlin_core::log_file::limits::fixed;
+    use gremlin_core::log_file::{copies, numbered, Limits, RETRY};
+
+    // 01 S101, S249: a refused rotation of qt.log is tried again `RETRY` later, not at every
+    // write. Fails on the old code: each write tried it again (a close, a folder read, a refused
+    // move and an open per write), so the write after the way was clear rotated at once.
+    #[test]
+    fn a_refused_rotation_waits_before_it_is_tried_again() {
+        let folder = std::env::temp_dir().join(format!("qt_log_refused_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let path = folder.join(NAME);
+        // A folder where the first older copy goes: qt.log can't become `.1`, so the rotation
+        // is refused and qt.log stays where it is.
+        let blocker = numbered(&path, 1);
+        std::fs::create_dir_all(blocker.join("in the way")).unwrap();
+        let clock = VirtualClock::starting_now();
+        let limits = fixed(Limits {
+            max_bytes: 100,
+            copies: 1,
+        });
+        let mut log = QtLog::open(&folder, limits, Arc::new(clock.clone()));
+        let lines = |file: &Path| {
+            std::fs::read_to_string(file)
+                .unwrap_or_default()
+                .lines()
+                .count()
+        };
+        // Each line is the 20-character stamp, 14 characters and the newline: 35 bytes, so the
+        // rotation is due from the third line on.
+        for n in 0..6 {
+            log.write_chunk(format!("qml: message {n}\n").as_bytes());
+        }
+        assert_eq!(lines(&path), 6, "a refused rotation loses no line");
+        // The way is clear, but within `RETRY` no write tries again.
+        assert!(
+            std::fs::remove_dir_all(&blocker).is_ok(),
+            "the folder could go"
+        );
+        clock.step(RETRY - Duration::from_secs(1));
+        log.write_chunk(b"qml: message 6\n");
+        assert!(!blocker.exists(), "tried again before RETRY");
+        assert_eq!(lines(&path), 7);
+        // `RETRY` after the refusal: the next write rotates.
+        clock.step(Duration::from_secs(1));
+        log.write_chunk(b"qml: message 7\n");
+        assert_eq!(copies(&path), [blocker.clone()]);
+        assert_eq!(lines(&blocker), 7);
+        assert_eq!(lines(&path), 1);
+        drop(log);
+        let _ = std::fs::remove_dir_all(&folder);
     }
 }
