@@ -220,7 +220,7 @@ impl Inner {
 
     /// Back to the start, the single then the double connections get the event of `source`.
     /// What the tap held (`held`, read before the event) stays held by its source until that
-    /// source's release lets it go, and so does what another control's press sends here
+    /// source's release lets it go, and so does what any press that resets it sends here
     /// ([`LeftHeld::reset`]).
     fn reset_fsm(
         &mut self,
