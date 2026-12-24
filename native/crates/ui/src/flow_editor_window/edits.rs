@@ -46,7 +46,7 @@ fn refused(sentence: &str) -> String {
 }
 
 /// A new box's given point the chart can't place (13 S174).
-pub(super) const NOT_ON_A_ROW: &str = "That point isn't on a binding's row.";
+pub(super) const NOT_ON_A_ROW: &str = "That point isn't on the chart.";
 
 /// What a point passes (16 S6): a start its Treat as; a box's point its declared type, else
 /// what reaches the box.

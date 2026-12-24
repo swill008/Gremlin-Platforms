@@ -687,7 +687,7 @@ fn a_drop_inside_a_band_belongs_to_that_binding() {
 }
 
 /// 13 S174 (the lead's call, 2026-12-24): `flowEditor.box.add {x, y}` at a given point the chart
-/// can't place (left of it, above it) is refused "That point isn't on a binding's row." and
+/// can't place (left of it, above it) is refused "That point isn't on the chart." and
 /// changes nothing. A point on a binding's band is still placed in it, and no point still lays
 /// the box out after the shown control's first binding. Fails on the old code: the given point
 /// fell through to the shown control, and the box was made and connected after Button 1's
@@ -702,10 +702,10 @@ fn a_box_added_at_a_point_the_chart_cant_place_is_refused() {
     for (x, y) in [(-40, 100), (200, -10)] {
         assert_eq!(
             parsed(&ed.add_box("map-to-keyboard", x, y, "")),
-            json!({"refused": "That point isn't on a binding's row."}),
+            json!({"refused": "That point isn't on the chart."}),
             "({x}, {y})"
         );
-        assert_eq!(ed.refusal(), "That point isn't on a binding's row.");
+        assert_eq!(ed.refusal(), "That point isn't on the chart.");
     }
     assert_eq!(boxes(), before, "nothing was made");
     assert_eq!(undo_label(&env), None, "no step");
