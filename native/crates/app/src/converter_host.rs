@@ -99,6 +99,10 @@ pub(crate) struct ConverterHost {
     documents: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>,
     /// The tray icon's tip: true while the update window waits for the main window (01 S264).
     tip: Arc<dyn Fn(bool) + Send + Sync>,
+    /// Asks the main window to open the update window now / when the main window is opened
+    /// (the window model's `ConvertGate`); false when it has no gate.
+    open: Arc<dyn Fn() -> bool + Send + Sync>,
+    wait: Arc<dyn Fn() -> bool + Send + Sync>,
     /// The last profile, scanned too wherever it is (16 S303).
     last: Mutex<Option<PathBuf>>,
     held: Mutex<Option<Held>>,
@@ -133,6 +137,8 @@ impl ConverterHost {
         show: Arc<dyn Fn(&Path) + Send + Sync>,
         documents: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>,
         tip: Arc<dyn Fn(bool) + Send + Sync>,
+        open: Arc<dyn Fn() -> bool + Send + Sync>,
+        wait: Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Arc<Self> {
         Arc::new(Self {
             folders,
@@ -140,6 +146,8 @@ impl ConverterHost {
             show,
             documents,
             tip,
+            open,
+            wait,
             last: Mutex::new(None),
             held: Mutex::new(None),
             waiting: Mutex::new(false),
@@ -155,6 +163,8 @@ impl ConverterHost {
             Arc::new(crate::log_files_host::show),
             Arc::new(real_documents),
             Arc::new(crate::tray_host::update_waiting),
+            Arc::new(|| gremlin_ui::convert_window_model::request_open(None)),
+            Arc::new(gremlin_ui::convert_window_model::request_wait),
         );
         gremlin_ui::convert_window_model::set_backend(Arc::clone(&host) as Arc<dyn ConvertEnv>);
         host
@@ -261,7 +271,7 @@ impl StartConvert for StartGate {
 
     fn open_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>) {
         *ConverterHost::lock(&self.host.held) = Some(then);
-        if !gremlin_ui::convert_window_model::request_open(None) {
+        if !(self.host.open)() {
             let held = ConverterHost::lock(&self.host.held).take();
             if let Some(held) = held {
                 self.host.cannot_open(held);
@@ -271,9 +281,12 @@ impl StartConvert for StartGate {
 
     fn wait_for_main_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>) {
         *ConverterHost::lock(&self.host.held) = Some(then);
-        *ConverterHost::lock(&self.host.waiting) = true;
-        (self.host.tip)(true);
-        if !gremlin_ui::convert_window_model::request_wait() {
+        // The tip is set only for a wait that was taken: a window that can't open never had one
+        // to clear.
+        if (self.host.wait)() {
+            *ConverterHost::lock(&self.host.waiting) = true;
+            (self.host.tip)(true);
+        } else {
             let held = ConverterHost::lock(&self.host.held).take();
             if let Some(held) = held {
                 self.host.cannot_open(held);
