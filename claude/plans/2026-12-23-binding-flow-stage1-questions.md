@@ -145,3 +145,6 @@ Later overnight decisions (21:45):
 - The control API (API group, 21:45): seven details the spec leaves open, taken as the writer chose them; the list is in
   its report (section 8), e.g. `changed` is a list of names, and an inherited row reports the asked mode with
   `inherited_from` naming its own. actions.types keeps its `type` and `settings` keys; the spec's wording is fixed.
+- Wave 2 addendum question 16 (added by its review): a box's place on the control API is the saved place everywhere a
+  box is named (bindings.get shows it, flowEditor.box.move takes it); a point with no box yet (select.area, box.add,
+  a drop) is a point on the drawn chart. 13 S125 and S170 get reworded to say which. Taken a) overnight.
