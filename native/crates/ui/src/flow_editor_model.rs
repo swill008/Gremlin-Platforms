@@ -45,6 +45,7 @@ pub mod qobject {
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
         #[qproperty(bool, insert_open, READ = get_insert_open, NOTIFY = changed)]
         #[qproperty(QString, save_flow_reason, READ = get_save_flow_reason, NOTIFY = changed)]
+        #[qproperty(bool, value_editing, READ = get_value_editing, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -67,6 +68,7 @@ pub mod qobject {
         fn get_zoom_percent(self: &FlowEditor) -> i32;
         fn get_insert_open(self: &FlowEditor) -> bool;
         fn get_save_flow_reason(self: &FlowEditor) -> QString;
+        fn get_value_editing(self: &FlowEditor) -> bool;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -175,6 +177,32 @@ pub mod qobject {
         fn box_ok(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
         #[qinvokable]
         fn box_cancel(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
+        /// Edit on the chart (16 S83-S92, S324-S328; contract edit-on-the-chart 4): one value of a
+        /// box opened in place, its list, the check as it is typed, the change (`to` is JSON:
+        /// the typed text, a number, a list row's value or `{new: name}`; `confirm` answers
+        /// 05 S46's question) and Esc. Answers as the rules' (R3).
+        #[qinvokable]
+        fn value_edit(self: Pin<&mut FlowEditor>, id: &QString, value: &QString) -> QString;
+        #[qinvokable]
+        fn value_choices(self: &FlowEditor, id: &QString, value: &QString) -> QString;
+        #[qinvokable]
+        fn value_check(self: &FlowEditor, id: &QString, value: &QString, text: &QString) -> QString;
+        #[qinvokable]
+        fn value_set(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            value: &QString,
+            to: &QString,
+            confirm: bool,
+        ) -> QString;
+        #[qinvokable]
+        fn value_cancel(self: Pin<&mut FlowEditor>) -> QString;
+        /// The settings window of several boxes (3.9): `boxes` is the JSON list of their names;
+        /// `boxes_set` changes the window's copy of one value (`to` is JSON) until OK.
+        #[qinvokable]
+        fn boxes_edit(self: Pin<&mut FlowEditor>, boxes: &QString) -> QString;
+        #[qinvokable]
+        fn boxes_set(self: Pin<&mut FlowEditor>, value: &QString, to: &QString) -> QString;
         /// The control box dialog's binding model (CONTROLBOX's `new_binding`); null when the
         /// open dialog is not the control box's.
         #[qinvokable]
@@ -389,6 +417,12 @@ impl cxx_qt::Initialize for qobject::FlowEditor {
     }
 }
 
+/// A value QML sends as JSON (`JSON.stringify`); text that isn't JSON is taken as typed text.
+fn json_of(text: &QString) -> serde_json::Value {
+    let text = text.to_string();
+    serde_json::from_str(&text).unwrap_or(serde_json::Value::String(text))
+}
+
 fn qs(text: &str) -> QString {
     QString::from(text)
 }
@@ -557,6 +591,50 @@ impl qobject::FlowEditor {
         self.read(Rules::insert_open)
     }
 
+    fn get_value_editing(&self) -> bool {
+        self.read(|r| r.open_value().is_some())
+    }
+
+    fn value_edit(self: Pin<&mut Self>, id: &QString, value: &QString) -> QString {
+        let (id, value) = (id.to_string(), value.to_string());
+        self.step(|r| r.value_edit(&id, &value))
+    }
+
+    fn value_choices(&self, id: &QString, value: &QString) -> QString {
+        let (id, value) = (id.to_string(), value.to_string());
+        qs(&self.read(|r| r.value_choices(&id, &value)))
+    }
+
+    fn value_check(&self, id: &QString, value: &QString, text: &QString) -> QString {
+        let (id, value, text) = (id.to_string(), value.to_string(), text.to_string());
+        qs(&self.read(|r| r.value_check(&id, &value, &text)))
+    }
+
+    fn value_set(
+        self: Pin<&mut Self>,
+        id: &QString,
+        value: &QString,
+        to: &QString,
+        confirm: bool,
+    ) -> QString {
+        let (id, value, to) = (id.to_string(), value.to_string(), json_of(to));
+        self.step(|r| r.value_set(&id, &value, &to, confirm))
+    }
+
+    fn value_cancel(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::value_cancel)
+    }
+
+    fn boxes_edit(self: Pin<&mut Self>, boxes: &QString) -> QString {
+        let ids: Vec<String> = serde_json::from_str(&boxes.to_string()).unwrap_or_default();
+        self.step(|r| r.boxes_edit(&ids))
+    }
+
+    fn boxes_set(self: Pin<&mut Self>, value: &QString, to: &QString) -> QString {
+        let (value, to) = (value.to_string(), json_of(to));
+        self.step(|r| r.boxes_set(&value, &to))
+    }
+
     fn show_control(
         self: Pin<&mut Self>,
         device: &QString,
@@ -692,7 +770,8 @@ impl qobject::FlowEditor {
     /// OK: a box's draft, or (`draft` 0) the control box model's held edits (USER 1 a).
     fn box_ok(self: Pin<&mut Self>, draft: i64) -> QString {
         let draft = u64::try_from(draft).unwrap_or(u64::MAX);
-        if draft != 0 {
+        // The several-box window's OK is draft 0 too (3.9): its held drafts, not a model's.
+        if draft != 0 || self.read(Rules::boxes_open) {
             return self.step(|r| r.box_ok(draft));
         }
         let model = self.read(Rules::control_box_model);
