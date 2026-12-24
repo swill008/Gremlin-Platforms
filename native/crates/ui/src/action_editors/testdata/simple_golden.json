@@ -8,7 +8,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "changeThreshold": "0.1"
@@ -983,7 +982,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "changeThreshold": "0.5"
@@ -1938,7 +1936,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "changeThreshold": "0.3"
@@ -2905,7 +2902,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "delay": "0.5"
@@ -3864,7 +3860,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "delay": "0.005"
@@ -4835,7 +4830,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "delay": "1e-09"
@@ -5798,7 +5792,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "profile_filename": "''"
@@ -6777,7 +6770,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "profile_filename": "''"
@@ -7752,7 +7744,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "profile_filename": "''"
@@ -8719,7 +8710,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "description": "''"
@@ -9702,7 +9692,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "description": "'Button'"
@@ -10677,7 +10666,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "description": "''"
@@ -11648,7 +11636,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "operation": "'Pause'"
@@ -12572,7 +12559,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "operation": "'Pause'"
@@ -13498,7 +13484,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "operation": "'Pause'"
@@ -14411,7 +14396,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "splitValue": "0.0"
@@ -15369,7 +15353,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "splitValue": "2.0"
@@ -16343,7 +16326,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "splitValue": "0.5"
@@ -17317,7 +17299,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.5",
@@ -18337,7 +18318,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.25",
@@ -19345,7 +19325,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.5",
@@ -20369,7 +20348,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.5",
@@ -21375,7 +21353,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.005",
@@ -22391,7 +22368,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.995",
@@ -23431,7 +23407,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "soundFilename": "''",
@@ -24491,7 +24466,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "soundFilename": "'center'",
@@ -25543,7 +25517,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "soundFilename": "'end'",
@@ -26607,7 +26580,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "executable": "''",
@@ -27671,7 +27643,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "executable": "'one-end'",
@@ -28727,7 +28698,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "executable": "'combined'",
@@ -29804,7 +29774,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "text": "''",
@@ -31115,7 +31084,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "text": "''",
@@ -32418,7 +32386,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "text": "'Combat'",
@@ -33720,7 +33687,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "mode": "'Button'",
@@ -35103,7 +35069,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "mode": "'Button'",
@@ -36507,7 +36472,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "mode": "'Button'",
@@ -37895,7 +37859,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "shape": "'center'",
@@ -39053,7 +39016,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "shape": "'center'",
@@ -40244,7 +40206,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "shape": "'end'",
@@ -41410,7 +41371,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "innerDeadzone": "0.0",
@@ -42556,7 +42516,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "innerDeadzone": "0.005",
@@ -43697,7 +43656,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "innerDeadzone": "0.5",
@@ -44838,7 +44796,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "changeType": "'Switch'",
@@ -45905,7 +45862,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "changeType": "'Switch'",
@@ -46938,7 +46894,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "changeType": "'Switch'",
@@ -47995,3199 +47950,6 @@
 ]
 },
 {
-"model": "chain",
-"name": "chain-24-0",
-"initial": {
-"timeout": {
-"f": "0.0"
-},
-"chain_sequences": {
-"ll": [
-[]
-]
-}
-},
-"first_mode": "Default",
-"enumeration_index": 7,
-"state0": {
-"props": {
-"timeout": "0.0",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[]]"
-}
-},
-"steps": [
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 3
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 3
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 0
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 8
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -9
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "nan"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "nan"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -9
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -2
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 5
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 8
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 5
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 3
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "2.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "0.995"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 1
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.3"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 1
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.3"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -9
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-]
-],
-"results": [
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 3 invalid as chain container"
-],
-"error": "refused: Index 3 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 3 invalid as chain container"
-],
-"error": "refused: Index 3 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[]]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 8 invalid as chain container"
-],
-"error": "refused: Index 8 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[]]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -9 invalid as chain container"
-],
-"error": "refused: Index -9 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "4"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "4"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "5"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -9 invalid as chain container"
-],
-"error": "refused: Index -9 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -2 invalid as chain container"
-],
-"error": "refused: Index -2 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 8 invalid as chain container"
-],
-"error": "refused: Index 8 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "2.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "2.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "10"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -9 invalid as chain container"
-],
-"error": "refused: Index -9 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "10"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "10"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "11"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], [], []]"
-}
-}
-}
-]
-},
-{
-"model": "chain",
-"name": "chain-24-1",
-"initial": {
-"timeout": {
-"f": "-1.0"
-},
-"chain_sequences": {
-"ll": [
-[],
-[
-"a10"
-],
-[
-"a20",
-"a21"
-]
-]
-}
-},
-"first_mode": "Default",
-"enumeration_index": 7,
-"state0": {
-"props": {
-"timeout": "-1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "-1.0",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-},
-"steps": [
-[
-"set",
-"timeout",
-{
-"f": "2.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "0.3"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 3
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 3
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 1
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 5
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.3"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.995"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -9
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 1
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.25"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "-1.0"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.3"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.3"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -9
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.25"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-]
-],
-"results": [
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "2.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "2.0",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 3 invalid as chain container"
-],
-"error": "refused: Index 3 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 3 invalid as chain container"
-],
-"error": "refused: Index 3 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:a10",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 5 invalid as chain container"
-],
-"error": "refused: Index 5 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a20', 'a21'], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 2 invalid as chain container"
-],
-"error": "refused: Index 2 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -9 invalid as chain container"
-],
-"error": "refused: Index -9 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:a20,a21",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[]]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 2 invalid as chain container"
-],
-"error": "refused: Index 2 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[]]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[]]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 2 invalid as chain container"
-],
-"error": "refused: Index 2 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "-1.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "-1.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "-1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "-1.0",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "4"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "4"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "5"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "5"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "10"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -9 invalid as chain container"
-],
-"error": "refused: Index -9 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "10"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.3",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.3",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "10"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "11"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[], [], [], [], [], [], [], [], [], [], []]"
-}
-}
-}
-]
-},
-{
-"model": "chain",
-"name": "chain-24-2",
-"initial": {
-"timeout": {
-"f": "0.0"
-},
-"chain_sequences": {
-"ll": [
-[],
-[
-"a10"
-],
-[
-"a20",
-"a21"
-]
-]
-}
-},
-"first_mode": "Default",
-"enumeration_index": 7,
-"state0": {
-"props": {
-"timeout": "0.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-},
-"steps": [
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "2.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "nan"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "0.25"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 2
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 0
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 0
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.0"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.005"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.005"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "0.005"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 5
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "1e-09"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 3
-}
-]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": -1
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 8
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 0
-}
-]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.995"
-}
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "-1.0"
-}
-],
-[
-"set",
-"timeout",
-{
-"f": "1.0"
-}
-],
-[
-"call",
-"removeSequence",
-[
-{
-"i": 1
-}
-]
-],
-[
-"call",
-"addSequence",
-[]
-],
-[
-"set",
-"timeout",
-{
-"f": "0.0"
-}
-],
-[
-"call",
-"addSequence",
-[]
-]
-],
-"results": [
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "2.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "2.0",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "nan",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "nan",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[], ['a10'], ['a20', 'a21']]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:a20,a21",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[[], ['a10']]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[['a10']]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[['a10']]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:a10",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.25",
-"chainCount": "0"
-},
-"fields": {
-"timeout": "0.25",
-"chain_sequences": "[]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "0"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "1"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[]]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "2"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "3"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "4"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "5"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.005",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "0.005",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1e-09",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "1e-09",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1e-09",
-"chainCount": "5"
-},
-"fields": {
-"timeout": "1e-09",
-"chain_sequences": "[[], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index -1 invalid as chain container"
-],
-"error": "refused: Index -1 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1e-09",
-"chainCount": "5"
-},
-"fields": {
-"timeout": "1e-09",
-"chain_sequences": "[[], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1e-09",
-"chainCount": "6"
-},
-"fields": {
-"timeout": "1e-09",
-"chain_sequences": "[[], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1e-09",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1e-09",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Index 8 invalid as chain container"
-],
-"error": "refused: Index 8 invalid as chain container",
-"ret": null,
-"state": {
-"props": {
-"timeout": "1e-09",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1e-09",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.995",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "0.995",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "-1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "-1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"backend:library.release:",
-"program:actionsChanged",
-"sig:changed",
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "7"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "1.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "1.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "8"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], [], [], [], [], [], [], []]"
-}
-}
-},
-{
-"effects": [
-"note_edit",
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"timeout": "0.0",
-"chainCount": "9"
-},
-"fields": {
-"timeout": "0.0",
-"chain_sequences": "[[], [], [], [], [], [], [], [], []]"
-}
-}
-}
-]
-},
-{
 "model": "hat_buttons",
 "name": "hat_buttons-24-0",
 "initial": {
@@ -51196,7 +47958,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "buttonCount": "4"
@@ -52179,7 +48940,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "buttonCount": "4"
@@ -53162,7 +49922,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "buttonCount": "8"
@@ -54160,7 +50919,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "vjoyDeviceId": "1",
@@ -54466,8 +51224,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -54592,8 +51349,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -54695,8 +51451,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -54827,8 +51582,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -54905,8 +51659,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -54983,8 +51736,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -55038,8 +51790,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -55091,8 +51842,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -55119,8 +51869,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -55480,8 +52229,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -55530,7 +52278,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "vjoyDeviceId": "1",
@@ -55936,8 +52683,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56093,8 +52839,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:inputTypeChanged",
-"program:inputItemChanged:7"
+"sig:inputTypeChanged"
 ],
 "error": null,
 "ret": null,
@@ -56169,8 +52914,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56247,8 +52991,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56302,8 +53045,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56330,8 +53072,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56358,8 +53099,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56436,8 +53176,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56491,8 +53230,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56617,8 +53355,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56670,8 +53407,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56750,8 +53486,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56778,8 +53513,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56806,8 +53540,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56859,8 +53592,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -56909,7 +53641,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "vjoyDeviceId": "1",
@@ -57215,8 +53946,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57243,8 +53973,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57271,8 +54000,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57351,8 +54079,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57402,8 +54129,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:inputTypeChanged",
-"program:inputItemChanged:7"
+"sig:inputTypeChanged"
 ],
 "error": null,
 "ret": null,
@@ -57536,8 +54262,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57589,8 +54314,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57617,8 +54341,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57724,8 +54447,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57828,8 +54550,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57856,8 +54577,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -57961,8 +54681,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -58039,8 +54758,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -58092,8 +54810,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -58120,8 +54837,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyInputIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyInputIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -58219,8 +54935,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:vjoyDeviceIdChanged",
-"program:inputItemChanged:7"
+"sig:vjoyDeviceIdChanged"
 ],
 "error": null,
 "ret": null,
@@ -58287,7 +55002,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "xboxDeviceId": "1",
@@ -58587,8 +55301,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -58629,8 +55342,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -58651,8 +55363,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -58676,8 +55387,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -58752,8 +55462,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -58811,8 +55520,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -58870,8 +55578,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -58892,8 +55599,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -58931,8 +55637,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -58956,8 +55661,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59046,8 +55750,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -59105,8 +55808,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59181,8 +55883,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59203,8 +55904,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -59228,8 +55928,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59250,8 +55949,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -59275,8 +55973,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59317,8 +56014,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59403,7 +56099,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "xboxDeviceId": "50",
@@ -59703,8 +56398,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:triggerRangeChanged",
-"program:inputItemChanged:7"
+"sig:triggerRangeChanged"
 ],
 "error": null,
 "ret": null,
@@ -59745,8 +56439,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59889,8 +56582,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -59914,8 +56606,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60004,8 +56695,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -60046,8 +56736,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60088,8 +56777,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60113,8 +56801,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60138,8 +56825,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60262,9 +56948,67 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
 "error": null,
 "ret": null,
 "state": {
@@ -60284,69 +57028,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"xboxDeviceId": "-150",
-"buttonInverted": "False",
-"triggerRange": "'full'"
-},
-"fields": {
-"xbox_device_id": "-150",
-"button_inverted": "False",
-"trigger_range": "'full'"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"xboxDeviceId": "-150",
-"buttonInverted": "True",
-"triggerRange": "'full'"
-},
-"fields": {
-"xbox_device_id": "-150",
-"button_inverted": "True",
-"trigger_range": "'full'"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"xboxDeviceId": "-150",
-"buttonInverted": "True",
-"triggerRange": "'full'"
-},
-"fields": {
-"xbox_device_id": "-150",
-"button_inverted": "True",
-"trigger_range": "'full'"
-}
-}
-},
-{
-"effects": [
-"edit_noted",
-"program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -60482,7 +57164,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "xboxDeviceId": "-1",
@@ -60802,8 +57483,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60824,8 +57504,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -60849,8 +57528,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60888,8 +57566,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:triggerRangeChanged",
-"program:inputItemChanged:7"
+"sig:triggerRangeChanged"
 ],
 "error": null,
 "ret": null,
@@ -60930,8 +57607,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -60969,8 +57645,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -61127,8 +57802,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -61149,8 +57823,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -61171,8 +57844,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -61196,8 +57868,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61238,8 +57909,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61263,8 +57933,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61305,8 +57974,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61330,8 +57998,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61355,8 +58022,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61380,8 +58046,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61422,8 +58087,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61447,8 +58111,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61472,8 +58135,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61497,8 +58159,7 @@
 "sig:xboxDeviceIdChanged",
 "program:actionsChanged",
 "sig:targetChoicesChanged",
-"sig:cantSendTextChanged",
-"program:inputItemChanged:7"
+"sig:cantSendTextChanged"
 ],
 "error": null,
 "ret": null,
@@ -61519,8 +58180,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -61575,8 +58235,7 @@
 "effects": [
 "edit_noted",
 "program:actionsChanged",
-"sig:buttonInvertedChanged",
-"program:inputItemChanged:7"
+"sig:buttonInvertedChanged"
 ],
 "error": null,
 "ret": null,
@@ -61624,7 +58283,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "label": "''",
@@ -62652,7 +59310,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "label": "''",
@@ -63662,7 +60319,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "label": "''",
@@ -64691,7 +61347,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "axisMode": "'absolute'",
@@ -65980,7 +62635,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "axisMode": "'absolute'",
@@ -67327,7 +63981,6 @@
 }
 },
 "first_mode": "Default",
-"enumeration_index": 7,
 "state0": {
 "props": {
 "axisMode": "'absolute'",
@@ -68624,44 +65277,5 @@
 }
 }
 ]
-},
-{
-"model": "root",
-"name": "root-24-0",
-"initial": {},
-"first_mode": "Default",
-"enumeration_index": 7,
-"state0": {
-"props": {},
-"fields": {}
-},
-"steps": [],
-"results": []
-},
-{
-"model": "root",
-"name": "root-24-1",
-"initial": {},
-"first_mode": "Default",
-"enumeration_index": 7,
-"state0": {
-"props": {},
-"fields": {}
-},
-"steps": [],
-"results": []
-},
-{
-"model": "root",
-"name": "root-24-2",
-"initial": {},
-"first_mode": "Default",
-"enumeration_index": 7,
-"state0": {
-"props": {},
-"fields": {}
-},
-"steps": [],
-"results": []
 }
 ]

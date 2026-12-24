@@ -19,7 +19,6 @@ use gremlin_core::keys::{KeyLayout, KeyTables};
 use super::*;
 use crate::action_editor_backend::tests::{replay_with, FakeWorld};
 use crate::action_editor_backend::{EditorWorld, RustEditorBackend};
-use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::with_open;
 
 const WORLD: &str = "macro-world";
@@ -319,8 +318,6 @@ fn macros_calls_answer_write_and_send_as_python() {
 // ---- what the golden file can't hold ------------------------------------------------------------
 
 use crate::profile_qml::fake::{self, FakePort};
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::InputKey;
 
 /// A backend over the golden profile's macro, with the tag registered; (backend, port,
 /// world, tag, the macro's editor).
@@ -341,36 +338,17 @@ fn macro_editor() -> (
     let backend = RustEditorBackend::new(port.clone(), editor_world.clone());
     let world = Arc::new(FakeMacroWorld::new(editor_world));
     let tag = register(&backend, world.clone());
-    let root = "95f173a3-cffd-5664-9e84-408fa5254307";
-    let at = with_open(&*port, |m| {
-        let input = m
-            .inputs()
-            .find(|i| i.bindings.iter().any(|b| b.root_action == root))
-            .unwrap();
-        BindingAt {
-            item: ItemRef::Input(InputKey::of(input)),
-            root: root.to_owned(),
-        }
+    // The macro box of the golden profile, over a draft of its settings.
+    let id = with_open(&*port, |m| {
+        m.library()
+            .iter()
+            .find(|a| a.attribute("type") == Some("macro"))
+            .and_then(|a| a.attribute("id").map(str::to_owned))
     })
-    .unwrap();
-    let tree = backend.tree(&at);
-    let node = (0..16)
-        .find(|n| {
-            tree.tree()
-                .node(*n)
-                .ok()
-                .and_then(|node| {
-                    with_open(&*port, |m| {
-                        m.action(&node.action)
-                            .and_then(|a| a.attribute("type").map(str::to_owned))
-                    })
-                    .flatten()
-                })
-                .as_deref()
-                == Some("macro")
-        })
-        .expect("the macro's node");
-    let handle = backend.open_editor(&at, node, 5).unwrap();
+    .flatten()
+    .expect("the macro's box");
+    let draft = with_open(&*port, |m| m.open_box_draft(&id).unwrap()).unwrap();
+    let handle = backend.open_box_editor(draft).unwrap();
     (backend, port, world, tag, handle)
 }
 
@@ -408,19 +386,20 @@ fn no_fields() -> StepFields {
 
 #[test]
 fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
-    let (backend, port, _world, _tag, h) = macro_editor();
-    let id = backend.record(h).unwrap().action;
-    with_open(&*port, |m| {
-        m.edit_action(&id, |a| {
-            let mut odd = Element::new("macro-action");
-            odd.set_attribute("type", "teleport");
-            a.children.push(Node::Element(odd));
-            let mut bad = Element::new("macro-action");
-            bad.set_attribute("type", "key");
-            a.children.push(Node::Element(bad));
-        });
-    })
-    .unwrap();
+    let (backend, _port, _world, _tag, h) = macro_editor();
+    backend
+        .on_editor(h, |cx| {
+            cx.write_settings(|_, a| {
+                let mut odd = Element::new("macro-action");
+                odd.set_attribute("type", "teleport");
+                a.children.push(Node::Element(odd));
+                let mut bad = Element::new("macro-action");
+                bad.set_attribute("type", "key");
+                a.children.push(Node::Element(bad));
+                Ok(())
+            })
+        })
+        .unwrap();
     let keys = on(&backend, h, |cx, t| t.steps(cx));
     let n = keys.len();
     assert_eq!(keys[n - 2].1, "unreadable");
@@ -441,8 +420,9 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
     on(&backend, h, |cx, t| t.remove(cx, row));
     let (after, _) = on(&backend, h, |cx, t| t.step_read(cx, keys[n - 2].0));
     assert_eq!(after, "unreadable");
+    let held = backend.on_editor(h, |cx| cx.settings()).unwrap().unwrap();
     assert!(
-        port.xml().contains("type=\"key\""),
+        gremlin_core::profile_model::actions::et_tostring(&held).contains("type=\"key\""),
         "the unreadable key step stays as saved"
     );
 }
@@ -630,26 +610,27 @@ fn a_vjoy_button_step_is_read_without_an_axis_mode_error() {
             .count()
     };
     let (backend, port, _world, _tag, h) = macro_editor();
-    let id = backend.record(h).unwrap().action;
-    with_open(&*port, |m| {
-        m.edit_action(&id, |a| {
-            let mut step = Element::new("macro-action");
-            step.set_attribute("type", "vjoy");
-            for (kind, name, text) in [
-                ("int", "vjoy-id", "1"),
-                ("input_type", "input-type", "button"),
-                ("int", "input-id", "3"),
-                ("bool", "value", "True"),
-            ] {
-                step.children
-                    .push(Node::Element(gremlin_core::action_write::property_node(
-                        kind, name, text,
-                    )));
-            }
-            a.children.push(Node::Element(step));
-        });
-    })
-    .unwrap();
+    backend
+        .on_editor(h, |cx| {
+            cx.write_settings(|_, a| {
+                let mut step = Element::new("macro-action");
+                step.set_attribute("type", "vjoy");
+                for (kind, name, text) in [
+                    ("int", "vjoy-id", "1"),
+                    ("input_type", "input-type", "button"),
+                    ("int", "input-id", "3"),
+                    ("bool", "value", "True"),
+                ] {
+                    step.children
+                        .push(Node::Element(gremlin_core::action_write::property_node(
+                            kind, name, text,
+                        )));
+                }
+                a.children.push(Node::Element(step));
+                Ok(())
+            })
+        })
+        .unwrap();
     let before = count();
     let keys = on(&backend, h, |cx, t| t.steps(cx));
     let (last, tag) = keys.last().unwrap().clone();

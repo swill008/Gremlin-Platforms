@@ -299,8 +299,10 @@ impl Identifiers for FakeIds {
         self.0.lock().unwrap().objects.insert(address, fields);
     }
 
+    /// A number the box fixes: the recording's `controlPicker` answers are rewritten to it by
+    /// the one-time trim script (the old editors had a tree node number).
     fn control_picker(&self, record: &Record) -> u64 {
-        9000 + record.node as u64
+        9000 + record.action.bytes().map(u64::from).sum::<u64>() % 1000
     }
 
     fn picker_facts(&self, _: &Record, _: InputType, _: i64, _: Option<&str>) -> PickerFacts {
@@ -347,16 +349,6 @@ fn the_tag_calls_answer_as_python() {
     let _ = json!(null);
 }
 
-#[test]
-fn reference_calls_answer_as_python() {
-    let golden = include_str!("testdata/rest_reference.json");
-    let lists = Arc::new(FakeLists::new());
-    let calls = replay(golden, |backend| {
-        reference::register(backend, lists.clone());
-    });
-    assert!(calls > 30, "only {calls} calls compared");
-}
-
 /// The live feed's calls the fake counts.
 #[derive(Default)]
 struct FakeFeed(Mutex<Vec<String>>);
@@ -366,7 +358,7 @@ impl response_curve::CurveWorld for FakeFeed {
         self.0
             .lock()
             .unwrap()
-            .push(format!("connect {}", record.node));
+            .push(format!("connect {}", record.tag));
     }
     fn disconnect_feed(&self, _handle: Handle) {
         self.0.lock().unwrap().push("disconnect".to_owned());
@@ -384,5 +376,12 @@ fn response_curve_calls_answer_as_python() {
     // The input feed connects once for each editor, as the old program's `rec.extra["feed"]` did, and
     // the editor's `dispose` ends it.
     let seen = feed.0.lock().unwrap().clone();
-    assert_eq!(seen, ["connect 2", "disconnect", "connect 2"]);
+    assert_eq!(
+        seen,
+        [
+            "connect response-curve",
+            "disconnect",
+            "connect response-curve"
+        ]
+    );
 }

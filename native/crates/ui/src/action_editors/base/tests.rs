@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the base editor rules over a fake action, binding and library, step by step,
-//! against the saved answers in `testdata/base_golden.json`.
+//! Golden test: the base editor rules over a fake action, step by step, against the saved answers
+//! in `testdata/base_golden.json` (trimmed of the append, drop and remove steps and of the
+//! `inputItemChanged` notice, which 16 S129 and L14 remove).
 
 use super::*;
 use serde_json::Value;
@@ -35,8 +36,6 @@ fn matches_the_python_base_model_step_by_step() {
         let mut b = ActionBase::new(
             Activation::from_name(sc["mode"].as_str().unwrap()).unwrap(),
             sc["action_label"].as_str().unwrap().to_owned(),
-            sc["is_root"].as_bool().unwrap(),
-            sc["enumeration_index"].as_i64().unwrap(),
         );
         assert_eq!(state(&b), sc["state0"], "{label}: start");
         for (n, (step, want)) in sc["steps"]
@@ -64,33 +63,6 @@ fn matches_the_python_base_model_step_by_step() {
                 }
                 "behavior" => {
                     let o = b.behavior_changed();
-                    (o.effects, o.result.err())
-                }
-                "append" => {
-                    let name = step[1].as_str().unwrap();
-                    let created = (name != "bad").then(|| Created {
-                        id: name.to_owned(),
-                        start_new: name == "pick",
-                    });
-                    let o = b.append_action(
-                        name,
-                        step[2].as_str().unwrap(),
-                        "JoystickButton",
-                        created.as_ref(),
-                    );
-                    (o.effects, o.result.err())
-                }
-                "drop" => {
-                    let o = b.drop_action(
-                        step[1].as_i64().unwrap(),
-                        step[2].as_i64().unwrap(),
-                        step[3].as_str().unwrap(),
-                        step[4].as_bool().unwrap(),
-                    );
-                    (o.effects, o.result.err())
-                }
-                "remove" => {
-                    let o = b.remove_action(step[1].as_i64().unwrap());
                     (o.effects, o.result.err())
                 }
                 "compat" => {
@@ -125,7 +97,7 @@ fn matches_the_python_base_model_step_by_step() {
             steps += 1;
         }
     }
-    assert!(steps > 300, "{steps} steps");
+    assert!(steps > 200, "{steps} steps");
 }
 
 #[test]
@@ -139,4 +111,13 @@ fn shared_with_names_every_input() {
         input_name(None, "Button 3", "Default"),
         "Unknown device Button 3 (Default)"
     );
+}
+
+/// A kind that fits is offered by name, in the person's order; the rule has no special kind left
+/// (the Root kind is gone, 16 S131).
+#[test]
+fn a_kind_called_root_is_not_special() {
+    let all = vec![("Root".to_owned(), "root".to_owned())];
+    let names = compatible_actions(&serde_json::json!([]), &all).unwrap();
+    assert_eq!(names, vec!["Root".to_owned()]);
 }

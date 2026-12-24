@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden test: the table-driven editors over real action data and a fake binding, step by
-//! step, against the saved answers in `testdata/simple_golden.json`.
+//! step, against the saved answers in `testdata/simple_golden.json` (trimmed of the Chain and
+//! Root scenarios and of the `inputItemChanged` notice, which 16 S23, S131 and L14 remove; the
+//! new Chain and Wait rules have their own tests below).
 
 use super::*;
 use gremlin_core::py_repr::float_repr;
@@ -20,17 +22,8 @@ fn val(v: &Value) -> Val {
         Val::S(s.as_str().expect("s").to_owned())
     } else if let Some(b) = o.get("b") {
         Val::B(b.as_bool().expect("b"))
-    } else if let Some(l) = o.get("l") {
-        Val::L(strings(l))
     } else {
-        Val::LL(
-            o["ll"]
-                .as_array()
-                .expect("ll")
-                .iter()
-                .map(strings)
-                .collect(),
-        )
+        Val::L(strings(&o["l"]))
     }
 }
 
@@ -67,16 +60,12 @@ fn compare_state(e: &SimpleEditor, spec: &ModelSpec, want: &Value, ctx: &str) {
         let want = want[key].as_object().expect("state map");
         let have = have[key].as_object().expect("state map");
         for (name, want_text) in want {
-            // Chain's count and Hat Buttons' count come from fields.
+            // Hat Buttons' count comes from fields.
             let got = have.get(name).or_else(|| {
                 let field = spec.props.iter().find(|p| p.qml == name).map(|p| p.field);
                 field.and_then(|f| have.get(f))
             });
             let got = match (got, name.as_str()) {
-                (_, "chainCount") => {
-                    let n = e.get("chainCount").map_or("?".to_owned(), |v| v.text());
-                    Some(Value::from(n))
-                }
                 (_, "graphValues") => {
                     let text: Vec<String> =
                         e.graph_values().iter().map(|v| float_repr(*v)).collect();
@@ -107,7 +96,6 @@ fn matches_the_python_models_step_by_step() {
             .collect();
         let mut e = SimpleEditor::new(spec, data);
         e.first_mode = sc["first_mode"].as_str().unwrap().to_owned();
-        e.enumeration_index = sc["enumeration_index"].as_i64().unwrap();
         compare_state(&e, spec, &sc["state0"], label);
         for (n, (step, want)) in sc["steps"]
             .as_array()
@@ -184,4 +172,70 @@ fn map_to_vjoy_direction_and_button_end() {
         .result
         .is_err());
     assert_eq!(e.get("axisButtonEnd"), Some(Val::S("lower".to_owned())));
+}
+
+fn editor(name: &str, data: &[(&str, Val)]) -> SimpleEditor {
+    let spec = spec_of(name).expect("spec");
+    let data: BTreeMap<String, Val> = data
+        .iter()
+        .map(|(k, v)| ((*k).to_owned(), v.clone()))
+        .collect();
+    SimpleEditor::new(spec, data)
+}
+
+/// 16 S23, S29: a Chain's steps are one setting: 0 is refused with its words and is not written,
+/// 3 is written and tells QML.
+#[test]
+fn a_chains_steps_are_a_setting_with_a_minimum_of_one() {
+    let mut e = editor("chain", &[("steps", Val::I(2)), ("timeout", Val::F(1.0))]);
+    assert_eq!(e.get("steps"), Some(Val::I(2)));
+    let refused = e.set("steps", Val::I(0));
+    assert_eq!(
+        refused.result.err().map(|x| x.to_string()).as_deref(),
+        Some("A Chain has at least 1 step.")
+    );
+    assert_eq!(
+        e.get("steps"),
+        Some(Val::I(2)),
+        "a refused value is not written"
+    );
+    let ok = e.set("steps", Val::I(3));
+    assert!(ok.result.is_ok());
+    let effects: Vec<String> = ok.effects.iter().map(Effect::text).collect();
+    assert!(effects.iter().any(|t| t == "sig:changed"), "{effects:?}");
+    assert_eq!(e.get("steps"), Some(Val::I(3)));
+    assert!(e.get("chainCount").is_none(), "the list count is gone");
+    assert!(e.call("addSequence", &[]).result.is_err());
+}
+
+/// 06 S65, 16 S29: Wait's three settings, its 10 ms minimum and its repeat words.
+#[test]
+fn the_wait_editor_reads_and_writes_its_three_settings() {
+    let mut e = editor(
+        "wait",
+        &[
+            ("wait_ms", Val::I(200)),
+            ("repeat_mode", Val::S("hold".into())),
+            ("repeat_count", Val::I(2)),
+        ],
+    );
+    assert_eq!(e.get("waitMs"), Some(Val::I(200)));
+    assert_eq!(e.get("repeatMode"), Some(Val::S("hold".into())));
+    assert_eq!(e.get("repeatCount"), Some(Val::I(2)));
+    assert!(
+        e.set("waitMs", Val::I(9)).result.is_err(),
+        "9 ms is refused"
+    );
+    assert_eq!(e.get("waitMs"), Some(Val::I(200)));
+    assert!(e.set("waitMs", Val::I(10)).result.is_ok());
+    assert_eq!(e.get("waitMs"), Some(Val::I(10)));
+    let bad = e.set("repeatMode", Val::S("forever".into()));
+    assert_eq!(
+        bad.result.err().map(|x| x.to_string()).as_deref(),
+        Some("Received invalid repeat mode forever")
+    );
+    assert!(e.set("repeatMode", Val::S("toggle".into())).result.is_ok());
+    assert!(e.set("repeatCount", Val::I(0)).result.is_err());
+    assert!(e.set("repeatCount", Val::I(5)).result.is_ok());
+    assert_eq!(e.get("repeatCount"), Some(Val::I(5)));
 }

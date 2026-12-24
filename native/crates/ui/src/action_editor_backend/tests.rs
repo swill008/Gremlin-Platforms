@@ -12,16 +12,12 @@ use serde_json::{json, Value};
 use gremlin_actions::action_feedback::{feedback_json, FeedbackFacts};
 use gremlin_core::event::InputType;
 use gremlin_core::keys::KeyLayout;
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::{CreateEnv, InputKey, ProfileModel};
+use gremlin_core::profile_model::{CreateEnv, ProfileModel};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::KeyService;
 
 use super::*;
 use crate::profile_qml::fake::{self, FakePort};
-
-/// The binding model's parent's enumeration index in the generators.
-const ENUMERATION_INDEX: i64 = 5;
 
 /// A layout that has a key for every scan code (the generators' PC did).
 struct AllKeys;
@@ -94,22 +90,6 @@ impl EditorWorld for FakeWorld {
         self.facts["priorities"].clone()
     }
 
-    fn actions_for(&self, behavior: InputType) -> Vec<(String, String)> {
-        self.facts["actions"][behavior.name()]
-            .as_array()
-            .map(|l| {
-                l.iter()
-                    .map(|p| {
-                        (
-                            p[0].as_str().unwrap_or_default().to_owned(),
-                            p[1].as_str().unwrap_or_default().to_owned(),
-                        )
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
     fn plugin_file(&self, relative: &str) -> String {
         format!("core_plugins:{relative}")
     }
@@ -121,7 +101,7 @@ impl EditorWorld for FakeWorld {
         CreateEnv::default()
     }
 
-    fn start_new(&self, _model: &mut ProfileModel, tag: &str, action: &str, _item: &ItemRef) {
+    fn start_new(&self, _model: &mut ProfileModel, tag: &str, action: &str) {
         self.port.note(format!("start_new:{tag}:{action}"));
     }
 
@@ -143,14 +123,6 @@ impl EditorWorld for FakeWorld {
         self.port.note(format!("later:{name}[{arg}]"));
     }
 
-    fn binding_redrawn(&self, at: &BindingAt) {
-        self.port.note(format!("redrawn:{}", at.root));
-    }
-
-    fn editor_objects(&self, _at: &BindingAt, nodes: &[usize]) -> Vec<u64> {
-        nodes.iter().map(|n| 1000 + *n as u64).collect()
-    }
-
     fn keep_sound(&self, device: &str, source: &std::path::Path) -> Result<String, String> {
         self.port
             .note(format!("keep_sound:{device}|{}", source.display()));
@@ -161,20 +133,14 @@ impl EditorWorld for FakeWorld {
     }
 }
 
-/// The binding whose root is `root`, with its input.
-fn binding_at(model: &ProfileModel, root: &str) -> BindingAt {
-    let input = model
-        .inputs()
-        .find(|i| i.bindings.iter().any(|b| b.root_action == root))
-        .expect("the binding's input");
-    BindingAt {
-        item: ItemRef::Input(InputKey::of(input)),
-        root: root.to_owned(),
-    }
-}
-
-fn props(model: &ProfileModel, id: &str) -> Value {
-    let action = model.action(id).expect("the action");
+/// The properties of the box `id` as the editor sees them: its draft's settings when an editor
+/// has one open, else the box itself.
+fn props(model: &ProfileModel, drafts: &HashMap<String, DraftId>, id: &str) -> Value {
+    let action = drafts
+        .get(id)
+        .and_then(|draft| model.draft_settings(*draft))
+        .or_else(|| model.action(id))
+        .expect("the box");
     let mut out = serde_json::Map::new();
     for p in action.elements().filter(|e| e.tag == "property") {
         let name = p.child("name").and_then(Element::text).unwrap_or_default();
@@ -198,9 +164,6 @@ pub(crate) fn golden_call(
     args: Vec<Value>,
 ) -> Result<Value, EditorError> {
     match name {
-        "actionsDroppedBy" => on(backend, handle, |cx| {
-            hat_actions_dropped_by(cx, arg_i64(&args, 0)?).map(Value::from)
-        }),
         "setButtonCount" => on(backend, handle, |cx| {
             hat_set_button_count(cx, arg_i64(&args, 0)?).map(Value::from)
         }),
@@ -218,18 +181,11 @@ pub(crate) fn golden_call(
                 Err(error) => json!({ "error": error }),
             })
         }),
-        "base_state" => base(backend.base_state(handle).map(|state| {
-            state.map(|s| {
-                json!([
-                    s.activation,
-                    s.label,
-                    s.is_root,
-                    s.enumeration_index,
-                    s.root_error,
-                    s.detached
-                ])
-            })
-        })),
+        "base_state" => {
+            base(backend.base_state(handle).map(|state| {
+                state.map(|s| json!([s.activation, s.label, s.root_error, s.detached]))
+            }))
+        }
         "base_get" => {
             let property = args.first().and_then(Value::as_str).unwrap_or_default();
             match base_prop(property) {
@@ -247,15 +203,6 @@ pub(crate) fn golden_call(
                 )
             })
         })),
-        "compatible_inputs" => base(backend.compatible_inputs(handle).map(|facts| {
-            facts.map(|(priorities, actions)| {
-                let actions: Vec<Value> = actions
-                    .into_iter()
-                    .map(|(name, tag)| json!([name, tag]))
-                    .collect();
-                json!([priorities, actions])
-            })
-        })),
         "set_label" => {
             let value = arg_str(&args, 0)?;
             base(backend.set_label(handle, value).map(|_| None))
@@ -263,20 +210,6 @@ pub(crate) fn golden_call(
         "set_activation" => {
             let name = arg_str(&args, 0)?;
             base(backend.set_activation(handle, name).map(|_| None))
-        }
-        "library_create" => {
-            let name = arg_str(&args, 0)?;
-            base(backend.library_create(handle, name).map(|made| {
-                made.map(|made| {
-                    let mut out = serde_json::Map::new();
-                    out.insert("behavior".into(), json!(made.behavior));
-                    if let Some(created) = made.created {
-                        out.insert("id".into(), json!(created.id));
-                        out.insert("start_new".into(), json!(created.start_new));
-                    }
-                    Value::Object(out)
-                })
-            }))
         }
         "simple_state" => {
             let wanted: Vec<String> = args
@@ -293,7 +226,6 @@ pub(crate) fn golden_call(
                     json!({
                         "fields": s.fields,
                         "first_mode": s.first_mode,
-                        "enumeration_index": s.enumeration_index,
                     })
                 })
             }))
@@ -306,23 +238,6 @@ pub(crate) fn golden_call(
                 .unwrap_or_default();
             base(backend.simple_write(handle, &values).map(|_| None))
         }
-        "can_move" => {
-            let container = args.get(2).and_then(Value::as_str);
-            let (source, target) = (arg_i64(&args, 0)?, arg_i64(&args, 1)?);
-            base(
-                backend
-                    .can_move(handle, source, target, container)
-                    .map(|v| v.map(Value::from)),
-            )
-        }
-        "get_actions" => {
-            let selector = arg_str(&args, 0)?;
-            base(
-                backend
-                    .get_actions(handle, selector)
-                    .map(|v| v.map(|addresses| json!(addresses))),
-            )
-        }
         "actions_changed" => {
             backend.actions_changed(handle);
             Ok(json!(true))
@@ -333,10 +248,6 @@ pub(crate) fn golden_call(
             Ok(Value::Null)
         }
         "trace_on" => Ok(json!(backend.trace_on(handle))),
-        "item_changed" => {
-            backend.item_changed(handle, arg_i64(&args, 0)?);
-            Ok(json!(true))
-        }
         "program" => backend
             .program_notice(handle, arg_str(&args, 0)?)
             .map(|()| json!(true)),
@@ -361,10 +272,7 @@ pub(crate) fn golden_call(
         }),
         "setXboxTarget" => on(backend, handle, |cx| {
             let text = args.first().and_then(Value::as_str).unwrap_or_default();
-            Ok(match cx.backend.xbox()?.set_target(cx, text)? {
-                Some(row) => json!({ "item": row }),
-                None => Value::Null,
-            })
+            Ok(json!(cx.backend.xbox()?.set_target(cx, text)?))
         }),
         "padChoices" => on(backend, handle, |cx| {
             let items = cx.backend.xbox()?.pad_choices(cx)?;
@@ -387,67 +295,8 @@ pub(crate) fn golden_call(
                     return answer;
                 }
             }
-            rule_line(backend, handle, name, &args)
+            Err(key_error(name))
         }
-    }
-}
-
-/// A recorded line of a rule (`Effect::Backend`) the families' own `golden` didn't take: the
-/// switch lines of the axis pairs, else the base rules' lines; any other name was the old program's
-/// `KeyError`.
-fn rule_line(
-    backend: &RustEditorBackend,
-    handle: Handle,
-    name: &str,
-    args: &[Value],
-) -> Result<Value, EditorError> {
-    let arg = args.first().and_then(Value::as_str).unwrap_or_default();
-    let tag = backend.record(handle).map(|r| r.tag).unwrap_or_default();
-    let axis_pair = tag == "merge-axis" || tag == "dual-axis-deadzone";
-    match name {
-        "binding.rootActionChanged" => {
-            backend.root_action_changed(handle);
-            Ok(json!(true))
-        }
-        "library.used_elsewhere"
-        | "library.get_action"
-        | "library.adopt"
-        | "binding.append_action"
-        | "binding.remove_action"
-            if axis_pair =>
-        {
-            on(backend, handle, |cx| {
-                cx.backend
-                    .axis_pair()?
-                    .of(cx)?
-                    .rule_line(cx, name, arg)
-                    .map(|()| Value::Null)
-            })
-        }
-        "library.create" | "binding.can_move_action" => Ok(Value::Null),
-        "action.start_new" => base(backend.start_new_action(handle).map(|_| None)),
-        "data.insert_action" => {
-            let selector = arg.split_once(',').map_or("", |(_, s)| s);
-            base(backend.insert_pending(handle, selector).map(|_| None))
-        }
-        "binding.sync_data" => base(backend.sync_binding(handle).map(|_| None)),
-        "library.release" => base(backend.release_dropped(handle).map(|_| None)),
-        "binding.move_action" => {
-            let mut parts = arg.splitn(3, ',');
-            let source: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
-            let target: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
-            let container = parts.next().filter(|c| *c != "None");
-            base(
-                backend
-                    .move_action(handle, source, target, container)
-                    .map(|_| None),
-            )
-        }
-        "binding.remove_action" => match arg.parse::<i64>() {
-            Ok(index) => base(backend.remove_action(handle, index).map(|_| None)),
-            Err(_) => Err(EditorError::BadValue("not a whole number".into())),
-        },
-        other => Err(key_error(other)),
     }
 }
 
@@ -456,12 +305,11 @@ type FamilyGolden =
     fn(&RustEditorBackend, Handle, &str, &[Value]) -> Option<Result<Value, EditorError>>;
 
 /// The families whose recorded names are typed calls in their own module.
-const FAMILY_GOLDEN: [FamilyGolden; 9] = [
+const FAMILY_GOLDEN: [FamilyGolden; 8] = [
     macro_tag::golden,
     map_to_logical_device::golden,
     map_to_keyboard::golden,
     send_osc::golden,
-    reference::golden,
     axis_pair::golden,
     merge_axis::golden,
     response_curve::golden,
@@ -485,9 +333,6 @@ fn base_prop(name: &str) -> Option<base_calls::BaseProp> {
         P::UserFeedback,
         P::IsValid,
         P::Id,
-        P::SequenceIndex,
-        P::RootActionId,
-        P::LastInContainer,
         P::ActionBehavior,
     ]
     .into_iter()
@@ -513,32 +358,19 @@ pub(crate) fn replay(golden: &str, setup: impl Fn(&RustEditorBackend)) -> usize 
 
 /// [`replay`] with a hook run before each call (a family's `pre` entries: what its
 /// generator did to the world or the editor's record before the call). A step with `edits`
-/// also compares how many edits the call noted.
+/// also compares how many edits the call noted. Every step names the box it is for (`box`): the
+/// editor is opened over a draft of that box, and what a step wrote is read back from the draft
+/// (16 S127: nothing reaches the box until OK). The recording is the old program's, trimmed of
+/// what the spec removed (the one-time script under `claude/audits/`).
 pub(crate) fn replay_with(
     golden: &str,
     setup: impl Fn(&RustEditorBackend),
     before: impl Fn(Handle, &Value),
 ) -> usize {
+    gremlin_actions::registry::install();
     let expected: Value = serde_json::from_str(golden).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    // The next id the old program drew: the first library_create's.
-    let first = expected["bindings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|b| b["steps"].as_array().unwrap().iter())
-        .find(|s| s["name"] == "library_create")
-        .and_then(|s| s["answer"]["id"].as_str())
-        .and_then(|id| id.rsplit('-').next())
-        .and_then(|n| n.parse::<u64>().ok())
-        .unwrap_or(1);
-    let mut n = first;
-    model.set_id_source(move || {
-        let id = format!("00000000-0000-4000-8000-{n:012}");
-        n += 1;
-        id
-    });
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {
         port: Arc::clone(&port),
@@ -548,19 +380,22 @@ pub(crate) fn replay_with(
     let backend = RustEditorBackend::new(port.clone(), world.clone());
     setup(&backend);
     let mut handles: HashMap<String, Handle> = HashMap::new();
+    let mut drafts: HashMap<String, DraftId> = HashMap::new();
     let mut calls = 0;
     for binding in expected["bindings"].as_array().unwrap() {
-        let root = binding["root"].as_str().unwrap();
-        let at = with_open(&*port, |m| binding_at(m, root)).unwrap();
         for (i, step) in binding["steps"].as_array().unwrap().iter().enumerate() {
             let who = step["who"].as_str().unwrap().to_owned();
             let name = step["name"].as_str().unwrap();
             let what = format!("{who} step {i} {name} {}", step["args"]);
-            let node: usize = who.rsplit('#').next().unwrap().parse().unwrap();
-            let handle = *handles.entry(who.clone()).or_insert_with(|| {
+            let box_id = step["box"].as_str().unwrap().to_owned();
+            let handle = *handles.entry(box_id.clone()).or_insert_with(|| {
+                let draft = with_open(&*port, |m| m.open_box_draft(&box_id))
+                    .unwrap()
+                    .unwrap_or_else(|e| panic!("{what}: no box: {e:?}"));
+                drafts.insert(box_id.clone(), draft);
                 backend
-                    .open_editor(&at, node, ENUMERATION_INDEX)
-                    .unwrap_or_else(|| panic!("{what}: no node"))
+                    .open_box_editor(draft)
+                    .unwrap_or_else(|| panic!("{what}: no editor"))
             });
             if name == "trace_on" {
                 *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
@@ -578,35 +413,14 @@ pub(crate) fn replay_with(
                 (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
                 _ => panic!("{what}: got {got:?}, Python {step}"),
             }
-            // The program's notices and the world's lines, in order; a redraw is ours.
-            let log: Vec<String> = port
-                .take()
-                .into_iter()
-                .filter(|l| !l.starts_with("redrawn:"))
-                .collect();
+            // The program's notices and the world's lines, in order.
+            let log: Vec<String> = port.take();
             assert_eq!(json!(log), step["log"], "{what}: log");
-            if let Some(want) = step.get("tree") {
-                let tree: Vec<String> = backend
-                    .tree(&at)
-                    .tree()
-                    .nodes()
-                    .iter()
-                    .map(|n| n.action.clone())
-                    .collect();
-                assert_eq!(json!(tree), *want, "{what}: tree");
-            }
             if let Some(want) = step.get("props").and_then(Value::as_object) {
                 for (id, want) in want {
-                    let got = with_open(&*port, |m| props(m, id)).unwrap();
+                    let got = with_open(&*port, |m| props(m, &drafts, id)).unwrap();
                     assert_eq!(&got, want, "{what}: props of {id}");
                 }
-            }
-            if matches!(
-                name,
-                "binding.sync_data" | "binding.move_action" | "binding.remove_action"
-            ) {
-                // The old program made every editor of the binding again.
-                handles.retain(|k, _| !k.starts_with(&format!("{root}#")));
             }
             calls += 1;
         }
@@ -618,14 +432,6 @@ pub(crate) fn replay_with(
 fn the_shared_calls_and_the_table_driven_editors_answer_as_python() {
     let calls = replay(include_str!("testdata/simple.json"), |_| {});
     assert!(calls > 300, "only {calls} calls compared");
-}
-
-#[test]
-fn the_icons_are_the_action_types_own() {
-    let expected: Value = serde_json::from_str(include_str!("testdata/simple.json")).unwrap();
-    for (tag, want) in expected["world"]["icons"].as_object().unwrap() {
-        assert_eq!(icon(tag), want.as_str().unwrap(), "{tag}");
-    }
 }
 
 /// The detached Response Curve editor (the Sensitivity window's private data): every call
@@ -693,14 +499,270 @@ fn a_detached_response_curve_editor_answers_as_python() {
     assert!(calls > 80, "only {calls} calls compared");
 }
 
-/// LOG-ERRS finding 1 (J3-SMOKE2): opening Button 1's pane (Map to Xbox in its tree) logged
-/// `xboxTarget raised: ... 'No action with sequence index None exists'` and `xboxDeviceId
-/// raised: KeyError`. The pane's draft was thrown away (the selection changed) while the
-/// editor object still lived, and the QML read it once more (`Qt.callLater`). The old program's
-/// model held its own data object, so that read worked and logged nothing: the same read
-/// here answers nothing, with no error.
+// ---- the editor record per box draft (16 S127, S128) -------------------------------------------
+
+const BOXES: &str = "
+    <action id=\"b0000000-0000-4000-8000-000000000001\" type=\"tempo\">\
+      <property type=\"float\"><name>threshold</name><value>0.5</value></property>\
+      <property type=\"string\"><name>activate-on</name><value>release</value></property>\
+      <property type=\"string\"><name>action-label</name><value></value></property>\
+      <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\
+    </action>\
+    <action id=\"b0000000-0000-4000-8000-000000000002\" type=\"wait\">\
+      <property type=\"int\"><name>wait-ms</name><value>200</value></property>\
+      <property type=\"string\"><name>repeat-mode</name><value>hold</value></property>\
+      <property type=\"int\"><name>repeat-count</name><value>2</value></property>\
+      <property type=\"string\"><name>action-label</name><value></value></property>\
+    </action>\
+    <action id=\"b0000000-0000-4000-8000-000000000003\" type=\"chain\">\
+      <property type=\"float\"><name>timeout</name><value>1.0</value></property>\
+      <property type=\"int\"><name>steps</name><value>3</value></property>\
+      <property type=\"string\"><name>action-label</name><value></value></property>\
+      <connect id=\"d0000000-0000-4000-8000-000000000003\" point=\"3\" to=\"b0000000-0000-4000-8000-000000000005\"/>\
+    </action>\
+    <action id=\"b0000000-0000-4000-8000-000000000004\" type=\"hat-buttons\">\
+      <property type=\"int\"><name>button-count</name><value>8</value></property>\
+      <property type=\"string\"><name>action-label</name><value></value></property>\
+      <connect id=\"d0000000-0000-4000-8000-000000000004\" point=\"North-East\" to=\"b0000000-0000-4000-8000-000000000005\"/>\
+    </action>\
+    <action id=\"b0000000-0000-4000-8000-000000000005\" type=\"description\">\
+      <property type=\"string\"><name>description</name><value>end</value></property>\
+      <property type=\"string\"><name>action-label</name><value></value></property>\
+    </action>";
+
+const TEMPO: &str = "b0000000-0000-4000-8000-000000000001";
+const WAIT: &str = "b0000000-0000-4000-8000-000000000002";
+const CHAIN: &str = "b0000000-0000-4000-8000-000000000003";
+const HAT: &str = "b0000000-0000-4000-8000-000000000004";
+
+/// A version 17 profile: Button 1's start reaches the Tempo, the Wait and the Chain, and the Hat
+/// as Buttons (a hat input's start reaches it) holds one connection on North-East.
+fn boxes_text() -> String {
+    let start = |id: &str, to: &str, n: u32| {
+        format!(
+            "<binding id=\"{id}\"><behavior>button</behavior>\
+             <connect id=\"e0000000-0000-4000-8000-00000000000{n}\" to=\"{to}\"/></binding>"
+        )
+    };
+    format!(
+        "<profile version=\"17\"><inputs>\
+         <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type>\
+         <mode>Default</mode><input-id>1</input-id>{}{}{}</input>\
+         <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>hat</input-type>\
+         <mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"a0000000-0000-4000-8000-000000000009\"><behavior>hat</behavior>\
+         <connect id=\"e0000000-0000-4000-8000-000000000009\" to=\"{HAT}\"/></binding></input>\
+         </inputs><settings><startup-mode>Default</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source>\
+         </settings><library>{BOXES}</library><modes><mode>Default</mode></modes></profile>",
+        start("a0000000-0000-4000-8000-000000000001", TEMPO, 1),
+        start("a0000000-0000-4000-8000-000000000002", WAIT, 2),
+        start("a0000000-0000-4000-8000-000000000003", CHAIN, 3),
+    )
+}
+
+/// A backend over `boxes_text`.
+fn boxes() -> (Arc<FakePort>, RustEditorBackend) {
+    gremlin_actions::registry::install();
+    let model = ProfileModel::load(
+        &boxes_text(),
+        None,
+        &gremlin_core::profile_model::LoadContext {
+            rules: Some(Arc::new(gremlin_actions::validity::rules())),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({"priorities": [["Macro", true], ["Map to vJoy", false]]}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    (port, backend)
+}
+
+/// The editor over a new draft of the box.
+fn editor(port: &FakePort, backend: &RustEditorBackend, id: &str) -> (DraftId, Handle) {
+    let draft = with_open(port, |m| m.open_box_draft(id).unwrap()).unwrap();
+    (draft, backend.open_box_editor(draft).expect("an editor"))
+}
+
+/// 16 S128: the editor opens by its draft and its record names the draft, the box and its kind;
+/// its form is the registry's. Fails today: there is no `open_box_editor`, and `qml_file` has no
+/// Wait.
 #[test]
-fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
+fn a_box_editor_opens_by_its_draft_and_gets_its_form_from_the_registry() {
+    let (port, backend) = boxes();
+    let (tempo_draft, tempo) = editor(&port, &backend, TEMPO);
+    let (_, wait) = editor(&port, &backend, WAIT);
+    let record = backend.record(tempo).unwrap();
+    assert_eq!(record.tag, "tempo");
+    assert_eq!(record.action, TEMPO);
+    assert_eq!(record.draft(), Some(tempo_draft));
+    let path = |h| {
+        backend
+            .base_get(h, base_calls::BaseProp::QmlPath)
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(
+        path(tempo),
+        json!("file:///core_plugins:tempo/TempoAction.qml")
+    );
+    assert_eq!(
+        path(wait),
+        json!("file:///core_plugins:wait/WaitAction.qml")
+    );
+    assert_eq!(
+        backend.base_get(wait, base_calls::BaseProp::Name).unwrap(),
+        Some(json!("Wait"))
+    );
+    assert_eq!(
+        backend.base_get(wait, base_calls::BaseProp::Icon).unwrap(),
+        Some(json!("\u{f41f}"))
+    );
+    // No draft open for this number: no editor.
+    assert!(backend.open_box_editor(DraftId::from_number(999)).is_none());
+}
+
+/// 16 S47: the names, forms and icons are the registry's own, for every kind; Reference and Root
+/// are no kind. Fails today: the hand lists keep Reference and Root.
+#[test]
+fn names_forms_and_icons_are_the_registrys() {
+    gremlin_actions::registry::install();
+    for d in gremlin_core::action_registry::all() {
+        assert_eq!(display_name(d.tag), d.name, "{}", d.tag);
+        assert_eq!(icon(d.tag), d.icon, "{}", d.tag);
+        assert!(d.form.starts_with(FORM_PREFIX), "{} {}", d.tag, d.form);
+        assert_eq!(
+            qml_file(d.tag)
+                .map(|f| format!("{FORM_PREFIX}{f}"))
+                .as_deref(),
+            Some(d.form)
+        );
+        assert!(!is_unknown(d.tag));
+    }
+    for gone in ["reference", "root", "future-thing"] {
+        assert!(is_unknown(gone), "{gone}");
+        assert_eq!(display_name(gone), "Unknown Action");
+        assert_eq!(icon(gone), "");
+        assert!(qml_file(gone).is_none());
+    }
+}
+
+/// 16 S127: a write goes into the draft; the box keeps its own until `commit_box_draft`. Fails
+/// today: `simple_write` and `set_label` edited the action itself.
+#[test]
+fn edits_go_to_the_draft_until_ok() {
+    let (port, backend) = boxes();
+    let (draft, tempo) = editor(&port, &backend, TEMPO);
+    let live = || {
+        with_open(&*port, |m| m.action(TEMPO).cloned())
+            .flatten()
+            .unwrap()
+    };
+    let before = live();
+    backend.set_label(tempo, "Fire").unwrap();
+    let mut values = serde_json::Map::new();
+    values.insert("threshold".into(), json!(0.75));
+    backend.simple_write(tempo, &values).unwrap();
+    assert_eq!(live(), before, "the box is untouched until OK");
+    let state = backend
+        .simple_state(tempo, &["threshold".to_owned()])
+        .unwrap()
+        .unwrap();
+    assert_eq!(state.fields["threshold"], json!(0.75));
+    assert_eq!(
+        backend.base_state(tempo).unwrap().unwrap().label,
+        "Fire".to_owned()
+    );
+    assert_eq!(
+        with_open(&*port, |m| m.commit_box_draft(draft)).unwrap(),
+        Ok(true)
+    );
+    let after = live();
+    assert_ne!(after, before);
+    assert_eq!(fields::label(&after), "Fire");
+}
+
+/// 16 S23, S29: a Chain's `steps` is a setting the table reads and writes, and a record call
+/// counts the box's points. Fails today: the Chain had a `chain_sequences` list and no points
+/// call.
+#[test]
+fn chain_steps_is_a_setting_and_points_are_counted() {
+    let (port, backend) = boxes();
+    let (_, chain) = editor(&port, &backend, CHAIN);
+    let wanted = ["steps".to_owned()];
+    let read = |h| backend.simple_state(h, &wanted).unwrap().unwrap().fields["steps"].clone();
+    assert_eq!(read(chain), json!(3));
+    let mut values = serde_json::Map::new();
+    values.insert("steps".into(), json!(2));
+    backend.simple_write(chain, &values).unwrap();
+    assert_eq!(read(chain), json!(2));
+    let points = backend.points_of(chain).unwrap().unwrap();
+    assert_eq!(
+        points,
+        vec![
+            ("1".to_owned(), 0),
+            ("2".to_owned(), 0),
+            ("3".to_owned(), 1)
+        ]
+    );
+    // Going to 2 steps loses the connection on step 3; going to 3 loses none.
+    let lost = |steps| {
+        backend
+            .on_editor(chain, |cx| chain_connections_lost_by(cx, steps))
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(lost(2), 1);
+    assert_eq!(lost(3), 0);
+}
+
+/// 05 S49: 8 to 4 on a Hat as Buttons with a connection on North-East reports 1; 8 to 8 reports
+/// 0. Fails today: the count was of the container children.
+#[test]
+fn hat_count_change_counts_the_connections_that_would_go() {
+    let (port, backend) = boxes();
+    let (_, hat) = editor(&port, &backend, HAT);
+    let lost = |count| {
+        backend
+            .on_editor(hat, |cx| hat_connections_lost_by(cx, count))
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(lost(4), 1);
+    assert_eq!(lost(8), 0);
+    // Setting 4 writes the draft's count only: no container is made, the box is untouched.
+    assert_eq!(
+        backend
+            .on_editor(hat, |cx| hat_set_button_count(cx, 4))
+            .unwrap(),
+        Some(true)
+    );
+    let hat_box = with_open(&*port, |m| m.action(HAT).cloned())
+        .flatten()
+        .unwrap();
+    assert!(
+        gremlin_core::action_write::read_int(&hat_box, "button-count")
+            .is_some_and(|c| c.as_i64() == Some(8))
+    );
+    assert_eq!(
+        backend
+            .on_editor(hat, |cx| hat_set_button_count(cx, 5))
+            .unwrap_err()
+            .to_string()
+            .contains("Invalid button count"),
+        true
+    );
+}
+
+/// LOG-ERRS finding 1: a form that reads once more after OK or Cancel (`Qt.callLater`) gets
+/// nothing and no error. Fails today: the old test held a pane's draft, not a box draft.
+#[test]
+fn an_editor_whose_draft_is_gone_reads_nothing_without_an_error() {
     struct Pads;
     impl map_to_xbox::XboxWorld for Pads {
         fn pads_on(&self) -> Vec<i64> {
@@ -713,150 +775,57 @@ fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
             String::new()
         }
     }
-    let mut model = fake::load("actions_all.xml");
-    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    let keys: Vec<InputKey> = model.inputs().map(InputKey::of).collect();
-    let port = Arc::new(FakePort::new(Some(model)));
-    let world = Arc::new(FakeWorld {
-        port: Arc::clone(&port),
-        facts: json!({}),
-        trace_on: Mutex::new(false),
-    });
-    let backend = RustEditorBackend::new(port.clone(), world);
+    let (port, backend) = boxes();
     map_to_xbox::register(&backend, Arc::new(Pads));
-    let mut found = None;
-    for key in &keys {
-        let Some(draft) =
-            with_open(&*port, |m| m.open_draft(Some(key), None, None, false).ok()).flatten()
-        else {
-            continue;
-        };
-        let root = with_open(&*port, |m| m.draft(draft).map(|d| d.roots()))
-            .flatten()
-            .and_then(|r| r.into_iter().next());
-        if let Some(root) = root {
-            let at = BindingAt {
-                item: ItemRef::Draft(draft),
-                root,
-            };
-            let nodes = backend.tree(&at).tree().nodes().to_vec();
-            let xbox = nodes.iter().position(|n| {
-                with_open(&*port, |m| {
-                    m.action(&n.action)
-                        .and_then(|a| a.attribute("type").map(str::to_owned))
-                })
-                .flatten()
-                .as_deref()
-                    == Some("map-to-xbox")
-            });
-            if let Some(node) = xbox {
-                found = Some((draft, at, node));
-                break;
-            }
-        }
-        with_open(&*port, |m| m.discard(Some(draft)));
-    }
-    let (draft, at, node) = found.expect("a binding with a Map to Xbox");
-    let handle = backend
-        .open_editor(&at, node, ENUMERATION_INDEX)
-        .expect("the editor");
-    let xbox = backend.xbox().unwrap();
+    let (draft, tempo) = editor(&port, &backend, TEMPO);
     assert!(backend
-        .on_editor(handle, |cx| xbox.target(cx))
+        .base_get(tempo, base_calls::BaseProp::Id)
         .unwrap()
         .is_some());
+    with_open(&*port, |m| m.discard_box_draft(draft));
+    assert_eq!(
+        backend.base_get(tempo, base_calls::BaseProp::Id).unwrap(),
+        None
+    );
+    assert_eq!(backend.base_state(tempo).unwrap(), None);
+    assert!(backend.on_editor(tempo, |_| Ok(())).unwrap().is_none());
     assert!(backend
-        .on_editor(handle, |cx| xbox.target_kind(cx))
+        .simple_write(tempo, &serde_json::Map::new())
         .unwrap()
-        .is_some());
-    with_open(&*port, |m| m.discard(Some(draft)));
-    assert_eq!(
-        backend.on_editor(handle, |cx| xbox.target(cx)).unwrap(),
-        None
-    );
-    assert_eq!(
-        backend
-            .on_editor(handle, |cx| xbox.pad_choices(cx))
-            .unwrap(),
-        None
-    );
-    assert_eq!(
-        backend.base_get(handle, base_calls::BaseProp::Id).unwrap(),
-        None
-    );
+        .is_none());
+    assert!(backend.shared_with(tempo).unwrap().is_none());
 }
 
-/// FC-ACTIONS F5 (full check 2026-12-14; the user's log on the OSC page, Button 1 -
-/// /gear_toggle): every OK in the action pane logged `ERROR inputItemChanged raised:
-/// KeyError: '<n>'`. The key is the editor's handle, not an input or a page row: the slot's
-/// tree change (`binding.sync_data` here) redraws the binding, which closes the calling
-/// editor's record and makes the editors again (`action_tree_editors::remake`), and the
-/// slot's last replayed effect, `Later("inputItemChanged", index)`, then reached a backend
-/// that looked the closed record up first. The notice reads no record, so it still goes out
-/// (the input's row redraws) and the call answers without an error (the host logs an Err as
-/// the ERROR line). Fails on the old code with `KeyError: '<handle>'`.
+/// 05 S115, S120; 06 S92 (L5): the world gives a new box its own start, in the step that makes it.
+/// Fails today: nothing called `start_new` for a box.
 #[test]
-fn a_later_notice_from_an_editor_its_own_redraw_closed_goes_out_without_an_error() {
-    let mut model = fake::load("actions_all.xml");
-    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    let root = model
-        .inputs()
-        .find_map(|i| i.bindings.first().map(|b| b.root_action.clone()))
-        .expect("a binding");
-    let port = Arc::new(FakePort::new(Some(model)));
-    let world = Arc::new(FakeWorld {
-        port: Arc::clone(&port),
-        facts: json!({}),
-        trace_on: Mutex::new(false),
-    });
-    let backend = RustEditorBackend::new(port.clone(), world);
-    let at = with_open(&*port, |m| binding_at(m, &root)).unwrap();
-    let handle = backend
-        .open_editor(&at, 0, ENUMERATION_INDEX)
-        .expect("the root's editor");
-    backend.sync_binding(handle).expect("sync_data");
-    // What the app's redraw does to the editors of that binding.
-    backend.close_editor(handle);
-    port.take();
-    backend.later(handle, "inputItemChanged", ENUMERATION_INDEX);
-    assert_eq!(
-        port.take(),
-        vec![format!("later:inputItemChanged[{ENUMERATION_INDEX}]")]
+fn a_new_box_gets_its_own_start() {
+    let (port, backend) = boxes();
+    let env = backend.new_box_env("map-to-vjoy", InputType::JoystickButton);
+    assert!(
+        env.vjoy_first.is_none(),
+        "the fake world has no vJoy output"
     );
-    // A call that reads the record still finds none.
-    assert!(backend.base_state(handle).is_err());
+    with_open(&*port, |m| backend.start_new_box(m, TEMPO));
+    assert_eq!(port.take(), [format!("start_new:tempo:{TEMPO}")]);
 }
 
-/// GC-ACTIONS-3-2 (53, second part): pressing "+" in Merge Axis (and picking another
-/// instance) logged `ERROR newMergeAxis raised: KeyError: '<handle>'`. The switch's
-/// `binding.remove_action` redraws the binding, which closes the calling editor's record and
-/// sends `rootActionChanged` itself; the switch's last line, `binding.rootActionChanged`, then
-/// reached a backend that looked the closed record up first. Fails on the old code with
-/// `KeyError: '<handle>'`.
+/// L17: the menu reads the person's order from the world's "action-priorities"; a hidden kind is
+/// left out and a kind the list lacks comes after the listed ones. Fails today: no `offered`.
 #[test]
-fn the_switch_s_last_line_after_its_own_redraw_answers_without_an_error() {
-    let mut model = fake::load("actions_all.xml");
-    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    let root = model
-        .inputs()
-        .find_map(|i| i.bindings.first().map(|b| b.root_action.clone()))
-        .expect("a binding");
-    let port = Arc::new(FakePort::new(Some(model)));
-    let world = Arc::new(FakeWorld {
-        port: Arc::clone(&port),
-        facts: json!({}),
-        trace_on: Mutex::new(false),
-    });
-    let backend = RustEditorBackend::new(port.clone(), world);
-    let at = with_open(&*port, |m| binding_at(m, &root)).unwrap();
-    let handle = backend
-        .open_editor(&at, 0, ENUMERATION_INDEX)
-        .expect("the root's editor");
-    backend.close_editor(handle);
-    // The switch's last line answers without an error and sends nothing.
-    port.take();
-    backend.root_action_changed(handle);
-    assert!(port.take().is_empty());
-    // Any other call that reads the record still finds none.
-    assert!(backend.base_state(handle).is_err());
+fn offered_reads_the_persons_order_from_the_world() {
+    let (_port, backend) = boxes();
+    let menu = backend.offered(Some(InputType::JoystickButton));
+    assert_eq!(menu.quick[0].tag, "macro", "the person's first kind leads");
+    let all: Vec<&str> = menu
+        .quick
+        .iter()
+        .chain(menu.groups.iter().flat_map(|g| g.kinds.iter()))
+        .map(|k| k.tag.as_str())
+        .collect();
+    assert!(!all.contains(&"map-to-vjoy"), "no vJoy output, and hidden");
+    assert!(all.contains(&"wait"));
+    assert!(all.iter().all(|t| *t != "reference" && *t != "root"));
+    let every = backend.offered(None);
+    assert!(!every.quick.is_empty());
 }

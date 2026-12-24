@@ -8,7 +8,7 @@
 //! `selectionChanged(1, "button", 3)`, the QML writes `vjoyInputType = "button"` into the
 //! pane's copy and OK carries it to the shared action. The old program's run of these steps (a real
 //! `VJoySelector.qml` over the real `OutputModuleDevices`, then `Library.draft` / `commit`
-//! over `actions_all.xml`) saved the action as `button`, `button-inverted` False, with the
+//! over `actions_all.xml`; here the box's draft and `commit_box_draft`) saved the action as `button`, `button-inverted` False, with the
 //! axis mode and scaling left out. Matches the old program: nothing here is a Rust-only change.
 
 #![allow(clippy::unwrap_used, reason = "test code")]
@@ -17,10 +17,7 @@ use std::sync::Arc;
 
 use serde_json::{json, Map};
 
-use gremlin_core::event::InputType;
-use gremlin_core::profile_model::{
-    actions::et_tostring, CommitAt, InputKey, LoadContext, ProfileModel,
-};
+use gremlin_core::profile_model::{actions::et_tostring, LoadContext, ProfileModel};
 
 use super::fields::{write, WriteCx};
 
@@ -43,66 +40,39 @@ fn text_of(model: &ProfileModel, id: &str) -> String {
         .replace("> <", "><")
 }
 
-/// Opening the pane and pressing OK, with no field touched, leaves the action as it was.
+/// Opening the box's dialog and pressing OK, with no field touched, leaves the box as it was
+/// (16 S127: OK with nothing changed is no step).
 #[test]
 fn ok_with_no_edit_keeps_the_shared_action_as_read() {
     let mut model = load();
     let before = text_of(&model, SHARED_VJOY);
     assert!(before.contains("<value>axis</value>"), "{before}");
-    let key = InputKey::new(
-        "11111111-1111-4111-8111-111111111111",
-        InputType::JoystickAxis,
-        1,
-        "Default",
-    );
-    let draft = model.open_draft(Some(&key), None, None, false).unwrap();
-    model.commit(draft, &key, CommitAt::Own).unwrap();
+    let draft = model.open_box_draft(SHARED_VJOY).unwrap();
+    assert_eq!(model.commit_box_draft(draft), Ok(false));
     assert_eq!(text_of(&model, SHARED_VJOY), before);
 }
 
-/// The pane's picker wrote `vjoyInputType = "button"` (as the old program's does): OK saves a button
-/// with `button-inverted` False and no axis mode or scaling, as the old program's run did.
+/// The dialog's picker wrote `vjoyInputType = "button"` (as the old program's does): OK saves a
+/// button with `button-inverted` False and no axis mode or scaling, as the old program's run did.
 #[test]
 fn the_pickers_button_type_is_carried_by_ok_as_python_does() {
     let mut model = load();
-    let key = InputKey::new(
-        "11111111-1111-4111-8111-111111111111",
-        InputType::JoystickAxis,
-        1,
-        "Default",
-    );
-    let draft = model.open_draft(Some(&key), None, None, false).unwrap();
-    let copy = model
-        .library()
-        .iter()
-        .filter_map(|a| a.attribute("id").map(str::to_owned))
-        .find(|id| model.draft(draft).unwrap().original_of(id) == Some(SHARED_VJOY))
-        .expect("the pane copy of the shared action");
+    let draft = model.open_box_draft(SHARED_VJOY).unwrap();
+    let settings = model.draft_settings(draft).unwrap().clone();
     // The editor model's write (`simple_write`) of what the QML assigned.
     let first_mode = model.first_mode();
-    let ids: std::collections::HashSet<String> = model
-        .library()
-        .iter()
-        .filter_map(|a| a.attribute("id").map(str::to_owned))
-        .collect();
-    let has = |id: &str| ids.contains(id);
+    let has = |_: &str| true;
     let cx = WriteCx {
         first_mode: &first_mode,
         has_action: &has,
     };
     let mut values = Map::new();
     values.insert("vjoy_input_type".into(), json!("button"));
-    let (new, _kept, _released, error) = write(
-        model.rules(),
-        "map-to-vjoy",
-        model.action(&copy).unwrap(),
-        &[],
-        &values,
-        &cx,
-    );
+    let (new, _kept, _released, error) =
+        write(model.rules(), "map-to-vjoy", &settings, &[], &values, &cx);
     assert!(error.is_none());
-    model.edit_action(&copy, |a| *a = new);
-    model.commit(draft, &key, CommitAt::Own).unwrap();
+    model.set_draft_settings(draft, new);
+    assert_eq!(model.commit_box_draft(draft), Ok(true));
     let after = text_of(&model, SHARED_VJOY);
     assert!(
         after.contains("<name>vjoy-input-type</name><value>button</value>"),

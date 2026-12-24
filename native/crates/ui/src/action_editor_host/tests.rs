@@ -8,15 +8,13 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde_json::{json, Value};
 
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::InputKey;
+use gremlin_core::profile_model::{LoadContext, ProfileModel};
 
 use super::*;
 use crate::action_editor_backend::tests::FakeWorld;
 use crate::action_editor_backend::{self as editors, fields};
 use crate::action_editors::curve::{default_curve, Kind};
-use crate::profile_qml::bindings::BindingAt;
-use crate::profile_qml::fake::{self, FakePort};
+use crate::profile_qml::fake::FakePort;
 use crate::profile_qml::with_open;
 
 /// The backend is process-wide: tests that install one run one at a time.
@@ -26,44 +24,70 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The input's enumeration index the editors are opened with.
-const INDEX: i64 = 7;
+const FIRST: &str = "b0000000-0000-4000-8000-000000000001";
+const SECOND: &str = "b0000000-0000-4000-8000-000000000002";
 
-/// The installed backend over `actions_all.xml`, its port, and the first binding.
+/// A version 17 profile: Button 1's start reaches a Description box, which reaches a second.
+fn profile_text() -> String {
+    let prop = |kind: &str, name: &str, value: &str| {
+        format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
+    };
+    let description = |id: &str, text: &str, rest: &str| {
+        format!(
+            "<action id=\"{id}\" type=\"description\">{}{}{}{rest}</action>",
+            prop("string", "description", text),
+            prop("string", "action-label", ""),
+            prop("activation-mode", "activation-mode", "both"),
+        )
+    };
+    format!(
+        "<profile version=\"17\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"a0000000-0000-4000-8000-000000000001\"><behavior>button</behavior>\
+         <connect id=\"d0000000-0000-4000-8000-000000000001\" to=\"{FIRST}\"/></binding></input></inputs>\
+         <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings><library>{}{}</library>\
+         <modes><mode>Default</mode></modes></profile>",
+        description(
+            FIRST,
+            "one",
+            &format!("<connect id=\"d0000000-0000-4000-8000-000000000002\" to=\"{SECOND}\"/>")
+        ),
+        description(SECOND, "two", ""),
+    )
+}
+
+/// The installed backend over the profile, and its port.
 struct Open {
     port: Arc<FakePort>,
     backend: Arc<RustEditorBackend>,
-    at: BindingAt,
 }
 
 impl Open {
-    /// The editor of node `node` of the binding.
-    fn editor(&self, node: usize) -> Handle {
-        self.backend
-            .open_editor(&self.at, node, INDEX)
-            .expect("the editor")
+    /// The editor of a box: a draft of its settings and the editor over it.
+    fn editor(&self, box_id: &str) -> Handle {
+        let draft = with_open(&*self.port, |m| m.open_box_draft(box_id).expect("a draft"))
+            .expect("the profile");
+        self.backend.open_box_editor(draft).expect("the editor")
     }
 
-    /// The action of the editor `handle`.
-    fn action(&self, handle: Handle) -> String {
-        self.backend.record(handle).expect("the record").action
-    }
-
+    /// The label the editor's draft holds.
     fn label(&self, handle: Handle) -> String {
-        let id = self.action(handle);
-        with_open(&*self.port, |m| m.action(&id).map(fields::label))
+        let draft = self
+            .backend
+            .record(handle)
+            .and_then(|r| r.draft())
+            .expect("a draft");
+        with_open(&*self.port, |m| m.draft_settings(draft).map(fields::label))
             .flatten()
             .unwrap_or_default()
     }
 
-    fn nodes(&self) -> Vec<String> {
-        self.backend
-            .tree(&self.at)
-            .tree()
-            .nodes()
-            .iter()
-            .map(|n| n.action.clone())
-            .collect()
+    /// The label the box itself holds.
+    fn box_label(&self, box_id: &str) -> String {
+        with_open(&*self.port, |m| m.action(box_id).map(fields::label))
+            .flatten()
+            .unwrap_or_default()
     }
 
     fn edits(&self) -> u64 {
@@ -72,42 +96,17 @@ impl Open {
 }
 
 fn open() -> Open {
-    let mut model = fake::load("actions_all.xml");
-    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    let (key, root) = model
-        .inputs()
-        .find_map(|i| {
-            i.bindings
-                .first()
-                .map(|b| (InputKey::of(i), b.root_action.clone()))
-        })
-        .expect("a binding");
+    gremlin_actions::registry::install();
+    let model = ProfileModel::load(&profile_text(), None, &LoadContext::default()).unwrap();
     let port = Arc::new(FakePort::new(Some(model)));
-    // Every input type offers the same actions, in this order.
-    let actions = json!([
-        ["Macro", "macro"],
-        ["Root", "root"],
-        ["Chain", "chain"],
-        ["Map to vJoy", "map-to-vjoy"]
-    ]);
     let world = Arc::new(FakeWorld {
         port: Arc::clone(&port),
-        facts: json!({
-            "priorities": [["Map to vJoy", true], ["Macro", false]],
-            "actions": {"axis": actions, "button": actions, "hat": actions, "key": actions},
-        }),
+        facts: json!({"priorities": [["Map to vJoy", true], ["Macro", false]]}),
         trace_on: Mutex::new(false),
     });
     let backend = Arc::new(RustEditorBackend::new(port.clone(), world));
     editors::install(Arc::clone(&backend));
-    Open {
-        port,
-        backend,
-        at: BindingAt {
-            item: ItemRef::Input(key),
-            root,
-        },
-    }
+    Open { port, backend }
 }
 
 /// What a QML handler does on a signal.
@@ -138,26 +137,24 @@ fn rec<'a>() -> Rec<'a> {
     }
 }
 
+/// 16 S127: a label is written into the draft before the signals, and the box keeps its own
+/// until OK. Fails today: the label was written into the box itself and, on a root, asked for a
+/// later `inputItemChanged`.
 #[test]
-fn a_label_is_written_before_the_signals_and_a_root_asks_for_a_later_refresh() {
+fn a_label_is_written_to_the_draft_before_the_signals_and_the_box_waits_for_ok() {
     let _g = serial();
     let o = open();
-    let root = o.editor(0);
+    let first = o.editor(FIRST);
     o.port.take();
     let mut sink = rec();
-    set_action_label(root, "new", &mut sink);
+    set_action_label(first, "new", &mut sink);
     assert_eq!(sink.seen, ["sig:actionChanged"]);
-    assert_eq!(o.label(root), "new");
-    assert_eq!(
-        o.port.take(),
-        [
-            "notice:actionsChanged".to_owned(),
-            format!("later:inputItemChanged[{INDEX}]")
-        ]
-    );
+    assert_eq!(o.label(first), "new");
+    assert_eq!(o.box_label(FIRST), "", "the box is the same until OK");
+    assert_eq!(o.port.take(), ["notice:actionsChanged".to_owned()]);
     // The same label again: nothing written, nothing sent.
     let mut sink = rec();
-    set_action_label(root, "new", &mut sink);
+    set_action_label(first, "new", &mut sink);
     assert!(sink.seen.is_empty());
     assert!(o.port.take().is_empty());
 }
@@ -166,8 +163,7 @@ fn a_label_is_written_before_the_signals_and_a_root_asks_for_a_later_refresh() {
 fn a_call_made_during_the_replay_sees_the_written_state() {
     let _g = serial();
     let o = open();
-    assert!(o.nodes().len() > 1, "the binding has a child action");
-    let child = o.editor(1);
+    let child = o.editor(SECOND);
     o.backend
         .set_activation(child, "Both")
         .expect("the activation");
@@ -188,52 +184,32 @@ fn a_call_made_during_the_replay_sees_the_written_state() {
     assert_eq!(sink.seen, ["sig:actionChanged", "inner sig:actionChanged"]);
 }
 
+/// A backend line the base rules no longer have (the child lists went, 16 S129) is logged, and
+/// changes nothing.
 #[test]
-fn append_asks_the_library_first_then_adds_the_action_to_the_tree() {
+fn a_backend_line_that_is_gone_changes_nothing() {
     let _g = serial();
     let o = open();
-    let root = o.editor(0);
-    let before = o.nodes().len();
+    let first = o.editor(FIRST);
+    let edits = o.edits();
     let mut sink = rec();
-    // The fake world has no vJoy output, so a Map to vJoy can't be made here.
-    append_action(root, "Description", "children", &mut sink);
-    assert_eq!(
-        o.nodes().len(),
-        before + 1,
-        "the new action is in the binding's tree"
+    replay(
+        first,
+        vec![Effect::Backend("binding.sync_data", String::new())],
+        &mut sink,
     );
-}
-
-#[test]
-fn a_failed_create_logs_the_error_and_changes_nothing() {
-    let _g = serial();
-    let o = open();
-    let root = o.editor(0);
-    let (before, edits) = (o.nodes(), o.edits());
-    let mut sink = rec();
-    append_action(root, "Nope", "children", &mut sink);
     assert!(sink.seen.is_empty());
-    assert_eq!(o.nodes(), before);
     assert_eq!(o.edits(), edits);
 }
 
+/// 05 S6 / 16 S6: the editor reads its box's input type from what reaches it.
 #[test]
-fn a_drop_on_its_own_place_moves_nothing() {
+fn an_editors_input_type_is_what_reaches_its_box() {
     let _g = serial();
     let o = open();
-    let root = o.editor(0);
-    let before = o.nodes();
-    let mut sink = rec();
-    drop_action(root, 1, 1, "append", &mut sink);
-    assert_eq!(o.nodes(), before);
-}
-
-#[test]
-fn compatible_actions_use_the_rules() {
-    let _g = serial();
-    let o = open();
-    let root = o.editor(0);
-    assert_eq!(compatible_actions(root), ["Map to vJoy", "Chain"]);
+    let first = o.editor(FIRST);
+    assert_eq!(base_get(first, BaseProp::InputType), json!(3));
+    assert_eq!(base_get(first, BaseProp::ActionBehavior), json!("button"));
 }
 
 #[test]
@@ -249,7 +225,7 @@ fn a_failed_read_reads_as_nothing() {
 fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
     let _g = serial();
     let o = open();
-    let root = o.editor(0);
+    let root = o.editor(FIRST);
     let edits = o.edits();
     let mut sink = rec();
     let outcome: Outcome<()> = Outcome {
@@ -293,7 +269,7 @@ fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
 fn every_change_of_the_editor_rereads_the_feedback() {
     let _g = serial();
     let o = open();
-    let root = o.editor(0);
+    let root = o.editor(FIRST);
     let mut sink = rec();
     let outcome: Outcome<()> = Outcome {
         effects: vec![Effect::ActionsChanged, Effect::Signal("curveChanged")],
@@ -315,7 +291,7 @@ fn every_change_of_the_editor_rereads_the_feedback() {
 fn a_changed_part_re_reads_the_feedback_once_and_an_unchanged_one_not_at_all() {
     let _g = serial();
     let o = open();
-    let root = o.editor(0);
+    let root = o.editor(FIRST);
     // A condition's row or a macro's step written: its own signal, then one actionChanged.
     let part = |changed: bool, effects: Vec<Effect>| {
         let mut sink = rec();
