@@ -3482,3 +3482,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Scout 4: cargo test core + actions on the scout copy (j3) | test suites, warm | rough 6-12 min | 2.8 min (core 2 min of tests) | 20:51:47-20:54:33 |
 | 2026-12-23 | Scout 5: fixture conversion (3 s) + core + actions tests again | conversion run + test suites | rough 6-10 min | 2.7 min | 20:55:03-20:57:45 |
 | 2026-12-23 | PLUG-LIST (Opus, cargo app tests) + CHECK-PLUG-LIST: test.plug's listed came before the device list | test root cause with cargo | rough 20-35 min | 16 min + 6 min check | 20:37-20:59 |
+| 2026-12-23 | Wave 2 on the PC: 6 writers (2 Opus, 4 Sonnet) each -> Opus check -> apply, no cargo | contract-driven write wave with check and apply | rough 25-40 min | 51 min wall (write 15-35 min, check 10-15, apply 5-12) | 21:20-22:11 |
+| 2026-12-23 | Wave 2 on the box: 10 writers (3 Opus, 7 Sonnet), scratch compile checks | box write wave | box estimate | 20-45 min each; last at 22:05 | 21:20-22:05 |
+| 2026-12-23 | Wave 2 addendum: 3 cluster architects -> integrator -> 2 reviews -> fixer (Opus) | contract addendum with review | rough 30-45 min | 84 min | 20:26-21:50 |
+| 2026-12-23 | COMPILE-B (Opus, cargo j3): merge, clippy, fixture conversion (130 files), regenerated answers, tests 61 -> 19 | checkpoint compile round | rough 30-45 min | 47 min | 21:22-22:09 |
+| 2026-12-23 | FX triage fixers (HOLDS, LIB, CONV, TESTS) -> check -> apply -> re-check | agent fix with checks | 3-8 min per item | 45 min wall for the 4 | 21:24-22:11 |
+| 2026-12-23 | Independent Opus reviews of box wave 2 branches (7 groups) | adversarial review | about 15 min | 8-15 min each | 21:36-22:09 |
+| 2026-12-23 | W2-CORE (Opus, cargo j3b) + check + apply; sync to the final addendum; device follow-up | core fixer | rough 15-25 min | 16 + 5 + 9 min; sync 6; device 7 | 21:20-22:20 |
