@@ -101,4 +101,17 @@ TestCase {
         verify(!shown(win, "convertCheckStep").visible)
         verify(shown(win, "convertProgress").visible)
     }
+
+    // The three step 3 texts come from the model (the Rust ConvertFiles), not from this window.
+    function test_the_step_texts_are_the_models() {
+        var win = open()
+        win._files.checkStepText = "step A"
+        win._files.historyNote = "note B"
+        win._files.elsewhereNote = "note C"
+        compare(shown(win, "convertCheckStep").text, "step A")
+        compare(shown(win, "convertHistoryNote").text, "note B")
+        compare(shown(win, "convertElsewhereNote").text, "note C")
+        win._files.elsewhereNote = ""
+        verify(!shown(win, "convertElsewhereNote").visible, "the model leaves it out")
+    }
 }

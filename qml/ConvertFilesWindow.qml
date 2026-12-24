@@ -16,8 +16,7 @@ import "window_actions.js" as WindowActions
 // ONE-TIME (OT-8): Update your files for the Binding Flow Editor (16 S277-S301, S303; 01 S263-S266,
 // pictures 12 and 13). Four phases in one window: the files and the zip (list), the progress
 // (converting), the report (report) and the clean-up question under it (cleanup). The rules and
-// every text are the Rust ConvertFiles (native/crates/ui convert_window.rs), but the picture-only
-// lines under the zip (picture 12 legend 3); this file lays them out. The window has no saved
+// every text are the Rust ConvertFiles (native/crates/ui convert_window.rs); this file lays them out. The window has no saved
 // place (01 S265): MainConvert.qml centres it on the main window. Its actions are convert.*
 // (13 S184); `convert` is its window key (13 S161).
 ApplicationWindow {
@@ -272,8 +271,7 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
                     font.bold: true
-                    text: qsTr("Convert and check every file (each one is opened again and "
-                               + "compared with the original).")
+                    text: _files.checkStepText
                 }
                 Label {
                     objectName: "convertHistoryNote"
@@ -283,21 +281,19 @@ ApplicationWindow {
                     textFormat: Text.PlainText
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(13)
-                    text: qsTr("History keeps its entries as they are; an old entry is converted "
-                               + "when you restore it.")
+                    text: _files.historyNote
                 }
-                // The start's window only: the one file a person opened is that file elsewhere.
+                // Empty in the window of the one file a person opened (16 S303): the model says.
                 Label {
                     objectName: "convertElsewhereNote"
-                    visible: _win.onlyFile === ""
+                    visible: text !== ""
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.dp(30)
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
                     color: Style.fgMuted
                     font.pixelSize: Style.dp(13)
-                    text: qsTr("A file elsewhere (a Device Pack on your desktop) is converted "
-                               + "when you open it, the same way.")
+                    text: _files.elsewhereNote
                 }
             }
 

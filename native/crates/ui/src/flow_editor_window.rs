@@ -20,6 +20,8 @@ mod setup;
 mod status;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_library;
 
 use std::cell::RefCell;
 use std::sync::Arc;
