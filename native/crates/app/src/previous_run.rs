@@ -286,7 +286,7 @@ pub(crate) fn at_start(logs: &Path) -> PreviousExit {
         crate::log_settings::crash_dumps_kept(),
     );
     if let Some(config) = crate::log_settings::config() {
-        follow_dumps_kept(config, logs);
+        follow_dumps_kept(&config, logs);
     }
     previous
 }

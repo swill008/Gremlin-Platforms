@@ -490,6 +490,25 @@ fn an_allowed_folder_is_not_a_prefix_of_a_longer_folder_name() {
     assert!(kinds(r"C:\Program Files", &allowed).is_empty());
 }
 
+/// Fails on today's code: an allowed folder followed by text was read as a longer path, so a
+/// sentence that names the folder was a finding (01 S240 only asks for longer folder names).
+#[test]
+fn an_allowed_folder_followed_by_text_is_still_that_folder() {
+    let allowed = vec![
+        PathBuf::from(r"C:\Windows"),
+        PathBuf::from(r"C:\Program Files"),
+    ];
+    for line in [
+        r"C:\Windows in 3 ms",
+        r"(C:\Windows)",
+        r"C:\Program Files: 2 files",
+        r"C:\Windows, then more",
+    ] {
+        assert!(kinds(line, &allowed).is_empty(), "{line}");
+    }
+    assert_eq!(kinds(r"C:\WindowsX\a", &allowed), vec![Kind::FullPath]);
+}
+
 /// Fails on the old code: `(user)` is one placeholder character after the scrub and the local
 /// part of an email did not take it.
 #[test]

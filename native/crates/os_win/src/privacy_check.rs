@@ -675,14 +675,18 @@ fn drive_at(line: &[char], at: usize) -> bool {
 }
 
 /// True when `rest` (what follows an allowed folder's name in a path) ends that folder: nothing,
-/// a separator, or only the marks that close a sentence (`C:\Windows.`). `C:\Windows.old` and
-/// `C:\Program Files.bak` are other folders.
+/// a separator, white space, or a mark that cannot go on a folder name (`C:\Windows in 3 ms`,
+/// `(C:\Windows)`, `C:\Program Files: 2 files`, `C:\Windows.`). A name character
+/// (`C:\WindowsX`) or a dot followed by one (`C:\Windows.old`, `C:\Program Files.bak`) goes on
+/// the name: that is another folder.
 fn ends_the_folder(rest: &str) -> bool {
-    let rest = rest.trim_end();
-    rest.starts_with('\\')
-        || rest
-            .trim_start_matches(['.', ',', ';', ':', '!', '?'])
-            .is_empty()
+    let name_char = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '~' | '$');
+    let mut chars = rest.chars();
+    match chars.next() {
+        None => true,
+        Some('.') => !chars.next().is_some_and(name_char),
+        Some(c) => !name_char(c),
+    }
 }
 
 fn path_hits(line: &[char], allowed: &[String], out: &mut Vec<Kind>) {
