@@ -15,6 +15,14 @@
 //! The store never touches the profile, its model, its edit lock, Undo or History (16 S174,
 //! S175, S179).
 
+pub mod flow;
+pub mod names;
+
+pub use flow::{
+    number_open_ends, FlowFault, FlowLevel, FlowNote, FlowOscTarget, FlowTexts, NoteTarget,
+    OpenEnd, SavedFlow,
+};
+
 /// The extension of a flow file (16 S170, S187), without the dot.
 pub const GFLOW_EXT: &str = "gflow";
 /// The flow format a new file is written with (question A-Q2 a: its own number, from 1). It rises
@@ -26,3 +34,9 @@ pub const FLOW_FORMAT: u32 = 1;
 pub const READABLE_FLOW_FORMATS: [u32; 1] = [1];
 /// The Action Library folder's name, beside the Device Library's folder (10:39, 10 S84).
 pub const FOLDER_NAME: &str = "action library";
+
+#[cfg(test)]
+mod tests {
+    mod flow;
+    mod support;
+}
