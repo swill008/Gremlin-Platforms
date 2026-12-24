@@ -54,9 +54,10 @@ pub trait FlowEditorEnv: Send + Sync {
     }
     /// OSC's Send OSC targets as OSC's file holds them (id, name, network address, port), read
     /// before a cut so Save as Flow can keep each named target's address (16 S180; question D-Q9 a).
-    /// Empty when OSC's file can't be read. Only read; no profile lock is held.
-    fn osc_targets(&self) -> Vec<FlowOscTarget> {
-        Vec::new()
+    /// None when OSC's file can't be read (Save as Flow then says so). Only read; no profile
+    /// lock is held.
+    fn osc_targets(&self) -> Option<Vec<FlowOscTarget>> {
+        Some(Vec::new())
     }
 }
 

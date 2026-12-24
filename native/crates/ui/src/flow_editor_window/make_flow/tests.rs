@@ -157,6 +157,8 @@ struct World {
     running: AtomicBool,
     announced: AtomicU32,
     observers: Observers,
+    /// OSC's file can't be read.
+    osc_unreadable: AtomicBool,
     _folder: Folder,
 }
 
@@ -203,13 +205,16 @@ impl FlowEditorEnv for World {
     fn action_library(&self) -> Option<Arc<ActionLibrary>> {
         Some(Arc::clone(&self.library))
     }
-    fn osc_targets(&self) -> Vec<FlowOscTarget> {
-        vec![FlowOscTarget {
+    fn osc_targets(&self) -> Option<Vec<FlowOscTarget>> {
+        if self.osc_unreadable.load(Ordering::SeqCst) {
+            return None;
+        }
+        Some(vec![FlowOscTarget {
             id: "o1".to_owned(),
             name: "Companion".to_owned(),
             host: "192.168.0.5".to_owned(),
             port: 9000,
-        }]
+        }])
     }
 }
 
@@ -237,6 +242,7 @@ fn world_of(text: &str) -> Arc<World> {
         running: AtomicBool::new(false),
         announced: AtomicU32::new(0),
         observers: Observers::new(),
+        osc_unreadable: AtomicBool::new(false),
         _folder: folder,
     })
 }
@@ -565,4 +571,40 @@ fn export_then_import_goes_through_the_editor() {
     let got = parsed(&ed.import_flows(&paths));
     assert_eq!(got["added"][0]["name"], "Short press (2)");
     assert_eq!(got["message"], "");
+}
+
+/// Nit (C-UI-2): OSC's file unreadable and a Send OSC box in the flow: the box's note and the
+/// save's answer say the flow has no addresses; a flow with no Send OSC box says nothing. Fails
+/// on the old code: no warning, no note line.
+#[test]
+fn an_unreadable_osc_file_is_named_when_a_send_osc_box_is_saved() {
+    let env = world();
+    env.osc_unreadable.store(true, Ordering::SeqCst);
+    let mut ed = editor(&env);
+    select(&mut ed, &["osc1"]);
+    let form = parsed(&ed.save_flow_form());
+    assert!(form["note"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|l| l == OSC_UNREAD));
+    let saved = parsed(&ed.save_flow("Gear", "", "", ""));
+    assert!(saved["saved"].is_string());
+    assert_eq!(saved["warning"], OSC_UNREAD);
+    select(&mut ed, &["t1", "k1"]);
+    let plain = parsed(&ed.save_flow("Plain", "", "", ""));
+    assert!(plain["saved"].is_string());
+    assert!(plain.get("warning").is_none());
+}
+
+/// Nit (C-UI-2): paths that are not a JSON list of texts are refused as bad_args, not read as
+/// an empty list. Fails on the old code: the answer is an empty import.
+#[test]
+fn import_with_malformed_paths_is_bad_args() {
+    let env = world();
+    let ed = editor(&env);
+    assert_eq!(
+        parsed(&ed.import_flows("{not a list")),
+        json!({"error": "The files to import must be a list of paths.", "code": "bad_args"})
+    );
 }

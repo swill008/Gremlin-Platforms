@@ -330,7 +330,7 @@ impl AppProgram {
             if let Some(port) = profile_qml_port {
                 gremlin_ui::profile_qml::install(port);
             }
-            // TEMP (TMP-1244): removed at the lead's merge of C-UI (the store of `library` replaces None)
+            // TEMP (TMP-1252): removed at the lead's merge of C-UI (the store of `library` replaces None)
             let action_library: Option<Arc<gremlin_core::action_library::ActionLibrary>> = None;
             crate::flow_editor_host::install(
                 profile,

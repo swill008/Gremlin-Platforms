@@ -36,6 +36,9 @@ pub const SELECT_BOXES_FIRST: &str = "Select boxes first.";
 pub const SAVED_TO: &str = "Action Library › Mine (export it from there to share it)";
 /// What the Action Library isn't there to answer (no store installed).
 pub const NO_LIBRARY: &str = "The Action Library isn't available.";
+/// What a save says when OSC's file couldn't be read and a Send OSC box is in the flow.
+pub const OSC_UNREAD: &str =
+    "The OSC file couldn't be read, so the flow is saved without its targets' addresses.";
 /// Level words the API and the box use.
 const SIMPLE: &str = "simple";
 const ADVANCED: &str = "advanced";
@@ -49,6 +52,8 @@ struct Made {
     note: Vec<String>,
     /// Open end 1's control's stick, a device id (16 S180's stick part, question 3 a).
     stick: Option<String>,
+    /// OSC's file couldn't be read and the cut holds a Send OSC box: the flow has no addresses.
+    osc_unread: bool,
 }
 
 impl FlowEditor {
@@ -113,6 +118,7 @@ impl FlowEditor {
             Some(Err(NoBoxes)) => return refused(SELECT_BOXES_FIRST),
             None => return refused(super::NO_PROFILE),
         };
+        let osc_unread = made.osc_unread;
         let mut flow = made.cut.flow;
         flow.name = name.to_owned();
         flow.description = description.to_owned();
@@ -124,7 +130,11 @@ impl FlowEditor {
                     .get(&key)
                     .map(|item| item.flow.name)
                     .unwrap_or_default();
-                json!({"saved": key.text(), "name": kept}).to_string()
+                let mut answer = json!({"saved": key.text(), "name": kept});
+                if osc_unread {
+                    answer["warning"] = json!(OSC_UNREAD);
+                }
+                answer.to_string()
             }
             Err(error @ StoreError::NameTaken(_)) if clash == NameClash::Ask => {
                 json!({"asked": error.to_string()}).to_string()
@@ -140,11 +150,10 @@ impl FlowEditor {
         let Some(library) = self.env.action_library() else {
             return refused(NO_LIBRARY);
         };
-        let paths: Vec<PathBuf> = serde_json::from_str::<Vec<String>>(paths_json)
-            .unwrap_or_default()
-            .into_iter()
-            .map(PathBuf::from)
-            .collect();
+        let Ok(paths) = serde_json::from_str::<Vec<String>>(paths_json) else {
+            return bad_args("The files to import must be a list of paths.");
+        };
+        let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
         action_library_files::import_json(&library, &paths).to_string()
     }
 
@@ -169,7 +178,8 @@ impl FlowEditor {
     fn make_cut(&self) -> Option<Result<Made, NoBoxes>> {
         let known = self.known();
         let drawn: HashMap<String, Place> = self.with_chart(|chart| chart.laid.places.clone())?;
-        let osc: Vec<FlowOscTarget> = self.env.osc_targets();
+        let osc_read: Option<Vec<FlowOscTarget>> = self.env.osc_targets();
+        let osc: Vec<FlowOscTarget> = osc_read.clone().unwrap_or_default();
         let selected = self.selection.boxes.clone();
         self.read(|model| {
             let doc = model.document();
@@ -188,7 +198,16 @@ impl FlowEditor {
                 known: &known,
                 model,
             };
-            let note = words.note(&cut);
+            let mut note = words.note(&cut);
+            let osc_unread = osc_read.is_none()
+                && cut
+                    .flow
+                    .boxes
+                    .iter()
+                    .any(|b| b.attribute("type") == Some("send-osc"));
+            if osc_unread {
+                note.push(OSC_UNREAD.to_owned());
+            }
             let stick = stick_of(&cut, &graph);
             let first_name = first_name(&cut, &drawn);
             Ok(Made {
@@ -196,9 +215,15 @@ impl FlowEditor {
                 first_name,
                 note,
                 stick,
+                osc_unread,
             })
         })
     }
+}
+
+/// A wrong argument, in the API's shape (13 S170).
+fn bad_args(sentence: &str) -> String {
+    json!({"error": sentence, "code": "bad_args"}).to_string()
 }
 
 fn refused(sentence: &str) -> String {

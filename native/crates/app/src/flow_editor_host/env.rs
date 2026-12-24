@@ -18,6 +18,7 @@ use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::NoticeHub;
+use gremlin_core::osc_files::DEFAULT_TARGET_PORT;
 use gremlin_core::owners::{Doc, OscFilesOwner};
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::usages::UsageFacts;
@@ -90,8 +91,14 @@ pub(crate) struct ProgramFlowEnv {
     pub(crate) osc_files: Option<Arc<dyn OscFilesOwner>>,
 }
 
-/// OSC's default target port (`osc_files::DEFAULT_TARGET_PORT`).
-const OSC_DEFAULT_PORT: u16 = 8001;
+/// OSC's default target port: the one `osc_files` gives a row with none (8000).
+const OSC_DEFAULT_PORT: u16 = {
+    assert!(DEFAULT_TARGET_PORT > 0 && DEFAULT_TARGET_PORT <= 65535);
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    {
+        DEFAULT_TARGET_PORT as u16
+    }
+};
 
 /// OSC's target rows as the flow keeps them: id, name, network address and port. A row with no
 /// id is left out (a Send OSC box names its target by id).
@@ -276,15 +283,15 @@ impl FlowEditorEnv for ProgramFlowEnv {
         self.action_library.clone()
     }
 
-    fn osc_targets(&self) -> Vec<FlowOscTarget> {
+    fn osc_targets(&self) -> Option<Vec<FlowOscTarget>> {
         let Some(files) = &self.osc_files else {
-            return Vec::new();
+            return Some(Vec::new());
         };
         match files.read_targets() {
-            Ok(rows) => osc_target_rows(&rows),
+            Ok(rows) => Some(osc_target_rows(&rows)),
             Err(error) => {
                 ::log::error!(target: "system", "OSC's targets could not be read: {error}");
-                Vec::new()
+                None
             }
         }
     }

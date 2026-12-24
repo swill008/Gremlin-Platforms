@@ -40,11 +40,11 @@ section: 10
 
 page: 16
 section: 10
-- **MAKE-FLOWS-STICK** (2026-12-24, open; S180, S191): the flow keeps open end 1's stick only when that end comes from a control (a joystick button, axis or hat); an open end 1 that comes from a box that is not selected keeps none, so a box that tests a stick is not re-pointed on insert for such a flow.
+- **MAKE-FLOWS-STICK** (2026-12-24, open; S180, S191): the flow keeps open end 1's stick only when that end comes from a control (a joystick button, axis or hat); an open end 1 that comes from a box that is not selected keeps none, so a box that tests a stick is not re-pointed on insert for such a flow. MERGE-ONLY for the lead (C-UI-2): the box's `s2-fix-cut` bundle (head 094b530a0) needs commits this repo lacks (be5af35b1), so it could not be fetched here. core's ONE rule (the cut's `first_end_stick`, through `flow::is_stick`, which follows an unselected box back to the one stick that reaches it; the user's 3 a) replaces `stick_of` in `ui/src/flow_editor_window/make_flow.rs` at the merge: `stick_of` is deleted and `made.stick` takes the cut's value; this gap then closes.
 
 page: 16
 section: 10
-- **MAKE-FLOWS-LIBRARY-HOST** (2026-12-24, open; S178, S184, S185): `flow_editor_host::install` gets the Action Library's store as an argument, and the program's start passes `None` until the lead's merge puts the store of the Library there (TMP-1244).
+- **MAKE-FLOWS-LIBRARY-HOST** (2026-12-24, open; S178, S184, S185): `flow_editor_host::install` gets the Action Library's store as an argument, and the program's start passes `None` until the lead's merge puts the store of the Library there (TMP-1252).
 
 page: 16
 section: 11

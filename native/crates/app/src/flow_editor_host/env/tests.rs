@@ -34,7 +34,7 @@ fn osc_rows_become_flow_targets_with_address_and_port() {
                 id: "b2".to_owned(),
                 name: "Odd".to_owned(),
                 host: String::new(),
-                port: 8001,
+                port: 8000,
             },
         ]
     );
