@@ -169,6 +169,16 @@ impl Reason {
             Self::Other { text } => text.clone(),
         }
     }
+
+    /// The reason where a press stopped (16 S109): the same words, and for a false Condition
+    /// the empty point named too ("condition false (nothing on false)"), so the chart and
+    /// Trace's Path row say the same.
+    pub fn stop_words(&self) -> String {
+        match self {
+            Self::ConditionFalse { .. } => format!("{} (nothing on false)", self.words()),
+            other => other.words(),
+        }
+    }
 }
 
 // ---- The notes the engine and the actions make while a record is built ---------------------

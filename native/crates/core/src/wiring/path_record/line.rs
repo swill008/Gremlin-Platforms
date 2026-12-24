@@ -82,7 +82,7 @@ fn step_text(step: &PathStep) -> String {
         text.push_str(&points.join(", "));
     }
     if let Some(stop) = &step.stop {
-        text.push_str(&format!(" (stopped here: {})", stop.words()));
+        text.push_str(&format!(" (stopped here: {})", stop.stop_words()));
     }
     text
 }

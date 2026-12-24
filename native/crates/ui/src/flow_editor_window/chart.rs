@@ -208,7 +208,54 @@ fn box_line(facts: &dyn UsageFacts, action: &Element) -> String {
             format!("{} ms · {word}", ms.trim())
         };
     }
-    binding_summary::summarize_action(facts, action).1
+    let (name, line) = binding_summary::summarize_action(facts, action);
+    // The summary falls back to the kind's name for a box with no destination: that is the
+    // title already, never the settings line (16 S67).
+    if line != name {
+        return line;
+    }
+    settings_line(action)
+}
+
+/// The settings line of a box that sends nowhere (16 S67), from its own settings: Tempo's
+/// threshold, Smart Toggle's one memory, a Condition's tests, a Response Curve's shape; else
+/// nothing.
+fn settings_line(action: &Element) -> String {
+    match action.attribute("type").unwrap_or_default() {
+        "tempo" => property(action, "threshold")
+            .and_then(|t| t.trim().parse::<f64>().ok())
+            .map(|s| format!("{} ms", (s * 1000.0).round()))
+            .unwrap_or_default(),
+        "smart-toggle" => "one memory".to_owned(),
+        "condition" => {
+            let tests = count_tests(action);
+            let word = match property(action, "logical-operator")
+                .as_deref()
+                .map(str::trim)
+            {
+                Some("any") if tests > 1 => "any of ",
+                Some(_) if tests > 1 => "all of ",
+                _ => "",
+            };
+            match tests {
+                0 => String::new(),
+                1 => "1 test".to_owned(),
+                n => format!("{word}{n} tests"),
+            }
+        }
+        "response-curve" => property(action, "curve-type")
+            .map(|kind| kind.trim().to_owned())
+            .unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// The `condition` tests inside a Condition box.
+fn count_tests(element: &Element) -> usize {
+    element
+        .elements()
+        .map(|child| usize::from(child.tag == "condition") + count_tests(child))
+        .sum()
 }
 
 /// The words of what a kind takes ("a button", "an axis", "a hat"), 16 S190 and 3.5.
@@ -476,12 +523,31 @@ fn size_json(laid: &Laid) -> Value {
     json!({"w": w, "h": h})
 }
 
+/// Starts as the chip names them: buttons first, then axes, hats and the rest, each by number
+/// ("Button 2, Button 3, X Axis", 16 S74), not the order the lane drew them in.
+fn in_control_order(starts: &[StartRef]) -> Vec<&StartRef> {
+    let rank = |start: &StartRef| match start.input_type.trim() {
+        "button" => 0,
+        "axis" => 1,
+        "hat" => 2,
+        _ => 3,
+    };
+    let mut sorted: Vec<&StartRef> = starts.iter().collect();
+    sorted.sort_by_key(|s| {
+        (
+            rank(s),
+            s.input_id.trim().parse::<i64>().unwrap_or(i64::MAX),
+        )
+    });
+    sorted
+}
+
 /// The dashed chip of a child's inherited bindings (16 S74): "Button 2, Button 3, X Axis ·
 /// inherited from Default", "they run Default's paths above".
 fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
     let mut controls: Vec<String> = Vec::new();
     let mut parents: Vec<String> = Vec::new();
-    for start in inherited {
+    for start in in_control_order(inherited) {
         let label = names.name(&start.start);
         if !controls.contains(&label) {
             controls.push(label);
@@ -731,4 +797,37 @@ pub fn control_starts(graph: &FlowGraph, device: &str, control: &str, mode: &str
         .into_iter()
         .cloned()
         .collect()
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    fn start(kind: &str, id: &str) -> StartRef {
+        StartRef {
+            device: "d".to_owned(),
+            input_type: kind.to_owned(),
+            input_id: id.to_owned(),
+            mode: "Default".to_owned(),
+            start: format!("{kind}{id}"),
+            n: 1,
+        }
+    }
+
+    /// 16 S74 (PF fault N7): the inherited chip names Button 2, Button 3, X Axis whatever order
+    /// the lane drew the starts in. Fails on the old code: it kept the lane's order.
+    #[test]
+    fn the_inherited_chip_names_buttons_first_then_axes_by_number() {
+        let starts = [
+            start("button", "3"),
+            start("axis", "1"),
+            start("button", "10"),
+            start("button", "2"),
+        ];
+        let order: Vec<&str> = in_control_order(&starts)
+            .iter()
+            .map(|s| s.start.as_str())
+            .collect();
+        assert_eq!(order, ["button2", "button3", "button10", "axis1"]);
+    }
 }

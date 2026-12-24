@@ -32,18 +32,38 @@ pub fn event_word(record: &PathRecord) -> &'static str {
     }
 }
 
-/// Milliseconds with two decimals ("0.06").
+/// Milliseconds with two decimals ("0.06"); under 0.01 ms, three ("0.004"), so a quick event
+/// never reads "0.00".
 fn ms(us: u64) -> String {
     #[allow(
         clippy::cast_precision_loss,
-        reason = "a step's microseconds, shown to 0.01 ms"
+        reason = "a step's microseconds, shown to 0.001 ms"
     )]
     let ms = us as f64 / 1000.0;
-    format!("{ms:.2}")
+    if us > 0 && us < 10 {
+        format!("{ms:.3}")
+    } else {
+        format!("{ms:.2}")
+    }
 }
 
 fn value_text(value: f64) -> String {
     format!("{value:.2}")
+}
+
+/// An output as the row chips write it: "vJoy 1 button 5" is "vJoy 1 Button 5" (16 S112); the
+/// record's own words (the Path row's) stay as they are.
+fn output_text(output: &str) -> String {
+    let mut words: Vec<String> = output.split(' ').map(str::to_owned).collect();
+    if words.len() >= 4
+        && words[0] == "vJoy"
+        && matches!(words[2].as_str(), "button" | "axis" | "hat")
+    {
+        let mut kind: Vec<char> = words[2].chars().collect();
+        kind[0] = kind[0].to_ascii_uppercase();
+        words[2] = kind.into_iter().collect();
+    }
+    words.join(" ")
 }
 
 /// The status bar's line for the event (16 S66, S112).
@@ -57,11 +77,18 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
         Some((kind, id)) => control_label(names.facts, &record.device, kind, id),
         None => record.control.clone(),
     };
-    let total: u64 = record.steps.iter().map(|s| s.us).sum();
+    // The whole input's time the record measured (16 S112); the boxes' own times only when a
+    // record carries no total (they nest, so their sum is not the whole).
+    let total: u64 = record
+        .steps_us
+        .iter()
+        .find(|(step, _)| step == "total")
+        .map_or_else(|| record.steps.iter().map(|s| s.us).sum(), |(_, us)| *us);
     let to = if record.outputs.is_empty() {
         String::new()
     } else {
-        format!(" → {}", record.outputs.join(", "))
+        let shown: Vec<String> = record.outputs.iter().map(|o| output_text(o)).collect();
+        format!(" → {}", shown.join(", "))
     };
     format!("{word}: {control}{to} in {} ms end to end", ms(total))
 }
@@ -122,7 +149,7 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             entry["value_out"] = json!(value_text(v));
         }
         if let Some(stop) = step.stop.as_ref().filter(|r| **r != Reason::Ran) {
-            entry["stop"] = json!(format!("stopped here: {}", stop.words()));
+            entry["stop"] = json!(format!("stopped here: {}", stop.stop_words()));
         }
         boxes.push(entry);
         if let Some(came) = &step.came_in_on {
