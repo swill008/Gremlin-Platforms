@@ -4,13 +4,17 @@
 //! grouped by part, each with its type, date and size. It only stats files and counts texts
 //! the plan already holds: no log is read, so the list shows at once (01 S252).
 
-use std::path::Path;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use gremlin_core::device_zip::dumps_indent2;
 use gremlin_core::fingerprint::windows_lower;
+use gremlin_core::os_errors::OsStyle;
 
-use super::{clean_name, file_name, is_dump, Plan, MAX_LOG_BYTES, PARTS, TESTER_FILES};
+use super::{
+    clean_name, file_name, is_dump, shown, Plan, WriteError, MAX_LOG_BYTES, PARTS, TESTER_FILES,
+};
 use crate::process_paths;
 
 /// What the dialog's tree is made from: a [`Plan`] made for the list.
@@ -56,6 +60,9 @@ pub struct PartFiles {
     /// The report: always included.
     pub fixed: bool,
     pub files: Vec<FileRow>,
+    /// Why the part's files couldn't be listed (the logs folder can't be read), in the words
+    /// the save gives; `None` when they could (01 S251: the list shows what the zip will hold).
+    pub problem: Option<String>,
 }
 
 /// Whether `name` is an older copy of a log: `x.log.1`, `x.1.log`, `x-before-...`, `.old`,
@@ -164,6 +171,7 @@ fn part(id: &'static str) -> PartFiles {
             .map_or(REPORT_LABEL, |p| p.label),
         fixed: id == REPORT_ID,
         files: Vec::new(),
+        problem: None,
     }
 }
 
@@ -186,7 +194,7 @@ pub fn files_by_part(plan: &ZipPlan) -> Vec<PartFiles> {
         }
         let mut files = part(p.id);
         match p.id {
-            "logs" => logs_rows(plan, &now, &mut files.files),
+            "logs" => files.problem = logs_rows(plan, &now, &mut files.files),
             "settings" => {
                 if let Some(path) = &plan.settings {
                     let zip_name = format!("settings/{}", file_name(path));
@@ -259,14 +267,32 @@ pub fn files_by_part(plan: &ZipPlan) -> Vec<PartFiles> {
     out
 }
 
-fn logs_rows(plan: &Plan, now: &str, files: &mut Vec<FileRow>) {
+/// The paths a read of the logs folder gave, sorted as the save sorts them; or, when the folder
+/// couldn't be read, why, in the words the save gives ([`super::pending`]).
+pub(super) fn sorted_paths(
+    dir: &Path,
+    read: io::Result<Vec<PathBuf>>,
+) -> Result<Vec<PathBuf>, String> {
+    let mut paths =
+        read.map_err(|e| WriteError::from_io(e, &[&shown(dir)], OsStyle::WinError).to_string())?;
+    paths.sort_by_key(|p| windows_lower(&file_name(p)));
+    Ok(paths)
+}
+
+/// The logs part's rows; the problem when the logs folder can't be read (its rows are then
+/// missing, and the save can't be made either).
+fn logs_rows(plan: &Plan, now: &str, files: &mut Vec<FileRow>) -> Option<String> {
+    let mut problem = None;
     if let Some(dir) = plan.logs.as_ref().filter(|p| p.is_dir()) {
-        let mut paths: Vec<_> = std::fs::read_dir(dir)
-            .map(|rd| rd.filter_map(Result::ok).map(|e| e.path()).collect())
-            .unwrap_or_default();
-        paths.sort_by_key(|p| windows_lower(&file_name(p)));
-        for path in paths.iter().filter(|p| p.is_file() && !is_dump(p)) {
-            files.extend(disk_row(plan, &format!("logs/{}", file_name(path)), path));
+        let read =
+            std::fs::read_dir(dir).map(|rd| rd.filter_map(Result::ok).map(|e| e.path()).collect());
+        match sorted_paths(dir, read) {
+            Ok(paths) => {
+                for path in paths.iter().filter(|p| p.is_file() && !is_dump(p)) {
+                    files.extend(disk_row(plan, &format!("logs/{}", file_name(path)), path));
+                }
+            }
+            Err(why) => problem = Some(why),
         }
     }
     if let Some(tester) = &plan.tester {
@@ -290,6 +316,7 @@ fn logs_rows(plan: &Plan, now: &str, files: &mut Vec<FileRow>) {
             .len() as u64;
         files.push(row(plan, super::running_now::FILE_NAME, bytes, now));
     }
+    problem
 }
 
 /// The pictures when they were taken; before that (the list's plan takes none) one estimated

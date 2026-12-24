@@ -2,8 +2,8 @@
 
 //! Writing a diagnostics zip (01 S132, S240): its text entries (README.txt first), then the
 //! pictures and .gmap files, into a part file that is swapped in, so a failure leaves no half zip.
-//! [`write_plan_zip`] reads the plan's files as it writes them (`support.bundle`); a save of the
-//! dialog writes the very texts its check read ([`save_checked`], DIAG-FIX3-LEFT 5).
+//! A save writes the very texts its check read ([`save_checked_files`], DIAG-FIX3-LEFT 5). The
+//! tests' `write_plan_zip` and `write_zip_limited` read the plan's files as they write them.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -11,20 +11,27 @@ use std::path::{Path, PathBuf};
 use gremlin_core::os_errors::{os_error_text_paths, OsStyle};
 
 use super::{
-    binary_entries, entries, failure_text, shown, CheckContext, Failure, Plan, PrivacyCache,
-    WriteError, MAX_LOG_BYTES,
+    binary_entries, failure_text, shown, CheckContext, Failure, Plan, PrivacyCache, WriteError,
 };
+#[cfg(test)]
+use super::{entries, MAX_LOG_BYTES};
 use crate::privacy_check::PrivacyReport;
 use crate::process_paths::LocalTime;
 
 /// Writes a plan's zip at `dest` (a part file, then swapped in, so a failure leaves no half
 /// zip). `stamp` is the time the entries are marked with.
-pub fn write_plan_zip(plan: &Plan, dest: &Path, stamp: &LocalTime) -> Result<(), WriteError> {
+#[cfg(test)]
+pub(super) fn write_plan_zip(
+    plan: &Plan,
+    dest: &Path,
+    stamp: &LocalTime,
+) -> Result<(), WriteError> {
     write_zip_limited(plan, dest, stamp, MAX_LOG_BYTES)
 }
 
 /// [`write_plan_zip`] with the size limit of a log given (tests use a small one).
-pub fn write_zip_limited(
+#[cfg(test)]
+pub(super) fn write_zip_limited(
     plan: &Plan,
     dest: &Path,
     stamp: &LocalTime,
@@ -177,18 +184,4 @@ pub fn save_checked_files(
             }
         }
     }
-}
-
-/// [`save_checked_files`] as (ok, message, report).
-pub fn save_checked(
-    plan: &Plan,
-    cache: &PrivacyCache,
-    context: &CheckContext<'_>,
-    progress: &dyn Fn(u64, u64, &str),
-    dest: &Path,
-    stamp: &LocalTime,
-    log: &mut dyn FnMut(&str),
-) -> (bool, String, Result<PrivacyReport, Failure>) {
-    let saved = save_checked_files(plan, cache, context, progress, dest, stamp, log);
-    (saved.ok, saved.message, saved.report)
 }

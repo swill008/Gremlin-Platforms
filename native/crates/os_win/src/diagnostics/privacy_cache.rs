@@ -77,7 +77,7 @@ struct Kept {
 }
 
 /// The text entries of a zip as a save read them, README.txt first: checked by
-/// [`PrivacyCache::check_and_read`], then written as they are ([`super::save_checked`]).
+/// [`PrivacyCache::check_and_read`], then written as they are ([`super::save_checked_files`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ZipTexts {
     pub(crate) entries: Vec<(String, String)>,
@@ -241,7 +241,7 @@ impl PrivacyCache {
 
     /// A save's check (01 S240; DIAG-FIX3-LEFT 5): each text entry of a zip of `plan`, in the
     /// zip's order, is read once and checked as read, and README.txt is made from those texts;
-    /// the zip then writes these very texts ([`ZipTexts`], [`super::save_checked`]). A kept
+    /// the zip then writes these very texts ([`ZipTexts`], [`super::save_checked_files`]). A kept
     /// result stands for a file only when it was made from the same text, so lines a log gained
     /// since the dialog's check are checked now. `progress(done, total, file)` moves with each
     /// text checked now (a file whose kept result stands adds none). `Err` when the logs folder
