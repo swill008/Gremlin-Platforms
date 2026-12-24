@@ -128,3 +128,7 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     42 approve the rest of WORDS-T9b as written (Help drafts rows 1-4, 11, 21, 22, 28; "Select a box, a connection or a
        frame to delete."; "That gate is part of a central box."; "The profile has one mode."; Undo "Clear Guides"; API
        help lines): a) (rec) yes / b) say which. OPEN.
+    ANSWERED ~17:40: "approved as recommended" = 38 a (the tag is just the mode's name; the glossary row fixed), 39 a
+    (status bar: "Showing: ..." + " · Combat only, other modes dimmed"), 40 a ("dimmed" in Help), 41 a ("Tell the Grid
+    Settings"; "Add a Guide", "Move a Guide", "Delete a Guide"; "Grid Size" stays), 42 a (the rest of WORDS-T9b approved
+    as written; into the glossary with the trial 9 merge).
