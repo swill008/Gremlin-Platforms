@@ -165,6 +165,13 @@ impl PackWorld for World {
         number: i64,
         uid: Option<&str>,
     ) -> Result<(String, i64), String> {
+        // As `LogicalRows::create`: the Logical Device has axes, buttons and hats only.
+        if !matches!(
+            kind,
+            InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
+        ) {
+            return Err("Key(\"there is no such control\")".to_owned());
+        }
         let uid = uid.unwrap_or("made").to_owned();
         lock(&self.logical).push((kind, number, uid.clone()));
         Ok((uid, number))
@@ -781,5 +788,41 @@ fn a_logical_input_of_a_kind_that_is_not_one_is_named() {
         );
         assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
         assert!(world.is_empty(), "{form}");
+    }
+}
+
+/// C4 follow-up (the lead: "An LD reference of a real kind the LD has no controls of (key,
+/// mouse, virtual-button) gets the same C4 sentence and is left out, and the rest of the wires
+/// import goes on."). Fails on 2ed10b224: with Create missing on, the Logical Device refused to
+/// make it, and the whole wires import failed with a technical text.
+#[test]
+fn a_logical_input_of_a_kind_the_logical_device_has_no_controls_of_is_named() {
+    for (kind, shown) in [
+        ("key", "Key 7"),
+        ("mouse", "Mouse 7"),
+        ("virtual-button", "Virtual-button 7"),
+    ] {
+        let on_logical = kind_and_number(kind, 7) + &prop("string", "uid", L_UID);
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let mut profile = empty_profile();
+        let pack = file(
+            &wires(&[condition(0, "logical_device", &on_logical), vjoy(1, 1)]),
+            &[],
+        );
+        let out = import(&world, &pack, &sel, &mut profile);
+        says(
+            &out,
+            &format!(
+                "These actions use Logical Device inputs of a type the Logical Device doesn't \
+                 have, so they do nothing until you choose another input: {shown}."
+            ),
+        );
+        assert!(out.wires.is_some(), "{kind}: {}", out.report);
+        assert!(!out.report.contains("Added to"), "{kind}: {}", out.report);
+        assert!(world.is_empty(), "{kind}");
+        // The rest of the wires went in: the root box, the Condition and the vJoy box.
+        assert_eq!(profile.library().len(), 3, "{kind}");
     }
 }

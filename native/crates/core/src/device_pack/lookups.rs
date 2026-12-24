@@ -109,8 +109,9 @@ impl<'a> PackImport<'a> {
             let PackRef::Logical { uid, kind, number } = found else {
                 continue;
             };
-            // A kind that isn't one is named by [`Self::unknown_logical`] (C4), not made.
-            if self.logical_is_here(&uid, &kind, number) || InputType::from_name(&kind).is_err() {
+            // A kind the Logical Device has no controls of is named by [`Self::unknown_logical`]
+            // (C4), not made.
+            if self.logical_is_here(&uid, &kind, number) || logical_kind(&kind).is_none() {
                 continue;
             }
             let same = missing.iter().position(|(k, n, u)| {
@@ -150,9 +151,10 @@ impl<'a> PackImport<'a> {
             || InputType::from_name(kind).is_ok_and(|t| self.world.logical_exists(t, number))
     }
 
-    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one (and that
-    /// aren't here by their uid), each once, as the report names them ("Knob 7"). They can't be
-    /// made, so the actions do nothing.
+    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one, or by a
+    /// real kind the Logical Device has no controls of ("key", "mouse", "virtual-button"), and
+    /// that aren't here by their uid; each once, as the report names them ("Knob 7"). They can't
+    /// be made, so the actions do nothing; the rest of the import goes on.
     pub(super) fn unknown_logical(&self, action_xml: &[String]) -> Vec<String> {
         let mut named: Vec<String> = Vec::new();
         for found in action_xml.iter().flat_map(|block| refs_of(block)) {
@@ -160,7 +162,7 @@ impl<'a> PackImport<'a> {
                 continue;
             };
             if kind.is_empty()
-                || InputType::from_name(&kind).is_ok()
+                || logical_kind(&kind).is_some()
                 || self.logical_is_here(&uid, &kind, number)
             {
                 continue;
@@ -346,4 +348,15 @@ impl<'a> PackImport<'a> {
         }
         (out, left)
     }
+}
+
+/// The kind of a Logical Device control a reference names: an axis, a button or a hat, the
+/// only kinds the Logical Device has (`LogicalRows::create`); None for any other.
+fn logical_kind(kind: &str) -> Option<InputType> {
+    InputType::from_name(kind).ok().filter(|t| {
+        matches!(
+            t,
+            InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
+        )
+    })
 }
