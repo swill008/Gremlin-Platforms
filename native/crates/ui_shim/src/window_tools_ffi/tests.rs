@@ -498,7 +498,11 @@ Window {
         let answer = busy_windows_json();
         crate::app_ffi::remove_message_handler();
         assert_eq!(answer, "[]");
-        assert_eq!(*seen.lock().unwrap(), Vec::<String>::new(), "nothing logged");
+        assert_eq!(
+            *seen.lock().unwrap(),
+            Vec::<String>::new(),
+            "nothing logged"
+        );
         object_delete_later(engine);
         app_send_deferred_deletes();
         let _ = std::fs::remove_file(&file);
