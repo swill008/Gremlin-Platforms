@@ -268,7 +268,7 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
                     &key.device_id,
                     std::slice::from_ref(&snap.input),
                     &snap.actions,
-                    true,
+                    &std::collections::HashSet::new(),
                 )
             })();
             if let Err(e) = done {

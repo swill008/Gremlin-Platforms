@@ -23,11 +23,10 @@ fn run_golden(
     }
     let store = FakeStore::new(&dir.0);
     let (_n, next) = counter();
-    let mut profile = load_profile(g.input, next.clone());
+    let mut profile = load_profile(g.input, next);
     let importer = PackImport {
         store: &store,
         world: &NoWorld,
-        new_id: &next,
         places: Places::default(),
     };
     // item_ids, device_limits and plan_wires agree with the saved answers on the same pack.

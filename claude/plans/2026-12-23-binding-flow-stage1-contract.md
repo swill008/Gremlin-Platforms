@@ -347,12 +347,28 @@ it returns are canonical (id, connection ids, `from` and `to`). Canonical is `pr
 no braces, no `urn:uuid:`, hyphens in place. An id that is not a UUID stays as written. The ways in, all through that
 owner: the profile file (`read_root`); a kept copy (`check_snapshot`, so every `put_input` caller, History's restore
 among them); a Device Pack, Library-copy or control API import snapshot (`add_inputs`, which reads the blocks and makes
-them canonical once, before anything else); and a Library file (`bound_inputs`). With `remap`, `add_inputs` gives every
-incoming id the profile already has (a box's, a start's or a connection's, compared without case, whatever its form: a
-UUID, a word, a word with a UUID in it, one with `&`, `<` or `"`) a fresh id on the parsed blocks through
-`flow::remap_ids`, so a box, start or connection already there is never replaced; one id written on a box, a start and
-the connections or lanes that name it gets one fresh id. So LOAD, ENGINE, UNDO and every other reader compare ids raw,
-and agree with `FlowGraph`, which also compares through `normalize_uuid` (ids it hands back are the ones given).
+them canonical once, before anything else); and a Library file (`bound_inputs`). `add_inputs(device, inputs, actions,
+shared)` gives every incoming id the profile already has (a box's, a start's or a connection's, compared without case,
+whatever its form: a UUID, a word, a word with a UUID in it, one with `&`, `<` or `"`) a fresh id on the parsed blocks
+through `flow::remap_ids`, so a box, start or connection already there is never replaced; one id written on a box, a
+start and the connections or lanes that name it gets one fresh id. `shared` (empty for the Library copy and the control
+API import) are boxes already here that the inputs link to as they are, the Device Pack's shared boxes (08 S69): their
+ids stay, each must be a box in the profile, and none may come as a block. Only an `<action>` block is taken
+("Incomplete library action specification" otherwise). It returns the inputs added and each id it moved (old as written,
+made canonical, with its new id, in file order). The Device Pack apply has no id finder of its own: its plan's choice of
+boxes, its shared boxes and its question facts follow ids through `for_each_id` on canonical blocks
+(`device_pack::refs::ids_in`), the wires go in through `add_inputs` with the shared set, and the device's module file is
+written after the wires so its Feedback rows follow the ids `add_inputs` moved (09 S158). This holds on every way in, so
+LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`, which also compares through
+`normalize_uuid` (ids it hands back are the ones given).
+
+RF-5 known gaps (job 61 follow-up 4, left for the lead): (1) a `<connect>` with no `id` attribute is never visited by
+`for_each_id`: it is read as id `""` and written back as `id=""`, so with a hand-written profile that already has one,
+the two share `""` and `move_connection` / `take_connection` act on the first (an explicit `id=""` is remapped); the fix
+belongs at the reader (refuse it or give it a fresh id), a spec question. (2) Two incoming starts or connections with the
+same id that is not taken are both added (two incoming boxes with one id are refused); existing ids are not touched.
+(3) `profile_diff.rs` (about line 389) keeps its own rule for which attribute is an id (`id` on `<action>` only), outside
+`for_each_id`, so a remapped copy's connection ids still show as differences.
 
 A box is a Wait box when its kind is `action_registry::WAIT`. Health's loop check and LOAD read loops through
 `FlowGraph::of(profile).loops_without_wait()`; there is no separate loop report type.

@@ -718,6 +718,7 @@ mod library_port;
 mod library_port_import_undo;
 mod library_port_undo_rules;
 mod new_device;
+mod pack_id_forms;
 mod pack_reading;
 mod refusals;
 mod same_file;

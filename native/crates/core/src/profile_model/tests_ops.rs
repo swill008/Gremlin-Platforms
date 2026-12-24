@@ -483,8 +483,9 @@ fn the_same_blocks_added_twice_get_new_box_start_and_connection_ids() {
         .input
         .replace("<input-id>2</input-id>", "<input-id>12</input-id>");
     let keys = model
-        .add_inputs(STICK, &[again], &snap.actions, true)
-        .unwrap();
+        .add_inputs(STICK, &[again], &snap.actions, &HashSet::new())
+        .unwrap()
+        .keys;
     assert_eq!(keys, [button(12)]);
     let added = &model.input(&button(12)).unwrap().bindings[0];
     assert_ne!(added.id, sid(2));

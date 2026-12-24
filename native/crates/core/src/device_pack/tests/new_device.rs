@@ -31,11 +31,10 @@ fn run_new(
     let store = FakeStore::new(&dir.0);
     let world = FakeWorld::default();
     let (_n, next) = counter();
-    let mut profile = load_profile(input, next.clone());
+    let mut profile = load_profile(input, next);
     let importer = PackImport {
         store: &store,
         world: &world,
-        new_id: &next,
         places: Places::default(),
     };
     let (_pd, path) = write_pack_file(pack);
@@ -484,7 +483,8 @@ fn a_file_with_wires_imported_twice_changes_nothing_the_second_time() {
             mine,
             &[input_block("button", 2, "Default", mine)],
             &extra,
-            false,
+            // Its input links to the box the import added, as it is.
+            &HashSet::from(["11111111-1111-4111-8111-111111111111".to_owned()]),
         )
         .unwrap();
     let added = imp
@@ -528,7 +528,7 @@ fn a_changed_action_makes_the_same_file_ask_again() {
             mine,
             &[input_block("button", 1, "Default", mine)],
             &other,
-            false,
+            &HashSet::new(),
         )
         .unwrap();
     let changed = imp

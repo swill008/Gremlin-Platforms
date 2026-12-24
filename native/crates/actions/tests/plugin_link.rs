@@ -8,6 +8,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -172,7 +173,9 @@ fn export_and_import_device_keep_the_link() {
         "the exported start: {inputs:?}"
     );
     let mut target = load(&profile_text(None, false));
-    target.add_inputs(GUID_B, &inputs, &actions, false).unwrap();
+    target
+        .add_inputs(GUID_B, &inputs, &actions, &HashSet::new())
+        .unwrap();
     assert_eq!(link_count(&target.xml_text()), 1);
 }
 
@@ -182,7 +185,9 @@ fn export_and_import_device_keep_the_link() {
 fn library_copy_keeps_the_link() {
     let mut model = load(&profile_text(Some(LINK), true));
     let (inputs, actions) = wires_of(&model);
-    model.add_inputs(GUID_B, &inputs, &actions, true).unwrap();
+    model
+        .add_inputs(GUID_B, &inputs, &actions, &HashSet::new())
+        .unwrap();
     assert_eq!(
         link_count(&model.xml_text()),
         2,
@@ -226,6 +231,8 @@ fn a_configuration_built_and_made_active_keeps_the_link() {
     assert!(inputs.iter().any(|i| has_link(i)), "the stored pack");
     let mut stick = load(&profile_text(Some(LINK), true));
     stick.put_input(&key_a(), None, false).unwrap();
-    stick.add_inputs(GUID_A, &inputs, &actions, true).unwrap();
+    stick
+        .add_inputs(GUID_A, &inputs, &actions, &HashSet::new())
+        .unwrap();
     assert!(has_link(&stick.xml_text()));
 }

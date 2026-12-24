@@ -147,7 +147,7 @@ impl<'a> PackImport<'a> {
         bytes: &[u8],
         target_name: &str,
         selection: &Selection,
-        profile: Option<&mut ProfileModel>,
+        mut profile: Option<&mut ProfileModel>,
         fresh: bool,
         target_guid: &str,
     ) -> ApplyOutcome {
@@ -192,7 +192,7 @@ impl<'a> PackImport<'a> {
         } else {
             guid.as_str()
         };
-        let (id_moves, sounds) = {
+        let sounds = {
             let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
             let why = self.refusal_of(&loaded, &plan, selection, profile.as_deref());
             if !why.is_empty() {
@@ -216,8 +216,7 @@ impl<'a> PackImport<'a> {
                 unlink: !selection.keep_links,
                 linked: selection.links.clone(),
             };
-            let ids = self.action_id_moves(&plan, &tree, &guid, profile.as_deref(), &moves);
-            (ids, sounds)
+            sounds
         };
         let mut notes: Vec<String> = Vec::new();
         let mut files: Vec<Written> = Vec::new();
@@ -227,8 +226,10 @@ impl<'a> PackImport<'a> {
                 .iter()
                 .any(|i| i.starts_with("pic:") && picture_is_input(i, doc));
         // Everything is merged first: a merge that fails stops the import before a file is
-        // written.
+        // written. The device's own module file is written last, once the wires have their ids:
+        // its Feedback rows follow a box the import gave a new id (09 S158).
         let mut main_merge: Option<(Doc, Vec<String>)> = None;
+        let mut main_existing: Option<Doc> = None;
         if touches_input {
             let dest = self
                 .store
@@ -236,11 +237,10 @@ impl<'a> PackImport<'a> {
             if !self.store.damage_of(&dest).is_empty() {
                 return ApplyOutcome::fail(damaged_text(&dest));
             }
-            let existing = if fresh { None } else { self.read_doc(&dest) };
-            let incoming = feedback_moved(doc, &id_moves);
+            main_existing = if fresh { None } else { self.read_doc(&dest) };
             match self.merge_module(
-                existing.as_ref(),
-                &incoming,
+                main_existing.as_ref(),
+                doc,
                 &chosen,
                 "in.",
                 &target,
@@ -349,49 +349,6 @@ impl<'a> PackImport<'a> {
             }
         }
         let sound_files = files.len();
-        if let Some((mut merged, merged_notes)) = main_merge {
-            let wrote = (|| -> io::Result<(PathBuf, String)> {
-                let base = self.ensure_dir_noting(
-                    &target,
-                    &self.guid_by_name(&target, arg_guid),
-                    &mut made_dirs,
-                )?;
-                let dest = base.join(crate::modules::MODULE_FILE);
-                self.write_pictures(
-                    &base,
-                    &loaded.files,
-                    &chosen,
-                    &mut merged,
-                    &mut files,
-                    chosen.contains("in.image"),
-                )?;
-                let backup = self.write_module(&dest, &merged, &mut files)?;
-                Ok((dest, backup))
-            })();
-            let (dest, backup_name) = match wrote {
-                Ok(done) => done,
-                Err(_) => {
-                    // The pictures written for it go back too.
-                    self.undo_writes(&files, &made_dirs);
-                    return ApplyOutcome::fail(
-                        "The module file or its images couldn't be written, so nothing was \
-                         replaced. Check that no other program has them open, then try again.",
-                    );
-                }
-            };
-            notes.push(format!("Saved {} for {target}.", shown_path(&dest)));
-            let folder_name = dest
-                .parent()
-                .and_then(Path::file_name)
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            notes.push(if backup_name.is_empty() {
-                "A new file was created.".to_owned()
-            } else {
-                format!("The previous file was kept as {folder_name}\\imported\\{backup_name}.")
-            });
-            notes.extend(merged_notes);
-        }
         // Outputs that were not written keep the wires off them.
         let mut unwritten: Vec<(String, i64)> = Vec::new();
         for job in jobs {
@@ -459,16 +416,83 @@ impl<'a> PackImport<'a> {
                 ));
             }
         }
-        let (mut wire_notes, wires_undo) = self.apply_wires(
+        let wires = self.apply_wires(
             &plan,
             &tree,
             &guid,
             &target,
             &moves,
             selection.create_logical,
-            profile,
-            &id_moves,
+            profile.as_deref_mut(),
         );
+        let (mut wire_notes, wires_undo) = (wires.notes, wires.undo);
+        if let Some((merged, merged_notes)) = main_merge {
+            // Merged again when the wires moved ids: the same merge with the rows following them.
+            let main = if wires.moved.is_empty() {
+                Ok((merged, merged_notes))
+            } else {
+                self.merge_module(
+                    main_existing.as_ref(),
+                    &feedback_moved(doc, &wires.moved),
+                    &chosen,
+                    "in.",
+                    &target,
+                    &guid,
+                    limits.as_ref(),
+                )
+            };
+            let wrote = main.map_err(|_| ()).and_then(|(mut merged, merged_notes)| {
+                let base = self
+                    .ensure_dir_noting(
+                        &target,
+                        &self.guid_by_name(&target, arg_guid),
+                        &mut made_dirs,
+                    )
+                    .map_err(|_| ())?;
+                let dest = base.join(crate::modules::MODULE_FILE);
+                self.write_pictures(
+                    &base,
+                    &loaded.files,
+                    &chosen,
+                    &mut merged,
+                    &mut files,
+                    chosen.contains("in.image"),
+                )
+                .map_err(|_| ())?;
+                let backup = self
+                    .write_module(&dest, &merged, &mut files)
+                    .map_err(|_| ())?;
+                Ok((dest, backup, merged_notes))
+            });
+            let Ok((dest, backup_name, merged_notes)) = wrote else {
+                // Everything written for the import goes back: the wires, the outputs, the
+                // sounds and the pictures written for it.
+                if let (Some(profile), Some(undo)) = (profile, &wires_undo) {
+                    self.take_wires_back(profile, undo);
+                }
+                self.undo_writes(&files, &made_dirs);
+                return ApplyOutcome::fail(
+                    "The module file or its images couldn't be written, so nothing was \
+                     replaced. Check that no other program has them open, then try again.",
+                );
+            };
+            let folder_name = dest
+                .parent()
+                .and_then(Path::file_name)
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let mut main_notes = vec![
+                format!("Saved {} for {target}.", shown_path(&dest)),
+                if backup_name.is_empty() {
+                    "A new file was created.".to_owned()
+                } else {
+                    format!("The previous file was kept as {folder_name}\\imported\\{backup_name}.")
+                },
+            ];
+            main_notes.extend(merged_notes);
+            // Said first, as the device's own file.
+            notes.splice(0..0, main_notes);
+        }
         if wires_undo.is_none() {
             // The actions didn't go in, so nothing plays their sounds.
             self.put_back(&files[..sound_files]);
@@ -530,7 +554,9 @@ pub(super) enum OutputJob {
 
 /// The pack's module file with its action_state feedback rows naming the moved ids (09 S158): a
 /// row that names one box (`action`) and a row that names the copies of a split box (`actions`,
-/// 16 S311) both follow every box that got a new id, and keep their form.
+/// 16 S311) both follow every box that got a new id, and keep their form. `moves` are
+/// [`ProfileModel::add_inputs`]' (the id as written, made canonical); a row's id matches one
+/// made canonical, without case (RF-5).
 pub(super) fn feedback_moved(doc: &Doc, moves: &[(String, String)]) -> Doc {
     if moves.is_empty() || !doc.get("feedback").is_some_and(Value::is_array) {
         return doc.clone();
@@ -548,10 +574,10 @@ pub(super) fn feedback_moved(doc: &Doc, moves: &[(String, String)]) -> Doc {
             let moved: Vec<String> = ids
                 .iter()
                 .map(|id| {
-                    let key = id.to_lowercase();
+                    let key = id_key(id);
                     moves
                         .iter()
-                        .find(|(old, _)| *old == key)
+                        .find(|(old, _)| id_key(old) == key)
                         .map_or_else(|| id.clone(), |(_, new)| new.clone())
                 })
                 .collect();

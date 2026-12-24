@@ -125,38 +125,58 @@ impl ProfileModel {
     }
 
     /// Adds inputs, and the boxes they hold, given as XML (a Device Pack, a Library copy, a control
-    /// API import). All or nothing. Every id is made canonical first (RF-5). `remap`: ids the
-    /// profile already has (a box's, a start's or a connection's, compared without case) get new
-    /// ones, so the same blocks added twice never clash. History's restore is not a way in here: it
-    /// puts back a kept copy ([`Self::put_input`]).
+    /// API import). All or nothing. Every id is made canonical first (RF-5). Every id the profile
+    /// already has (a box's, a start's or a connection's, compared without case) gets a new one, so
+    /// the same blocks added twice never clash and no box here is replaced; `shared` are the boxes
+    /// here the inputs link to as they are (a Device Pack's shared boxes, 08 S69): their ids stay,
+    /// each must be a box in the profile, and none comes as a block. History's restore is not a way
+    /// in here: it puts back a kept copy ([`Self::put_input`]).
     pub fn add_inputs(
         &mut self,
         device_id: &str,
         input_xml: &[String],
         action_xml: &[String],
-        remap: bool,
-    ) -> Result<Vec<InputKey>> {
+        shared: &HashSet<String>,
+    ) -> Result<AddedInputs> {
         self.note_edit();
         let device = normalize_uuid(device_id);
         let mut actions = canonical_blocks(action_xml)?;
         let mut nodes = canonical_blocks(input_xml)?;
-        if remap {
-            self.remap_action_ids(&mut actions, &mut nodes);
+        let shared: HashSet<String> = shared.iter().map(|id| id_key(id)).collect();
+        let here: HashSet<String> = self
+            .doc
+            .library
+            .iter()
+            .filter_map(|a| a.attribute("id").map(id_key))
+            .collect();
+        if let Some(id) = shared.iter().find(|id| !here.contains(*id)) {
+            return Err(profile_error(format!(
+                "The shared library action '{id}' isn't in the profile."
+            )));
         }
-        let mut library = self.doc.library.clone();
         let mut added_ids: HashSet<String> = HashSet::new();
         for action in &actions {
-            let (Some(id), Some(_)) = (action.attribute("id"), action.attribute("type")) else {
+            // Only an `<action>` has its ids read and given fresh ones.
+            let (true, Some(id), Some(_)) = (
+                action.tag == "action",
+                action.attribute("id"),
+                action.attribute("type"),
+            ) else {
                 return Err(profile_error("Incomplete library action specification"));
             };
-            if !added_ids.insert(id.to_owned()) {
+            if !added_ids.insert(id.to_owned()) || shared.contains(&id_key(id)) {
                 return Err(profile_error(format!(
                     "Duplicate library action entry with id '{id}'"
                 )));
             }
         }
+        let moved = self.remap_action_ids(&mut actions, &mut nodes, &shared);
+        let added_ids: Vec<String> = actions
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect();
         // Actions already here stay first, the file's in order.
-        library.retain(|a| a.attribute("id").is_none_or(|id| !added_ids.contains(id)));
+        let mut library = self.doc.library.clone();
         library.extend(actions);
         let known: HashSet<&str> = library.iter().filter_map(|a| a.attribute("id")).collect();
         let mut items = Vec::new();
@@ -175,15 +195,21 @@ impl ProfileModel {
         let keys = items.iter().map(InputKey::of).collect();
         self.group_mut(&device).extend(items);
         self.sync();
-        Ok(keys)
+        Ok(AddedInputs { keys, moved })
     }
 
     /// Gives every incoming id the profile already has a fresh one, on the parsed blocks, through
-    /// the one list of ids ([`flow::for_each_id`]). An id is taken when a box, start or connection
-    /// here has it, compared without case, whatever its form (a UUID, a word, or a word with a UUID
-    /// in it). The same id written in a box, a start and the connections or lanes that name it
-    /// gets the same fresh one; nothing that is not an id is touched.
-    pub(super) fn remap_action_ids(&mut self, actions: &mut [Element], inputs: &mut [Element]) {
+    /// the one list of ids ([`flow::for_each_id`]), but for the `shared` ones (lower case). An id is
+    /// taken when a box, start or connection here has it, compared without case, whatever its form
+    /// (a UUID, a word, or a word with a UUID in it). The same id written in a box, a start and the
+    /// connections or lanes that name it gets the same fresh one; nothing that is not an id is
+    /// touched. Returns each id moved, as written, with its new id, in file order.
+    pub(super) fn remap_action_ids(
+        &mut self,
+        actions: &mut [Element],
+        inputs: &mut [Element],
+        shared: &HashSet<String>,
+    ) -> Vec<(String, String)> {
         let mut taken: HashSet<String> = HashSet::new();
         for action in &self.doc.library {
             taken.extend(action.attribute("id").map(str::to_ascii_lowercase));
@@ -202,18 +228,28 @@ impl ProfileModel {
                     .map(|c| c.id.to_ascii_lowercase()),
             );
         }
+        let mut moved: Vec<(String, String)> = Vec::new();
         let mut mapping: HashMap<String, String> = HashMap::new();
         for block in actions.iter_mut().chain(inputs.iter_mut()) {
             flow::for_each_id(block, &mut |id| {
-                if taken.contains(&id.to_ascii_lowercase()) && !mapping.contains_key(id.as_str()) {
-                    mapping.insert(id.clone(), (self.new_id)());
+                let key = id.to_ascii_lowercase();
+                if taken.contains(&key) && !shared.contains(&key) && !mapping.contains_key(id) {
+                    let fresh = (self.new_id)();
+                    mapping.insert(id.clone(), fresh.clone());
+                    moved.push((id.clone(), fresh));
                 }
             });
         }
         for block in actions.iter_mut().chain(inputs.iter_mut()) {
             flow::remap_ids(block, &mapping);
         }
+        moved
     }
+}
+
+/// An id as the ways in compare it: canonical, without case (RF-5).
+fn id_key(id: &str) -> String {
+    normalize_uuid(id).to_ascii_lowercase()
 }
 
 /// The blocks read, with every id made canonical ([`crate::profile_xml::canonical_ids`], RF-5).

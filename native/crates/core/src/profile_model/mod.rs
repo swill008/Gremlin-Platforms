@@ -126,6 +126,15 @@ pub struct InputSnapshot {
     pub actions: Vec<String>,
 }
 
+/// What [`ProfileModel::add_inputs`] added: the inputs, and each incoming id the profile already
+/// had with the fresh id it was given (the id as written, made canonical; in file order), so a
+/// file that names those boxes can follow them (a Device Pack's Feedback rows, 09 S158).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AddedInputs {
+    pub keys: Vec<InputKey>,
+    pub moved: Vec<(String, String)>,
+}
+
 /// What a swap changed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SwapResult {

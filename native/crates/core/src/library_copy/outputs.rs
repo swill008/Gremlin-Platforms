@@ -268,7 +268,9 @@ impl Copier<'_> {
         let blocks: Vec<String> = action_map.iter().map(|(_, b)| rewrite(b, &by)).collect();
         let keys: Vec<InputKey> = items.iter().map(key_of).collect();
         profile.drop_inputs(uid, &keys);
-        if let Err(e) = profile.add_inputs(uid, &input_xml, &blocks, true) {
+        if let Err(e) =
+            profile.add_inputs(uid, &input_xml, &blocks, &std::collections::HashSet::new())
+        {
             // `library.change()` puts the profile back.
             for (key, snap) in &snaps {
                 let _ = profile.put_input(key, Some(snap), false);

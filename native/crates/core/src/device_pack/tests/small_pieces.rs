@@ -33,25 +33,6 @@ fn picture_names_and_refs() {
 }
 
 #[test]
-fn action_ids_are_swapped_whatever_their_case() {
-    let moves = vec![(
-        "aaaaaaaa-0000-4000-8000-000000000001".to_owned(),
-        "NEW".to_owned(),
-    )];
-    let blocks = vec![
-        "<a id=\"AAAAAAAA-0000-4000-8000-000000000001\"/>".to_owned(),
-        "<b>aaaaaaaa-0000-4000-8000-000000000002</b>".to_owned(),
-    ];
-    assert_eq!(
-        swap_ids(&blocks, &moves),
-        [
-            "<a id=\"NEW\"/>",
-            "<b>aaaaaaaa-0000-4000-8000-000000000002</b>"
-        ]
-    );
-}
-
-#[test]
 fn vjoy_names_and_moves() {
     assert_eq!(vjoy_number(" VJoy 2 "), 2);
     assert_eq!(vjoy_number("vJoy"), 0);

@@ -870,17 +870,18 @@ fn added_inputs_get_new_ids_when_theirs_are_taken() {
             THROTTLE,
             std::slice::from_ref(&snapshot.input),
             &snapshot.actions,
-            true,
+            &HashSet::new(),
         )
-        .unwrap();
+        .unwrap()
+        .keys;
     assert_eq!(added.len(), 1);
     assert_eq!(added[0].device_id, THROTTLE);
     assert_eq!(model.library().len(), count + snapshot.actions.len());
     let first = &model.input(&added[0]).unwrap().bindings[0].connections[0].to;
     assert!(first.starts_with("00000000-0000-4000-8000-000000000"));
-    // Without remap, the same ids clash: nothing changes.
+    // An input that can't be read: nothing changes.
     let before = model.xml_text();
-    let bad = model.add_inputs(THROTTLE, &["<input/>".to_owned()], &[], false);
+    let bad = model.add_inputs(THROTTLE, &["<input/>".to_owned()], &[], &HashSet::new());
     assert!(bad.is_err());
     assert_eq!(model.xml_text(), before);
 }

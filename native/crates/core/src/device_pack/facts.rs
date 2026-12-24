@@ -313,14 +313,9 @@ impl Facts {
     }
 }
 
-/// Everything the plan's actions name, with the inputs that reach it through any action.
+/// Everything the plan's actions name, with the inputs that reach it through any action (the
+/// one list of ids, [`ids_in`]).
 fn uses_of(plan: &Plan) -> Vec<Use> {
-    let ids_in = |block: &str| -> Vec<String> {
-        uuid_spans(block)
-            .into_iter()
-            .map(|(_, found)| normalize_uuid(found))
-            .collect()
-    };
     let blocks: HashMap<String, usize> = plan
         .actions
         .iter()
