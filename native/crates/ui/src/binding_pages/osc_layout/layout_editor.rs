@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The pane's Feedback editor on [`ControlLayout`]: begin, edit, commit and discard.
+//! The Feedback form's editor on [`ControlLayout`] (09 S198): begin, edit, commit and discard. OK
+//! is one step on the one Undo list that passes the edit lock (09 S131, S155).
 
 use serde_json::{json, Value};
 
@@ -11,7 +12,7 @@ use crate::binding_pages::control_layout::{ControlLayout, Res};
 use crate::osc_feedback_window::Arg;
 
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
-    // --- The pane's Feedback editor.
+    // --- The Feedback form's editor.
 
     /// `beginFeedback`: opens the editor on a feedback row; {} when it is gone.
     pub fn begin_feedback(&mut self, key: &str) -> Value {

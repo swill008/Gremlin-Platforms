@@ -2,28 +2,30 @@
 
 //! The Logical Device page's rules (05 S131, S142,
 //! `LogicalLayoutModel`): writer rows, the Assign Hardware list and its links, adding inputs,
-//! the writers' axis settings, the live tint and follow. The shared rows, filters, Undo and pane
-//! are [`ControlLayout`]; this page is a [`Page`] over a [`LogicalBackend`].
+//! the writers' axis settings, the live tint and follow. The shared rows, filters and the page's
+//! side of the profile's one Undo list are [`ControlLayout`]; this page is a [`Page`] over a
+//! [`LogicalBackend`].
 //!
 //! No Qt. What stays with the backend (the Logical Device's own file, the profile's actions and
 //! their XML, the devices, the claims, the OSC rows and the keyboard table) comes through
 //! [`LogicalBackend`]; the rules here only decide what to ask, in which order, and what text
-//! and rows come out. The per-link primitives (`_add_link`, `_remove_link`, `_link_record`,
-//! `_detach_links`) are backend calls: they edit `Map to Logical Device` actions inside the
-//! profile's bindings, which the profile owner (stage G/J) holds.
+//! and rows come out. Assign Hardware and Delete change `Map to Logical Device` boxes in the
+//! profile through [`ProfileEdits`] (`add_logical_link`, `remove_logical_link`,
+//! `detach_logical_links`), one step per gesture; `_link_record` is a backend read.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::{Refusal, StepKind};
 use gremlin_core::pytext;
 use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 use super::control_layout::{
     group_key, input_type_value, invalid_type_log, kind_word, parent_key, parse_parent_with,
-    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, PageError,
-    ProfileAccess, Res, Row,
+    py_int, type_of_name, ControlLayout, Item, Page, PageError, ProfileAccess, ProfileEdits, Res,
+    Row,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
 
@@ -133,14 +135,9 @@ pub trait LogicalBackend: Page {
     fn hooks(&self) -> Rc<dyn LogicalHooks>;
     /// `_links_for`: the writers of a logical input, profile order.
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource>;
-    /// `_link_record(item, action, op, binding)`; `src_id` of a key is a two-item list.
+    /// `_link_record(item, action, op, binding)`; `src_id` of a key is a two-item list. The
+    /// record [`ProfileEdits::remove_logical_link`] takes.
     fn link_record(&self, source: &LinkSource, op: &str) -> Value;
-    /// `_add_link(record) is not None`.
-    fn add_link(&mut self, record: &Value) -> bool;
-    /// `_remove_link(record)`.
-    fn remove_link(&mut self, record: &Value) -> bool;
-    /// `_detach_links(kind, id)`: the `"remove"` records of what it took out.
-    fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value>;
     /// `_device_name`.
     fn device_name(&self, guid: &str) -> String;
     /// `keyboard.key_from_code(scan, extended).name`; `None` where it raises.
@@ -486,47 +483,16 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
     fn rows_before_actions(&mut self, _item: &Item, extra: &[Row]) -> Vec<Row> {
         extra.iter().skip(1).cloned().collect()
     }
-    fn delete_parent(&mut self, item: &Item, _mode: &str) -> Res<Vec<Link>> {
-        let mut links: Vec<Link> = self
-            .b
-            .detach_links(item.kind, item.id)
-            .into_iter()
-            .map(|record| record_link(&record))
-            .collect();
-        links.extend(take_own_items(&mut self.b, item.kind, item.id));
-        self.b.delete(&item.identifier)?;
-        Ok(links)
-    }
-    fn play_link(&mut self, link: &Link, forward: bool) -> Res<()> {
-        // Undo of an add removes it; Undo of a remove adds it back.
-        if link.op != "add" && link.op != "remove" {
-            return Ok(());
-        }
-        let mut record = link.data.clone();
-        if let Some(mode) = &link.mode {
-            record["mode"] = json!(mode);
-        }
-        if (link.op == "add") == forward {
-            self.b.add_link(&record);
-        } else {
-            self.b.remove_link(&record);
-        }
-        Ok(())
-    }
-}
-
-/// An Undo link record from a backend record (its `op` and `mode`).
-fn record_link(record: &Value) -> Link {
-    Link {
-        op: record["op"].as_str().unwrap_or("").to_owned(),
-        key: None,
-        before: None,
-        after: None,
-        mode: record
-            .get("mode")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        data: record.clone(),
+    /// Delete (05 S131): the Map to Logical Device boxes that write the control, and the
+    /// Logical Device's own inputs of it in every mode, in the step that removes its row.
+    fn delete_parent_edits(
+        &self,
+        item: &Item,
+        _mode: &str,
+        edits: &mut dyn ProfileEdits,
+    ) -> Result<(), Refusal> {
+        edits.detach_logical_links(item.kind, item.id)?;
+        edits.drop_control(&self.device_guid(), item.kind, item.id)
     }
 }
 
@@ -626,10 +592,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
             format!("Add {count} {word}")
         };
         let (g, u) = (group.to_owned(), user_name.to_owned());
-        self.apply(&label, |page| {
-            page.b.create_many(kind, count, &g, &u)?;
-            Ok(vec![])
-        })?;
+        self.apply(&label, |page| page.b.create_many(kind, count, &g, &u))?;
         Ok(())
     }
 
@@ -810,71 +773,75 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
             None => String::new(),
         };
         let mode = self.mode().to_owned();
-        let keys = control_keys.to_vec();
-        self.apply(&label, |page| {
-            let mut delta: Vec<Link> = Vec::new();
-            for control_key in &keys {
-                let b = &page.b;
-                let Some(spec) = parse_control(control_key, || {
-                    b.event(&invalid_type_log());
-                }) else {
-                    continue;
+        // What changes, read before the step (R7): each control's record, once.
+        let mut changed: Vec<Value> = Vec::new();
+        for control_key in control_keys {
+            let b = &self.page.b;
+            let Some(spec) = parse_control(control_key, || {
+                b.event(&invalid_type_log());
+            }) else {
+                continue;
+            };
+            let src_json = match &spec.id {
+                SrcId::Num(n) => json!(n),
+                SrcId::Key(scan, ext) => json!([scan, ext]),
+            };
+            let mut record = json!({
+                "guid": spec.guid,
+                "src_type": input_type_value(spec.kind),
+                "src_id": src_json,
+                "mode": mode,
+                "logical_type": input_type_value(logical_kind),
+                "logical_id": logical_id,
+                "axis_mode": "absolute",
+                "scale": 1.0,
+                "invert": false,
+            });
+            if b.is_osc(&spec.guid) {
+                record["osc_uid"] = match b.osc_uid_of(spec.kind, &spec.id) {
+                    Some(uid) => json!(uid),
+                    None => Value::Null,
                 };
-                let src_json = match &spec.id {
-                    SrcId::Num(n) => json!(n),
-                    SrcId::Key(scan, ext) => json!([scan, ext]),
-                };
-                let mut record = json!({
-                    "guid": spec.guid,
-                    "src_type": input_type_value(spec.kind),
-                    "src_id": src_json,
-                    "mode": mode,
-                    "logical_type": input_type_value(logical_kind),
-                    "logical_id": logical_id,
-                    "axis_mode": "absolute",
-                    "scale": 1.0,
-                    "invert": false,
-                });
-                if b.is_osc(&spec.guid) {
-                    record["osc_uid"] = match b.osc_uid_of(spec.kind, &spec.id) {
-                        Some(uid) => json!(uid),
-                        None => Value::Null,
-                    };
-                }
-                let Some(guid_obj) = uuid_text(&spec.guid) else {
-                    return Err(PageError::BadValue("not a valid device id".into()));
-                };
-                let linked = page.b.links_for(logical_kind, logical_id).iter().any(|s| {
-                    s.device_id == guid_obj
-                        && s.kind == spec.kind
-                        && s.id == spec.id
-                        && s.mode == mode
-                });
-                if on && !linked {
-                    record["op"] = json!("add");
-                    if page.b.add_link(&record) {
-                        delta.push(record_link(&record));
-                    }
-                } else if !on && linked {
-                    record["op"] = json!("remove");
-                    // Capture the current axis settings before the link is removed.
-                    for source in page.b.links_for(logical_kind, logical_id) {
-                        if source.device_id == spec.guid
-                            && source.kind == spec.kind
-                            && source.id == spec.id
-                            && source.mode == mode
-                        {
-                            record = page.b.link_record(&source, "remove");
-                            break;
-                        }
-                    }
-                    if page.b.remove_link(&record) {
-                        delta.push(record_link(&record));
-                    }
-                }
             }
-            Ok(delta)
-        })?;
+            let Some(guid_obj) = uuid_text(&spec.guid) else {
+                return Err(PageError::BadValue("not a valid device id".into()));
+            };
+            let sources = b.links_for(logical_kind, logical_id);
+            let linked = sources.iter().any(|s| {
+                s.device_id == guid_obj && s.kind == spec.kind && s.id == spec.id && s.mode == mode
+            });
+            if on && !linked {
+                record["op"] = json!("add");
+                changed.push(record);
+            } else if !on && linked {
+                record["op"] = json!("remove");
+                // The current axis settings, kept with the link that goes.
+                if let Some(source) = sources.iter().find(|source| {
+                    source.device_id == spec.guid
+                        && source.kind == spec.kind
+                        && source.id == spec.id
+                        && source.mode == mode
+                }) {
+                    record = b.link_record(source, "remove");
+                }
+                changed.push(record);
+            }
+        }
+        if changed.is_empty() {
+            return Ok(());
+        }
+        // Every control of the gesture in one Undo step (16 S88).
+        self.apply_profile(
+            &label,
+            StepKind::Wiring,
+            &mut |edits: &mut dyn ProfileEdits| {
+                if on {
+                    edits.add_logical_link(&changed)
+                } else {
+                    edits.remove_logical_link(&changed)
+                }
+            },
+        )?;
         Ok(())
     }
 }

@@ -28,8 +28,6 @@ pub enum PageError {
     /// A step the program's own code failed (a keyboard, mouse, vJoy or plug-in error): logged
     /// as a failed step, never shown to the user.
     Failed(String),
-    /// The action editor's copy was made out of date by a change to its input.
-    Outdated(String),
     /// A file that can't be read or written.
     File(String),
 }
@@ -44,7 +42,6 @@ impl PageError {
             | PageError::Refused(t)
             | PageError::ProfileData(t)
             | PageError::Failed(t)
-            | PageError::Outdated(t)
             | PageError::File(t) => t,
         }
     }
@@ -58,7 +55,6 @@ impl PageError {
             PageError::Refused(_) => "refused",
             PageError::ProfileData(_) => "profile data",
             PageError::Failed(_) => "failed",
-            PageError::Outdated(_) => "outdated",
             PageError::File(_) => "file",
         }
     }

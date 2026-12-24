@@ -9,7 +9,7 @@ use serde_json::{json, Map, Value};
 use super::backend::OscBackend;
 use super::page::OscPage;
 use super::text::{arg_text, feedback_id, is_axis_input, live_line, obj};
-use crate::binding_pages::control_layout::{parent_key, ControlLayout, Link, Page, Res};
+use crate::binding_pages::control_layout::{parent_key, ControlLayout, Page, Res};
 use crate::osc_feedback_window::Arg;
 
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
@@ -94,7 +94,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                     .update_settings(&uid, &json!({ "address": address })),
             );
             e.drain_notices();
-            Ok(Vec::new())
+            Ok(())
         })?;
         if !done {
             return Ok("The profile is running, so this can't change. Stop it first.".to_owned());
@@ -188,7 +188,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                     refused.push(format!("{address}: {why}"));
                 }
             }
-            Ok(Vec::new())
+            Ok(())
         })?;
         if !done {
             return Ok("The profile is running, so this can't change. Stop it first.".to_owned());
@@ -213,7 +213,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         let done = self.apply_engine(&format!("Turn Invert {state} \u{b7} {address}"), |e| {
             error = e.page.b.update_settings(&uid, &json!({ "invert": on }));
             e.drain_notices();
-            Ok(Vec::new())
+            Ok(())
         })?;
         Ok(done && error.is_empty())
     }
@@ -228,22 +228,13 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         text
     }
 
-    /// `clearAll`: every input and its actions, one Undo step.
+    /// `clearAll`: every input and its bindings, one Undo step (09 S27).
     pub fn clear_all(&mut self) -> Res<()> {
         let items = self.page.ordered();
         if items.is_empty() {
             return Ok(());
         }
-        let mode = self.mode().to_owned();
-        self.apply("Clear all inputs", |page| {
-            let mut links: Vec<Link> = Vec::new();
-            for item in &items {
-                if page.exists(&item.identifier) {
-                    links.extend(page.delete_parent(item, &mode)?);
-                }
-            }
-            Ok(links)
-        })?;
+        self.delete_items("Clear all inputs", &items)?;
         Ok(())
     }
 

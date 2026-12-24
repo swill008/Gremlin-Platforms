@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Building the rows: groups, parents, child rows, counts and publishing the list (`rebuild`), and
-//! the free functions that look an input up (`item_for`, `default_child_rows`, `take_own_items`).
+//! Building the rows: groups, parents and the page's own rows under them, counts, each parent's
+//! small paths and hover picture (one `paths_of` per build, 16 S116-S121), and publishing the list
+//! (`rebuild`); `item_for` looks a parent up. No action rows (16 S124).
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
 use gremlin_core::usages::{AskOnce, UsageFacts};
 use serde_json::Value;
 
-use super::events::{Event, Link, RowChange};
+use super::events::{Event, RowChange};
 use super::rows::{
-    action_types, binding_targets, group_key, invalid_type_log, kind_word, parent_cant_text,
-    parent_key, parse_parent_with, GroupCount, Item, Row, TYPE_ORDER, USER_ROLE,
+    action_types, group_key, invalid_type_log, kind_word, no_hover, no_paths, parent_key,
+    parse_parent_with, GroupCount, Item, Row, TYPE_ORDER, USER_ROLE,
 };
 use super::state::{ControlLayout, Details, Entry};
-use super::traits::Page;
+use super::traits::{Page, RowPicture};
 
 impl<P: Page> ControlLayout<P> {
     // --- Rows.
@@ -35,7 +36,7 @@ impl<P: Page> ControlLayout<P> {
         let mut found = Vec::new();
         for mode in modes {
             let real = self.page.real_item(item, mode);
-            if real.is_some_and(|r| self.page.sequence_count(&r) > 0) {
+            if real.is_some_and(|r| self.page.start_count(&r) > 0) {
                 found.push(mode.clone());
             }
         }
@@ -57,9 +58,8 @@ impl<P: Page> ControlLayout<P> {
         };
         let leaves = self.page.leaves(real.as_ref());
         Details {
-            cant_send: parent_cant_text(&scan.cant),
             binding_count: leaves.len() as i64,
-            binding_targets: binding_targets(&leaves),
+            starts: real.as_ref().map_or(0, |r| self.page.start_count(r)),
             action_types: action_types(&leaves),
             output_not_found: !scan.cant.is_empty(),
             other_modes: self.modes_bound(item, others),
@@ -71,7 +71,7 @@ impl<P: Page> ControlLayout<P> {
     }
 
     fn group_details(&self, entries: &[Entry], row: &mut Row) {
-        let details: Vec<&Details> = entries.iter().map(|e| &e.3).collect();
+        let details: Vec<&Details> = entries.iter().map(|e| &e.2).collect();
         let rank = |k: &InputType| {
             TYPE_ORDER
                 .iter()
@@ -85,7 +85,7 @@ impl<P: Page> ControlLayout<P> {
             let of_kind: Vec<&Details> = entries
                 .iter()
                 .filter(|e| e.0.kind == kind)
-                .map(|e| &e.3)
+                .map(|e| &e.2)
                 .collect();
             if !of_kind.is_empty() {
                 let word = if kind == InputType::Keyboard {
@@ -143,6 +143,17 @@ impl<P: Page> ControlLayout<P> {
         self.page.after_rebuild();
     }
 
+    /// Each parent's small paths and hover picture in the shown mode, asked once for the whole
+    /// build (D5), by the parent's `(kind, id)`.
+    fn pictures(&self, items: &[Item]) -> Vec<((InputType, i64), RowPicture)> {
+        if !self.page.has_profile() || items.is_empty() {
+            return Vec::new();
+        }
+        let rows: Vec<(InputType, i64)> = items.iter().map(|i| (i.kind, i.id)).collect();
+        let found = self.page.paths_of(&self.guid(), &rows, &self.mode);
+        rows.into_iter().zip(found).collect()
+    }
+
     fn rebuild_rows(&mut self) {
         let mut rows: Vec<Row> = Vec::new();
         let mut folders: Vec<String> = vec![String::new()];
@@ -150,36 +161,33 @@ impl<P: Page> ControlLayout<P> {
         let filtering = self.page.filtering(&self.filter);
         let order = self.page.type_order();
         let others = self.other_modes();
-        if folders.len() == 1 && self.page.ordered().is_empty() {
+        let all = self.page.ordered();
+        if folders.len() == 1 && all.is_empty() {
             folders.clear();
         }
+        let pictures = self.pictures(&all);
+        let picture_of = |item: &Item| {
+            pictures
+                .iter()
+                .find(|(k, _)| *k == (item.kind, item.id))
+                .map(|(_, p)| p.clone())
+        };
         // One set of the program's answers for the whole build, passed to every parent's scan,
         // so a question is asked once for the page, not once per row.
         let source = self.page.build_facts();
         let once = source.as_deref().map(|facts| AskOnce::new(facts));
         let once = once.as_ref().map(|o| o as &dyn UsageFacts);
         for folder in &folders {
-            let members: Vec<Item> = self
-                .page
-                .ordered()
-                .into_iter()
+            let members: Vec<Item> = all
+                .iter()
                 .filter(|i| i.group_str() == folder)
+                .cloned()
                 .collect();
             let mut shown: Vec<Entry> = Vec::new();
             for item in members {
                 let base = self.new_row();
                 let extra = self.page.extra_rows(&item, &base, &self.mode);
-                let mut children = self.page.child_rows(&item, &self.mode);
                 let found = self.parent_details(&item, &others, once);
-                for row in &mut children {
-                    row.cant_send = found
-                        .scan
-                        .cant
-                        .get(&(row.sequence_index.max(0) as usize))
-                        .filter(|_| row.sequence_index >= 0)
-                        .cloned()
-                        .unwrap_or_default();
-                }
                 if filtering && self.filter.cant_send_only && found.scan.cant.is_empty() {
                     continue;
                 }
@@ -188,11 +196,11 @@ impl<P: Page> ControlLayout<P> {
                         &self.filter,
                         &item,
                         extra.len(),
-                        children.len(),
+                        found.starts,
                         &self.mode,
                     )
                 {
-                    shown.push((item, extra, children, found));
+                    shown.push((item, extra, found));
                 }
             }
             if filtering && shown.is_empty() {
@@ -214,7 +222,7 @@ impl<P: Page> ControlLayout<P> {
             self.group_details(&shown, &mut head);
             rows.push(head);
             for kind in &order {
-                for (item, extra, children, found) in shown.iter().filter(|e| e.0.kind == *kind) {
+                for (item, extra, found) in shown.iter().filter(|e| e.0.kind == *kind) {
                     let key = parent_key(item.kind, item.id);
                     let mut row = self.new_row();
                     row.row_kind = "parent".into();
@@ -226,22 +234,25 @@ impl<P: Page> ControlLayout<P> {
                     row.group_name = item.group_str().to_owned();
                     row.system_name = item.system_name.clone();
                     row.user_name = item.second_name.clone();
-                    row.child_count = children.len() as i64 + self.page.extra_child_count(item);
-                    row.cant_send = found.cant_send.clone();
                     row.binding_count = found.binding_count;
-                    row.binding_targets = found.binding_targets.clone();
                     row.action_types = found.action_types.clone();
                     row.output_not_found = found.output_not_found;
                     row.other_modes = found.other_modes.clone();
                     row.has_condition = found.has_condition;
                     row.custom_name = found.custom_name;
+                    let picture = picture_of(item);
+                    row.paths = picture.as_ref().map_or_else(no_paths, |p| p.paths.clone());
+                    row.hover = picture.map_or_else(no_hover, |p| p.hover);
                     for (name, value) in self.page.parent_fields(item, extra, &self.mode) {
                         row.set(&name, value);
                     }
+                    // The rows under it are the page's own (writers, feedback), never actions.
+                    let before = self.page.rows_before_actions(item, extra);
+                    let after = self.page.rows_after_actions(item, extra);
+                    row.child_count = before.len() as i64 + self.page.extra_child_count(item);
                     rows.push(row);
-                    rows.extend(self.page.rows_before_actions(item, extra));
-                    rows.extend(children.iter().cloned());
-                    rows.extend(self.page.rows_after_actions(item, extra));
+                    rows.extend(before);
+                    rows.extend(after);
                 }
             }
         }
@@ -325,35 +336,6 @@ pub fn item_for<P: Page + ?Sized>(page: &P, key: &str) -> Option<Item> {
     page.item(&ident)
 }
 
-/// `_child_rows` of the shared base.
-pub fn default_child_rows<P: Page + ?Sized>(page: &P, item: &Item, mode: &str) -> Vec<Row> {
-    let mut rows = Vec::new();
-    if !page.has_profile() {
-        return rows;
-    }
-    let real = page.real_item(item, mode);
-    let key = parent_key(item.kind, item.id);
-    let group = group_key(item.group.as_deref());
-    for (index, label, dest) in page.sequences(real.as_ref()) {
-        let mut row = Row::new(&page.extra_defaults());
-        row.row_kind = "child".into();
-        row.key = format!("child:{}:{}:{}", kind_word(item.kind), item.id, index);
-        row.title = if label.is_empty() {
-            "Action".into()
-        } else {
-            label
-        };
-        row.subtitle = dest;
-        row.parent_key = key.clone();
-        row.group_key = group.clone();
-        row.group_name = item.group_str().to_owned();
-        row.system_name = item.system_name.clone();
-        row.sequence_index = index as i64;
-        rows.push(row);
-    }
-    rows
-}
-
 /// `(buttons, axes, hats)` of some parents (`_counts`).
 pub(super) fn counts(items: &[&Item]) -> (i64, i64, i64) {
     let n = |k: InputType| items.iter().filter(|i| i.kind == k).count() as i64;
@@ -362,23 +344,4 @@ pub(super) fn counts(items: &[&Item]) -> (i64, i64, i64) {
         n(InputType::JoystickAxis),
         n(InputType::JoystickHat),
     )
-}
-
-/// `_take_own_items`.
-pub fn take_own_items<P: Page + ?Sized>(page: &mut P, kind: InputType, id: i64) -> Vec<Link> {
-    if !page.has_profile() {
-        return Vec::new();
-    }
-    let mut taken = Vec::new();
-    let mut doomed = Vec::new();
-    for key in page.device_inputs() {
-        if key.kind == kind && key.id == id {
-            taken.push(Link::input(key.clone(), page.snapshot(&key), None));
-            doomed.push(key);
-        }
-    }
-    if !doomed.is_empty() {
-        page.drop_inputs(&doomed);
-    }
-    taken
 }

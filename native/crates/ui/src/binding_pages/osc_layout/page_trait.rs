@@ -4,6 +4,7 @@
 
 use gremlin_core::event::InputType;
 use gremlin_core::modules::UUID_OSC;
+use gremlin_core::profile_model::StepPlace;
 use serde_json::{json, Value};
 
 use super::backend::{extra_defaults, OscBackend, TYPE_ORDER};
@@ -27,6 +28,9 @@ impl<B: OscBackend> Page for OscPage<B> {
     }
     fn event(&self, event: &Event) {
         self.b.event(event);
+    }
+    fn step_place(&self) -> StepPlace {
+        StepPlace::Osc
     }
     fn device_guid(&self) -> String {
         UUID_OSC.to_owned()
@@ -147,7 +151,7 @@ impl<B: OscBackend> Page for OscPage<B> {
         filter: &Filter,
         item: &Item,
         extra_count: usize,
-        action_count: usize,
+        binding_count: usize,
         _mode: &str,
     ) -> bool {
         if self.patterns_only {
@@ -160,14 +164,11 @@ impl<B: OscBackend> Page for OscPage<B> {
             filter,
             item,
             extra_count,
-            action_count,
+            binding_count,
         )
     }
     fn sort_system_label(&self) -> String {
         "Sort by Address".into()
-    }
-    fn edit_lock_bypassed(&self) -> bool {
-        self.fb_unlocked
     }
     fn before_rebuild(&mut self, _mode: &str) {
         self.seen = self.b.seen_addresses();

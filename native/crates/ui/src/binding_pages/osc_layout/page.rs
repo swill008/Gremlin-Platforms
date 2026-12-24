@@ -15,12 +15,12 @@ use super::page_trait::index_of;
 use super::store::OscStore;
 use super::text::{
     action_missing, feedback_key, feedback_title, filtering, float_of, obj, pattern_line,
-    placement, settings_line, text_of,
+    placement, settings_line, source_ids, text_of,
 };
 use crate::binding_pages::control_layout::{Event, Filter, Item, PageError, Row};
 use crate::osc_feedback_window as fw;
 
-/// The pane's Feedback editor: the stored row and its draft.
+/// The Feedback form's editor (09 S198; the page's OSC Feedback form): the stored row and its draft.
 #[derive(Debug, Clone, Default)]
 pub struct Editor {
     pub id: String,
@@ -41,8 +41,6 @@ pub struct OscPage<B: OscBackend> {
     pub(super) fb_actions: Vec<(String, String)>,
     fb_message: String,
     pub(super) fb_writing: bool,
-    /// A feedback edit goes on while a profile runs (`_fb_unlocked`).
-    pub(super) fb_unlocked: bool,
     pub editor: Editor,
     pub(super) baseline: Option<Value>,
     pub(super) seen_edit: i64,
@@ -66,7 +64,6 @@ impl<B: OscBackend> OscPage<B> {
             fb_actions: Vec::new(),
             fb_message: String::new(),
             fb_writing: false,
-            fb_unlocked: false,
             editor: Editor::default(),
             baseline: None,
             seen_edit,
@@ -390,6 +387,9 @@ impl<B: OscBackend> OscPage<B> {
         ] {
             out.insert(name.into(), entry[name].clone());
         }
+        // The other copies a converted split box left (09 S157; OSC's editor says "(+n copies)").
+        let copies = source_ids(&draft["source"]).len().saturating_sub(1);
+        out.insert("copies".into(), json!(copies));
         out.insert(
             "dirty".into(),
             json!(self.editor.draft != self.editor.saved),

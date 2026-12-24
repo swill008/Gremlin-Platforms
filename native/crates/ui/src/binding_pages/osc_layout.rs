@@ -3,7 +3,8 @@
 //! The OSC page's rules (D-09-OSC-PAGE, 05 S131, 09 S122, S134, S141, S145-S164): one parent per
 //! OSC input, groups, order and your names kept in
 //! OSC's rows, the settings line under each title, the live value and last seen, address
-//! patterns, and Feedback rows with the pane's editor. The shared rows, Undo and pane are
+//! patterns, and Feedback rows with their form's editor (09 S198). The shared rows and the
+//! page's side of the profile's one Undo list (09 S131) are
 //! [`ControlLayout`](super::control_layout::ControlLayout); this page is a
 //! [`Page`](super::control_layout::Page) over an [`OscBackend`].
 //!

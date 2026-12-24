@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page's Feedback rows: each edit is a page Undo step and works while running.
+//! The OSC page's Feedback rows: each edit is one step on the one Undo list that passes the edit
+//! lock, so it works while the profile is running (09 S131, S155, S156).
 
 use gremlin_core::json_value::truthy_opt as truthy;
 use serde_json::{json, Value};
@@ -13,7 +14,7 @@ use crate::binding_pages::control_layout::{ControlLayout, PageError, Res};
 use crate::osc_feedback_window as fw;
 
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
-    // --- Feedback rows (S153-S156): each edit is a page Undo step and works while running.
+    // --- Feedback rows (S153-S156): each edit is a step that passes the lock.
 
     /// `_apply_feedback`: `change(rows)` edits the stored rows in place and returns what to hand
     /// back ("": nothing to write).
@@ -22,10 +23,9 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         label: &str,
         change: impl FnOnce(&B, &mut Vec<Value>) -> String,
     ) -> Res<String> {
-        let top = self.pushed();
         let mut result: Option<String> = None;
         let outcome = self.feedback_step(|e| {
-            e.apply_engine(label, |e| {
+            e.apply_passing_lock(label, |e| {
                 let mut rows = e.page.b.read_feedback();
                 let out = change(&e.page.b, &mut rows);
                 if !out.is_empty() {
@@ -33,7 +33,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                     e.drain_notices();
                 }
                 result = Some(out);
-                Ok(Vec::new())
+                Ok(())
             })
         });
         match outcome {
@@ -45,9 +45,6 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
             }
             Err(e) => return Err(e),
             Ok(_) => {}
-        }
-        if self.pushed() != top {
-            self.mark_top_feedback_only();
         }
         Ok(result.unwrap_or_default())
     }

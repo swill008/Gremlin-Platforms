@@ -1,45 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The two traits a page implements: [`ProfileAccess`] (the profile questions the rows ask) and
-//! [`Page`] (the layout store, the hooks a page overrides and where events go).
+//! The traits a page implements and uses: [`ProfileAccess`] (the profile questions the rows ask,
+//! the rows' small paths and the one Undo list), [`ProfileEdits`] (the profile edits a page makes
+//! inside one Undo step) and [`Page`] (the layout store, the hooks a page overrides and where
+//! events go). Inside an [`ProfileAccess::edit_step`] closure a page calls only
+//! [`ProfileEdits`], never [`ProfileAccess`]: the profile's lock is held there.
 
 use std::sync::Arc;
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::{
+    CreateEnv, PagePart, PageRestore, Refusal, StepKind, StepPlace, UndoOutcome,
+};
 use gremlin_core::usages::UsageFacts;
 use serde_json::Value;
 
-use super::events::{DraftInfo, Event, Link, RowChange, Step};
+use super::events::{Event, RowChange};
 use super::filter::{default_filtering, default_matches, Filter};
 use super::rows::{count_text, InputKey, InputScan, Item, Leaf, Res, Row, TYPE_ORDER};
-use super::rows_build::{counts, default_child_rows, take_own_items};
+use super::rows_build::counts;
+use crate::action_editors::offered::OfferedKinds; // FORMS-A, merged in batch 8
 
-/// What the rows ask of the open profile (read through
-/// `shared_state.current_profile`): inputs by mode, their actions, copies for Undo, and the
-/// pane's draft. One owner for every page.
+/// What the rows ask of the open profile, and the one Undo list (3.5; 16 S88-S91). One owner
+/// for every page: the layout profile backend.
 pub trait ProfileAccess {
-    // --- The profile.
+    // --- The profile (unchanged).
     fn has_profile(&self) -> bool;
     fn editing_locked(&self) -> bool;
     fn mode_names(&self) -> Vec<String>;
-    /// The modes where the device has an input with actions
-    /// (`{item.mode for item in profile.inputs[guid] if item.action_sequences}`).
+    /// The modes where the device has an input with bindings.
     fn device_bound_modes(&self) -> Vec<String>;
-    /// `profile.get_input_item(guid, kind, id, mode, create_if_missing=False)`.
+    /// The input of this control in `mode`, if the profile has it.
     fn find_input(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> Option<InputKey>;
-    /// The same with `create_if_missing=True`.
-    fn create_input(
-        &mut self,
-        guid: &str,
-        kind: InputType,
-        id: i64,
-        mode: &str,
-    ) -> Option<InputKey>;
-    /// `sequences_for_item(real)`: `(index, type label, destination)`; empty for `None`.
-    fn sequences(&self, real: Option<&InputKey>) -> Vec<(usize, String, String)>;
-    /// `item_leaves(real)`.
+    /// The input's leaves (each action's tag, label and target).
     fn leaves(&self, real: Option<&InputKey>) -> Vec<Leaf>;
-    /// `input_scan(real)`.
+    /// What the input's bindings use and lack.
     fn scan(&self, real: Option<&InputKey>) -> InputScan;
     /// The program's facts a build of the rows asks through one
     /// [`gremlin_core::usages::AskOnce`] (made at the top of the build and passed to every
@@ -53,39 +48,113 @@ pub trait ProfileAccess {
         let _ = facts;
         self.scan(real)
     }
-    /// `len(real.action_sequences)`.
-    fn sequence_count(&self, real: &InputKey) -> usize;
-    /// `profile.library.snapshot(item, keep_empty=True)`: `None` only for an input that is not in
-    /// the profile; an input with no actions has a snapshot of no actions, so a restore of it
-    /// (Redo of the Delete of its last action) keeps the input (KBD-REDO-LAST-ACTION).
-    fn snapshot(&self, real: &InputKey) -> Option<Value>;
-    /// `profile.library.restore(key, side, check_only=...)`; `ProfileError` is the kind a
-    /// damaged copy raises.
-    fn restore_input(&mut self, key: &InputKey, side: &Option<Value>, check_only: bool) -> Res<()>;
-    /// `real.remove_item_binding(binding)` then `library.release([binding.root_action])`.
-    fn remove_binding(&mut self, real: &InputKey, index: usize) -> Res<()>;
-    /// The device's inputs in the profile (`profile.inputs.get(guid, [])`).
+    /// The device's inputs in the profile.
     fn device_inputs(&self) -> Vec<InputKey>;
-    /// `profile.drop_inputs(guid, doomed)`.
-    fn drop_inputs(&mut self, keys: &[InputKey]);
+    /// The input's bindings: its starts in its mode (3.1). Was `sequence_count`.
+    fn start_count(&self, real: &InputKey) -> usize;
 
-    // --- The pane's draft (one at a time).
-    /// `profile.library.draft(real, seq, key=..., blank=...)`.
-    fn draft_open(
+    // --- The rows' paths and the row calls (16 S116-S122, S134, S135; 3.16).
+    /// R5's control text: the `control` of Main.openBindingFlowEditor and the Setup rows.
+    fn control_text(&self, kind: InputType, id: i64) -> String;
+    /// Each row's small paths and hover picture in `mode`, in `rows`' order, under one lock: one
+    /// SummaryView, one FlowGraph, the gates' facts and R8's state taken once before the lock (D5).
+    fn paths_of(&self, guid: &str, rows: &[(InputType, i64)], mode: &str) -> Vec<RowPicture>;
+    /// The kinds the row's Insert offers: for what the control's first binding passes (its Treat
+    /// as), else the control's own type; the person's order and hiding (16 S134, S135).
+    /// `RustEditorBackend::offered` (R7).
+    fn offered(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> OfferedKinds;
+    /// What the row's Insert of `tag` reads from the program, for the input type `offered` uses
+    /// (`RustEditorBackend::new_box_env`); taken before the step's lock (R7).
+    fn new_box_env(&self, guid: &str, kind: InputType, id: i64, mode: &str, tag: &str)
+        -> CreateEnv;
+
+    // --- The one Undo list (3.5; 16 S88-S91).
+    /// One step: `edit` inside `record_step` (page None) or W2-CORE's `record_step_with_page`. A
+    /// Refusal is `Err(PageError::Refused(sentence))`. The backend announces the change once the
+    /// lock is let go (R6).
+    fn edit_step(
         &mut self,
-        real: Option<&InputKey>,
-        seq: Option<usize>,
-        key: &InputKey,
-        blank: bool,
-    ) -> Res<DraftInfo>;
-    /// `library.draft(real, only_index)` over what OK just wrote.
-    fn draft_reopen(&mut self, real: &InputKey, only: Option<usize>) -> Res<DraftInfo>;
-    /// The open draft's sequences and fingerprint right now.
-    fn draft_state(&self) -> Option<(usize, String)>;
-    /// `library.commit(draft, real, where)`; kind `DraftOutdated` when the input changed.
-    fn draft_commit(&mut self, real: &InputKey, place: Option<i64>) -> Res<i64>;
-    /// `library.discard(draft)`.
-    fn draft_discard(&mut self);
+        place: StepPlace,
+        kind: StepKind,
+        label: &str,
+        page: Option<PagePart>,
+        edit: &mut dyn FnMut(&mut dyn ProfileEdits) -> Result<(), Refusal>,
+    ) -> Res<()>;
+    /// A page's own layout step (groups, order, names; OSC's address, settings, feedback rows with
+    /// passes_lock).
+    fn push_page_step(&mut self, place: StepPlace, label: &str, part: PagePart, passes_lock: bool);
+    /// The page's restore on the open model (D3); called before every push_page_step and every
+    /// edit_step with a page part.
+    fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore);
+    fn undo(&mut self) -> Res<Option<UndoOutcome>>;
+    fn redo(&mut self) -> Res<Option<UndoOutcome>>;
+    /// can_binding_undo/redo, binding_undo_label_in/redo_label_in(shown_in),
+    /// last_change_in(shown_in).
+    fn undo_state(&self, shown_in: StepPlace) -> UndoState;
+    /// Discard and a page file read again (06 S83; 09 S131).
+    fn forget_page_steps(&mut self, place: StepPlace);
+}
+
+/// The profile edits a page makes inside one step, in page-level keys (the backend converts,
+/// `core_id`).
+pub trait ProfileEdits {
+    fn find_input(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> Option<InputKey>;
+    fn start_count(&self, real: &InputKey) -> usize;
+    fn create_input(
+        &mut self,
+        guid: &str,
+        kind: InputType,
+        id: i64,
+        mode: &str,
+    ) -> Result<InputKey, Refusal>;
+    fn drop_inputs(&mut self, keys: &[InputKey]) -> Result<(), Refusal>;
+    /// The device's inputs of this control in every mode, with their starts (09 S26).
+    fn drop_control(&mut self, guid: &str, kind: InputType, id: i64) -> Result<(), Refusal>;
+    /// Delete actions… (05 S48): every start of the input in its mode, with the boxes only they
+    /// reach.
+    fn remove_starts(&mut self, real: &InputKey) -> Result<usize, Refusal>;
+    /// Insert (16 S134): the input (made if missing), its first start (made if none), then
+    /// `add_box_after(start, "out", tag, env)` connected last, then
+    /// `RustEditorBackend::start_new_box` (L5). The new box's id.
+    fn insert_item(
+        &mut self,
+        guid: &str,
+        kind: InputType,
+        id: i64,
+        mode: &str,
+        tag: &str,
+        env: &CreateEnv,
+    ) -> Result<String, Refusal>;
+    /// The Map to Logical Device boxes that write this Logical Device control (its Delete; was
+    /// detach_links).
+    fn detach_logical_links(&mut self, kind: InputType, id: i64) -> Result<(), Refusal>;
+    /// Assign Hardware on (2.14 Q7, 16 S134's rule): for each record, a Map to Logical Device box
+    /// connected from the hardware control's first binding after its other connections, the
+    /// binding made when there is none. Every control of one gesture in one call, inside the
+    /// gesture's one edit_step. A control already linked in the record's mode is left as it is.
+    fn add_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal>;
+    /// Assign Hardware off: each record's Map to Logical Device box and its connections go; the
+    /// boxes after it stay (16 S9). Every control of one gesture in one call, inside the same
+    /// edit_step.
+    fn remove_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal>;
+}
+
+/// One row's `paths` (RowPaths, 3.9) and `hover` (D5) roles.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RowPicture {
+    pub paths: Value,
+    pub hover: Value,
+}
+
+/// The one Undo list as a page shows it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UndoState {
+    pub can_undo: bool,
+    pub can_redo: bool,
+    pub undo_label: Option<String>,
+    pub redo_label: Option<String>,
+    /// "Last change: …" or "Undone: …".
+    pub last_change: Option<String>,
 }
 
 /// The page: its layout store and its hooks (the profile questions are [`ProfileAccess`]).
@@ -101,10 +170,12 @@ pub trait Page: ProfileAccess {
     }
 
     // --- Required hooks.
+    /// The place this page's steps carry (DeviceBindings, Keyboard, LogicalDevice, Osc).
+    fn step_place(&self) -> StepPlace;
     fn device_guid(&self) -> String;
     fn identifier(&self, kind: InputType, input_id: i64) -> String;
     /// `_emit_store_changed`: tell the program the store changed. The engine holds
-    /// [`ControlLayout::writing`] around the call.
+    /// [`ControlLayout::writing`](super::ControlLayout::writing) around the call.
     fn emit_store_changed(&mut self);
 
     // --- The layout store.
@@ -148,9 +219,12 @@ pub trait Page: ProfileAccess {
     fn parent_fields(&mut self, _item: &Item, _extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
         Vec::new()
     }
+    /// The rows under a parent before its page rows (Logical Device: the writers after the
+    /// first).
     fn rows_before_actions(&mut self, _item: &Item, extra: &[Row]) -> Vec<Row> {
         extra.to_vec()
     }
+    /// The rows under a parent after those (the OSC page's feedback rows).
     fn rows_after_actions(&mut self, _item: &Item, _extra: &[Row]) -> Vec<Row> {
         Vec::new()
     }
@@ -161,8 +235,8 @@ pub trait Page: ProfileAccess {
     fn rows_at_end_filtered(&mut self, base: &Row, _filter: &Filter) -> Vec<Row> {
         self.rows_at_end(base)
     }
-    /// Child rows a page adds to a parent's `childCount` besides its actions (the OSC page's
-    /// feedback rows, the `_row` override).
+    /// Rows a page adds to a parent's `childCount` besides the rows before (the OSC page's
+    /// feedback rows).
     fn extra_child_count(&self, _item: &Item) -> i64 {
         0
     }
@@ -177,12 +251,14 @@ pub trait Page: ProfileAccess {
     fn matches(&self, item: &Item, search: &str, type_filter: &str) -> bool {
         default_matches(item, search, type_filter)
     }
+    /// `binding_count`: the parent's bindings in the shown mode (the "No bindings in this mode"
+    /// filter, 16 S123).
     fn visible_parent(
         &self,
         filter: &Filter,
         item: &Item,
         extra_count: usize,
-        action_count: usize,
+        binding_count: usize,
         _mode: &str,
     ) -> bool {
         if filter.ungrouped_only && !item.group_str().is_empty() {
@@ -191,7 +267,7 @@ pub trait Page: ProfileAccess {
         if filter.no_writer && extra_count > 0 {
             return false;
         }
-        if filter.no_actions && action_count > 0 {
+        if filter.no_actions && binding_count > 0 {
             return false;
         }
         self.matches(item, &filter.search, &filter.type_filter)
@@ -199,23 +275,12 @@ pub trait Page: ProfileAccess {
     fn filtering(&self, filter: &Filter) -> bool {
         default_filtering(filter)
     }
-    /// The child rows of a parent in the shown mode (`_child_rows`).
-    fn child_rows(&self, item: &Item, mode: &str) -> Vec<Row> {
-        default_child_rows(self, item, mode)
-    }
     /// Runs at the start of every rebuild (Device Bindings: the Output choices).
     fn before_rebuild(&mut self, _mode: &str) {}
     /// Runs after a rebuild's signals (Device Bindings: `filtersChanged`).
     fn after_rebuild(&mut self) {}
-    /// Tells the other views an Undo step's input links changed (Device Bindings).
-    fn announce(&mut self, _links: &[Link]) {}
     fn sort_system_label(&self) -> String {
         "Sort by System Name".into()
-    }
-    /// True while the page lets an edit through a running profile (the OSC page's feedback
-    /// steps, `_refused` returning False).
-    fn edit_lock_bypassed(&self) -> bool {
-        false
     }
     /// A group row's text under its name, over the parents it shows (`_counts` and
     /// `count_text`; the Keyboard page says "N keys").
@@ -242,30 +307,18 @@ pub trait Page: ProfileAccess {
     fn selection_name(&self, item: &Item) -> String {
         item.system_name.clone()
     }
-    /// True while Undo and Redo must wait (Device Bindings: an action open in the pane).
-    fn undo_waits(&self, _pane_open: bool) -> bool {
-        false
+    /// Deleting a parent row: the layout part, applied before the step (its memento after is the
+    /// page part).
+    fn delete_parent_layout(&mut self, item: &Item, _mode: &str) -> Res<()> {
+        self.delete(&item.identifier)
     }
-    /// Plays a page's own link record (`op` other than `"input"`).
-    fn play_link(&mut self, _link: &Link, _forward: bool) -> Res<()> {
-        Ok(())
-    }
-    /// `_steps_after_profile`: the store part of each step stays (the store is shared by every
-    /// profile), links go, a step with nothing left goes too.
-    fn steps_after_profile(&self, steps: Vec<Step>) -> Vec<Step> {
-        steps
-            .into_iter()
-            .filter(|s| s.before != s.after)
-            .map(|mut s| {
-                s.links.clear();
-                s
-            })
-            .collect()
-    }
-    /// `_delete_parent`: takes the page's own inputs (Undo copies), deletes the store entry.
-    fn delete_parent(&mut self, item: &Item, _mode: &str) -> Res<Vec<Link>> {
-        let links = take_own_items(self, item.kind, item.id);
-        self.delete(&item.identifier)?;
-        Ok(links)
+    /// Its profile part, inside the same step.
+    fn delete_parent_edits(
+        &self,
+        item: &Item,
+        _mode: &str,
+        edits: &mut dyn ProfileEdits,
+    ) -> Result<(), Refusal> {
+        edits.drop_control(&self.device_guid(), item.kind, item.id)
     }
 }
