@@ -63,7 +63,9 @@ impl ProfileModel {
     }
 
     /// Replaces an input with a snapshot (None: the input goes). A snapshot that can't be read
-    /// changes nothing. A box still in the library keeps its place and takes the kept element
+    /// changes nothing, and neither does one whose input is another control than the key's (C5,
+    /// post-C batch 2: a copy goes back on ITS row, never emptying it; the key names the device
+    /// and the mode). A box still in the library keeps its place and takes the kept element
     /// (settings, connections, place, lane), so a box other inputs' connections reach is restored
     /// for all of them, one box (04 S74; 05 S41). Nothing is removed from the library: a box the
     /// old input held stays (13 S188), and leaves only by a delete (the one removal rule, 3.5).
@@ -83,6 +85,7 @@ impl ProfileModel {
                     )));
                 }
                 let (library, input, fresh) = check_snapshot_mended(snap)?;
+                check_same_control(key, &input)?;
                 Some((library, input, fresh))
             }
             None => None,

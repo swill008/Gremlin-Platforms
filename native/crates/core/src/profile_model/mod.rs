@@ -731,6 +731,28 @@ fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     check_snapshot_mended(snapshot).map(|(library, input, _)| (library, input))
 }
 
+/// C5 (post-C batch 2, the lead): "Restore puts the copy back on ITS row. If the kept copy names
+/// another control, Restore refuses, saying which control. It never empties a row." The copy's
+/// input must be the key's control, as [`InputKey::matches`] finds a row; the key names the
+/// device and the mode ([`ProfileModel::put_input`]).
+fn check_same_control(key: &InputKey, input: &Input) -> Result<()> {
+    let mut on_the_row = input.clone();
+    on_the_row.device_id.clone_from(&key.device_id);
+    on_the_row.mode.clone_from(&key.mode);
+    if key.matches(&on_the_row) {
+        return Ok(());
+    }
+    let copy = crate::references::control_word(&key.device_id, &input.input_type, &input.input_id);
+    let row = crate::references::control_word(
+        &key.device_id,
+        key.input_type.name(),
+        &key.input_id.to_string(),
+    );
+    Err(profile_error(format!(
+        "The kept copy is of {copy}, not {row}."
+    )))
+}
+
 /// [`check_snapshot`], with the duplicate-id repair of every way in
 /// ([`crate::flow::fresh_duplicate_ids`], post-C batch 1 F1-F3; the same copy gives the same
 /// ids), and what it did.

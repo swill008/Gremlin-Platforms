@@ -757,3 +757,77 @@ fn an_action_and_its_logical_row_match_whatever_case_either_file_used() {
         }
     }
 }
+
+// ---- History input restores (the damaged-file study Q3c, findings/q3c-damaged-files.md) ------
+
+const Q3C_OPEN: &str = include_str!("testdata/q3c_h_open_profile.xml");
+const Q3C_STICK: &str = "a0a0a0a0-0000-4000-8000-0000000000a1";
+
+/// The "before" copy of a History input entry (one JSON line), as the Restore reads it.
+fn kept_before(line: &str) -> InputSnapshot {
+    let entry: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
+    let side = &entry["before"];
+    InputSnapshot {
+        input: side["input"].as_str().unwrap().to_owned(),
+        actions: side["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a.as_str().unwrap().to_owned())
+            .collect(),
+    }
+}
+
+/// The row the study's entries are for: the stick's Button 9 in Default.
+fn button_9() -> InputKey {
+    InputKey::new(Q3C_STICK, InputType::JoystickButton, 9, "Default")
+}
+
+/// C5 (H4; the lead: "Restore puts the copy back on ITS row. If the kept copy names another
+/// control, Restore refuses, saying which control. It never empties a row."): Button 9's kept
+/// copy says `<input-id>10</input-id>`. The Restore refuses, naming Button 10, and the profile
+/// is as it was: Button 9 keeps its input and nothing is put on Button 10. Old code: Button 9
+/// was emptied and the copy went on Button 10.
+#[test]
+fn a_kept_copy_that_names_another_control_is_refused_and_the_row_stays() {
+    let mut model = load(Q3C_OPEN);
+    let before = model.xml_text();
+    let kept = kept_before(include_str!(
+        "testdata/q3c_h4_kept_copy_names_button_10.jsonl"
+    ));
+    for check_only in [true, false] {
+        let error = model
+            .put_input(&button_9(), Some(&kept), check_only)
+            .expect_err("a copy of another control is refused");
+        assert_eq!(
+            error.to_string(),
+            "The kept copy is of Button 10, not Button 9."
+        );
+    }
+    assert!(model.input(&button_9()).is_some(), "the row is not emptied");
+    let ten = InputKey::new(Q3C_STICK, InputType::JoystickButton, 10, "Default");
+    assert!(model.input(&ten).is_none());
+    assert_eq!(model.xml_text(), before);
+    // Text where the number goes, and another input type, are refused the same way.
+    for (from, to) in [
+        ("<input-id>10</input-id>", "<input-id>-1</input-id>"),
+        ("<input-id>10</input-id>", "<input-id>1.5</input-id>"),
+        (
+            "<input-type>button</input-type><mode>Default</mode><input-id>10</input-id>",
+            "<input-type>key</input-type><mode>Default</mode><input-id>9</input-id>",
+        ),
+    ] {
+        let mut odd = kept.clone();
+        odd.input = odd.input.replace(from, to);
+        assert_ne!(odd.input, kept.input);
+        let error = model
+            .put_input(&button_9(), Some(&odd), false)
+            .expect_err(to);
+        assert!(
+            error.to_string().starts_with("The kept copy is of ")
+                && error.to_string().ends_with(", not Button 9."),
+            "{error}"
+        );
+        assert_eq!(model.xml_text(), before, "{to}");
+    }
+}
