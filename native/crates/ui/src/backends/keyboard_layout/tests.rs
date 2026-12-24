@@ -530,7 +530,7 @@ mod walks {
             exact,
         );
         assert!(counts.steps >= crate::binding_pages::random_walk::STEPS);
-        for op in ["action_ok", "delete_action", "delete_input"] {
+        for op in ["insert", "delete_input"] {
             assert!(
                 counts.by_op.get(op).copied().unwrap_or(0) > 0,
                 "no {op} in {counts:?}"

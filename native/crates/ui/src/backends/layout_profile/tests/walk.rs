@@ -73,16 +73,16 @@ fn random_walk_over_the_real_profile() {
             let name = format!("{} {id}", kind.name());
             m.apply(&format!("Add {name}"), |page| {
                 page.items.push(item(kind, id, &name));
-                Ok(vec![])
+                Ok(())
             })
             .map(|_| ())
         },
         crate::binding_pages::random_walk::exact,
     );
     assert!(counts.steps >= crate::binding_pages::random_walk::STEPS);
-    // The seeds reached the profile: actions were deleted and inputs removed (the pane's
-    // `action_ok` and `action_discard` are gone with the pane).
-    for op in ["delete_action", "delete_input"] {
+    // The seeds reached the profile: actions were inserted from the rows' menu and inputs removed
+    // (the pane's `action_ok`, `action_discard` and `delete_action` are gone with the pane).
+    for op in ["insert", "delete_input"] {
         assert!(
             counts.by_op.get(op).copied().unwrap_or(0) > 0,
             "no {op} in {counts:?}"

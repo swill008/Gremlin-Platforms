@@ -794,7 +794,7 @@ mod over_the_real_profile {
         (tw, m)
     }
 
-    /// Gripe 86 with 112: the page's own Undo steps agree with Undo and Redo in Manage Modes. A
+    /// Gripe 86 with 112: the one Undo list's steps agree with Undo and Redo in Manage Modes. A
     /// step puts its binding back in the mode as it is called then, its Change Mode actions
     /// name modes that exist, and a deleted mode takes the steps with it.
     #[test]
@@ -814,9 +814,9 @@ mod over_the_real_profile {
         };
         let start = (bound(1, "Default").unwrap(), bound(3, "Combat").unwrap());
         assert!(start.0.contains("<value>Combat</value>"));
-        assert!(m.delete_action("parent:button:1", 0).unwrap());
+        assert!(m.delete_actions("parent:button:1").unwrap());
         m.set_mode("Combat");
-        assert!(m.delete_action("parent:button:3", 0).unwrap());
+        assert!(m.delete_actions("parent:button:3").unwrap());
         assert_eq!((bound(1, "Default"), bound(3, "Combat")), (None, None));
 
         tell_page(
@@ -861,7 +861,7 @@ mod over_the_real_profile {
         tell_page(&mut m, Manage.undo(&port));
         assert!(bound(3, "Fight").is_some());
         m.set_mode("Fight");
-        assert!(m.delete_action("parent:button:3", 0).unwrap());
+        assert!(m.delete_actions("parent:button:3").unwrap());
         m.undo().unwrap();
         assert!(m.can_redo());
         tell_page(&mut m, Manage.redo(&port));
