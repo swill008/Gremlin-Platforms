@@ -23,6 +23,16 @@ TestCase {
         BindingPathLine {}
     }
 
+    // The lines are made in a window of their own: a TestCase is itself not
+    // visible (Qt's TestCase.qml sets visible: false), so an item made under
+    // it reads visible false whatever it shows.
+    Window {
+        id: host
+        width: 700
+        height: 120
+        visible: true
+    }
+
     function all(name, start, out) {
         if (start.objectName === name)
             out.push(start)
@@ -34,7 +44,7 @@ TestCase {
 
     function make(path) {
         failOnWarning(/.*/)
-        var item = createTemporaryObject(line, testCase, { path: path })
+        var item = createTemporaryObject(line, host.contentItem, { path: path })
         verify(item !== null)
         wait(30)
         return item

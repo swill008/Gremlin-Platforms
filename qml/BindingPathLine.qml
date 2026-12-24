@@ -141,17 +141,21 @@ Item {
                             Loader {
                                 source: "BindingPathLine.qml"
                                 anchors.verticalCenter: parent.verticalCenter
+                                // The nested line takes this line's look as
+                                // bindings (Qt.binding replaces its own
+                                // Style defaults without an "Overwriting
+                                // binding"), so it follows an Appearance change.
                                 onLoaded: {
-                                    item.mono = _line.mono
-                                    item.fontSize = _line.fontSize
-                                    item.textColor = _line.textColor
-                                    item.bgColor = _line.bgColor
-                                    item.borderColor = _line.borderColor
-                                    item.borderWidth = _line.borderWidth
-                                    item.rounded = _line.rounded
-                                    item.radius = _line.radius
-                                    item.gap = _line.gap
-                                    item.mutedColor = _line.mutedColor
+                                    item.mono = Qt.binding(function() { return _line.mono })
+                                    item.fontSize = Qt.binding(function() { return _line.fontSize })
+                                    item.textColor = Qt.binding(function() { return _line.textColor })
+                                    item.bgColor = Qt.binding(function() { return _line.bgColor })
+                                    item.borderColor = Qt.binding(function() { return _line.borderColor })
+                                    item.borderWidth = Qt.binding(function() { return _line.borderWidth })
+                                    item.rounded = Qt.binding(function() { return _line.rounded })
+                                    item.radius = Qt.binding(function() { return _line.radius })
+                                    item.gap = Qt.binding(function() { return _line.gap })
+                                    item.mutedColor = Qt.binding(function() { return _line.mutedColor })
                                     item.path = { plain: null, tags: modelData.tags || [], folded: 0 }
                                 }
                             }
