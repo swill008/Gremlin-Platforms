@@ -993,7 +993,11 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     *env.mode.lock().unwrap() = "Default".to_owned();
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["active"], true);
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    // 16 S75: no Pause gate while the profile runs (the key is left out).
+    assert!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"].is_null(),
+        "{chart}"
+    );
 
     *env.mode.lock().unwrap() = "Combat".to_owned();
     env.paused.store(true, Ordering::SeqCst);
@@ -1004,7 +1008,10 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["active"], false);
     assert_eq!(chart["lanes"][1]["active"], true);
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        json!({"text": "paused", "state": "not active"})
+    );
     assert!(
         !ed.live(LiveNews::Path(record(0.0, "t1", 1))),
         "same state: lights only"

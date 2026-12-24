@@ -26,6 +26,7 @@ use gremlin_core::usages::{self, UsageFacts};
 use gremlin_core::wiring::LogicalDevice;
 use serde_json::{json, Map, Value};
 
+use super::central_json;
 use super::setup::{control_label, device_name};
 use super::View;
 use crate::action_editors::curve;
@@ -408,7 +409,7 @@ fn gates_json(
     (serde_json::to_value(&gates).unwrap_or(Value::Null), claim)
 }
 
-fn place_json(place: Place) -> Value {
+pub(super) fn place_json(place: Place) -> Value {
     json!({"x": place.x, "y": place.y})
 }
 
@@ -431,8 +432,10 @@ pub fn build_with(
     lacks: Option<&PlanFacts>,
 ) -> Chart {
     let doc = model.document();
-    let (graph, laid) = lay_out(model, view);
+    let (graph, mut laid) = lay_out(model, view);
     let names = Names::new(doc, known.facts());
+    // 16 S70-S75 (the central box): the gates drawn once, and while paused the Pause column.
+    let central = central_json::build(model, &graph, &mut laid, &names, known);
     let usage = known.facts();
     let saved = flow_layout::places_of(doc);
     let loop_backs = &laid.loop_backs;
@@ -451,9 +454,15 @@ pub fn build_with(
                 .is_some_and(|m| m.lane == index && m.binding.as_deref() == Some(s.start.as_str()))
         }) {
             starts.push(start.clone());
-            bindings.push(binding_json(
-                model, &graph, &laid, &names, known, &saved, start,
-            ));
+            let mut entry = binding_json(model, &graph, &laid, &names, known, &saved, start);
+            let through = entry
+                .get_mut("gate_places")
+                .and_then(Value::as_object_mut)
+                .and_then(|places| central.binding(&start.start, places));
+            if let Some(through) = through {
+                entry["through"] = through;
+            }
+            bindings.push(entry);
         }
         if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {
             bindings.push(pending);
@@ -478,6 +487,9 @@ pub fn build_with(
         }
         if !lane.inherited.is_empty() {
             entry["inherited"] = inherited_json(&names, &lane.inherited);
+        }
+        if let Some(gates) = central.lane(index) {
+            entry["central"] = gates;
         }
         lanes.push((lane.mode.clone(), lane.bindings_total));
         lanes_json.push(entry);
@@ -512,8 +524,9 @@ pub fn build_with(
             action,
             lane: member.lane,
             binding: member.binding.as_deref(),
+            // 2.9: while paused a box is drawn one column right; the canvas sends drawn - origin.
             origin: Place {
-                x: 0,
+                x: laid.shift_x.get(id).copied().unwrap_or(0),
                 y: member.band_top,
             },
             place: laid.places.get(id).copied(),
@@ -581,6 +594,13 @@ fn size_json(laid: &Laid) -> Value {
     for place in laid.places.values().copied().chain(gates) {
         w = w.max(place.x + BOX.w);
         h = h.max(place.y + BOX.h);
+    }
+    // The gates drawn once at their own sizes, and a device's one path's Pause gate.
+    let central = laid.central.iter().map(|g| (g.place, g.size));
+    let pause = laid.pause_gates.values().map(|p| (*p, BOX));
+    for (place, size) in central.chain(pause) {
+        w = w.max(place.x + size.w);
+        h = h.max(place.y + size.h);
     }
     for lane in &laid.lanes {
         h = h.max(lane.top + lane.height);

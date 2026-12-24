@@ -12,6 +12,7 @@
 //! sets `refusal` (16 S80, R3). No env call is made inside `with_profile` (R7). Every text is
 //! made here; QML only lays it out.
 
+mod central_json;
 pub(crate) mod chart;
 mod edits;
 mod insert_flow;
@@ -22,6 +23,8 @@ mod setup;
 mod status;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_central;
 #[cfg(test)]
 mod tests_library;
 
