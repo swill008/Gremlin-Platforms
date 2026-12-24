@@ -362,7 +362,105 @@ fn a_mode_rename_and_delete_reach_the_mode_tests_and_lanes() {
     assert!(model.document().action("held").is_some());
 }
 
+/// 04 S46, GL-027: Undo of Delete Mode puts back every box the delete took, each box as it was
+/// and in its place, with the mode's lane box first in the library, a box reached only from that
+/// lane box, and a box of one of the mode's inputs.
+#[test]
+fn undo_of_delete_mode_puts_back_every_box_it_took_in_its_place() {
+    let library = [
+        a_box(
+            "held",
+            "test-holder",
+            "<lane mode=\"Combat\"/><connect id=\"k1\" point=\"out\" to=\"after\"/>",
+        ),
+        a_box("cond", "condition", &mode_test(&["Default", "Combat"])),
+        a_box("own", "test-holder", ""),
+        a_box("after", "test-holder", ""),
+    ]
+    .concat();
+    let inputs = [
+        button(3, "Default", "<connect id=\"c1\" to=\"cond\"/>"),
+        button(4, "Combat", "<connect id=\"c2\" to=\"own\"/>"),
+    ]
+    .concat();
+    let mut model = load(&profile(&inputs, &library));
+    let before = model.document().library.clone();
+
+    let memo = model.delete_mode("Combat").unwrap();
+    let left: Vec<&str> = model
+        .document()
+        .library
+        .iter()
+        .filter_map(|a| a.attribute("id"))
+        .collect();
+    assert_eq!(left, ["cond"], "the lane's boxes and the input's box go");
+    assert_eq!(test_modes(&model, "cond"), ["Default"]);
+
+    model.restore_mode(&memo).unwrap();
+    assert_eq!(
+        model.document().library,
+        before,
+        "each box once, as it was, in its place"
+    );
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Combat"]);
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.reach(&["held"]), ["held", "after"]);
+    assert_eq!(graph.reach(&["s4"]), ["own"]);
+}
+
+/// 04 S44: a mode renamed while a box's settings dialog is open: the dialog's settings follow the
+/// new name, and its OK goes through and writes the new name; Undo of the rename does the same
+/// the other way. (16 S87 refuses OK after an edit from Manage Modes; a rename is the exception,
+/// which S87 doesn't say yet.)
+#[test]
+fn an_open_settings_dialog_follows_a_mode_rename_and_its_ok_goes_through() {
+    let library = a_box("cond", "condition", &mode_test(&["Default", "Combat"]));
+    let text = profile(
+        &button(3, "Combat", "<connect id=\"c1\" to=\"cond\"/>"),
+        &library,
+    );
+    let mut model = load(&text);
+    let shown = |model: &ProfileModel, draft| {
+        actions::et_tostring(model.draft_settings(draft).expect("the dialog is open"))
+    };
+    let labelled = |model: &ProfileModel, draft, label: &str| {
+        let mut settings = model.draft_settings(draft).unwrap().clone();
+        settings.children.push(Node::Element(actions::property(
+            "string",
+            "action-label",
+            label,
+        )));
+        settings
+    };
+
+    let draft = model.open_box_draft("cond").unwrap();
+    let memo = model.rename_mode("Combat", "Air").unwrap();
+    let settings = shown(&model, draft);
+    assert!(
+        settings.contains("<mode>Air</mode>") && !settings.contains("Combat"),
+        "{settings}"
+    );
+    let edited = labelled(&model, draft, "Fire");
+    model.set_draft_settings(draft, edited);
+    assert_eq!(model.commit_box_draft(draft), Ok(true));
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Air"]);
+
+    let again = model.open_box_draft("cond").unwrap();
+    model.undo_rename(&memo).unwrap();
+    let settings = shown(&model, again);
+    assert!(
+        settings.contains("<mode>Combat</mode>") && !settings.contains("Air"),
+        "{settings}"
+    );
+    let edited = labelled(&model, again, "Fire again");
+    model.set_draft_settings(again, edited);
+    assert_eq!(model.commit_box_draft(again), Ok(true));
+    assert_eq!(test_modes(&model, "cond"), ["Default", "Combat"]);
+}
+
 /// 16 S91, 04 S44: the steps of the one Undo list follow a renamed mode and go with a deleted one.
+/// After the rename the step still plays: a step that was not renamed would find its box changed
+/// since and be refused.
 #[test]
 fn the_binding_steps_follow_a_mode_rename_and_go_with_a_delete() {
     let library = a_box("b1", "test-holder", "<lane mode=\"Combat\"/>");
@@ -375,9 +473,21 @@ fn the_binding_steps_follow_a_mode_rename_and_go_with_a_delete() {
         .unwrap();
     assert!(model.can_binding_undo());
     model.rename_mode("Combat", "Air").unwrap();
-    assert!(model.can_binding_undo());
+    assert_eq!(model.binding_undo(), Ok(Some(UndoOutcome::Model)));
+    let b1 = model.document().action("b1").unwrap();
+    assert_eq!(b1.attribute("gain"), None, "the edit is taken back");
+    assert_eq!(
+        lane_of(b1).map(|l| l.mode),
+        Some("Air".to_owned()),
+        "under the new name"
+    );
+    assert_eq!(model.binding_redo(), Ok(Some(UndoOutcome::Model)));
+    let b1 = model.document().action("b1").unwrap();
+    assert_eq!(b1.attribute("gain"), Some("2"));
+    assert_eq!(lane_of(b1).map(|l| l.mode), Some("Air".to_owned()));
     model.delete_mode("Air").unwrap();
     assert!(!model.can_binding_undo(), "the step named the deleted mode");
+    assert!(!model.can_binding_redo());
 }
 
 /// 16 S16: the shown name of a kind comes from the registry, not from a rule's own registration.

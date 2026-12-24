@@ -7,9 +7,8 @@
 use super::*;
 use crate::flow::{self, FlowGraph, StartRef};
 
-/// The boxes an input holds, each once, in reach order (16 S19): every box its starts reach,
-/// and every box whose `<lane binding>` names one of its starts (a box after a deleted box keeps
-/// its binding, 3.1) with what it reaches.
+/// The boxes an input holds, each once, in reach order (16 S19): what its starts cover, by
+/// [`FlowGraph::covered_by`], the one rule of what an input holds.
 fn boxes_of(input: &Input, library: &[Element]) -> Vec<String> {
     let starts = input
         .bindings
@@ -27,22 +26,8 @@ fn boxes_of(input: &Input, library: &[Element]) -> Vec<String> {
             (start, binding.connections.clone())
         })
         .collect();
-    let mut from: Vec<&str> = input.bindings.iter().map(|b| b.id.as_str()).collect();
-    from.extend(
-        library
-            .iter()
-            .filter(|a| {
-                flow::lane_of(a)
-                    .and_then(|lane| lane.binding)
-                    .is_some_and(|b| from_start(input, &b))
-            })
-            .filter_map(|a| a.attribute("id")),
-    );
-    FlowGraph::from_parts(starts, library).reach(&from)
-}
-
-fn from_start(input: &Input, start: &str) -> bool {
-    input.bindings.iter().any(|b| b.id == start)
+    let ids: Vec<&str> = input.bindings.iter().map(|b| b.id.as_str()).collect();
+    FlowGraph::from_parts(starts, library).covered_by(&ids)
 }
 
 impl ProfileModel {

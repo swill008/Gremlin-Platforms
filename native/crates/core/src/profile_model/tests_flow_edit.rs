@@ -336,6 +336,67 @@ fn disconnecting_the_last_connection_into_a_box_keeps_it_with_its_lane() {
     );
 }
 
+/// 16 S9; 04 S14; contract 3.1: deleting a parked box (one with a lane) leaves the box after it
+/// in that lane, with its mode and binding, never in another mode's lane, so removing that
+/// binding still takes it.
+#[test]
+fn deleting_a_lane_box_keeps_the_box_after_it_in_that_lane() {
+    let mut m = model(
+        vec![input(
+            "button",
+            7,
+            DEFAULT,
+            vec![start("s7", "button", &[])],
+        )],
+        vec![
+            in_lane(
+                connected(a_box("parked", "smart-toggle"), "k1", OUT, "after"),
+                DEFAULT,
+                Some("s7"),
+            ),
+            a_box("after", "map-to-keyboard"),
+        ],
+    );
+    m.delete_boxes(&["parked"], &[]).unwrap();
+    assert_eq!(ids(&m), ["after"]);
+    assert_eq!(lane(&m, "after"), laned(DEFAULT, "s7"));
+    m.remove_start("s7").unwrap();
+    assert!(ids(&m).is_empty(), "the binding's lane box goes with it");
+}
+
+/// 04 S14; 16 S24: a connection back into a parked Wait box from the box only it reaches makes a
+/// loop nothing else reaches: the Wait box keeps its lane, so neither box is lost at the next
+/// save. A start that reaches it takes the lane away.
+#[test]
+fn a_loop_back_into_a_parked_box_keeps_its_lane() {
+    let mut m = model(
+        vec![input(
+            "button",
+            1,
+            DEFAULT,
+            vec![start("s1", "button", &[])],
+        )],
+        vec![
+            in_lane(
+                connected(a_box("wait", "wait"), "k1", OUT, "cond"),
+                DEFAULT,
+                Some("s1"),
+            ),
+            a_box("cond", "condition"),
+        ],
+    );
+    m.connect("cond", "true", "wait").unwrap();
+    assert_eq!(lane(&m, "wait"), laned(DEFAULT, "s1"));
+    assert_eq!(lane(&m, "cond"), None);
+    let text = m.xml_text();
+    assert!(
+        text.contains("id=\"wait\"") && text.contains("id=\"cond\""),
+        "{text}"
+    );
+    m.connect("s1", OUT, "wait").unwrap();
+    assert_eq!(lane(&m, "wait"), None);
+}
+
 /// 13 S72; 05 S48, S126: removing a binding takes the boxes only it reaches, the box parked in
 /// its lane among them, and keeps a box another binding reaches.
 #[test]

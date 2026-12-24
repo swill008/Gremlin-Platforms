@@ -261,6 +261,15 @@ impl ProfileModel {
             }
         }
     }
+
+    /// A mode renamed (04 S44): the settings every open dialog holds follow it as the boxes do
+    /// (`rename_box` is the change the rename made to every box of the library), so OK writes the
+    /// new name, not the old one.
+    pub(super) fn rename_mode_in_box_drafts(&mut self, rename_box: &dyn Fn(&mut Element)) {
+        for draft in &mut self.box_drafts.open {
+            rename_box(&mut draft.settings);
+        }
+    }
 }
 
 #[cfg(test)]

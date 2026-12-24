@@ -282,9 +282,11 @@ impl ProfileModel {
     // ---- vJoy outputs --------------------------------------------------------------
 
     /// The vJoy outputs inputs already send to in this mode: every input of the profile (sticks
-    /// not plugged in, the Logical Device), through every box its starts reach (08 Q7, GL-189). A
-    /// start with no connection sends to none (GL-190). The one "used" rule for Auto Mapping Tool
-    /// and a new Map to vJoy (05 S115); macro vJoy steps don't count.
+    /// not plugged in, the Logical Device), through every box its starts' connections reach (08
+    /// S98, Q7, GL-189); a box only a lane holds runs for no press and doesn't count. A start
+    /// with no connection sends to none (GL-190). The one "used" rule for Auto Mapping Tool and a
+    /// new Map to vJoy (05 S115). A Macro's vJoy steps don't count: 08 S98 also names what is
+    /// inside Macros, which is an open question for the user.
     pub fn vjoy_outputs_used(&self, mode: &str) -> Vec<VjoyInput> {
         let graph = FlowGraph::of(&self.doc);
         let mut used = Vec::new();
