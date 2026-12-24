@@ -10,16 +10,16 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::device_class::DeviceKind;
 use crate::flow::{
     add_connection, connections_of, place_of, set_place, settings_of, BoxConnection, BoxId,
-    FlowGraph, Place,
+    FlowGraph, Place, StartRef,
 };
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Profile};
 
 use super::flow::{
-    number_open_ends, osc_targets_named, stick_id, FlowLevel, FlowOscTarget, OpenEnd, SavedFlow,
+    is_stick, number_open_ends, osc_targets_named, stick_id, FlowLevel, FlowOscTarget, OpenEnd,
+    SavedFlow,
 };
 
 /// What the cut reads: the open profile, its graph, the editor's selection and where each shown
@@ -127,7 +127,7 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
         .collect();
     let (open_ends, ends) = open_ends(input, &chosen, &kept, &drawn);
     let osc_targets = osc_rows(&boxes, input.osc_targets);
-    let stick = first_end_stick(input.graph, &ends);
+    let stick = first_end_stick(input.profile, input.graph, &ends);
     Ok(Cut {
         flow: SavedFlow {
             name: String::new(),
@@ -243,21 +243,40 @@ fn open_ends(
     (numbered, ends)
 }
 
-/// Rule 6 (the user's Q3 a): open end 1's stick, the device of the binding it comes from, in its one
-/// form. None when end 1 comes from a box (a lane's) or from the Keyboard, OSC or the Logical Device.
-fn first_end_stick(graph: &FlowGraph, ends: &[CutEnd]) -> Option<String> {
-    let Outside::Start(start) = &ends.iter().find(|e| e.n == 1)?.from else {
-        return None;
+/// Rule 6 (the user's Q3 a): open end 1's stick, in its one form. From a binding: its device,
+/// when that is a stick (`flow::is_stick`, the one rule: not the Keyboard, OSC, the Logical
+/// Device or a vJoy). None when end 1 comes from a box (a lane's).
+fn first_end_stick(profile: &Profile, graph: &FlowGraph, ends: &[CutEnd]) -> Option<String> {
+    let starts: Vec<StartRef> = match &ends.iter().find(|e| e.n == 1)?.from {
+        Outside::Start(start) => graph
+            .starts()
+            .iter()
+            .filter(|s| key(&s.start) == key(start))
+            .cloned()
+            .collect(),
+        Outside::Box { .. } => return None,
     };
-    let device = &graph
-        .starts()
-        .iter()
-        .find(|s| key(&s.start) == key(start))?
-        .device;
-    if device.trim().is_empty() || DeviceKind::of_fixed_id(device).is_some() {
-        return None;
+    let mut sticks: Vec<String> = Vec::new();
+    for start in &starts {
+        let id = stick_id(&start.device);
+        if is_stick(&start.device, device_name(profile, &start.device)) && !sticks.contains(&id) {
+            sticks.push(id);
+        }
     }
-    Some(stick_id(device))
+    match sticks.as_slice() {
+        [one] => Some(one.clone()),
+        _ => None,
+    }
+}
+
+/// The profile's own name for a device (its `<device>` list); "" when it names none.
+fn device_name<'p>(profile: &'p Profile, device: &str) -> &'p str {
+    let id = stick_id(device);
+    profile
+        .devices
+        .iter()
+        .find(|d| stick_id(&d.device_id) == id)
+        .map_or("", |d| d.device_name.as_str())
 }
 
 /// Rule 5: the rows of the targets the kept Send OSC boxes name, once each, in first-use order

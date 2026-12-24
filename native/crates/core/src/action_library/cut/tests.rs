@@ -35,6 +35,11 @@ fn input(mode: &str, id: u32, starts: &[(&str, &[&str])]) -> String {
 
 /// A profile from its inputs' and library's text.
 fn profile(inputs: &str, library: &str) -> Profile {
+    profile_naming(inputs, library, "")
+}
+
+/// The same, with `devices` (`<device>` elements) after the stick's in the device list.
+fn profile_naming(inputs: &str, library: &str, devices: &str) -> Profile {
     read(&format!(
         r#"<?xml version="1.0" ?>
 <profile version="17">
@@ -43,7 +48,7 @@ fn profile(inputs: &str, library: &str) -> Profile {
 <library>{library}</library>
 <modes><mode>Default</mode><mode parent="Default">Combat</mode></modes>
 <scripts/>
-<devices><device><device-id>{DEVICE}</device-id><device-name>Stick</device-name></device></devices>
+<devices><device><device-id>{DEVICE}</device-id><device-name>Stick</device-name></device>{devices}</devices>
 </profile>"#
     ))
     .unwrap()
@@ -564,4 +569,29 @@ fn only_open_end_one_decides_the_stick() {
     let cut = cut_of(&p, &["t1", "k1"], &[("s1", 0, 100), ("s2", 0, 0)], &[]).unwrap();
     assert_eq!(cut.ends[0].from, Outside::Start("s2".to_owned()));
     assert_eq!(cut.flow.stick.as_deref(), Some(DEVICE));
+}
+
+const VJOY: &str = "33333333-3333-4333-8333-333333333333";
+
+/// The device list entry naming `VJOY` as a vJoy (a vJoy used as an input has no fixed id).
+fn vjoy_named() -> String {
+    format!("<device><device-id>{VJOY}</device-id><device-name>vJoy Device</device-name></device>")
+}
+
+/// Review s2 finding 1, the lead: one "is a stick" rule (`flow::is_stick`); a vJoy is no stick.
+/// Fails on the old cut, which knew only the fixed ids.
+#[test]
+fn a_vjoy_control_is_no_stick() {
+    let p = profile_naming(
+        &input_on(VJOY, 1, "s1", "t1"),
+        &format!(
+            "{}{}",
+            tempo("t1", &connect("c3", "short", "k1")),
+            key_a("k1", "")
+        ),
+        &vjoy_named(),
+    );
+    let cut = cut_of(&p, &["t1", "k1"], &[], &[]).unwrap();
+    assert_eq!(cut.ends[0].from, Outside::Start("s1".to_owned()));
+    assert_eq!(cut.flow.stick, None);
 }
