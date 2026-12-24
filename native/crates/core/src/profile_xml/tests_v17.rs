@@ -237,6 +237,51 @@ fn an_unfinished_box_is_left_out_with_the_connections_into_it() {
     assert_eq!(lane_of(element_of(&again, SHARED)), None);
 }
 
+/// 04 S68: a start whose only connections go to boxes a save leaves out has no connection left
+/// and is not written, nor its input; a start with one kept connection keeps only that one; a
+/// start a left-out box led to a kept box for is written, named by that box's lane. Fails on the
+/// old code: a start with any connection was written, so button 1 was saved with an empty start.
+#[test]
+fn a_start_whose_only_connections_go_to_left_out_boxes_is_not_written() {
+    let button = |n: u32, connects: &str| {
+        format!(
+            "<input><device-id>d</device-id><input-type>button</input-type><mode>Default</mode>\
+             <input-id>{n}</input-id><binding id=\"s{n}\"><behavior>button</behavior>{connects}\
+             </binding></input>"
+        )
+    };
+    let text = format!(
+        "<profile version=\"17\"><inputs>{}{}{}</inputs><settings/><library>\
+         <action id=\"x\" type=\"play-sound\"/><action id=\"k\" type=\"map-to-keyboard\"/>\
+         <action id=\"y\" type=\"play-sound\"><connect id=\"c5\" point=\"out\" to=\"after\"/>\
+         </action><action id=\"after\" type=\"map-to-keyboard\"/></library>\
+         <modes><mode>Default</mode></modes></profile>",
+        button(1, "<connect id=\"c1\" to=\"x\"/>"),
+        button(
+            2,
+            "<connect id=\"c2\" to=\"x\"/><connect id=\"c3\" to=\"k\"/>"
+        ),
+        button(3, "<connect id=\"c4\" to=\"y\"/>"),
+    );
+    let profile = read(&text).unwrap();
+    let written = write_filtered(&profile, &|a| !matches!(a.attribute("id"), Some("x" | "y")));
+    let again = read(&written).unwrap();
+    let ids: Vec<&str> = again.inputs.iter().map(|i| i.input_id.as_str()).collect();
+    assert_eq!(ids, ["2", "3"], "{written}");
+    assert_eq!(
+        wires(&start(&again, "s2").connections),
+        [("c3", OUT, "k", 1)]
+    );
+    assert!(start(&again, "s3").connections.is_empty());
+    assert_eq!(
+        lane_of(element_of(&again, "after")),
+        Some(Lane {
+            mode: "Default".to_owned(),
+            binding: Some("s3".to_owned())
+        })
+    );
+}
+
 /// 04 S25, 16 S279: versions 14, 15 and 16, and a file of the old shape whatever its number,
 /// are refused with the old-layout sentence.
 #[test]

@@ -185,6 +185,35 @@ fn unused_boxes_are_a_warning_a_lane_or_an_open_dialog_keeps_them() {
     assert!(problems(&lane).is_empty());
 }
 
+/// 04 S14 (N5): the one "still covered" rule (`FlowGraph::held`): a box only an unheld box leads
+/// to is lost at the next save too, so it is named as well; behind a lane box or an open dialog's
+/// box it is kept. Fails on the old code: any box a connection led to counted as used, so only
+/// the first box of the chain was named.
+#[test]
+fn a_chain_behind_an_unheld_box_is_unused_too() {
+    let chain = |extra: &str| {
+        doc(
+            &[input("Default", 1, &["r1"])],
+            &[
+                action("r1", "description", &[], ""),
+                action("spare", "description", &["after"], extra),
+                action("after", "description", &[], ""),
+            ],
+        )
+    };
+    let loose = chain("");
+    let found = problems(&loose);
+    assert_eq!(
+        codes(&found),
+        ["PROFILE-UNUSED-ACTION", "PROFILE-UNUSED-ACTION"],
+        "{found:?}"
+    );
+    assert!(found[1].contains("description after"), "{found:?}");
+    let held: HashSet<String> = ["spare".to_owned()].into();
+    assert!(profile(&loose, &held, &ProfileEnv::default()).is_empty());
+    assert!(problems(&chain("<lane mode=\"Default\" binding=\"s1\"/>")).is_empty());
+}
+
 #[test]
 fn an_input_in_a_mode_the_profile_lacks() {
     let lost = doc(

@@ -289,6 +289,38 @@ fn a_box_two_input_types_reach_is_named_in_a_load_warning_and_keeps_the_first() 
     );
 }
 
+/// 16 S6; 05 S164 (N1): the load warning names the other input's device by the name the profile
+/// keeps for it, with the input and its mode, as the Run's log does; never by its GUID. Fails on
+/// the old code: the place was "11111111-...: axis 1".
+#[test]
+fn the_type_warning_names_the_device_by_its_name() {
+    let axis = format!(
+        "<input><device-id>{STICK}</device-id><input-type>axis</input-type><mode>Default</mode>\
+         <input-id>1</input-id><binding id=\"s9\"><behavior>axis</behavior>\
+         <connect id=\"c9\" to=\"x\"/></binding></input>"
+    );
+    let inputs = format!(
+        "{}{axis}",
+        button(3, "Default", "<connect id=\"c1\" to=\"x\"/>")
+    );
+    let devices = format!(
+        "<devices><device><device-id>{STICK}</device-id><device-name>T.16000M</device-name>\
+         </device></devices>"
+    );
+    let text = profile(&inputs, &a_box("x", "test-holder", "")).replace("<devices/>", &devices);
+    let model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    let clash = model
+        .load_warnings()
+        .iter()
+        .find(|w| w.contains("is used by inputs of different types"))
+        .unwrap_or_else(|| panic!("{:?}", model.load_warnings()));
+    assert!(
+        clash.contains("at T.16000M axis 1 (Default) it keeps working as button."),
+        "{clash}"
+    );
+    assert!(!clash.contains(STICK), "{clash}");
+}
+
 /// 04 S14, S68: Save writes the boxes a start or a lane reaches; a box nothing reaches and no lane
 /// holds stays out.
 #[test]

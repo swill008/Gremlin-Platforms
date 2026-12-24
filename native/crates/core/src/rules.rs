@@ -24,6 +24,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::event::InputType;
+use crate::flow::FlowGraph;
 use crate::modules::{
     find_device_dir, norm_id, read_folders, read_json_quiet, DeviceContext, DeviceDir,
     OutputModule, ID_FILE, MODULE_FILE, UUID_OSC,
@@ -135,8 +136,9 @@ fn label_of(input: &crate::profile_xml::Input) -> String {
 /// - PROFILE-MODE-LOOP / -SELF-PARENT / -PARENT / -DUPLICATE / -BLANK: the mode tree has a
 ///   loop, a mode that is its own parent, a parent that is no mode, two modes of one name,
 ///   or a blank name (04 S27, S39-S42).
-/// - PROFILE-UNUSED-ACTION (warning): a library box no connection leads to, with no `<lane>`,
-///   that `held` doesn't name (an open settings dialog keeps it).
+/// - PROFILE-UNUSED-ACTION (warning): a library box no binding start and no box with a `<lane>`
+///   leads to ([`FlowGraph::held`]), that `held` doesn't name or lead to (an open settings dialog
+///   keeps it).
 /// - PROFILE-LOGICAL-MISSING: a used Map to Logical Device or Logical Device condition
 ///   names an input the Logical Device doesn't have (D-04-LD-FILE decision 4).
 /// - PROFILE-MACRO-STEP-UNREADABLE (warning): a used macro holds a step it can't read
@@ -317,16 +319,17 @@ fn check_inputs(
     used
 }
 
-/// Every box some connection leads to: from a start or from another box.
-fn connected_to(doc: &Profile) -> HashSet<String> {
-    let mut found: HashSet<String> = HashSet::new();
-    for binding in doc.inputs.iter().flat_map(|i| &i.bindings) {
-        found.extend(binding.connections.iter().map(|c| c.to.trim().to_owned()));
-    }
-    for action in &doc.library {
-        found.extend(leads_to(action));
-    }
-    found
+/// The boxes the file keeps: what the starts and the boxes with a `<lane>` reach (the one "still
+/// covered" rule, [`FlowGraph::held`]; 04 S14), and what the boxes `held` (open settings dialogs)
+/// reach.
+fn kept_boxes(doc: &Profile, held: &HashSet<String>) -> HashSet<String> {
+    let graph = FlowGraph::of(doc);
+    let dialogs: Vec<&str> = held.iter().map(String::as_str).collect();
+    graph
+        .held()
+        .into_iter()
+        .chain(graph.reach(&dialogs))
+        .collect()
 }
 
 fn check_library(doc: &Profile, held: &HashSet<String>, out: &mut Vec<String>) {
@@ -362,14 +365,15 @@ fn check_library(doc: &Profile, held: &HashSet<String>, out: &mut Vec<String>) {
             }
         }
     }
-    // A box no connection reaches keeps its `<lane>` (04 S14, S71); one with neither is lost.
-    let reached = connected_to(doc);
+    // A box no start and no lane box leads to is lost at the next save (04 S14, S71), the boxes
+    // only an unheld box leads to as well.
+    let kept = kept_boxes(doc, held);
     for action in &doc.library {
         let id = action.attribute("id").unwrap_or("");
-        if !reached.contains(id) && crate::flow::lane_of(action).is_none() && !held.contains(id) {
+        if !kept.contains(id) {
             out.push(format!(
-                "PROFILE-UNUSED-ACTION: {} is in the library but no connection leads to it, it has \
-                 no lane and no open settings dialog holds it",
+                "PROFILE-UNUSED-ACTION: {} is in the library but no binding start or box with a \
+                 lane leads to it, and no open settings dialog holds it",
                 name_of(action)
             ));
         }

@@ -397,6 +397,56 @@ fn a_loop_back_into_a_parked_box_keeps_its_lane() {
     assert_eq!(lane(&m, "wait"), None);
 }
 
+/// 04 S14; 16 S69 (B-7, M3-3): a start that reaches a parked loop through the box after its Wait
+/// box takes the Wait box's lane away too, so the loop goes with the binding that reaches it
+/// (drawn in its band), and both boxes are still saved. Fails on the old code: only the lane of
+/// the box connected to was looked at, so the Wait box kept s1's lane.
+#[test]
+fn a_start_that_reaches_a_parked_loop_through_another_box_takes_its_lane() {
+    let mut m = model(
+        vec![
+            input("button", 1, DEFAULT, vec![start("s1", "button", &[])]),
+            input("button", 2, DEFAULT, vec![start("s2", "button", &[])]),
+        ],
+        vec![
+            in_lane(
+                connected(a_box("wait", "wait"), "k1", OUT, "cond"),
+                DEFAULT,
+                Some("s1"),
+            ),
+            connected(a_box("cond", "condition"), "k2", "true", "wait"),
+        ],
+    );
+    m.connect("s2", OUT, "cond").unwrap();
+    assert_eq!(lane(&m, "wait"), None, "s2 reaches it through cond");
+    assert_eq!(lane(&m, "cond"), None);
+    let text = m.xml_text();
+    assert!(
+        text.contains("id=\"wait\"") && text.contains("id=\"cond\""),
+        "{text}"
+    );
+    // A second connection inside the loop reaches the Wait box only from itself: the lane stays.
+    let mut parked = model(
+        vec![input(
+            "button",
+            1,
+            DEFAULT,
+            vec![start("s1", "button", &[])],
+        )],
+        vec![
+            in_lane(
+                connected(a_box("wait", "wait"), "k1", OUT, "cond"),
+                DEFAULT,
+                Some("s1"),
+            ),
+            connected(a_box("cond", "condition"), "k2", "true", "wait"),
+        ],
+    );
+    parked.connect("wait", OUT, "cond").unwrap();
+    assert_eq!(lane(&parked, "wait"), laned(DEFAULT, "s1"));
+    assert_eq!(lane(&parked, "cond"), None);
+}
+
 /// 13 S72; 05 S48, S126: removing a binding takes the boxes only it reaches, the box parked in
 /// its lane among them, and keeps a box another binding reaches.
 #[test]

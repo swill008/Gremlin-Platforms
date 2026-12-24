@@ -23,8 +23,9 @@ pub fn write(profile: &Profile) -> String {
 /// connections into it (04 S14). The boxes after a refused box are still written.
 ///
 /// What the file gets (04 S14, S31, S68): every box a binding start or a box with a `<lane>`
-/// reaches, in the library's order; every start with a connection or with a box whose
-/// `<lane binding>` names it, in its input's order; an input with no start written is left out.
+/// reaches ([`FlowGraph::held`]), in the library's order; every start with a connection that is
+/// written (not one into a left-out box) or with a box whose `<lane binding>` names it, in its
+/// input's order; an input with no start written is left out.
 /// A box nothing reaches and no lane holds (deleted, replaced) stays out. A written box that the
 /// left-out boxes leave with no connection into it gets the `<lane>` of the binding that reached
 /// it, as every box no connection reaches carries one (04 S14).
@@ -105,19 +106,13 @@ impl<'a> Written<'a> {
             .iter()
             .flat_map(|i| i.bindings.iter().map(|b| b.id.as_str()))
             .collect();
-        // Where boxes come from: the starts, then the boxes no connection reaches (04 S14).
         let laned: Vec<(&str, Lane)> = profile
             .library
             .iter()
             .filter_map(|a| Some((a.attribute("id")?, lane_of(a)?)))
             .collect();
-        let sources: Vec<&str> = start_ids
-            .iter()
-            .copied()
-            .chain(laned.iter().map(|(id, _)| *id))
-            .collect();
-        let mut reached: HashSet<String> = graph.reach(&sources).into_iter().collect();
-        reached.extend(laned.iter().map(|(id, _)| (*id).to_owned()));
+        // What the file holds: the one "still covered" rule (04 S14; 3.1).
+        let reached: HashSet<String> = graph.held().into_iter().collect();
         let mut boxes = HashSet::new();
         let mut refused = HashSet::new();
         for action in &profile.library {
@@ -157,11 +152,18 @@ impl<'a> Written<'a> {
             .chain(lanes.values().cloned())
             .filter_map(|lane| lane.binding)
             .collect();
+        // A start with no connection left once the refused boxes go, and no box placed for it,
+        // is not written (04 S68).
         let starts = profile
             .inputs
             .iter()
             .flat_map(|i| &i.bindings)
-            .filter(|b| !b.connections.is_empty() || named.contains(&b.id))
+            .filter(|b| {
+                b.connections
+                    .iter()
+                    .any(|c| !refused.contains(c.to.as_str()))
+                    || named.contains(&b.id)
+            })
             .map(|b| b.id.as_str())
             .collect();
         Self {
