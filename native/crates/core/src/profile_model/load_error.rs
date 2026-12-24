@@ -46,6 +46,12 @@ impl ProfileLoadError {
         }
     }
 
+    /// ONE-TIME (OT-8): the file is in the old layout (16 S303-S305, 04 S25): the caller shows the
+    /// sentence with **Update Files...**, and a last profile like that is no failed load (04 S22).
+    pub fn is_old_layout(&self) -> bool {
+        matches!(self, ProfileLoadError::Profile(text) if text == crate::error::OLD_LAYOUT_SENTENCE)
+    }
+
     /// The words for what happened, put before the detail in the log.
     fn what(&self) -> &'static str {
         match self {

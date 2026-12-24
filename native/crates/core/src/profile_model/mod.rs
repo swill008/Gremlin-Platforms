@@ -32,6 +32,8 @@ pub mod validity;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_load;
+#[cfg(test)]
 mod tests_ops;
 #[cfg(test)]
 mod tests_undo;
@@ -246,6 +248,9 @@ fn load_failure(text: &str, error: &GremlinError) -> ProfileLoadError {
     }
     match error {
         GremlinError::Profile(m) => ProfileLoadError::Profile(m.to_string()),
+        // ONE-TIME (OT-8): the old layout is a profile the program can't use until it is updated
+        // (04 S25); `ProfileLoadError::is_old_layout` tells the caller to offer Update Files.
+        GremlinError::OldLayout(m) => ProfileLoadError::Profile(m.clone()),
         GremlinError::Gremlin(m) => ProfileLoadError::Refused(m.to_string()),
         other => ProfileLoadError::Other(other.to_string()),
     }
@@ -290,59 +295,32 @@ fn required<'a>(
     })
 }
 
-/// `Library.from_xml`'s checks over its `./library/action` entries, in its order: an entry
-/// without an id or a type, then an id read twice (as UUIDs), the entries whose children
-/// come later taken pass after pass. The `ProfileError` text it raises.
+/// The checks over the `./library/action` entries (the boxes), in file order: an entry without an
+/// id or a type, then an id read twice (as UUIDs). The `ProfileError` text it raises.
 fn library_check(entries: &[&Element]) -> std::result::Result<(), String> {
     let mut parsed: HashSet<String> = HashSet::new();
-    let parse = |entry: &Element, parsed: &mut HashSet<String>| {
-        let id = normalize_uuid(entry.attribute("id").unwrap_or_default());
-        if parsed.insert(id.clone()) {
-            Ok(())
-        } else {
-            Err(format!("Duplicate library action entry with id '{id}'"))
-        }
-    };
-    let ready = |entry: &Element, parsed: &HashSet<String>| {
-        actions::child_ids(entry)
-            .iter()
-            .all(|c| parsed.contains(&normalize_uuid(c)))
-    };
-    let mut later = Vec::new();
     for entry in entries {
-        if entry.attribute("id").is_none() || entry.attribute("type").is_none() {
+        let (Some(id), Some(_)) = (entry.attribute("id"), entry.attribute("type")) else {
             return Err("Incomplete library action specification".to_owned());
+        };
+        let id = normalize_uuid(id);
+        if !parsed.insert(id.clone()) {
+            return Err(format!("Duplicate library action entry with id '{id}'"));
         }
-        if ready(entry, &parsed) {
-            parse(entry, &mut parsed)?;
-        } else {
-            later.push(*entry);
-        }
-    }
-    while !later.is_empty() {
-        let mut waiting = Vec::new();
-        for entry in &later {
-            if ready(entry, &parsed) {
-                parse(entry, &mut parsed)?;
-            } else {
-                waiting.push(*entry);
-            }
-        }
-        if waiting.len() == later.len() {
-            break;
-        }
-        later = waiting;
     }
     Ok(())
 }
 
 /// The load checks, in order, before the model reads the file: the version
 /// as `int()`, then `Settings.from_xml` (each required element, each value as `float()` /
-/// `int()`), then `Library.from_xml`'s first pass and passes (an incomplete entry, an id
-/// read twice, as UUIDs). What it fails with is a [`ProfileLoadError`].
+/// `int()`), then the library's entries (an incomplete entry, an id read twice, as UUIDs).
+/// What it fails with is a [`ProfileLoadError`].
 fn python_checks(root: &Element) -> std::result::Result<(), ProfileLoadError> {
     let version = whole_number_of(Some(root.attribute("version").unwrap_or("0").to_owned()))?;
-    if !u32::try_from(version).is_ok_and(|v| profile_xml::READABLE_VERSIONS.contains(&v)) {
+    // ONE-TIME (OT-8): an old-layout file is the reader's to name, whatever else is wrong in it.
+    if !u32::try_from(version).is_ok_and(|v| profile_xml::READABLE_VERSIONS.contains(&v))
+        || profile_xml::is_old_layout(root)
+    {
         return Ok(()); // the reader says which versions it reads
     }
     let settings = root
@@ -579,204 +557,140 @@ fn normalize_input(input: &mut Input) {
     }
 }
 
-/// Takes every `<action-id>` out of the library's actions that names an action the library
-/// doesn't have (05 S67, list 25). The message counts the links left out and names the inputs
-/// whose actions held them ("Button 3 (Default)"), an action no input reaches by its label;
-/// None when nothing was missing.
-fn leave_out_missing_children(doc: &mut Profile) -> Option<String> {
-    fn prune(element: &mut Element, known: &HashSet<String>) -> usize {
-        let before = element.children.len();
-        element.children.retain(|node| match node {
-            Node::Element(e) if e.tag == "action-id" => e
-                .text()
-                .is_some_and(|t| known.contains(&normalize_uuid(&t))),
-            _ => true,
-        });
-        let mut gone = before - element.children.len();
-        for node in &mut element.children {
-            if let Node::Element(e) = node {
-                gone += prune(e, known);
-            }
-        }
-        gone
-    }
+/// Takes out of the profile every connection (a start's or a box's) whose box the library doesn't
+/// have (05 S67, 04 S26): it is left out in memory, the file changes only at Save. The message
+/// counts the connections left out and names the inputs whose bindings held them ("Button 3
+/// (Default)"), a box no input reaches by its label; None when nothing was missing.
+fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
     let known: HashSet<String> = doc
         .library
         .iter()
-        .filter_map(|a| a.attribute("id").map(normalize_uuid))
+        .filter_map(|a| a.attribute("id").map(str::to_owned))
         .collect();
-    let mut holders: Vec<(String, usize)> = Vec::new();
-    for action in &mut doc.library {
-        let gone = prune(action, &known);
+    let mut total = 0;
+    let mut names: Vec<String> = Vec::new();
+    for input in &mut doc.inputs {
+        let mut gone = 0;
+        for binding in &mut input.bindings {
+            let before = binding.connections.len();
+            binding.connections.retain(|c| known.contains(&c.to));
+            gone += before - binding.connections.len();
+            for (at, connection) in binding.connections.iter_mut().enumerate() {
+                connection.order = u32::try_from(at + 1).unwrap_or(u32::MAX);
+            }
+        }
         if gone > 0 {
-            holders.push((action.attribute("id").unwrap_or_default().to_owned(), gone));
+            total += gone;
+            let name = missing_input_name(input);
+            if !names.contains(&name) {
+                names.push(name);
+            }
         }
     }
-    let total: usize = holders.iter().map(|(_, n)| n).sum();
+    let mut holders: Vec<String> = Vec::new();
+    for action in &mut doc.library {
+        let missing: Vec<String> = crate::flow::xml::connections_of(action)
+            .into_iter()
+            .filter(|c| !known.contains(&c.to))
+            .map(|c| c.id)
+            .collect();
+        for id in &missing {
+            crate::flow::xml::remove_connection(action, id);
+        }
+        if !missing.is_empty() {
+            total += missing.len();
+            holders.push(action.attribute("id").unwrap_or_default().to_owned());
+        }
+    }
     if total == 0 {
         return None;
     }
-    let mut names: Vec<String> = Vec::new();
-    for (id, _) in &holders {
-        let mut found = false;
-        for input in &doc.inputs {
-            let reaches = input.bindings.iter().any(|b| {
-                actions::reachable(&doc.library, std::slice::from_ref(&b.root_action))
+    if !holders.is_empty() {
+        // The boxes are named by the controls whose bindings reach them (the box's own label when
+        // none does).
+        let graph = crate::flow::FlowGraph::of(doc);
+        for id in &holders {
+            let reaching = graph.starts_reaching(id);
+            if reaching.is_empty() {
+                let label = doc
+                    .library
                     .iter()
-                    .any(|r| normalize_uuid(r) == normalize_uuid(id))
-            });
-            if reaches {
-                found = true;
-                let name = missing_input_name(input);
+                    .find(|a| a.attribute("id") == Some(id.as_str()))
+                    .map(action_label)
+                    .unwrap_or_default();
+                if !names.contains(&label) {
+                    names.push(label);
+                }
+            }
+            for start in reaching {
+                let name = missing_control_name(
+                    &start.device,
+                    &start.input_type,
+                    &start.input_id,
+                    &start.mode,
+                );
                 if !names.contains(&name) {
                     names.push(name);
                 }
             }
         }
-        if !found {
-            let label = doc
-                .library
-                .iter()
-                .find(|a| a.attribute("id") == Some(id.as_str()))
-                .map(action_label)
-                .unwrap_or_default();
-            if !names.contains(&label) {
-                names.push(label);
-            }
-        }
     }
     let (count, verb) = if total == 1 {
-        ("1 action is".to_owned(), "was")
+        (
+            "1 connection to a box this profile doesn't have".to_owned(),
+            "was",
+        )
     } else {
-        (format!("{total} actions are"), "were")
+        (
+            format!("{total} connections to boxes this profile doesn't have"),
+            "were",
+        )
     };
-    Some(format!(
-        "{count} missing from this profile and {verb} left out: {}.",
-        names.join(", ")
-    ))
+    Some(format!("{count} {verb} left out: {}.", names.join(", ")))
 }
 
 /// "Button 3 (Default)": an input as the message names it.
 fn missing_input_name(input: &Input) -> String {
-    let control =
-        crate::references::control_word(&input.device_id, &input.input_type, &input.input_id);
-    format!("{control} ({})", input.mode)
+    missing_control_name(
+        &input.device_id,
+        &input.input_type,
+        &input.input_id,
+        &input.mode,
+    )
 }
 
-/// The library read's passes: the ids (normalized) of the actions that can be
-/// read, each once every `<action-id>` it holds was read.
-fn resolvable_actions(library: &[Element]) -> HashSet<String> {
-    let mut done: HashSet<String> = HashSet::new();
-    let mut waiting: Vec<&Element> = library.iter().collect();
-    loop {
-        let before = waiting.len();
-        waiting.retain(|action| {
-            let ready = actions::child_ids(action)
-                .iter()
-                .all(|child| done.contains(&normalize_uuid(child)));
-            if ready {
-                if let Some(id) = action.attribute("id") {
-                    done.insert(normalize_uuid(id));
-                }
-            }
-            !ready
-        });
-        if waiting.is_empty() || waiting.len() == before {
-            return done;
-        }
-    }
+fn missing_control_name(device_id: &str, input_type: &str, input_id: &str, mode: &str) -> String {
+    let control = crate::references::control_word(device_id, input_type, input_id);
+    format!("{control} ({mode})")
 }
 
-/// The descriptor of an input read from a file: the device as
-/// its UUID text, the type's name, a key's id as the `(scan code, extended)` pair `from_xml`
-/// makes of it.
-pub(crate) fn python_descriptor_of(device_id: &str, input_type: &str, input_id: &str) -> String {
-    let kind = InputType::from_name(input_type).ok();
-    let number = crate::pyfloat::python_int(input_id);
-    let id = match (kind, &number) {
-        (Some(InputType::Keyboard), Some(number)) => {
-            let n = number.to_string().parse::<i64>().unwrap_or_default();
-            format!(
-                "({}, {})",
-                n & 0xFF,
-                if n >> 8 == 1 { "True" } else { "False" }
-            )
-        }
-        (_, Some(number)) => number.to_string(),
-        _ => input_id.to_owned(),
-    };
-    let name = kind.map_or_else(|| input_type.to_owned(), |k| k.name().to_owned());
-    format!("{}: {name} {id}", normalize_uuid(device_id))
-}
-
-fn python_descriptor(input: &Input) -> String {
-    python_descriptor_of(&input.device_id, &input.input_type, &input.input_id)
-}
-
-/// Reads one `<input>` element; `has_action` checks the
-/// bindings' root actions.
-fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Input> {
-    let text = |tag: &str| node.child(tag).and_then(Element::text);
-    let required = |tag: &str| {
-        text(tag).ok_or_else(|| {
-            profile_error(format!("Element input has no subelement with name {tag}"))
-        })
-    };
-    let device_id = required("device-id")?;
-    let input_type = required("input-type")?;
-    let input_id = required("input-id")?;
-    let mode = required("mode")?;
-    let kind = InputType::from_name(&input_type)?;
-    let mut bindings = Vec::new();
-    for entry in node.elements().filter(|e| e.tag == "action-configuration") {
-        let root_action = entry
-            .child("root-action")
-            .and_then(Element::text)
-            .ok_or_else(|| {
-                profile_error(
-                    "Element action-configuration has no subelement with name root-action",
-                )
-            })?;
-        if !has_action(&root_action) {
+/// Reads one `<input>` element (its binding starts, `profile_xml`'s reader); `has_box` says
+/// whether a connection's box is among the ones the caller has: a kept copy that names a box it
+/// doesn't hold can't be read (the load leaves such a connection out instead,
+/// [`leave_out_missing_connections`]).
+fn parse_input(node: &Element, has_box: impl Fn(&str) -> bool) -> Result<Input> {
+    // The four required entries, in the old program's order and words.
+    for tag in ["device-id", "input-type", "input-id", "mode"] {
+        if node.child(tag).and_then(Element::text).is_none() {
             return Err(profile_error(format!(
-                "{device_id}: {} {input_id} links to an invalid library item {root_action}",
-                kind.name()
+                "Element input has no subelement with name {tag}"
             )));
         }
-        let behavior = entry
-            .child("behavior")
-            .and_then(Element::text)
-            .ok_or_else(|| {
-                profile_error("Element action-configuration has no subelement with name behavior")
-            })?;
-        let behavior_type = InputType::from_name(&behavior)?;
-        let virtual_button = if needs_virtual_button(kind, behavior_type) {
-            Some(entry.child("virtual-button").cloned().ok_or_else(|| {
-                profile_error(format!(
-                    "Missing virtual-button entry for input {input_id} of device {device_id}"
-                ))
-            })?)
-        } else {
-            None
-        };
-        bindings.push(Binding {
-            root_action: root_action.trim().to_owned(),
-            behavior,
-            virtual_button,
-        });
     }
-    let osc_uid = text("osc-uid")
-        .map(|u| u.trim().to_owned())
-        .filter(|u| !u.is_empty());
-    let mut input = Input {
-        device_id,
-        input_type,
-        mode,
-        input_id,
-        osc_uid,
-        bindings,
-        action_name: text("action-name").unwrap_or_default(),
-    };
+    let mut input = profile_xml::read_input(node)?;
+    let kind = InputType::from_name(&input.input_type)?;
+    for binding in &input.bindings {
+        InputType::from_name(&binding.behavior)?;
+        if let Some(connection) = binding.connections.iter().find(|c| !has_box(&c.to)) {
+            return Err(profile_error(format!(
+                "{}: {} {} links to an invalid library item {}",
+                input.device_id,
+                kind.name(),
+                input.input_id,
+                connection.to
+            )));
+        }
+    }
     normalize_input(&mut input);
     Ok(input)
 }
@@ -870,6 +784,11 @@ fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     let entries: Vec<&Element> = library.iter().collect();
     library_check(&entries).map_err(profile_error)?;
     let node = parse_element(&snapshot.input).map_err(|e| unreadable(&snapshot.input, &e))?;
+    // ONE-TIME (OT-8): a kept copy made before the Binding Flow Editor (04 S25) is told by its
+    // shape, not read as a copy with no bindings.
+    if profile_xml::is_old_layout(&node) || library.iter().any(profile_xml::is_old_layout) {
+        return Err(GremlinError::old_layout());
+    }
     let input = parse_input(&node, |id| {
         library.iter().any(|a| a.attribute("id") == Some(id))
     })

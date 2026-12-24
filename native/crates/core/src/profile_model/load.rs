@@ -57,15 +57,19 @@ impl ProfileModel {
         model
     }
 
-    /// Reads a profile file's text; counts as saved.
+    /// Reads a profile file's text; counts as saved. Version 17 only: a file in the old layout
+    /// (16 S279, by number or by shape) is refused with [`GremlinError::old_layout`] and nothing
+    /// is made of it (the open profile stays as it was, 16 S303).
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
         // Parsed, the version checked, then the root reader reads the
         // settings first (the elements it requires), then the library, then the inputs.
         let root = profile_xml::parse_element(text)?;
-        let readable = root
-            .attribute("version")
-            .and_then(|v| v.trim().parse::<u32>().ok())
-            .is_some_and(|v| profile_xml::READABLE_VERSIONS.contains(&v));
+        // ONE-TIME (OT-8): an old-layout file is named before anything else is checked in it.
+        let readable = !profile_xml::is_old_layout(&root)
+            && root
+                .attribute("version")
+                .and_then(|v| v.trim().parse::<u32>().ok())
+                .is_some_and(|v| profile_xml::READABLE_VERSIONS.contains(&v));
         if readable {
             let settings = root
                 .elements()
@@ -77,17 +81,10 @@ impl ProfileModel {
         let mut model = Self::new_in(ctx);
         model.fpath = fpath;
         model.settings = Settings::from_element(&doc.settings);
-        let mut ids: HashSet<&str> = HashSet::new();
-        for action in &doc.library {
-            let (Some(id), Some(kind)) = (action.attribute("id"), action.attribute("type")) else {
-                return Err(profile_error("Incomplete library action specification"));
-            };
-            if !ids.insert(id) {
-                return Err(profile_error(format!(
-                    "Duplicate library action entry with id '{id}'"
-                )));
-            }
-            if let Some(known) = &ctx.known_action_types {
+        let entries: Vec<&Element> = doc.library.iter().collect();
+        library_check(&entries).map_err(profile_error)?;
+        if let Some(known) = &ctx.known_action_types {
+            for kind in doc.library.iter().filter_map(|a| a.attribute("type")) {
                 if !known.iter().any(|k| k == kind)
                     && !model.unknown_types.iter().any(|k| k == kind)
                 {
@@ -109,39 +106,13 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
-        // 05 S67 (list 25): a link to an action the file doesn't have is left out and told
-        // once; the file itself changes only at Save.
-        if let Some(text) = leave_out_missing_children(&mut doc) {
+        // 05 S67, 04 S26: a connection to a box the file doesn't have is left out and told once;
+        // the file itself changes only at Save. A loop with no Wait box is no load error: the
+        // graph lists it, Health names it and a Run leaves its boxes out (04 S105).
+        if let Some(text) = leave_out_missing_connections(&mut doc) {
             model.load_warnings.push(text);
         }
-        // An action is read once every action it holds is;
-        // one that holds an action the file doesn't have (or one of those) is left out
-        // ("action resolution chain"), and a binding to it stops the load below.
-        let library_ids = resolvable_actions(&doc.library);
-        if library_ids.len() < doc.library.len() {
-            log::error!(target: "system", "Loading profile failed due to action resolution chain");
-            doc.library.retain(|a| {
-                a.attribute("id")
-                    .is_some_and(|id| library_ids.contains(&normalize_uuid(id)))
-            });
-        }
         let inputs = doc.inputs.clone();
-        // A binding whose root action the library doesn't
-        // have stops the load (a recovery copy or a Run copy of a profile with an unfinished
-        // action inside another has one: the XML writer leaves the unfinished action out).
-        for input in &inputs {
-            let mut shown = input.clone();
-            normalize_input(&mut shown);
-            for binding in &shown.bindings {
-                if !library_ids.contains(&normalize_uuid(&binding.root_action)) {
-                    return Err(profile_error(format!(
-                        "{} links to an invalid library item {}",
-                        python_descriptor(&shown),
-                        normalize_uuid(&binding.root_action)
-                    )));
-                }
-            }
-        }
         model.doc = doc;
         model.doc.version = profile_xml::CURRENT_VERSION;
         model.check_startup_mode();
@@ -150,18 +121,12 @@ impl ProfileModel {
             if let Some(missing) = model.read_osc_input(&mut input) {
                 model.osc_missing.push(missing);
             }
-            let key = InputKey::of(&input);
-            for binding in &input.bindings {
-                if let Ok(behavior) = InputType::from_name(&binding.behavior) {
-                    let root = binding.root_action.clone();
-                    model.bind_behavior(&root, behavior, &key.descriptor());
-                }
-            }
             model.group_mut(&input.device_id).push(input);
         }
         model.warn_unlisted_modes();
         model.warn_missing_osc();
         model.sync();
+        // Opening changes nothing the file doesn't hold: the profile counts as saved (04 S25).
         let text = model.xml_text();
         model.set_saved(text);
         Ok(model)

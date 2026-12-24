@@ -6,7 +6,7 @@
 //! only asks: [`ActionRules::errors`] gives the error messages of one action's data
 //! (Warnings never make an action invalid, so they are not asked for).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fmt;
 
 use crate::device_zip::OscResolved;
@@ -163,8 +163,6 @@ pub struct ActionRules {
     entries: HashMap<String, Entry>,
     templates: HashMap<String, Template>,
     writers: HashMap<String, WriteHook>,
-    /// The action tags that reuse an action by default.
-    reuse: HashSet<String>,
 }
 
 impl fmt::Debug for ActionRules {
@@ -230,16 +228,6 @@ impl ActionRules {
         self.templates.insert(tag.to_owned(), template);
     }
 
-    /// Marks an action type that `Library.create` hands back an action of when an input
-    /// already uses one (Merge Axis).
-    pub fn register_reuse_by_default(&mut self, tag: &str) {
-        self.reuse.insert(tag.to_owned());
-    }
-
-    pub fn reuses_by_default(&self, tag: &str) -> bool {
-        self.reuse.contains(tag)
-    }
-
     /// A new action of this type (None: the type has no template, or can't be created).
     pub fn create(
         &self,
@@ -261,9 +249,12 @@ impl ActionRules {
         tags
     }
 
-    /// The shown name of an action type (None: no rule registered for it).
+    /// The shown name of an action type: the registry's (`action_registry`, 16 S16), else the
+    /// name its rule was registered with (None: neither knows the tag).
     pub fn name_of(&self, tag: &str) -> Option<&'static str> {
-        self.entries.get(tag).map(|e| e.name)
+        crate::action_registry::get(tag)
+            .map(|declaration| declaration.name)
+            .or_else(|| self.entries.get(tag).map(|e| e.name))
     }
 
     /// Every error of this action.

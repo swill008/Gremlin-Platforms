@@ -4,6 +4,7 @@
 //! same edits (R-PROFILE's script: golden samples loaded, `uuid.uuid4` counting from 1).
 
 use super::*;
+use crate::flow::FlowGraph;
 use crate::profile_xml::{read, write, Mode};
 
 const ACTIONS_ALL: &str = include_str!("../../../../../test/golden_files/profile/actions_all.xml");
@@ -235,7 +236,7 @@ fn settings_follow_python() {
 /// message at opening), as the unnamed and listed-twice modes are. Old code only logged them.
 #[test]
 fn load_warnings_say_a_missing_parent_and_a_loop_of_parents() {
-    let text = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+    let text = "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode>\
                 <macro-default-delay>0.05</macro-default-delay></settings><modes>\
                 <mode parent=\"Nope\">A</mode><mode parent=\"C\">B</mode><mode parent=\"B\">C</mode>\
                 </modes></profile>";
@@ -250,15 +251,15 @@ fn load_warnings_say_a_missing_parent_and_a_loop_of_parents() {
 
 #[test]
 fn load_warnings_name_odd_modes_and_unknown_actions() {
-    let text = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><modes><mode>A</mode><mode>A</mode><mode> </mode>\
+    let text = "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><modes><mode>A</mode><mode>A</mode><mode> </mode>\
                 </modes><inputs><input><device-id>d</device-id><input-type>button</input-type>\
-                <mode>Gone</mode><input-id>1</input-id><action-configuration>\
-                <root-action>r</root-action><behavior>button</behavior>\
-                </action-configuration></input></inputs><library>\
-                <action id=\"r\" type=\"root\"><actions/></action>\
+                <mode>Gone</mode><input-id>1</input-id><binding id=\"s1\">\
+                <behavior>button</behavior><connect id=\"c1\" to=\"r\"/>\
+                </binding></input></inputs><library>\
+                <action id=\"r\" type=\"map-to-vjoy\"/>\
                 <action id=\"z\" type=\"gizmo\"/></library></profile>";
     let ctx = LoadContext {
-        known_action_types: Some(vec!["root".into()]),
+        known_action_types: Some(vec!["map-to-vjoy".into()]),
         ..LoadContext::default()
     };
     let model = ProfileModel::load(text, None, &ctx).unwrap();
@@ -272,13 +273,13 @@ fn load_warnings_name_odd_modes_and_unknown_actions() {
 
 #[test]
 fn duplicate_or_incomplete_actions_are_refused() {
-    let dup = "<profile version=\"16\"><library><action id=\"a\" type=\"root\"/>\
-               <action id=\"a\" type=\"root\"/></library></profile>";
+    let dup = "<profile version=\"17\"><library><action id=\"a\" type=\"map-to-vjoy\"/>\
+               <action id=\"a\" type=\"map-to-vjoy\"/></library></profile>";
     assert!(matches!(
         ProfileModel::load(dup, None, &LoadContext::default()),
         Err(GremlinError::Profile(_))
     ));
-    let partial = "<profile version=\"16\"><library><action id=\"a\"/></library></profile>";
+    let partial = "<profile version=\"17\"><library><action id=\"a\"/></library></profile>";
     assert!(ProfileModel::load(partial, None, &LoadContext::default()).is_err());
 }
 
@@ -407,9 +408,8 @@ fn mode_edits_are_refused_while_a_run_goes() {
 }
 
 /// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): every edit surface of the model (a binding's edits,
-/// an action's edits, the action tree, the scripts) does nothing while a Run goes, changes
-/// nothing and counts as no edit; settings the spec does not list stay editable; after Stop
-/// each works.
+/// a box's edits, the scripts) does nothing while a Run goes, changes nothing and counts as no
+/// edit; settings the spec does not list stay editable; after Stop each works.
 #[test]
 fn profile_edits_are_refused_while_a_run_goes() {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -419,9 +419,9 @@ fn profile_edits_are_refused_while_a_run_goes() {
     let two = key(STICK, InputType::JoystickButton, 2, "Default");
     let axis = key(STICK, InputType::JoystickAxis, 1, "Default");
     let nine = key(STICK, InputType::JoystickButton, 9, "Default");
-    let root = model.input(&two).unwrap().bindings[0].root_action.clone();
-    let binding = model.input(&two).unwrap().bindings[0].clone();
-    let spare = model.create_root();
+    let start = model.starts_of(&two)[0].clone();
+    let axis_start = model.starts_of(&axis)[0].clone();
+    let a_box = FlowGraph::of(model.document()).reach(&[start.as_str()])[0].clone();
     model.add_script("inside.py", Vec::new()).unwrap();
     let running = Arc::new(AtomicBool::new(true));
     let flag = Arc::clone(&running);
@@ -429,21 +429,18 @@ fn profile_edits_are_refused_while_a_run_goes() {
     model.mark_clean();
     let before = model.xml_text();
     assert!(model.set_action_name(&two, "Fire").is_err());
-    assert_eq!(model.add_binding(&nine), "");
-    assert!(model.remove_binding(&two, 0).is_err());
-    assert!(model.insert_binding(&two, 0, binding.clone()).is_err());
+    assert!(model.add_start(&nine, InputType::JoystickButton).is_err());
+    assert!(model.remove_start(&start).is_err());
     assert!(model
-        .set_behavior(&axis, 0, InputType::JoystickButton)
+        .set_behavior(&axis_start, InputType::JoystickButton)
         .is_err());
     assert!(model
-        .set_virtual_button(&axis, 0, Element::new("virtual-button"))
+        .set_virtual_button(&axis_start, Some(Element::new("virtual-button")))
         .is_err());
-    assert!(model.edit_action(&root, |_| ()).is_none());
-    assert!(model.edit_action_unnoted(&root, |_| ()).is_none());
-    assert!(model.edit_action_counted(&root, 2, |_| ()).is_none());
-    assert!(model.insert_action(&root, "actions", None, &spare).is_err());
-    assert!(model.remove_action(&root, "actions", 0).is_err());
-    assert!(model.move_action(&root, "actions", 0, 1).is_err());
+    assert!(model.set_note(&start, "Fire").is_err());
+    assert!(model.edit_action(&a_box, |_| ()).is_none());
+    assert!(model.edit_action_unnoted(&a_box, |_| ()).is_none());
+    assert!(model.edit_action_counted(&a_box, 2, |_| ()).is_none());
     assert!(model.add_script("other.py", Vec::new()).is_err());
     assert!(model.remove_script("inside.py", "Instance 1").is_none());
     assert!(model
@@ -477,20 +474,17 @@ fn profile_edits_are_refused_while_a_run_goes() {
     model.edit_settings(|s| s.set_vjoy_as_input(2, false));
     model.edit_settings(|s| s.set_initial_vjoy_axis_value(1, 2, 0.0));
     model.set_action_name(&two, "Fire").unwrap();
-    let id = model.add_binding(&nine);
+    let id = model.add_start(&nine, InputType::JoystickButton).unwrap();
     assert!(!id.is_empty());
-    model.remove_binding(&two, 0).unwrap();
-    model.insert_binding(&two, 0, binding).unwrap();
     model
-        .set_behavior(&axis, 0, InputType::JoystickButton)
+        .set_behavior(&axis_start, InputType::JoystickButton)
         .unwrap();
     model
-        .set_virtual_button(&axis, 0, Element::new("virtual-button"))
+        .set_virtual_button(&axis_start, Some(Element::new("virtual-button")))
         .unwrap();
-    assert!(model.edit_action(&root, |_| ()).is_some());
-    model.insert_action(&root, "actions", None, &spare).unwrap();
-    model.move_action(&root, "actions", 0, 0).unwrap();
-    model.remove_action(&root, "actions", 0).unwrap();
+    model.set_note(&start, "Fire").unwrap();
+    assert!(model.edit_action(&a_box, |_| ()).is_some());
+    model.remove_start(&start).unwrap();
     model.add_script("other.py", Vec::new()).unwrap();
     model
         .rename_script("inside.py", "Instance 1", "Zed")
@@ -663,7 +657,7 @@ fn redo_of_an_added_mode_brings_its_bindings_back() {
     model.edit_modes(&added("Extra")).unwrap();
     let input = key(STICK, InputType::JoystickButton, 1, "Extra");
     model.get_or_create_input(&input);
-    model.add_binding(&input);
+    model.add_start(&input, InputType::JoystickButton).unwrap();
     model.undo_modes().unwrap().1.unwrap();
     assert_eq!(model.mode_names(), ["Default"]);
     assert_eq!(model.inputs().count(), 0);
@@ -746,44 +740,11 @@ fn rename_reaches_change_mode_and_script_settings() {
 // ---- bindings and behaviour -------------------------
 
 #[test]
-fn binding_edits_write_what_python_writes() {
-    let mut model = load(ACTIONS_ALL);
-    python_ids(&mut model, 45);
-    let nine = key(STICK, InputType::JoystickButton, 9, "Default");
-    model.add_binding(&nine);
-    model.add_binding(&nine);
-    let two = key(STICK, InputType::JoystickButton, 2, "Default");
-    model.remove_binding(&two, 0).unwrap();
-    same_text(
-        "bindings_1",
-        &model.xml_text(),
-        include_str!("testdata/bindings_1.xml"),
-    );
-
-    let hat = key(STICK, InputType::JoystickHat, 1, "Combat");
-    model.add_binding(&hat);
-    model
-        .set_behavior(&hat, 0, InputType::JoystickButton)
-        .unwrap();
-    let axis = key(STICK, InputType::JoystickAxis, 1, "Default");
-    model
-        .set_behavior(&axis, 0, InputType::JoystickButton)
-        .unwrap();
-    same_text(
-        "bindings_2",
-        &model.xml_text(),
-        include_str!("testdata/bindings_2.xml"),
-    );
-    assert!(model.remove_binding(&two, 0).is_err());
-}
-
-#[test]
 fn the_same_behaviour_again_changes_nothing() {
     let mut model = load(ACTIONS_ALL);
     let axis = key(STICK, InputType::JoystickAxis, 1, "Default");
-    model
-        .set_behavior(&axis, 0, InputType::JoystickAxis)
-        .unwrap();
+    let start = model.starts_of(&axis)[0].clone();
+    model.set_behavior(&start, InputType::JoystickAxis).unwrap();
     assert!(!model.has_unsaved_changes());
 }
 
@@ -793,112 +754,6 @@ fn action_name_is_saved() {
     let two = key(STICK, InputType::JoystickButton, 2, "Default");
     model.set_action_name(&two, "Gear").unwrap();
     assert!(model.xml_text().contains("<action-name>Gear</action-name>"));
-}
-
-// ---- library -------------------------
-
-fn tiny() -> ProfileModel {
-    let mut model = ProfileModel::new();
-    python_ids(&mut model, 1);
-    model
-}
-
-#[test]
-fn release_removes_unused_actions_recursively() {
-    // Library remove-unused, recursive.
-    let mut model = tiny();
-    let top = model.create_root();
-    let middle = model.create_root();
-    let leaf = model.create_root();
-    model.insert_action(&top, "actions", None, &middle).unwrap();
-    model
-        .insert_action(&middle, "actions", None, &leaf)
-        .unwrap();
-    let taken = model.remove_action(&top, "actions", 0).unwrap();
-    assert_eq!(taken, middle);
-    model.release(std::slice::from_ref(&middle));
-    assert!(model.action(&middle).is_none());
-    assert!(model.action(&leaf).is_none());
-    assert!(model.action(&top).is_some());
-}
-
-#[test]
-fn a_shared_action_stays_while_an_input_uses_it() {
-    let mut model = tiny();
-    let a = key(STICK, InputType::JoystickButton, 1, "Default");
-    let b = key(STICK, InputType::JoystickButton, 2, "Default");
-    let root_a = model.add_binding(&a);
-    let root_b = model.add_binding(&b);
-    let shared = model.create_root();
-    model
-        .insert_action(&root_a, "actions", None, &shared)
-        .unwrap();
-    model
-        .insert_action(&root_b, "actions", None, &shared)
-        .unwrap();
-    assert_eq!(model.users_of(&shared), [a.clone(), b.clone()]);
-    model.drop_inputs(STICK, std::slice::from_ref(&a));
-    assert!(model.action(&shared).is_some());
-    assert!(model.action(&root_a).is_none());
-    model.drop_inputs(STICK, &[b]);
-    assert!(model.action(&shared).is_none());
-}
-
-#[test]
-fn the_file_gets_only_what_inputs_use() {
-    let mut model = tiny();
-    let a = key(STICK, InputType::JoystickButton, 1, "Default");
-    model.add_binding(&a);
-    let loose = model.create_root();
-    assert!(model.action(&loose).is_some());
-    assert!(!model.xml_text().contains(&loose));
-}
-
-#[test]
-fn actions_insert_remove_and_move_in_a_container() {
-    let mut model = load(ACTIONS_ALL);
-    let root = "9f36fc0b-e362-5169-bd56-084a6cf1db8e";
-    let ids = model.container(root, "actions").unwrap();
-    assert_eq!(ids.len(), 4);
-    model.move_action(root, "actions", 0, 3).unwrap();
-    let moved = model.container(root, "actions").unwrap();
-    assert_eq!(moved[3], ids[0]);
-    assert_eq!(moved[0], ids[1]);
-    model
-        .insert_action(root, "actions", Some(1), &ids[0])
-        .unwrap();
-    assert_eq!(model.container(root, "actions").unwrap()[1], ids[0]);
-    assert!(model.remove_action(root, "actions", 9).is_err());
-    assert!(model.insert_action(root, "nope", None, &ids[0]).is_err());
-    assert!(model
-        .insert_action(root, "actions", None, "missing")
-        .is_err());
-    // Containers of other shapes: Tempo's lists, an empty Chain step, a hat direction.
-    let tempo = "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112";
-    assert_eq!(model.container(tempo, "long-actions").unwrap().len(), 2);
-    let chain = "30b0b50b-7349-5a0e-ad2d-d8b926a78168";
-    model
-        .insert_action(chain, "chain-1", None, &ids[0])
-        .unwrap();
-    assert_eq!(model.container(chain, "chain-1").unwrap(), [ids[0].clone()]);
-    let hat = "3b09ef63-6753-595e-87c5-3b1bb848249c";
-    assert_eq!(model.container(hat, "South").unwrap(), Vec::<String>::new());
-}
-
-#[test]
-fn loaded_actions_take_their_bindings_input_type() {
-    // 05 S164: Axis Delta's and Hat Buttons' children are buttons.
-    let model = load(ACTIONS_ALL);
-    let axis_root = "69a42b5a-c478-5b20-8fdd-0336752fa946";
-    assert_eq!(model.behavior_of(axis_root), Some(InputType::JoystickAxis));
-    let delta = "624e0a51-906a-5e98-b594-b4e04a61890e";
-    assert_eq!(model.behavior_of(delta), Some(InputType::JoystickAxis));
-    let positive = "7073f0f2-99f8-5a73-9d3d-6369514a9ea7";
-    // Also directly under an axis root (Default axis 2), which reads first: axis.
-    assert!(model.behavior_of(positive).is_some());
-    let hat_button_child = "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db";
-    assert!(model.behavior_of(hat_button_child).is_some());
-    assert_eq!(model.behavior_of("missing"), None);
 }
 
 // ---- swaps, drops, snapshots -------------
@@ -1021,8 +876,8 @@ fn added_inputs_get_new_ids_when_theirs_are_taken() {
     assert_eq!(added.len(), 1);
     assert_eq!(added[0].device_id, THROTTLE);
     assert_eq!(model.library().len(), count + snapshot.actions.len());
-    let root = &model.input(&added[0]).unwrap().bindings[0].root_action;
-    assert!(root.starts_with("00000000-0000-4000-8000-000000000"));
+    let first = &model.input(&added[0]).unwrap().bindings[0].connections[0].to;
+    assert!(first.starts_with("00000000-0000-4000-8000-000000000"));
     // Without remap, the same ids clash: nothing changes.
     let before = model.xml_text();
     let bad = model.add_inputs(THROTTLE, &["<input/>".to_owned()], &[], false);
@@ -1089,18 +944,11 @@ fn unknown_sections_are_dropped_on_save_byte_for_byte_as_python_does() {
     assert_eq!(String::from_utf8(written).unwrap(), expected);
 }
 
-const SETTINGS: &str = "<settings><startup-mode>Last Active</startup-mode>\
-                        <macro-default-delay>0.05</macro-default-delay></settings>";
-
-fn bound_to(root: &str, library: &str, kind: &str, id: u32) -> String {
+/// An empty version 17 profile with these settings.
+fn bound_to(settings: &str) -> String {
     format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input>\
-         <device-id>{{{}}}</device-id><input-type>{kind}</input-type><mode>Default</mode>\
-         <input-id>{id}</input-id><action-configuration><root-action>{root}</root-action>\
-         <behavior>button</behavior></action-configuration></input></inputs>{SETTINGS}\
-         <library>{library}</library><modes><mode>Default</mode></modes><scripts/><devices/>\
-         </profile>",
-        STICK.to_uppercase()
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs/>{settings}<library/>\
+         <modes><mode>Default</mode></modes><scripts/><devices/></profile>"
     )
 }
 
@@ -1111,95 +959,22 @@ fn load_error(text: &str) -> String {
     }
 }
 
-/// The old program's `InputItemBinding.from_xml`, and its UUID compare: the message names the device
-/// as `str(UUID)` and a key's id as `(scan, extended)` (`profile_host`'s
-/// `dangling_*` steps).
-#[test]
-fn a_binding_to_an_action_the_library_lacks_stops_the_load_in_pythons_words() {
-    let root = "AAAAAAAA-0000-4000-8000-000000000001";
-    assert_eq!(
-        load_error(&bound_to(root, "", "key", 286)),
-        format!(
-            "{STICK}: key (30, True) links to an invalid library item {}",
-            root.to_lowercase()
-        )
-    );
-    // The same id in another spelling is the same action.
-    let library = "<action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\">\
-                   <actions/></action>";
-    ProfileModel::load(
-        &bound_to(root, library, "button", 3),
-        None,
-        &LoadContext::default(),
-    )
-    .unwrap();
-}
-
-/// 05 S67 (list 25), was the old program's "action resolution chain": a link to an action the file
-/// doesn't have is left out, the profile opens, one message counts and names it, and the
-/// model counts as saved (the file changes only at Save).
-#[test]
-fn a_link_to_a_missing_action_is_left_out_and_told_once() {
-    let root = "aaaaaaaa-0000-4000-8000-000000000001";
-    let library = format!(
-        "<action id=\"{root}\" type=\"root\"><actions>\
-         <action-id>aaaaaaaa-0000-4000-8000-000000000009</action-id></actions></action>"
-    );
-    let model = ProfileModel::load(
-        &bound_to(root, &library, "button", 3),
-        None,
-        &LoadContext::default(),
-    )
-    .expect("a missing child action doesn't stop the load");
-    assert_eq!(
-        model.load_warnings(),
-        ["1 action is missing from this profile and was left out: Button 3 (Default)."]
-    );
-    assert!(
-        !model.xml_text().contains("000000000009"),
-        "the link is gone from the model"
-    );
-}
-
-#[test]
-fn several_missing_links_are_counted_in_the_plural() {
-    let root = "aaaaaaaa-0000-4000-8000-000000000001";
-    let library = format!(
-        "<action id=\"{root}\" type=\"root\"><actions>\
-         <action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id>\
-         <action-id>aaaaaaaa-0000-4000-8000-000000000009</action-id></actions></action>"
-    );
-    let model = ProfileModel::load(
-        &bound_to(root, &library, "button", 3),
-        None,
-        &LoadContext::default(),
-    )
-    .unwrap();
-    assert_eq!(
-        model.load_warnings(),
-        ["2 actions are missing from this profile and were left out: Button 3 (Default)."]
-    );
-}
-
 /// The old program's `Settings.from_xml`: a profile with no `<settings>` is refused.
 #[test]
 fn a_profile_without_settings_is_refused() {
-    let text = bound_to("x", "", "button", 1).replace(SETTINGS, "");
+    let text = bound_to("");
     assert_eq!(load_error(&text), "Missing settings node in profile.");
 }
 
 /// The old program's `Settings.from_xml` requires `startup-mode` and `macro-default-delay`.
 #[test]
 fn the_settings_python_requires_are_required() {
-    let text = bound_to("x", "", "button", 1).replace(SETTINGS, "<settings/>");
+    let text = bound_to("<settings/>");
     assert_eq!(
         load_error(&text),
         "Element settings has no subelement with name startup-mode"
     );
-    let text = bound_to("x", "", "button", 1).replace(
-        SETTINGS,
-        "<settings><startup-mode>Last Active</startup-mode></settings>",
-    );
+    let text = bound_to("<settings><startup-mode>Last Active</startup-mode></settings>");
     assert_eq!(
         load_error(&text),
         "Element settings has no subelement with name macro-default-delay"
