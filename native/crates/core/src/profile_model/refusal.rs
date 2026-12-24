@@ -16,6 +16,11 @@ impl Refusal {
     pub fn running() -> Self {
         Self(PROFILE_RUNNING.to_owned())
     }
+
+    /// Nothing is put back into a mode that is gone (04 S48): today's words of `put_input`.
+    pub fn mode_not_in_profile(mode: &str) -> Self {
+        Self(format!("The mode '{mode}' isn't in the profile."))
+    }
 }
 
 impl std::fmt::Display for Refusal {
