@@ -187,8 +187,9 @@ macro_rules! forward_profile {
         fn leaves_of(
             &self,
             reals: &[Option<$crate::binding_pages::control_layout::InputKey>],
+            facts: Option<&dyn gremlin_core::usages::UsageFacts>,
         ) -> Vec<Vec<$crate::binding_pages::control_layout::Leaf>> {
-            self.$field.leaves_of(reals)
+            self.$field.leaves_of(reals, facts)
         }
         fn details_of(
             &self,

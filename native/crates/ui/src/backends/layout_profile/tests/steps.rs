@@ -432,7 +432,7 @@ fn a_build_asks_every_row_s_scan_and_leaves_under_one_lock() {
         .map(|(kind, id)| layout.find_input(STICK, *kind, *id, "Default"))
         .collect();
     let before = locks();
-    let leaves = layout.leaves_of(&reals);
+    let leaves = layout.leaves_of(&reals, Some(&once));
     assert_eq!(locks() - before, 1, "one lock for the build's leaves");
     assert_eq!(found.len(), rows.len(), "in the rows' order");
     assert_eq!(leaves.len(), rows.len());

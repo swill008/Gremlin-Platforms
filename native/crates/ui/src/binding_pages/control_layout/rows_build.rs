@@ -137,8 +137,14 @@ impl<P: Page> ControlLayout<P> {
     /// `_rebuild`.
     pub fn rebuild(&mut self) {
         let mode = self.mode.clone();
-        self.page.before_rebuild(&mode);
-        gremlin_core::trace_response::timed("list.bindings_rows", || self.rebuild_rows());
+        // One set of the program's answers for the whole build, one snapshot of the program, passed
+        // to the page's own asks and to every parent's scan: a question is asked once for the
+        // page, not once per row or per ask.
+        let source = self.page.build_facts();
+        let once = source.as_deref().map(|facts| AskOnce::new(facts));
+        let facts = once.as_ref().map(|o| o as &dyn UsageFacts);
+        self.page.before_rebuild(&mode, facts);
+        gremlin_core::trace_response::timed("list.bindings_rows", || self.rebuild_rows(facts));
         self.page.after_rebuild();
     }
 
@@ -169,7 +175,7 @@ impl<P: Page> ControlLayout<P> {
         found.into_iter().map(Some).collect()
     }
 
-    fn rebuild_rows(&mut self) {
+    fn rebuild_rows(&mut self, facts: Option<&dyn UsageFacts>) {
         let mut rows: Vec<Row> = Vec::new();
         let mut folders: Vec<String> = vec![String::new()];
         folders.extend(self.page.group_names());
@@ -187,12 +193,7 @@ impl<P: Page> ControlLayout<P> {
                 .find(|(k, _)| *k == (item.kind, item.id))
                 .map(|(_, p)| p.clone())
         };
-        // One set of the program's answers for the whole build, passed to every parent's scan,
-        // so a question is asked once for the page, not once per row.
-        let source = self.page.build_facts();
-        let once = source.as_deref().map(|facts| AskOnce::new(facts));
-        let once = once.as_ref().map(|o| o as &dyn UsageFacts);
-        let mut details = self.rows_details(&all, once);
+        let mut details = self.rows_details(&all, facts);
         for folder in &folders {
             let members: Vec<usize> = (0..all.len())
                 .filter(|&n| all[n].group_str() == folder)

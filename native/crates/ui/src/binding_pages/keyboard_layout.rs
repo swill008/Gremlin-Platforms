@@ -815,7 +815,11 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
     fn identifier(&self, _kind: InputType, id: i64) -> String {
         id.to_string()
     }
-    fn before_rebuild(&mut self, _mode: &str) {
+    fn before_rebuild(
+        &mut self,
+        _mode: &str,
+        _facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+    ) {
         // A notice that came during a step and found the store busy.
         if self.store.reload.take() {
             self.store.load(&self.b);

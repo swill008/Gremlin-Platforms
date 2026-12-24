@@ -12,46 +12,16 @@ use serde_json::json;
 
 use super::*;
 use crate::backends::device_map_pairing::count_facts::CountingFacts;
+use crate::backends::layout_profile::test_world::button_rows_profile;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::qt_base::{EventQueue, MemoryPage};
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
-fn uid(n: usize) -> String {
-    format!("00000000-0000-4000-8000-{n:012}")
-}
-
-/// A profile of `rows` button inputs, each with one binding to its own Map to vJoy box.
-fn profile_text(rows: usize) -> String {
-    let (mut inputs, mut library) = (String::new(), String::new());
-    for n in 1..=rows {
-        let (a, start, connection) = (uid(n), uid(n + 1000), uid(n + 2000));
-        inputs.push_str(&format!(
-            "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-             <mode>Default</mode><input-id>{n}</input-id>\
-             <binding id=\"{start}\"><behavior>button</behavior>\
-             <connect id=\"{connection}\" to=\"{a}\"/></binding></input>"
-        ));
-        library.push_str(&format!(
-            "<action id=\"{a}\" type=\"map-to-vjoy\">\
-             <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
-             <property type=\"int\"><name>vjoy-input-id</name><value>{n}</value></property>\
-             <property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property>\
-             </action>"
-        ));
-    }
-    format!(
-        "<profile version=\"17\"><inputs>{inputs}</inputs><settings>\
-         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
-         <macro-delay-source>options</macro-delay-source></settings>\
-         <library>{library}</library><modes><mode>Default</mode></modes></profile>"
-    )
-}
-
 /// The graphs one rebuild of `rows` bound rows makes: `(FlowGraph::of, SummaryView::of)`.
 fn graphs_of_a_rebuild(rows: usize) -> (usize, usize) {
     gremlin_actions::registry::install();
-    let world = TestWorld::from_xml(&profile_text(rows));
+    let world = TestWorld::from_xml(&button_rows_profile(STICK, rows));
     world.set_facts(Arc::new(CountingFacts::new()));
     let items: Vec<_> = (1..=rows)
         .map(|n| json!({"kind": "button", "id": n, "system_name": format!("Button {n}")}))
@@ -77,11 +47,47 @@ fn graphs_of_a_rebuild(rows: usize) -> (usize, usize) {
 fn a_rebuild_makes_the_same_graphs_however_many_rows_are_bound() {
     let few = graphs_of_a_rebuild(3);
     let many = graphs_of_a_rebuild(12);
-    eprintln!("graphs per rebuild: 3 rows {few:?}, 12 rows {many:?}");
     assert_eq!(few, many, "graphs per rebuild must not grow with the rows");
     assert!(few.0 >= 1, "the counter sees the graphs ({few:?})");
     assert!(
         few.0 <= 4 && few.1 <= 2,
         "a rebuild is a few graphs, not one per row: {few:?}"
     );
+}
+
+/// The graphs `leaves_of` makes for `rows` bound rows (Device Bindings' Output choices):
+/// `(FlowGraph::of, SummaryView::of)`.
+fn graphs_of_leaves_of(rows: usize) -> (usize, usize) {
+    gremlin_actions::registry::install();
+    let world = TestWorld::from_xml(&button_rows_profile(STICK, rows));
+    world.set_facts(Arc::new(CountingFacts::new()));
+    let layout = world.profile(STICK);
+    let reals: Vec<Option<InputKey>> = (1..=rows as i64)
+        .map(|n| layout.find_input(STICK, InputType::JoystickButton, n, "Default"))
+        .collect();
+    assert!(
+        reals.iter().all(Option::is_some),
+        "every row is in the profile"
+    );
+    build_count::reset();
+    let leaves = layout.leaves_of(&reals, None);
+    assert!(
+        leaves.iter().all(|l| l.len() == 1),
+        "each row has its one leaf"
+    );
+    build_count::counts()
+}
+
+/// `leaves_of` makes one `SummaryView` for every row's leaves, not one per row: the same count
+/// for 3 rows as for 12 (a guard on the real profile; it fails if `leaves_of` goes back to a
+/// view per row, which the pre-ROWS-PERF-2 code, with no `leaves_of`, did through `leaves`).
+#[test]
+fn leaves_of_makes_the_same_graphs_however_many_rows_are_asked() {
+    let few = graphs_of_leaves_of(3);
+    let many = graphs_of_leaves_of(12);
+    assert_eq!(
+        few, many,
+        "graphs per leaves_of must not grow with the rows"
+    );
+    assert_eq!(few.1, 1, "one SummaryView for every row's leaves: {few:?}");
 }

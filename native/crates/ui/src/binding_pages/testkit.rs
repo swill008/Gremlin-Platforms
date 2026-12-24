@@ -856,9 +856,16 @@ impl ProfileAccess for FakePage {
             .map(|at| Self::leaves_of(&self.inputs[at].seqs))
             .unwrap_or_default()
     }
-    fn leaves_of(&self, reals: &[Option<InputKey>]) -> Vec<Vec<Leaf>> {
+    fn leaves_of(
+        &self,
+        reals: &[Option<InputKey>],
+        _facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+    ) -> Vec<Vec<Leaf>> {
         self.leaves_of_calls.set(self.leaves_of_calls.get() + 1);
-        reals.iter().map(|real| self.leaves(real.as_ref())).collect()
+        reals
+            .iter()
+            .map(|real| self.leaves(real.as_ref()))
+            .collect()
     }
     fn build_facts(
         &self,

@@ -605,9 +605,10 @@ fn the_control_api_s_page_calls_are_refused_with_the_same_sentence() {
     assert_eq!(m.layout_off_reason(), "");
 }
 
-/// Fails on the old code (`before_rebuild` asked `leaves` once per row, and the fake has no
-/// `leaves_of` counter to read there): the Output choices of a build come from ONE `leaves_of`
-/// call for every row, so the real profile walks its connections once, not once per row.
+/// Does not compile on the old code (the fake has no `leaves_of` counter there; before ROWS-PERF
+/// `before_rebuild` asked `leaves` once per row): the Output choices of a build come from ONE
+/// `leaves_of` call for every row, so the real profile walks its connections once, not once
+/// per row.
 #[test]
 fn a_build_asks_the_output_choices_in_one_leaves_call() {
     let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -625,5 +626,9 @@ fn a_build_asks_the_output_choices_in_one_leaves_call() {
         "one ask for every row's leaves"
     );
     m.rebuild();
-    assert_eq!(m.page.b.base.leaves_of_calls.get(), 2, "the next build asks afresh");
+    assert_eq!(
+        m.page.b.base.leaves_of_calls.get(),
+        2,
+        "the next build asks afresh"
+    );
 }

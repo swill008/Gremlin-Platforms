@@ -65,8 +65,9 @@ fn scan_counts_uses_over_connections() {
     );
 }
 
-/// Fails on the old code: the old per-input scan walked the input with the raw facts, so a vJoy's off
-/// switch and claim were asked once per binding (6 times for 6 bindings); now once for the scan.
+/// Fails on the old code: the old per-input scan walked the input with the raw facts, so a
+/// vJoy's off switch and claim were asked once per binding (6 times for 6 bindings); now once for
+/// the scan.
 #[test]
 fn a_scan_asks_each_question_once() {
     let world = TestWorld::from_xml(&profile_text(6));

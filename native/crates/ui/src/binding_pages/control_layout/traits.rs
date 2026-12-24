@@ -40,8 +40,13 @@ pub trait ProfileAccess {
         None
     }
     /// [`ProfileAccess::leaves`] of every row of a build, in `reals`' order: the profile's
-    /// connections are walked once for all of them, not once per row. The default asks each.
-    fn leaves_of(&self, reals: &[Option<InputKey>]) -> Vec<Vec<Leaf>> {
+    /// connections are walked once for all of them, not once per row. `facts` are the build's one
+    /// set of answers (`None`: the profile asks its own). The default asks each.
+    fn leaves_of(
+        &self,
+        reals: &[Option<InputKey>],
+        _facts: Option<&dyn UsageFacts>,
+    ) -> Vec<Vec<Leaf>> {
         reals
             .iter()
             .map(|real| self.leaves(real.as_ref()))
@@ -309,8 +314,9 @@ pub trait Page: ProfileAccess {
     fn filtering(&self, filter: &Filter) -> bool {
         default_filtering(filter)
     }
-    /// Runs at the start of every rebuild (Device Bindings: the Output choices).
-    fn before_rebuild(&mut self, _mode: &str) {}
+    /// Runs at the start of every rebuild (Device Bindings: the Output choices), with the build's
+    /// one set of answers `facts` (`None`: the page asks no facts).
+    fn before_rebuild(&mut self, _mode: &str, _facts: Option<&dyn UsageFacts>) {}
     /// Runs after a rebuild's signals (Device Bindings: `filtersChanged`).
     fn after_rebuild(&mut self) {}
     fn sort_system_label(&self) -> String {

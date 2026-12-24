@@ -328,14 +328,27 @@ impl ProfileAccess for RustLayoutProfile {
         self.world.facts()
     }
 
-    /// Every row's leaves under one lock, over one [`SummaryView`] of the profile and one set of
-    /// the program's answers: a build of the rows makes the profile's graph once, not per row.
-    fn leaves_of(&self, reals: &[Option<InputKey>]) -> Vec<Vec<Leaf>> {
+    /// Every row's leaves under one lock, over one [`SummaryView`] of the profile and the build's
+    /// one set of answers `facts` (or one of its own, made only when the build passes none): a
+    /// build of the rows makes the profile's graph once, not per row, and one snapshot of the
+    /// program, not one per ask.
+    fn leaves_of(
+        &self,
+        reals: &[Option<InputKey>],
+        facts: Option<&dyn UsageFacts>,
+    ) -> Vec<Vec<Leaf>> {
         let none = || reals.iter().map(|_| Vec::new()).collect::<Vec<_>>();
-        let Some(facts) = self.world.facts() else {
+        let Some(program) = self.world.facts() else {
             return none();
         };
-        let once = AskOnce::new(facts.as_ref());
+        let own;
+        let facts: &dyn UsageFacts = match facts {
+            Some(facts) => facts,
+            None => {
+                own = AskOnce::new(program.as_ref());
+                &own
+            }
+        };
         self.run(|model| {
             let model = &*model;
             let view = SummaryView::of(model.document());
@@ -344,7 +357,7 @@ impl ProfileAccess for RustLayoutProfile {
                 .map(|real| {
                     real.as_ref()
                         .and_then(|real| model.input(&to_core(real)))
-                        .map(|item| view.item_leaves(&once, item))
+                        .map(|item| view.item_leaves(facts, item))
                         .unwrap_or_default()
                 })
                 .collect::<Vec<_>>()
