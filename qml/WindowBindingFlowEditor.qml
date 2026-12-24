@@ -12,6 +12,8 @@ import Gremlin.Menus
 import Gremlin.Style
 import "helpers.js" as Helpers
 import "flow_actions.js" as FlowActions
+import "flow_library_actions.js" as FlowLibraryActions
+import "flow_make_actions.js" as FlowMakeActions
 
 // The Binding Flow Editor (16 S54-S66, S83-S86, S92, S94; 01 S57, S261): one window for the
 // whole program, with the Device Mapping Editor's frame: the menu bar (FlowMenuBar) with
@@ -47,12 +49,17 @@ ApplicationWindow {
     readonly property alias boxDialog: _boxDialog
     readonly property alias insertBefore: _insertBefore
     readonly property alias libraryPanel: _libraryPanel
+    readonly property alias makeFlows: _makeFlows
     readonly property alias setupSide: _setupSide
     readonly property alias librarySide: _librarySide
     readonly property alias menuBarItem: _menuBar
     readonly property alias shortcutsWindow: _shortcutsWin
 
     FlowEditor { id: _editor }
+
+    // Save as Flow, Import Flow… and Export Flow… (16 S177-S187): the box, its name question and the
+    // file boxes; its ids are flow_make_actions.js's.
+    FlowMakeFlows { id: _makeFlows; editor: _editor }
 
     // The forms' icons (bsi.icons in Condition, Macro, Send OSC, Change Mode, Chain): this
     // window's own copy, as the Script Manager's.
@@ -328,7 +335,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, _win.windowKey)
-        Commands.defineActions(_actions, FlowActions.list(_win))
+        Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win)))
         _panels.restore()
         _restoreView()
     }

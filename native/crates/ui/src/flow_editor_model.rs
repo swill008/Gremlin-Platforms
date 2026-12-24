@@ -44,6 +44,7 @@ pub mod qobject {
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
         #[qproperty(bool, insert_open, READ = get_insert_open, NOTIFY = changed)]
+        #[qproperty(QString, save_flow_reason, READ = get_save_flow_reason, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -65,6 +66,7 @@ pub mod qobject {
         fn get_redo_text(self: &FlowEditor) -> QString;
         fn get_zoom_percent(self: &FlowEditor) -> i32;
         fn get_insert_open(self: &FlowEditor) -> bool;
+        fn get_save_flow_reason(self: &FlowEditor) -> QString;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -184,6 +186,10 @@ pub mod qobject {
         fn insert_menu(self: &FlowEditor, from: &QString, point: &QString) -> QString;
         #[qinvokable]
         fn library_filter(self: Pin<&mut FlowEditor>, find: &QString) -> QString;
+        /// The panel's Show and Level (16 S152, S158); an empty word leaves a part as it is.
+        /// Answers the panel's list, or `{error, code}` for a word that is not a choice.
+        #[qinvokable]
+        fn library_view(self: Pin<&mut FlowEditor>, show: &QString, level: &QString) -> QString;
         #[qinvokable]
         fn fits_toggle(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
@@ -260,6 +266,27 @@ pub mod qobject {
         fn lane_title(self: &FlowEditor, mode: &QString, shown: i32) -> QString;
         #[qinvokable]
         fn gate_device(self: &FlowEditor, start: &QString) -> QString;
+        /// What the Save as Flow box shows when it opens (16 S178, S181).
+        #[qinvokable]
+        fn save_flow_form(self: &FlowEditor) -> QString;
+        /// Save as Flow's Save (16 S178, S183): `{saved}`, `{asked}` or `{refused}`.
+        #[qinvokable]
+        fn save_flow(
+            self: Pin<&mut FlowEditor>,
+            name: &QString,
+            description: &QString,
+            level: &QString,
+            clash: &QString,
+        ) -> QString;
+        /// Import Flow… (16 S185): a JSON list of local paths.
+        #[qinvokable]
+        fn import_flows(self: Pin<&mut FlowEditor>, paths_json: &QString) -> QString;
+        /// Export Flow… (16 S184).
+        #[qinvokable]
+        fn export_flow(self: &FlowEditor, key: &QString, path: &QString) -> QString;
+        /// The Save box's suggested file name (16 S184).
+        #[qinvokable]
+        fn export_name(self: &FlowEditor, key: &QString) -> QString;
     }
 
     impl cxx_qt::Initialize for FlowEditor {}
@@ -279,8 +306,10 @@ use crate::backends::flow_editor::{self as env_mod, LiveNews};
 use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
+mod make_flow; // Save as Flow, Import Flow… and Export Flow…: the bodies of their invokables
+
 /// The notices the window follows (2.1's env).
-pub(crate) const TOPICS: [Topic; 11] = [
+pub(crate) const TOPICS: [Topic; 12] = [
     Topic::ProfileChanged,
     Topic::BindingsChanged,
     Topic::ActionsChanged,
@@ -293,6 +322,9 @@ pub(crate) const TOPICS: [Topic; 11] = [
     Topic::RunStopped,
     Topic::DevicePlugged,
     Topic::DeviceUnplugged,
+    // The Action Library's list changed (the window, a file in its folder): the open panel
+    // shows the same items (16 S157).
+    Topic::ActionLibraryChanged,
 ];
 
 /// Rust state behind `FlowEditor`: no rules without an installed env.
@@ -693,6 +725,11 @@ impl qobject::FlowEditor {
         self.step(|r| r.library_filter(&find))
     }
 
+    fn library_view(self: Pin<&mut Self>, show: &QString, level: &QString) -> QString {
+        let (show, level) = (show.to_string(), level.to_string());
+        self.step(|r| r.library_view(&show, &level))
+    }
+
     fn fits_toggle(self: Pin<&mut Self>) -> QString {
         self.step(Rules::fits_toggle)
     }
@@ -835,5 +872,12 @@ mod tests {
     #[test]
     fn the_window_follows_the_mode_the_main_window_shows() {
         assert!(super::TOPICS.contains(&Topic::ModeShown));
+    }
+
+    /// S157 (S2-B-PANEL-CHANGES-LIST): a change made in the Action Library window shows in
+    /// the open panel at once. Fails on the old code: the topic is not followed.
+    #[test]
+    fn the_panel_follows_the_action_librarys_changes() {
+        assert!(super::TOPICS.contains(&Topic::ActionLibraryChanged));
     }
 }

@@ -14,9 +14,13 @@ pub(crate) mod live;
 use std::sync::Arc;
 
 #[cfg(feature = "qt")]
+use gremlin_core::action_library::ActionLibrary;
+#[cfg(feature = "qt")]
 use gremlin_core::config::Config;
 #[cfg(feature = "qt")]
 use gremlin_core::notices::NoticeHub;
+#[cfg(feature = "qt")]
+use gremlin_core::owners::OscFilesOwner;
 
 #[cfg(feature = "qt")]
 use crate::profile_host::ProfileHost;
@@ -24,12 +28,16 @@ use crate::profile_host::ProfileHost;
 use crate::runtime::Runtime;
 
 /// Installs the editor's env (3.15: called from `install_screens` beside the Log Files host).
+/// `action_library`: the Action Library's store (Save as Flow, Import, Export; None while the
+/// program has none); `osc_files`: OSC's file, read for the targets' addresses (16 S180).
 #[cfg(feature = "qt")]
 pub(crate) fn install(
     profile: &Arc<ProfileHost>,
     config: &Arc<Config>,
     notices: &Arc<dyn NoticeHub>,
     runtime: &Runtime,
+    action_library: Option<Arc<ActionLibrary>>,
+    osc_files: Option<Arc<dyn OscFilesOwner>>,
 ) {
     let env = env::ProgramFlowEnv {
         host: Arc::clone(profile),
@@ -38,6 +46,8 @@ pub(crate) fn install(
         devices: runtime.devices().cloned(),
         engine: runtime.engine().map(Arc::downgrade),
         watches: live::Watches::new(gremlin_core::wiring::observers()),
+        action_library,
+        osc_files,
     };
     gremlin_ui::backends::flow_editor::install(Arc::new(env));
 }

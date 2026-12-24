@@ -12,11 +12,14 @@
 
 use std::sync::{Arc, Weak};
 
+use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
 use gremlin_core::config::Config;
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::NoticeHub;
+use gremlin_core::osc_files::DEFAULT_TARGET_PORT;
+use gremlin_core::owners::{Doc, OscFilesOwner};
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::observe::ObserverId;
@@ -81,6 +84,53 @@ pub(crate) struct ProgramFlowEnv {
     pub(crate) devices: Option<Arc<DeviceList>>,
     pub(crate) engine: Option<Weak<Engine>>,
     pub(crate) watches: Watches,
+    /// The Action Library's store (Save as Flow, Import, Export): None while the program has
+    /// none (an unreadable Device Library).
+    pub(crate) action_library: Option<Arc<ActionLibrary>>,
+    /// OSC's file, read at each Save as Flow for the targets' addresses and the inputs' rows
+    /// (16 S180).
+    pub(crate) osc_files: Option<Arc<dyn OscFilesOwner>>,
+}
+
+/// OSC's default target port: the one `osc_files` gives a row with none (8000).
+const OSC_DEFAULT_PORT: u16 = {
+    assert!(DEFAULT_TARGET_PORT > 0 && DEFAULT_TARGET_PORT <= 65535);
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    {
+        DEFAULT_TARGET_PORT as u16
+    }
+};
+
+/// OSC's target rows as the flow keeps them: id, name, network address and port. A row with no
+/// id is left out (a Send OSC box names its target by id).
+pub(crate) fn osc_target_rows(rows: &[Doc]) -> Vec<FlowOscTarget> {
+    let text = |row: &Doc, key: &str| {
+        row.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    };
+    rows.iter()
+        .filter_map(|row| {
+            let id = text(row, "id");
+            if id.is_empty() {
+                return None;
+            }
+            let port = row
+                .get("port")
+                .and_then(Value::as_i64)
+                .filter(|p| (1..=65535).contains(p))
+                .and_then(|p| u16::try_from(p).ok())
+                .unwrap_or(OSC_DEFAULT_PORT);
+            Some(FlowOscTarget {
+                id,
+                name: text(row, "name"),
+                host: text(row, "host"),
+                port,
+            })
+        })
+        .collect()
 }
 
 impl ProgramFlowEnv {
@@ -230,4 +280,34 @@ impl FlowEditorEnv for ProgramFlowEnv {
     fn unwatch(&self, id: ObserverId) {
         self.watches.unwatch(id);
     }
+
+    fn action_library(&self) -> Option<Arc<ActionLibrary>> {
+        self.action_library.clone()
+    }
+
+    fn osc_targets(&self) -> Option<Vec<FlowOscTarget>> {
+        let Some(files) = &self.osc_files else {
+            return Some(Vec::new());
+        };
+        match files.read_targets() {
+            Ok(rows) => Some(osc_target_rows(&rows)),
+            Err(error) => {
+                ::log::error!(target: "system", "OSC's targets could not be read: {error}");
+                None
+            }
+        }
+    }
+
+    fn osc_inputs(&self) -> Vec<OscInputRow> {
+        let Some(files) = &self.osc_files else {
+            return Vec::new();
+        };
+        files.read_inputs().unwrap_or_else(|error| {
+            ::log::error!(target: "system", "OSC's inputs could not be read: {error}");
+            Vec::new()
+        })
+    }
 }
+
+#[cfg(test)]
+mod tests;

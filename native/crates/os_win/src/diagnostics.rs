@@ -1332,6 +1332,8 @@ pub fn failure_text(dest: &Path, failure: Option<&Failure>) -> String {
 }
 
 #[cfg(test)]
+mod action_library_tests;
+#[cfg(test)]
 mod scrub_tests;
 #[cfg(test)]
 mod tests;

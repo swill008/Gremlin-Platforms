@@ -448,7 +448,10 @@ flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
 flowEditor.delete
 flowEditor.distribute
+flowEditor.flow.export
+flowEditor.flow.import
 flowEditor.flow.insert
+flowEditor.flow.save
 flowEditor.followPresses
 flowEditor.gate.open
 flowEditor.help
@@ -456,8 +459,14 @@ flowEditor.insert.cancel
 flowEditor.insert.create
 flowEditor.insert.ok
 flowEditor.insert.sendTo
+flowEditor.library.delete
+flowEditor.library.describe
+flowEditor.library.duplicateToMine
 flowEditor.library.filter
+flowEditor.library.open
+flowEditor.library.rename
 flowEditor.library.select
+flowEditor.library.showInFolder
 flowEditor.panel.fold
 flowEditor.panel.pin
 flowEditor.panel.reset
@@ -1084,6 +1093,7 @@ sensitivity.undo
 sensitivity.works.set
 shortcuts.close
 shortcuts.pin
+tools.actionLibrary
 tools.autoMappingTool
 tools.bindingFlowEditor
 tools.calibration

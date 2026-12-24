@@ -330,7 +330,19 @@ impl AppProgram {
             if let Some(port) = profile_qml_port {
                 gremlin_ui::profile_qml::install(port);
             }
-            crate::flow_editor_host::install(profile, config, notices, runtime);
+            // Save as Flow, Import and Export (16 S178, S184): the Action Library's one store.
+            crate::flow_editor_host::install(
+                profile,
+                config,
+                notices,
+                runtime,
+                library
+                    .as_ref()
+                    .map(|library| Arc::clone(&library.action_library)),
+                runtime
+                    .osc_files()
+                    .map(|files| Arc::clone(files) as Arc<dyn OscFilesOwner>),
+            );
             if let Some(library) = library {
                 // The editor's library insert: the Library's store (facts) and the program's Logical Device
                 // and OSC owners (what an insert's Create makes, in memory; 16 S197, 09 S200).

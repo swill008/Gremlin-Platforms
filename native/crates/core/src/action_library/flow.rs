@@ -429,8 +429,9 @@ pub(crate) fn osc_inputs_named(boxes: &[Element], rows: &[OscInputRow]) -> Vec<O
 }
 
 /// The OSC target ids the boxes' Send OSC `target` settings name, in the order the boxes first
-/// name them, each once; "reply" (answer the sender) and an empty one name none.
-pub(crate) fn osc_targets_named(boxes: &[Element]) -> Vec<String> {
+/// name them, each once; "reply" (answer the sender) and an empty one name none. Save as Flow
+/// (`ui/flow_editor_window/make_flow.rs`) reads it too: an unread OSC file loses only these.
+pub fn osc_targets_named(boxes: &[Element]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     for b in boxes
         .iter()
