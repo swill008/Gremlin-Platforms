@@ -985,3 +985,24 @@ fn a_logical_input_put_back_whose_label_was_taken_comes_back_under_the_next_free
     assert_eq!(came_back, Some(back.label.clone()));
     assert_eq!(back.id, 3);
 }
+
+/// An in-place replace that would give a control another's label or number is refused, and nothing changes.
+#[test]
+fn an_in_place_replace_onto_another_controls_label_is_refused() {
+    let fx = Fixture::new();
+    for n in 1..=2 {
+        fx.owner
+            .add_unsaved(InputType::JoystickButton, n, &format!("u{n}"))
+            .expect("made");
+    }
+    let before = fx.owner.to_dict();
+    let mut clash = fx.owner.by_uid("u2").expect("2").to_json();
+    clash["label"] = json!("Button 1");
+    assert!(fx.owner.replace_unsaved(&clash).is_err());
+    assert_eq!(fx.owner.to_dict(), before);
+    assert_eq!(
+        fx.owner
+            .replace_unsaved(&json!({"uid": "nope", "type": "button", "id": 9, "label": "X"})),
+        Ok(false)
+    );
+}
