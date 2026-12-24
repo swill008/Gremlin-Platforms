@@ -23,12 +23,17 @@ fn heading_of(word: &str) -> Heading {
     }
 }
 
-/// The value of a box's `<property>` of this name, as a whole number.
+/// The value of a box's `<property>` of this name, as a whole number: like the real rule
+/// (`actions::props::read_int`) only a property whose `type` is `int` counts.
 fn property_int(settings: &Element, name: &str) -> Option<i64> {
     settings
         .elements()
         .filter(|e| e.tag == "property")
         .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .filter(|p| {
+            p.attribute("type")
+                .is_some_and(|kind| kind.eq_ignore_ascii_case("int"))
+        })
         .and_then(|p| p.child("value").and_then(Element::text))
         .and_then(|v| v.trim().parse().ok())
 }
@@ -117,10 +122,19 @@ fn declaration_of(row: &serde_json::Value) -> ActionDeclaration {
 }
 
 fn settings(properties: &[(&str, &str)]) -> Element {
+    let typed: Vec<(&str, &str, &str)> = properties
+        .iter()
+        .map(|(name, value)| ("int", *name, *value))
+        .collect();
+    typed_settings(&typed)
+}
+
+/// A box element with `<property type name value>` settings, given as (type, name, value).
+fn typed_settings(properties: &[(&str, &str, &str)]) -> Element {
     let mut element = Element::new("action");
-    for (name, value) in properties {
+    for (kind, name, value) in properties {
         let mut property = Element::new("property");
-        property.set_attribute("type", "int");
+        property.set_attribute("type", kind);
         property
             .children
             .push(Node::Element(Element::with_text("name", name)));
@@ -221,13 +235,21 @@ fn declared_points_come_in_drawing_order() {
     assert!(names_of("map-to-vjoy", &none).is_empty());
 }
 
+// The two tests below check the stand-in table's functions. The real rule lives in the actions crate
+// (`chain.rs`, `hat_buttons.rs`); `N/actions/tests/registry.rs` runs the same cases against it, so the
+// two cannot drift (RF-7).
+
 #[test]
 fn the_chain_has_one_point_for_each_step() {
     let steps = |n: &str| names_of("chain", &settings(&[("steps", n)]));
     assert_eq!(steps("1"), ["1"]);
     assert_eq!(steps("3"), ["1", "2", "3"]);
-    // A box with no steps setting has the one step a new box has.
+    // A box with no steps setting, or a smaller one, has the one step a new box has.
     assert_eq!(names_of("chain", &Element::new("action")), ["1"]);
+    assert_eq!(steps("0"), ["1"]);
+    // Only a whole-number property counts: a string-typed `steps` is no setting.
+    let text = typed_settings(&[("string", "steps", "3")]);
+    assert_eq!(names_of("chain", &text), ["1"]);
 }
 
 #[test]
@@ -238,6 +260,14 @@ fn hat_as_buttons_has_a_point_for_each_direction_and_center() {
     assert_eq!(eight.len(), 9);
     assert_eq!(eight[1], "North-East");
     assert_eq!(eight[8], "Center");
+    // Anything but 8 (or no setting, or a string-typed one) is the four-way hat.
+    assert_eq!(names_of("hat-buttons", &Element::new("action")), four);
+    assert_eq!(
+        names_of("hat-buttons", &settings(&[("button-count", "5")])),
+        four
+    );
+    let text = typed_settings(&[("string", "button-count", "8")]);
+    assert_eq!(names_of("hat-buttons", &text), four);
 }
 
 #[test]
@@ -275,12 +305,36 @@ fn map_to_vjoy_is_offered_only_with_a_vjoy_output() {
     };
     assert!(tags(true).contains(&"map-to-vjoy"));
     assert!(!tags(false).contains(&"map-to-vjoy"));
-    // Only kinds that accept the input, the first three first.
-    assert_eq!(tags(true)[0], "map-to-vjoy");
+    // Only kinds that accept the input.
     assert!(!tags(true).contains(&"wait"));
     assert!(offered_for(InputType::JoystickButton, true)
         .iter()
         .any(|d| d.tag == "wait"));
+}
+
+#[test]
+fn the_kinds_offered_for_an_input_keep_todays_actions_for_order() {
+    // Today's `plugin_table::actions_for` lists the kinds in tag order, and the Add Action Menu sorts that list
+    // by the person's own order; a kind the person's order doesn't hold (Wait, on every existing install) keeps
+    // its place in tag order. The three that a new install offers first (`offered_order`) are not moved here.
+    for input in [
+        InputType::JoystickAxis,
+        InputType::JoystickButton,
+        InputType::JoystickHat,
+        InputType::Keyboard,
+    ] {
+        let tags: Vec<&str> = offered_for(input, true).iter().map(|d| d.tag).collect();
+        assert!(tags.windows(2).all(|w| w[0] < w[1]), "{input:?}: {tags:?}");
+    }
+    let tags: Vec<&str> = offered_for(InputType::JoystickButton, true)
+        .iter()
+        .map(|d| d.tag)
+        .collect();
+    assert_ne!(tags[0], "map-to-vjoy");
+    let at = |tag: &str| tags.iter().position(|t| *t == tag);
+    assert!(at("tempo") < at("wait"));
+    assert!(at("text-to-speech") < at("wait"));
+    assert!(at("macro") < at("map-to-vjoy"));
 }
 
 #[test]

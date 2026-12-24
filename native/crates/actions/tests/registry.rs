@@ -28,10 +28,19 @@ fn install() {
 
 /// A box element with `<property type="int">` settings.
 fn settings(properties: &[(&str, &str)]) -> Element {
+    let typed: Vec<(&str, &str, &str)> = properties
+        .iter()
+        .map(|(name, value)| ("int", *name, *value))
+        .collect();
+    typed_settings(&typed)
+}
+
+/// A box element with `<property type name value>` settings, given as (type, name, value).
+fn typed_settings(properties: &[(&str, &str, &str)]) -> Element {
     let mut element = Element::new("action");
-    for (name, value) in properties {
+    for (kind, name, value) in properties {
         let mut property = Element::new("property");
-        property.set_attribute("type", "int");
+        property.set_attribute("type", kind);
         property
             .children
             .push(Node::Element(Element::with_text("name", name)));
@@ -229,4 +238,64 @@ fn map_to_vjoy_is_offered_only_with_a_vjoy_output() {
     };
     assert!(tags(true).contains(&"map-to-vjoy"));
     assert!(!tags(false).contains(&"map-to-vjoy"));
+}
+
+/// RF-7: the real Chain and Hat as Buttons rules, on the cases core's stand-in table runs too
+/// (`core/src/action_registry/tests.rs`): a drift between the two fails one of them.
+#[test]
+fn the_chain_and_hat_points_follow_the_real_rule_on_the_cases_core_checks() {
+    install();
+    let names = |tag: &str, element: &Element| action_registry::point_names(tag, element);
+    let steps = |n: &str| names("chain", &settings(&[("steps", n)]));
+    assert_eq!(names("chain", &Element::new("action")), ["1"]);
+    assert_eq!(steps("0"), ["1"]);
+    assert_eq!(steps("1"), ["1"]);
+    assert_eq!(steps("3"), ["1", "2", "3"]);
+    // A string-typed `steps` is no setting: the real reader wants `type="int"`.
+    let text = typed_settings(&[("string", "steps", "3")]);
+    assert_eq!(names("chain", &text), ["1"]);
+
+    let four = ["North", "East", "South", "West", "Center"];
+    let hat = |count: &str| names("hat-buttons", &settings(&[("button-count", count)]));
+    assert_eq!(names("hat-buttons", &Element::new("action")), four);
+    assert_eq!(hat("4"), four);
+    assert_eq!(hat("5"), four);
+    let eight = hat("8");
+    assert_eq!(eight.len(), 9);
+    assert_eq!(eight[1], "North-East");
+    assert_eq!(eight[8], "Center");
+    let text = typed_settings(&[("string", "button-count", "8")]);
+    assert_eq!(names("hat-buttons", &text), four);
+}
+
+/// RF-N11: the kinds offered for an input keep today's `plugin_table::actions_for` order.
+#[test]
+fn the_kinds_offered_for_an_input_keep_the_order_of_actions_for() {
+    install();
+    let mut compared = 0;
+    for input in [
+        InputType::JoystickAxis,
+        InputType::JoystickButton,
+        InputType::JoystickHat,
+        InputType::Keyboard,
+    ] {
+        for vjoy in [true, false] {
+            let today: Vec<String> = gremlin_actions::plugin_table::actions_for(input, vjoy)
+                .into_iter()
+                .map(|(_, tag)| tag)
+                .collect();
+            let offered: Vec<String> = action_registry::offered_for(input, vjoy)
+                .iter()
+                .map(|d| d.tag.to_owned())
+                .collect();
+            // Wait is new, Root and Reference are gone: compare the kinds both lists hold.
+            let both = |list: &[String], other: &[String]| -> Vec<String> {
+                list.iter().filter(|t| other.contains(t)).cloned().collect()
+            };
+            let (a, b) = (both(&today, &offered), both(&offered, &today));
+            assert_eq!(a, b, "{input:?} vjoy={vjoy}");
+            compared += a.len();
+        }
+    }
+    assert!(compared > 20);
 }

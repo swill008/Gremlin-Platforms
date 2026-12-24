@@ -217,11 +217,13 @@ pub fn offered_order() -> Vec<&'static str> {
         .collect()
 }
 
-/// The kinds that accept `input`, in [`offered_order`]; Map to vJoy only when a vJoy output is set up.
+/// The kinds that accept `input`, in today's `plugin_table::actions_for` order (by tag); Map to vJoy only when a
+/// vJoy output is set up. The Add Action Menu sorts this list, stably, by the person's own order, so a kind that
+/// order doesn't hold (Wait, on every existing install) stays where this puts it. [`offered_order`] is only what
+/// a new install's own order starts as.
 pub fn offered_for(input: InputType, vjoy_output: bool) -> Vec<&'static ActionDeclaration> {
-    offered_order()
-        .into_iter()
-        .filter_map(get)
+    table()
+        .iter()
         .filter(|d| d.inputs.contains(&input) && (vjoy_output || d.tag != NEEDS_VJOY_OUTPUT))
         .collect()
 }

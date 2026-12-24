@@ -26,8 +26,11 @@ pub fn strip_places(element: &Element) -> Element {
     }
 }
 
-/// The XML text `xml` with every `<place>` removed, written compactly (layout white space between
-/// elements dropped), for comparing two texts. Text that isn't XML comes back unchanged.
+/// The XML text `xml` with every `<place>` removed, rewritten in a normalized form: compact,
+/// ElementTree style, without the XML declaration, comments, processing instructions or layout
+/// white space. So it is for comparing two texts that both went through this function, never one
+/// of them with a raw text, and never to be shown. Text that isn't XML comes back unchanged
+/// (places included).
 pub fn strip_places_text(xml: &str) -> String {
     match parse_element(xml) {
         Ok(root) => et_tostring(&strip_places(&root)),
