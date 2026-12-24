@@ -21,6 +21,8 @@ import "treat_as.js" as TreatAs
 // (Change Mode's "New Mode...": a click turns it into a name field; Enter makes the mode and picks
 // it; a taken or empty name is refused under the field). The picked row keeps only its tick.
 // Tooltips are drawn under the pointer, not above the row, so they never cover the box's value.
+// New Mode... depends on question 4 a (contract section 9): the owner makes the mode at the top level
+// and refuses a taken name with "That name is taken."; this list only shows the sentence it is given.
 //
 // `editor` is the FlowEditor: valueSet(box, key, to[, confirm]) answers "" when done, else the
 // sentence (R3); valueCancel(). A control box's Treat as that would remove connections is refused

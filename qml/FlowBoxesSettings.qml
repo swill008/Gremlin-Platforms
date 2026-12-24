@@ -18,6 +18,7 @@ import "flow_values.js" as Values
 // boxes ("Edit 3 boxes"); a "(mixed)" field nobody touched writes nothing, each box keeps its
 // own value; Cancel changes nothing. It floats like FlowBoxSettings.qml, never modal, and is
 // the one settings dialog (OK and Cancel are the window's box.ok and box.cancel).
+// Depends on question 3 a (contract section 9): a window made for several boxes, not each kind's form.
 //
 // `editor` is the FlowEditor: boxesSet(key, to) changes this window's copy; boxOk(draft) answers
 // "" when applied, else the sentence (a box changed meanwhile, 16 S87: the window stays open with

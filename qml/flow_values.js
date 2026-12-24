@@ -41,7 +41,8 @@ function boxValues(node) {
 }
 
 // The row the first value line takes: an action box's first line is its settings line; a control
-// box keeps today's own line first (3.11), so its value lines follow it.
+// box keeps today's own line first (3.11), so its value lines follow it (question 5 a, contract
+// section 9: one line per value after today's line; a button with no Note is drawn as today).
 function firstRow(node) {
     return node && node.kind === "box" ? 0 : 1
 }
