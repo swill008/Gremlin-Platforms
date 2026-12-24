@@ -90,6 +90,45 @@ def test_a_click_passes_the_rows_key_never_its_shown_name() -> None:
     assert set(clicks) == {"_row.rowKey"}, clicks
 
 
+def _click_selects(check: int, unplugged: bool) -> bool:
+    """Evaluates the list's `clickSelects` (what a click on a row's checkbox
+    asks) for one row, from the QML's own expression."""
+    lst = _text(QML / "LiveLogTraceList.qml")
+    # The first line's rest and the lines that go on with `||` or `&&`.
+    found = re.search(
+        r"readonly property bool clickSelects:(.*(?:\r?\n\s*(?:\|\||&&).*)*)", lst
+    )
+    assert found, "the list declares what a click asks"
+    expression = " ".join(found.group(1).split())
+    for qml, python in (
+        ("!==", " != "),
+        ("===", " == "),
+        ("&&", " and "),
+        ("||", " or "),
+    ):
+        expression = expression.replace(qml, python)
+    expression = re.sub(r"!(?!=)", " not ", expression)
+    names = {"check": check, "unplugged": unplugged}
+    return bool(eval(expression, {"__builtins__": {}}, names))
+
+
+def test_the_first_click_on_a_partly_selected_unplugged_device_clears_it() -> None:
+    """After-checkpoint question 13 a: a device that isn't plugged in can't be
+    traced and its note asks you to clear its checkboxes, so the first click on
+    it partly selected clears it; a partly selected plugged-in row is still
+    selected all. Fails on the old code: the click sent
+    `checked: _row.check !== 2`, so the first click selected all and only the
+    second cleared."""
+    lst = _text(QML / "LiveLogTraceList.qml")
+    assert "checked: _row.clickSelects}" in lst
+    assert "checked: _row.check !== 2" not in lst
+    assert _click_selects(1, unplugged=True) is False
+    assert _click_selects(1, unplugged=False) is True
+    for unplugged in (False, True):
+        assert _click_selects(0, unplugged) is True
+        assert _click_selects(2, unplugged) is False
+
+
 def test_the_trace_tab_finds_rows_only_through_the_shared_lookup() -> None:
     trace = _text(QML / "LiveLogTrace.qml")
     assert 'import "row_lookup.js" as RowLookup' in trace

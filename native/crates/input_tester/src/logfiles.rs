@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Logs tab's sources (D-02-INPUT-TESTER
-//! addendum 2026-10-10, item 1). Read only: the tester log, Gremlin-Platforms' `trace.log` and
-//! `system.log` from `<gremlin-dir>\logs`, and `dill_debug.log` from the tester's own
+//! addendum 2026-10-10, item 1). Read only: the tester log (`<tester root>\tester\tester.log`),
+//! Gremlin-Platforms' `trace.log` and `system.log` from `<gremlin-dir>\logs` (the user
+//! folder's), and `dill_debug.log` from the tester's own
 //! folder (the working folder when it isn't there). Files over [`TAIL_BYTES`] show their
 //! last [`TAIL_BYTES`]; Follow polls by modification time and size.
 
@@ -48,14 +49,21 @@ impl LogSource {
     }
 }
 
-/// The Log picker's choices, in order. Plain mode: tester + dill only.
-pub fn sources(gremlin_dir: Option<&Path>, exe_dir: &Path, cwd: Option<&Path>) -> Vec<LogSource> {
+/// The Log picker's choices, in order: the tester log (a file under `tester_root`), the
+/// program's two logs (with a user folder) and the DirectInput reader's. Plain mode: tester +
+/// dill only.
+pub fn sources(
+    user_folder: Option<&Path>,
+    tester_root: Option<&Path>,
+    exe_dir: &Path,
+    cwd: Option<&Path>,
+) -> Vec<LogSource> {
     let mut out = vec![LogSource {
         id: TESTER,
         label: label(TESTER),
-        path: gremlin_dir.map(log_path),
+        path: tester_root.map(log_path),
     }];
-    if let Some(dir) = gremlin_dir {
+    if let Some(dir) = user_folder {
         let logs = dir.join("logs");
         out.push(LogSource {
             id: TRACE,
@@ -283,15 +291,21 @@ mod tests {
     #[test]
     fn sources_by_mode() {
         let dir = temp("sources");
-        let plain = sources(None, &dir, None);
+        let plain = sources(None, None, &dir, None);
         let ids: Vec<&str> = plain.iter().map(|s| s.id).collect();
         assert_eq!(ids, ["tester", "dill"]);
         assert!(plain[0].path.is_none() && plain[0].exists());
-        let full = sources(Some(&dir), &dir, None);
+        let full = sources(Some(&dir), Some(&dir), &dir, None);
         let ids: Vec<&str> = full.iter().map(|s| s.id).collect();
         assert_eq!(ids, ["tester", "trace", "system", "dill"]);
         assert_eq!(full[1].path, Some(dir.join("logs").join("trace.log")));
         assert!(!full[1].exists());
+        // A moved data folder: the tester log is under it, the program's logs under the user
+        // folder (question 14 a).
+        let moved = dir.join("moved data");
+        let split = sources(Some(&dir), Some(&moved), &dir, None);
+        assert_eq!(split[0].path, Some(log_path(&moved)));
+        assert_eq!(split[2].path, Some(dir.join("logs").join("system.log")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -300,10 +314,10 @@ mod tests {
         let exe = temp("exe");
         let cwd = temp("cwd");
         std::fs::write(cwd.join(DILL_FILE), b"x").unwrap_or_default();
-        let found = sources(None, &exe, Some(&cwd));
+        let found = sources(None, None, &exe, Some(&cwd));
         assert_eq!(found[1].path, Some(cwd.join(DILL_FILE)));
         std::fs::write(exe.join(DILL_FILE), b"x").unwrap_or_default();
-        let found = sources(None, &exe, Some(&cwd));
+        let found = sources(None, None, &exe, Some(&cwd));
         assert_eq!(found[1].path, Some(exe.join(DILL_FILE)));
         let _ = std::fs::remove_dir_all(&exe);
         let _ = std::fs::remove_dir_all(&cwd);

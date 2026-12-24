@@ -413,6 +413,112 @@ fn plug_unplug_and_driver_states_through_the_test_calls() {
     let _ = fs::remove_dir_all(dir);
 }
 
+/// `test.plug` answers once the program's device list has the stick (13 S47, TRACE-PLUG-LIST):
+/// right after the answer the list `devices.info` reads (`DeviceList::information_devices`)
+/// has it by its name and by its id, with or without `settle`, and right after `test.unplug`
+/// it is gone. The fake goes through the hot-plug's own 0.2 s update, as a real plug does.
+/// With `settle` the answer is `settled: true` and comes after the main thread has run what
+/// that update's device listeners queued there (a listener here posts a job that counts).
+/// Fails on the old code: `listed` was the driver's list, which the device list follows only
+/// after that update, so `devices.info` right after the answer was `not_found` and the
+/// listener's job had not run.
+#[test]
+fn the_device_list_has_a_stick_as_soon_as_test_plug_answers() {
+    use gremlin_core::modules::guid_key;
+    let (runtime, engine, dir) = runtime_engine("plug-list");
+    let api = control_api(&engine, "test");
+    let devices = Arc::clone(runtime.devices().unwrap());
+    // What `devices.info {device}` finds (shell/device_calls.rs): a row by its name or its id.
+    let info = |asked: &str| {
+        devices
+            .information_devices()
+            .into_iter()
+            .filter(|(d, _)| d.name == asked || guid_key(&d.guid) == guid_key(asked))
+            .map(|(d, _)| d.name)
+            .collect::<Vec<_>>()
+    };
+    let main = engine.main_thread();
+    // A device listener (as Health's, on the update's thread) whose work runs on the main
+    // thread: each job it posts counts once it has run.
+    let ran = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    {
+        let (main, ran) = (Arc::clone(&main), Arc::clone(&ran));
+        engine.follow_device_changes(Arc::new(move || {
+            let ran = Arc::clone(&ran);
+            main.post(Box::new(move || {
+                // Slow on purpose: only a settle mark queued BEHIND this job sees the new count,
+                // so an answer that stopped waiting for the main thread fails the check.
+                SystemClock.sleep(Duration::from_millis(100));
+                ran.fetch_add(1, Ordering::SeqCst);
+            }));
+        }));
+    }
+    // Everything posted so far has run (bounded): what counts after it is new.
+    let drained = || {
+        let mark = Arc::new(gremlin_core::sync::Event::new());
+        let set = Arc::clone(&mark);
+        main.post(Box::new(move || set.set()));
+        assert!(
+            mark.wait_timeout(Duration::from_secs(5)),
+            "the main loop runs"
+        );
+        ran.load(Ordering::SeqCst)
+    };
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let running = Arc::clone(&stop);
+    let loop_jobs = Arc::clone(&main);
+    // The main thread's loop (the headless program's `main`): `settle` waits for it.
+    let pump = std::thread::spawn(move || {
+        while !running.load(Ordering::SeqCst) {
+            loop_jobs.wait(Duration::from_millis(20));
+            loop_jobs.run_pending();
+        }
+    });
+    // The update's work on the main thread had run when a `settle` answer came.
+    let settled = |answer: &Value, before: usize| {
+        assert_eq!(answer["result"]["settled"], json!(true), "{answer}");
+        assert!(
+            ran.load(Ordering::SeqCst) > before,
+            "the update's main-thread work ran before {answer}"
+        );
+    };
+    for (name, settle) in [("Listed Stick", false), ("Settled Stick", true)] {
+        let before = drained();
+        let plugged = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": name, "axes": 2, "buttons": 4, "hats": 1, "settle": settle})),
+        );
+        assert_eq!(plugged["result"]["listed"], json!(true), "{plugged}");
+        if settle {
+            settled(&plugged, before);
+        }
+        let id = plugged["result"]["device"].as_str().unwrap().to_owned();
+        for asked in [name, id.as_str()] {
+            assert_eq!(
+                info(asked),
+                vec![name.to_owned()],
+                "{asked} after {plugged}"
+            );
+        }
+        let before = drained();
+        let gone = api.dispatch(
+            "test.unplug",
+            Some(&json!({"device": id, "settle": settle})),
+        );
+        assert_eq!(gone["result"]["listed"], json!(false), "{gone}");
+        if settle {
+            settled(&gone, before);
+        }
+        for asked in [name, id.as_str()] {
+            assert!(info(asked).is_empty(), "{asked} after {gone}");
+        }
+    }
+    stop.store(true, Ordering::SeqCst);
+    let _ = pump.join();
+    runtime.shutdown(Duration::from_secs(2));
+    let _ = fs::remove_dir_all(dir);
+}
+
 /// `test.set_windows` / `test.set_scans` (13 S51): what Windows reports and what the window's
 /// scans find are what a test set, and a bad name or type is `bad_args`.
 #[test]

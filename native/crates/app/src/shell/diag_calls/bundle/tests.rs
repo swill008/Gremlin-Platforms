@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `support.bundle`'s privacy answer (01 S240, setting 34 a), checked with the zip it writes, and
-//! where it reads Running now (01 S254). Each test says how it fails on the old code.
+//! `support.bundle`'s privacy answer (01 S240, setting 34 a), checked with the zip it writes,
+//! where it reads Running now (01 S254) and how long it waits for its worker (after-checkpoint
+//! question 18 a). Each test says how it fails on the old code.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::time::Duration;
 
-use gremlin_core::clock::{Clock, SystemClock};
+use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_os_win::diagnostics::{DiagError, DiagSource, ProfileFacts, RunningSection};
 
 use super::*;
@@ -142,7 +145,7 @@ fn parts_for(backend: Arc<dyn DiagnosticsBackend>, dir: &std::path::Path) -> Par
 
 /// 01 S254 (DIAG-FIX3-LEFT 1, REVIEW-DIAG4 3): support.bundle over the program's own Save
 /// Diagnostics backend: its hop to the window's thread only collects, and the backend reads
-/// Running now after it, on the call's own thread (its reads can wait: a stack sample of every
+/// Running now after it, on the call's worker (its reads can wait: a stack sample of every
 /// thread, HidHide, OSC), once, from the backend's own program facts; the answer lists the
 /// Running now file in the zip it wrote. Fails on the old code: support.bundle read Running now
 /// from an app-side holder that tests never set, so the zip left it out (and a call that reads
@@ -292,4 +295,213 @@ fn bundle_counts_describe_the_zip_it_wrote() {
         .collect();
     assert_eq!(files, names, "the list is of the entries the zip holds");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The step of the save that [`Slow`] holds until the test lets it go.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Holds {
+    Gather,
+    Save,
+}
+
+/// A Save Diagnostics backend whose gather or save waits for `go` (at most 10 s of real time, so
+/// a failed test leaves no thread behind), with `began` set when that step starts. Let go, the
+/// held gather fails; the held save fails too, after the zip's name was reserved.
+struct Slow {
+    holds: Holds,
+    began: Arc<Event>,
+    go: Arc<Event>,
+}
+
+impl Slow {
+    fn hold(&self, step: Holds) {
+        if self.holds == step {
+            self.began.set();
+            let _ = self.go.wait_timeout(Duration::from_secs(10));
+        }
+    }
+}
+
+impl DiagnosticsBackend for Slow {
+    fn to_local_path(&self, url: &str) -> String {
+        url.to_owned()
+    }
+    fn collect(&self, _include_profile: bool) -> Option<Plan> {
+        Some(Box::new(()))
+    }
+    fn gather_bundle(&self, _order: Plan) -> Option<Plan> {
+        self.hold(Holds::Gather);
+        (self.holds == Holds::Save)
+            .then(|| Box::new(gremlin_os_win::diagnostics::Plan::default()) as Plan)
+    }
+    fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
+        Vec::new()
+    }
+    fn collect_parts(
+        &self,
+        _selection: &gremlin_ui::diagnostics_window::Selection,
+    ) -> Option<Plan> {
+        None
+    }
+    fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
+        unreachable!("support.bundle never traces")
+    }
+    fn failure_text(&self, dest: &str) -> String {
+        format!("Diagnostics not saved. {dest}")
+    }
+    fn save_bundle(&self, _plan: Plan, dest: &str) -> Option<BundleSaved> {
+        self.hold(Holds::Save);
+        Some(BundleSaved {
+            ok: false,
+            message: self.failure_text(dest),
+            files: Vec::new(),
+            privacy: Value::Null,
+        })
+    }
+    fn save_selected(
+        &self,
+        _plan: Plan,
+        _dest: &str,
+        _read: Box<dyn FnOnce() + Send>,
+        _progress: gremlin_ui::diagnostics_window::CheckProgress<'_>,
+    ) -> Option<gremlin_ui::diagnostics_window::Saved> {
+        None
+    }
+    fn desktop_folder(&self) -> String {
+        String::new()
+    }
+    fn default_file(&self) -> String {
+        "slow.zip".to_owned()
+    }
+    fn log_start_failed(&self, _error: &str) {}
+}
+
+/// support.bundle over a [`Slow`] backend, called on a thread of its own, with the control API
+/// on a test clock that moves only when the test steps it.
+struct SlowRun {
+    clock: Arc<VirtualClock>,
+    /// The thread list the call starts its worker in.
+    threads: &'static Registry,
+    began: Arc<Event>,
+    go: Arc<Event>,
+    /// Where the zip goes.
+    dest: PathBuf,
+    dir: PathBuf,
+    answer: mpsc::Receiver<Result<Value, CallError>>,
+}
+
+fn slow_bundle(tag: &str, holds: Holds) -> SlowRun {
+    let clock = Arc::new(VirtualClock::starting_now());
+    let api = ControlApi::new(Arc::clone(&clock) as Arc<dyn Clock>, || true, "test");
+    api.set_main_runner(Box::new(|_, handler, args, _| handler(&args)));
+    let (began, go) = (Arc::new(Event::new()), Arc::new(Event::new()));
+    let backend: Arc<dyn DiagnosticsBackend> = Arc::new(Slow {
+        holds,
+        began: Arc::clone(&began),
+        go: Arc::clone(&go),
+    });
+    let dir = temp_dir(tag);
+    let threads: &'static Registry = Box::leak(Box::new(Registry::new()));
+    let mut p = parts_for(backend, &dir);
+    p.threads = threads;
+    let dest = crate::diag_source::diagnostics_dir(&p.data_dir).join("slow.zip");
+    let (tx, answer) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(support_bundle(&p, &Arc::downgrade(&api), &Map::new()));
+    });
+    SlowRun {
+        clock,
+        threads,
+        began,
+        go,
+        dest,
+        dir,
+        answer,
+    }
+}
+
+impl SlowRun {
+    /// The held step has begun and the call waits on the program clock (at most 10 s of real
+    /// time to get there).
+    fn waits_on_the_clock(&self) {
+        for _ in 0..1000 {
+            if self.began.is_set() && self.clock.sleeping() == 1 {
+                return;
+            }
+            SystemClock.sleep(Duration::from_millis(10));
+        }
+        panic!(
+            "the call never waited on the program clock (step begun: {})",
+            self.began.is_set()
+        );
+    }
+
+    fn answer(&self) -> Result<Value, CallError> {
+        self.answer
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the call answered")
+    }
+
+    /// The worker has ended (at most 10 s of real time).
+    fn worker_ends(&self) {
+        for _ in 0..1000 {
+            if self.threads.list().is_empty() {
+                return;
+            }
+            SystemClock.sleep(Duration::from_millis(10));
+        }
+        panic!("the worker is still running: {:?}", self.threads.list());
+    }
+}
+
+impl Drop for SlowRun {
+    /// A failed test lets the held step go, so no thread is left waiting.
+    fn drop(&mut self) {
+        self.go.set();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// 13 S93, 01 S212 (after-checkpoint question 18 a): support.bundle gathers and writes on one
+/// worker and waits for it only the time left of the call's own limit, on the program clock: a
+/// gather still running at the limit answers `timeout` with the question's sentence, makes no
+/// folder, and the worker ends by itself once its gather does. Fails on the old code: the gather
+/// ran on the call's own thread with no limit, so the call never waited on the clock (the test
+/// fails there instead of hanging).
+#[test]
+fn support_bundle_gives_up_when_the_collect_runs_long() {
+    let run = slow_bundle("slow-gather", Holds::Gather);
+    run.waits_on_the_clock();
+    run.clock.step(DEFAULT_TIMEOUT);
+    assert_eq!(run.answer(), Err(CallError::new(TOO_LONG, Code::Timeout)));
+    run.go.set();
+    run.worker_ends();
+    let folder = run.dest.parent().expect("the diagnostics folder");
+    assert!(!folder.exists(), "no folder is made without a plan");
+}
+
+/// 13 S93 (after-checkpoint question 18 a): a call that gives up while its worker writes removes
+/// nothing the worker may still write: the zip's reserved file stays the worker's, and the worker
+/// removes it itself when its save fails. Fails on the old code: the save ran on the call's own
+/// thread with no limit, so the call never waited on the clock.
+#[test]
+fn a_bundle_that_gives_up_leaves_the_workers_file_to_the_worker() {
+    let run = slow_bundle("slow-save", Holds::Save);
+    run.waits_on_the_clock();
+    assert!(
+        run.dest.is_file(),
+        "the zip's name is reserved before the save"
+    );
+    run.clock.step(DEFAULT_TIMEOUT);
+    assert_eq!(run.answer(), Err(CallError::new(TOO_LONG, Code::Timeout)));
+    assert!(
+        run.dest.is_file(),
+        "the call removed nothing the worker may still write"
+    );
+    run.go.set();
+    run.worker_ends();
+    assert!(
+        !run.dest.exists(),
+        "the worker removed the empty file its failed save left"
+    );
 }

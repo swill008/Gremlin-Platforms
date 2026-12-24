@@ -128,7 +128,7 @@ impl TraceControl for TracerControl {
     }
     fn tick_device(&self, id: &str, on: bool) {
         if let Some(key) = core_trace::parse_uuid(id) {
-            self.tracer.set_device(key, on);
+            self.tracer.set_device_all(key, on);
         }
     }
 }

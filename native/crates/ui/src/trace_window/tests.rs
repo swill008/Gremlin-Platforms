@@ -1119,6 +1119,7 @@ fn path_names_follow_pathlib() {
     assert_eq!(path_name("C:\\"), "");
 }
 
+mod devices_follow;
 #[cfg(feature = "qt_base")]
 mod qt_model;
 mod ring;

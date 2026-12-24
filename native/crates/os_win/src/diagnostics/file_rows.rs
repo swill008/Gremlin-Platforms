@@ -328,8 +328,10 @@ fn logs_rows(plan: &Plan, now: &str, files: &mut Vec<FileRow>) -> Option<String>
 /// row for every open window.
 fn screenshot_rows(plan: &Plan, now: &str, files: &mut Vec<FileRow>) {
     if plan.screenshots.is_empty() {
-        if plan.window_count > 0 {
-            let bytes = plan.window_count as u64 * super::SHOT_ESTIMATE_BYTES;
+        // An unknown count (the window's thread didn't answer) gives no row, as no window does;
+        // window-state.txt says it is unknown.
+        if let Some(count) = plan.window_count.filter(|n| *n > 0) {
+            let bytes = count as u64 * super::SHOT_ESTIMATE_BYTES;
             files.push(FileRow {
                 estimated: true,
                 ..row(plan, SHOTS_ROW, bytes, now)

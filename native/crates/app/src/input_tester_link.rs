@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The program's host of the Input Tester link (`gremlin_os_win::input_tester_link`): where the
-//! tester exe is (beside the program, as the installed program finds it), the user data folder,
-//! the local time from the program clock, and the real launcher that starts the tester and raises its window (it refuses under
-//! any test run). The three calls into other owners are ports the program's assembly passes
-//! ([`HostPorts`]); the facts `expected.json` is built from are a `Sources` the program's
-//! assembly builds over the HidHide setup, the device list, the profile's targets and the Xbox pads.
+//! tester exe is (beside the program, as the installed program finds it), the user and data
+//! folders, the local time from the program clock, and the real launcher that starts the tester
+//! and raises its window (it refuses under any test run). The three calls into other owners are
+//! ports the program's assembly passes ([`HostPorts`]); the facts `expected.json` is built from
+//! are a `Sources` the program's assembly builds over the HidHide setup, the device list, the
+//! profile's targets and the Xbox pads.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -34,22 +35,26 @@ pub(crate) struct HostPorts {
 /// The link's [`Host`] in the program.
 pub(crate) struct AppHost {
     exe: PathBuf,
+    user: PathBuf,
     data: PathBuf,
     clock: Arc<dyn Clock>,
     ports: HostPorts,
 }
 
 impl AppHost {
-    /// `program_dir`: the folder the program runs from (the tester exe is beside it);
-    /// `data`: the user data folder passed to the tester as `--gremlin-dir`.
+    /// `program_dir`: the folder the program runs from (the tester exe is beside it); `user`:
+    /// the user folder, passed to the tester as `--gremlin-dir`; `data`: the data folder, whose
+    /// `tester\` the program and the tester share, passed as `--tester-root`.
     pub(crate) fn new(
         program_dir: &Path,
+        user: &Path,
         data: &Path,
         clock: Arc<dyn Clock>,
         ports: HostPorts,
     ) -> Self {
         Self {
             exe: program_dir.join(TESTER_EXE),
+            user: user.to_path_buf(),
             data: data.to_path_buf(),
             clock,
             ports,
@@ -60,6 +65,10 @@ impl AppHost {
 impl Host for AppHost {
     fn tester_exe(&self) -> String {
         self.exe.display().to_string()
+    }
+
+    fn user_folder(&self) -> String {
+        self.user.display().to_string()
     }
 
     fn data_folder(&self) -> String {

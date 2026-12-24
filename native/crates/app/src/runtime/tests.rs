@@ -603,6 +603,79 @@ fn hot_plug_events_in_a_burst_make_one_update_and_none_after_terminate() {
     );
 }
 
+/// A sink whose `device_change` holds the update until `gate` opens (at most 5 s).
+#[derive(Default)]
+struct HeldSink {
+    entered: gremlin_core::sync::Event,
+    gate: gremlin_core::sync::Event,
+}
+
+impl HotPlugSink for HeldSink {
+    fn let_go(&self, _guid: &str) {}
+    fn reconnected(&self, _guid: &str) {}
+    fn devices_read(&self) {}
+    fn changed_by(&self, _what: &str) {}
+    fn device_change(&self) {
+        self.entered.set();
+        self.gate.wait_timeout(Duration::from_secs(5));
+    }
+}
+
+/// `wait_listed` (what `test.plug` waits for, 13 S47) holds while an update with no driver
+/// event outstanding (a `devices.rescan`) is half done: the list has the stick, but the
+/// update's listeners are still being told. It ends once that update has finished; a wait
+/// that runs out is logged; `terminate` ends a wait at once. Fails on the old code, which saw
+/// every event followed and the stick listed and answered mid-update, and whose `terminate`
+/// left a wait to run out its whole limit.
+#[test]
+fn a_list_wait_holds_while_an_update_is_half_done_and_ends_at_terminate() {
+    let case = &golden("device_init_expected.json")["start_one_stick_and_vjoy"]["case"];
+    let fake = Fake::new(case);
+    fake.set_scan(&case["steps"][0]);
+    let list = list_over(&fake, Arc::new(SentNotices::default()), Arc::new(HereMain));
+    let sink = Arc::new(HeldSink::default());
+    let hot_plug = HotPlug::with_delay(Arc::clone(&list), sink.clone(), Duration::ZERO);
+    let stick = summary(&case["steps"][0]["scan"][0]).0;
+    let update = {
+        let hot_plug = Arc::clone(&hot_plug);
+        std::thread::spawn(move || hot_plug.run_update())
+    };
+    assert!(
+        sink.entered.wait_timeout(Duration::from_secs(5)),
+        "the update tells its listeners"
+    );
+    fake.take_record();
+    assert!(
+        !hot_plug.wait_listed(&stick.guid, true, Duration::from_millis(100)),
+        "the stick is listed, but the update is still telling its listeners"
+    );
+    let log = fake.take_record().log;
+    assert!(
+        log.iter().any(|l| l
+            .to_string()
+            .contains("Device list wait ran out after 100 ms")),
+        "{log:?}"
+    );
+    sink.gate.set();
+    assert!(hot_plug.wait_listed(&stick.guid, true, Duration::from_secs(5)));
+    update.join().unwrap();
+    // A wait that can't be met (the stick stays) ends at terminate, not after its 5 s.
+    let waiter = {
+        let hot_plug = Arc::clone(&hot_plug);
+        let guid = stick.guid.clone();
+        std::thread::spawn(move || {
+            let began = now();
+            let met = hot_plug.wait_listed(&guid, false, Duration::from_secs(5));
+            (met, now().saturating_sub(began))
+        })
+    };
+    pause(Duration::from_millis(100));
+    hot_plug.terminate();
+    let (met, took) = waiter.join().unwrap();
+    assert!(!met, "the stick is still listed");
+    assert!(took < Duration::from_secs(3), "{took:?}");
+}
+
 #[test]
 fn a_failed_update_is_logged_and_shown_with_pythons_quoted_text() {
     let case = &golden("device_init_expected.json")["start_one_stick_and_vjoy"]["case"];

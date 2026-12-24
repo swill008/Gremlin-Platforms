@@ -138,7 +138,6 @@ ALLOWED: dict[str, str] = {
         "a plugin crate: no link to the program's core (setting 30 a)"
     ),
     "native/crates/app/src/doctor_checks/access.rs": _PROBE,
-    "native/crates/app/src/doctor_checks/folders.rs": _PROBE,
     "native/crates/core/src/library_build.rs": (
         "Export to the file the person picked, not a data file: written beside it, "
         "read back and checked before it replaces the old one (D-XI-FIXES 3); and "

@@ -103,7 +103,7 @@ impl DiagSource for HeldState {
     fn vjoy_report(&self) -> String {
         self.source.vjoy_report()
     }
-    fn window_count(&self) -> usize {
+    fn window_count(&self) -> Option<usize> {
         self.source.window_count()
     }
     fn window_screenshots(&self) -> Vec<Item> {

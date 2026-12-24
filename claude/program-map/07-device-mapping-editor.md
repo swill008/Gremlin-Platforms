@@ -71,6 +71,8 @@ Device Mapping Editor is a picture of one device with a chip on each control, a 
 - PYERR-A (2026-12-21, user question 13 a; Spec: 01 section 12 "program's own error words"): new `native/crates/ui/src/device_map/options/error.rs` (27; `OptionError`, replaces the options' `Raise`). Saved answer changed: `device_map/testdata/options_golden.json`.
 - PYERR-E (2026-12-21, user question 13 a; Spec: 07 (question 13 a)): new `native/crates/core/src/dest_error.rs` (49; `DestError`: NotAList, InfiniteId, NotAnInputType; replaces `dest_text::PyRaise`) used by `core/src/dest_text.rs`, `core/src/pairing.rs`, `core/src/module_pairing.rs` and `ui/src/device_map/chips.rs` (`chips` and `deviceControls` log `raised: <what>: <detail>`). Saved answers changed: `core/src/dest_text/testdata/golden.json`, `ui/src/device_map/testdata/chips_golden.json` (`raised` is the error's text), `test/golden_files/pairing_expected.json` (`bad value: 99 is not an input type`). The chips' own errors are `ChipsError` (PYERR-B, above).
 
+- Stage 1 wave 2 and the early wave 3 (2026-12-23, MAP-W2; branches `bf/<group>`, written, not yet compiled; every file's full description is on page 16 section 2), section 2 (files): EDFRAME: `qml/SidePanel.qml` (its header no longer names the Device Mapping Editor) and `qml/ShortcutsWindow.qml` (`memoryName`, default `device-mapping-editor-shortcuts`, and its own `windowKey`) are now shared by both editors, `native/crates/app/tests/window_audit_common/mod.rs` holds the window audit's helpers (a pure move out of `window_audit.rs`); EDBACK: `native/crates/ui/src/device_map/options.rs` holds the three flow panels' defaults and `reset_side_panels` (Reset Panels of one editor keeps the other's).
+
 ## 3. What it owns
 
 | Data / state | Where | Who else may change it |
@@ -685,6 +687,8 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 
 - Mode badge in the editor (2026-12-20, S165): `test/parity_ui/test_mode_badge.py::test_the_device_mapping_editor_has_the_badge`.
 - WINDOW-SPEED (2026-12-21; each new test fails on the old code): `rs:core::usages::tests::one_batch_asks_each_question_once_and_matches_per_input`, `a_slice_for_one_device_reads_the_same_uses_as_the_whole_profile`; `rs:ui::backends::device_map_pairing::card_tests::a_card_build_asks_each_question_once`, `the_narrowed_reads_match_the_whole_one`, `the_next_build_sees_a_change`.
+
+- Stage 1 wave 2 and the early wave 3 (2026-12-23, MAP-W2; branches `bf/<group>`, written, not yet compiled; every file's full description is on page 16 section 2), section 11 (tests): S100, S129 (the shared panel and shortcuts window): [test: rs:ui::side_panel_state_qml_tests::each_editors_shortcuts_window_keeps_its_own_place, test_side_panel_shared.py::test_the_device_mapping_editor_still_uses_the_shared_panel, test_side_panel_shared.py::test_the_flow_editor_uses_the_shared_panel_not_a_copy, rs:ui::device_map::options::tests::each_editors_reset_panels_keeps_the_others].
 
 ## 12. Review (user, 2026-10-06)
 

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! trace.log's file work, on its own thread: the tracer's lock and the window's thread only
-//! queue a line. The writer appends, rolls trace.log over into trace.log.1 and keeps the
-//! numbers the Trace tab shows (size, which files exist) in atomics the window reads without
-//! touching the disk.
+//! queue a line. The writer appends, rolls trace.log over through the one shared rotation
+//! (`log_file::rotate`: older copies trace.log.1 to .N, N from Options › Logs, 01 S149, S249),
+//! starts a new or emptied trace.log with its date line, and keeps the numbers the Trace tab
+//! shows (size, which files exist) in atomics the window reads without touching the disk.
 //!
 //! Flush, Clear and Stop never wait to get into the line queue: each is noted with the number
 //! of lines queued before it and done once the writer has taken that many, so a caller returns
@@ -17,8 +18,9 @@
 //! then), so the numbers come from a metadata read on a short thread of its own
 //! ([`Facts::read_later`]), and Clear Log empties the file there too ([`clear_alone`]).
 
-use super::state::{older_path, open_append};
+use super::state::open_append;
 use super::*;
+use crate::log_file::{self, limits, RotateRetry};
 use crate::threads::Registry;
 use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
@@ -30,9 +32,6 @@ pub(super) const WAIT: Duration = Duration::from_secs(5);
 /// How long the stop at quit may write what is queued: well under the quit's wait for the
 /// program's threads (2 s). Lines still queued after it are not written.
 pub(super) const STOP_LIMIT: Duration = Duration::from_secs(1);
-/// After a rollover that could not move trace.log aside (another program holds it open), the
-/// next try comes this much later, never on every line.
-pub(super) const ROTATE_BACKOFF: Duration = Duration::from_secs(60);
 /// Without a writer the sizes are read again at most this often (the tab asks 4 times a
 /// second; nothing in the program writes the files then).
 pub(super) const FACTS_AGAIN: Duration = Duration::from_secs(1);
@@ -86,10 +85,11 @@ impl Facts {
         }
     }
 
-    /// Both files' metadata; neither file is opened.
+    /// Both files' metadata (the older one is the newest copy, trace.log.1); neither file is
+    /// opened.
     fn read(&self, path: &Path) {
         let main = std::fs::metadata(path).ok();
-        let older = std::fs::metadata(older_path(path)).ok();
+        let older = std::fs::metadata(log_file::numbered(path, 1)).ok();
         self.size.store(
             main.as_ref().map_or(0, std::fs::Metadata::len),
             Ordering::Relaxed,
@@ -242,7 +242,12 @@ impl Queue {
 }
 
 enum Job {
-    Line(String),
+    /// A line and its local date (`YYYY-MM-DD`), for the date line a new or emptied file
+    /// starts with.
+    Line {
+        text: String,
+        day: String,
+    },
     /// A control was asked (see [`Queue::ask`]).
     Wake,
     Stats,
@@ -287,7 +292,7 @@ impl Writer {
             dir,
             file: None,
             size: 0,
-            retry_at: None,
+            retry: RotateRetry::default(),
             clock,
             config,
             facts: Arc::clone(&facts),
@@ -314,8 +319,13 @@ impl Writer {
         !lock(&self.queue.controls).ended
     }
 
-    pub(super) fn line(&self, text: &str) {
-        if self.tx.try_send(Job::Line(text.to_owned())).is_ok() {
+    /// Queues `text`, a line of the local date `day` (`YYYY-MM-DD`); never waits.
+    pub(super) fn line(&self, text: &str, day: &str) {
+        let job = Job::Line {
+            text: text.to_owned(),
+            day: day.to_owned(),
+        };
+        if self.tx.try_send(job).is_ok() {
             self.queue.sent.fetch_add(1, Ordering::AcqRel);
         }
     }
@@ -411,7 +421,8 @@ struct Work {
     path: PathBuf,
     file: Option<File>,
     size: u64,
-    retry_at: Option<Duration>,
+    /// The wait after a refused rollover, the same as every other log's (01 S249).
+    retry: RotateRetry,
     clock: Arc<dyn Clock>,
     config: ConfigSlot,
     facts: Arc<Facts>,
@@ -470,8 +481,8 @@ impl Work {
 
     fn job(&mut self, job: Job) {
         match job {
-            Job::Line(text) => {
-                self.write(&text);
+            Job::Line { text, day } => {
+                self.write(&text, &day);
                 self.queue.taken.fetch_add(1, Ordering::AcqRel);
             }
             Job::Wake => {}
@@ -494,59 +505,78 @@ impl Work {
         }
     }
 
-    fn max_bytes(&self) -> u64 {
-        let setting = crate::log_file::limits::TRACE_MAX_MB;
+    /// One Options › Logs number through its owner (01 S248), read at each use; its default
+    /// before the settings are given.
+    fn setting(&self, setting: limits::Setting) -> i64 {
         let config = lock(&self.config).clone();
-        let mb = config
+        config
             .as_ref()
-            .map_or(setting.default, |config| setting.read(config));
-        u64::try_from(mb).unwrap_or(0) * 1024 * 1024
+            .map_or(setting.default, |config| setting.read(config))
     }
 
-    fn write(&mut self, text: &str) {
+    /// trace.log's own size (**Trace file (trace.log) up to (MB)**).
+    fn max_bytes(&self) -> u64 {
+        u64::try_from(self.setting(limits::TRACE_MAX_MB)).unwrap_or(0) * limits::MB
+    }
+
+    /// The older copies kept (**Older copies to keep of each log**, the same as every log's).
+    fn copies(&self) -> u32 {
+        u32::try_from(self.setting(limits::COPIES)).unwrap_or(1)
+    }
+
+    fn write(&mut self, text: &str, day: &str) {
         // The rotation check adds the line's length in characters (and its newline) to
-        // the file's size; its text mode writes the newline as CR LF on Windows.
+        // the file's size.
         let bytes = text.chars().count() as u64 + 1;
-        let written = if cfg!(windows) {
-            format!("{text}\r\n")
-        } else {
-            format!("{text}\n")
-        };
         if self.file.is_none() {
             self.reopen();
         }
         let max = self.max_bytes();
         let now = self.clock.monotonic();
-        if max > 0
-            && self.file.is_some()
-            && self.size + bytes >= max
-            && self.retry_at.is_none_or(|at| now >= at)
-        {
+        if max > 0 && self.file.is_some() && self.size + bytes >= max && self.retry.may_try(now) {
             self.rotate(now);
         }
+        // A new or emptied trace.log (a rollover, Clear Log) starts with its first line's date,
+        // so every file says which day it covers; a date line is not written twice.
+        if self.size == 0 {
+            let date = date_line(day);
+            if text != date {
+                self.append(&date);
+            }
+        }
+        self.append(text);
+        self.facts.size.store(self.size, Ordering::Relaxed);
+        self.facts.main.store(true, Ordering::Relaxed);
+    }
+
+    /// Appends one line; the old program's text mode wrote its newline as CR LF on Windows.
+    fn append(&mut self, text: &str) {
+        let written = if cfg!(windows) {
+            format!("{text}\r\n")
+        } else {
+            format!("{text}\n")
+        };
         if let Some(file) = self.file.as_mut() {
             if file.write_all(written.as_bytes()).is_ok() {
                 self.size += written.len() as u64;
             }
         }
-        self.facts.size.store(self.size, Ordering::Relaxed);
-        self.facts.main.store(true, Ordering::Relaxed);
     }
 
-    /// Moves trace.log aside as trace.log.1 (a rename replaces the older copy in one step, so
-    /// nothing is deleted when the move fails) and starts a new file. When trace.log cannot be
-    /// moved (another program has it open), it keeps growing and the next try waits.
+    /// Rolls trace.log over through the one shared rotation (01 S249): trace.log becomes
+    /// trace.log.1, each older copy moves up one and the copy past the number kept is lost; a
+    /// new file starts. When trace.log cannot be moved (another program has it open) nothing
+    /// changes and no copy is lost: it keeps growing and the next try waits
+    /// [`log_file::RETRY`], as every other log's does.
     fn rotate(&mut self, now: Duration) {
         #[cfg(test)]
         self.queue.rotations.fetch_add(1, Ordering::Relaxed);
         self.file = None;
-        match std::fs::rename(&self.path, older_path(&self.path)) {
-            Ok(()) => self.retry_at = None,
-            Err(error) => {
-                self.retry_at = Some(now + ROTATE_BACKOFF);
-                log::error!(target: "system", "Could not roll trace.log over: {error}");
-            }
+        let outcome = log_file::rotate(&self.path, self.copies());
+        if let Err(error) = &outcome {
+            log::error!(target: "system", "Could not roll trace.log over: {error}");
         }
+        self.retry.tried(&outcome, now);
         self.reopen();
     }
 

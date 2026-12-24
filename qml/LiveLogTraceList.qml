@@ -123,6 +123,12 @@ Rectangle {
                     readonly property bool heading: rowKind === "device" || rowKind === "osc"
                         || rowKind === "response" || rowKind === "memory"
                         || rowKind === "qt-categories"
+                    // What a click on the checkbox asks: a cleared row is selected and a
+                    // selected one cleared; a partly selected row is selected all, except one
+                    // that isn't plugged in, which can't be traced and whose note asks you to
+                    // clear it, so it is cleared.
+                    readonly property bool clickSelects: check === 0
+                        || (check === 1 && !unplugged)
 
                     width: ListView.view.width
                     implicitHeight: rowKind === "sep" ? Style.dp(9)
@@ -182,7 +188,7 @@ Rectangle {
                             tickState: _row.check
                             dim: _row.unplugged
                             onClicked: _panel.runAction("liveLog.trace.select",
-                                {row: _row.rowKey, checked: _row.check !== 2})
+                                {row: _row.rowKey, checked: _row.clickSelects})
                         }
                         Label {
                             id: _name

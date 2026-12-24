@@ -28,6 +28,8 @@ pub trait TraceControl: RowSwitch + Send + Sync {
     fn ticked_devices(&self) -> Vec<String>;
     /// Every device the Trace tab can tick.
     fn all_devices(&self) -> Vec<String>;
+    /// A device's "all its controls" flag on or off (`Tracer::set_device_all`); the single
+    /// controls selected on the Trace tab stay, so the countdown clears only what it set.
     fn tick_device(&self, id: &str, on: bool);
 }
 
@@ -80,6 +82,8 @@ impl TraceRun {
             return;
         }
         self.done = true;
+        // Only the "all" flag the countdown set: a control the person selected on the Trace
+        // tab meanwhile stays selected.
         for id in std::mem::take(&mut self.added) {
             self.control.tick_device(&id, false);
         }

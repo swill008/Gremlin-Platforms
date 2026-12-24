@@ -84,7 +84,7 @@ pub(crate) fn inert(dir: &Path, config: &Arc<Config>, clock: &Arc<dyn Clock>) ->
         result_traced: Box::new(|_| {}),
     };
     let link = tester_link(
-        AppHost::new(dir, dir, Arc::clone(clock), ports),
+        AppHost::new(dir, dir, dir, Arc::clone(clock), ports),
         Arc::new(Inert),
         Arc::clone(clock),
         false,
@@ -131,6 +131,15 @@ fn wiring_of(w: &crate::program_screens::tests::World) -> TesterWiring {
 }
 
 fn wiring_with(w: &crate::program_screens::tests::World, tester_args: Vec<String>) -> TesterWiring {
+    wiring_over(w, &w.dir, tester_args)
+}
+
+/// The wiring with the user folder `w.dir` and the data folder `data`.
+fn wiring_over(
+    w: &crate::program_screens::tests::World,
+    data: &Path,
+    tester_args: Vec<String>,
+) -> TesterWiring {
     let engine = w.runtime.engine().unwrap();
     build(TesterInputs {
         engine,
@@ -138,15 +147,16 @@ fn wiring_with(w: &crate::program_screens::tests::World, tester_args: Vec<String
         config: Arc::clone(&w.config),
         clock: Arc::clone(&w.clock),
         program_dir: &w.dir,
-        data_folder: &w.dir,
+        user_folder: &w.dir,
+        data_folder: data,
         modules: &w.dir.join("modules"),
         test_mode: true,
         tester_args,
     })
 }
 
-// 02 S155: the program's start flags reach every tester the link starts, after
-// `--gremlin-dir`. Fails on the old code: TesterInputs had no `tester_args` and the link no
+// 02 S155: the program's start flags reach every tester the link starts, after its two
+// folders. Fails on the old code: TesterInputs had no `tester_args` and the link no
 // `launch_args` (does not compile; the tester got `--gremlin-dir` only).
 #[test]
 fn the_link_passes_the_start_flags_on_to_the_tester() {
@@ -165,8 +175,44 @@ fn the_link_passes_the_start_flags_on_to_the_tester() {
         [
             "--gremlin-dir".to_owned(),
             w.dir.display().to_string(),
+            "--tester-root".to_owned(),
+            w.dir.display().to_string(),
             "--qml-census".to_owned(),
         ]
+    );
+    w.finish();
+}
+
+// 02 S116, S106, S107 (question 14 a, D-TESTERLOG): with a moved data folder the tester gets
+// the user folder after `--gremlin-dir` (configuration.json, logs) and the data folder after
+// `--tester-root`, and expected.json is written in `<data folder>\tester`, where the Log Files
+// window and Save Diagnostics read the tester's files; nothing goes to the user folder's
+// `tester\`. Fails on the old code: TesterInputs had one folder, the user folder, which held
+// `tester\` (no `user_folder`, does not compile; the tester got no `--tester-root`).
+#[test]
+fn a_moved_data_folder_gets_the_testers_files_there() {
+    let w = world("tester-moved-data");
+    let moved = w.dir.join("moved data");
+    std::fs::create_dir_all(&moved).unwrap();
+    let wiring = wiring_over(&w, &moved, Vec::new());
+    assert_eq!(
+        wiring.link.launch_args(),
+        [
+            "--gremlin-dir".to_owned(),
+            w.dir.display().to_string(),
+            "--tester-root".to_owned(),
+            moved.display().to_string(),
+        ]
+    );
+    assert_eq!(
+        wiring.link.expected_file(),
+        moved.join("tester").join("expected.json")
+    );
+    assert!(wiring.link.write_expected(), "expected.json written");
+    assert!(moved.join("tester").join("expected.json").is_file());
+    assert!(
+        !w.dir.join("tester").exists(),
+        "nothing in the user folder's tester folder"
     );
     w.finish();
 }

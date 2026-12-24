@@ -431,3 +431,35 @@ fn a_countdown_whose_only_ticked_stick_is_unplugged_traces_the_plugged_in_ones()
     assert_eq!(tracer.ticked_devices(), vec![8], "the person's tick stays");
     assert!(!tracer.enabled());
 }
+
+/// 01 S213, S146 (2): the countdown clears only the "all" flag it set, so a control the person
+/// ticked on the Trace tab stays selected when the countdown ends. Fails on the old code:
+/// `tick_device(.., false)` took the stick's whole entry out through `Tracer::set_device`, the
+/// ticked control with it.
+#[test]
+fn the_countdowns_end_keeps_a_control_selected_on_the_tab() {
+    struct Targets;
+    impl TraceTargets for Targets {
+        fn connected_devices(&self) -> Vec<crate::trace_window::Device> {
+            Vec::new()
+        }
+        fn targets(&self, _device: &str) -> std::collections::HashMap<(String, i32), String> {
+            Default::default()
+        }
+    }
+    let tracer = Tracer::new(
+        Arc::new(VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO)),
+        None,
+    );
+    tracer.set_tick(7, core_trace::Kind::Button, 3, true);
+    let control = TracerControl::new(tracer.clone(), Arc::new(Targets));
+    control.tick_device(&core_trace::uuid_text(7), true);
+    assert!(tracer.device_ticks(7).all, "the countdown ticked the stick");
+    control.tick_device(&core_trace::uuid_text(7), false);
+    assert!(!tracer.device_ticks(7).all);
+    assert!(
+        tracer.ticked(7, core_trace::Kind::Button, 3),
+        "the person's control stays selected"
+    );
+    assert_eq!(tracer.ticked_devices(), vec![7]);
+}
