@@ -26,8 +26,6 @@ use serde_json::{json, Value};
 use super::chart::{start_control, Names};
 use super::setup::{control_label, parse_control};
 
-/// 16 S105.
-pub const FOUND_TEXT: &str = "found: you pressed it";
 /// 16 S107: a release less than this after its own press keeps the press's lights beside its
 /// own (a quick tap); a slower one replaces them.
 pub const QUICK_TAP: Duration = Duration::from_millis(500);
@@ -339,9 +337,9 @@ fn once_each(press: &Value, release: &Value, key: impl Fn(&Value) -> String) -> 
     Value::Array(shown.into_iter().map(|(_, entry)| entry).collect())
 }
 
-/// `found_json` (16 S105).
+/// `found_json` (16 S105): the found control, outlined; no words go with it (D-16-FOUND-NO-WORDS).
 pub fn found_json(device: &str, control: &str) -> Value {
-    json!({"device": device, "control": control, "text": FOUND_TEXT})
+    json!({"device": device, "control": control})
 }
 
 #[cfg(test)]

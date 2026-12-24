@@ -14,8 +14,7 @@ import "flow_drag.js" as FlowDrag
 // many bindings are in view, in Rust's words (`laneTitle`). Only what the canvas
 // culled is made (16 S103): `made` is flow_cull.js visible()'s part for this
 // lane. Places inside are chart_json's; the lane's scroll moves them. A found
-// control's path is outlined here, "found: you pressed it" beside it on its own
-// backing, above the rest of the lane (16 S105).
+// control's path is outlined here, above the rest of the lane (16 S105).
 Item {
     id: _lane
     objectName: "flowLane:" + (frame ? frame.mode : "")
@@ -137,8 +136,8 @@ Item {
                 }
             }
 
-            // The found control's path, outlined, and the words beside it (16 S105),
-            // above everything else in the lane.
+            // The found control's path, outlined (16 S105), above everything else
+            // in the lane.
             Repeater {
                 model: _lane.canvas.foundPaths.filter(function(p) { return p.lane === _lane.index })
                 delegate: Item {
@@ -159,35 +158,6 @@ Item {
                         border.color: Style.okBright
                         // About 2 px on screen; pathRect() counted it in the frame.
                         border.width: Cull.foundEdge(_lane.canvas.zoom)
-                    }
-                    // The words on the lane's own colour (PF7 F3a), clear of every
-                    // other label (see the y below); the chart reaches past them
-                    // (flow_cull.js chartRight(), foundWordsRight()).
-                    Rectangle {
-                        objectName: "flowBoxFoundBacking"
-                        visible: _words.text !== ""
-                        x: parent.width + Cull.FOUND_GAP * _found.unit
-                        // Level with the start's row of boxes, not the frame's top
-                        // edge: the band between rows holds a box's words and a
-                        // loop's caption (flow_cull.js), the row's own right side
-                        // holds nothing.
-                        y: Cull.foundTop(_lane.canvas.zoom)
-                           + (_lane.layout ? _lane.layout.box.h : 0) / 2 - height / 2
-                        width: _words.implicitWidth + 2 * Cull.FOUND_PAD * _found.unit
-                        height: _words.implicitHeight + 4 * _found.unit
-                        radius: height / 2
-                        color: Style.bgPage
-                        Text {
-                            renderType: Text.QtRendering
-                            id: _words
-                            objectName: "flowBoxFound"
-                            x: Cull.FOUND_PAD * _found.unit
-                            y: 2 * _found.unit
-                            text: _lane.canvas.foundText
-                            color: Style.okText
-                            // The canvas's: 11 px on screen at every zoom (picture 07).
-                            font: _lane.canvas.foundFont
-                        }
                     }
                 }
             }

@@ -681,7 +681,7 @@ fn press_found_sets_found_json() {
     assert_eq!(ed.press_found(STICK, "button 1"), "");
     assert_eq!(
         parsed(&ed.found_json()),
-        json!({"device": STICK, "control": "button 1", "text": "found: you pressed it"})
+        json!({"device": STICK, "control": "button 1"})
     );
     assert!(ed.take_out().contains(&Out::Found));
 

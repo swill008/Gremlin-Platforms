@@ -59,8 +59,8 @@ Item {
     readonly property var frames: Cull.laneFrames(chart, _view.height / zoom, titleRow)
     readonly property real stackHeight: Cull.stackHeight(chart, frames)
     // How far the chart scrolls across: as far as anything drawn reaches
-    // (flow_cull.js chartRight(): the boxes, the live words, a found frame and
-    // its words, a loop's moved uprights), so nothing is cut at its right edge
+    // (flow_cull.js chartRight(): the boxes, the live words, a found frame, a
+    // loop's moved uprights), so nothing is cut at its right edge
     // (16 S105, S109), and at least the view.
     readonly property real chartWidth: _widthAt(zoom)
     // Where the control boxes start: the inherited chips line up with them.
@@ -104,7 +104,6 @@ Item {
 
     // The live layer's record and found control (FlowLive.qml).
     readonly property var shownLights: _live.shown
-    readonly property string foundText: _live.foundText
     // The live words' drawn widths, chart units, by box id or "<start>/<gate>"
     // (the lane's boxes and gates set them, setWords()), and where they are
     // drawn (flow_cull.js wordRects(): a found frame and a loop's uprights keep
@@ -127,15 +126,11 @@ Item {
         }
         return out
     }
-    // The found words' font and width, chart units, as the lanes draw them
-    // beside a found frame (FlowLane.qml).
-    readonly property font foundFont: _foundProbe.font
-    readonly property real foundWordsWidth: foundText !== "" ? _foundProbe.implicitWidth : 0
     // flow_cull.js chartRight(), set a moment after what it reads changes
     // (_measureReach), never bound: a narrower chart can move the view, the
     // view remakes what is made, and the reach reads what is made.
     property real _setReach: 0
-    readonly property var _reachReads: [chart, made, wordRects, foundPaths, foundWordsWidth]
+    readonly property var _reachReads: [chart, made, wordRects, foundPaths]
     on_ReachReadsChanged: Qt.callLater(_measureReach)
     // The zoom the view was last placed for (assigned, never bound).
     property real _zoomWas: 0
@@ -252,7 +247,7 @@ Item {
     }
 
     function _measureReach() {
-        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, foundWordsWidth, layout, zoom)
+        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, layout)
     }
 
     // The view's place, kept inside the chart as it is drawn at this zoom.
@@ -531,17 +526,6 @@ Item {
         visible: false
         text: "Mode"
         font.pixelSize: _canvas.titlePx
-    }
-
-    // The found words (16 S105): 11 px on screen, readable at every zoom
-    // (picture 07); the lanes draw them in this font.
-    Text {
-        id: _foundProbe
-        renderType: Text.QtRendering
-        visible: false
-        text: _canvas.foundText
-        font.pixelSize: 11 / _canvas.zoom
-        font.bold: true
     }
 
     FlowLive {

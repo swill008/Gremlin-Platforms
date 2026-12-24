@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// The live view's words on the chart that the trials found hard to read: the
-// found words over another binding's loop note (PF7 F3a, 16 S105), a child
+// The live view's words on the chart that the trials found hard to read: a child
 // mode's inherited chip at 35% (PF7 F4, 16 S74, S102), and (PF8 live-fix) a
 // found frame's edges, the live words of a box or gate, a Pause gate and a
 // loop's line, uprights and caption drawn over one another (16 S75, S79, S105,
@@ -107,7 +106,7 @@ TestCase {
     // Two rows of one lane, as flow_layout places them (LEFT 24, COLUMN 200,
     // ROW): Button 1 -> Map to Keyboard -> Wait, the Wait box looping back
     // under the row (16 S79), and below it Button 3 -> Map to vJoy, whose
-    // found words sat where that loop's note runs (the trial's picture). With
+    // found frame runs where that loop's note runs (the trial's picture). With
     // `farBox`, Button 3 goes on to a second box at x 824, under the loop's
     // caption, so its found frame's top runs under it (CHECK-LIVEFIX).
     function loopUnderFound(withLoop, farBox) {
@@ -216,55 +215,6 @@ TestCase {
         return w > 0 && h > 0 ? w * h : 0
     }
 
-    // The colours of the whole pixels inside `r`.
-    function pixelsIn(img, r) {
-        var out = []
-        for (var y = Math.ceil(r.y); y < Math.floor(r.y + r.h); y++) {
-            for (var x = Math.ceil(r.x); x < Math.floor(r.x + r.w); x++)
-                out.push(String(img.pixel(x, y)))
-        }
-        return out
-    }
-
-    // ---- F3a: the found words stay readable (16 S105; picture 07) -------------
-
-    // The trial: Button 3's "found: you pressed it" was drawn over Button 1's
-    // "loops through the Wait box", both plain text, and neither could be read.
-    // The words sit on their own backing level with the row's boxes, where no
-    // other label is (PF8 live-fix); they look the same whatever runs near them.
-    function test_the_found_words_look_the_same_over_another_bindings_loop_note() {
-        win.ed.chartJson = loopUnderFound(true)
-        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
-        win.ed.found()
-        tryVerify(function() { return find("flowFoundPath:sA") !== null })
-        wait(50)
-        var words = find("flowBoxFound", find("flowFoundPath:sA"))
-        verify(words.visible)
-        compare(words.text, "found: you pressed it")
-        var note = find("flowLoopNote", find("flowConnection:loop"))
-        verify(note.visible)
-        var under = overlap(rectOf(words), rectOf(note))
-        compare(under, 0, "the loop's note runs under the found words: "
-                + JSON.stringify(rectOf(words)) + " " + JSON.stringify(rectOf(note)))
-        var over = pixelsIn(grabImage(win.contentItem), rectOf(words))
-        verify(over.length > 0)
-
-        // The same chart with no loop: the same found path, nothing under the words.
-        win.ed.chartJson = loopUnderFound(false)
-        wait(50)
-        verify(find("flowConnection:loop") === null)
-        words = find("flowBoxFound", find("flowFoundPath:sA"))
-        verify(words.visible)
-        var alone = pixelsIn(grabImage(win.contentItem), rectOf(words))
-        compare(alone.length, over.length)
-        var differ = 0
-        for (var i = 0; i < over.length; i++) {
-            if (over[i] !== alone[i])
-                differ++
-        }
-        compare(differ, 0, differ + " of " + over.length + " pixels of the found words change with the loop's note under them")
-    }
-
     // ---- PF8: no live-view label over another label or a frame edge ------------
 
     // The zooms and fonts every live-view case runs at: 0 is the runner's own
@@ -340,20 +290,20 @@ TestCase {
     // canvas's world, chartWidth by stackHeight, chart units), so the view
     // scrolls to all of it and nothing is cut at the chart's edge (16 S105,
     // S109): the live words as painted, a stop's frame, a Pause gate, the found
-    // frame, its words and their backing, and a loop's uprights.
+    // frame and a loop's uprights.
     function insideTheChart(where) {
         var world = find("flowCanvasWorld")
         var area = { x: 0, y: 0, w: win.canvas.chartWidth, h: win.canvas.stackHeight }
         compare(find("flowCanvasView").contentWidth, area.w * win.canvas.zoom,
                 where + ": the view scrolls as far as the chart")
-        var frames = ["flowBoxNoteFrame", "flowGatePause", "flowFoundOutline", "flowBoxFoundBacking"]
+        var frames = ["flowBoxNoteFrame", "flowGatePause", "flowFoundOutline"]
         var seen = 0
         walkAll(win.contentItem, function(item) {
             var name = item.objectName
             if (!item.visible)
                 return
             var parts = []
-            if ((liveTexts.indexOf(name) >= 0 || name === "flowBoxFound") && item.text !== "")
+            if (liveTexts.indexOf(name) >= 0 && item.text !== "")
                 parts.push(paintedOf(item, world))
             else if (frames.indexOf(name) >= 0)
                 parts.push(rectIn(item, world))
@@ -376,13 +326,13 @@ TestCase {
     // Every label the live view draws (16 S75, S79, S105, S108, S109): a loop's
     // run under its row, its uprights, its mark and its note; the live words of
     // a box (framed where a press stopped, else plain) or a gate; a Pause gate;
-    // the found words' backing; and a connection's run down to another row,
+    // and a connection's run down to another row,
     // which crosses the band between two columns. Words count as far as their
     // item or their painted words reach. Rectangles in window pixels, with a
     // name for the message and, for a loop's parts, the loop.
     function labels() {
         var out = []
-        var frames = ["flowBoxNoteFrame", "flowBoxFoundBacking", "flowGatePause"]
+        var frames = ["flowBoxNoteFrame", "flowGatePause"]
         walkAll(win.contentItem, function(item) {
             var name = item.objectName
             if (!item.visible || (item.width <= 0 && name.indexOf("flowConnection:") !== 0))
@@ -451,8 +401,8 @@ TestCase {
         }
     }
 
-    function showFound(control, text) {
-        win.ed.foundJson = JSON.stringify({ device: "dev", control: control, text: text })
+    function showFound(control) {
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: control })
         win.ed.found()
         tryVerify(function() { return find("flowFoundPath:" + (control === "button 1" ? "sB" : "sA")) !== null })
         wait(50)
@@ -485,7 +435,7 @@ TestCase {
         win.ed.running = true
         var words = "stopped here: current mode isn't Combat (nothing on false)"
         win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "k", stop: words }] })
-        showFound("button 1", "found: you pressed it")
+        showFound("button 1")
         atEveryZoomAndFont(function(where) {
             var frame = find("flowBoxNoteFrame", find("flowBox:k"))
             verify(frame.visible, where)
@@ -503,17 +453,17 @@ TestCase {
         })
     }
 
-    // Button 3 found, under Button 1's loop: the found words, the loop's line,
+    // Button 3 found, under Button 1's loop: the loop's line,
     // mark and note and the row's frame keep apart (trial 3, P05b-d). Fails on
     // f241b77f9: the loop's line runs through Button 1's stop words at every
-    // zoom (the found words' backing sat over the loop's note on b4eef1928).
-    function test_the_found_words_and_the_loops_note_keep_apart() {
+    // zoom (the found words' backing, since removed, sat over the loop's note on b4eef1928).
+    function test_the_loops_note_and_the_found_frame_keep_apart() {
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
         win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
                                              boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
                                                      { id: "m", count: "×3" }] })
-        showFound("button 3", "found: you pressed it")
+        showFound("button 3")
         verify(find("flowLoopNote", find("flowConnection:loop")).visible)
         atEveryZoomAndFont(function(where) {
             noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
@@ -529,7 +479,7 @@ TestCase {
         win.ed.chartJson = loopUnderFound(true, true)
         win.ed.running = true
         win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
-        showFound("button 3", "found: you pressed it")
+        showFound("button 3")
         var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
         var note = find("flowLoopNote", find("flowConnection:loop"))
         verify(note.visible)
@@ -555,7 +505,7 @@ TestCase {
         win.ed.chartJson = conditionRow(false)
         win.ed.running = true
         win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "c", stop: longStop }] })
-        showFound("button 3", "found: you pressed it")
+        showFound("button 3")
         atEveryZoomAndFont(function(where) {
             var frame = find("flowBoxNoteFrame", find("flowBox:c"))
             var note = find("flowBoxNote", find("flowBox:c"))
@@ -613,7 +563,7 @@ TestCase {
         var words = "not run: paused"
         win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
                                              gates: [{ start: "sA", gate: "mode", text: words }] })
-        showFound("button 3", "found: you pressed it")
+        showFound("button 3")
         verify(find("flowGatePause", find("flowGate:sA/claim")).visible)
         compare(find("flowGateNote", find("flowGate:sA/claim")).text, words)
         verify(!find("flowGateNote", find("flowGate:sA/mode")).visible, "the Mode gate keeps the words too")
@@ -666,8 +616,7 @@ TestCase {
 
     // Nothing is cut at the chart's right edge (16 S105, S109; CHECK-LIVEFIX-3
     // should-fix 2), in a view narrower than the chart: the check's case, the
-    // Condition's long stop words, the found frame grown round them and the
-    // found words beside it, past Map to vJoy, the chart's last box (984
+    // Condition's long stop words, the found frame grown round them, past Map to vJoy, the chart's last box (984
     // across); and a Wait box's long stop words with its loop's upright moved
     // past them. The chart scrolls far enough to show them whole. Fails on
     // 2d399b35d: at 100% the chart is 984 across and the words end past it.
@@ -680,7 +629,7 @@ TestCase {
             win.ed.chartJson = one.json
             win.ed.running = true
             win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: one.box, stop: longStop }] })
-            showFound(one.found, "found: you pressed it")
+            showFound(one.found)
             verify(find("flowCanvasView").width < JSON.parse(one.json).size.w, "the view is narrower than the chart")
             atEveryZoomAndFont(function(where) {
                 where = "chart " + c + ", " + where
@@ -695,7 +644,7 @@ TestCase {
                 wait(20)
                 var v = rectOf(view)
                 var shown = [paintedOf(find("flowBoxNote", find("flowBox:" + one.box))),
-                             rectOf(find("flowBoxFoundBacking", find("flowFoundPath:" + one.start)))]
+                             rectOf(find("flowFoundOutline", find("flowFoundPath:" + one.start)))]
                 for (var i = 0; i < shown.length; i++)
                     verify(shown[i].x + shown[i].w <= v.x + v.w + 0.5, where + ": scrolled to the right end, "
                            + JSON.stringify(shown[i]) + " runs past the view " + JSON.stringify(v))
@@ -730,7 +679,7 @@ TestCase {
             win.ed.running = true
             win.ed.paused = !!charts[c].paused
             win.ed.lightsJson = JSON.stringify(charts[c].lights)
-            showFound(charts[c].found, "found: you pressed it")
+            showFound(charts[c].found)
             for (var z = 0; z < zooms.length; z++) {
                 for (var f = 0; f < sizes.length; f++) {
                     win.ed.zoomPercent = zooms[z]
