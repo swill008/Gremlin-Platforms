@@ -1079,6 +1079,7 @@ sensitivity.undo
 sensitivity.works.set
 shortcuts.close
 shortcuts.pin
+tools.actionLibrary
 tools.autoMappingTool
 tools.bindingFlowEditor
 tools.calibration
