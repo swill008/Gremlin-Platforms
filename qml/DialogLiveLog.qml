@@ -216,7 +216,7 @@ ApplicationWindow {
                         about: "The row's key or shown name; a control is \"<device> / <control>\" "
                             + "and a stick's Out-of-step check \"<device> / Out-of-step check\".",
                         choices: () => _traceTab.treeNames() },
-                      { name: "checked", type: "bool", required: true, about: "True to follow it." } ],
+                      { name: "checked", type: "bool", required: true, about: "True to select the control, false to clear it." } ],
               run: (a) => { _traceTab.tickNamed(String(a.row), a.checked) } },
             { id: "liveLog.trace.toggleOpen", text: qsTr("Open or close a device"),
               args: [ { name: "row", type: "string", required: true, about: "The device's key or shown name.",
