@@ -19,8 +19,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 QML = ROOT / "qml"
 
@@ -51,15 +49,6 @@ PANEL_IDS = {
 
 def _text(name: str) -> str:
     return (QML / name).read_text(encoding="utf-8")
-
-
-# TEMP (TMP-1250): removed at B1 merge (LIBWIN and LIBPANEL land with this group, so the skip is dead)
-def _need(name: str, group: str) -> str:
-    """The file's text, or a skip that names the group whose file it is."""
-    path = QML / name
-    if not path.is_file():
-        pytest.skip(f"waiting for {group}: qml/{name} is not on this branch yet")
-    return path.read_text(encoding="utf-8")
 
 
 def _code(src: str) -> str:
@@ -172,7 +161,7 @@ def test_no_file_mentions_use_in_flow_editor_as_an_action_library_id_yet() -> No
 
 def test_the_window_declares_its_nine_ids_once_each() -> None:
     """13 S179, S210; B-Q5 a: nine at this stage, each declared once, none for Use in Flow Editor."""
-    src = _need("action_library_actions.js", "LIBWIN")
+    src = _text("action_library_actions.js")
     declared = _declared(src, "actionLibrary")
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == WINDOW_IDS, (
@@ -183,11 +172,13 @@ def test_the_window_declares_its_nine_ids_once_each() -> None:
 def test_the_window_has_its_key_its_memory_and_one_lookup() -> None:
     """16 S151, 13 S124: key actionLibrary, ToolWindowMemory `action-library`, rows by Commands.matchRow
     (no matcher of its own, the test_row_lookup.py rule)."""
-    window = _need("WindowActionLibrary.qml", "LIBWIN")
+    window = _text("WindowActionLibrary.qml")
     assert 'windowKey: "actionLibrary"' in window
     assert 'name: "action-library"' in window
-    actions = _need("action_library_actions.js", "LIBWIN")
-    assert "Commands.matchRow" in actions or "matchRow(" in actions
+    actions = _text("action_library_actions.js")
+    # One owner of the row match: the action hands the row to the element's select (by key or
+    # shown name, 13 S124), as the panel's hands it to its selectRow.
+    assert "w.library.select(String(args.row))" in actions
     for own in ("function matchRow", "function _matchRow", "function findRow"):
         assert own not in actions and own not in window
 
@@ -197,7 +188,7 @@ def test_export_is_always_export_flow() -> None:
     Export..."""
     for name in ("WindowActionLibrary.qml", "ActionLibraryDetails.qml", "ActionLibraryItemMenu.qml",
                  "action_library_actions.js"):
-        src = _need(name, "LIBWIN")
+        src = _text(name)
         assert not re.search(r'["\']Export(\.\.\.|\u2026)["\']', src), name
 
 
@@ -207,7 +198,7 @@ def test_export_is_always_export_flow() -> None:
 def test_the_panel_declares_its_ids_once_each_under_the_editors_key() -> None:
     """13 S176; B-Q6 a: the panel's ids live in flow_library_actions.js, and flow_actions.js no longer
     holds them."""
-    src = _need("flow_library_actions.js", "LIBPANEL")
+    src = _text("flow_library_actions.js")
     declared = _declared(src, "flowEditor")
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == PANEL_IDS, (
@@ -221,6 +212,6 @@ def test_the_panel_declares_its_ids_once_each_under_the_editors_key() -> None:
 
 def test_the_panels_foot_line_points_to_the_action_library() -> None:
     """16 S157; words B25: "(i): more in the Action Library."."""
-    panel = _need("flow_library_actions.js", "LIBPANEL") and _text("FlowLibraryPanel.qml")
+    panel = _text("FlowLibraryPanel.qml")
     assert "(i): more in the Action Library." in panel
     assert "(i): more in the Library." not in panel

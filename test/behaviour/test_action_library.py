@@ -10,10 +10,9 @@ spec (13 S119-S124): the window is opened with `window.open {id: tools.actionLib
 `.gflow` files put in the Action Library folder by hand (`test.paths` names the folder), and every change
 goes through the window's declared actions. Nothing here imports the program's code.
 
-WAITING FOR LIBWIN: the window itself (`qml/WindowActionLibrary.qml`) and its ids are written by LIBWIN and are
-not on this branch. Every test that needs the window skips until that file exists, and the skip names LIBWIN
-(`waiting_for_libwin`); the tests that need LIBPANEL's panel ids name LIBPANEL. The two ways-in tests
-(Tools > Mapping and the palette) need no window and run now. Built-in rows join at E's merge (the E2E
+The window itself (`qml/WindowActionLibrary.qml`) and its ids are LIBWIN's, the panel's ids LIBPANEL's; both
+are on the branch since the Stage 2 batch merge. The two ways-in tests (Tools > Mapping and the palette) need
+no window. Built-in rows join at E's merge (the E2E
 cross-check `test_the_builtins_show_read_only` is E's), and Use in Flow Editor, Enter and double-click join at
 D2 (contract 2.3), so nothing here expects them.
 
@@ -35,24 +34,12 @@ import pytest
 from parity_ui import wtools
 from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need
 
-from .harness import ROOT, STICK_ID, AnotherCopyOpen, Program
+from .harness import STICK_ID, AnotherCopyOpen, Program
 
 LIBRARY = "Action Library"
 EDITOR = "Binding Flow Editor"
 RUNNING = "The profile is running."
 SAVED = 1_766_577_600
-
-# TEMP (TMP-1250): removed at B1 merge (LIBWIN and LIBPANEL land with this group, so these two skips are dead)
-waiting_for_libwin = pytest.mark.skipif(
-    not (ROOT / "qml" / "WindowActionLibrary.qml").is_file(),
-    reason="waiting for LIBWIN: qml/WindowActionLibrary.qml is not on this branch yet",
-)
-waiting_for_libpanel = pytest.mark.skipif(
-    not (ROOT / "qml" / "flow_library_actions.js").is_file()
-    or not (ROOT / "qml" / "WindowActionLibrary.qml").is_file(),
-    reason="waiting for LIBPANEL and LIBWIN: the panel's ids and the window are not on this branch yet",
-)
-
 
 # -- fixtures -----------------------------------------------------------------
 
@@ -177,7 +164,6 @@ def test_the_palette_finds_the_action_library_by_its_words(program: Program, ui:
 # -- the window ------------------------------------------------------------------
 
 
-@waiting_for_libwin
 def test_one_window_opens_again_and_raises_it(ui: Ui, folder: Path) -> None:
     """16 S151: Tools > Mapping and window.open show one window, and opening it again shows the same one.
     Fails on a build before this batch: window.open refuses tools.actionLibrary."""
@@ -187,7 +173,6 @@ def test_one_window_opens_again_and_raises_it(ui: Ui, folder: Path) -> None:
     assert len([t for t in ui.shown_titles() if LIBRARY in t]) == 1
 
 
-@waiting_for_libwin
 def test_a_file_put_there_by_hand_shows_after_focus(ui: Ui, folder: Path) -> None:
     """16 S170: the window reads the folder again when it gets focus (here: opened again). Fails before this
     batch: no window."""
@@ -197,7 +182,6 @@ def test_a_file_put_there_by_hand_shows_after_focus(ui: Ui, folder: Path) -> Non
     shows(ui, title, "Hand placed")
 
 
-@waiting_for_libwin
 def test_find_show_level_and_fits_narrow_the_list(ui: Ui, folder: Path) -> None:
     """16 S152, S153, S168: Find over the name and the description, Level over flows, Fits over the kind of
     control a flow starts from (the Tempo flow is a button flow; the `fits` values "any", "button", "axis" are
@@ -220,7 +204,6 @@ def test_find_show_level_and_fits_narrow_the_list(ui: Ui, folder: Path) -> None:
     ui.act(LIBRARY, "actionLibrary.filter", fits="any")
 
 
-@waiting_for_libwin
 def test_show_and_level_are_kept_and_find_is_not(ui: Ui, folder: Path) -> None:
     """01 S262, 16 S155: Show and Level come back at the next opening, Find is empty. Fails before this batch."""
     flow_file(folder, "Quiet toggle", level="simple")
@@ -241,7 +224,6 @@ def test_show_and_level_are_kept_and_find_is_not(ui: Ui, folder: Path) -> None:
     ui.act(LIBRARY, "actionLibrary.filter", show="all", level="any")  # leave the memory as it was
 
 
-@waiting_for_libwin
 def test_fits_starts_as_the_editors_shown_control_and_is_not_kept(ui: Ui, folder: Path) -> None:
     """16 S155: Fits starts as the kind of the one control the Binding Flow Editor shows, else as any control,
     and is not kept. Fails before this batch. The control name "axis 1" and the editor's title are guesses to
@@ -261,7 +243,6 @@ def test_fits_starts_as_the_editors_shown_control_and_is_not_kept(ui: Ui, folder
     shows(ui, title, "Quiet toggle")  # no editor shown: any control, and the axis was not kept
 
 
-@waiting_for_libwin
 def test_select_shows_the_facts_line(ui: Ui, folder: Path) -> None:
     """16 S162: the details open with the facts line. Fails before this batch."""
     flow_file(folder, "Quiet toggle", origin="imported", description="Switches a light")
@@ -272,7 +253,6 @@ def test_select_shows_the_facts_line(ui: Ui, folder: Path) -> None:
     shows(ui, title, "Switches a light")
 
 
-@waiting_for_libwin
 def test_rename_describe_duplicate_and_delete(ui: Ui, folder: Path) -> None:
     """16 S172-S174: rename an Imported item, describe it, duplicate it (the copy is selected), delete it
     after the question. Fails before this batch."""
@@ -296,7 +276,6 @@ def test_rename_describe_duplicate_and_delete(ui: Ui, folder: Path) -> None:
     assert len(list(folder.glob("*.gflow"))) == 1
 
 
-@waiting_for_libwin
 def test_a_name_in_mine_and_imported_is_bad_args_naming_both_keys(ui: Ui, folder: Path) -> None:
     """16 S210, 13 S124: a shown name two rows share is refused with bad_args that lists their keys. Fails
     before this batch: select is not_found."""
@@ -309,7 +288,6 @@ def test_a_name_in_mine_and_imported_is_bad_args_naming_both_keys(ui: Ui, folder
     assert str(error).count("file:") >= 2, error
 
 
-@waiting_for_libwin
 def test_the_work_goes_on_while_the_profile_runs(program: Program, ui: Ui, folder: Path) -> None:
     """16 S175: nothing in the window is greyed by a running profile (Use in Flow Editor is D2's). Fails
     before this batch."""
@@ -322,7 +300,6 @@ def test_the_work_goes_on_while_the_profile_runs(program: Program, ui: Ui, folde
     ui.act(LIBRARY, "actionLibrary.filter", find="Calm")
 
 
-@waiting_for_libwin
 def test_the_item_menu_opens_with_the_menu_key_and_shift_f10_and_delete_asks(ui: Ui, folder: Path) -> None:
     """16 S171, S201: the Menu key and Shift+F10 open the item menu, Delete asks. Fails before this batch."""
     flow_file(folder, "Quiet toggle", origin="imported")
@@ -343,7 +320,6 @@ def test_the_item_menu_opens_with_the_menu_key_and_shift_f10_and_delete_asks(ui:
     assert len(list(folder.glob("*.gflow"))) == 1, "the question comes first"
 
 
-@waiting_for_libpanel
 def test_i_on_a_panel_row_opens_the_window_on_that_row(program: Program, ui: Ui, folder: Path) -> None:
     """16 S161: flowEditor.library.open {row} opens the window with that row selected. Fails before this
     batch: the id does not exist."""
