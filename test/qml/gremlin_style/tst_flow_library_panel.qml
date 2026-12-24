@@ -64,8 +64,13 @@ TestCase {
             property var editor: QtObject {
                 property string libraryJson: ""
                 property bool running: false
+                property string saveFlowReason: ""
                 property var viewCalls: []
                 function libraryView(show, level) { viewCalls.push([show, level]); return "" }
+            }
+            property var dropped: []
+            property var makeFlows: QtObject {
+                property var files: QtObject { function importFiles(urls) { _win.dropped.push(urls) } }
             }
             function act(id, args) { calls.push({ id: id, args: args }); return "" }
             FlowLibraryPanel {
@@ -294,11 +299,27 @@ TestCase {
                 "Drag a row onto the chart or onto a control's box. (i): more in the Action Library.")
     }
 
-    function test_the_mine_heading_menu_has_a_place_for_c_and_opens_nothing_without_rows() {
-        compare(win.panel.mineMenuRows(), [])
+    function test_the_mine_heading_menu_has_save_as_flow_and_import_flow() {
+        var rows = win.panel.mineMenuRows()
+        compare(rows.length, 2)
+        compare(rows[0].actionId, "flowEditor.flow.save")
+        compare(rows[0].enabled, true)
+        compare(rows[1].actionId, "flowEditor.flow.import")
+        win.editor.saveFlowReason = "Select a box first."
+        var off = win.panel.mineMenuRows()[0]
+        compare(off.enabled, false)
+        compare(off.tip, "Select a box first.")
+        rows[1].run()
+        compare(win.calls[win.calls.length - 1].id, "flow.import")
         var heading = lineItem("Mine (1)")
         verify(heading)
         mouseClick(heading, 40, 10, Qt.RightButton)
-        compare(win.panel.mineMenu.opened, false)
+        compare(win.panel.mineMenu.opened, true)
+    }
+
+    function test_the_panel_has_the_gflow_drop_on_the_makeflows_files() {
+        var drop = findChild(win.contentItem, "gflowDrop")
+        verify(drop)
+        compare(drop.host, win.makeFlows.files)
     }
 }

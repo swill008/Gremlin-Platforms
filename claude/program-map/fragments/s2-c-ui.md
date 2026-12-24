@@ -36,7 +36,7 @@ section: 4
 
 page: 16
 section: 10
-- **MAKE-FLOWS-PANEL** (2026-12-24, open; S177, S178, S185, S187, S205): the panel's parts of making flows are group B's and D's lines, not on this branch: the Mine heading menu's Save as Flow... and Import Flow... rows, the `.gflow` drop (`GflowDrop { host: _win.makeFlows.files }`) and selecting the new row (`libraryPanel.selectKey`); the Library window's use of `FlowFileBoxes`; the drop of selected boxes on Mine (`FlowSelectionDrag`). Their E2E parts are added to `test_binding_flow_make_flows.py` after those merge.
+- **MAKE-FLOWS-PANEL** (2026-12-24, closed at the S2-TRIAL-FIX merge; S177, S178, S185, S187, S205): the panel's parts of making flows are in `FlowLibraryPanel.qml`: `mineMenuRows()` returns Save as Flow... (greyed with the editor's reason) and Import Flow... with the ids `flowEditor.flow.save` and `flowEditor.flow.import`, and `GflowDrop { host: _win.makeFlows.files }` covers the panel; `selectKey` selects the new row. Tested in `tst_flow_library_panel.qml`. The Library window's own use of `FlowFileBoxes` belongs to the window's file, not this gap.
 
 page: 16
 section: 10

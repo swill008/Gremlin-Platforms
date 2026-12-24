@@ -213,7 +213,9 @@ def test_the_panel_declares_its_ids_once_each_under_the_editors_key() -> None:
     assert set(declared) == PANEL_IDS, (
         f"missing: {sorted(PANEL_IDS - set(declared))}, extra: {sorted(set(declared) - PANEL_IDS)}"
     )
-    assert "Commands.matchRow" in src or "matchRow(" in src
+    # One owner of the row match: the action hands the row to the panel, whose selectRow matches it.
+    assert "libraryPanel.selectRow(" in src and "matchRow(" not in src
+    assert "Commands.matchRow(allRows()" in _text("FlowLibraryPanel.qml")
     assert not [i for i in _declared(_text("flow_actions.js"), "flowEditor") if i.startswith("flowEditor.library.")]
 
 

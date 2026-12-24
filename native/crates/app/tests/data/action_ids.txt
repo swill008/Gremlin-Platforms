@@ -454,8 +454,14 @@ flowEditor.flow.save
 flowEditor.followPresses
 flowEditor.gate.open
 flowEditor.help
+flowEditor.library.delete
+flowEditor.library.describe
+flowEditor.library.duplicateToMine
 flowEditor.library.filter
+flowEditor.library.open
+flowEditor.library.rename
 flowEditor.library.select
+flowEditor.library.showInFolder
 flowEditor.panel.fold
 flowEditor.panel.pin
 flowEditor.panel.reset

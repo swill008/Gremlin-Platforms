@@ -100,7 +100,7 @@ def test_the_menu_and_chart_rows_run_flow_save() -> None:
 def test_the_window_declares_the_make_actions_and_places_the_pieces() -> None:
     window = _code(_text("WindowBindingFlowEditor.qml"))
     assert 'import "flow_make_actions.js" as FlowMakeActions' in window
-    assert "FlowActions.list(_win).concat(FlowMakeActions.list(_win))" in window
+    assert "FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win))" in window
     assert "FlowMakeFlows { id: _makeFlows; editor: _editor }" in window
     assert "readonly property alias makeFlows: _makeFlows" in window
 

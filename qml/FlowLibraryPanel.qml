@@ -309,14 +309,16 @@ Item {
         return MenuModel.menu("flow-library-item", "", list, [])
     }
 
-    // The Mine heading's menu rows (16 S171, S177): Save as Flow... and Import Flow... are
-    // group C-UI's lines, added where marked; with none the menu does not open.
+    // The Mine heading's menu rows (16 S171, S177): Save as Flow... (greyed with the editor's
+    // reason) and Import Flow..., each running its declared id from flow_make_actions.js.
     function mineMenuRows() {
-        var menuRows = []
-        // MERGE-ONLY place for C-UI (contract C 2.3), before the return:
-        //   menuRows.push(MenuModel.action("Save as Flow…", ... _win.act("flow.save", {}) ...))
-        //   menuRows.push(MenuModel.action("Import Flow…", ... _win.act("flow.import", {}) ...))
-        return menuRows
+        var why = String(_win.editor.saveFlowReason || "")
+        return [
+            MenuModel.action("Save as Flow…", function() { _win.act("flow.save", {}) }, why.length === 0,
+                             { shownOff: true, tip: why, actionId: "flowEditor.flow.save" }),
+            MenuModel.action("Import Flow…", function() { _win.act("flow.import", {}) }, true,
+                             { actionId: "flowEditor.flow.import" })
+        ]
     }
 
     function openItemMenu(key, item, x, y) {
@@ -729,7 +731,6 @@ Item {
         }
     }
 
-    // MERGE-ONLY place for C-UI (contract C 2.3): the .gflow drop over the whole panel, placed
-    // after the ColumnLayout so it is above the list:
-    //   GflowDrop { anchors.fill: parent; host: _win.makeFlows.files }
+    // The .gflow drop over the whole panel (S185, S205), after the ColumnLayout so it is above the list.
+    GflowDrop { anchors.fill: parent; host: _win.makeFlows.files }
 }
