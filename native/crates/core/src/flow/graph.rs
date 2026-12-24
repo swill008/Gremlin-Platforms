@@ -180,6 +180,22 @@ impl FlowGraph {
         found
     }
 
+    /// The boxes the starts `starts` cover (08 S2, S142; 3.5): those they reach, then the boxes
+    /// whose `<lane binding>` names one of them (a box nothing connects to stays with its binding,
+    /// 04 S14) with what those reach, each once, in reach order (16 S19); lane boxes in box order.
+    /// The one rule of what an input holds: its History entry and diff, its Library tree.
+    /// [`reach`](Self::reach) alone is what a press reaches.
+    pub fn covered_by(&self, starts: &[&str]) -> Vec<BoxId> {
+        let named: HashSet<String> = starts.iter().map(|start| key(start)).collect();
+        let mut from: Vec<&str> = starts.to_vec();
+        from.extend(self.boxes.iter().map(String::as_str).filter(|id| {
+            self.lane(id)
+                .and_then(|lane| lane.binding.as_deref())
+                .is_some_and(|binding| named.contains(&key(binding)))
+        }));
+        self.reach(&from)
+    }
+
     /// The starts that reach the box `id`, in start order: the users of a box (04 S71, 05 S62).
     pub fn starts_reaching(&self, id: &str) -> Vec<StartRef> {
         let back = self.back_from(&[id]);

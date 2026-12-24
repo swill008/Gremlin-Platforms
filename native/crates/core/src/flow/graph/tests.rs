@@ -336,6 +336,45 @@ fn a_box_keeps_its_lane_for_the_layout() {
     assert_eq!(g.lane("missing"), None);
 }
 
+/// 08 S2, S142 (Y-4): what an input covers is what its starts reach, then the boxes their lane
+/// keeps with what those reach, each once; another start's lane box and a box no one keeps are
+/// not covered.
+#[test]
+fn covered_by_is_the_reach_then_the_boxes_the_starts_lanes_keep() {
+    let laned = |id: &str, binding: &str, to: &[&str]| {
+        let connects: String = to
+            .iter()
+            .map(|to| format!(r#"<connect id="{id}-{to}" point="out" to="{to}"/>"#))
+            .collect();
+        format!(
+            r#"<action id="{id}" type="test-box">{connects}<lane mode="Default" binding="{binding}"/></action>"#
+        )
+    };
+    let g = graph(
+        vec![start_to("s1", 1, &["a"]), start_to("s2", 2, &["b"])],
+        &[
+            node("a", "test-box", &["b"]),
+            node("b", "test-box", &[]),
+            laned("kept", "s1", &["after", "a"]),
+            node("after", "test-box", &[]),
+            laned("other", "s2", &[]),
+            node("loose", "test-box", &[]),
+        ],
+    );
+    assert_eq!(g.covered_by(&["s1"]), ids(&["a", "b", "kept", "after"]));
+    assert_eq!(
+        g.reach(&["s1"]),
+        ids(&["a", "b"]),
+        "reach alone leaves the lane out"
+    );
+    assert_eq!(g.covered_by(&["s2"]), ids(&["b", "other"]));
+    assert_eq!(
+        g.covered_by(&["s1", "s2"]),
+        ids(&["a", "b", "kept", "after", "other"])
+    );
+    assert_eq!(g.covered_by(&[]), Vec::<BoxId>::new());
+}
+
 #[test]
 fn out_and_outs_follow_the_kinds_point_order_then_the_numbers() {
     let tempo = r#"<action id="t" type="tempo">

@@ -8,7 +8,7 @@
 //! already listed is just its number, so a loop through a Wait box is read once and no depth
 //! limit cuts a long binding short (08 S143).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::flow::{self, graph::FlowGraph, StartRef};
 use crate::profile_xml::{Element, Node};
@@ -40,36 +40,8 @@ pub(crate) fn graph_of(input: &Element, library: &[Element]) -> FlowGraph {
     FlowGraph::from_parts(parts, library)
 }
 
-/// The ids of the boxes the starts `start_ids` cover, each once, in reach order (`FlowGraph::reach`,
-/// 16 S19): those the starts reach, then those whose lane names one of the starts, and what those
-/// reach (3.5: "every box its starts reach and every box whose `<lane binding>` names one of its
-/// starts"). The one rule of what an input covers in History and in the diff.
-pub(crate) fn covered_ids(
-    graph: &FlowGraph,
-    start_ids: &[&str],
-    library: &[Element],
-) -> Vec<String> {
-    let mut found = graph.reach(start_ids);
-    let mut seen: HashSet<String> = found.iter().cloned().collect();
-    for id in library
-        .iter()
-        .filter(|b| {
-            flow::lane_of(b)
-                .and_then(|lane| lane.binding)
-                .is_some_and(|binding| start_ids.contains(&binding.as_str()))
-        })
-        .filter_map(|b| b.attribute("id"))
-    {
-        for more in graph.reach(&[id]) {
-            if seen.insert(more.clone()) {
-                found.push(more);
-            }
-        }
-    }
-    found
-}
-
-/// The indexes (into `library`) of the boxes this input covers ([`covered_ids`]).
+/// The indexes (into `library`) of the boxes this input covers, in reach order
+/// ([`FlowGraph::covered_by`], the one rule of what an input holds).
 pub(crate) fn reached(input: &Element, library: &[Element]) -> Vec<usize> {
     let graph = graph_of(input, library);
     let ids: Vec<&str> = starts(input)
@@ -82,7 +54,8 @@ pub(crate) fn reached(input: &Element, library: &[Element]) -> Vec<usize> {
         .filter_map(|(i, b)| Some((b.attribute("id")?, i)))
         .rev()
         .collect();
-    covered_ids(&graph, &ids, library)
+    graph
+        .covered_by(&ids)
         .iter()
         .filter_map(|id| position.get(id.as_str()).copied())
         .collect()

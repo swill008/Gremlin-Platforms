@@ -4,7 +4,7 @@
 //! the scans of what a profile names, and the module-file readers.
 
 use super::*;
-use crate::flow::{lane_of, FlowGraph};
+use crate::flow::FlowGraph;
 
 /// ONE-TIME (OT-8): the old-layout branch of this function goes with the converter.
 /// Why a configuration can't be read, as the window says it (10 S85, S86; 16 S304): a file in
@@ -292,29 +292,16 @@ pub(super) fn inputs_of(profile: &ProfileModel, uid: &str) -> Vec<Input> {
         .collect()
 }
 
-/// The boxes of an input: those its starts reach (`FlowGraph::reach`, the one walk, as
-/// `usages::reached_boxes` does for one start) through their connections, and those only a
-/// lane of its starts holds (04 S14), each once (`graph` is the profile's, made once).
+/// The boxes of an input, each once: what its starts cover ([`FlowGraph::covered_by`], the one
+/// rule: what they reach and what a lane of theirs keeps, 04 S14). `graph` is the profile's,
+/// made once.
 fn tree_of<'a>(profile: &'a ProfileModel, graph: &FlowGraph, item: &Input) -> Vec<&'a Element> {
     let starts: Vec<&str> = item.bindings.iter().map(|b| b.id.as_str()).collect();
-    let mut ids: Vec<String> = graph.reach(&starts);
-    let mut seen: std::collections::HashSet<String> = ids.iter().cloned().collect();
-    let held: Vec<&str> = profile
-        .library()
+    graph
+        .covered_by(&starts)
         .iter()
-        .filter(|a| {
-            lane_of(a)
-                .and_then(|lane| lane.binding)
-                .is_some_and(|start| starts.contains(&start.as_str()))
-        })
-        .filter_map(|a| a.attribute("id"))
-        .collect();
-    for id in graph.reach(&held) {
-        if seen.insert(id.clone()) {
-            ids.push(id);
-        }
-    }
-    ids.iter().filter_map(|id| profile.action(id)).collect()
+        .filter_map(|id| profile.action(id))
+        .collect()
 }
 
 /// An action's property value (`<property><name>..</name><value>..</value>`).

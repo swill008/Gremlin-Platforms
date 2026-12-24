@@ -31,7 +31,6 @@ use serde_json::{json, Value};
 use crate::error::{GremlinError, Quiet, Result};
 use crate::flow::{self, FlowGraph};
 use crate::history_profile::old_entry;
-use crate::history_profile::reached::covered_ids;
 use crate::profile_xml::{self, Binding, Element, Input, Profile};
 
 /// One field that differs; `a` or `b` is `None` where the field is missing on that side.
@@ -189,7 +188,7 @@ fn start_views<'a>(
         .bindings
         .iter()
         .map(|start| {
-            let ids = covered_ids(graph, &[start.id.as_str()], &profile.library);
+            let ids = graph.covered_by(&[start.id.as_str()]);
             let boxes: Vec<&Element> = ids
                 .iter()
                 .filter_map(|id| by_id.get(id.as_str()).copied())
