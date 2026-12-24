@@ -347,11 +347,11 @@ The Binding Flow Editor's grid, snapping and guides copy the Device Mapping Edit
 
 ## Show Only a Mode
 
-Answer 24 a (plan only when WORDS-T9 was written). Sentences below are from WORDS-T9 (D-WORDS-T9, 2026-12-24; the user: "approved as recommended", question 30, and question 4: the off choice is "Show All Modes").
+Answer 24 a (plan only when WORDS-T9 was written). Sentences below are from WORDS-T9 (D-WORDS-T9, 2026-12-24; the user: "approved as recommended", question 30, and question 32, ~16:31 PC clock: the off choice is "All Modes").
 
 | Idea | Use | Instead of (today) |
 |---|---|---|
-| The View menu choice that dims the other modes [WORDS-T9 row 28; question 24 a] | **Show Only a Mode** (View menu; a submenu of the profile's modes plus an off choice); the off choice is **Show All Modes**. The other modes are dimmed, not hidden | Hide (the other modes are dimmed, not hidden) |
+| The View menu choice that dims the other modes [WORDS-T9 row 28; question 24 a] | **Show Only a Mode** (View menu; a submenu of the profile's modes plus an off choice); the off choice is **All Modes** (View › Show Only a Mode › All Modes; the user 2026-12-24 ~16:31 PC clock: "approved as recommended", question 32 a). The other modes are dimmed, not hidden | Hide (the other modes are dimmed, not hidden) |
 
 ## Core terms
 
