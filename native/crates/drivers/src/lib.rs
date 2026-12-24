@@ -35,7 +35,8 @@ pub use dll::DllError;
 
 #[cfg(test)]
 mod golden_tests;
-#[cfg(test)]
+// Opens the real HidHide driver and XInput DLL through Windows-only modules.
+#[cfg(all(test, windows))]
 mod real_mode_tests;
 #[cfg(test)]
 mod test_log; // ERR-G4: the one log capture of this crate's tests // GUARD-FIX: the real driver ports refuse while real mode is off

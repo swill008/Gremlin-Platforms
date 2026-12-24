@@ -161,6 +161,8 @@ mod tests {
     use super::*;
 
     /// The start error box showed only "LoadLibraryExW failed", without the reason.
+    // Windows' own LoadLibraryExW reason (error 126) exists only on Windows.
+    #[cfg(windows)]
     #[test]
     fn a_failed_load_names_windows_own_reason() {
         let missing = std::env::temp_dir().join("gremlin_no_such_folder/none.dll");

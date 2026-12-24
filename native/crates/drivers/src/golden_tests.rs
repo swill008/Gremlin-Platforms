@@ -339,6 +339,9 @@ fn loaders_refuse_while_real_mode_is_off() {
 /// RUST-DRV-VJOY-NAME: the old program's guard decides by the
 /// lower-cased base name alone, in any folder, so Rust does the same: a copy under another
 /// name is not "the real DLL" to either (a renamed copy cannot be told apart by name).
+/// Windows only: the paths are Windows paths (`C:\...`), which Linux does not split.
+/// These guard the real-DLL refusal, so they must keep running on the PC.
+#[cfg(windows)]
 #[test]
 fn vjoy_refusal_is_by_base_name_only_as_in_python() {
     for refused in [
@@ -361,6 +364,8 @@ fn vjoy_refusal_is_by_base_name_only_as_in_python() {
     }
 }
 
+// Windows only: the real DLL path is a Windows path. Guards the real-DLL refusal on the PC.
+#[cfg(windows)]
 #[test]
 fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
     // This crate's tests are a test run from the start.

@@ -636,6 +636,8 @@ fn as_uri_matches_python() {
     }
 }
 
+// Windows only: the expected `file:///` text and the drive-letter paths are Windows forms.
+#[cfg(windows)]
 #[test]
 fn card_photo_reads_file_urls_and_checks_the_file() {
     let dir = std::env::temp_dir().join(format!("gremlin_hhs_photo_{}", std::process::id()));
