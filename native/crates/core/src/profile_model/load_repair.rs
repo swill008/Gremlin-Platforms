@@ -10,8 +10,11 @@ use super::*;
 /// ([`crate::flow::fresh_duplicate_ids`], the one owner on every way in): the lead's words
 /// ([`crate::flow::fresh_ids_line`]), naming the controls whose bindings hold the starts and
 /// boxes it touched (a box no input reaches by its label), as the missing-connection line
-/// names them. None when no id was given anew.
-pub(crate) fn fresh_ids_report(doc: &Profile, fresh: &crate::flow::FreshIds) -> Option<String> {
+/// names them. None when no id was given anew. A repair (H9): the ids were given anew.
+pub(crate) fn fresh_ids_report(
+    doc: &Profile,
+    fresh: &crate::flow::FreshIds,
+) -> Option<LoadWarning> {
     if fresh.count == 0 {
         return None;
     }
@@ -23,6 +26,7 @@ pub(crate) fn fresh_ids_report(doc: &Profile, fresh: &crate::flow::FreshIds) -> 
     }
     name_boxes(doc, &fresh.boxes, &mut names);
     crate::flow::fresh_ids_line(fresh.count, &names)
+        .map(|line| LoadWarning::new(WarningKind::Repaired, line))
 }
 
 /// F4 (the lead: "follow 04 S14 ('written too')"): every box the file holds that nothing reaches
@@ -75,13 +79,17 @@ pub(super) fn keep_unreached_boxes(doc: &mut Profile) -> Vec<String> {
 /// added to the missing-connection line when the load left a connection out (`left_out`, with
 /// how many), "... The boxes it cut off were kept: Description, Description."; else a line of
 /// its own, "1 box that nothing reaches was kept: Description.". None when there is neither.
+/// H9: a line that names a connection left out is Dropped; one that only names boxes kept, given
+/// the first mode's lane, is Repaired.
 pub(super) fn kept_boxes_report(
     left_out: Option<(usize, String)>,
     kept: &[String],
-) -> Option<String> {
+) -> Option<LoadWarning> {
     let names = kept.join(", ");
+    let dropped = |text: String| Some(LoadWarning::new(WarningKind::Dropped, text));
+    let repaired = |text: String| Some(LoadWarning::new(WarningKind::Repaired, text));
     match left_out {
-        Some((_, text)) if kept.is_empty() => Some(text),
+        Some((_, text)) if kept.is_empty() => dropped(text),
         Some((connections, text)) => {
             let cut = if connections == 1 { "it" } else { "they" };
             let boxes = if kept.len() == 1 {
@@ -89,11 +97,13 @@ pub(super) fn kept_boxes_report(
             } else {
                 format!("The boxes {cut} cut off were kept")
             };
-            Some(format!("{text} {boxes}: {names}."))
+            dropped(format!("{text} {boxes}: {names}."))
         }
         None if kept.is_empty() => None,
-        None if kept.len() == 1 => Some(format!("1 box that nothing reaches was kept: {names}.")),
-        None => Some(format!(
+        None if kept.len() == 1 => {
+            repaired(format!("1 box that nothing reaches was kept: {names}."))
+        }
+        None => repaired(format!(
             "{} boxes that nothing reaches were kept: {names}.",
             kept.len()
         )),

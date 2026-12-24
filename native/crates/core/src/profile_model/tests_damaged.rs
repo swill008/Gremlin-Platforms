@@ -562,3 +562,37 @@ fn two_opens_of_a_damaged_file_give_the_same_ids() {
     assert_ne!(ids()[0], ids()[1]);
     assert_eq!(ids(), ids());
 }
+
+/// H9 (the lead, 2026-12-24): W1's load warnings declare their kind where they are made, so the
+/// converter's read-back blocks on each of them: the fresh ids (H1) and boxes kept with a lane
+/// (H5) are repairs, a connection left out (H3, and H4 with the boxes it cut off) is a drop.
+#[test]
+fn the_damaged_file_warnings_declare_their_kind() {
+    let kinds = |text: &str| -> Vec<WarningKind> {
+        load(text)
+            .load_warnings_with_kinds()
+            .iter()
+            .map(LoadWarning::kind)
+            .collect()
+    };
+    assert_eq!(
+        kinds(include_str!("testdata/q3_h1_two_starts_one_id.xml")),
+        [WarningKind::Repaired]
+    );
+    let h3 = kinds(include_str!(
+        "testdata/q3_h3_same_connect_id_one_dangling.xml"
+    ));
+    assert!(h3.contains(&WarningKind::Dropped), "{h3:?}");
+    assert_eq!(
+        kinds(include_str!(
+            "testdata/q3_h4_broken_connection_cuts_off_boxes.xml"
+        )),
+        [WarningKind::Dropped]
+    );
+    assert_eq!(
+        kinds(include_str!(
+            "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+        )),
+        [WarningKind::Repaired]
+    );
+}

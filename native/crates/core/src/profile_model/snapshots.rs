@@ -240,7 +240,8 @@ impl ProfileModel {
             starts: fresh.starts.iter().map(now).collect(),
             boxes: fresh.boxes.iter().map(now).collect(),
         };
-        load_repair::fresh_ids_report(&self.doc, &after)
+        // Its text: the import's notice and the log say it (no load warning here).
+        load_repair::fresh_ids_report(&self.doc, &after).map(|line| line.text().to_owned())
     }
 
     /// Gives every incoming id the profile already has a fresh one, on the parsed blocks, through

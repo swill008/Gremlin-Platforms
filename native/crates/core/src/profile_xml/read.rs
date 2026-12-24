@@ -34,18 +34,18 @@ pub fn read(text: &str) -> Result<Profile> {
 /// left out, a name listed twice kept once, "Default" added when there are no
 /// modes, a parent that isn't in the profile or makes a loop (gripe 87: said on screen, and
 /// also written to the system log).
-pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
+pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<LoadWarning>)> {
     read_mended(text, false).map(|(profile, warnings, _)| (profile, warnings))
 }
 
 /// [`read_with_warnings`] for the load: the duplicate-id repair ([`fresh_duplicate_ids`], the
 /// one owner on every way in; the same file gives the same ids) runs on the blocks as read, and
 /// what it did comes back for the load report (post-C batch 1, F1-F3).
-pub fn read_with_fresh_ids(text: &str) -> Result<(Profile, Vec<String>, FreshIds)> {
+pub fn read_with_fresh_ids(text: &str) -> Result<(Profile, Vec<LoadWarning>, FreshIds)> {
     read_mended(text, true)
 }
 
-fn read_mended(text: &str, mend: bool) -> Result<(Profile, Vec<String>, FreshIds)> {
+fn read_mended(text: &str, mend: bool) -> Result<(Profile, Vec<LoadWarning>, FreshIds)> {
     let root = parse_element(text)?;
     let version = readable_version(&root)?;
     let warnings = mode_warnings(&root);

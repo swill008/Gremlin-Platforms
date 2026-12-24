@@ -111,8 +111,8 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
-        if let Some(text) = load_repair::fresh_ids_report(&doc, &fresh) {
-            model.load_warnings.push(text);
+        if let Some(warning) = load_repair::fresh_ids_report(&doc, &fresh) {
+            model.load_warnings.push(warning);
         }
         // 05 S67, 04 S26: a connection to a box the file doesn't have is left out and told once;
         // the file itself changes only at Save. A loop with no Wait box is no load error: the
@@ -122,8 +122,8 @@ impl ProfileModel {
         // holds is kept, in the first mode's lane, and named: on the missing-connection line
         // when the load left one out, else in a line of its own.
         let kept = load_repair::keep_unreached_boxes(&mut doc);
-        if let Some(text) = load_repair::kept_boxes_report(left_out, &kept) {
-            model.load_warnings.push(text);
+        if let Some(warning) = load_repair::kept_boxes_report(left_out, &kept) {
+            model.load_warnings.push(warning);
         }
         let inputs = doc.inputs.clone();
         model.doc = doc;

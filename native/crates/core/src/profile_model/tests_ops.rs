@@ -224,7 +224,7 @@ fn ops() -> ProfileModel {
     crate::flow::set_lane(&mut model.doc.library[nine], None);
     let text = model.xml_text();
     model.set_saved(text);
-    model.load_warnings.clear();
+    model.load_warnings = LoadWarnings::default();
     python_ids(&mut model, 1);
     model
 }
