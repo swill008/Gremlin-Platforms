@@ -790,3 +790,106 @@ fn one_batch_edit_saves_the_bytes_python_saves() {
     assert_eq!(*lock(&history.records), vec![(p, true)]);
     assert_eq!(fs::read(&damaged).unwrap(), b"<profile");
 }
+
+// ---- 04 (new encoding statement, answer 13 a): the one decoder ---------------------------
+
+/// The fixture's XML as bytes, its declaration naming `encoding` (none: as it is), its
+/// "EmptyMode" spelt with the one byte `byte` for its 'y'.
+fn encoded(encoding: Option<&str>, byte: u8) -> Vec<u8> {
+    let mut text = XML.replace("EmptyMode", "Empt@Mode");
+    if let Some(encoding) = encoding {
+        text = text.replace(
+            "<?xml version=\"1.0\" ?>",
+            &format!("<?xml version=\"1.0\" encoding=\"{encoding}\"?>"),
+        );
+    }
+    text.bytes()
+        .map(|b| if b == b'@' { byte } else { b })
+        .collect()
+}
+
+/// The Device Library (and Search, which reads through it) honours a declared Latin-1. Fails
+/// on the old code: the byte was read as UTF-8 and came out U+FFFD.
+#[test]
+fn a_declared_latin1_profile_is_read_with_its_characters() {
+    let files = FakeFiles::default();
+    lock(&files.files).insert("profiles/l1.xml".into(), encoded(Some("ISO-8859-1"), 0xE9));
+    let r = rig(files, None);
+    let profile = r.profiles.read_profile("profiles/l1.xml").unwrap();
+    assert!(
+        profile.mode_names().contains(&"Empt\u{e9}Mode".to_owned()),
+        "{:?}",
+        profile.mode_names()
+    );
+    let replaced = crate::error::CHARACTERS_REPLACED_SENTENCE.to_owned();
+    assert!(!profile.load_warnings().contains(&replaced));
+}
+
+/// Any other declared encoding is refused, naming it. Fails on the old code: it was read as
+/// UTF-8 and opened.
+#[test]
+fn a_profile_in_another_declared_encoding_is_refused_naming_it() {
+    let files = FakeFiles::default();
+    lock(&files.files).insert("profiles/sjis.xml".into(), encoded(Some("Shift_JIS"), b'y'));
+    let r = rig(files, None);
+    let why = r.profiles.read_profile("profiles/sjis.xml").unwrap_err();
+    assert!(why.starts_with("sjis.xml couldn't be read: "), "{why}");
+    assert!(why.contains("the encoding 'Shift_JIS'"), "{why}");
+}
+
+/// The lead's call under the answer 13 a: a closed profile whose read replaced characters is
+/// never written back by a batch; it is refused, named with the shared sentence, and the others
+/// go on. Fails on the old code: it was saved with U+FFFD in place of the byte.
+#[test]
+fn a_batch_never_writes_back_a_closed_profile_whose_read_replaced_characters() {
+    let files = FakeFiles::default();
+    files.put("profiles/good.xml", XML);
+    let bad = encoded(None, 0xE9);
+    lock(&files.files).insert("profiles/bad.xml".into(), bad.clone());
+    let r = rig(files, None);
+    let paths = vec![
+        "profiles/bad.xml".to_owned(),
+        "profiles/good.xml".to_owned(),
+    ];
+    let result = r.profiles.batch(&paths, "Copy", &mut move_left);
+    assert_eq!(result.changed, vec!["profiles/good.xml"]);
+    assert_eq!(result.failed, vec!["profiles/bad.xml"]);
+    let said = format!(
+        "bad.xml wasn't changed: {} It was left as it was.",
+        crate::error::CHARACTERS_REPLACED_SENTENCE
+    );
+    assert!(result.warnings.contains(&said), "{:?}", result.warnings);
+    assert_eq!(
+        r.files.get("profiles/bad.xml"),
+        bad,
+        "the file is untouched"
+    );
+    assert_ne!(
+        r.files.get("profiles/good.xml"),
+        XML.as_bytes(),
+        "the other was saved"
+    );
+}
+
+/// The replaced-characters sentence is logged once per file, not on each re-read (a Search
+/// reads the same closed profile often): `load_here` asks `first_replaced_log` on each read of a
+/// file with replaced characters, and a file read clean never asks. Fails on the old code
+/// (95e88fd7e) only because the test doesn't compile there (the decoder's result is new); it
+/// fails on a `load_here` that stops asking `first_replaced_log`.
+#[test]
+fn the_replaced_characters_log_line_comes_once_per_file() {
+    let files = FakeFiles::default();
+    lock(&files.files).insert("profiles/once-bad.xml".into(), encoded(None, 0xE9));
+    lock(&files.files).insert("profiles/once-clean.xml".into(), encoded(None, b'y'));
+    let r = rig(files, None);
+    r.profiles.read_profile("profiles/once-bad.xml").unwrap();
+    r.profiles.read_profile("profiles/once-bad.xml").unwrap();
+    r.profiles.read_profile("profiles/once-clean.xml").unwrap();
+    // The first read took the file's one turn; the clean file never asked.
+    assert!(!crate::file_text::first_replaced_log(
+        "profiles/once-bad.xml"
+    ));
+    assert!(crate::file_text::first_replaced_log(
+        "profiles/once-clean.xml"
+    ));
+}

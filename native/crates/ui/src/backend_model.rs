@@ -1012,6 +1012,8 @@ fn dispatch(
             .map(|()| Value::Null),
         "toggle_active_state" => rules.toggle_active_state(host).map(|()| Value::Null),
         "load_profile" => rules.load_profile(host, &text(0)).map(|()| Value::Null),
+        // The control API's `profile.load` says what the read of the open profile noted (replaced characters).
+        "load_warnings" => Ok(json!(host.profile_load_warnings())),
         "load_recent_profile" => rules
             .load_recent_profile(host, &text(0))
             .map(|()| Value::Null),

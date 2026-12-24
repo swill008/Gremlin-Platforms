@@ -37,6 +37,7 @@ pub mod error;
 pub mod event;
 pub mod facts; // 13 S132: the facts owner (named sections read now, kept and compared)
 pub mod file_refs;
+pub mod file_text; // 04 (new encoding statement, answer 13 a): a profile file's bytes as text, one decoder
 pub mod file_trace; // 01 S242: the Files row
 pub mod fingerprint;
 pub mod flow; // 16 S1-S27, S97: boxes, connections and places, the one walker (BINDING-FLOW FLOW)

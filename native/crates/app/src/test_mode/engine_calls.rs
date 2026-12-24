@@ -52,10 +52,16 @@ impl Engine {
             ));
         }
         let owned = path.to_owned();
-        self.on_input(move |engine| engine.open_here(&owned), RUN_WAIT)?
+        let replaced = self
+            .on_input(move |engine| engine.open_here(&owned), RUN_WAIT)?
             .map_err(|reason| {
-                CallError::failed(format!("The profile '{path}' didn't open: {reason}."))
+                let stop = if reason.ends_with('.') { "" } else { "." };
+                CallError::failed(format!("The profile '{path}' didn't open: {reason}{stop}"))
             })?;
+        if replaced {
+            let sentence = gremlin_core::error::CHARACTERS_REPLACED_SENTENCE;
+            return Ok(json!({"profile": path, "load_warnings": [sentence]}));
+        }
         Ok(json!({"profile": path}))
     }
 

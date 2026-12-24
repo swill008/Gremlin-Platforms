@@ -635,7 +635,9 @@ impl ProfileHost {
 
     /// `new_profile.from_xml(Path(path))`. It counts as an edit (`note_edit()` before
     /// the read), traces the read (`READ | Profile | from_xml | <path> | ok/error`, error
-    /// only when the XML can't be parsed) and raises what it couldn't read.
+    /// when the file can't be read, its declared encoding is refused or the XML can't be
+    /// parsed) and raises what it couldn't read. Characters it had to replace are a load
+    /// warning ([`gremlin_core::error::CHARACTERS_REPLACED_SENTENCE`]).
     pub fn read_pending(&self, path: &Path) -> Result<(), ProfileLoadError> {
         self.outside.note();
         let bytes = match gremlin_core::trace_response::timed("profile.read_file", || {
@@ -652,8 +654,20 @@ impl ProfileHost {
                 });
             }
         };
-        let text = String::from_utf8_lossy(&bytes).into_owned();
-        let model = self.read_text(&text, path, Some(path.to_path_buf()))?;
+        // The one decoder (04, new encoding statement; answer 13 a).
+        let decoded = match gremlin_core::file_text::decode(&bytes) {
+            Ok(decoded) => decoded,
+            Err(refused) => {
+                self.env.trace("READ", "Profile", "from_xml", path, "error");
+                return Err(ProfileLoadError::Refused(refused.to_string()));
+            }
+        };
+        let mut model = self.read_text(&decoded.text, path, Some(path.to_path_buf()))?;
+        if decoded.replaced {
+            // Said with the other load warnings, never silently; the window logs them once
+            // when the profile opens (`adopt_pending`).
+            model.note_characters_replaced();
+        }
         self.with_slots(|slots| slots.pending = Some(model));
         Ok(())
     }
@@ -1365,6 +1379,8 @@ impl ProfileFiles for AppProfileFiles {
     }
 }
 
+#[cfg(test)]
+mod encoding_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]

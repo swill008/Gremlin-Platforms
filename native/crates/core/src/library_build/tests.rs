@@ -945,3 +945,43 @@ fn write_problem_words_are_the_shared_ones() {
         "access was refused, because it's read-only or the program isn't allowed to write there"
     );
 }
+
+/// A device file whose gmap.json isn't UTF-8 is refused by Export with its own sentence and
+/// nothing written (answer 13 a; 08 S155). Drives the real `export_setup`. Fails on the old
+/// code: it read the label lossily, wrote U+FFFD into the exported file and said the shared
+/// "wasn't changed" text. The typed `LabelError::Unreadable` carries the sentence, so the
+/// caller cannot double it ("Export failed. Export failed: ...").
+#[test]
+fn export_refuses_a_pack_whose_label_has_bad_bytes() {
+    let dir = Dir::new("export-bad-label");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let port = exporter(&dir);
+    let saved = build.save_configuration(LEFT, BRACED, None, "", "");
+    assert!(saved.ok, "{}", saved.error);
+    let setup = &saved.setups[0];
+    let mut pack = PackMembers::read(&lib.pack_bytes(&setup.key).unwrap()).unwrap();
+    let label = pack
+        .members
+        .iter_mut()
+        .find(|(n, _)| n == GMAP_JSON)
+        .unwrap();
+    label.1 =
+        b"{\"name\": \"caf\xE9\", \"note\": \"\", \"madeBy\": \"\", \"savedAt\": \"\"}".to_vec();
+    let bad = pack.write().unwrap();
+    assert_eq!(labelled(&bad, setup), Err(LabelError::Unreadable));
+    std::fs::write(lib.pack_path(&setup.key).unwrap(), &bad).unwrap();
+    let dest = dir.0.join("out").join("bad.gmap");
+    let out = build.export_setup(&setup.key, &dest, &port);
+    assert!(!out.ok);
+    assert_eq!(
+        out.error,
+        "Export failed: some characters in the device file's gmap.json couldn't be read, so nothing was exported."
+    );
+    assert!(!dest.exists());
+}

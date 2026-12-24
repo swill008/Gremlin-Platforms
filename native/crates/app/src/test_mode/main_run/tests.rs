@@ -510,4 +510,6 @@ mod run_answers;
 mod e2e;
 
 #[cfg(feature = "qt")]
+mod encoding_window;
+#[cfg(feature = "qt")]
 mod gripes1;

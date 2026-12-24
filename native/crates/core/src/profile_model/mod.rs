@@ -424,6 +424,9 @@ pub struct ProfileModel {
     saved_snapshot: Option<String>,
     unsaved_seen: Option<(u64, bool)>,
     load_warnings: Vec<String>,
+    /// The file's read replaced characters it couldn't read ([`crate::file_text`]): a closed
+    /// profile read that way is never written back.
+    characters_replaced: bool,
     unknown_types: Vec<String>,
     bound_types: HashMap<String, InputType>,
     /// The input type a box was made with (`Library.create`) or a copy took from its

@@ -20,6 +20,7 @@ impl ProfileModel {
             saved_snapshot: None,
             unsaved_seen: None,
             load_warnings: Vec::new(),
+            characters_replaced: false,
             unknown_types: Vec::new(),
             bound_types: HashMap::new(),
             made_types: HashMap::new(),
@@ -316,6 +317,20 @@ impl ProfileModel {
 
     pub fn set_fpath(&mut self, fpath: Option<PathBuf>) {
         self.fpath = fpath;
+    }
+
+    /// The file's read replaced characters it couldn't read (04, new encoding statement): said
+    /// with the other load warnings ([`crate::error::CHARACTERS_REPLACED_SENTENCE`]), and a closed
+    /// profile read that way is never written back ([`crate::file_text::kept_as_it_was`]).
+    pub fn note_characters_replaced(&mut self) {
+        self.characters_replaced = true;
+        self.load_warnings
+            .push(crate::error::CHARACTERS_REPLACED_SENTENCE.to_owned());
+    }
+
+    /// True when the file's read replaced characters ([`Self::note_characters_replaced`]).
+    pub fn characters_replaced(&self) -> bool {
+        self.characters_replaced
     }
 
     /// What to tell the user after the load.

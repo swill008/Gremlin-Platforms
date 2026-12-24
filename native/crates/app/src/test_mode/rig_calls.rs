@@ -348,7 +348,7 @@ impl SnapshotOwner for RunHook {
             return Ok(());
         }
         engine_of(&self.0)?
-            .on_input(move |engine| engine.open_here(&path), RUN_WAIT)
+            .on_input(move |engine| engine.open_here(&path).map(|_| ()), RUN_WAIT)
             .map_err(|e| e.text)?
     }
 }
