@@ -112,6 +112,23 @@ function canZoomToSelection(w) {
     return _selected(w).all > 0
 }
 
+// The reason each selection row is greyed, from the one rule above (13 S121: it says what is
+// missing). The running sentence comes first for the rows that change the profile.
+function whyDelete(w) {
+    return w.editor.running ? RUNNING : "Select a box or a connection to delete."
+}
+function whyTidySelection() { return "Select a box to tidy." }
+function whyAlign() { return "Select two or more boxes to align." }
+function whyDistribute() { return "Select three or more boxes to distribute." }
+
+// Move Earlier / Move Later on a connection already first / last on its point (16 S21): the
+// editor says why, "" when it can move. A list with no connection named is not greyed.
+function moveWhy(w, args, earlier) {
+    if (!args || args.connection === undefined || args.connection === null)
+        return ""
+    return String(w.editor.connectionMoveReason(String(args.connection), earlier) || "")
+}
+
 function list(w) {
     function a(id, text, run, o) {
         var s = { id: "flowEditor." + id, text: text, run: run }
@@ -256,13 +273,13 @@ function list(w) {
                     arg("y", "number", true, "Its top.") ] }),
         a("align", "Align", function(args) { return answer(w.editor.align(String(args.how))) },
           { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ],
-            enabled: function() { return canAlign(w) } }),
+            enabled: function() { return canAlign(w) }, reason: whyAlign }),
         a("distribute", "Distribute", function(args) { return answer(w.editor.distribute(String(args.how))) },
           { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ],
-            enabled: function() { return canDistribute(w) } }),
+            enabled: function() { return canDistribute(w) }, reason: whyDistribute }),
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
-          { enabled: function() { return canTidySelection(w) } }),
+          { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
 
         // ---- Connections (13 S172, S173) ---------------------------------------------------
         a("connection.add", "Add a Connection",
@@ -279,9 +296,13 @@ function list(w) {
         a("connection.delete", "Delete a Connection", function(args) { return answer(w.editor.deleteConnection(String(args.connection))) },
           edit({ args: [ connectionArg ] })),
         a("connection.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveEarlier(String(args.connection))) },
-          edit({ args: [ connectionArg ] })),
+          edit({ args: [ connectionArg ],
+                 enabled: function(args) { return stopped() && !moveWhy(w, args, true).length },
+                 reason: function(args) { return w.editor.running ? RUNNING : moveWhy(w, args, true) } })),
         a("connection.moveLater", "Move Later", function(args) { return answer(w.editor.moveLater(String(args.connection))) },
-          edit({ args: [ connectionArg ] })),
+          edit({ args: [ connectionArg ],
+                 enabled: function(args) { return stopped() && !moveWhy(w, args, false).length },
+                 reason: function(args) { return w.editor.running ? RUNNING : moveWhy(w, args, false) } })),
         a("binding.add", "Add a Binding",
           function(args) {
               function add(to) {
@@ -332,7 +353,7 @@ function list(w) {
             reason: function() { return w.editor.running ? RUNNING : "Select one box to duplicate." } }),
         a("delete", "Delete", function() { return answer(w.editor.deleteSelection()) },
           { shortcut: "Delete", undoable: true, enabled: function() { return canDelete(w) },
-            reason: function() { return w.editor.running ? RUNNING : "" } }),
+            reason: function() { return whyDelete(w) } }),
         a("box.edit", "Edit Box Settings",
           function(args) { return _withBox(w, args.box, function(id) { return w.editBoxNow(id) }) },
           { args: [ arg("box", "string", true, "The box's id or label, or a binding's start id for the control's box.") ] }),

@@ -28,6 +28,7 @@ use crate::qml_text_tests::src;
 
 const NAME: &str = "flow_actions_qml_tests::action_list_reads_the_menus_rule";
 const DISTRIBUTE: &str = "flow_actions_qml_tests::distribute_reads_the_menus_rule";
+const MOVES: &str = "flow_actions_qml_tests::a_connection_already_first_or_last_cant_move";
 const ZOOM: &str = "flow_actions_qml_tests::zoom_to_selection_reads_the_menus_rule";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
@@ -172,6 +173,60 @@ Item {
     tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
 }
 
+/// Move Earlier / Move Later on a connection (16 S21): the editor's `connectionMoveReason`
+/// says "" or why; the stand-in editor knows c1 (first) and c2 (last) of one point.
+fn moves_qml() -> String {
+    let tpl = r#"
+import QtQuick
+import Gremlin.Menus
+import "FLOW_ACTIONS" as FlowActions
+
+Item {
+    id: host
+    property string result: ""
+
+    QtObject {
+        id: _editor
+        property bool running: false
+        property string selectionJson: '{"boxes":[],"connections":[]}'
+        function connectionMoveReason(id, earlier) {
+            if (id === "c1" && earlier)
+                return "It is already the first connection."
+            if (id === "c2" && !earlier)
+                return "It is already the last connection."
+            return ""
+        }
+    }
+    QtObject {
+        id: _w
+        property string title: "Binding Flow Editor"
+        property bool visible: true
+        property var editor: _editor
+    }
+
+    Component.onCompleted: result = run()
+
+    function one(action, c) {
+        var ran = Commands.runAction("Binding Flow Editor", action, { connection: c })
+        return action.replace("flowEditor.connection.", "") + " " + c + " "
+               + JSON.stringify(ran)
+    }
+    function run() {
+        var token = Commands.openWindow(_w, "flowEditor")
+        Commands.defineActions(token, FlowActions.list(_w))
+        var lines = []
+        lines.push(one("flowEditor.connection.moveEarlier", "c1"))
+        lines.push(one("flowEditor.connection.moveLater", "c2"))
+        _editor.running = true
+        lines.push(one("flowEditor.connection.moveEarlier", "c2"))
+        Commands.closeWindow(token)
+        return lines.join("\n")
+    }
+}
+"#;
+    tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
+}
+
 /// View › Zoom to Selection: anything selected (a box or a connection); it works while the
 /// profile runs.
 fn zoom_qml() -> String {
@@ -280,17 +335,17 @@ fn action_list_reads_the_menus_rule() {
 
     let got = qml_check(&scenario_qml(), &[]);
     let want = [
-        "none delete=off:It can't be used now. box.duplicate=off:Select one box to duplicate. \
-         tidy.selection=off:It can't be used now. align=off:It can't be used now.",
-        r#"run delete {"ran":false,"reason":"It can't be used now."}"#,
+        "none delete=off:Select a box or a connection to delete. box.duplicate=off:Select one box to duplicate. \
+         tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
+        r#"run delete {"ran":false,"reason":"Select a box or a connection to delete."}"#,
         "row false",
-        "one delete=on box.duplicate=on tidy.selection=on align=off:It can't be used now.",
+        "one delete=on box.duplicate=on tidy.selection=on align=off:Select two or more boxes to align.",
         "two delete=on box.duplicate=off:Select one box to duplicate. tidy.selection=on align=on",
         "row true",
         "connection delete=on box.duplicate=off:Select one box to duplicate. \
-         tidy.selection=off:It can't be used now. align=off:It can't be used now.",
+         tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
         "running delete=off:The profile is running. box.duplicate=off:The profile is running. \
-         tidy.selection=on align=off:It can't be used now.",
+         tidy.selection=on align=off:Select two or more boxes to align.",
     ]
     .join("\n");
     assert_eq!(got, want);
@@ -312,13 +367,43 @@ fn distribute_reads_the_menus_rule() {
 
     let got = qml_check(&distribute_qml(), &[]);
     let want = [
-        "two off:It can't be used now. row false",
-        r#"run {"ran":false,"reason":"It can't be used now."}"#,
+        "two off:Select three or more boxes to distribute. row false",
+        r#"run {"ran":false,"reason":"Select three or more boxes to distribute."}"#,
         "three on row true",
         "running on row true",
     ]
     .join("\n");
     assert_eq!(got, want);
+}
+
+/// Move Earlier on the first connection of a point and Move Later on the last are refused by
+/// `action.run` with the reason (not {ran: true}); a middle one is not refused here, and while
+/// the profile runs the running sentence comes first (16 S21; 13 S121).
+#[test]
+fn a_connection_already_first_or_last_cant_move() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(MOVES);
+        return;
+    }
+    if app_shim::app_platform_name().is_empty() {
+        let args = vec!["gremlin_ui_flow_actions_test.exe".to_owned()];
+        assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    }
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let got = qml_check(&moves_qml(), &[]);
+    assert!(
+        got.contains(r#"moveEarlier c1 {"ran":false,"reason":"It is already the first connection."}"#),
+        "{got}"
+    );
+    assert!(
+        got.contains(r#"moveLater c2 {"ran":false,"reason":"It is already the last connection."}"#),
+        "{got}"
+    );
+    assert!(
+        got.contains(r#"moveEarlier c2 {"ran":false,"reason":"The profile is running."}"#),
+        "{got}"
+    );
 }
 
 /// Zoom to Selection is listed disabled with nothing selected, as its menu row greys it, and
