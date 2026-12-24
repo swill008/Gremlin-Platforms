@@ -21,6 +21,9 @@
 //   choice  a row of values as small buttons; the menu stays open
 //   number  a value to type (optionally with ‹ › steps and a button)
 //   entry   text to type, Enter applies it
+//   submenu a row that opens more rows in place: its own quick rows and
+//           collapsible sections, built like a menu's (submenu()); only a
+//           quick row of a menu can be one, and it runs nothing itself
 //   separator  a thin divider line between groups of rows (separator()); not a row: it
 //           can't be selected or run, has no action, and is dropped at the start, the
 //           end and where two meet
@@ -105,6 +108,22 @@ function entry(text, run, enabled, opts) {
     return {
         kind: "entry", text: text, run: run, enabled: _on(enabled),
         placeholder: o.placeholder || "", keepOpen: !!o.keepOpen, actionId: o.actionId || ""
+    }
+}
+
+// A row that opens more rows below it (16 S134, the row menu's Insert): `quick`
+// rows and `sections` as menu() takes them. opts: enabled (default on; off when
+// it holds no rows), actionId, noAction (why the row itself runs nothing: its
+// own rows carry the actions).
+function submenu(text, quick, sections, opts) {
+    var o = opts || {}
+    var rows = _clean(quick)
+    var groups = _clean(sections)
+    return {
+        kind: "submenu", text: text, quick: rows, sections: groups,
+        enabled: _on(o.enabled) && (rows.length > 0 || groups.length > 0),
+        actionId: o.actionId || "",
+        noAction: o.noAction || "Only opens its submenu; each row has its own action."
     }
 }
 

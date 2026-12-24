@@ -18,8 +18,10 @@ import "menu_model.js" as MenuModel
 // column beside it, on the right when there is room, else on the left. That
 // column sits as high as it needs to fit above the window's bottom, and
 // scrolls only when taller than the window.
-// Keys: Up/Down move, Enter acts, Right/Left open/close a section or step a
-// row of values, Esc closes.
+// A quick row made with MenuModel.submenu() (16 S134) opens in place: its own
+// rows show indented under it, its sections as indented headers that open one
+// at a time. Keys: Up/Down move, Enter acts, Right/Left open/close a section
+// or a submenu, or step a row of values, Esc closes.
 //
 //   ContextMenu { id: _menu; build: function() { return MenuModel.menu(...) } }
 //   _menu.openAt(item, x, y)    at a point in item's coordinates
@@ -67,7 +69,10 @@ Popup {
     readonly property real edge: Style.menuPad
     readonly property real rowH: Style.menuRowH
     readonly property int textPx: Style.menuTextPx
-    readonly property var rows: _rows(model, current, favouritesEnabled, _removedFavs)
+    // The open submenu's text, and the open section inside it.
+    property string subOpen: ""
+    property string subSection: ""
+    readonly property var rows: _rows(model, current, favouritesEnabled, _removedFavs, subOpen, subSection)
 
     // The objectName of a row's number or text box: the prefix and the row's command (or its
     // text), letters, digits and _ only.
@@ -266,6 +271,8 @@ Popup {
             return
         }
         var p = item ? item.mapToItem(parent, ix, iy) : Qt.point(ix, iy)
+        subOpen = ""
+        subSection = ""
         anchorX = p.x
         anchorY = p.y
         _dragged = false
@@ -288,6 +295,30 @@ Popup {
     function toggleSection(key) {
         current = (current === key) ? "" : key
         MenuModel.rememberSection(model.kind, current)
+    }
+
+    function toggleSub(text) {
+        subOpen = (subOpen === text) ? "" : text
+        subSection = ""
+    }
+
+    function toggleSubSection(key) {
+        subSection = (subSection === key) ? "" : key
+    }
+
+    // Opens or closes the row's section or submenu (a header row); false for any other row.
+    function toggleHeader(r) {
+        if (!r)
+            return false
+        if (r.type === "header")
+            toggleSection(r.key)
+        else if (r.type === "subheader")
+            toggleSubSection(r.key)
+        else if (r.type === "sub")
+            toggleSub(r.key)
+        else
+            return false
+        return true
     }
 
     function run(item, value) {
@@ -372,7 +403,7 @@ Popup {
 
     // Visible rows, top to bottom: quick rows, then each section header and,
     // for the open one, its rows.
-    function _rows(m, open, favsOn, removed) {
+    function _rows(m, open, favsOn, removed, subText, subKey) {
         var out = []
         // Favourites: always open, above the quick rows.
         var f = favsOn ? (m.favourites || []).filter(function(it) {
@@ -388,8 +419,29 @@ Popup {
         }
         var q = m.quick || []
         for (var i = 0; i < q.length; i++) {
-            if (_shown(q[i]))
+            if (!_shown(q[i]))
+                continue
+            if (q[i].kind !== "submenu") {
                 out.push(_item(q[i], false))
+                continue
+            }
+            var isSub = q[i].text === subText
+            out.push({ type: "sub", key: q[i].text, title: q[i].text, open: isSub })
+            if (!isSub)
+                continue
+            var sq = q[i].quick.filter(_shown)
+            for (var a = 0; a < sq.length; a++)
+                out.push(_item(sq[a], 1))
+            var ss = q[i].sections
+            for (var b = 0; b < ss.length; b++) {
+                var sitems = ss[b].items.filter(_shown)
+                if (!sitems.length)
+                    continue
+                var subIsOpen = ss[b].key === subKey
+                out.push({ type: "subheader", key: ss[b].key, title: ss[b].title, open: subIsOpen })
+                for (var c = 0; subIsOpen && c < sitems.length; c++)
+                    out.push(_item(sitems[c], 2))
+            }
         }
         var s = m.sections || []
         for (var k = 0; k < s.length; k++) {
@@ -411,8 +463,8 @@ Popup {
         var out = [model.title]
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i]
-            if (r.type === "header") {
-                out.push((r.open ? "v " : "> ") + r.title)
+            if (r.type === "header" || r.type === "subheader" || r.type === "sub") {
+                out.push((r.type === "header" ? "" : "  ") + (r.open ? "v " : "> ") + r.title)
                 continue
             }
             if (r.type === "favLabel") {
@@ -422,7 +474,7 @@ Popup {
             if (r.type === "sep")
                 continue
             var it = r.item
-            var t = (r.type === "fav" ? "fav: " : "") + (r.indent ? "  " : "") + it.text
+            var t = (r.type === "fav" ? "fav: " : "") + (r.indent === 2 ? "    " : (r.indent ? "  " : "")) + it.text
             if (it.kind === "toggle")
                 t += it.checked ? " [x]" : " [ ]"
             if (it.kind === "choice")
@@ -448,7 +500,7 @@ Popup {
             var r = rows[i]
             if (r.type === "favLabel" || r.type === "sep")
                 continue
-            if ((r.type === "header" ? r.title : r.item.text) === text)
+            if ((r.title !== undefined ? r.title : r.item.text) === text)
                 return i
         }
         return -1
@@ -472,16 +524,15 @@ Popup {
         if (i < 0)
             return false
         var r = rows[i]
-        if (r.type === "header")
-            toggleSection(r.key)
-        else
+        if (!toggleHeader(r))
             run(r.item, value)
         return true
     }
 
     function _selectable(i) {
         var r = rows[i]
-        return !!r && r.type !== "favLabel" && r.type !== "sep" && (r.type === "header" || r.item.enabled)
+        return !!r && r.type !== "favLabel" && r.type !== "sep"
+            && (r.type === "header" || r.type === "subheader" || r.type === "sub" || r.item.enabled)
     }
 
     function _move(step) {
@@ -520,18 +571,19 @@ Popup {
             } else if (e.key === Qt.Key_Up) {
                 _menu._move(-1)
             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
-                if (r && r.type === "header")
-                    _menu.toggleSection(r.key)
-                else if (r && (r.item.kind === "number" || r.item.kind === "entry")) {
-                    var row = _repeater.itemAt(_menu.focusRow)
-                    if (row && row.item)
-                        row.item.editValue()
-                } else if (r && r.item && r.item.kind !== "choice")
-                    _menu.run(r.item)
+                if (!_menu.toggleHeader(r)) {
+                    if (r && (r.item.kind === "number" || r.item.kind === "entry")) {
+                        var row = _repeater.itemAt(_menu.focusRow)
+                        if (row && row.item)
+                            row.item.editValue()
+                    } else if (r && r.item && r.item.kind !== "choice") {
+                        _menu.run(r.item)
+                    }
+                }
             } else if (e.key === Qt.Key_Right || e.key === Qt.Key_Left) {
                 var step = e.key === Qt.Key_Right ? 1 : -1
-                if (r && r.type === "header" && r.open === (step < 0))
-                    _menu.toggleSection(r.key)
+                if (r && r.open !== undefined && r.type !== "item" && r.open === (step < 0))
+                    _menu.toggleHeader(r)
                 else if (r && r.type === "item" && r.item.kind === "choice")
                     _menu._stepChoice(r.item, step)
             } else {
@@ -720,7 +772,8 @@ Popup {
                 required property var modelData
                 required property int index
                 width: parent ? parent.width : 0
-                sourceComponent: modelData.type === "header" ? _header
+                sourceComponent: (modelData.type === "header" || modelData.type === "subheader"
+                                  || modelData.type === "sub") ? _header
                     : modelData.type === "favLabel" ? _favLabel
                     : modelData.type === "fav" ? _favRow
                     : modelData.type === "sep" ? _sep
@@ -762,6 +815,7 @@ Popup {
             // One row lights at a time: the pointer moves the keyboard's row.
             hot: _menu.focusRow === rowIndex
             Rectangle {
+                visible: !!row && row.type === "header"
                 anchors.top: parent.top
                 width: parent.width
                 height: 1
@@ -771,7 +825,7 @@ Popup {
                 // 13 S127: the listed row is this text, so it carries the reason.
                 property string noAction: "Only opens its submenu; each row has its own action."
                 anchors.verticalCenter: parent.verticalCenter
-                x: Style.dp(6)
+                x: row && row.type === "subheader" ? Style.menuIndent : Style.dp(6)
                 width: parent.width - Style.dp(12)
                 text: (row && row.open ? "▾  " : "▸  ") + (row ? row.title : "")
                 font.pixelSize: _menu.textPx
@@ -788,7 +842,7 @@ Popup {
                 onPositionChanged: (m) => _menu.hoverRow(this, m, rowIndex)
                 onClicked: {
                     _menu.focusRow = rowIndex
-                    _menu.toggleSection(row.key)
+                    _menu.toggleHeader(row)
                 }
             }
         }
@@ -808,7 +862,7 @@ Popup {
             readonly property real _starW: _starred ? Style.dp(22) : 0
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                x: row && row.indent ? Style.menuIndent : Style.dp(6)
+                x: row && row.indent === 2 ? 2 * Style.menuIndent : (row && row.indent ? Style.menuIndent : Style.dp(6))
                 width: parent.width - x - _starW - Math.max(Style.dp(26), _hint.width + Style.dp(16))
                 text: it ? it.text : ""
                 font.pixelSize: _menu.textPx

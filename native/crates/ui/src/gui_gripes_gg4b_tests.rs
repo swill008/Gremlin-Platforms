@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! GG4-B (gripe list 62, 83, 84, 85): the Macro editor's Record Inputs row wraps instead of
-//! cutting Start Recording off, recording an input has a Cancel button, the action pane names
-//! the mode it was opened in, and the title of Device Bindings opens the list of the devices
-//! that < and > step through. The QML sources are read as the program ships them (an old
+//! GG4-B (gripe list 62, 83, 85): the Macro editor's Record Inputs row wraps instead of
+//! cutting Start Recording off, recording an input has a Cancel button, and the title of
+//! Device Bindings opens the list of the devices that < and > step through. The QML sources are read as the program ships them (an old
 //! source fails each of these); nothing here opens a window.
 
 use crate::qml_text_tests::{cut_before, src};
@@ -48,32 +47,6 @@ fn recording_an_input_has_a_cancel_button_and_the_new_words() {
     let cancel = cut_before(button, "text: \"Cancel\"", "onClicked: _popup.close()");
     assert!(button.contains("onClicked: _popup.close()"));
     assert!(!cancel.is_empty());
-}
-
-#[test]
-fn action_pane_names_the_mode_it_was_opened_in() {
-    let pane = src(include_str!("../../../../qml/ActionPane.qml"));
-    assert!(pane.contains("text: \"in \" + _pane.paneMode + \" mode\""));
-    // Kept when either open path runs, not read live (OK writes to the opening mode).
-    assert_eq!(pane.matches("paneMode = mode").count(), 2);
-    for (name, page) in [
-        (
-            "DeviceBindingsPage",
-            include_str!("../../../../qml/DeviceBindingsPage.qml"),
-        ),
-        (
-            "KeyboardPage",
-            include_str!("../../../../qml/KeyboardPage.qml"),
-        ),
-        (
-            "LogicalPage",
-            include_str!("../../../../qml/LogicalPage.qml"),
-        ),
-    ] {
-        let page = src(page);
-        let block = cut_before(&page, "ActionPane {", "}");
-        assert!(block.contains("mode: _root.mode"), "{name}: {block}");
-    }
 }
 
 #[test]

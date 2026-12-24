@@ -8,9 +8,13 @@ import QtQuick.Layouts
 import Gremlin.Style
 import "row_lookup.js" as RowLookup
 
-// The control list shared by the control pages (Device Bindings, Logical
-// Device, OSC): group, parent and action rows from the page's layout model,
-// carets, multi-select, drag order. Menus stay with the page: the rows only
+// The control list shared by the control pages (Device Bindings, Keyboard,
+// Logical Device, OSC): group and input rows from the page's layout model
+// (with OSC's feedback rows and the Xbox Output View's writer rows under an
+// input), each input's small paths, multi-select, drag order. A click only
+// selects; a double-click or Enter opens the Binding Flow Editor (16 S124,
+// S125, S136) and hovering shows the binding's picture (S121). No row has a
+// tree of actions under it (S124). Menus stay with the page: the rows only
 // say where the right-click was. Live lights and bars are an optional
 // decoration, on for the Device Bindings page only (05 S131).
 Item {
@@ -21,7 +25,7 @@ Item {
     property string namePrefix: "control"
     // The page's action key ("bindings", "logical", "keyboard", "osc"): the
     // rows' clicks are that page's actions (<key>.select, <key>.row.toggle,
-    // <key>.group.toggle, <key>.row.move, <key>.action.open ...; 13 S119).
+    // <key>.group.toggle, <key>.row.move, <key>.row.editInFlow ...; 13 S119).
     property string actionPrefix: ""
     property string emptyText: ""
     property bool filtering: false
@@ -32,8 +36,9 @@ Item {
     // has rowModel (the row's model data) and locked; the item says whether
     // it takes room with "property bool wanted".
     property Component rowExtras: null
-    // View only: no grips, no drag or drop, no right-click menus and no
-    // signals that open a pane; a click only selects, carets still fold.
+    // View only: no grips, no drag or drop, no hover picture, no right-click
+    // menus and no signals that open the editor; a click only selects, carets
+    // still fold.
     property bool readOnly: false
     // False: group rows are not drawn and rows are not indented under them.
     property bool showGroups: true
@@ -47,11 +52,12 @@ Item {
 
     // Appearance; the defaults are the Logical Device page's.
     property int parentHeight: 44
+    // The feedback and writer rows' height (the rows under an input).
     property int childHeight: 32
     property int rowSpacing: 4
     property int groupInside: 0
-    // Row placement (AP3): input (parent) rows and action rows (every other
-    // non-group row) take widthPct of the room right of their indent, placed
+    // Row placement (AP3): input (parent) rows and the rows under them (every
+    // other non-group row) take widthPct of the room right of their indent, placed
     // left, center or right; groupSpacing is extra room above each group
     // after the first. Defaults: today's full-width, left-placed rows.
     property string parentAlign: "left"
@@ -93,10 +99,11 @@ Item {
     property color colorChild: Style.bgCard
     property bool showChildren: true
     property bool showSummary: true
-    // A parent row's bindings after its name (05 S142, D-05-BINDINGS-BOXES):
-    // "Bindings", "[n]", one box per target, from the bindingCount and
-    // bindingTargets roles (a list without them, the Xbox Output View's,
-    // shows nothing). The pages set these from Appearance › Bindings.
+    // A parent row's bindings after its name (05 S142, 16 S116-S119):
+    // "Bindings", "[n]", then one small path per binding (the chip when the
+    // binding is one plain output), from the bindingCount and paths roles (a
+    // list without them, the Xbox Output View's, shows nothing). The pages set
+    // these from Appearance › Bindings.
     property bool showBindings: true
     property int bindingsWordSize: 12
     property color bindingsWordColor: Style.fgMuted
@@ -138,8 +145,6 @@ Item {
     property int parentFont: 13
     property int groupFont: 15
     property int childFont: 13
-    property int targetFont: 11
-    property color colorActionTarget: Style.fgMuted
     property bool parentBold: true
     property color colorText: Style.fg
     property color colorMuted: Style.fgMuted
@@ -178,14 +183,14 @@ Item {
 
     signal parentMenu(string key, string title, string userName, string groupName, var item, real x, real y)
     signal groupMenu(string groupName, var item, real x, real y)
-    signal actionMenu(string parentKey, int seq, string title, var item, real x, real y)
     signal pageMenu(var item, real x, real y)
-    signal actionClicked(string parentKey, int seq, string title)
-    // Left click on a parent row, after the tree has selected it.
-    signal parentClicked(string key, string title, bool shift)
+    // A double-click, Enter or the hover picture's button on an input row: the
+    // page opens the Binding Flow Editor on it (16 S136, S149).
+    signal openRequested(string key)
     // Rows of kind "feedback" (OSC, 09 S153): offered while locked too,
     // since feedback stays editable while a profile runs (S155).
     signal feedbackMenu(string key, string title, bool enabled, var item, real x, real y)
+    // A double-click or Enter on a feedback row: the page opens its editor.
     signal feedbackClicked(string key, string title)
     signal clearFilters()
 
@@ -202,6 +207,7 @@ Item {
     }
 
     function select(key, shift) {
+        _feedbackKey = ""
         var next = (picked || []).slice()
         if (!shift) {
             next = [key]
@@ -216,14 +222,120 @@ Item {
         layout.setSelection(next)
     }
 
+    // The feedback row last clicked (OSC): it takes Enter, as the input rows
+    // do (09 S198). Selecting an input clears it.
+    property string _feedbackKey: ""
+    property string _feedbackTitle: ""
+    function pickFeedback(key, title) {
+        picked = []
+        layout.setSelection([])
+        _feedbackKey = key
+        _feedbackTitle = title
+    }
+
+    // Enter opens the first picked input in the Binding Flow Editor (16 S136,
+    // S137), or the picked feedback row's editor. A rename box or the Find bar
+    // that has the focus takes Enter itself.
+    Keys.onPressed: (e) => {
+        if (readOnly || (e.key !== Qt.Key_Return && e.key !== Qt.Key_Enter))
+            return
+        if (firstPickedKey.length > 0)
+            openRequested(firstPickedKey)
+        else if (_feedbackKey.length > 0)
+            feedbackClicked(_feedbackKey, _feedbackTitle)
+        else
+            return
+        e.accepted = true
+    }
+
+    // The hover picture (16 S121): one for the list, shown under the input row
+    // the pointer rests on, kept while the pointer is over it.
+    property string _hoverKey: ""
+    function rowHovered(key, on) {
+        if (on) {
+            _hoverKey = key
+            _hoverClose.stop()
+            _hoverOpen.restart()
+        } else if (key === _hoverKey) {
+            _hoverOpen.stop()
+            _hoverClose.restart()
+        }
+    }
+    function closeHover() {
+        _hoverOpen.stop()
+        _hoverClose.stop()
+        _pic.close()
+    }
+    function _showHover() {
+        var at = _rowOf(_hoverKey)
+        var row = at < 0 ? null : _list.itemAtIndex(at)
+        if (!row || !_pic.parent)
+            return
+        _pic.hover = row.model.hover
+        _pic.paths = row.model.paths
+        var p = row.mapToItem(_pic.parent, 0, row.height)
+        var room = _pic.parent.height - p.y
+        _pic.x = Math.max(Style.dp(8), Math.min(p.x + Style.dp(40), _pic.parent.width - _pic.implicitWidth - Style.dp(8)))
+        _pic.y = room >= _pic.implicitHeight + Style.dp(8) ? p.y : Math.max(Style.dp(8), p.y - row.height - _pic.implicitHeight)
+        _pic.open()
+    }
+    Timer {
+        id: _hoverOpen
+        interval: 600
+        onTriggered: _tree._showHover()
+    }
+    Timer {
+        id: _hoverClose
+        interval: 300
+        onTriggered: { if (!_pic.hovered) _pic.close() }
+    }
+    BindingHoverPicture {
+        id: _pic
+        editActionId: _tree.actionPrefix + ".row.editInFlow"
+        onHoveredChanged: { if (hovered) _hoverClose.stop(); else _hoverClose.restart() }
+        onEditRequested: {
+            var key = _tree._hoverKey
+            _tree.closeHover()
+            _tree.openRequested(key)
+        }
+    }
+
+    // Bumped when rows move or the list is rebuilt, so firstPickedKey follows.
+    property int _rowsRev: 0
+    Connections {
+        target: _tree.layout
+        ignoreUnknownSignals: true
+        function onRowsMoved() { _tree._rowsRev++ }
+        function onRowsInserted() { _tree._rowsRev++ }
+        function onRowsRemoved() { _tree._rowsRev++ }
+        function onModelReset() { _tree._rowsRev++ }
+        function onLayoutChanged() { _tree._rowsRev++ }
+    }
+
+    // The picked input that comes first in the list (16 S137: Enter and
+    // Ctrl+E open the first of several); "" when none is picked or listed.
+    readonly property string firstPickedKey: _firstPicked(picked, _rowsRev)
+    function _firstPicked(keys, rev) {
+        var best = -1
+        var found = ""
+        var list = keys || []
+        for (var i = 0; i < list.length; i++) {
+            var at = _rowOf(list[i])
+            if (at >= 0 && (best < 0 || at < best)) {
+                best = at
+                found = list[i]
+            }
+        }
+        return found
+    }
+
     // Rows by what the user sees (13 S124, the action list): the rows whose
     // shown name, your name, system name or key is `name` (without case),
     // read from the model's roles (UserRole + 1 + the ControlLayout ROLES
     // order: rowKind 0, key 1, title 2, parentKey 4, groupKey 5, groupName 6,
-    // systemName 7, userName 8, sequenceIndex 13). kinds: the row kinds
-    // wanted ("parent", "group", "child", ...), or empty for all. A row is
-    // { key, title, userName, systemName, groupKey, groupName, rowKind,
-    // parentKey, seq }.
+    // systemName 7, userName 8). kinds: the row kinds wanted ("parent",
+    // "group", "feedback", ...), or empty for all. A row is { key, title,
+    // userName, systemName, groupKey, groupName, rowKind, parentKey }.
     function _roleOf(i, role) {
         return layout.data(layout.index(i, 0), 257 + role)
     }
@@ -241,7 +353,7 @@ Item {
                 parentKey: String(_roleOf(i, 4)), groupKey: String(_roleOf(i, 5)),
                 groupName: String(_roleOf(i, 6)),
                 systemName: String(_roleOf(i, 7)), userName: String(_roleOf(i, 8)),
-                seq: Number(_roleOf(i, 13)), rowKind: kind
+                rowKind: kind
             })
         }
         return out
@@ -272,26 +384,33 @@ Item {
     }
 
     // The bindings column (05 S142): a parent row's name is as wide as the
-    // widest parent name listed, less the caret and ⚠ it shows, so every
-    // row's "Bindings" starts at the same x. The probes measure in the
-    // rows' own fonts.
+    // widest parent name listed, less the caret it shows, so every row's
+    // "Bindings" starts at the same x. The probes measure in the rows' own
+    // fonts.
     Label { id: _nameProbe; visible: false; font.bold: _tree.parentBold; font.pixelSize: Style.dp(_tree.parentFont) }
     FontMetrics { id: _nameMetrics; font: _nameProbe.font }
     Label { id: _caretOpen; visible: false; text: "▾"; font.pixelSize: Style.dp(_tree.caretSize) }
     Label { id: _caretShut; visible: false; text: "▸"; font.pixelSize: Style.dp(_tree.caretSize) }
-    Label { id: _cantProbe; visible: false; text: "⚠"; font.bold: true; font.pixelSize: Style.dp(_tree.parentFont) }
     readonly property real _caretW: Math.ceil(Math.max(_caretOpen.implicitWidth, _caretShut.implicitWidth))
-    readonly property real _cantW: Math.ceil(_cantProbe.implicitWidth)
     readonly property real _nameColumn: {
         var titles = (layout && layout.parentTitles) ? layout.parentTitles : []
         var widest = 0
         for (var i = 0; i < titles.length; i++)
             widest = Math.max(widest, Math.ceil(_nameMetrics.advanceWidth(titles[i])))
-        // + the caret and ⚠ spaces (the row line's spacing after each).
-        return widest + Style.dp(2) + _caretW + _cantW + 2 * Style.dp(6)
+        // + the caret's space (the row line's spacing after it).
+        return widest + Style.dp(2) + _caretW + Style.dp(6)
     }
     function _bindingFont(mono) {
         return mono ? Style.monoFont : _nameProbe.font.family
+    }
+
+    // A row's small paths (the paths role: RowPaths, as JSON text or an
+    // object); none for a list without the role.
+    function routesOf(m) {
+        var p = m.paths
+        if (p === undefined || p === null || p === "")
+            return { paths: [], more: 0, all: [] }
+        return typeof p === "string" ? JSON.parse(p) : p
     }
 
     function _br(text) {
@@ -455,7 +574,7 @@ Item {
             return false
         if (kind === "writer" && !showSummary)
             return false
-        if (kind === "writer" || kind === "child")
+        if (kind === "writer")
             return showChildren && !!(opened || {})[parentKey]
         // Feedback rows sit under an input (opened with it) or in a group
         // of their own (shown while the group is unfolded).
@@ -641,7 +760,6 @@ Item {
             required property string groupName
             required property string systemName
             required property string userName
-            required property int sequenceIndex
             required property int childCount
             readonly property int extraWriters: model.extraWriters || 0
             // A group the page keeps in place: no drag, nothing dropped into it.
@@ -683,12 +801,12 @@ Item {
                 width: _row.boxW
                 height: _row.rowBody
                 color: {
-                    var chosen = (_tree.picked || []).indexOf(key) >= 0
+                    var chosen = (_tree.picked || []).indexOf(key) >= 0 || _tree._feedbackKey === key
                     if (_row.ledOn)
                         return Qt.rgba(_tree.colorLive.r, _tree.colorLive.g, _tree.colorLive.b, chosen ? 0.55 : 0.28)
                     return chosen ? _tree.colorSelected : (rowKind === "group" ? _tree.colorGroup : (rowKind === "parent" ? _tree.colorParent : _tree.colorChild))
                 }
-                border.color: _tree._flashKey === key ? _tree.colorLive : ((_tree.picked || []).indexOf(key) >= 0 ? _tree.colorSelectBorder : _tree.colorBorder)
+                border.color: _tree._flashKey === key ? _tree.colorLive : (((_tree.picked || []).indexOf(key) >= 0 || _tree._feedbackKey === key) ? _tree.colorSelectBorder : _tree.colorBorder)
                 border.width: Style.dp(_tree._flashKey === key ? 2 : 1)
                 radius: Style.dp(rowKind === "group" ? _tree.groupRadius : (rowKind === "parent" ? _tree.parentRadius : _tree.childRadius))
 
@@ -722,6 +840,7 @@ Item {
 
                 Label {
                     id: _caret
+                    objectName: "rowCaret"
                     visible: _tree._hasList(rowKind, childCount, _row.extraWriters)
                     text: (rowKind === "group" ? (_tree.collapsed || {})[groupKey] : !(_tree.opened || {})[key]) ? "▸" : "▾"
                     color: _tree.colorCaret
@@ -854,27 +973,6 @@ Item {
                         Rectangle { width: Style.dp(4); height: Style.dp(4); radius: Style.dp(1); color: _tree.colorText; anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right }
                     }
                 }
-                // Can't be sent (D-05-CANT-SEND): the action row, and its
-                // input row so a closed row is still found; the tooltip
-                // says why.
-                Label {
-                    id: _cantSend
-                    objectName: "cantSendMark"
-                    readonly property string why: _row.model.cantSend || ""
-                    visible: why.length > 0 && (rowKind === "child" || rowKind === "parent")
-                    text: "⚠"
-                    color: Style.danger
-                    font.bold: true
-                    font.pixelSize: Style.dp(rowKind === "parent" ? _tree.parentFont : _tree.childFont)
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.preferredWidth: rowKind === "parent" ? _tree._cantW : implicitWidth
-                    HoverHandler { id: _cantHover }
-                    ToolTip {
-                        objectName: "cantSendTip"
-                        visible: _cantHover.hovered
-                        text: _cantSend.why
-                    }
-                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
@@ -886,16 +984,15 @@ Item {
                             objectName: "rowName"
                             text: title
                             color: _tree.colorText
-                            font.bold: (rowKind === "child" || rowKind === "feedback") ? false : _tree.parentBold
+                            font.bold: rowKind === "feedback" ? false : _tree.parentBold
                             font.pixelSize: Style.dp(rowKind === "group" ? _tree.groupFont : (rowKind === "parent" ? _tree.parentFont : _tree.childFont))
                             elide: Text.ElideRight
                             // With bindings: the name column, less the caret
-                            // and the ⚠ this row shows (05 S142).
+                            // this row shows (05 S142).
                             Layout.fillWidth: !_bindings.visible && !_rowDetails.visible
                             Layout.preferredWidth: (_bindings.visible || _rowDetails.visible)
                                 ? Math.max(0, _tree._nameColumn
-                                    - (_caret.visible ? _caret.width + _line.spacing : 0)
-                                    - (_cantSend.visible ? _cantSend.width + _line.spacing : 0))
+                                    - (_caret.visible ? _caret.width + _line.spacing : 0))
                                 : -1
                             HoverHandler { id: _nameHover }
                             ToolTip {
@@ -905,13 +1002,15 @@ Item {
                                 y: _nameHover.point.position.y - height - Style.dp(8)
                             }
                         }
-                        // What is bound here in the shown mode (05 S142,
-                        // D-05-BINDINGS-BOXES): "Bindings", "[n]", a box per
-                        // target, cut with "…", every target on hover.
+                        // What is bound here in the shown mode (05 S142, 16 S116-
+                        // S119): "Bindings", "[n]", then one small path per
+                        // binding, each on its own line, the first three and
+                        // "+N more bindings"; a binding of one plain output
+                        // is its chip.
                         RowLayout {
                             id: _bindings
                             readonly property int count: _row.model.bindingCount || 0
-                            readonly property var targets: _row.model.bindingTargets || []
+                            readonly property var routes: _tree.routesOf(_row.model)
                             visible: _tree.showBindings && rowKind === "parent" && count > 0
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -931,64 +1030,39 @@ Item {
                                 font.pixelSize: Style.dp(_tree.bindingsNumberSize)
                                 Layout.alignment: Qt.AlignVCenter
                             }
-                            Item {
+                            ColumnLayout {
                                 id: _strip
                                 objectName: "bindingsStrip"
-                                readonly property real contentWidth: _boxes.implicitWidth
-                                readonly property bool overflow: contentWidth > width
-                                clip: true
-                                // Its boxes' width, so Row details after it
-                                // leave the boxes room.
-                                implicitWidth: _boxes.implicitWidth
-                                implicitHeight: _boxes.implicitHeight
+                                spacing: Style.dp(2)
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
-                                Item {
-                                    clip: true
-                                    width: _strip.overflow ? Math.max(0, _strip.width - _more.implicitWidth - Style.dp(4)) : _strip.width
-                                    height: _strip.height
-                                    Row {
-                                        id: _boxes
-                                        spacing: Style.dp(_tree.bindingTargetSpacing)
-                                        Repeater {
-                                            model: _bindings.visible ? _bindings.targets : []
-                                            delegate: Rectangle {
-                                                objectName: "bindingBox"
-                                                required property string modelData
-                                                implicitWidth: _boxText.implicitWidth + Style.dp(12)
-                                                implicitHeight: _boxText.implicitHeight + Style.dp(4)
-                                                width: implicitWidth
-                                                height: implicitHeight
-                                                color: _tree.bindingTargetBgColor
-                                                border.color: _tree.bindingTargetBorderColor
-                                                border.width: Style.dp(_tree.bindingTargetBorderWidth)
-                                                radius: _tree.bindingTargetRounded ? Style.dp(_tree.bindingTargetRadius) : 0
-                                                Label {
-                                                    id: _boxText
-                                                    anchors.centerIn: parent
-                                                    text: parent.modelData
-                                                    color: _tree.bindingTargetTextColor
-                                                    font.family: _tree._bindingFont(_tree.bindingTargetMono)
-                                                    font.pixelSize: Style.dp(_tree.bindingTargetSize)
-                                                }
-                                            }
-                                        }
+                                Repeater {
+                                    model: _bindings.visible ? _bindings.routes.paths : []
+                                    delegate: BindingPathLine {
+                                        required property var modelData
+                                        objectName: "bindingPath"
+                                        path: modelData
+                                        mono: _tree.bindingTargetMono
+                                        fontSize: _tree.bindingTargetSize
+                                        textColor: _tree.bindingTargetTextColor
+                                        bgColor: _tree.bindingTargetBgColor
+                                        borderColor: _tree.bindingTargetBorderColor
+                                        borderWidth: _tree.bindingTargetBorderWidth
+                                        rounded: _tree.bindingTargetRounded
+                                        radius: _tree.bindingTargetRadius
+                                        gap: _tree.bindingTargetSpacing
+                                        mutedColor: _tree.bindingsWordColor
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredWidth: implicitWidth
                                     }
                                 }
                                 Label {
-                                    id: _more
                                     objectName: "bindingsMore"
-                                    visible: _strip.overflow
-                                    text: "…"
+                                    visible: _bindings.visible && (_bindings.routes.more || 0) > 0
+                                    text: "+" + (_bindings.routes.more || 0) + " more bindings"
                                     color: _tree.bindingsWordColor
                                     font.pixelSize: Style.dp(_tree.bindingTargetSize)
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                                PointerTip {
-                                    objectName: "bindingsTip"
-                                    text: _bindings.targets.join("\n")
-                                    show: _bindings.visible
                                 }
                             }
                         }
@@ -1024,24 +1098,16 @@ Item {
                         Layout.minimumWidth: 0
                         Layout.bottomMargin: visible ? Style.dp(4) : 0
                     }
-                    // The wire label: an action that can't be sent is red,
-                    // with the reason as its tooltip (D-05-CANT-SEND).
+                    // The line under a name: a group's or a feedback row's subtitle.
                     Label {
                         id: _wire
-                        readonly property bool cantSend: rowKind === "child" && _cantSend.why.length > 0
                         visible: _tree.showSummary && subtitle.length > 0 && rowKind !== "writer" && !_row.groupDetailed
                         text: subtitle
-                        color: cantSend ? Style.danger : (rowKind === "child" ? _tree.colorActionTarget : _tree.colorMuted)
-                        font.pixelSize: Style.dp(rowKind === "child" ? _tree.targetFont : _tree.summaryFont)
+                        color: _tree.colorMuted
+                        font.pixelSize: Style.dp(_tree.summaryFont)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                         Layout.bottomMargin: visible ? Style.dp(4) : 0
-                        HoverHandler { id: _wireHover; enabled: _wire.cantSend }
-                        ToolTip {
-                            objectName: "wireTip"
-                            visible: _wireHover.hovered && _wire.cantSend
-                            text: _wire.cantSend ? _cantSend.why : ""
-                        }
                     }
                 }
                 Loader {
@@ -1101,6 +1167,12 @@ Item {
                 }
             }
 
+            // The hover picture (16 S121): the pointer resting on an input row.
+            HoverHandler {
+                enabled: rowKind === "parent" && !_tree.readOnly
+                onHoveredChanged: _tree.rowHovered(key, hovered)
+            }
+
             Item {
                 id: _payload
                 parent: _tree.dragLayer
@@ -1125,8 +1197,7 @@ Item {
 
             MouseArea {
                 property string actionId: _tree.actionPrefix + (rowKind === "parent" ? ".select"
-                    : (rowKind === "child" ? ".action.open"
-                    : (rowKind === "feedback" ? ".feedback.open" : ".group.toggle")))
+                    : (rowKind === "feedback" ? ".select" : ".group.toggle"))
                 z: 1
                 anchors.fill: parent
                 anchors.topMargin: _row.groupTop
@@ -1134,18 +1205,25 @@ Item {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 propagateComposedEvents: true
                 onPressed: (mouse) => {
+                    // A press closes the hover picture, and gives the list the keys (Enter).
+                    _tree.closeHover()
+                    _tree.forceActiveFocus()
                     // Leave presses on the caret, the grip and the row's own widgets to them.
                     if (mouse.button !== Qt.LeftButton)
                         return
+                    if (_overOwnWidget(mouse))
+                        mouse.accepted = false
+                }
+                // The caret, the grip or a row widget under the pointer.
+                function _overOwnWidget(mouse) {
                     var at = mapToItem(_line, mouse.x, mouse.y)
                     var hit = _line.childAt(at.x, at.y)
-                    if (hit && (hit === _caret || hit === _grip.parent || hit.ownsPress))
-                        mouse.accepted = false
+                    return !!hit && (hit === _caret || hit === _grip.parent || hit.ownsPress)
                 }
                 onClicked: (mouse) => {
                     if (_tree.readOnly) {
-                        // View only: a click selects the input (an action
-                        // line selects its input); no pane. A right-click
+                        // View only: a click selects the input (an output
+                        // line selects its input); nothing opens. A right-click
                         // on an input asks for its menu (Find uses…).
                         if (mouse.button === Qt.RightButton) {
                             if (rowKind === "parent") {
@@ -1158,7 +1236,7 @@ Item {
                             return
                         if (rowKind === "parent")
                             _tree.select(key, mouse.modifiers & Qt.ShiftModifier)
-                        else if ((rowKind === "child" || rowKind === "writer") && parentKey.length > 0)
+                        else if (rowKind === "writer" && parentKey.length > 0)
                             _tree.select(parentKey, mouse.modifiers & Qt.ShiftModifier)
                         else if (rowKind === "group")
                             _tree.toggleGroup(groupKey)
@@ -1173,22 +1251,35 @@ Item {
                             _tree.groupMenu(groupName, _row, mouse.x, mouse.y)
                         } else if (rowKind === "feedback") {
                             _tree.feedbackMenu(key, title, !!_row.model.enabled, _row, mouse.x, mouse.y)
-                        } else if (rowKind === "child" && !_tree.locked) {
-                            _tree.actionMenu(parentKey, sequenceIndex, title, _row, mouse.x, mouse.y)
                         } else {
                             _tree.pageMenu(_row, mouse.x, mouse.y)
                         }
                         return
                     }
-                    if (rowKind === "parent") {
+                    // A click only selects (16 S125); a group heading folds.
+                    if (rowKind === "parent")
                         _tree.select(key, mouse.modifiers & Qt.ShiftModifier)
-                        _tree.parentClicked(key, title, !!(mouse.modifiers & Qt.ShiftModifier))
-                    } else if (rowKind === "child")
-                        _tree.actionClicked(parentKey, sequenceIndex, title)
                     else if (rowKind === "feedback")
-                        _tree.feedbackClicked(key, title)
+                        _tree.pickFeedback(key, title)
                     else if (rowKind === "group")
                         _tree.toggleGroup(groupKey)
+                }
+                // A double-click on an input opens the Binding Flow Editor; on
+                // a feedback row its editor. A group heading folds again (the
+                // second click of a double-click gives no click of its own, so
+                // the pair toggles twice, as today; 16 S136). Over the caret,
+                // the grip or a row widget it does nothing here.
+                onDoubleClicked: (mouse) => {
+                    if (mouse.button !== Qt.LeftButton || _overOwnWidget(mouse))
+                        return
+                    if (rowKind === "group")
+                        _tree.toggleGroup(groupKey)
+                    else if (_tree.readOnly)
+                        return
+                    else if (rowKind === "parent")
+                        _tree.openRequested(key)
+                    else if (rowKind === "feedback")
+                        _tree.feedbackClicked(key, title)
                 }
             }
         }

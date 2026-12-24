@@ -33,7 +33,6 @@ ColumnLayout {
     // checked (optional, default off) is how the checkbox starts.
     property var filters: []
     property bool locked: false
-    property bool paneOpen: false
     // False: no Undo / Redo bar (a view-only list).
     property bool showUndo: true
     // False: no "Binding output not found" checkbox (a list without actions to send).
@@ -222,13 +221,11 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: Style.dp(8)
         Layout.rightMargin: Style.dp(8)
-        canUndo: _bar.showUndo && !!_bar.layout && _bar.layout.canUndo && !_bar.locked && !_bar.paneOpen
-        canRedo: _bar.showUndo && !!_bar.layout && _bar.layout.canRedo && !_bar.locked && !_bar.paneOpen
+        canUndo: _bar.showUndo && !!_bar.layout && _bar.layout.canUndo
+        canRedo: _bar.showUndo && !!_bar.layout && _bar.layout.canRedo
         undoTip: _bar.layout ? _bar.layout.undoTip : ""
-        undoOffTip: _bar.locked ? Style.stopToEdit
-            : _bar.paneOpen ? "Close the action editor to undo." : ""
-        redoOffTip: _bar.locked ? Style.stopToEdit
-            : _bar.paneOpen ? "Close the action editor to redo." : ""
+        undoOffTip: _bar.locked ? Style.stopToEdit : ""
+        redoOffTip: _bar.locked ? Style.stopToEdit : ""
         redoTip: _bar.layout ? _bar.layout.redoTip : ""
         lastChange: _bar.layout ? _bar.layout.lastChange : ""
         undone: _bar.layout ? _bar.layout.undone : ""

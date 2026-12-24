@@ -142,7 +142,7 @@ Rectangle {
     property int childHeight: 32
     property int rowSpacing: 4
     property int groupInside: 0
-    // Row placement (AP3): alignment and width % of input and action rows,
+    // Row placement (AP3): alignment and width % of input rows and the rows under an input,
     // and extra space above each group after the first.
     property string parentAlign: "left"
     property int parentWidthPct: 100
@@ -187,15 +187,15 @@ Rectangle {
     property string colorChildSet: ""
     readonly property color colorChild: colorChildSet.length ? colorChildSet : Style.bgCard
     property bool showChildren: true
+    // False on the pages whose inputs have no rows under them (Device
+    // Bindings, Keyboard): the settings for those rows are hidden there.
+    property bool hasRowsUnderInput: true
     property bool showSummary: true
     // The written-by line's text size.
     property int summaryFont: 11
     property int parentFont: 13
     property int groupFont: 15
     property int childFont: 13
-    property int targetFont: 11
-    property string colorActionTargetSet: ""
-    readonly property color colorActionTarget: colorActionTargetSet.length ? colorActionTargetSet : Style.fgMuted
     property bool parentBold: true
     property string colorTextSet: ""
     readonly property color colorText: colorTextSet.length ? colorTextSet : Style.fg
@@ -324,7 +324,7 @@ Rectangle {
                     title: "Shown"
                     open: _panel.openShown
                     onToggled: (v) => { _panel.openShown = v }
-                    FlagBox { text: "Show action rows"; source: _panel.showChildren; onUserSet: (v) => { _panel.showChildren = v } }
+                    FlagBox { visible: _panel.hasRowsUnderInput; text: "Show rows under an input"; source: _panel.showChildren; onUserSet: (v) => { _panel.showChildren = v } }
                     FlagBox { text: "Show written by"; source: _panel.showSummary; onUserSet: (v) => { _panel.showSummary = v } }
                     RowLayout {
                         Label { text: "Written-by size"; color: Style.fg; Layout.fillWidth: true }
@@ -477,9 +477,10 @@ Rectangle {
                         Label { text: "Width %"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { objectName: "appearance_parentWidthPct"; from: 20; to: 100; source: _panel.parentWidthPct; onUserSet: (v) => { _panel.parentWidthPct = v } }
                     }
-                    Label { text: "Action rows"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
-                    AlignPick { objectName: "appearanceChildAlign"; source: _panel.childAlign; onUserSet: (v) => { _panel.childAlign = v } }
+                    Label { visible: _panel.hasRowsUnderInput; text: "Rows under an input"; color: Style.fgMuted; font.pixelSize: Style.dp(11) }
+                    AlignPick { visible: _panel.hasRowsUnderInput; objectName: "appearanceChildAlign"; source: _panel.childAlign; onUserSet: (v) => { _panel.childAlign = v } }
                     RowLayout {
+                        visible: _panel.hasRowsUnderInput
                         Label { text: "Width %"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { objectName: "appearance_childWidthPct"; from: 20; to: 100; source: _panel.childWidthPct; onUserSet: (v) => { _panel.childWidthPct = v } }
                     }
@@ -557,7 +558,8 @@ Rectangle {
                     ColorPick { label: "Row color"; swatch: _panel.colorParent; target: "parent" }
                 }
                 FoldSection {
-                    title: "Action Row"
+                    title: "Row under an input"
+                    visible: _panel.hasRowsUnderInput
                     open: _panel.openChild
                     onToggled: (v) => { _panel.openChild = v }
                     RowLayout {
@@ -606,16 +608,11 @@ Rectangle {
                     }
                     FlagBox { text: "Bold names"; source: _panel.parentBold; onUserSet: (v) => { _panel.parentBold = v } }
                     RowLayout {
-                        Label { text: "Action name size"; color: Style.fg; Layout.fillWidth: true }
+                        Label { text: "Name size"; color: Style.fg; Layout.fillWidth: true }
                         TrackSpin { objectName: "appearance_childFont"; from: 9; to: 20; source: _panel.childFont; onUserSet: (v) => { _panel.childFont = v } }
-                    }
-                    RowLayout {
-                        Label { text: "Action target size"; color: Style.fg; Layout.fillWidth: true }
-                        TrackSpin { objectName: "appearance_targetFont"; from: 9; to: 20; source: _panel.targetFont; onUserSet: (v) => { _panel.targetFont = v } }
                     }
                     ColorPick { label: "Text color"; swatch: _panel.colorText; target: "text" }
                     ColorPick { label: "Muted text"; swatch: _panel.colorMuted; target: "muted" }
-                    ColorPick { label: "Action target"; swatch: _panel.colorActionTarget; target: "actionTarget" }
                 }
                 FoldSection {
                     title: "Selection"
@@ -984,8 +981,6 @@ Rectangle {
             "parentFont": parentFont,
             "groupFont": groupFont,
             "childFont": childFont,
-            "targetFont": targetFont,
-            "colorActionTarget": colorActionTargetSet,
             "parentBold": parentBold,
             "colorText": colorTextSet,
             "colorMuted": colorMutedSet,
@@ -1087,8 +1082,6 @@ Rectangle {
         parentFont = numVal(v.parentFont, 13)
         groupFont = numVal(v.groupFont, 15)
         childFont = numVal(v.childFont, 13)
-        targetFont = numVal(v.targetFont, 11)
-        colorActionTargetSet = Helpers.userColour(v.colorActionTarget, "#A1A1AA")
         parentBold = v.parentBold !== false
         colorTextSet = Helpers.userColour(v.colorText, "#E4E4E7")
         colorMutedSet = Helpers.userColour(v.colorMuted, "#A1A1AA")
@@ -1145,7 +1138,7 @@ Rectangle {
     }
 
     function userColourOf(target) {
-        var names = { group: "colorGroupSet", parent: "colorParentSet", child: "colorChildSet", actionTarget: "colorActionTargetSet", text: "colorTextSet", muted: "colorMutedSet", selected: "colorSelectedSet", selectBorder: "colorSelectBorderSet", border: "colorBorderSet", caret: "colorCaretSet", grip: "colorGripSet", live: "colorLiveSet", bindingsWord: "bindingsWordColorSet", bindingsNumber: "bindingsNumberColorSet", bindingTargetText: "bindingTargetTextColorSet", bindingTargetBg: "bindingTargetBgColorSet", bindingTargetBorder: "bindingTargetBorderColorSet" }
+        var names = { group: "colorGroupSet", parent: "colorParentSet", child: "colorChildSet", text: "colorTextSet", muted: "colorMutedSet", selected: "colorSelectedSet", selectBorder: "colorSelectBorderSet", border: "colorBorderSet", caret: "colorCaretSet", grip: "colorGripSet", live: "colorLiveSet", bindingsWord: "bindingsWordColorSet", bindingsNumber: "bindingsNumberColorSet", bindingTargetText: "bindingTargetTextColorSet", bindingTargetBg: "bindingTargetBgColorSet", bindingTargetBorder: "bindingTargetBorderColorSet" }
         return names[target] || ""
     }
 
@@ -1197,8 +1190,6 @@ Rectangle {
         parentFont = 13
         groupFont = 15
         childFont = 13
-        targetFont = 11
-        colorActionTargetSet = ""
         parentBold = true
         colorTextSet = ""
         colorMutedSet = ""
