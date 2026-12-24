@@ -5,21 +5,25 @@
 //! is the control's box; every other box is an `<action>` of the library.
 //!
 //! The one owner of each job: [`xml`] reads and writes a box's three non-setting children
-//! (`<place>`, `<connect>`, `<lane>`), [`graph`] is the one walker of connections, and
-//! [`places`] takes places out before anything compares two copies (16 S97).
+//! (`<place>`, `<connect>`, `<lane>`) and a start's gate places, [`graph`] is the one walker of
+//! connections, [`places`] takes places out before anything compares two copies (16 S97), and
+//! [`items`] names the chart's items that are not boxes (the gates, a lane's inherited chip).
 
 #[cfg(any(test, feature = "count-graph-builds"))]
 pub mod build_count; // ROWS-PERF-2: test-only counts of graph builds
 pub mod graph;
+pub mod items;
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
 pub mod xml;
 
 pub use graph::{FlowGraph, Holder};
+pub use items::{chip_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
-    add_connection, connections_of, for_each_id, lane_of, move_connection, place_of, remap_ids,
-    remove_connection, set_lane, set_place, settings_of, with_settings,
+    add_connection, connections_of, for_each_id, gate_places_of, lane_of, move_connection,
+    place_of, remap_ids, remove_connection, set_gate_places, set_lane, set_place, settings_of,
+    with_settings,
 };
 
 /// A box's id, or a binding start's id.

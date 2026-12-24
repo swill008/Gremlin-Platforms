@@ -130,7 +130,7 @@ fn chart_of(xml: &str) -> Value {
         facts: None,
         run: FlowRunState::default(),
     };
-    build(&model, &known, &View::Everything, "").json
+    build(&model, &known, &View::Everything, "", &HashMap::new()).json
 }
 
 fn line(chart: &Value, id: &str) -> String {

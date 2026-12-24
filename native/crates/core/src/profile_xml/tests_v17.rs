@@ -426,3 +426,50 @@ fn a_start_keeps_the_plugin_command_it_came_from() {
         "the link survives a save and load"
     );
 }
+
+/// 16 S3, S96 (D-16-MOVE-ANY): a start keeps its Mode and Claim gates' places
+/// (`<place gate x y>`, after its own place, before its connections) and a mode lane keeps its
+/// inherited chip's place (`<modes><place mode x y>`, after the modes); both are written back
+/// and read again as they were, and a place for a mode the profile doesn't have is left out.
+/// Fails on the code before this change: `Binding` had no `gate_places` and `Profile` no
+/// `lane_places`; the reader dropped both.
+#[test]
+fn gate_and_inherited_chip_places_round_trip() {
+    let mut profile = sample();
+    let fire = profile
+        .inputs
+        .iter_mut()
+        .flat_map(|i| &mut i.bindings)
+        .find(|b| b.id == FIRE)
+        .unwrap();
+    assert_eq!(fire.gate_places, crate::flow::GatePlaces::default());
+    fire.gate_places.mode = Some(Place { x: 200, y: 108 });
+    fire.gate_places.claim = Some(Place { x: 400, y: -8 });
+    let mode = profile.modes[0].name.clone();
+    profile
+        .lane_places
+        .insert(mode.clone(), Place { x: 300, y: 6 });
+    let text = write(&profile);
+    assert!(text.contains(r#"<place gate="mode" x="200" y="108"/>"#), "{text}");
+    assert!(text.contains(r#"<place gate="claim" x="400" y="-8"/>"#), "{text}");
+    assert!(
+        text.contains(&format!(r#"<place mode="{mode}" x="300" y="6"/>"#)),
+        "{text}"
+    );
+    let at = |needle: &str| text.find(needle).unwrap();
+    let binding = &text[at(&format!(r#"<binding id="{FIRE}""#))..];
+    let own = binding.find(r#"<place x="40" y="120"/>"#).unwrap();
+    let gate = binding.find(r#"<place gate="mode""#).unwrap();
+    let connect = binding.find("<connect").unwrap();
+    assert!(own < gate && gate < connect, "{binding}");
+    let back = read(&text).unwrap();
+    assert_eq!(back, profile);
+    assert_eq!(start(&back, FIRE).place, Some(Place { x: 40, y: 120 }));
+    assert_eq!(write(&back), text);
+    // A chip place of a mode that isn't in the list is not kept.
+    let stray = text.replace(
+        &format!(r#"<place mode="{mode}""#),
+        r#"<place mode="Nowhere""#,
+    );
+    assert!(read(&stray).unwrap().lane_places.is_empty());
+}

@@ -207,11 +207,13 @@ function press(hit, running, selection, lanes, add, wx, wy, scale) {
     }
     if (hit.kind === "inpoint")
         return { drag: running ? idle() : startReverse(hit.node.id, wx, wy), call: null }
-    if (hit.kind === "box" || hit.kind === "start") {
-        var box = hit.node
-        var id = box.id
+    if (hit.kind === "box" || hit.kind === "start" || hit.kind === "gate" || hit.kind === "chip") {
+        // A gate and a lane's inherited chip are selected and moved as a box is
+        // (D-16-MOVE-ANY); a folded gate chip is its Mode gate.
+        var item = hit.kind === "gate" ? hit.gate : hit.kind === "chip" ? hit.chip : hit.node
+        var id = item.id
         var chosen = Select.hasBox(selection, id)
-        var grabbed = { id: id, x: box.x, y: box.y, origin: box.origin }
+        var grabbed = { id: id, x: item.x, y: item.y, origin: item.origin }
         var call = !add && !chosen ? { id: "select.box", args: { box: id, add: false } } : null
         return { drag: startMove(Select.moving(selection, id), grabbed, wx, wy, scale), call: call }
     }
@@ -223,8 +225,9 @@ function press(hit, running, selection, lanes, add, wx, wy, scale) {
 }
 
 // What letting the mouse go runs. A move that never started is a click: with
-// Ctrl it adds the box to the selection, in a selection of several it selects
-// the box alone. `top`, `bottom`: a band's corners as drawn places.
+// Ctrl it adds the item (a box, a gate, a chip) to the selection, in a
+// selection of several it selects the item alone. `top`, `bottom`: a band's
+// corners as drawn places.
 function release(state, pressed, add, selected, top, bottom) {
     if (state.kind === "connect")
         return finishConnect(state)

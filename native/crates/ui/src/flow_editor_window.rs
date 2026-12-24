@@ -21,15 +21,17 @@ mod status;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_items;
+#[cfg(test)]
 mod tests_library;
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{FlowGraph, Place};
-use gremlin_core::flow_layout::BOX;
+use gremlin_core::flow::{self, FlowGraph, Place};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{
     normalize_uuid, DraftId, InputKey, ProfileModel, Refusal, StepKind, StepPlace,
@@ -195,6 +197,11 @@ pub struct FlowEditor {
     press: Option<(PathRecord, Duration)>,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
+    /// The places the chart gave the boxes and starts it laid out for the first time (16 S99:
+    /// an item with no place is laid out once and then stays), with the open profile's model
+    /// they are for (`ProfileModel::id`). The next step of this window saves them in the
+    /// profile ([`edit`](Self::edit)); they never mark it changed by themselves.
+    given: RefCell<(u64, HashMap<String, Place>)>,
     out: Vec<Out>,
 }
 
@@ -229,6 +236,7 @@ impl FlowEditor {
             press: None,
             dialog: None,
             chart: RefCell::new(None),
+            given: RefCell::new((0, HashMap::new())),
             out: Vec::new(),
         }
     }
@@ -289,10 +297,30 @@ impl FlowEditor {
             .is_none_or(|c| !c.made_for(&known.run));
         if stale {
             let picked = self.shown_mode(&known.run);
-            let built = self.read(|m| chart::build(m, &known, &self.view, &picked));
+            let built = self.read(|m| {
+                let mut given = self.given.borrow_mut();
+                if given.0 != m.id() {
+                    *given = (m.id(), HashMap::new());
+                }
+                let chart = chart::build(m, &known, &self.view, &picked, &given.1);
+                // Laid out once (16 S99): what was drawn for the first time stays there.
+                given.1.extend(chart.fresh.iter().cloned());
+                chart
+            });
             *self.chart.borrow_mut() = built;
         }
         self.chart.borrow().as_ref().map(f)
+    }
+
+    /// The places given to items laid out once ([`given`](Self::given)), for the open profile.
+    fn given_places(&self) -> HashMap<String, Place> {
+        let id = self.read(|m| m.id());
+        let given = self.given.borrow();
+        if id == Some(given.0) {
+            given.1.clone()
+        } else {
+            HashMap::new()
+        }
     }
 
     /// The mode the status bar shows (R8), else the profile's first mode.
@@ -694,20 +722,19 @@ impl FlowEditor {
         String::new()
     }
 
-    /// The drag on empty chart (16 S82), in drawn units (R4): the boxes it touches and the
-    /// connections between them.
+    /// The drag on empty chart (16 S82), in drawn units (R4): the items it touches (boxes,
+    /// starts, gates, inherited chips: D-16-MOVE-ANY) and the connections between them.
     pub fn select_area(&mut self, x: i32, y: i32, width: i32, height: i32) -> String {
         let (left, right) = (x.min(x + width), x.max(x + width));
         let (top, bottom) = (y.min(y + height), y.max(y + height));
         let picked = self.with_chart(|chart| {
             let mut boxes: Vec<String> = chart
-                .laid
-                .places
+                .items
                 .iter()
-                .filter(|(_, p)| {
-                    p.x < right && p.x + BOX.w > left && p.y < bottom && p.y + BOX.h > top
+                .filter(|(_, p, size)| {
+                    p.x < right && p.x + size.w > left && p.y < bottom && p.y + size.h > top
                 })
-                .map(|(id, _)| id.clone())
+                .map(|(id, _, _)| id.clone())
                 .collect();
             boxes.sort();
             let connections: Vec<String> = chart.json["connections"]
@@ -751,8 +778,18 @@ impl FlowEditor {
 
     /// A box named by its id or its shown label (13 S170, S172; 2.1): `{"box": id}`; a label
     /// no box has is `not_found`, one several boxes have is `bad_args` naming their ids. A
-    /// start is named by its id. Pure.
+    /// start, a gate (`<start>/mode`, `<start>/claim`) and a lane's inherited chip
+    /// (`inherited/<mode>`) are named by their ids (D-16-MOVE-ANY). Pure.
     pub fn box_named(&self, name: &str) -> String {
+        if flow::is_drawn_only(name) {
+            let drawn = self.with_chart(|c| c.drawn.contains(name)).unwrap_or(false);
+            return if drawn {
+                json!({"box": name})
+            } else {
+                json!({"error": format!("No box is named {name}."), "code": "not_found"})
+            }
+            .to_string();
+        }
         let named = self.read(|m| {
             let doc = m.document();
             let graph = FlowGraph::of(doc);
@@ -813,14 +850,34 @@ impl FlowEditor {
     // ---- edits: the one step and its answer ------------------------------------------------
 
     /// One named step (16 S77, S86) and its announcement (R6); a refusal sets `refusal` (R3).
+    /// When the edit changes the profile, the places the chart gave items it laid out once (16
+    /// S99) are saved in the same step, so no edit moves them and Undo of the step leaves them
+    /// where they are drawn; an edit that changes nothing makes no step for them.
     fn edit<R>(
         &mut self,
         kind: StepKind,
         label: &str,
         f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
     ) -> Result<R, Refusal> {
+        let given = self.given_places();
         let result = self
-            .read(|m| m.record_step(StepPlace::FlowEditor, kind, label, f))
+            .read(|m| {
+                m.record_step(StepPlace::FlowEditor, kind, label, |m| {
+                    let edits = m.own_edit_count();
+                    let out = f(m)?;
+                    if m.own_edit_count() != edits {
+                        let saved = gremlin_core::flow_layout::places_of(m.document());
+                        let mut kept: Vec<(&str, Place)> = given
+                            .iter()
+                            .filter(|(id, _)| !saved.contains_key(*id))
+                            .map(|(id, place)| (id.as_str(), *place))
+                            .collect();
+                        kept.sort_by(|a, b| a.0.cmp(b.0));
+                        m.move_boxes(&kept)?;
+                    }
+                    Ok(out)
+                })
+            })
             .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())));
         match &result {
             Ok(_) => {
@@ -1171,9 +1228,11 @@ impl FlowEditor {
         String::new()
     }
 
-    /// A drawn place's saved place (R4), by the chart last made.
-    fn saved_place(&self, id: &str, drawn: Place) -> Option<Place> {
-        self.with_chart(|c| c.laid.saved_place(id, drawn)).flatten()
+    /// The saved places of items drawn at new places together (R4; a gate keeps its place from a
+    /// start that moves with it), by the chart last made.
+    fn saved_places(&self, drawn: &[(String, Place)]) -> Vec<(String, Place)> {
+        self.with_chart(|c| c.laid.saved_places(drawn))
+            .unwrap_or_default()
     }
 }
 

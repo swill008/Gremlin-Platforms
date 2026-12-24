@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Profile files: reading and writing the XML of a profile, format version 17 (16 S3): each
-//! input's binding starts (`<binding>`, the control's box) with their connections, and the
-//! library's boxes (`<action>`) with their settings, places, connections and lanes. The older
+//! input's binding starts (`<binding>`, the control's box) with their places, gate places and
+//! connections, the library's boxes (`<action>`) with their settings, places, connections and
+//! lanes, and each mode lane's inherited chip place. The older
 //! layouts are the one-time converter's (16 S279).
 //!
 //! User decision 3a (`claude/plans/rust-port.md`): the saved file keeps its
@@ -164,6 +165,8 @@ pub struct Binding {
     /// The plugin command it was made from, `<plugin id>:<command id>` (15 S10), when it was.
     pub plugin_command: Option<String>,
     pub place: Option<crate::flow::Place>,
+    /// Its Mode and Claim gates' places, each from `place` (`<place gate>`, D-16-MOVE-ANY).
+    pub gate_places: crate::flow::GatePlaces,
     /// Its connections, from its one point `out`, in order; `from` is `id`.
     pub connections: Vec<crate::flow::BoxConnection>,
 }
@@ -200,6 +203,9 @@ pub struct Profile {
     pub library: Vec<Element>,
     /// Modes in the saved order (each parent before its children).
     pub modes: Vec<Mode>,
+    /// The place of each mode lane's inherited chip (16 S74), by mode, measured from the chip's
+    /// row (`<modes><place mode x y>`, D-16-MOVE-ANY); a lane with none draws it at the left.
+    pub lane_places: std::collections::BTreeMap<String, crate::flow::Place>,
     /// `<scripts>` kept as read.
     pub scripts: Element,
     pub devices: Vec<Device>,
@@ -217,6 +223,7 @@ impl Default for Profile {
                 name: "Default".to_owned(),
                 parent: None,
             }],
+            lane_places: std::collections::BTreeMap::new(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),
         }

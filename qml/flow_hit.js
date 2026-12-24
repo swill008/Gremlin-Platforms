@@ -137,6 +137,16 @@ function connectionAt(lines, px, py, tol) {
     return null
 }
 
+// The inherited chip under (px, py) among flow_cull.js chips [{id, x, y, w, h}].
+function chipAt(chips, px, py) {
+    for (var i = chips.length - 1; i >= 0; i--) {
+        var c = chips[i]
+        if (inRect(px, py, c.x, c.y, c.w, c.h))
+            return c
+    }
+    return null
+}
+
 // The gate under (px, py) among flow_cull.js gates [{start, gate, x, y, w}].
 function gateAt(gates, px, py, layout) {
     for (var i = gates.length - 1; i >= 0; i--) {

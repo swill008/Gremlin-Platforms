@@ -34,6 +34,8 @@ pub struct DeletedMode {
     /// The boxes the delete changed (their mode tests named the mode, 16 S44), as (before,
     /// after), each pair one box by its id: the mode is put back in the test with the mode.
     pub tests: Vec<(Element, Element)>,
+    /// The place of the mode lane's inherited chip (D-16-MOVE-ANY), put back with the mode.
+    pub lane_place: Option<crate::flow::Place>,
 }
 
 /// What [`ProfileModel::undo_rename`] needs to put a rename back exactly: what named the new
@@ -404,11 +406,13 @@ impl ProfileModel {
             boxes: Vec::new(),
             library_order: Vec::new(),
             tests: Vec::new(),
+            lane_place: self.doc.lane_places.get(name).copied(),
         };
         let library_before = self.doc.library.clone();
         let inputs_before: Vec<Input> = self.groups.iter().flat_map(|(_, i)| i.clone()).collect();
         self.forget_mode_in_mode_tests(name);
         self.doc.modes.retain(|m| m.name != name);
+        self.doc.lane_places.remove(name);
         for child in &children {
             self.move_to_end(child, parent.clone());
         }
@@ -511,6 +515,9 @@ impl ProfileModel {
         }
         // Every box the delete took out, each in its old place; boxes added since stay after.
         self.put_back(&memo.boxes, &memo.library_order);
+        if let Some(place) = memo.lane_place {
+            self.doc.lane_places.insert(name.clone(), place);
+        }
         if memo.startup && self.settings.startup_mode == LAST_ACTIVE {
             self.settings.startup_mode = name.clone();
         }
@@ -561,6 +568,9 @@ impl ProfileModel {
             if mode.parent.as_deref() == Some(old) {
                 mode.parent = Some(new.to_owned());
             }
+        }
+        if let Some(place) = self.doc.lane_places.remove(old) {
+            self.doc.lane_places.insert(new.to_owned(), place);
         }
         for (_, items) in &mut self.groups {
             for input in items.iter_mut().filter(|i| i.mode == old) {

@@ -37,6 +37,8 @@ mod tests;
 #[cfg(test)]
 mod tests_flow_edit;
 #[cfg(test)]
+mod tests_items;
+#[cfg(test)]
 mod tests_load;
 #[cfg(test)]
 mod tests_ops;

@@ -18,7 +18,10 @@ use super::refusal::Refusal;
 use super::{CreateEnv, InputKey, ProfileModel};
 use crate::action_registry;
 use crate::event::InputType;
-use crate::flow::{self, BoxConnection, BoxId, ConnectionId, FlowGraph, Holder, Lane, Place, OUT};
+use crate::flow::{
+    self, BoxConnection, BoxId, ConnectionId, FlowGraph, Holder, Item, Lane, Place, OUT,
+};
+use crate::flow_layout;
 use crate::profile_xml::{Binding, Element, Input, Profile};
 
 const TO_ITSELF: &str = "Not connected: a box can't connect to itself.";
@@ -60,6 +63,7 @@ impl ProfileModel {
             note: String::new(),
             plugin_command: None,
             place: None,
+            gate_places: crate::flow::GatePlaces::default(),
             connections: Vec::new(),
         });
         self.edited();
@@ -310,19 +314,46 @@ impl ProfileModel {
         Ok(new_id)
     }
 
-    /// Gives boxes and starts their places (a drag let go, Tidy, Align, Distribute: 16 S96).
-    /// It works while the profile is running (04 S49): a place is not part of what runs.
+    /// Gives the chart's items their places (a drag let go, Tidy, Align, Distribute: 16 S96;
+    /// D-16-MOVE-ANY): boxes and starts, a start's gates (by [`flow::gate_id`], saved from the
+    /// start's place) and a lane's inherited chip (by [`flow::chip_id`]). A gate or chip put
+    /// back at its home ([`flow_layout::gate_home`], [`flow_layout::CHIP_HOME`]) keeps no place,
+    /// so the file holds only what was moved. It works while the profile is running (04 S49): a
+    /// place is not part of what runs.
     pub fn move_boxes(&mut self, places: &[(&str, Place)]) -> Result<(), Refusal> {
         let mut changed = false;
         for (id, place) in places {
-            if let Some(at) = self.start_at(id) {
-                let binding = self.start_mut(at);
-                changed |= binding.place != Some(*place);
-                binding.place = Some(*place);
-            } else if let Some(index) = self.box_index(id) {
-                let element = &mut self.doc.library[index];
-                changed |= flow::place_of(element) != Some(*place);
-                flow::set_place(element, Some(*place));
+            match flow::item_of(id) {
+                Item::Box(id) => {
+                    if let Some(at) = self.start_at(id) {
+                        let binding = self.start_mut(at);
+                        changed |= binding.place != Some(*place);
+                        binding.place = Some(*place);
+                    } else if let Some(index) = self.box_index(id) {
+                        let element = &mut self.doc.library[index];
+                        changed |= flow::place_of(element) != Some(*place);
+                        flow::set_place(element, Some(*place));
+                    }
+                }
+                Item::Gate { start, gate } => {
+                    if let Some(at) = self.start_at(start) {
+                        let kept = Some(*place).filter(|p| *p != flow_layout::gate_home(gate));
+                        let places = &mut self.start_mut(at).gate_places;
+                        changed |= places.get(gate) != kept;
+                        places.set(gate, kept);
+                    }
+                }
+                Item::Chip { mode } => {
+                    if self.mode_exists(mode) {
+                        let kept = Some(*place).filter(|p| *p != flow_layout::CHIP_HOME);
+                        let lanes = &mut self.doc.lane_places;
+                        changed |= lanes.get(mode).copied() != kept;
+                        match kept {
+                            Some(place) => lanes.insert(mode.to_owned(), place),
+                            None => lanes.remove(mode),
+                        };
+                    }
+                }
             }
         }
         if changed {

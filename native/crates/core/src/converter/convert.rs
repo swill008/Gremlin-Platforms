@@ -202,6 +202,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             note,
             plugin_command: old_reader::plugin_command(root),
             place: None,
+            gate_places: crate::flow::GatePlaces::default(),
         })
     }
 

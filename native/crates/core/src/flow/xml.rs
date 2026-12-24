@@ -2,7 +2,7 @@
 
 //! The one reader and writer of a box's three non-setting children: `<place x y>`,
 //! `<connect id point to>` and `<lane mode binding?>`. They come after the settings, in that
-//! order. Every function works on a start (`<binding>`) as well as on a box (`<action>`): a
+//! order; a start's gate places (`<place gate x y>`) come after its own place. Every function works on a start (`<binding>`) as well as on a box (`<action>`): a
 //! start has one point, [`OUT`], so its `<connect>` has no `point` attribute.
 //!
 //! The order of the connections on one point is their order in the file (16 S19, S20): the
@@ -11,11 +11,13 @@
 
 use std::collections::HashMap;
 
-use super::{BoxConnection, Lane, Place, OUT};
+use super::{BoxConnection, Gate, GatePlaces, Lane, Place, OUT};
 use crate::action_registry;
 use crate::profile_xml::{Element, Node};
 
 const PLACE: &str = "place";
+/// The attribute that makes a start's `<place>` one of its gates'.
+const GATE: &str = "gate";
 const CONNECT: &str = "connect";
 const LANE: &str = "lane";
 const START: &str = "binding";
@@ -43,30 +45,107 @@ pub fn connections_of(action: &Element) -> Vec<BoxConnection> {
 }
 
 /// The saved place of a box or start; None when it has none or it isn't two whole numbers (the
-/// box is then laid out automatically, 16 S96).
+/// box is then laid out automatically, 16 S96). A start's gate places (`<place gate>`) are not
+/// its own.
 pub fn place_of(element: &Element) -> Option<Place> {
-    let place = element.child(PLACE)?;
+    let place = element
+        .elements()
+        .find(|e| e.tag == PLACE && e.attribute(GATE).is_none())?;
+    read_place(place)
+}
+
+/// Sets the saved place (None removes it). It goes after the settings, before the gate places
+/// and the connections.
+pub fn set_place(element: &mut Element, place: Option<Place>) {
+    element.children.retain(|node| !is_place(node, false));
+    if let Some(place) = place {
+        let at = element
+            .children
+            .iter()
+            .position(|child| {
+                is_child(child, PLACE) || is_child(child, CONNECT) || is_child(child, LANE)
+            })
+            .unwrap_or(element.children.len());
+        element
+            .children
+            .insert(at, Node::Element(place_element(place, None)));
+    }
+}
+
+/// A start's gate places (16 S96, D-16-MOVE-ANY): `<place gate="mode" x y>` and
+/// `<place gate="claim" x y>`, each measured from the start's place; a gate with none is drawn in
+/// its column after the start.
+pub fn gate_places_of(start: &Element) -> GatePlaces {
+    let mut places = GatePlaces::default();
+    for place in start.elements().filter(|e| e.tag == PLACE) {
+        if let Some(gate) = place.attribute(GATE).and_then(Gate::named) {
+            if places.get(gate).is_none() {
+                places.set(gate, read_place(place));
+            }
+        }
+    }
+    places
+}
+
+/// Sets a start's gate places: after its own place, before its connections, the Mode gate's
+/// first. None writes nothing, so a file whose gates never moved is as before.
+pub fn set_gate_places(start: &mut Element, places: GatePlaces) {
+    start.children.retain(|node| !is_place(node, true));
+    let mut at = start
+        .children
+        .iter()
+        .position(|child| is_child(child, CONNECT) || is_child(child, LANE))
+        .unwrap_or(start.children.len());
+    for gate in Gate::ALL {
+        if let Some(place) = places.get(gate) {
+            start
+                .children
+                .insert(at, Node::Element(place_element(place, Some(gate))));
+            at += 1;
+        }
+    }
+}
+
+/// A `<place>`: a gate's (`gate`) or the item's own.
+fn is_place(node: &Node, gate: bool) -> bool {
+    matches!(node, Node::Element(e) if e.tag == PLACE && e.attribute(GATE).is_some() == gate)
+}
+
+/// `<place x y>`, or `<place gate x y>` for a gate.
+fn place_element(place: Place, gate: Option<Gate>) -> Element {
+    let mut node = Element::new(PLACE);
+    if let Some(gate) = gate {
+        node.set_attribute(GATE, gate.name());
+    }
+    node.set_attribute("x", &place.x.to_string());
+    node.set_attribute("y", &place.y.to_string());
+    node
+}
+
+/// A mode lane's inherited chip place in the mode list: `<place mode x y>` (D-16-MOVE-ANY).
+pub(crate) fn lane_place_element(mode: &str, place: Place) -> Element {
+    let mut node = Element::new(PLACE);
+    node.set_attribute("mode", mode);
+    node.set_attribute("x", &place.x.to_string());
+    node.set_attribute("y", &place.y.to_string());
+    node
+}
+
+/// The mode and place of a mode list's `<place mode x y>`; None for any other element.
+pub(crate) fn lane_place_of(node: &Element) -> Option<(&str, Place)> {
+    if node.tag != PLACE {
+        return None;
+    }
+    Some((node.attribute("mode")?, read_place(node)?))
+}
+
+/// A `<place>`'s two whole numbers; None when they aren't.
+fn read_place(place: &Element) -> Option<Place> {
     let number = |name: &str| place.attribute(name)?.trim().parse::<i32>().ok();
     Some(Place {
         x: number("x")?,
         y: number("y")?,
     })
-}
-
-/// Sets the saved place (None removes it). It goes after the settings, before the connections.
-pub fn set_place(element: &mut Element, place: Option<Place>) {
-    remove_children(element, PLACE);
-    if let Some(place) = place {
-        let mut node = Element::new(PLACE);
-        node.set_attribute("x", &place.x.to_string());
-        node.set_attribute("y", &place.y.to_string());
-        let at = element
-            .children
-            .iter()
-            .position(|child| is_child(child, CONNECT) || is_child(child, LANE))
-            .unwrap_or(element.children.len());
-        element.children.insert(at, Node::Element(node));
-    }
 }
 
 /// The mode lane of a box no connection reaches (04 S14). An empty `binding` counts as none.

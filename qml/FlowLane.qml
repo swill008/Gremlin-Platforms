@@ -61,13 +61,18 @@ Item {
             width: _lane.width
 
             FlowInheritedChip {
-                visible: !!_lane.lane && !!_lane.lane.inherited
-                         && Cull.meets(_lane.window, { x: x, y: y, w: width, h: height })
+                // An item (D-16-MOVE-ANY): drawn at chart_json's place, moved by a drag.
+                readonly property var item: _lane.lane && _lane.layout ? Cull.chipOf(_lane.lane, _lane.layout) : null
+                readonly property var place: !item ? ({ x: 0, y: 0 })
+                                             : _lane.canvas ? _lane.canvas.movedPlace(item.id, item.x, item.y)
+                                                            : ({ x: item.x, y: item.y })
+                visible: !!item && Cull.meets(_lane.window, { x: x, y: y, w: width, h: height })
                 inherited: _lane.lane ? (_lane.lane.inherited || null) : null
                 chip: _lane.chips
+                selected: !!item && !!_lane.canvas && _lane.canvas.isBoxSelected(item.id)
                 zoom: _lane.canvas ? _lane.canvas.zoom : 1
-                x: _lane.canvas ? _lane.canvas.leftEdge : 0
-                y: _lane.lane && _lane.lane.inherited_top !== undefined ? _lane.lane.inherited_top : 0
+                x: place.x
+                y: place.y
                 // Three boxes wide; below 60% as wide as its words need, its row
                 // holds nothing else (PF7 F4).
                 width: !_lane.layout ? 0
@@ -104,8 +109,11 @@ Item {
                     layout: _lane.layout
                     zoom: _lane.canvas.zoom
                     window: _lane.window
-                    x: modelData.x
-                    y: modelData.y + rowOffset
+                    // An item (D-16-MOVE-ANY): selected and moved by a drag like a box.
+                    readonly property var place: _lane.canvas.movedPlace(modelData.id, modelData.x, modelData.y)
+                    x: place.x
+                    y: place.y + rowOffset
+                    selected: modelData.ids.some(function(id) { return _lane.canvas.isBoxSelected(id) })
                     lit: _lane.canvas.gateLit(modelData.start, modelData.gate)
                     note: _lane.canvas.gateNote(modelData)
                     paused: !!modelData.pause
