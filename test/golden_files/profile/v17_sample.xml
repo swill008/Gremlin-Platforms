@@ -6,7 +6,7 @@
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>1</input-id>
-            <binding id="9f36fc0b-e362-5169-bd56-084a6cf1db8e">
+            <binding id="9f36fc0b-e362-5169-bd56-084a6cf1db8e" plugin-command="demo-plugin:fire-gear">
                 <behavior>button</behavior>
                 <note>Fire &amp; &lt;1&gt;</note>
                 <place x="40" y="120"/>

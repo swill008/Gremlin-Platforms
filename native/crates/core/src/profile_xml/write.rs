@@ -333,6 +333,9 @@ fn input_node(input: &Input, starts: &[&Binding], written: &dyn Fn(&str) -> bool
 fn binding_element(binding: &Binding, written: &dyn Fn(&str) -> bool) -> Element {
     let mut entry = Element::new("binding");
     entry.set_attribute("id", &binding.id);
+    if let Some(command) = &binding.plugin_command {
+        entry.set_attribute("plugin-command", command);
+    }
     push_text(&mut entry, "behavior", &binding.behavior);
     if let Some(vb) = &binding.virtual_button {
         entry.children.push(Node::Element(vb.clone()));

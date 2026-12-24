@@ -161,6 +161,8 @@ pub struct Binding {
     pub virtual_button: Option<Element>,
     /// The Note ("" when there is none).
     pub note: String,
+    /// The plugin command it was made from, `<plugin id>:<command id>` (15 S10), when it was.
+    pub plugin_command: Option<String>,
     pub place: Option<crate::flow::Place>,
     /// Its connections, from its one point `out`, in order; `from` is `id`.
     pub connections: Vec<crate::flow::BoxConnection>,
