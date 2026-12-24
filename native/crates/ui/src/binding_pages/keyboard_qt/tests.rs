@@ -64,13 +64,6 @@ impl QtSink for RecSink {
     fn notify(&mut self, title: &str, text: &str) {
         self.put(format!("notify|{title}|{text}"));
     }
-    fn actions_changed(&mut self) {
-        self.put("actionsChanged".into());
-    }
-    fn make_pane_model(&mut self) -> usize {
-        0
-    }
-    fn drop_pane_model(&mut self, _model: usize) {}
 }
 
 /// The backend the Qt model has: the golden tests' fake, sending into the queue.
@@ -353,7 +346,7 @@ fn a_replaced_layout_during_a_write_reloads_the_store_and_skips_only_the_rebuild
 fn a_dropped_layout_is_read_again() {
     let mut k = KFake::new(&setup(), log());
     // Unsaved changes held: group Fn only, key 57 first.
-    k.pending = Some(read_layout(&serde_json::json!({
+    *k.pending.borrow_mut() = Some(read_layout(&serde_json::json!({
         "groups": ["Fn"], "order": ["key:57", "key:30"], "group_of": {"key:30": "Fn"}
     })));
     let rig = rig_with(k);

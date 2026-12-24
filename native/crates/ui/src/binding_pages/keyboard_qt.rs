@@ -6,7 +6,7 @@
 //! passes its [`QtSink`] in, so the order of what is sent is tested with a fake sink.
 //!
 //! A key event never needs the engine: the tint and the stamp live in [`KeyLive`], so an event
-//! that arrives while a step runs (the pane's commit) is counted at once and its signals go
+//! that arrives while a step runs (an Add Key, say) is counted at once and its signals go
 //! out with the step's own, in order, when the step ends. A pending-layout notice that
 //! arrives during a step reloads the store at the next point it is free and skips only the
 //! rebuild.

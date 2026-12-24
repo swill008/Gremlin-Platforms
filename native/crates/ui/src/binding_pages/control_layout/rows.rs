@@ -2,7 +2,8 @@
 
 //! The rows' vocabulary: [`Res`] (a slot's answer or its [`PageError`]), the parent and group keys,
 //! the input kinds and their texts, [`Item`], [`InputKey`], [`GroupCount`] and [`Row`] with its
-//! roles (`get`, `set`, `to_json`).
+//! roles (`get`, `set`, `to_json`). A row's `paths` and `hover` roles are the profile's small
+//! paths and hover picture (16 S116-S121); no row is an action row (16 S124).
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
@@ -160,30 +161,8 @@ pub struct InputScan {
     pub condition: bool,
 }
 
-/// An input row's warning tooltip: each different reason once, in sequence order.
-pub fn parent_cant_text(cant: &BTreeMap<usize, String>) -> String {
-    let mut texts: Vec<&str> = Vec::new();
-    for text in cant.values() {
-        for line in text.split('\n') {
-            if !texts.contains(&line) {
-                texts.push(line);
-            }
-        }
-    }
-    texts.join("\n")
-}
-
 /// One action of an input: (tag, label, target).
 pub type Leaf = (String, String, String);
-
-/// `binding_targets`: one target text per action; an action with no target has no box.
-pub fn binding_targets(leaves: &[Leaf]) -> Vec<String> {
-    leaves
-        .iter()
-        .filter(|l| !l.2.is_empty())
-        .map(|l| l.2.clone())
-        .collect()
-}
 
 /// `action_types`: each action name once, in order.
 pub fn action_types(leaves: &[Leaf]) -> Vec<String> {
@@ -253,13 +232,10 @@ pub struct Row {
     pub axis_mode: String,
     pub axis_scale: f64,
     pub inverted: bool,
-    pub sequence_index: i64,
     pub can_invert: bool,
     pub child_count: i64,
     pub extra_writers: i64,
-    pub cant_send: String,
     pub binding_count: i64,
-    pub binding_targets: Vec<String>,
     pub action_types: Vec<String>,
     pub output_not_found: bool,
     pub other_modes: Vec<String>,
@@ -272,6 +248,10 @@ pub struct Row {
     pub group_action_types: Vec<(String, i64)>,
     pub group_custom_names: i64,
     pub group_other_modes: Vec<String>,
+    /// The row's small paths (`RowPaths`, 3.9; 16 S116-S119).
+    pub paths: Value,
+    /// The row's hover picture (D5; 16 S121).
+    pub hover: Value,
     pub extra: BTreeMap<String, Value>,
     /// Roles this row does not have at all (a page's own plain row is a dict without
     /// them, so the QML side reads `undefined`, not a default).
@@ -279,7 +259,7 @@ pub struct Row {
 }
 
 /// The role names, in role-id order (`UserRole + 1 + index`).
-pub const ROLES: [&str; 32] = [
+pub const ROLES: [&str; 31] = [
     "rowKind",
     "key",
     "title",
@@ -293,13 +273,10 @@ pub const ROLES: [&str; 32] = [
     "axisMode",
     "axisScale",
     "inverted",
-    "sequenceIndex",
     "canInvert",
     "childCount",
     "extraWriters",
-    "cantSend",
     "bindingCount",
-    "bindingTargets",
     "actionTypes",
     "outputNotFound",
     "otherModes",
@@ -312,7 +289,19 @@ pub const ROLES: [&str; 32] = [
     "groupActionTypes",
     "groupCustomNames",
     "groupOtherModes",
+    "paths",
+    "hover",
 ];
+
+/// A row's `paths` with no binding (`RowPaths` with nothing in it).
+pub fn no_paths() -> Value {
+    json!({"paths": [], "more": 0, "all": []})
+}
+
+/// A row's `hover` with no binding (D5).
+pub fn no_hover() -> Value {
+    json!({"bindings": []})
+}
 
 fn strings(v: &[String]) -> Value {
     Value::Array(v.iter().map(|s| Value::String(s.clone())).collect())
@@ -335,13 +324,10 @@ impl Row {
             axis_mode: String::new(),
             axis_scale: 1.0,
             inverted: false,
-            sequence_index: -1,
             can_invert: false,
             child_count: 0,
             extra_writers: 0,
-            cant_send: String::new(),
             binding_count: 0,
-            binding_targets: Vec::new(),
             action_types: Vec::new(),
             output_not_found: false,
             other_modes: Vec::new(),
@@ -354,6 +340,8 @@ impl Row {
             group_action_types: Vec::new(),
             group_custom_names: 0,
             group_other_modes: Vec::new(),
+            paths: no_paths(),
+            hover: no_hover(),
             extra: extra_defaults.iter().cloned().collect(),
             absent: Vec::new(),
         }
@@ -406,13 +394,10 @@ impl Row {
             "axisMode" => json!(self.axis_mode),
             "axisScale" => json!(self.axis_scale),
             "inverted" => json!(self.inverted),
-            "sequenceIndex" => json!(self.sequence_index),
             "canInvert" => json!(self.can_invert),
             "childCount" => json!(self.child_count),
             "extraWriters" => json!(self.extra_writers),
-            "cantSend" => json!(self.cant_send),
             "bindingCount" => json!(self.binding_count),
-            "bindingTargets" => strings(&self.binding_targets),
             "actionTypes" => strings(&self.action_types),
             "outputNotFound" => json!(self.output_not_found),
             "otherModes" => strings(&self.other_modes),
@@ -437,6 +422,8 @@ impl Row {
             ),
             "groupCustomNames" => json!(self.group_custom_names),
             "groupOtherModes" => strings(&self.group_other_modes),
+            "paths" => self.paths.clone(),
+            "hover" => self.hover.clone(),
             other => return self.extra.get(other).cloned(),
         })
     }
@@ -469,17 +456,10 @@ impl Row {
                 }
             }
             "inverted" => set_b(&mut self.inverted, &v),
-            "sequenceIndex" => set_i(&mut self.sequence_index, &v),
             "canInvert" => set_b(&mut self.can_invert, &v),
             "childCount" => set_i(&mut self.child_count, &v),
             "extraWriters" => set_i(&mut self.extra_writers, &v),
-            "cantSend" => set_s(&mut self.cant_send, text(&v)),
             "bindingCount" => set_i(&mut self.binding_count, &v),
-            "bindingTargets" => {
-                if let Some(l) = list(&v) {
-                    self.binding_targets = l;
-                }
-            }
             "actionTypes" => {
                 if let Some(l) = list(&v) {
                     self.action_types = l;
@@ -506,7 +486,7 @@ impl Row {
                     self.group_other_modes = l;
                 }
             }
-            "groupCounts" | "groupActionTypes" => {} // built by the engine only
+            "groupCounts" | "groupActionTypes" | "paths" | "hover" => {} // built by the engine only
             other => {
                 self.extra.insert(other.to_owned(), v);
             }

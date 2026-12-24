@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The slots that change the layout: groups, names, moving, sorting, deleting, the filters and the
-//! selection.
+//! The slots that change the layout: groups, names, moving, sorting, deleting (the layout and the
+//! profile in one step), the filters and the selection.
 
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
-use super::events::{Event, Link};
+use super::events::Event;
 use super::page_error::PageError;
 use super::rows::{input_type_value, InputKey, Item, Res};
 use super::rows_build::item_for;
@@ -50,34 +50,11 @@ impl<P: Page> ControlLayout<P> {
         Some((item, real))
     }
 
-    pub fn delete_action(&mut self, parent: &str, sequence_index: i64) -> Res<bool> {
-        let Some((item, real)) = self.spec(parent) else {
-            return Ok(false);
-        };
-        let Some(real) = real else {
-            return Ok(false);
-        };
-        if sequence_index < 0 || sequence_index as usize >= self.page.sequence_count(&real) {
-            return Ok(false);
-        }
-        let index = sequence_index as usize;
-        let label = format!("Delete action from {}", item.choice_label);
-        self.apply(&label, |page| {
-            let before = page.snapshot(&real);
-            page.remove_binding(&real, index)?;
-            Ok(vec![Link::input(
-                real.clone(),
-                before,
-                page.snapshot(&real),
-            )])
-        })
-    }
-
     pub fn add_group(&mut self, name: &str) -> Res<()> {
         let n = name.to_owned();
         self.apply(&format!("New Group {name}"), |p| {
             p.ensure_group(&n)?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -87,7 +64,7 @@ impl<P: Page> ControlLayout<P> {
         let (o, n) = (old.to_owned(), new.to_owned());
         match self.apply(&format!("Rename Group {old} to {new}"), |p| {
             p.rename_group(&o, &n)?;
-            Ok(vec![])
+            Ok(())
         }) {
             Err(PageError::Refused(text)) => {
                 self.emit(Event::Notify("Rename Group".into(), text));
@@ -101,7 +78,7 @@ impl<P: Page> ControlLayout<P> {
         let n = name.to_owned();
         self.apply(&format!("Delete Group {name}"), |p| {
             p.delete_group(&n)?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -133,7 +110,7 @@ impl<P: Page> ControlLayout<P> {
                     page.set_hide_system(&current.identifier, hide);
                 }
             }
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -158,7 +135,7 @@ impl<P: Page> ControlLayout<P> {
                     page.place(&item.identifier, Some(group), None)?;
                 }
             }
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -181,16 +158,9 @@ impl<P: Page> ControlLayout<P> {
             (1, Some(first)) => format!("Delete {}", first.choice_label),
             _ => format!("Delete {} rows", parents.len()),
         };
-        let mode = self.mode.clone();
-        self.apply(&label, |page| {
-            let mut links = Vec::new();
-            for key in &parents {
-                if let Some(item) = item_for(page, key) {
-                    links.extend(page.delete_parent(&item, &mode)?);
-                }
-            }
-            Ok(links)
-        })?;
+        let items: Vec<_> = parents.iter().filter_map(|k| self.item_for(k)).collect();
+        // The layout and the profile part of every row: one Undo step (09 S26; 16 S88).
+        self.delete_items(&label, &items)?;
         Ok(())
     }
 
@@ -207,7 +177,7 @@ impl<P: Page> ControlLayout<P> {
             let (n, b) = (name.to_owned(), before.to_owned());
             self.apply(&format!("Move Group {name}"), |p| {
                 p.move_group_before(&n, if b.is_empty() { None } else { Some(&b) })?;
-                Ok(vec![])
+                Ok(())
             })?;
             return Ok(());
         }
@@ -223,7 +193,7 @@ impl<P: Page> ControlLayout<P> {
             let ident = item.identifier.clone();
             self.apply(&label, |p| {
                 p.place(&ident, Some(&g), None)?;
-                Ok(vec![])
+                Ok(())
             })?;
             return Ok(());
         }
@@ -233,7 +203,7 @@ impl<P: Page> ControlLayout<P> {
         let ident = item.identifier.clone();
         self.apply(&label, |p| {
             p.place(&ident, other.group.as_deref(), Some(&other.identifier))?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -266,7 +236,7 @@ impl<P: Page> ControlLayout<P> {
             let g = group.to_owned();
             self.apply(&label, |p| {
                 p.place(&ident, Some(&g), None)?;
-                Ok(vec![])
+                Ok(())
             })?;
             return Ok(());
         }
@@ -293,7 +263,7 @@ impl<P: Page> ControlLayout<P> {
                 None => p.place(&ident, other.group.as_deref(), None)?,
                 Some(b) => p.place(&ident, other.group.as_deref(), Some(b))?,
             }
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -302,7 +272,7 @@ impl<P: Page> ControlLayout<P> {
         let label = self.page.sort_system_label();
         self.apply(&label, |p| {
             p.sort_within("system")?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -310,7 +280,7 @@ impl<P: Page> ControlLayout<P> {
     pub fn sort_by_name(&mut self) -> Res<()> {
         self.apply("Sort by Your Name", |p| {
             p.sort_within("user")?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -318,7 +288,7 @@ impl<P: Page> ControlLayout<P> {
     pub fn sort_group_names(&mut self) -> Res<()> {
         self.apply("Sort Group Names A to Z", |p| {
             p.sort_groups()?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -335,7 +305,7 @@ impl<P: Page> ControlLayout<P> {
         let n = name.to_owned();
         self.apply(&format!("Move Group {name} Up"), |p| {
             p.move_group_before(&n, Some(&before))?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }
@@ -359,7 +329,7 @@ impl<P: Page> ControlLayout<P> {
                     Some(&before)
                 },
             )?;
-            Ok(vec![])
+            Ok(())
         })?;
         Ok(())
     }

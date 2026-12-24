@@ -151,6 +151,13 @@ pub enum OscNotice {
 
 /// What the OSC page needs from the program (each call is one owner's function).
 pub trait OscBackend: ProfileAccess {
+    /// B1: the OSC page layouts the one Undo list put back that this backend could not write
+    /// under the profile's lock (oldest first). Its once-registered restore keeps each and sends
+    /// the redraw notice; the page applies them when it is loaded (`reload_saved`). A backend
+    /// that writes OSC's file itself in its restore gives none (the default).
+    fn take_restored(&mut self) -> Vec<Value> {
+        Vec::new()
+    }
     /// The notices that came in during the last call into the program, oldest first (the page
     /// runs their handlers right after the call, nested in its step).
     fn take_notices(&self) -> Vec<OscNotice> {

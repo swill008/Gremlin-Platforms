@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Keyboard page against saved answers of the old program's `KeyboardLayoutModel` and its store (golden.json,
-//! saved answers, kept by hand): the key list, groups, names, Undo, Add Key, Delete and
-//! the live tint, step by step.
+//! saved answers, trimmed of the action pane by the user's answer 3 a): the key list, groups,
+//! names, Undo on the one list, Add Key, Delete and the live tint, step by step.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -18,8 +18,9 @@ mod walk;
 pub(crate) struct KFake {
     pub(crate) base: FakePage,
     sc: Value,
-    pub(crate) pending: Option<KeyLayout>,
-    pending_names: Option<Vec<(String, String)>>,
+    /// The held layout and names (shared with the fake backend's restore, B1).
+    pub(crate) pending: Rc<RefCell<Option<KeyLayout>>>,
+    pending_names: Rc<RefCell<Option<Vec<(String, String)>>>>,
     pub(crate) follow: Cell<FollowState>,
     log: Log,
     /// Called inside `set_pending` (a write the page is making).
@@ -46,6 +47,20 @@ pub(crate) fn read_layout(v: &Value) -> KeyLayout {
     }
 }
 
+/// The line `set_pending` logs.
+fn pending_line(layout: &KeyLayout, names: &[(String, String)]) -> String {
+    let pairs = |p: &[(String, String)]| -> Value {
+        Value::Array(p.iter().map(|(k, v)| json!([k, v])).collect())
+    };
+    let doc = json!({
+        "groups": layout.groups,
+        "order": layout.order,
+        "group_of": pairs(&layout.group_of),
+        "names": pairs(names),
+    });
+    format!("set_pending({doc})")
+}
+
 impl KFake {
     pub(crate) fn new(sc: &Value, log: Log) -> Self {
         // The profile fake holds keys by their key id.
@@ -68,11 +83,34 @@ impl KFake {
             })
             .unwrap_or_default();
         fake_sc["inputs"] = Value::Array(inputs);
+        let base = FakePage::new(&fake_sc, log.clone());
+        let pending: Rc<RefCell<Option<KeyLayout>>> = Rc::default();
+        let pending_names: Rc<RefCell<Option<Vec<(String, String)>>>> = Rc::default();
+        // The backend's once-registered restore (B1): the Keyboard's held layout.
+        let (layout, names, lines, file) = (
+            pending.clone(),
+            pending_names.clone(),
+            log.clone(),
+            sc["names"].clone(),
+        );
+        *base.restore_hook.borrow_mut() = Some(Box::new(move |memo: &Value| {
+            let held = names.borrow().clone().unwrap_or_default();
+            let file_name = |ident: i64| {
+                file[format!("key:{ident}")]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_owned()
+            };
+            let (doc, named) = keyboard_held_of_memento(memo, &held, &file_name);
+            lines.borrow_mut().push(pending_line(&doc, &named));
+            *layout.borrow_mut() = Some(doc);
+            *names.borrow_mut() = Some(named);
+        }));
         Self {
-            base: FakePage::new(&fake_sc, log.clone()),
+            base,
             sc: sc.clone(),
-            pending: None,
-            pending_names: None,
+            pending,
+            pending_names,
             follow: Cell::new(FollowState {
                 input_highlighting: true,
                 suspended: false,
@@ -103,12 +141,13 @@ impl KeyboardEnv for KFake {
             return other;
         }
         self.pending
+            .borrow()
             .clone()
             .unwrap_or_else(|| read_layout(&self.sc["layout"]))
     }
     fn friendly_name_for(&self, ident: i64) -> String {
         let key = format!("key:{ident}");
-        match &self.pending_names {
+        match &*self.pending_names.borrow() {
             Some(names) => names
                 .iter()
                 .find(|(k, _)| *k == key)
@@ -130,18 +169,9 @@ impl KeyboardEnv for KFake {
             .to_owned()
     }
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
-        self.pending = Some(layout.clone());
-        self.pending_names = Some(names.to_vec());
-        let pairs = |p: &[(String, String)]| -> Value {
-            Value::Array(p.iter().map(|(k, v)| json!([k, v])).collect())
-        };
-        let doc = json!({
-            "groups": layout.groups,
-            "order": layout.order,
-            "group_of": pairs(&layout.group_of),
-            "names": pairs(names),
-        });
-        self.put(format!("set_pending({doc})"));
+        *self.pending.borrow_mut() = Some(layout.clone());
+        *self.pending_names.borrow_mut() = Some(names.to_vec());
+        self.put(pending_line(layout, names));
         if let Some(hook) = self.on_write.as_mut() {
             hook();
         }
@@ -209,8 +239,14 @@ impl KeyboardBackend for KFake {
 
 type Model = ControlLayout<KeyboardPage<KFake>>;
 
-fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+fn golden() -> Golden {
+    Golden::new(
+        include_str!("testdata/golden.json"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/binding_pages/keyboard_layout/testdata/golden.json"
+        ),
+    )
 }
 
 fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
@@ -241,21 +277,6 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
                 f.runtime_active = v;
             }
             m.page.b.follow.set(f);
-            Ok(Value::Null)
-        }
-        "draft_append" => {
-            m.page
-                .b
-                .base
-                .draft
-                .as_mut()
-                .unwrap()
-                .seqs
-                .push(op["seq"].clone());
-            Ok(Value::Null)
-        }
-        "draft_clear" => {
-            m.page.b.base.draft.as_mut().unwrap().seqs.clear();
             Ok(Value::Null)
         }
         "store_load" => {
@@ -320,16 +341,16 @@ fn props(m: &Model) -> Value {
         "undone": m.undone(), "undoTip": m.undo_tip(), "redoTip": m.redo_tip(),
         "selectionLabel": m.selection_label(), "parentCount": m.parent_count(),
         "parentTitles": m.parent_titles(), "groups": m.groups(), "mode": m.mode(),
-        "selected": m.selected(), "paneDirty": m.pane_dirty(), "keys": keys,
+        "selected": m.selected(), "keys": keys,
         "rowCount": m.row_count(), "stamp": m.page.stamp(), "live": live,
     })
 }
 
 #[test]
 fn matches_the_python_keyboard_page_step_by_step() {
-    let g = golden();
+    let mut g = golden();
     let mut steps_run = 0;
-    for sc in g["scenarios"].as_array().unwrap() {
+    for (si, sc) in g.scenarios().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let mut m = ControlLayout::new(KeyboardPage::new(KFake::new(&sc["setup"], log.clone())));
@@ -341,27 +362,19 @@ fn matches_the_python_keyboard_page_step_by_step() {
             let at = format!("{name} step {n} {}", step["op"]);
             log.borrow_mut().clear();
             let result = run_op(&mut m, &step["op"]);
-            match (&result, step.get("raised")) {
-                (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}"),
-                (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
-            }
+            g.result(&at, si, n, &result);
             let events: Vec<String> = log.borrow().clone();
-            assert_events(&at, &events, &step["events"]);
+            g.events(&at, si, n, &events);
             log.borrow_mut().clear();
-            assert_eq!(props(&m), step["props"], "{at}: properties");
+            g.field(&at, si, n, "props", props(&m));
             log.borrow_mut().clear();
             let rows = Value::Array(m.rows().iter().map(|r| row_json(&m, r)).collect());
-            let expected = if step["rows"] == "same" {
-                last.clone()
-            } else {
-                step["rows"].clone()
-            };
-            assert_eq!(rows, expected, "{at}: rows");
+            g.rows(&at, si, n, &rows, &last);
             last = rows;
             steps_run += 1;
         }
     }
+    g.finish();
     assert!(
         steps_run > 100,
         "the golden file holds the steps ({steps_run})"

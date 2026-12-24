@@ -2,7 +2,8 @@
 
 //! The Keyboard page's rules (05 S128, CF-Q7): the
 //! key list's store (order, groups, your names), the page hooks (Delete rules, Add Key, live
-//! tint) and the texts. The shared rows, filters, Undo and pane are
+//! tint) and the texts. The shared rows, filters and the page's side of the profile's one Undo
+//! list are
 //! [`ControlLayout`](super::control_layout::ControlLayout); this page is a
 //! [`Page`](super::control_layout::Page) over a [`KeyboardBackend`].
 //!
@@ -14,13 +15,14 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::{Refusal, StepKind, StepPlace};
 use gremlin_core::pytext;
 use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    parent_key, py_int, Event, InputKey, Item, Link, Page, PageError, ProfileAccess, Res, Row,
-    RowChange,
+    parent_key, py_int, Event, InputKey, Item, Page, PageError, ProfileAccess, ProfileEdits, Res,
+    Row, RowChange,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
 
@@ -139,7 +141,18 @@ impl KeyboardStore {
                 omap_set(&mut self.group_of, i, name.clone());
             }
         }
-        self.names.clear();
+        // The held names that differ from the file's (an earlier page's renames, or what an
+        // Undo put back, B1), so a step's memento holds them and its Undo keeps them.
+        let held: Vec<(i64, String)> = self
+            .all_codes(env)
+            .into_iter()
+            .map(|(ident, _)| ident)
+            .filter_map(|ident| {
+                let name = env.friendly_name_for(ident);
+                (name != env.friendly_name(ident)).then_some((ident, name))
+            })
+            .collect();
+        self.names = held;
     }
 
     fn name_of(&self, env: &dyn KeyboardEnv, ident: i64) -> String {
@@ -215,7 +228,24 @@ impl KeyboardStore {
         })
     }
 
+    /// Puts a layout back from a memento (a refused step's layout part). A step undone on the
+    /// one list comes back through the backend instead ([`keyboard_held_of_memento`], B1).
     pub fn restore(&mut self, env: &mut dyn KeyboardEnv, memo: &Value) {
+        let before: Vec<i64> = self.names.iter().map(|(i, _)| *i).collect();
+        self.set_from_memento(memo);
+        // A name set since goes back to the file's (a set difference: ascending ids, as
+        // CPython iterates small ints).
+        let mut gone: Vec<i64> = before
+            .into_iter()
+            .filter(|i| omap_get(&self.names, *i).is_none())
+            .collect();
+        gone.sort_unstable();
+        let back: Vec<(i64, String)> = gone.iter().map(|i| (*i, env.friendly_name(*i))).collect();
+        self.save(env, &back);
+    }
+
+    /// The memento's lists (`groups`, `order`, `group_of`, `names`; key ids as text keys).
+    fn set_from_memento(&mut self, memo: &Value) {
         let read = |v: &Value| -> Vec<(i64, String)> {
             v.as_object()
                 .map(|o| {
@@ -225,17 +255,6 @@ impl KeyboardStore {
                 })
                 .unwrap_or_default()
         };
-        let new_names = read(&memo["names"]);
-        // A name set since goes back to the file's (a set difference: ascending ids, as
-        // CPython iterates small ints).
-        let mut gone: Vec<i64> = self
-            .names
-            .iter()
-            .map(|(i, _)| *i)
-            .filter(|i| omap_get(&new_names, *i).is_none())
-            .collect();
-        gone.sort_unstable();
-        let back: Vec<(i64, String)> = gone.iter().map(|i| (*i, env.friendly_name(*i))).collect();
         self.groups = memo["groups"]
             .as_array()
             .map(|a| {
@@ -249,8 +268,7 @@ impl KeyboardStore {
             .map(|a| a.iter().filter_map(Value::as_i64).collect())
             .unwrap_or_default();
         self.group_of = read(&memo["group_of"]);
-        self.names = new_names;
-        self.save(env, &back);
+        self.names = read(&memo["names"]);
     }
 
     // --- Reading.
@@ -558,6 +576,37 @@ impl KeyboardStore {
     }
 }
 
+/// B1: a Keyboard page step's memento put back into the Keyboard's held layout, with no page:
+/// what the backend's once-registered restore writes (`set_pending_layout`) before it sends the
+/// redraw notice. `held_names`: the held names now (`"key:<id>"` keys); `file_name`: the module
+/// file's friendly name of a key id. A held name the memento does not have goes back to the
+/// file's, as the page's own restore does. Gives the layout and the names (`"key:<id>"` keys);
+/// the caller normalises the layout as its `set_pending` does.
+pub fn keyboard_held_of_memento(
+    memo: &Value,
+    held_names: &[(String, String)],
+    file_name: &dyn Fn(i64) -> String,
+) -> (KeyLayout, Vec<(String, String)>) {
+    let mut store = KeyboardStore::new();
+    store.set_from_memento(memo);
+    let mut gone: Vec<i64> = held_names
+        .iter()
+        .filter_map(|(k, _)| k.strip_prefix(KEY_PREFIX).and_then(py_int))
+        .filter(|i| omap_get(&store.names, *i).is_none())
+        .collect();
+    gone.sort_unstable();
+    gone.dedup();
+    let mut names: Vec<(i64, String)> = gone.iter().map(|i| (*i, file_name(*i))).collect();
+    for (i, n) in &store.names {
+        omap_set(&mut names, *i, n.clone());
+    }
+    let names = names
+        .into_iter()
+        .map(|(i, n)| (format!("{KEY_PREFIX}{i}"), n))
+        .collect();
+    (store.layout_doc(), names)
+}
+
 // --- The page.
 
 /// What the page tells the outside besides the shared engine's events.
@@ -741,6 +790,14 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
     fn event(&self, event: &Event) {
         self.b.event(event);
     }
+    fn step_place(&self) -> StepPlace {
+        StepPlace::Keyboard
+    }
+    /// The Keyboard's held layout, as the backend put it back (B1).
+    fn reload_saved(&mut self) -> Res<()> {
+        self.store.load(&self.b);
+        Ok(())
+    }
     fn device_guid(&self) -> String {
         self.b.guid_text()
     }
@@ -854,65 +911,40 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
             // this mode's to delete.
             return self.key_items(item).is_empty();
         };
-        if self.b.sequence_count(&mine) > 0 {
+        if self.b.start_count(&mine) > 0 {
             return true;
         }
         !self
             .key_items(item)
             .iter()
-            .any(|k| self.b.sequence_count(k) > 0)
+            .any(|k| self.b.start_count(k) > 0)
     }
 
-    fn delete_parent(&mut self, item: &Item, mode: &str) -> Res<Vec<Link>> {
+    /// The row goes when nothing is left of the key once this mode's input goes (S75): off the
+    /// list too, in the same Undo step (AD4).
+    fn delete_parent_layout(&mut self, item: &Item, mode: &str) -> Res<()> {
         let mine = self.real_item(item, mode);
-        let mut links = Vec::new();
-        if let (true, Some(mine)) = (self.b.has_profile(), mine) {
-            let snap = self.b.snapshot(&mine);
-            self.b.drop_inputs(std::slice::from_ref(&mine));
-            links = match snap {
-                Some(_) => vec![Link::input(mine.clone(), snap, None)],
-                None => vec![Link {
-                    op: "key".into(),
-                    key: Some(mine.clone()),
-                    before: Some(json!(true)),
-                    after: Some(json!(false)),
-                    mode: None,
-                    data: Value::Null,
-                }],
-            };
-        }
-        // The row goes when nothing is left of the key (S75): off the list too, in the same
-        // Undo step (AD4).
-        if self.key_items(item).is_empty() {
+        let left = self
+            .key_items(item)
+            .into_iter()
+            .any(|k| Some(&k) != mine.as_ref());
+        if !left {
             self.store.remove_key(&mut self.b, item.id);
         }
-        Ok(links)
+        Ok(())
     }
 
-    fn play_link(&mut self, link: &Link, forward: bool) -> Res<()> {
-        if link.op != "key" {
-            return Ok(());
+    /// This mode's input of the key, with its bindings (S75).
+    fn delete_parent_edits(
+        &self,
+        item: &Item,
+        mode: &str,
+        edits: &mut dyn ProfileEdits,
+    ) -> Result<(), Refusal> {
+        match self.real_item(item, mode) {
+            Some(mine) => edits.drop_inputs(std::slice::from_ref(&mine)),
+            None => Ok(()),
         }
-        if !self.b.has_profile() {
-            return Ok(());
-        }
-        let Some(key) = &link.key else {
-            return Ok(());
-        };
-        let want = if forward { &link.after } else { &link.before };
-        let want = want.as_ref().and_then(Value::as_bool).unwrap_or(false);
-        let found = self.b.find_input(&key.device, key.kind, key.id, &key.mode);
-        match found {
-            None if want => {
-                self.b
-                    .create_input(&key.device, key.kind, key.id, &key.mode);
-            }
-            Some(found) if !want && self.b.sequence_count(&found) == 0 => {
-                self.b.drop_inputs(std::slice::from_ref(&found));
-            }
-            _ => {}
-        }
-        Ok(())
     }
 }
 
@@ -937,29 +969,22 @@ impl<B: KeyboardBackend> super::control_layout::ControlLayout<KeyboardPage<B>> {
             .is_none();
         if missing || !self.page.store.listed(ident) {
             let label = format!("Add Key {}", self.page.b.key_name(code));
-            let applied = self.apply(&label, |page| {
-                // On the module file's list: kept at Save with no actions.
-                page.store.add_key(&mut page.b, ident);
-                if !missing {
-                    return Ok(vec![]);
-                }
-                let key = InputKey {
-                    device: guid.clone(),
-                    kind: InputType::Keyboard,
-                    id: ident,
-                    mode: mode.clone(),
-                };
-                page.b
-                    .create_input(&guid, InputType::Keyboard, ident, &mode);
-                Ok(vec![Link {
-                    op: "key".into(),
-                    key: Some(key),
-                    before: Some(json!(false)),
-                    after: Some(json!(true)),
-                    mode: None,
-                    data: Value::Null,
-                }])
-            })?;
+            // On the module file's list (kept at Save with no actions) and, when the mode has
+            // none, the key's input: one Undo step.
+            let applied = self.apply_with_profile(
+                &label,
+                StepKind::Wiring,
+                |page| {
+                    page.store.add_key(&mut page.b, ident);
+                    Ok(())
+                },
+                &mut |edits: &mut dyn ProfileEdits| {
+                    if missing {
+                        edits.create_input(&guid, InputType::Keyboard, ident, &mode)?;
+                    }
+                    Ok(())
+                },
+            )?;
             if !applied {
                 return Ok(String::new());
             }

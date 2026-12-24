@@ -12,7 +12,7 @@ use crate::binding_pages::testkit::Log;
 #[test]
 fn random_walk_logical() {
     let g = golden();
-    let setup = g["scenarios"]
+    let setup = g.data["scenarios"]
         .as_array()
         .unwrap()
         .iter()

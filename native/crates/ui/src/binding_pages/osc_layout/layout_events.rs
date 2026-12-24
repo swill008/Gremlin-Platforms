@@ -8,7 +8,7 @@ use gremlin_core::json_value::truthy_opt as truthy;
 use super::backend::{OscBackend, OscEvent, OscInput, OscNotice, LIVE_ROLES};
 use super::page::OscPage;
 use super::text::{follows_press, live_fields};
-use crate::binding_pages::control_layout::{ControlLayout, Res};
+use crate::binding_pages::control_layout::ControlLayout;
 
 impl<B: OscBackend> ControlLayout<OscPage<B>> {
     /// `_row_of_key`.
@@ -29,12 +29,11 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         found
     }
 
-    /// `_feedback_step`: lets one feedback edit (or its Undo) through while running.
+    /// `_feedback_step`: one feedback edit; the page's own write of the feedback rows is not
+    /// "changed elsewhere".
     pub(super) fn feedback_step<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
-        self.page.fb_unlocked = true;
         self.page.fb_writing = true;
         let out = f(self);
-        self.page.fb_unlocked = false;
         self.page.fb_writing = false;
         out
     }
@@ -84,7 +83,8 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         }
     }
 
-    /// `_on_external` (`oscDeviceModified`): an edit made in a window becomes a page Undo step.
+    /// `_on_external` (`oscDeviceModified`): an edit made in a window becomes a step on the one
+    /// Undo list (09 S131).
     pub fn on_osc_modified(&mut self) {
         if self.writing() {
             return;
@@ -156,21 +156,5 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                 self.page.b.osc_event(&OscEvent::FollowInput(key));
             }
         }
-    }
-
-    // --- Undo / Redo of a feedback step work while running too (S155, S156).
-
-    pub fn osc_undo(&mut self) -> Res<()> {
-        if self.top_feedback_only(false) {
-            return self.feedback_step(|e| e.undo());
-        }
-        self.undo()
-    }
-
-    pub fn osc_redo(&mut self) -> Res<()> {
-        if self.top_feedback_only(true) {
-            return self.feedback_step(|e| e.redo());
-        }
-        self.redo()
     }
 }

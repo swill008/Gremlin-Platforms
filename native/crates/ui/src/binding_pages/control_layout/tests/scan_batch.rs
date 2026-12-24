@@ -12,7 +12,7 @@ use crate::backends::device_map_pairing::count_facts::CountingFacts;
 use crate::binding_pages::testkit::Log;
 
 fn page_with_rows() -> ControlLayout<FakePage> {
-    let setup = golden()["scenarios"]
+    let setup = golden().data["scenarios"]
         .as_array()
         .unwrap()
         .iter()

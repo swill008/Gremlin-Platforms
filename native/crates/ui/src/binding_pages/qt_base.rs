@@ -31,12 +31,14 @@
 //! are cxx-qt objects with `#[base = ControlLayoutModel]` (`include!` the generated
 //! `gremlin_ui/src/control_layout_model.cxxqt.h`, declare
 //! `type ControlLayoutModel = crate::control_layout_model::qobject::ControlLayoutModel;`).
-//! The base already has the 32 base roles (`UserRole + 1 + index`, [`ROLES`] order, then the
-//! page's `extra_defaults` names), `rowCount`/`data`/`roleNames`, the base signals
-//! (`revisionChanged`, `groupsChanged`, `selectionChanged`, `paneModelChanged`, `paneLost`),
-//! the base properties (`canUndo`, `canRedo`, `lastChange`, `undone`, `undoTip`, `redoTip`,
-//! `paneModel`, `parentCount`, `parentTitles`, `selectionLabel`, `groups`) and the 30 base
-//! slots ([`BaseCall`]). In its `Initialize` a page model:
+//! The base already has the 31 base roles (`UserRole + 1 + index`, [`ROLES`] order, then the
+//! page's `extra_defaults` names; `paths` and `hover` are the small paths and the hover picture,
+//! 16 S116-S121), `rowCount`/`data`/`roleNames`, the base signals (`revisionChanged`,
+//! `groupsChanged`, `selectionChanged`), the base properties (`canUndo`, `canRedo`, `lastChange`,
+//! `undone`, `undoTip`, `redoTip`, `parentCount`, `parentTitles`, `selectionLabel`, `groups`;
+//! the Undo ones read the profile's one list, 16 S88) and the base slots ([`BaseCall`]),
+//! among them the row calls `editInFlow`, `insertKinds` and `insertItem` (3.16). In its
+//! `Initialize` a page model:
 //! 1. builds its page over a new [`EventQueue`] and `ControlLayout::new(page)`;
 //! 2. makes `Rc::new(Driver::new(engine, queue))`, keeps one clone for its own slots and
 //!    hands one to the base: `self.upcast_pin().install(driver.clone())`
@@ -51,24 +53,23 @@
 //! any other call that arrives during a step is skipped and logged. Properties read through
 //! [`Driver::read`].
 //!
-//! **The pane.** The pane's `InputItemModel` is made by the profile backend: on the engine's
-//! `PaneModelCreated` the sink asks the profile backend (`make_pane_model(model address)`)
-//! for `InputItemModel(draft.item, 0, model)` and keeps its pointer; `paneModel` reads it;
-//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`).
-//! `paneModel` already reads the new model (or none, for a closed pane) when
-//! `paneModelChanged` is sent.
+//! **The restores (B1).** The profile's one Undo list puts a page step back through the place's
+//! long-lived backend, from whichever window pressed Ctrl+Z: the backend writes the layout into
+//! its saved layout and sends the place's [`RedrawNotice`]. The base sets its wake where it
+//! builds its driver ([`LayoutDriver::set_restore_wake`]): the driver listens on the page's
+//! notice while the page is loaded, and the wake queues [`BaseCall::RestoreQueued`] on the Qt
+//! thread (`qt_thread().queue`, which posts even from the Qt thread, so nothing runs inside the
+//! lock); that call reads the saved layout again and rebuilds. A page that is not loaded reads
+//! it when it loads.
 //!
-//! **E (test helper).** Tests read the old model's
-//! private fields; they get them from these reads, through the base model's
-//! `layoutState()` slot (JSON text): `_rows` (the engine's rows, [`Row::to_json`] per row),
-//! `_undo`/`_redo` (step labels and depth: [`ControlLayout::undo_depth`] plus labels),
-//! `_pane_shadow` (the draft's mode: [`ControlLayout::pane_shadow_mode`]; the shadow item
-//! itself is the profile backend's `pane_shadow` attribute), `_pane_key`, `_selected`,
-//! `_mode`, `_writing`. E adds what else a test reads to `layout_state` here (one owner).
+//! **E (test helper).** Tests read the engine's state through the base model's
+//! `layoutState()` slot (JSON text): `rows` (the engine's rows, [`Row::to_json`] per row),
+//! `undo` (the one list as this page shows it), `selected`, `mode`, `roles`, `writing`. E adds
+//! what else a test reads to `layout_state` here (one owner).
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 use gremlin_core::event::InputType;
 use serde_json::{json, Value};
@@ -77,6 +78,7 @@ use super::control_layout::{
     ControlLayout, Event, InputKey, Item, Page, PageError, ProfileAccess, Res, Row, RowChange,
     USER_ROLE,
 };
+use super::page_restore::{RedrawNotice, Wake};
 
 /// Splits a page signal's name from its text argument ([`EventQueue::page_signal_text`]).
 pub const TEXT_SEPARATOR: char = '\u{1f}';
@@ -124,9 +126,6 @@ impl EventQueue {
     fn pop(&self) -> Option<Queued> {
         self.0.borrow_mut().pop_front()
     }
-    fn next_is(&self, event: &Event) -> bool {
-        matches!(self.0.borrow().front(), Some(Queued::Event(e)) if e == event)
-    }
 }
 
 /// The base model's own signals.
@@ -135,12 +134,10 @@ pub enum BaseSignal {
     Revision,
     Groups,
     Selection,
-    PaneModel,
-    PaneLost,
 }
 
 /// What the Qt object does for the driver (the generated `QAbstractListModel` calls, its
-/// signals, the program's notification and `actionsChanged`, and the pane model).
+/// signals and the program's notification).
 pub trait QtSink {
     fn begin_insert_rows(&mut self, first: usize, last: usize);
     fn end_insert_rows(&mut self);
@@ -158,29 +155,12 @@ pub trait QtSink {
     fn page_signal(&mut self, name: &str);
     /// `signal.showNotification.emit(title, text)`.
     fn notify(&mut self, title: &str, text: &str);
-    /// `signal.actionsChanged.emit()`.
-    fn actions_changed(&mut self);
-    /// `InputItemModel(draft.item, 0, model)`: its `QObject*` address (0: none made).
-    fn make_pane_model(&mut self) -> usize;
-    /// `deleteLater()` on a pane model this sink made.
-    fn drop_pane_model(&mut self, model: usize);
 }
 
-/// The program's side of a page model: the pane's
-/// `InputItemModel`, the notification and `actionsChanged`.
+/// The program's side of a page model: the notification.
 pub trait LayoutHost {
-    /// `InputItemModel(draft.item, 0, model)` over the open draft, `model` the page model's
-    /// `QObject*` address; the new model's address (0: none made).
-    fn make_pane_model(&self, model: usize) -> usize;
-    /// `deleteLater()` on a pane model `make_pane_model` made.
-    fn drop_pane_model(&self, pane: usize);
     /// `signal.showNotification.emit(title, text)`.
     fn notify(&self, title: &str, text: &str);
-    /// `signal.actionsChanged.emit()`.
-    fn actions_changed(&self);
-    /// A mode was renamed: the open pane's item follows the new name (`_on_mode_renamed`
-    /// sets `_pane_shadow.mode`); the engine's steps follow it themselves.
-    fn mode_renamed(&self, _old: &str, _new: &str) {}
 }
 
 /// How a call that arrives during a step is treated.
@@ -192,14 +172,13 @@ pub enum Call {
     Notice,
 }
 
-/// The 30 base slots (Qt names in comments) and the program's notices every page passes on.
+/// The base slots (Qt names in comments) and the program's notices every page passes on.
 #[derive(Debug, Clone, PartialEq)]
 pub enum BaseCall {
     Undo,                                        // undo
     Redo,                                        // redo
     FindQuery(String),                           // findQuery
     SetMode(String),                             // setMode
-    DeleteAction(String, i64),                   // deleteAction
     AddGroup(String),                            // addGroup
     RenameGroup(String, String),                 // renameGroup
     RemoveGroup(String),                         // removeGroup
@@ -218,13 +197,10 @@ pub enum BaseCall {
     SetFilter(String, String, bool, bool, bool), // setFilter
     SetCantSendOnly(bool),                       // setCantSendOnly
     SetSelection(Vec<String>),                   // setSelection
-    BeginPane(String, i64),                      // beginPane
-    BeginNewAction(String),                      // beginNewAction
-    PaneDirty,                                   // paneDirty
-    CommitPane,                                  // commitPane
-    DiscardPane,                                 // discardPane
-    EndPane,                                     // endPane
     KeyAt(i64),                                  // keyAt
+    EditInFlow(i64),                             // editInFlow (3.16)
+    InsertKinds(i64),                            // insertKinds (3.16)
+    InsertItem(i64, String),                     // insertItem (3.16)
     // --- Notices (not QML slots).
     Rebuild,
     OnExternal,
@@ -233,6 +209,8 @@ pub enum BaseCall {
     OnCantSend,
     OnModeRenamed(String, String),
     OnModeDeleted(String),
+    /// The place's backend put a layout back into its saved layout (the redraw notice, B1).
+    RestoreQueued,
 }
 
 impl BaseCall {
@@ -243,7 +221,6 @@ impl BaseCall {
             Self::Redo => "redo",
             Self::FindQuery(_) => "findQuery",
             Self::SetMode(_) => "setMode",
-            Self::DeleteAction(..) => "deleteAction",
             Self::AddGroup(_) => "addGroup",
             Self::RenameGroup(..) => "renameGroup",
             Self::RemoveGroup(_) => "removeGroup",
@@ -262,13 +239,10 @@ impl BaseCall {
             Self::SetFilter(..) => "setFilter",
             Self::SetCantSendOnly(_) => "setCantSendOnly",
             Self::SetSelection(_) => "setSelection",
-            Self::BeginPane(..) => "beginPane",
-            Self::BeginNewAction(_) => "beginNewAction",
-            Self::PaneDirty => "paneDirty",
-            Self::CommitPane => "commitPane",
-            Self::DiscardPane => "discardPane",
-            Self::EndPane => "endPane",
             Self::KeyAt(_) => "keyAt",
+            Self::EditInFlow(_) => "editInFlow",
+            Self::InsertKinds(_) => "insertKinds",
+            Self::InsertItem(..) => "insertItem",
             Self::Rebuild => "_rebuild",
             Self::OnExternal => "_on_external",
             Self::OnReloaded => "_on_reloaded",
@@ -276,6 +250,7 @@ impl BaseCall {
             Self::OnCantSend => "_on_cant_send",
             Self::OnModeRenamed(..) => "_on_mode_renamed",
             Self::OnModeDeleted(_) => "_on_mode_deleted",
+            Self::RestoreQueued => "_on_restore",
         }
     }
 
@@ -287,7 +262,8 @@ impl BaseCall {
             | Self::OnProfile
             | Self::OnCantSend
             | Self::OnModeRenamed(..)
-            | Self::OnModeDeleted(_) => Call::Notice,
+            | Self::OnModeDeleted(_)
+            | Self::RestoreQueued => Call::Notice,
             _ => Call::Slot,
         }
     }
@@ -321,36 +297,11 @@ pub trait LayoutDriver {
     fn call(&self, call: BaseCall, sink: &mut dyn QtSink) -> Value;
     /// A base property (`Null` while a step runs, logged).
     fn property(&self, property: BaseProperty) -> Value;
-    /// The pane's `InputItemModel` address (0: none).
-    fn pane_model(&self) -> usize;
     /// The engine's state for the test helper (E): see the module's contract.
     fn layout_state(&self) -> Value;
-    /// Whether this page's action pane has edits not yet applied (`paneDirty`, read only: no
-    /// step runs, no signal is sent; false while a step runs).
-    fn pane_has_edits(&self) -> bool;
-}
-
-thread_local! {
-    /// The live pages' drivers (weak: a model that is gone drops out), for the plugins'
-    /// "no unsaved edits in any action pane" check (15 S9, PLG-PANE-CHECK). The models and
-    /// the plugin windows' calls are all on the Qt thread, as this is.
-    static LIVE_DRIVERS: RefCell<Vec<Weak<dyn LayoutDriver>>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Remembers a page's driver for [`any_pane_has_edits`] (a model's `install`).
-pub fn register_live(driver: &Rc<dyn LayoutDriver>) {
-    LIVE_DRIVERS.with(|live| {
-        let mut live = live.borrow_mut();
-        live.retain(|d| d.strong_count() > 0);
-        live.push(Rc::downgrade(driver));
-    });
-}
-
-/// True when any live page's action pane has edits not yet applied.
-pub fn any_pane_has_edits() -> bool {
-    let drivers: Vec<Rc<dyn LayoutDriver>> =
-        LIVE_DRIVERS.with(|live| live.borrow().iter().filter_map(Weak::upgrade).collect());
-    drivers.iter().any(|d| d.pane_has_edits())
+    /// The page model's wake on its place's redraw notice (B1), which queues
+    /// [`BaseCall::RestoreQueued`] on the Qt thread; `None` lets it go (the page unloads).
+    fn set_restore_wake(&self, wake: Option<Wake>);
 }
 
 /// One page's engine, its queue and the shown rows.
@@ -360,9 +311,17 @@ pub struct Driver<P: Page> {
     shown: RefCell<Vec<Row>>,
     roles: Vec<String>,
     running: Cell<Option<&'static str>>,
-    pane: Cell<usize>,
-    dropping: RefCell<VecDeque<usize>>,
-    created_since_changed: Cell<bool>,
+    /// The redraw notice this page listens on, and its listener id (B1).
+    listening: RefCell<Option<(RedrawNotice, u64)>>,
+}
+
+impl<P: Page> Drop for Driver<P> {
+    /// A page that unloads stops listening, so the notice wakes no page that is gone.
+    fn drop(&mut self) {
+        if let Some((notice, id)) = self.listening.get_mut().take() {
+            notice.unlisten(id);
+        }
+    }
 }
 
 impl<P: Page> Driver<P> {
@@ -376,9 +335,7 @@ impl<P: Page> Driver<P> {
             shown: RefCell::new(shown),
             roles,
             running: Cell::new(None),
-            pane: Cell::new(0),
-            dropping: RefCell::new(VecDeque::new()),
-            created_since_changed: Cell::new(false),
+            listening: RefCell::new(None),
         }
     }
 
@@ -529,36 +486,7 @@ impl<P: Page> Driver<P> {
             Event::RevisionChanged => sink.signal(BaseSignal::Revision),
             Event::GroupsChanged => sink.signal(BaseSignal::Groups),
             Event::SelectionChanged => sink.signal(BaseSignal::Selection),
-            Event::PaneLost => sink.signal(BaseSignal::PaneLost),
-            Event::PaneModelCreated => {
-                let made = sink.make_pane_model();
-                let old = self.pane.replace(made);
-                if old != 0 {
-                    self.dropping.borrow_mut().push_back(old);
-                }
-                self.created_since_changed.set(true);
-            }
-            Event::PaneModelChanged => {
-                // `_clear_pane`: the model is set to None before the signal; the engine
-                // says so with the delete that follows the signal.
-                if !self.created_since_changed.get() && self.queue.next_is(&Event::PaneModelDeleted)
-                {
-                    let old = self.pane.replace(0);
-                    if old != 0 {
-                        self.dropping.borrow_mut().push_back(old);
-                    }
-                }
-                self.created_since_changed.set(false);
-                sink.signal(BaseSignal::PaneModel);
-            }
-            Event::PaneModelDeleted => {
-                let old = self.dropping.borrow_mut().pop_front();
-                if let Some(old) = old {
-                    sink.drop_pane_model(old);
-                }
-            }
             Event::Notify(title, text) => sink.notify(&title, &text),
-            Event::ActionsChanged => sink.actions_changed(),
             Event::Log(level, text) => match level {
                 "error" => log::error!("{text}"),
                 "warning" => log::warn!("{text}"),
@@ -584,35 +512,11 @@ impl<P: Page> Driver<P> {
     }
 }
 
-/// An Undo or Redo list for the test helper: each step's label and links (`op`, `key` as
-/// `[device, type name, id, mode]`, `mode`).
-fn steps_json(steps: &[super::control_layout::Step]) -> Value {
-    Value::Array(
-        steps
-            .iter()
-            .map(|step| {
-                json!({
-                    "label": step.label,
-                    "links": step.links.iter().map(|link| json!({
-                        "op": link.op,
-                        "key": link.key.as_ref().map(|k| json!([k.device, k.kind.name(), k.id, k.mode])),
-                        "mode": link.mode,
-                    })).collect::<Vec<_>>(),
-                })
-            })
-            .collect(),
-    )
-}
-
 fn strings(v: Vec<String>) -> Value {
     Value::Array(v.into_iter().map(Value::String).collect())
 }
 
 impl<P: Page> LayoutDriver for Driver<P> {
-    fn pane_has_edits(&self) -> bool {
-        self.engine.try_borrow().is_ok_and(|e| e.pane_dirty())
-    }
-
     fn role_names(&self) -> Vec<String> {
         self.roles.clone()
     }
@@ -638,20 +542,25 @@ impl<P: Page> LayoutDriver for Driver<P> {
                 BaseCall::OnCantSend => e.on_cant_send(),
                 BaseCall::OnModeRenamed(old, new) => e.on_mode_renamed(&old, &new),
                 BaseCall::OnModeDeleted(mode) => e.on_mode_deleted(&mode),
+                BaseCall::RestoreQueued => {
+                    if let Err(error) = e.redraw_saved() {
+                        e.page
+                            .event(&Event::Log("error", error.slot_line("_on_restore")));
+                    }
+                }
                 _ => e.rebuild(),
             });
             return Value::Null;
         }
         match call {
+            // The one list plays the step; the place's backend writes a page layout back into
+            // its saved layout, which the page reads at the end of the same step (B1).
             BaseCall::Undo => self.unit_slot(name, sink, |e| e.undo()),
             BaseCall::Redo => self.unit_slot(name, sink, |e| e.redo()),
             BaseCall::FindQuery(key) => self
                 .step(name, Call::Slot, sink, |e| e.find_query(&key))
                 .unwrap_or_else(|| json!({})),
             BaseCall::SetMode(mode) => self.unit_step(name, sink, |e| e.set_mode(&mode)),
-            BaseCall::DeleteAction(parent, index) => {
-                Value::Bool(self.slot(name, sink, false, |e| e.delete_action(&parent, index)))
-            }
             BaseCall::AddGroup(group) => self.unit_slot(name, sink, |e| e.add_group(&group)),
             BaseCall::RenameGroup(old, new) => {
                 self.unit_slot(name, sink, |e| e.rename_group(&old, &new))
@@ -695,22 +604,28 @@ impl<P: Page> LayoutDriver for Driver<P> {
                 self.unit_step(name, sink, |e| e.set_cant_send_only(on))
             }
             BaseCall::SetSelection(keys) => self.unit_step(name, sink, |e| e.set_selection(&keys)),
-            BaseCall::BeginPane(parent, index) => {
-                json!(self.slot(name, sink, 0, |e| e.begin_pane(&parent, index)))
-            }
-            BaseCall::BeginNewAction(parent) => {
-                json!(self.slot(name, sink, 0, |e| e.begin_new_action(&parent)))
-            }
-            BaseCall::PaneDirty => Value::Bool(
-                self.step(name, Call::Slot, sink, |e| e.pane_dirty())
-                    .unwrap_or(false),
-            ),
-            BaseCall::CommitPane => json!(self.slot(name, sink, 0, |e| e.commit_pane())),
-            BaseCall::DiscardPane => self.unit_step(name, sink, |e| e.discard_pane()),
-            BaseCall::EndPane => self.unit_step(name, sink, |e| e.end_pane()),
             BaseCall::KeyAt(row) => Value::String(
                 self.step(name, Call::Slot, sink, |e| e.key_at(row))
                     .unwrap_or_default(),
+            ),
+            // The row calls take a row index; a negative one is no row (3.16).
+            BaseCall::EditInFlow(row) => Value::String(
+                self.step(name, Call::Slot, sink, |e| {
+                    usize::try_from(row).map_or_else(|_| String::new(), |r| e.edit_in_flow(r))
+                })
+                .unwrap_or_default(),
+            ),
+            BaseCall::InsertKinds(row) => Value::String(
+                self.step(name, Call::Slot, sink, |e| {
+                    usize::try_from(row).map_or_else(|_| String::new(), |r| e.insert_kinds(r))
+                })
+                .unwrap_or_default(),
+            ),
+            BaseCall::InsertItem(row, tag) => Value::String(
+                self.step(name, Call::Slot, sink, |e| {
+                    usize::try_from(row).map_or_else(|_| String::new(), |r| e.insert_item(r, &tag))
+                })
+                .unwrap_or_default(),
             ),
             _ => Value::Null,
         }
@@ -732,32 +647,41 @@ impl<P: Page> LayoutDriver for Driver<P> {
         .unwrap_or(Value::Null)
     }
 
-    fn pane_model(&self) -> usize {
-        self.pane.get()
-    }
-
     fn layout_state(&self) -> Value {
         self.read(|e| {
-            let (undo, redo) = e.undo_depth();
-            let (undo_steps, redo_steps) = e.step_summaries();
             json!({
-                "undo_steps": undo_steps,
-                "redo_steps": redo_steps,
                 "mode": e.mode(),
                 "rows": e.rows().iter().map(Row::to_json).collect::<Vec<_>>(),
-                "undo": undo,
-                "redo": redo,
+                "undo": {
+                    "can_undo": e.can_undo(),
+                    "can_redo": e.can_redo(),
+                    "undo_tip": e.undo_tip(),
+                    "redo_tip": e.redo_tip(),
+                    "last_change": e.last_change(),
+                    "undone": e.undone(),
+                },
                 "selected": e.selected(),
-                "pane_key": e.pane_key(),
-                "pane_shadow_mode": e.pane_shadow_mode(),
-                "pane_whole": e.pane_whole(),
                 "roles": e.role_names(),
-                "undo_steps": steps_json(e.steps().0),
-                "redo_steps": steps_json(e.steps().1),
                 "writing": e.writing(),
             })
         })
         .unwrap_or(Value::Null)
+    }
+
+    fn set_restore_wake(&self, wake: Option<Wake>) {
+        if let Some((notice, id)) = self.listening.borrow_mut().take() {
+            notice.unlisten(id);
+        }
+        let Some(wake) = wake else {
+            return;
+        };
+        // The notice is the backend's; it is read once, so it is skipped (logged) only while
+        // a step runs.
+        let Some(notice) = self.read(|e| e.page.redraw_notice()).flatten() else {
+            return;
+        };
+        let id = notice.listen(wake);
+        *self.listening.borrow_mut() = Some((notice, id));
     }
 }
 
@@ -773,6 +697,9 @@ pub struct MemoryPage<A: ProfileAccess> {
     pub guid: String,
     pub groups: Vec<String>,
     pub items: Vec<Item>,
+    /// Its backend's saved layouts (B1): what the profile's restore wrote back, read on
+    /// [`Page::reload_saved`], newest last.
+    pub saved: Rc<RefCell<Vec<Value>>>,
 }
 
 impl<A: ProfileAccess> MemoryPage<A> {
@@ -795,6 +722,7 @@ impl<A: ProfileAccess> MemoryPage<A> {
             guid: guid.to_owned(),
             groups: groups.to_vec(),
             items,
+            saved: Rc::default(),
         }
     }
 
@@ -848,6 +776,17 @@ impl<A: ProfileAccess> ProfileAccess for MemoryPage<A> {
 impl<A: ProfileAccess> Page for MemoryPage<A> {
     fn event(&self, event: &Event) {
         self.queue.event(event);
+    }
+    fn step_place(&self) -> gremlin_core::profile_model::StepPlace {
+        gremlin_core::profile_model::StepPlace::DeviceBindings
+    }
+    fn reload_saved(&mut self) -> Res<()> {
+        let saved = self.saved.borrow_mut().pop();
+        self.saved.borrow_mut().clear();
+        match saved {
+            Some(layout) => self.restore_memento(&layout),
+            None => Ok(()),
+        }
     }
     fn rows_changed(&self, change: RowChange) {
         self.queue.rows(change);

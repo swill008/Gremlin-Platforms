@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page against saved answers of the old program's `OscLayoutModel` (golden.json, saved answers, kept by hand; first recorded over an old copy): OSC's inputs and their settings lines, the
-//! layout, the filters and Patterns, live values and follow, Send Test, Edit Settings, Feedback
-//! rows and the pane's editor, step by step.
+//! The OSC page against saved answers of the old program's `OscLayoutModel` (golden.json, saved
+//! answers, first recorded over an old copy; the pane's props trimmed by the user's answer 3 a):
+//! OSC's inputs and their settings lines, the layout, the filters and Patterns, live values and
+//! follow, Send Test, Edit Settings, Feedback rows and their form's editor, step by step.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -15,7 +16,7 @@ use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::control_layout::{Event, PageError, ProfileAccess, Res, Row, RowChange};
 use crate::binding_pages::hardware_layout::normalize;
 use crate::binding_pages::keyboard_layout::KeyLayout;
-use crate::binding_pages::testkit::{assert_events, event_line, run_engine_op, FakePage, Log};
+use crate::binding_pages::testkit::{event_line, run_engine_op, FakePage, Golden, Log};
 use crate::osc_feedback_window::Arg;
 use gremlin_core::py_repr::format_g as num;
 
@@ -24,6 +25,8 @@ mod walk;
 struct OFake {
     base: FakePage,
     log: Log,
+    /// The layouts the fake backend's restore kept for the page to write (B1).
+    restored: Rc<RefCell<Vec<Value>>>,
     rows: RefCell<Vec<Value>>,
     layout: RefCell<Value>,
     names: RefCell<Value>,
@@ -89,9 +92,18 @@ impl OFake {
     fn new(sc: &Value, log: Log) -> Self {
         let mut base_sc = sc.clone();
         base_sc["guid"] = json!(gremlin_core::modules::UUID_OSC);
+        let base = FakePage::new(&base_sc, log.clone());
+        // The backend's once-registered restore (B1): it can't write OSC's file under the
+        // lock, so it keeps the layout for the page.
+        let restored: Rc<RefCell<Vec<Value>>> = Rc::default();
+        let kept = restored.clone();
+        *base.restore_hook.borrow_mut() = Some(Box::new(move |memo: &Value| {
+            kept.borrow_mut().push(memo.clone());
+        }));
         Self {
-            base: FakePage::new(&base_sc, log.clone()),
+            base,
             log,
+            restored,
             rows: RefCell::new(sc["osc_inputs"].as_array().cloned().unwrap()),
             layout: RefCell::new(sc["layout"].clone()),
             names: RefCell::new(sc["names"].clone()),
@@ -209,6 +221,9 @@ impl ProfileAccess for OFake {
 }
 
 impl OscBackend for OFake {
+    fn take_restored(&mut self) -> Vec<Value> {
+        std::mem::take(&mut *self.restored.borrow_mut())
+    }
     fn take_notices(&self) -> Vec<OscNotice> {
         std::mem::take(&mut *self.notices.borrow_mut())
     }
@@ -516,8 +531,14 @@ impl OscBackend for OFake {
 
 type Model = ControlLayout<OscPage<OFake>>;
 
-fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+fn golden() -> Golden {
+    Golden::new(
+        include_str!("testdata/golden.json"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/binding_pages/osc_layout/testdata/golden.json"
+        ),
+    )
 }
 
 fn arg(v: &Value) -> Arg {
@@ -633,8 +654,8 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             m.on_cant_send();
             unit
         }
-        "undo" => m.osc_undo().map(|()| Value::Null),
-        "redo" => m.osc_redo().map(|()| Value::Null),
+        "undo" => m.undo().map(|()| Value::Null),
+        "redo" => m.redo().map(|()| Value::Null),
         "lastSeenText" => Ok(json!(last_seen_text(
             args[0].as_f64().unwrap(),
             m.page.b.now()
@@ -702,7 +723,7 @@ fn props(m: &Model) -> Value {
         "undone": m.undone(), "undoTip": m.undo_tip(), "redoTip": m.redo_tip(),
         "selectionLabel": m.selection_label(), "parentCount": m.parent_count(),
         "parentTitles": m.parent_titles(), "groups": m.groups(), "mode": m.mode(),
-        "selected": m.selected(), "paneDirty": m.pane_dirty(), "keys": keys,
+        "selected": m.selected(), "keys": keys,
         "rowCount": m.row_count(),
         "feedbackMessage": m.page.feedback_message(),
         "feedbackEditor": m.page.editor_json(),
@@ -715,9 +736,9 @@ fn props(m: &Model) -> Value {
 
 #[test]
 fn matches_the_python_osc_page_step_by_step() {
-    let g = golden();
+    let mut g = golden();
     let mut steps_run = 0;
-    for sc in g["scenarios"].as_array().unwrap() {
+    for (si, sc) in g.scenarios().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let mut m = ControlLayout::new(OscPage::new(OFake::new(&sc["setup"], log.clone())));
@@ -728,32 +749,27 @@ fn matches_the_python_osc_page_step_by_step() {
             let at = format!("{name} step {n} {}", step["op"]);
             log.borrow_mut().clear();
             let result = run_op(&mut m, &step["op"]);
-            match (&result, step.get("raised")) {
-                (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
-                (Err(e), Some(r)) => {
-                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
-                }
-                (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
-            }
+            g.result(&at, si, n, &result);
             let events: Vec<String> = log.borrow().clone();
-            assert_events(&at, &events, &step["events"]);
+            g.events(&at, si, n, &events);
             log.borrow_mut().clear();
+            // The properties the old program recorded (a subset of the page's).
             let got = props(&m);
-            for (k, v) in step["props"].as_object().unwrap() {
-                assert_eq!(&got[k], v, "{at}: property {k}");
-            }
+            let recorded: serde_json::Map<String, Value> = step["props"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(|k| (k.clone(), got[k].clone()))
+                .collect();
+            g.field(&at, si, n, "props", Value::Object(recorded));
             log.borrow_mut().clear();
             let rows = Value::Array(m.rows().iter().map(|r| row_json(&m, r)).collect());
-            let expected = if step["rows"] == "same" {
-                last.clone()
-            } else {
-                step["rows"].clone()
-            };
-            assert_eq!(rows, expected, "{at}: rows");
+            g.rows(&at, si, n, &rows, &last);
             last = rows;
             steps_run += 1;
         }
     }
+    g.finish();
     assert!(
         steps_run > 200,
         "the golden file holds the steps ({steps_run})"
@@ -776,7 +792,7 @@ fn texts() {
 /// nothing until a message came).
 #[test]
 fn every_input_row_has_its_live_line_released_and_never_before_a_message() {
-    let setup = golden()["scenarios"][0]["setup"].clone();
+    let setup = golden().data["scenarios"][0]["setup"].clone();
     let log: Log = Rc::new(RefCell::new(Vec::new()));
     let mut m = ControlLayout::new(OscPage::new(OFake::new(&setup, log)));
     m.rebuild();
@@ -792,4 +808,29 @@ fn every_input_row_has_its_live_line_released_and_never_before_a_message() {
     );
     assert_eq!(m.live_line("a1"), "0.46  \u{b7}  last seen 15 min ago");
     assert_eq!(m.live_line("nobody"), "");
+}
+
+/// 09 S131, S155, S156; 04 S49: a Feedback row's add is a step on the one Undo list that
+/// passes the edit lock, so it is made, undone and redone while the profile is running; a
+/// layout step is not. Fails on today's code: the page kept its own list and marked the step
+/// `feedback_only` after the fact.
+#[test]
+fn an_osc_feedback_step_undoes_while_running() {
+    let setup = golden().data["scenarios"][3]["setup"].clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(OscPage::new(OFake::new(&setup, log)));
+    m.rebuild();
+    m.page.b.base.state.locked = true;
+    m.add_group("Pads").unwrap();
+    assert!(!m.can_undo(), "a layout step is refused while running");
+    let key = m.add_feedback("parent:button:1").unwrap();
+    assert!(!key.is_empty(), "the feedback row was added while running");
+    let rows = |m: &Model| m.page.b.read_feedback().len();
+    let added = rows(&m);
+    assert!(m.can_undo(), "the feedback step passes the lock");
+    m.undo().unwrap();
+    assert_eq!(rows(&m), added - 1, "Undo took the row back while running");
+    assert!(m.can_redo());
+    m.redo().unwrap();
+    assert_eq!(rows(&m), added);
 }

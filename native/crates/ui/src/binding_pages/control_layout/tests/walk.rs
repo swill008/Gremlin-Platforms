@@ -12,7 +12,7 @@ use crate::binding_pages::testkit::Log;
 #[test]
 fn random_walk_control() {
     let g = golden();
-    let setup = g["scenarios"]
+    let setup = g.data["scenarios"]
         .as_array()
         .unwrap()
         .iter()
@@ -43,7 +43,7 @@ fn random_walk_control() {
             let item = serde_json::json!({"kind": kind, "id": id, "group": "", "system_name": name, "second_name": "", "label": "", "row_title": name, "choice_label": name});
             m.apply(&format!("Add {name}"), |page| {
                 page.items.push(item);
-                Ok(vec![])
+                Ok(())
             })
             .map(|_| ())
         },

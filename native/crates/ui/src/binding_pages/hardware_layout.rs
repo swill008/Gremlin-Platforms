@@ -3,21 +3,22 @@
 //! The Device Bindings page's rules (D-05-CFG-PAGE, 05 S121-S131): one parent per input
 //! the device's input module claims
 //! (connected inputs only), the layout store (groups, order, names, held unsaved), the Type and
-//! Output filters, the live decoration indexes, the pane-guarded Delete and the announcements
-//! other views hear. The shared rows, Undo and pane are
-//! [`ControlLayout`](super::control_layout::ControlLayout); this page is a
+//! Output filters, the live decoration indexes, **Delete actions…** (one step, 05 S48) and the
+//! announcements other views hear. The shared rows and the page's side of the profile's one Undo
+//! list are [`ControlLayout`](super::control_layout::ControlLayout); this page is a
 //! [`Page`](super::control_layout::Page) over a [`HardwareBackend`].
 //!
 //! No Qt. The device, its module file's claim and layout, the names and the profile come through
 //! [`HardwareEnv`] and [`ProfileAccess`](super::control_layout::ProfileAccess).
 
 use gremlin_core::event::InputType;
+use gremlin_core::profile_model::{normalize_uuid, StepKind, StepPlace};
 use gremlin_core::pytext;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    default_filtering, invalid_type_log, kind_word, parent_key, parse_parent_with, py_int, Event,
-    Filter, InputKey, Item, Leaf, Link, Page, PageError, ProfileAccess, Res, Row, RowChange,
+    default_filtering, kind_word, parent_key, py_int, Event, Filter, InputKey, Item, Leaf, Page,
+    PageError, ProfileAccess, ProfileEdits, Res, Row, RowChange,
 };
 use super::keyboard_layout::{squash, KeyLayout};
 use super::logical_layout::{uuid_text, Claim};
@@ -287,12 +288,13 @@ impl HardwareStore {
         self.writing = false;
     }
 
-    // --- Undo.
+    // --- Undo (a page step's before and after on the profile's one list).
 
     pub fn memento(&self) -> Value {
         let doc = self.layout_doc();
         json!({
             "guid": self.guid,
+            "device_name": self.device_name,
             "layout": {
                 "groups": doc.groups,
                 "order": doc.order,
@@ -302,6 +304,8 @@ impl HardwareStore {
         })
     }
 
+    /// Puts the shown device's layout back from a memento (a refused step's layout part). A step
+    /// undone on the one list comes back through the backend instead ([`held_of_memento`], B1).
     pub fn restore(&mut self, env: &mut dyn HardwareEnv, memo: &Value) {
         if memo["guid"].as_str() != Some(self.guid.as_str()) {
             return;
@@ -574,6 +578,35 @@ impl HardwareStore {
     }
 }
 
+/// What a Device Bindings page step puts back into one device's held layout (B1).
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldWrite {
+    /// The device as the store holds it (`HardwareStore::guid`).
+    pub guid: String,
+    pub device_name: String,
+    pub layout: KeyLayout,
+    /// Every claimed input's key ("button:3") with its name, "" when it has none.
+    pub names: Vec<(String, String)>,
+}
+
+/// B1: a Device Bindings page step's memento as the device's held layout, for any device (the
+/// shown one or not, the user's answer 8 a). The backend's once-registered restore writes it
+/// (`set_pending_layout`) and sends the redraw notice. `None`: the memento names no device.
+pub fn held_of_memento(memo: &Value) -> Option<HeldWrite> {
+    let guid = memo["guid"].as_str().filter(|g| !g.is_empty())?;
+    let layout = &memo["layout"];
+    Some(HeldWrite {
+        guid: guid.to_owned(),
+        device_name: memo["device_name"].as_str().unwrap_or("").to_owned(),
+        layout: KeyLayout {
+            groups: strs(&layout["groups"]),
+            order: strs(&layout["order"]),
+            group_of: pairs(&layout["group_of"]),
+        },
+        names: pairs(&memo["names"]),
+    })
+}
+
 fn strs(v: &Value) -> Vec<String> {
     v.as_array()
         .map(|a| {
@@ -599,8 +632,6 @@ fn pairs(v: &Value) -> Vec<(String, String)> {
 /// What the page tells the outside besides the shared engine's [`Event`]s.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HardwareEvent {
-    /// `paneChanged` (the `paneKey` property).
-    PaneChanged,
     /// `filtersChanged`.
     FiltersChanged,
     /// `deviceChanged`.
@@ -620,17 +651,11 @@ pub trait HardwareBackend: ProfileAccess + HardwareEnv {
     fn hardware_event(&self, event: &HardwareEvent);
     /// `binding_summary.item_note(real, indices)`.
     fn item_note(&self, real: Option<&InputKey>, indices: Option<&[usize]>) -> String;
-    /// `collect_leaves(sequence.root_action)` of one binding (`[]` with no root).
+    /// The leaves of the input's binding number `index` (from 0, in its starts' order): what its
+    /// start reaches.
     fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf>;
-    /// `binding_summary.sequence_is_simple(real, index)`.
-    fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool;
     /// `type_filter_names()`: the Type box's entries.
     fn type_filter_names(&self) -> Vec<String>;
-    /// The edit the Sensitivity window set for [`ControlLayout::apply_edit`] (it changes the
-    /// input's bindings in the profile); a raise is the edit's.
-    fn run_edit(&self) -> Res<()> {
-        Ok(())
-    }
 }
 
 /// The page: the layout store, the Type and Output filters and the backend.
@@ -703,18 +728,18 @@ impl<B: HardwareBackend> HardwarePage<B> {
         NO_DEST.contains(&self.dest_filter.as_str()) || dest == self.dest_filter
     }
 
-    /// `_shown`: the input's sequences the Type and Output filters let through.
-    fn shown(&self, real: Option<&InputKey>) -> Vec<(usize, String, String)> {
-        let listed = self.b.sequences(real);
-        if !self.action_filtering() {
-            return listed;
-        }
+    /// `_shown`: the numbers of the input's bindings (from 0) the Type and Output filters let
+    /// through.
+    fn shown(&self, real: Option<&InputKey>) -> Vec<usize> {
         let Some(real) = real else {
             return Vec::new();
         };
+        let listed = 0..self.b.start_count(real);
+        if !self.action_filtering() {
+            return listed.collect();
+        }
         listed
-            .into_iter()
-            .filter(|(index, _, _)| {
+            .filter(|index| {
                 self.b
                     .sequence_leaves(real, *index)
                     .iter()
@@ -733,12 +758,22 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
         self.b.rows_changed(change);
     }
     fn event(&self, event: &Event) {
-        // `paneModelChanged` is connected to `revisionChanged` and `paneChanged` first.
-        if *event == Event::PaneModelChanged {
-            self.b.event(&Event::RevisionChanged);
-            self.b.hardware_event(&HardwareEvent::PaneChanged);
-        }
         self.b.event(event);
+    }
+    fn step_place(&self) -> StepPlace {
+        StepPlace::DeviceBindings
+    }
+    /// A layout step belongs to the shown device (S1), named in the one id form
+    /// (`normalize_uuid`), as `on_pending` forgets it.
+    fn step_device(&self) -> Option<String> {
+        Some(self.store.guid.as_str())
+            .filter(|g| !g.is_empty())
+            .map(normalize_uuid)
+    }
+    /// The device's held layout, as the backend put it back (B1).
+    fn reload_saved(&mut self) -> Res<()> {
+        self.store.load(&self.b);
+        Ok(())
     }
     fn device_guid(&self) -> String {
         self.store.device_uuid(&self.b)
@@ -825,40 +860,7 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
             ("kind".into(), json!("")),
             ("hwId".into(), json!(0)),
             ("note".into(), json!("")),
-            ("simple".into(), json!(true)),
         ]
-    }
-    fn child_rows(&self, item: &Item, mode: &str) -> Vec<Row> {
-        let real = self.real_item(item, mode);
-        let key = parent_key(item.kind, item.id);
-        let index = item.code.map_or(-1, |c| c.0);
-        self.shown(real.as_ref())
-            .into_iter()
-            .map(|(seq, label, dest)| {
-                let mut row = Row::new(&self.extra_defaults());
-                row.row_kind = "child".into();
-                row.key = format!("child:{}:{}:{}", kind_word(item.kind), item.id, seq);
-                row.title = if label.is_empty() {
-                    "Action".into()
-                } else {
-                    label
-                };
-                row.subtitle = dest;
-                row.parent_key = key.clone();
-                row.group_key = super::control_layout::group_key(item.group.as_deref());
-                row.group_name = item.group_str().to_owned();
-                row.system_name = item.system_name.clone();
-                row.sequence_index = seq as i64;
-                row.extra.insert("deviceIndex".into(), json!(index));
-                row.extra.insert("kind".into(), json!(kind_word(item.kind)));
-                row.extra.insert("hwId".into(), json!(item.id));
-                row.extra.insert(
-                    "simple".into(),
-                    json!(self.b.sequence_is_simple(real.as_ref(), seq)),
-                );
-                row
-            })
-            .collect()
     }
     fn parent_subtitle(&self, item: &Item, _extra: &[Row], mode: &str) -> String {
         let real = self.real_item(item, mode);
@@ -866,9 +868,8 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
     }
     fn parent_fields(&mut self, item: &Item, _extra: &[Row], mode: &str) -> Vec<(String, Value)> {
         let real = self.real_item(item, mode);
-        let shown = self.shown(real.as_ref());
+        let indices = self.shown(real.as_ref());
         let index = item.code.map_or(-1, |c| c.0);
-        let indices: Vec<usize> = shown.iter().map(|(i, _, _)| *i).collect();
         vec![
             ("liveIndex".into(), json!(index)),
             ("deviceIndex".into(), json!(index)),
@@ -888,18 +889,16 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
         filter: &Filter,
         item: &Item,
         _extra_count: usize,
-        action_count: usize,
+        binding_count: usize,
         mode: &str,
     ) -> bool {
-        let real = self.real_item(item, mode);
-        let count = real.as_ref().map_or(0, |r| self.b.sequence_count(r));
         if filter.ungrouped_only && !item.group_str().is_empty() {
             return false;
         }
-        if filter.no_actions && count > 0 {
+        if filter.no_actions && binding_count > 0 {
             return false;
         }
-        if self.action_filtering() && action_count == 0 {
+        if self.action_filtering() && self.shown(self.real_item(item, mode).as_ref()).is_empty() {
             return false;
         }
         self.matches(item, &filter.search, &filter.type_filter)
@@ -923,46 +922,17 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
     fn after_rebuild(&mut self) {
         self.b.hardware_event(&HardwareEvent::FiltersChanged);
     }
-    fn announce(&mut self, links: &[Link]) {
-        let mut indices: Vec<i64> = Vec::new();
-        for link in links {
-            if link.op != "input" {
-                continue;
-            }
-            let Some(key) = &link.key else {
-                continue;
-            };
-            let id = input_key(kind_word(key.kind), key.id);
-            if let Some(index) = self.store.device_index_of(&id) {
-                if self.store.exists(&id) && !indices.contains(&index) {
-                    indices.push(index);
-                }
-            }
-        }
-        self.announcing = true;
-        for index in indices {
-            self.b
-                .hardware_event(&HardwareEvent::InputItemChanged(index));
-        }
-        self.announcing = false;
-    }
-    // 05 S36: Undo/Redo wait while an action is open in the pane.
-    fn undo_waits(&self, pane_open: bool) -> bool {
-        pane_open
-    }
 }
 
 impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
-    /// `setDevice`: shows another device; the pane closes and every Undo step goes (S127).
+    /// `setDevice`: shows another device; the one Undo list keeps its steps (05 S37, S127).
     pub fn set_device(&mut self, guid: &str, device_name: &str) {
         if guid == self.page.store.guid && device_name == self.page.store.device_name {
             return;
         }
-        self.end_pane();
         let page = &mut self.page;
         page.store.set_device(&page.b, guid, device_name);
         self.reset_selection();
-        self.drop_steps();
         self.rebuild();
         self.page.b.hardware_event(&HardwareEvent::DeviceChanged);
     }
@@ -974,10 +944,19 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
         self.rebuild();
     }
 
-    /// `_on_pending`: the module store held, discarded or replaced a change.
+    /// `_on_pending`: the module store held, discarded or replaced a change. A Discard or Replace
+    /// forgets that device's page steps, whichever device is shown (06 S83, S1); the other
+    /// devices' steps stay (8 a).
     pub fn on_pending(&mut self, what: &str, guid: &str) {
         if self.page.store.writing {
             return;
+        }
+        let forget = what == "discarded" || what == "replaced";
+        if forget {
+            let device = Some(guid).filter(|g| !g.is_empty()).map(normalize_uuid);
+            self.page
+                .forget_page_steps(StepPlace::DeviceBindings, device.as_deref());
+            self.page.b.event(&Event::RevisionChanged);
         }
         let key = |g: &str| {
             g.trim()
@@ -990,11 +969,7 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
         }
         let page = &mut self.page;
         page.store.load(&page.b);
-        if what == "discarded" || what == "replaced" {
-            self.on_reloaded();
-        } else {
-            self.rebuild();
-        }
+        self.rebuild();
     }
 
     /// `_on_input_changed`.
@@ -1042,73 +1017,44 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
         self.rebuild();
     }
 
-    /// `_pane_on`: the input the pane edits in the shown mode.
-    fn pane_on(&self, key: &str) -> bool {
-        if !self.has_pane_model() || self.pane_key().is_empty() {
-            return false;
-        }
-        let log = || self.page.event(&invalid_type_log());
-        let open = parse_parent_with(self.pane_key(), log);
-        let asked = parse_parent_with(key, log);
-        if open != asked {
-            return false;
-        }
-        let shadow = self.pane_shadow_mode().unwrap_or_else(|| self.mode());
-        shadow == self.mode()
-    }
-
-    /// `canDelete`.
+    /// `canDelete`: **Delete actions…** has something to delete: the control has a binding in
+    /// the shown mode.
     pub fn can_delete(&self, key: &str) -> bool {
-        !self.pane_on(key)
+        matches!(self.spec(key), Some((_, Some(real))) if self.page.start_count(&real) > 0)
     }
 
-    /// `deleteAction`.
-    pub fn delete_action_guarded(&mut self, parent: &str, index: i64) -> Res<bool> {
-        if self.pane_on(parent) {
-            return Ok(false);
-        }
-        self.delete_action(parent, index)
-    }
-
-    /// `deleteActions`: every action of the input in the shown mode, one Undo step.
+    /// `deleteActions`: the control's whole binding in the shown mode, every start with the boxes
+    /// only they reach, as one step (05 S48, S126).
     pub fn delete_actions(&mut self, parent: &str) -> Res<bool> {
-        if self.pane_on(parent) {
-            return Ok(false);
-        }
         let Some((item, Some(real))) = self.spec(parent) else {
             return Ok(false);
         };
-        let count = self.page.sequence_count(&real);
-        if count == 0 {
+        if self.page.start_count(&real) == 0 {
             return Ok(false);
         }
         let label = format!("Delete actions of {}", item.choice_label);
-        self.apply(&label, |page| {
-            let before = page.snapshot(&real);
-            for _ in 0..count {
-                page.remove_binding(&real, 0)?;
-            }
-            Ok(vec![Link::input(
-                real.clone(),
-                before,
-                page.snapshot(&real),
-            )])
-        })
+        let done = self.apply_profile(
+            &label,
+            StepKind::Wiring,
+            &mut |edits: &mut dyn ProfileEdits| edits.remove_starts(&real).map(|_| ()),
+        )?;
+        if done {
+            self.announce_input(&item);
+        }
+        Ok(done)
     }
 
-    /// The Sensitivity window's write (05 S127): the backend's edit of the input `parent`
-    /// shows in the open profile runs as one Undo step named `label`
-    /// (`layout._apply(lambda: links, label)`). `Ok(false)`: refused or no such input.
-    pub fn apply_edit(&mut self, parent: &str, label: &str) -> Res<bool> {
-        let Some((_, Some(real))) = self.spec(parent) else {
-            return Ok(false);
+    /// Tells the other views this page changed the input's bindings (`inputItemChanged`); the
+    /// model's own listener ignores it.
+    fn announce_input(&mut self, item: &Item) {
+        let Some(index) = self.page.store.device_index_of(&item.identifier) else {
+            return;
         };
-        self.apply(label, |page| {
-            let before = page.snapshot(&real);
-            page.b.run_edit()?;
-            let after = page.snapshot(&real);
-            Ok(vec![Link::input(real.clone(), before, after)])
-        })
+        self.page.announcing = true;
+        self.page
+            .b
+            .hardware_event(&HardwareEvent::InputItemChanged(index));
+        self.page.announcing = false;
     }
 
     /// `keyForDeviceIndex`.
@@ -1118,36 +1064,6 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
             return String::new();
         };
         parent_key(kind_type(&kind), number)
-    }
-
-    /// The `paneKey` property.
-    pub fn pane_key_property(&self) -> String {
-        if self.has_pane_model() {
-            self.pane_key().to_owned()
-        } else {
-            String::new()
-        }
-    }
-
-    /// `commitPane`: also tells the other views the input changed.
-    pub fn commit_pane_announced(&mut self) -> Res<i64> {
-        let index = self.commit_pane()?;
-        if index >= 0 {
-            let key = self.pane_key().to_owned();
-            if let Some(item) = self.item_for(&key) {
-                let device = self
-                    .page
-                    .store
-                    .device_index_of(&item.identifier)
-                    .unwrap_or(-1);
-                self.page.announcing = true;
-                self.page
-                    .b
-                    .hardware_event(&HardwareEvent::InputItemChanged(device));
-                self.page.announcing = false;
-            }
-        }
-        Ok(index)
     }
 }
 

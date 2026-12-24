@@ -5,6 +5,7 @@
 
 use gremlin_core::event::InputType;
 use gremlin_core::json_value::truthy_opt as truthy;
+use gremlin_core::osc_files::{action_ids, set_action_ids};
 use gremlin_core::py_repr::{format_g as num, value_str};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
@@ -15,6 +16,19 @@ use crate::binding_pages::hardware_layout::smap_get;
 use crate::osc_feedback_window as fw;
 use crate::osc_feedback_window::Arg;
 use crate::py_value::{float_value, NumberError};
+
+/// The boxes an Action state source names: one `action`, or every copy of a split Smart Toggle
+/// or Tempo in `actions` (09 S157, S158; core's one reader of the two forms).
+pub(super) fn source_ids(source: &Value) -> Vec<String> {
+    source.as_object().map(action_ids).unwrap_or_default()
+}
+
+/// The first of the source's boxes that is in the profile, with its label.
+fn first_known<'a>(source: &Value, actions: &'a [(String, String)]) -> Option<&'a String> {
+    source_ids(source)
+        .iter()
+        .find_map(|id| smap_get(actions, id))
+}
 
 /// `is_axis_input(mode, enc_output)` (S161).
 pub fn is_axis_input(mode: &str, enc_output: &str) -> bool {
@@ -288,8 +302,8 @@ pub fn placement(row: &Value, actions: &[(String, String)]) -> Option<String> {
             return Some(text);
         }
     }
-    if kind == Some("action_state") && truthy(source.get("action")) {
-        return smap_get(actions, &value_str(&source["action"])).cloned();
+    if kind == Some("action_state") {
+        return first_known(source, actions).cloned();
     }
     None
 }
@@ -328,17 +342,10 @@ pub fn feedback_what(
                 None => "an OSC input's value".to_owned(),
             }
         }
-        "action_state" => {
-            let id = if truthy(source.get("action")) {
-                shown(&source["action"])
-            } else {
-                String::new()
-            };
-            match smap_get(actions, &id).filter(|l| !l.is_empty()) {
-                Some(label) => format!("{label}'s state"),
-                None => "an action's state".to_owned(),
-            }
-        }
+        "action_state" => match first_known(source, actions).filter(|l| !l.is_empty()) {
+            Some(label) => format!("{label}'s state"),
+            None => "an action's state".to_owned(),
+        },
         "paused" => "Running / Paused".to_owned(),
         other => other.to_owned(),
     }
@@ -361,18 +368,13 @@ pub fn feedback_title(
     )
 }
 
-/// `action_missing`: an Action state row whose action isn't in the current profile (S158).
+/// `action_missing`: an Action state row none of whose boxes is in the current profile (S158).
 pub fn action_missing(row: &Value, actions: &[(String, String)]) -> bool {
     let source = &row["source"];
     if source["kind"].as_str() != Some("action_state") {
         return false;
     }
-    let id = if truthy(source.get("action")) {
-        value_str(&source["action"])
-    } else {
-        String::new()
-    };
-    smap_get(actions, &id).is_none()
+    first_known(source, actions).is_none()
 }
 
 pub(super) fn arg_text(arg: &Arg) -> String {
@@ -456,11 +458,12 @@ pub fn set_field(
         }
         "action" => {
             let t = text(value);
-            if t.is_empty() {
-                source.remove("action");
+            let ids: &[String] = if t.is_empty() {
+                &[]
             } else {
-                source.insert("action".into(), json!(t));
-            }
+                std::slice::from_ref(&t)
+            };
+            set_action_ids(&mut source, ids);
         }
         "showUnder" => {
             let t = text(value);
