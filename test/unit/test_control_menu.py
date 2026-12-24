@@ -16,6 +16,16 @@ run on the same stand-in page
 they matched in every case but PB2's Clear Name. Since then a single row
 also gets Find uses… after History (Search, D-01-SEARCH).
 
+BINDING-FLOW stage 1 (16 S132, S133, S149; 13 S163): Add Action is gone from
+every row menu; a row menu holds, in this order, Undo, Redo; Edit in Flow
+Editor, Insert; Rename, Clear Name, History, Find uses…; Module Setup…
+(Device Bindings), Appearance…; and the row's delete (red, the last of these
+items), with the Group, Groups and Order sections below. The exact text of
+the group and empty-list menus is still pinned by control_menu_expected.json
+(they did not change); a row menu is pinned by its order and ids below
+(test_row_menu_follows_the_new_order), so the menu's kind of control for
+Insert (a submenu or a list) is the page's and not this file's.
+
 QML needs a QGuiApplication, so the checks run in a child process (this file
 run as a script) printing "RESULT <json>".
 """
@@ -56,7 +66,6 @@ _SCENARIOS: dict[str, dict] = {
         "picked": ["dev:axis:3"],
     },
     "row-locked": {"_menuOnRow": True, "editorLocked": True, "picked": _ONE},
-    "row-pane-open": {"_menuOnRow": True, "actionOpen": True, "picked": _ONE},
     "group": {"_menuOnGroup": True},
 }
 
@@ -123,11 +132,11 @@ def _smoke(capture: bool) -> None:
                 else:
                     obj.setProperty(prop, value)
             entry = {"new": json.loads(ev("dump(newMenu())"))}
+            entry["ids"] = json.loads(ev("idsOf(newMenu())"))
             if capture:
                 entry["old"] = json.loads(ev("dump(oldMenu())"))
             res[name] = entry
         res["runs"] = json.loads(ev("runRows()"))
-        res["action"] = json.loads(ev(f"actionDump({json.dumps(page)})"))
         out[page] = res
     print("RESULT " + json.dumps(out), flush=True)
 
@@ -154,28 +163,104 @@ def _run(tmp_path: pathlib.Path) -> dict:
 
 
 def test_standard_menu_matches_each_page(tmp_path: pathlib.Path) -> None:
+    # The empty list and a group did not change (16 S132 touches a row's menu
+    # only), so they stay pinned in full.
     out = _run(tmp_path)
     path = _HERE / "control_menu_expected.json"
     expected = json.loads(path.read_text(encoding="utf-8"))
     for page in _FILES:
         assert "error" not in out[page], out[page]
-        for name in _SCENARIOS:
+        assert set(expected[page]) == {"empty", "empty-locked", "group"}
+        for name in expected[page]:
             assert out[page][name]["new"] == expected[page][name], (page, name)
 
 
-def test_device_bindings_gains_clear_name(tmp_path: pathlib.Path) -> None:
-    # PB2: the only change from today; the rest of its Row section is as before.
+def _flat(menu: dict) -> tuple[list[str], list[str]]:
+    """(the shown rows in order: header, quick, then each section's items;
+    the section keys in order) of a dumped menu."""
+    rows = [h.split("|")[0] for h in menu["header"]]
+    rows += [r.split("|")[1] for r in menu["quick"]]
+    keys = []
+    for section in menu["sections"]:
+        keys.append(section[0].split("|")[0])
+        rows += [r.split("|")[1] for r in section[1:]]
+    return rows, keys
+
+
+_S132 = [
+    "Undo",
+    "Redo",
+    "Edit in Flow Editor",
+    "Insert",
+    "Rename",
+    "Clear Name",
+    "History",
+    "Find uses…",
+    "Appearance…",
+]
+
+
+def test_row_menu_follows_the_new_order(tmp_path: pathlib.Path) -> None:
+    """16 S132 on all four pages: no Add Action; the shared rows in S132's
+    order; the row's delete after Appearance… and before the Group section.
+    Fails today: Add Action is the first row, there is no Edit in Flow Editor or
+    Insert, and Clear Name sits in the Row section after Appearance…."""
+    out = _run(tmp_path)
+    for page in _FILES:
+        for name in ("row", "row-no-name", "row-axis"):
+            rows, keys = _flat(out[page][name]["new"])
+            assert "Add Action" not in rows, (page, name, rows)
+            at = [rows.index(t) for t in _S132]  # also fails on a missing row
+            assert at == sorted(at), (page, name, rows)
+            doomed = [
+                r
+                for r, line in zip(rows, _danger(out[page][name]["new"]))
+                if line and r != "Delete Group"
+            ]
+            assert doomed, (page, name, "the row's delete is red")
+            assert rows.index(doomed[0]) > rows.index("Appearance…"), (page, name)
+            # Group, Groups and Order stay below the listed items.
+            assert rows.index(doomed[0]) < rows.index("Group as"), (page, name)
+            assert [k for k in keys if k in ("group", "groups", "order")][-3:] == [
+                "group",
+                "groups",
+                "order",
+            ], (page, name, keys)
+
+
+def _danger(menu: dict) -> list[bool]:
+    """Whether each shown row (as _flat lists them) is red."""
+    flags = [False] * len(menu["header"])
+    flags += [r.endswith("|danger") for r in menu["quick"]]
+    for section in menu["sections"]:
+        flags += [r.endswith("|danger") for r in section[1:]]
+    return flags
+
+
+def test_device_bindings_row_menu_in_full(tmp_path: pathlib.Path) -> None:
+    # Module Setup… is where it is today (between Find uses… and Appearance…);
+    # Delete actions… is red and the last of the listed items; the Group,
+    # Groups and Order sections follow it (16 S132).
     menus = _run(tmp_path)["device-bindings"]
-    row = menus["row"]["new"]["sections"][0]
-    assert row == [
-        "row|Row",
-        "action|Clear Name|on",
-        "action|Delete actions…|on|danger",
+    rows, keys = _flat(menus["row"]["new"])
+    assert rows[: rows.index("Delete actions…") + 1] == [
+        *_S132[:8],
+        "Module Setup…",
+        "Appearance…",
+        "Delete actions…",
     ]
-    many = menus["row-many"]["new"]["sections"][0]
-    assert many == ["row|Row", "action|Clear Name|on"]
-    unnamed = menus["row-no-name"]["new"]["sections"][0]
-    assert unnamed[1] == "action|Clear Name|off"
+    assert keys[-3:] == ["group", "groups", "order"]
+
+
+def test_rows_run_declared_ids(tmp_path: pathlib.Path) -> None:
+    # 13 S163: Edit in Flow Editor runs <page>.row.editInFlow; the old
+    # <page>.row.addAction is not declared. (The Insert rows' own id,
+    # <page>.row.insertItem, depends on how ROWS-QML builds the submenu.)
+    out = _run(tmp_path)
+    for page in _FILES:
+        ids = out[page]["row"]["ids"]
+        assert ids.get("Edit in Flow Editor", "").endswith(".row.editInFlow"), (page, ids)
+        assert not any(v.endswith(".row.addAction") for v in ids.values()), page
 
 
 def test_rows_run_the_page_handlers(tmp_path: pathlib.Path) -> None:
@@ -193,21 +278,6 @@ def test_rows_run_the_page_handlers(tmp_path: pathlib.Path) -> None:
         else:
             assert "renameGroup" in calls
             assert "clearName dev:button:1 Button 1 Fire" in calls
-        assert out[page]["action"] == {
-            "menu": {
-                "kind": page + "-action",
-                "title": "Remap",
-                "header": [],
-                "quick": ["action|Open|on", "action|Delete|on|danger"],
-                "sections": [],
-            },
-            # Open and Delete run the page's declared actions (<kind>.action.open
-            # / .action.delete), which call its open and ask-delete handlers.
-            "calls": [
-                "openAction dev:button:1 0",
-                "deleteAction dev:button:1 0",
-            ],
-        }
 
 
 if __name__ == "__main__":

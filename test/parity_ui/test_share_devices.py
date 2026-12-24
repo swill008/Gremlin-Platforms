@@ -392,8 +392,15 @@ def sender_module(png_name: str) -> str:
 
 
 def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
-    """Device Bindings of the stick > Button 21 > its Play Sound action >
-    Select File (answered with `wav`) > OK."""
+    """Device Bindings of the stick > Button 21 > Edit in Flow Editor (the row's
+    declared `bindings.row.editInFlow`) > its Play Sound box > its settings
+    editor (`flowEditor.box.edit`) > Select File (answered with `wav`) > OK.
+
+    16 S54, S163 and 13 S163, S167, S174: the tree editor's pane (the old
+    `bindings.action.open` and `editor.pane.ok`) is gone; the form opens from
+    the Binding Flow Editor window and declares its actions under that window.
+    Fails today: neither `bindings.row.editInFlow` nor `flowEditor.box.edit`
+    exists."""
     main = ch.main_title(program)
     wtools.resize(ui, main, 1000, 2400)
     ch.wait_card(ui, program, NAME)
@@ -411,27 +418,49 @@ def pick_sound_in_editor(ui: Ui, program: Program, wav: Path) -> None:
         for i in items
         if i["name"] == "rowName" and re.search(r"\b21\b", str(i["text"]))
     )
-    # The action's line shows after the row is picked; then its editor opens.
     ui.act(main, "bindings.select", row=str(row["text"]))
-    wtools.wait(
-        ui,
-        main,
-        lambda r: any(i["text"] == "Play Sound" for i in r),
-        "the Play Sound line",
+    ui.act(main, "bindings.row.editInFlow", row=str(row["text"]))
+    # The one Binding Flow Editor window (title: "<program> - Binding Flow
+    # Editor - <profile file>", 16 S54).
+    editor = _wait_title(ui, "Binding Flow Editor")
+    # The Play Sound box of that control: its id comes from the control API.
+    start = next(
+        b
+        for b in program.call("bindings.list")["bindings"]
+        if "Play Sound" in [str(x) for x in b.get("actions", [])]
+        and b.get("device_name") == NAME
     )
-    ui.act(main, "bindings.action.open", row=str(row["text"]), action=0)
+    box = next(
+        x
+        for x in program.call("bindings.get", id=start["id"])["boxes"]
+        if x["kind"] == "play-sound"
+    )
+    ui.act(editor, "flowEditor.box.edit", box=box["id"])
     wtools.wait(
         ui,
-        main,
+        editor,
         lambda r: any(i["text"] == SELECT_FILE for i in r),
         "Select File in the Play Sound editor",
     )
     program.call("test.answer_dialog", path=str(wav))
-    ui.act(main, "editor.playSound.select.file")
+    ui.act(editor, "editor.playSound.select.file")
     kept = ph.modules(program) / NAME / "sounds" / wav.name
     wait_until(f"{kept} (the sound kept in the stick's folder)", kept.is_file)
-    ui.act(main, "editor.pane.ok")
+    ui.act(editor, "flowEditor.box.ok")
+    ui.close(editor)
     program.call("command.run", id="view.home")
+
+
+def _wait_title(ui: Ui, part: str) -> str:
+    """The title of the shown window that contains `part`, waiting for it."""
+    found: list[str] = []
+
+    def shown() -> bool:
+        found[:] = [t for t in ui.shown_titles() if part in t]
+        return bool(found)
+
+    wait_until(f"a window titled '{part}'", shown)
+    return found[0]
 
 
 def logical_rows(data: bytes | None) -> list[tuple[str, int, str]]:

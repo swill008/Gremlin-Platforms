@@ -5,24 +5,23 @@
 """To-do 219 (13 S119-S123, S129): the buttons that were Qt's stock OK and
 Cancel are the program's own, with declared actions. Each test runs the
 action and checks what the click gives (the box closes; the value is kept or
-not). Each fails on a build without the actions (not_found)."""
+not). Each fails on a build without the actions (not_found).
+
+The Merge Axis and Dual Axis Deadzone Rename box tests are gone (16 S52, S128
+and 13 S166: the two forms keep only First axis and Second axis, the eight
+`editor.mergeAxis.rename.*`, `editor.dualAxisDeadzone.rename.*` and `.add.*`
+ids are removed, and the pane they ran in, `bindings.action.open` and
+`editor.pane.close`, no longer exists)."""
 
 from __future__ import annotations
 
 import time
 from pathlib import Path
 
-from behaviour.harness import (  # pyright: ignore[reportMissingImports]
-    STICK,
-    USER_SEED,
-    Program,
-)
+from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
-from . import card_helpers as ch
 from . import pack_helpers as ph
-from . import wtools
 from .harness import POLL_S, WAIT_S, Ui
-from .test_share_devices import PROFILES
 
 OPTIONS = "Options"
 PROCESS = "C:\\Games\\Test Game\\game.exe"  # the test rig's one running program
@@ -98,112 +97,6 @@ def test_process_cancel_closes_the_list_and_keeps_the_old_program(
     # Nothing to answer once it is closed.
     refused = ui.call("action.run", window=OPTIONS, action="options.autoLoad.processOk")
     assert refused["ran"] is False
-
-
-# --- Merge Axis and Dual Axis Deadzone: the Rename box ------------------------
-
-
-def _open_axis_editor(program: Program, ui: Ui, profile: str) -> str:
-    """Loads a behaviour profile (axis 1 of the Test Stick, one action) and
-    opens the editor of X Axis; returns the main window's title."""
-    # The Device Pack tests leave the Test Stick's module claiming buttons only
-    # (pack_helpers.restore_seed); this editor needs its axes as first started.
-    ph.write_if_changed(
-        ph.modules(program) / STICK / "module.json",
-        (USER_SEED / "Gremlin Platforms" / "modules" / STICK / "module.json").read_text(
-            encoding="utf-8"
-        ),
-    )
-    path = program.home / "profiles" / profile
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(
-        (PROFILES / profile).read_text(encoding="utf-8-sig"), encoding="utf-8"
-    )
-    if program.call("state").get("unsaved"):
-        # A test run before left the open profile changed: keep it, as the program
-        # asks before another profile is loaded.
-        program.call("profile.save")
-    program.call("profile.load", path=str(path))
-    program.call("command.run", id="view.home")
-    main = ch.main_title(program)
-    ch.wait_card(ui, program, STICK)
-    ui.act(main, "home.card.open", row=STICK)
-    wtools.wait(
-        ui, main, lambda r: any(i["text"] == "X Axis" for i in r), "the X Axis row"
-    )
-    ui.act(main, "bindings.select", row="X Axis")
-    ui.act(main, "bindings.action.open", row="X Axis", action=0)
-    return main
-
-
-def _rename_box_case(
-    program: Program,
-    ui: Ui,
-    profile: str,
-    kind: str,
-    opener: str,
-    field: str,
-    accept: bool,
-) -> None:
-    main = _open_axis_editor(program, ui, profile)
-    accept_id = f"editor.{kind}.rename.accept"
-    cancel_id = f"editor.{kind}.rename.cancel"
-    _wait_enabled(ui, main, f"editor.{kind}.rename.{opener}", True)
-    assert not _enabled(ui, main, accept_id)
-    assert not _enabled(ui, main, cancel_id)
-    ui.act(main, f"editor.{kind}.rename.{opener}")
-    _wait_enabled(ui, main, accept_id, True)
-    assert _enabled(ui, main, cancel_id)
-    name = "Renamed"
-    wtools.click(ui, main, field)  # real click: focuses the box to type in
-    wtools.key(ui, main, "ctrl+a", item=field)
-    wtools.key(ui, main, " ".join(name), item=field)
-    ui.act(main, accept_id if accept else cancel_id)
-    _wait_enabled(ui, main, accept_id, False)
-    assert not _enabled(ui, main, cancel_id)
-    shown = [str(i.get("text")) for i in ui.read(main)]
-    assert (name in shown) is accept, shown
-    ui.act(main, "editor.pane.close")
-
-
-def test_merge_axis_rename_accept_takes_the_name(program: Program, ui: Ui) -> None:
-    _rename_box_case(
-        program, ui, "merge_axis.xml", "mergeAxis", "mergeAxis", "mergeAxisLabel", True
-    )
-
-
-def test_merge_axis_rename_cancel_keeps_the_name(program: Program, ui: Ui) -> None:
-    _rename_box_case(
-        program, ui, "merge_axis.xml", "mergeAxis", "mergeAxis", "mergeAxisLabel", False
-    )
-
-
-def test_dual_axis_deadzone_rename_accept_takes_the_name(
-    program: Program, ui: Ui
-) -> None:
-    _rename_box_case(
-        program,
-        ui,
-        "avjoy_dual_axis_deadzone.xml",
-        "dualAxisDeadzone",
-        "deadzone",
-        "dualAxisDeadzoneLabel",
-        True,
-    )
-
-
-def test_dual_axis_deadzone_rename_cancel_keeps_the_name(
-    program: Program, ui: Ui
-) -> None:
-    _rename_box_case(
-        program,
-        ui,
-        "avjoy_dual_axis_deadzone.xml",
-        "dualAxisDeadzone",
-        "deadzone",
-        "dualAxisDeadzoneLabel",
-        False,
-    )
 
 
 # --- Device Pack: the Import Ignored notice (message.ok) ----------------------

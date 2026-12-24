@@ -65,6 +65,9 @@ WINDOW_COMMANDS = [
     "tools.deviceLibrary",
     "tools.devicePack",
     "tools.deviceMappingEditor",
+    # 16 S54, S141, S143: one Binding Flow Editor window, opened with no
+    # arguments as it was left (stage 1).
+    "tools.bindingFlowEditor",
     "tools.autoMappingTool",
     "tools.manageModes",
     "tools.search",

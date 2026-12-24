@@ -37,8 +37,12 @@ def open_editor(
     program: Program, ui: Ui, profile: str, kind: str, number: int, line: str
 ) -> str:
     """Loads a behaviour profile onto a stick, opens its Device Bindings, picks
-    the row of `kind` `number` and opens the action line `line`; returns the
-    main window's title (the editor is shown in it)."""
+    the row of `kind` `number`, opens it in the Binding Flow Editor and opens the
+    settings editor of its box named `line`; returns the Binding Flow Editor's
+    title (the editor is shown in it, not in the main window).
+
+    Fails today: the pane's click path is gone with the tree editor, and
+    `bindings.row.editInFlow` and `flowEditor.box.edit` do not exist yet."""
     stick = make_stick(
         program,
         f"Off Box {profile[:-4]}",
@@ -70,22 +74,39 @@ def open_editor(
     row = next(
         i for i in items if i["name"] == "rowName" and re.search(word, str(i["text"]))
     )
-    for count in (1, 2):
-        wtools.click(ui, main, wtools.centre(row), count=count)
-        try:
-            wtools.wait(
-                ui,
-                main,
-                lambda r: any(i["text"] == line for i in r),
-                f"the {line} line",
-                timeout_s=4.0,
-            )
-            break
-        except AssertionError:
-            continue
-    shown = next(i for i in wtools.read(ui, main) if i["text"] == line)
-    wtools.click(ui, main, wtools.centre(shown))
-    return main
+    # 16 S54, S163, 13 S167, S174: a row opens nothing in the page; Edit in Flow
+    # Editor opens the one Binding Flow Editor window at the row's control, and
+    # the box's settings editor opens from there (`flowEditor.box.edit`),
+    # declaring its actions under that window.
+    ui.act(main, "bindings.select", row=str(row["text"]))
+    ui.act(main, "bindings.row.editInFlow", row=str(row["text"]))
+    editor = next_title(ui, "Binding Flow Editor")
+    start = next(
+        b
+        for b in program.call("bindings.list")["bindings"]
+        if b.get("device_name") == stick.name
+        and kind in str(b.get("input"))
+        and str(b.get("input")).endswith(str(number))
+    )
+    box = next(
+        x
+        for x in program.call("bindings.get", id=start["id"])["boxes"]
+        if x["name"] == line
+    )
+    ui.act(editor, "flowEditor.box.edit", box=box["id"])
+    return editor
+
+
+def next_title(ui: Ui, part: str) -> str:
+    """The title of the shown window that contains `part`, waiting for it."""
+    found: list[str] = []
+
+    def shown() -> bool:
+        found[:] = [t for t in ui.shown_titles() if part in t]
+        return bool(found)
+
+    wait_until(f"a window titled '{part}'", shown)
+    return found[0]
 
 
 def has(ui: Ui, main: str, name: str) -> Item:

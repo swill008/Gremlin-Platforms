@@ -88,7 +88,8 @@ def test_the_ids_are_unique_and_the_editors_are_declared() -> None:
     assert len(ids) == len(set(ids))
     assert all(str(e["id"]).startswith(f"{e['kind']}.") for e in entries)
     by_id = {e["id"]: e for e in entries}
-    assert by_id["editor.bindingAction"]["args"] == ["device", "binding"]
+    # 16 S150, 13 S166: the tree editor's open id goes with the pane.
+    assert "editor.bindingAction" not in by_id
     assert by_id["editor.sensitivity"]["args"] == ["device"]
     assert by_id["page.keyboard"]["args"] == []
     assert by_id["page.deviceBindings"]["args"] == ["device"]
@@ -158,3 +159,40 @@ def test_the_open_ids_have_their_own_two_backend_calls() -> None:
     assert 'backend_call(p, "open_id_list"' in RUST_CTL_CALLS.read_text(
         encoding="utf-8"
     )
+
+
+def test_the_flow_editor_opens_by_its_tools_id_not_the_pane_id() -> None:
+    """13 S162, 16 S54, S141, S143, S150: the Binding Flow Editor is the main
+    window's tools.bindingFlowEditor command (Tools > Mapping, beside the Device
+    Mapping Editor, which is a tools.* window id too), opened by `window.open`
+    like the other tools windows; the pane's `editor.bindingAction` open id and
+    its helper functions are gone. Fails today: no such command, and
+    open_ids.js still declares and runs the pane."""
+    commands = _text("main_commands.js")
+    ids = _text("open_ids.js")
+    entry = re.search(
+        r'\{\s*id:\s*"tools\.bindingFlowEditor",\s*text:\s*"([^"]*)",\s*'
+        r'group:\s*"([^"]*)",\s*window:\s*true',
+        commands,
+    )
+    assert entry, "tools.bindingFlowEditor is not a window command"
+    assert entry.group(1) == "Binding Flow Editor"  # no "..." (16 S143)
+    assert entry.group(2) == "Tools \u203a Mapping"
+    # It follows Device Mapping Editor and comes before Auto Mapping Tool.
+    order = [
+        commands.index(f'id: "{i}"')
+        for i in (
+            "tools.deviceMappingEditor",
+            "tools.bindingFlowEditor",
+            "tools.autoMappingTool",
+        )
+    ]
+    assert order == sorted(order)
+    # The pane's open id and its functions are gone (SHELL deletes them).
+    for gone in ("editor.bindingAction", "_openBindingAction", "_bindingActionShows"):
+        assert gone not in ids, gone
+    # Stage 1 has no Action Library command (16 S143; it comes with stage 2).
+    assert "tools.actionLibrary" not in commands
+    # The one window opens through MainWindows.qml (16 S54: one window).
+    windows = _text("MainWindows.qml")
+    assert "function openBindingFlowEditor(" in windows

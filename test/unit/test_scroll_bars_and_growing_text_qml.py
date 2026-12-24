@@ -213,11 +213,13 @@ def _grow_problems(path: pathlib.Path) -> list[str]:
 # cut and a width limit, fixed words are not counted: GF-4), not
 # fixed yet, per file: a ratchet. A file may not get MORE of them; when one is fixed
 # its count here must go down (the test fails on a stale number): the list only shrinks.
+# ActionPane.qml and ActionSelector.qml are not listed: the tree editor's files are deleted
+# (16 S124, S131, S150). The counts of ConditionAction, DualAxisDeadzoneAction,
+# OptionActionSequenceOrdering, ControlTree, DeviceBindingsPage and LogicalPage move when
+# the QML groups' changes are merged; the failing run prints "(known, now)" for each.
 # Not this job's files (LiveLogTrace*, WindowLogFiles, the Save Diagnostics pieces) have
 # their own fix jobs; their entries go when those land.
 _KNOWN_UNFIXED = {
-    "ActionPane.qml": 1,
-    "ActionSelector.qml": 1,
     "ConditionAction.qml": 1,
     "ConfigGroup.qml": 1,
     "ConfigSection.qml": 1,

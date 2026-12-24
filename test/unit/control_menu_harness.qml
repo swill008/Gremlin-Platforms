@@ -11,7 +11,6 @@ import "control_menu.js" as ControlMenu
 Item {
     id: _root
     property bool editorLocked: false
-    property bool actionOpen: false
     property bool displayOpen: false
     property string _menuKey: "dev:button:1"
     property string _menuTitle: "Button 1"
@@ -46,6 +45,11 @@ Item {
         function sortByName() { _root.log("sortName") }
         function sortGroupNames() { _root.log("sortGroups") }
         function setUserName(k, v) { _root.log("setUserName " + k + "=" + v) }
+        // The row calls the pages' bridges declare (16 S149, ROWS-BRIDGE:
+        // edit_in_flow, insert_kinds, insert_item).
+        function editInFlow(k) { _root.log("editInFlow " + k) }
+        function insertKinds() { return JSON.stringify([{ tag: "tempo", name: "Tempo" }]) }
+        function insertItem(k, item) { _root.log("insertItem " + k + " " + item) }
         function findQuery(k) { return { kind: "input", deviceGuid: "dev", inputType: 3, inputId: k } }
     }
     QtObject {
@@ -68,8 +72,6 @@ Item {
         return keys.filter(function(k) { return _layout.canDelete(k) })
     }
     function _selectedKeys() { return _picked.length > 0 ? _picked.slice() : [_menuKey] }
-    function _openNewPane(k, t) { log("newPane " + k) }
-    function addAction(k, t) { log("addAction " + k) }
     function _assignHardware() { log("assign") }
     function _renameRow() { log("renameRow") }
     function _renameGroup() { log("renameGroup") }
@@ -96,17 +98,13 @@ Item {
     function openTouchOsc() { log("touchOsc") }
     function listen() { log("listen") }
     function askClear() { log("askClear") }
-    function _openPane(p, s, t) { log("openPane " + p + " " + s) }
-    function openAction(p, s, t) { log("openAction " + p + " " + s) }
-    function deleteActionAsked(p, s, t) { log("deleteAction " + p + " " + s) }
-    function _askDeleteAction(p, s, t) { log("deleteAction " + p + " " + s) }
 
     // ControlMenu.standardMenu with the page's actions declared first, as
     // the real pages do (their rows run those actions).
     function stdMenu(opts) {
         opts.actionKey = opts.kind
         var specs = ControlMenu.standardActions(_root, opts.kind, {
-            layout: opts.layout, tree: _tree, addAction: opts.addAction,
+            layout: opts.layout, tree: _tree,
             clearName: opts.clearName, renameGroup: opts.renameGroup,
             sortSystemLabel: opts.sortSystemLabel })
         _actionOwner = ControlMenu.declare(_root, opts.kind, specs)
@@ -143,7 +141,7 @@ Item {
     }
 
     function reset() {
-        editorLocked = false; actionOpen = false; displayOpen = false
+        editorLocked = false; displayOpen = false
         _menuKey = "dev:button:1"; _menuUser = "Fire"
         _menuOnRow = false; _menuOnGroup = false
         _layout.canDel = true; _picked = []; _tree.picked = []; calls = []
@@ -176,17 +174,16 @@ Item {
                                 groupDialog: _groupDialog.visible })
     }
 
-    function actionDump(kind) {
-        // The rows run <kind>.action.open / .action.delete, declared as a page does.
-        var specs = ControlMenu.standardActions(_root, kind, {
-            layout: _layout, tree: _tree, addAction: function() { },
-            openAction: function(k, s, t) { openAction(k, s, t) } })
-        _actionOwner = ControlMenu.declare(_root, kind, specs)
-        var m = ControlMenu.actionMenu({ kind: kind, title: _actionTitle,
-            page: _root, key: kind, row: _menuKey, seq: 0 })
-        calls = []
-        m.quick[0].run()
-        m.quick[1].run()
-        return JSON.stringify({ menu: JSON.parse(dump(m)), calls: calls })
+    // The actionId of every row of a menu by its text, for the declared ids
+    // the rows run (13 S163).
+    function idsOf(m) {
+        var all = m.quick.concat(m.header)
+        for (var s = 0; s < m.sections.length; s++)
+            all = all.concat(m.sections[s].items)
+        var out = {}
+        all.forEach(function(it) {
+            if (it) out[it.text !== undefined ? it.text : it.label] = it.actionId || ""
+        })
+        return JSON.stringify(out)
     }
 }
