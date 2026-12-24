@@ -170,3 +170,4 @@ Later overnight decisions, pass 4 (2026-12-24; taken as recommended under your a
 - A proposal for later, not done (needs a picture first): what View > Device Bindings shows when there are no devices at all (greyed, an empty-state screen with a next step, or the Logical Device page instead).
 - Waits for you (a safety rule): in a test copy, a zip path typed by hand outside the test home is still accepted; refusing it would make 13 S137 / 16 S283 stricter. The default the window suggests is now always inside the test home.
 - Answered by you on the box (04:09): Windows Update on the build VM is paused until 2026-12-31 and automatic updates are off by policy. To do after the install: turn it back on (the undo is in the box's notes\decisions.md).
+- ANSWERED by you (04:14, "then approved as recommended"): in a test copy a zip outside the test home is refused; Save Zip and Convert is greyed with "In a test copy the zip must be inside the test home." (13 S137, 16 S283).

@@ -948,7 +948,7 @@ The drags (statements S202 to S207, one each):
 
 #### Step 1: the zip
 
-- **S283** The window should show, under "Save the original files as a zip, in case you want to go back to an older version:", a path box with the suggested name `Gremlin Platforms old layout <date>.zip` in the person's Documents folder and a **Choose…** button that opens a normal Save dialog; the person may type or choose any other place. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (L)] (not built yet: BINDING-FLOW stage 1) [test: to be written] Picture 12.
+- **S283** The window should show, under "Save the original files as a zip, in case you want to go back to an older version:", a path box with the suggested name `Gremlin Platforms old layout <date>.zip` in the person's Documents folder and a **Choose…** button that opens a normal Save dialog; the person may type or choose any other place. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (L)] (not built yet: BINDING-FLOW stage 1) [test: to be written] Picture 12. A test copy suggests its own home's Documents folder and refuses a zip outside the test home (13 S137). [changed 2026-12-24, user: "then approved as recommended" (the test-copy zip question, 04:14)]
 
 - **S284** **Save Zip and Convert** should be greyed out while the path box is empty or the place can't be written to, and one short line should say which. Nothing is moved or converted until it is chosen. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (L)] (not built yet: BINDING-FLOW stage 1) [test: to be written] Picture 12, legend 2.
 
