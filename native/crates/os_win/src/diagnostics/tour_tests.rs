@@ -1095,7 +1095,8 @@ fn an_unreadable_logs_folder_is_told_by_the_listing() {
     // A real refusal carries its Windows code (ERROR_ACCESS_DENIED = 5), as a folder read gives it.
     let denied = std::io::Error::from_raw_os_error(5);
     let why = file_rows::sorted_paths(dir, Err(denied)).expect_err("a problem, not an empty list");
-    assert!(why.contains("C:\\data\\logs"), "{why}");
+    // The Windows-style error writes the path as Python's repr does: each \ doubled.
+    assert!(why.contains(r"C:\\data\\logs"), "{why}");
     let sorted = file_rows::sorted_paths(
         dir,
         Ok(vec![PathBuf::from("b.log"), PathBuf::from("A.log")]),
