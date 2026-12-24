@@ -559,7 +559,9 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
         start: "s1".to_owned(),
         n: u32::try_from(row.binding_index + 1).unwrap(),
     };
-    let own = m.backend.rows();
+    // The row's own text, from a second backend: the program sets the loops once, before the
+    // results are first read, so this one must not read them before its loops are set.
+    let own = made(false).backend.rows();
     let before = own
         .iter()
         .find(|r| r.source == "open")
@@ -580,10 +582,10 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
     assert_eq!(after.text, "Tempo, Map to vJoy");
     assert_ne!(after.text, before);
     // Its findings and its handle are the row's own.
-    assert_eq!(
-        m.backend.findings(std::slice::from_ref(after))[0][0].check,
-        "loop"
-    );
+    // (The loop line comes after the row's other findings, here "notPlugged".)
+    let findings = m.backend.findings(std::slice::from_ref(after));
+    let checks: Vec<&str> = findings[0].iter().map(|f| f.check.as_str()).collect();
+    assert!(checks.contains(&"loop"), "{checks:?}");
     let others = shown
         .iter()
         .filter(|r| r.text == "Tempo, Map to vJoy")
