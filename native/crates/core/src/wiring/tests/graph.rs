@@ -203,17 +203,19 @@ fn switch(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> 
     Ok(Some(Box::new(PointSwitch)))
 }
 
-/// 05 S145 (E3-5): a Condition inside a Wait loop (`w` -> `sw`, and back to `w` through `x` on
-/// the point `a`) resets what its point left running, but not the loop it sits in: `x` and `w`
-/// lead back to it and are not reset, so the Wait loop goes on; `y`, and `z`, which leads back
-/// only through an unknown box, are reset once. Fails on 6fe5cab42: the walk followed `x` back
-/// to `w` and reset both, and a Wait box's reset ends its loop.
+/// 05 S145 (E3-5): a Condition inside a Wait loop (`sw`, then `x` on its point `a`, the Wait
+/// box `w` and back to `sw`) resets what its point left running, but not the loop it sits in:
+/// `x` and `w` lead back to it and are not reset, so the Wait loop goes on; `y`, and `z`, which
+/// leads back only through an unknown box, are reset once. The Condition runs while `w` is
+/// not running, as in a round of its loop (its timer sends, the box itself is at rest). Fails
+/// on 6fe5cab42: the walk followed `x` back to `w` and reset both, and a Wait box's reset ends
+/// its loop.
 #[test]
 fn reset_point_leaves_the_loop_its_condition_sits_in() {
     let p = profile(
         &[("axis", "Default", "1", "r1", "")],
         &[
-            root("r1", &["w"]),
+            root("r1", &["sw"]),
             linked(action("w", "wait", &[]), &connects("w", "out", &["sw"])),
             linked(
                 action("sw", "switch", &[]),
