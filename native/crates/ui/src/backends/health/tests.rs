@@ -581,7 +581,7 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
     assert_ne!(after.text, before);
     // Its findings and its handle are the row's own.
     assert_eq!(
-        m.backend.findings(std::slice::from_ref(&after))[0][0].check,
+        m.backend.findings(std::slice::from_ref(after))[0][0].check,
         "loop"
     );
     let others = shown
