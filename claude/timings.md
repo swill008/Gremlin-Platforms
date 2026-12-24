@@ -3623,3 +3623,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: 57B test follow-up + run map_to_vjoy tests (j3) + 2 map guard fixes on int9 | lead fix + targeted test | 5-10 min | 6 min | 16:05-16:11 |
 | 2026-12-24 | trial9-world-merge workflow: WMERGE (Opus, 39 min: 6 conflicted files + the QML hand-off + 4 merge fixes), WCHECK (Opus: 2 defects), WAPPLY (Opus, 15 min: Tidy heights; paused box has no origin, per 3a) | merge + hand-off + check + apply | 40-60 min | 70 min | 15:03-16:13 |
 | 2026-12-24 | Lead: early cargo check + tests of pf9/frames (j3): program compiles on 3 lines; core tests_frames.rs has type errors; QML frames pass | compile check | 8-15 min | 6 min | 16:10-16:16 |
+| 2026-12-24 | frames-compile-fix workflow: FRAMESFIX (Sonnet, cargo in j3, 5 min: Result alias + fixture settings) + check | batch compile fix | 10-20 min | 5 min + check | 16:17-16:23 |
