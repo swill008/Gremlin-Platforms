@@ -61,10 +61,20 @@ STAGE1_IDS = {
 # Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
 STAGE2_IDS = {
     "flowEditor.connection.fromSetup",
-    "flowEditor.library.open",
     "flowEditor.flow.save",
     "flowEditor.flow.import",
     "flowEditor.flow.export",
+}
+
+# The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
+# qml/flow_library_actions.js beside the two Stage 1 ids it holds.
+LIBRARY_IDS = {
+    "flowEditor.library.open",
+    "flowEditor.library.duplicateToMine",
+    "flowEditor.library.rename",
+    "flowEditor.library.describe",
+    "flowEditor.library.delete",
+    "flowEditor.library.showInFolder",
 }
 
 # The menus (16 S58-S60, S101): (action id, text or None when the text is the editor's, key).
@@ -147,7 +157,7 @@ def _declared() -> list[str]:
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
-    wanted = STAGE1_IDS
+    wanted = STAGE1_IDS | LIBRARY_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11: "
