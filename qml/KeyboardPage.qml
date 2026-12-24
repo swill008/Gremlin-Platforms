@@ -313,6 +313,7 @@ Item {
                     _root._openMenu(false, true, item, x, y)
                 }
                 onOpenRequested: (key) => ControlMenu.openRow(_root, "keyboard", key)
+                onLibraryItemDropped: (key, item) => ControlMenu.dropItem(_root, "keyboard", key, item)
             }
         }
 

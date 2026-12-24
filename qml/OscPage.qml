@@ -750,6 +750,7 @@ Item {
                         _root._openLayoutMenu(false, true, item, x, y)
                     }
                     onOpenRequested: (key) => ControlMenu.openRow(_root, "osc", key)
+                    onLibraryItemDropped: (key, item) => ControlMenu.dropItem(_root, "osc", key, item)
                     onFeedbackClicked: (key, title) => _root.openFeedback(key, title)
                     onFeedbackMenu: (key, title, enabled, item, x, y) => {
                         _root._fbKey = key
