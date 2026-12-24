@@ -10,16 +10,20 @@
 //! The list keeps [`BINDING_UNDO_STEPS`]; a new step clears Redo; another profile opened is a new
 //! model, so its list starts empty (05 S37). While a settings dialog is open Undo and Redo wait
 //! (16 S84); while the profile is running only a move of boxes and the OSC page's feedback steps
-//! play (04 S49, 16 S93).
+//! play (04 S49, 16 S93). One gesture is one step: the window or page that owns it calls
+//! `record_step`, and a `record_step` inside another one (or inside the program-driven lists'
+//! `capture_change`) makes no step of its own (16 S89, S90).
 
 use std::collections::HashMap;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use serde_json::Value;
 
 use crate::profile_xml::Element;
 
 use super::refusal::Refusal;
-use super::undo_record::ModelChange;
+use super::undo_record::{rename_in, ModelChange, NotPlayed};
 use super::ProfileModel;
 
 /// Steps the list keeps (16 S91).
@@ -70,8 +74,9 @@ pub enum UndoOutcome {
     Page { place: StepPlace },
 }
 
-/// Puts a page's state back from a step's `before` (Undo) or `after` (Redo). It must not call
-/// back into the model: it updates the page and queues a redraw.
+/// Puts a page's state back from a step's `before` (Undo) or `after` (Redo). It runs while the
+/// model is held (under the lock of whoever holds it), so it must not call back into the model
+/// and must take no lock: it hands the state to the page's own thread and queues a redraw.
 pub type PageRestore = Box<dyn FnMut(&Value) + Send>;
 
 /// What one step puts back.
@@ -81,6 +86,8 @@ pub(super) enum Change {
         change: ModelChange,
     },
     Page {
+        /// The modes it names (a model step's are its change's).
+        modes: Vec<String>,
         before: Value,
         after: Value,
         passes_lock: bool,
@@ -91,12 +98,24 @@ pub(super) enum Change {
 pub(super) struct Step {
     pub(super) label: String,
     pub(super) place: StepPlace,
-    /// The modes it names: a step naming a deleted mode goes (16 S91).
-    pub(super) modes: Vec<String>,
     pub(super) change: Change,
 }
 
 impl Step {
+    /// It names `mode`: a step naming a deleted mode goes (16 S91).
+    fn names(&self, mode: &str) -> bool {
+        let modes = match &self.change {
+            Change::Model { change, .. } => change.modes(),
+            Change::Page { modes, .. } => modes.as_slice(),
+        };
+        modes.iter().any(|m| m == mode)
+    }
+
+    /// A page's own step made on `place`.
+    fn is_page_step_of(&self, place: StepPlace) -> bool {
+        self.place == place && matches!(self.change, Change::Page { .. })
+    }
+
     /// The edit lock lets it through (04 S49): a move of boxes, an OSC feedback step.
     fn passes_lock(&self) -> bool {
         match &self.change {
@@ -123,6 +142,9 @@ pub struct BindingUndo {
     /// The newest thing done to the list was an Undo ("Undone: …").
     pub(super) just_undid: bool,
     pub(super) restores: HashMap<StepPlace, PageRestore>,
+    /// A change is being captured (`record_step`, `capture_change`): a `record_step` inside it
+    /// makes no step of its own.
+    pub(super) capturing: Arc<AtomicBool>,
 }
 
 impl BindingUndo {
@@ -134,6 +156,16 @@ impl BindingUndo {
             self.undo.remove(0);
         }
         self.just_undid = false;
+    }
+
+    /// Drops the steps `keep` refuses from Undo and Redo. "Undone: …" no longer names the step
+    /// that was undone last once that step goes.
+    fn drop_steps(&mut self, keep: impl Fn(&Step) -> bool) {
+        if self.redo.last().is_some_and(|s| !keep(s)) {
+            self.just_undid = false;
+        }
+        self.undo.retain(&keep);
+        self.redo.retain(&keep);
     }
 
     fn last_change(&self, name: impl Fn(&Step) -> String) -> Option<String> {
@@ -164,8 +196,8 @@ impl ProfileModel {
         self.binding_undo.push(Step {
             label: label.to_owned(),
             place,
-            modes,
             change: Change::Page {
+                modes,
                 before,
                 after,
                 passes_lock,
@@ -174,8 +206,10 @@ impl ProfileModel {
     }
 
     /// Who puts a page's state back: each binding page registers its restore when it binds to the
-    /// model (None when it lets go). Undo and Redo call it with the step's `before` or `after`,
-    /// whichever window pressed Ctrl+Z (16 S88).
+    /// model (None when it lets go). Another profile opened is a new model with no restores, so a
+    /// page registers again on every model it binds to; a page step whose place has none is
+    /// dropped. Undo and Redo call it with the step's `before` or `after`, whichever window
+    /// pressed Ctrl+Z (16 S88); see [`PageRestore`] for what it may do.
     pub fn set_page_restore(&mut self, place: StepPlace, restore: Option<PageRestore>) {
         match restore {
             Some(restore) => {
@@ -190,7 +224,8 @@ impl ProfileModel {
     /// Takes back the newest step. `Ok(None)`: no step, or a settings dialog is open (16 S84).
     /// Refused while the profile is running unless the step is a move or an OSC feedback step, and
     /// the step stays (04 S49, 16 S93); a step that can't be played is dropped and logged, and the
-    /// profile is left as it is (06 S83).
+    /// profile is left as it is (06 S83): [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the
+    /// profile." when it would put an input or box back into a mode that is gone (04 S48).
     pub fn binding_undo(&mut self) -> Result<Option<UndoOutcome>, Refusal> {
         self.play_binding_step(true)
     }
@@ -236,7 +271,10 @@ impl ProfileModel {
                         restore(if back { before } else { after });
                         Ok(UndoOutcome::Page { place: step.place })
                     }
-                    None => Err(format!("the {} page can't put it back", step.place.words())),
+                    None => Err(NotPlayed {
+                        why: format!("the {} page can't put it back", step.place.words()),
+                        refusal: Refusal(CANT_PUT_BACK.to_owned()),
+                    }),
                 }
             }
         };
@@ -251,9 +289,9 @@ impl ProfileModel {
                 list.just_undid = back;
                 Ok(Some(outcome))
             }
-            Err(why) => {
+            Err(NotPlayed { why, refusal }) => {
                 log::warn!(target: "system", "Undo step not played: {}: {why}", step.label);
-                Err(Refusal(CANT_PUT_BACK.to_owned()))
+                Err(refusal)
             }
         }
     }
@@ -321,19 +359,22 @@ impl ProfileModel {
     ) {
         let BindingUndo { undo, redo, .. } = &mut self.binding_undo;
         for step in undo.iter_mut().chain(redo.iter_mut()) {
-            for mode in step.modes.iter_mut().filter(|m| m.as_str() == old) {
-                new.clone_into(mode);
-            }
-            if let Change::Model { change, .. } = &mut step.change {
-                change.rename_mode(old, new, rename_box);
+            match &mut step.change {
+                Change::Model { change, .. } => change.rename_mode(old, new, rename_box),
+                Change::Page { modes, .. } => rename_in(modes, old, new),
             }
         }
     }
 
     /// A mode was deleted: the steps that name it go (16 S91; 04 S46).
     pub fn forget_mode_in_binding_steps(&mut self, mode: &str) {
-        let keep = |s: &Step| !s.modes.iter().any(|m| m == mode);
-        self.binding_undo.undo.retain(keep);
-        self.binding_undo.redo.retain(keep);
+        self.binding_undo.drop_steps(|s| !s.names(mode));
+    }
+
+    /// A page's own steps go, from Undo and Redo: its Discard, and its file read again (Restore,
+    /// Import, History Restore) (06 S83; the OSC page, 09 S131). The steps it made in the
+    /// profile's inputs and boxes stay, and so do the other pages' and the editor's.
+    pub fn forget_page_steps(&mut self, place: StepPlace) {
+        self.binding_undo.drop_steps(|s| !s.is_page_step_of(place));
     }
 }

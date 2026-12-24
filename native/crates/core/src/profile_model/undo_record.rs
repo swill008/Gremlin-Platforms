@@ -1,32 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A model step of the one Undo list (16 S88, S89, S96; 06 S83): the inputs and boxes the
-//! person's edit changed, each as it was before and after with its place in its list, worked out
-//! by comparing the profile before and after the edit. Playing a side puts back exactly those and
-//! removes nothing by a rule (13 S188), so a change made outside the list stays; a step whose
-//! inputs or boxes were changed since (the control API, a plugin, Search's fix: 16 S90), or that
-//! would put an input or box back in a mode that is gone (04 S48), can't be played.
+//! A model step of the one Undo list (16 S88, S89, S96; 06 S83), and the same capture for the
+//! program-driven lists (the control API's journal, the plugin Applier: 16 S90; 13 S188): the
+//! inputs and boxes an edit changed, each as it was before and after with its place in its list,
+//! worked out by comparing the profile before and after the edit. Playing a side puts back exactly
+//! those and removes nothing by a rule (13 S188), so a change made outside the list stays. A
+//! change can't be played when its inputs or boxes were changed since (the control API, a plugin,
+//! Search's fix: 16 S90), when it would leave a connection to a box or start that isn't there
+//! (05 S40), or when it would put an input or box back in a mode that is gone (04 S48).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
-use crate::flow::xml::lane_of;
-use crate::profile_xml::{input_element, Element, Input};
+use crate::flow::xml::{connections_of, lane_of};
+use crate::flow::FlowGraph;
+use crate::profile_xml::{input_element, Element, Input, Profile};
 
 use super::refusal::Refusal;
-use super::undo_list::{Change, Step, StepKind, StepPlace};
+use super::undo_list::{Change, Step, StepKind, StepPlace, CANT_PUT_BACK};
 use super::{InputKey, ProfileModel, EDIT_REFUSED_TEXT};
 
-/// An input or box as a step keeps it, with its place in its list (its device's inputs, the
+/// An input or box as a change keeps it, with its place in its list (its device's inputs, the
 /// library).
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Held<T> {
     at: usize,
     item: T,
 }
 
-/// One input or box a step changed (None: not in the profile).
-#[derive(Debug)]
+/// One input or box a change touched (None: not in the profile).
+#[derive(Clone, Debug)]
 struct Changed<K, T> {
     key: K,
     before: Option<Held<T>>,
@@ -45,11 +50,14 @@ impl<K, T> Changed<K, T> {
     }
 }
 
-/// What a model step changed.
-#[derive(Debug)]
-pub(super) struct ModelChange {
+/// What a change did to the profile: the inputs and boxes it touched, each before and after, and
+/// the modes it names. A step of the one Undo list holds one; the control API's journal and the
+/// plugin Applier keep one per step ([`ProfileModel::capture_change`]).
+#[derive(Clone, Debug)]
+pub struct ModelChange {
     inputs: Vec<Changed<InputKey, Input>>,
     boxes: Vec<Changed<String, Element>>,
+    modes: Vec<String>,
 }
 
 /// The inputs and boxes before an edit.
@@ -63,6 +71,66 @@ impl Capture {
         Self {
             groups: model.groups.clone(),
             library: model.doc.library.clone(),
+        }
+    }
+
+    /// The profile it holds, for the graph of what reached its boxes.
+    fn into_profile(self) -> Profile {
+        Profile {
+            inputs: self
+                .groups
+                .into_iter()
+                .flat_map(|(_, items)| items)
+                .collect(),
+            library: self.library,
+            ..Profile::default()
+        }
+    }
+}
+
+/// Set while a change is captured (`record_step`, `capture_change`), and put back as it was when
+/// the capture ends, a panic included.
+struct Capturing {
+    flag: Arc<AtomicBool>,
+    was: bool,
+}
+
+impl Capturing {
+    fn start(flag: &Arc<AtomicBool>) -> Self {
+        Self {
+            was: flag.swap(true, Ordering::SeqCst),
+            flag: Arc::clone(flag),
+        }
+    }
+}
+
+impl Drop for Capturing {
+    fn drop(&mut self) {
+        self.flag.store(self.was, Ordering::SeqCst);
+    }
+}
+
+/// Why a change can't be played: the detail the log keeps, and what the person is told.
+pub(super) struct NotPlayed {
+    pub(super) why: String,
+    pub(super) refusal: Refusal,
+}
+
+impl NotPlayed {
+    /// What it touched was changed since (06 S83: "That change couldn't be put back.").
+    fn changed(why: String) -> Self {
+        Self {
+            why,
+            refusal: Refusal(CANT_PUT_BACK.to_owned()),
+        }
+    }
+
+    /// It would put an input or box back into a mode that is gone (04 S48).
+    fn mode_gone(mode: &str) -> Self {
+        let refusal = Refusal::mode_not_in_profile(mode);
+        Self {
+            why: refusal.0.clone(),
+            refusal,
         }
     }
 }
@@ -124,19 +192,93 @@ fn changes<K: Clone + Eq + Hash, T: Clone + PartialEq>(
     out
 }
 
+/// The modes whose starts, or whose boxes in a lane, reach one of `boxes` in `profile` (a box in
+/// a lane reaches itself).
+fn modes_reaching(profile: &Profile, boxes: &HashSet<&str>) -> Vec<String> {
+    let graph = FlowGraph::of(profile);
+    let reaches = |from: &str| {
+        graph
+            .reach(&[from])
+            .iter()
+            .any(|b| boxes.contains(b.as_str()))
+    };
+    let starts = graph
+        .starts()
+        .iter()
+        .filter(|s| reaches(s.start.as_str()))
+        .map(|s| s.mode.clone());
+    let lanes = profile
+        .library
+        .iter()
+        .filter_map(|b| Some((b.attribute("id")?, lane_of(b)?)))
+        .filter(|(id, _)| reaches(*id))
+        .map(|(_, lane)| lane.mode);
+    starts.chain(lanes).collect()
+}
+
+/// A mode in a list of modes was renamed; the list names each mode once.
+pub(super) fn rename_in(modes: &mut Vec<String>, old: &str, new: &str) {
+    if modes.iter().any(|m| m == new) {
+        modes.retain(|m| m != old);
+    } else {
+        for mode in modes.iter_mut().filter(|m| m.as_str() == old) {
+            new.clone_into(mode);
+        }
+    }
+}
+
+/// The starts of an input, by id.
+fn starts_of(input: &Input) -> impl Iterator<Item = &str> {
+    input.bindings.iter().map(|b| b.id.as_str())
+}
+
 impl ModelChange {
-    fn between(before: &Capture, model: &ProfileModel) -> Self {
+    /// The change between `before` and the model now, and the modes it names: those of the
+    /// inputs it changed, and those whose starts or lane boxes reach a box it changed, before or
+    /// after (16 S91; 04 S46: a box goes with the mode whose bindings reach it).
+    fn between(before: Capture, model: &mut ProfileModel) -> Self {
+        let inputs = changes(listed_inputs(&before.groups), listed_inputs(&model.groups));
+        let boxes = changes(
+            listed_boxes(&before.library),
+            listed_boxes(&model.doc.library),
+        );
+        let mut found: Vec<String> = inputs
+            .iter()
+            .flat_map(|c| {
+                let held = [&c.before, &c.after].into_iter().flatten();
+                std::iter::once(c.key.mode.clone()).chain(held.map(|h| h.item.mode.clone()))
+            })
+            .collect();
+        if !boxes.is_empty() {
+            // The graph reads `doc.inputs`, which follow the lists.
+            model.sync();
+            let ids: HashSet<&str> = boxes.iter().map(|c| c.key.as_str()).collect();
+            found.extend(modes_reaching(&before.into_profile(), &ids));
+            found.extend(modes_reaching(&model.doc, &ids));
+        }
+        let mut modes: Vec<String> = Vec::new();
+        for mode in found {
+            if !modes.contains(&mode) {
+                modes.push(mode);
+            }
+        }
         Self {
-            inputs: changes(listed_inputs(&before.groups), listed_inputs(&model.groups)),
-            boxes: changes(
-                listed_boxes(&before.library),
-                listed_boxes(&model.doc.library),
-            ),
+            inputs,
+            boxes,
+            modes,
         }
     }
 
-    fn is_empty(&self) -> bool {
+    /// Nothing changed.
+    pub fn is_empty(&self) -> bool {
         self.inputs.is_empty() && self.boxes.is_empty()
+    }
+
+    /// The modes the change names, each once: those of the inputs it changed, and those whose
+    /// starts or lane boxes reach a box it changed, before or after. A change that names a mode
+    /// that was deleted goes (16 S91).
+    pub fn modes(&self) -> &[String] {
+        &self.modes
     }
 
     /// Only places changed (04 S49): nothing came or went, and each item reads the same without
@@ -155,30 +297,10 @@ impl ModelChange {
             })
     }
 
-    /// The modes the step names: those of the inputs it changed and the `<lane mode>` of the
-    /// boxes it changed, each once.
-    fn modes(&self) -> Vec<String> {
-        let inputs = self.inputs.iter().flat_map(|c| {
-            let held = [&c.before, &c.after].into_iter().flatten();
-            std::iter::once(c.key.mode.clone()).chain(held.map(|h| h.item.mode.clone()))
-        });
-        let lanes = self.boxes.iter().flat_map(|c| {
-            [&c.before, &c.after]
-                .into_iter()
-                .flatten()
-                .filter_map(|h| lane_of(&h.item).map(|lane| lane.mode))
-        });
-        let mut modes: Vec<String> = Vec::new();
-        for mode in inputs.chain(lanes) {
-            if !modes.contains(&mode) {
-                modes.push(mode);
-            }
-        }
-        modes
-    }
-
-    /// A mode was renamed: the keys, the inputs and (through `rename_box`) the boxes follow.
-    pub(super) fn rename_mode(&mut self, old: &str, new: &str, rename_box: &dyn Fn(&mut Element)) {
+    /// A mode was renamed (04 S44): the keys, the inputs, the modes named and (through
+    /// `rename_box`, the change the rename made to every box of the library) the boxes follow, so
+    /// the change still finds what it touched.
+    pub fn rename_mode(&mut self, old: &str, new: &str, rename_box: &dyn Fn(&mut Element)) {
         for c in &mut self.inputs {
             if c.key.mode == old {
                 new.clone_into(&mut c.key.mode);
@@ -192,13 +314,55 @@ impl ModelChange {
                 rename_box(&mut held.item);
             }
         }
+        rename_in(&mut self.modes, old, new);
     }
 }
 
 impl ProfileModel {
+    /// Runs `f` and gives back what it changed, recorded in no list: the capture the
+    /// program-driven lists keep (the control API's journal, the plugin Applier; 16 S90; 13 S188),
+    /// played back with [`play_change`](Self::play_change). A `record_step` inside `f` makes no
+    /// step either: the change is the caller's.
+    pub fn capture_change<R>(
+        &mut self,
+        f: impl FnOnce(&mut ProfileModel) -> R,
+    ) -> (R, ModelChange) {
+        let capturing = Capturing::start(&self.binding_undo.capturing);
+        let before = Capture::of(self);
+        let result = f(self);
+        drop(capturing);
+        let change = ModelChange::between(before, self);
+        (result, change)
+    }
+
+    /// Plays one side of a captured change: `back` puts back how it was before (Undo), else how
+    /// it was after (Redo): exactly the inputs and boxes it touched, each in its place, and
+    /// nothing removed by a rule (13 S188). Refused while the profile is running unless only
+    /// places changed (04 S49). Refused, with the profile left as it is, when one of them was
+    /// changed since or a connection would be left to a box or start that isn't there
+    /// ([`CANT_PUT_BACK`]), or when it would put an input or box back into a mode that is gone
+    /// ("The mode '<name>' isn't in the profile.", 04 S48).
+    pub fn play_change(&mut self, change: &ModelChange, back: bool) -> Result<(), Refusal> {
+        if let Some(refusal) = self.lock_refusal(change.places_only()) {
+            return Err(refusal);
+        }
+        if change.is_empty() {
+            return Ok(());
+        }
+        if let Err(not) = self.can_put_back(change, back) {
+            log::warn!(target: "system", "Change not played: {}", not.why);
+            return Err(not.refusal);
+        }
+        self.put_back_change(change, back);
+        Ok(())
+    }
+
     /// One named step for the person's own edit: the boxes and inputs `f` changed, before and
     /// after. No change, no step; a Refusal, no step, and what `f` changed is put back. While the
-    /// profile is running only [`StepKind::Move`] runs, and only places may change (04 S49).
+    /// profile is running only [`StepKind::Move`] runs, and only places may change (04 S49); a
+    /// Move that changed more than places while the profile is stopped is kept as a Wiring step,
+    /// so it never plays through the lock. Inside another `record_step` or a `capture_change` it
+    /// makes no step of its own: the outer one holds the edit (16 S89: one gesture, one step).
     /// Clears Redo (16 S91).
     pub fn record_step<R>(
         &mut self,
@@ -211,9 +375,8 @@ impl ProfileModel {
         if let Some(refusal) = self.lock_refusal(moving) {
             return Err(refusal);
         }
-        let before = Capture::of(self);
-        let result = f(self);
-        let change = ModelChange::between(&before, self);
+        let inside = self.binding_undo.capturing.load(Ordering::SeqCst);
+        let (result, change) = self.capture_change(f);
         if change.is_empty() {
             return result;
         }
@@ -224,48 +387,156 @@ impl ProfileModel {
                 return Err(refusal);
             }
         };
-        if moving && self.edits_locked() && !change.places_only() {
-            self.put_back_change(&change, true);
-            log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
-            return Err(Refusal::running());
+        if inside {
+            return Ok(value);
         }
-        let modes = change.modes();
+        let kind = if moving && !change.places_only() {
+            if self.edits_locked() {
+                self.put_back_change(&change, true);
+                log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
+                return Err(Refusal::running());
+            }
+            log::warn!(
+                target: "system",
+                "Undo step '{label}' changed more than places; it is kept as a wiring step"
+            );
+            StepKind::Wiring
+        } else {
+            kind
+        };
         self.binding_undo.push(Step {
             label: label.to_owned(),
             place,
-            modes,
             change: Change::Model { kind, change },
         });
         Ok(value)
     }
 
-    /// Why the step can't be played now (`back`: Undo), or `Ok`: every input and box it changed
-    /// is as the step left it, and each one it puts back is in a mode the profile has.
-    pub(super) fn can_put_back(&self, change: &ModelChange, back: bool) -> Result<(), String> {
-        let gone = |mode: &str| format!("the mode '{mode}' isn't in the profile");
+    /// Why the change can't be played now (`back`: Undo), or `Ok`: every input and box it changed
+    /// is as it left them, each one it puts back is in a mode the profile has, and no connection
+    /// is left to a box or start that isn't there.
+    pub(super) fn can_put_back(&self, change: &ModelChange, back: bool) -> Result<(), NotPlayed> {
         for c in &change.inputs {
             if self.input(&c.key) != c.side(!back).map(|h| &h.item) {
-                return Err(format!("{} was changed since", c.key.descriptor()));
+                let why = format!("{} was changed since", c.key.descriptor());
+                return Err(NotPlayed::changed(why));
             }
             if let Some(held) = c.side(back).filter(|h| !self.mode_exists(&h.item.mode)) {
-                return Err(gone(&held.item.mode));
+                return Err(NotPlayed::mode_gone(&held.item.mode));
             }
         }
         for c in &change.boxes {
             if self.doc.action(&c.key) != c.side(!back).map(|h| &h.item) {
-                return Err(format!("the box {} was changed since", c.key));
+                return Err(NotPlayed::changed(format!(
+                    "the box {} was changed since",
+                    c.key
+                )));
             }
             let lane = c.side(back).and_then(|h| lane_of(&h.item));
             if let Some(lane) = lane.filter(|l| !self.mode_exists(&l.mode)) {
-                return Err(gone(&lane.mode));
+                return Err(NotPlayed::mode_gone(&lane.mode));
+            }
+        }
+        self.leaves_no_loose_connection(change, back)
+    }
+
+    /// 05 S40; 16 S90: the side put back leaves no connection to a box or start that isn't there:
+    /// no input or box outside the change connects to one it takes away (the control API
+    /// connected to the box a step added), and none of its own connects to one gone since.
+    fn leaves_no_loose_connection(
+        &self,
+        change: &ModelChange,
+        back: bool,
+    ) -> Result<(), NotPlayed> {
+        let mut gone: HashSet<&str> = HashSet::new();
+        let mut put: HashSet<&str> = HashSet::new();
+        for c in &change.boxes {
+            let ids = if c.side(back).is_some() {
+                &mut put
+            } else {
+                &mut gone
+            };
+            ids.insert(c.key.as_str());
+        }
+        for c in &change.inputs {
+            let then: HashSet<&str> = c
+                .side(back)
+                .into_iter()
+                .flat_map(|h| starts_of(&h.item))
+                .collect();
+            let now = c.side(!back).into_iter().flat_map(|h| starts_of(&h.item));
+            gone.extend(now.filter(|s| !then.contains(s)));
+            put.extend(then);
+        }
+        let loose = |from: &str, to: &str| {
+            NotPlayed::changed(format!("{from} connects to {to}, which wouldn't be there"))
+        };
+        if !gone.is_empty() {
+            let touched = |i: &Input| change.inputs.iter().any(|c| c.key.matches(i));
+            for input in self.inputs().filter(|i| !touched(*i)) {
+                for connection in input.bindings.iter().flat_map(|b| &b.connections) {
+                    if gone.contains(connection.to.as_str()) {
+                        return Err(loose(connection.from.as_str(), connection.to.as_str()));
+                    }
+                }
+            }
+            let boxes: HashSet<&str> = change.boxes.iter().map(|c| c.key.as_str()).collect();
+            let outside = self
+                .doc
+                .library
+                .iter()
+                .filter(|b| b.attribute("id").is_none_or(|id| !boxes.contains(id)));
+            for connection in outside.flat_map(connections_of) {
+                if gone.contains(connection.to.as_str()) {
+                    return Err(loose(connection.from.as_str(), connection.to.as_str()));
+                }
+            }
+        }
+        let here: HashSet<&str> = self
+            .doc
+            .library
+            .iter()
+            .filter_map(|b| b.attribute("id"))
+            .chain(self.inputs().flat_map(starts_of))
+            .collect();
+        let there = |id: &str| put.contains(id) || (here.contains(id) && !gone.contains(id));
+        let own_boxes = change.boxes.iter().filter_map(|c| c.side(back));
+        let own_inputs = change.inputs.iter().filter_map(|c| c.side(back));
+        let own = own_boxes
+            .flat_map(|h| connections_of(&h.item))
+            .chain(own_inputs.flat_map(|h| {
+                h.item
+                    .bindings
+                    .iter()
+                    .flat_map(|b| b.connections.iter().cloned())
+            }));
+        for connection in own {
+            if !there(connection.to.as_str()) {
+                return Err(loose(connection.from.as_str(), connection.to.as_str()));
             }
         }
         Ok(())
     }
 
-    /// Puts one side of the step back (`back`: before): the changed inputs and boxes go, then
-    /// that side's come back in their places, lowest first, so the lists read as they did.
+    /// Puts one side of the change back (`back`: before): the changed inputs and boxes go, then
+    /// that side's come back in their places, lowest first, so the lists read as they did. A box
+    /// put back where none is now, or over one of another type, is a new object, as `put_input`
+    /// makes it.
     pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool) {
+        let fresh: Vec<&str> = change
+            .boxes
+            .iter()
+            .filter(|c| {
+                c.side(back).is_some_and(|h| {
+                    let now = self.doc.action(&c.key);
+                    !now.is_some_and(|b| b.attribute("type") == h.item.attribute("type"))
+                })
+            })
+            .map(|c| c.key.as_str())
+            .collect();
+        for id in fresh {
+            self.new_object(id);
+        }
         for c in &change.inputs {
             for (_, items) in &mut self.groups {
                 items.retain(|i| !c.key.matches(i));

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The one Undo list (16 S84, S88-S91, S93, S96; 04 S48, S49, S103; 05 S35-S37, S40; 06 S83):
-//! the Binding Flow Editor's and the binding pages' steps in one list, the lock's place pass, the
-//! settings dialog's wait and the mode rules. The edits are made on the model's own lists inside
-//! `record_step`, so the tests hold whichever operations the editor runs through it. Every test
-//! fails on the old code: the profile had no Undo list of its own (`record_step`, `binding_undo`,
-//! `push_page_step` and `Refusal` didn't exist).
+//! The one Undo list (16 S84, S88-S91, S93, S96; 04 S48, S49, S103; 05 S35-S37, S40; 06 S83;
+//! 13 S188): the Binding Flow Editor's and the binding pages' steps in one list, the lock's place
+//! pass, the settings dialog's wait, the mode rules, and the capture the program-driven lists keep.
+//! The edits are made on the model's own lists inside `record_step`, so the tests hold whichever
+//! operations the editor runs through it. Every test fails on the old code: the profile had no
+//! Undo list of its own (`record_step`, `binding_undo`, `push_page_step`, `capture_change` and
+//! `Refusal` didn't exist).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -17,8 +18,8 @@ use super::undo_list::{
     PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
 };
 use super::*;
-use crate::flow::xml::{lane_of, place_of, set_lane, set_place};
-use crate::flow::{Lane, Place};
+use crate::flow::xml::{add_connection, lane_of, place_of, remove_connection, set_lane, set_place};
+use crate::flow::{BoxConnection, Lane, Place, OUT};
 use crate::sync::lock;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
@@ -53,6 +54,29 @@ fn an_input(n: i64, mode: &str, name: &str) -> Input {
         osc_uid: None,
         bindings: Vec::new(),
         action_name: name.to_owned(),
+    }
+}
+
+/// A binding start `id` connected to `to`, in that order.
+fn a_start(id: &str, to: &[&str]) -> Binding {
+    let connections = to
+        .iter()
+        .zip(1u32..)
+        .map(|(to, order)| BoxConnection {
+            id: format!("{id}-{to}"),
+            from: id.to_owned(),
+            point: OUT.to_owned(),
+            to: (*to).to_owned(),
+            order,
+        })
+        .collect();
+    Binding {
+        id: id.to_owned(),
+        behavior: "button".to_owned(),
+        virtual_button: None,
+        note: String::new(),
+        place: None,
+        connections,
     }
 }
 
@@ -181,11 +205,23 @@ fn undo_and_redo_put_back_inputs_and_boxes_in_their_places() {
     })
     .unwrap();
     let after = lists(&m);
+    let flat = |groups: &[(String, Vec<Input>)]| -> Vec<Input> {
+        groups.iter().flat_map(|(_, items)| items.clone()).collect()
+    };
     assert_eq!(m.binding_undo(), MODEL);
     assert_eq!(lists(&m), before);
-    assert_eq!(m.doc.inputs.len(), 2, "the document follows the lists");
+    assert_eq!(
+        m.doc.inputs,
+        flat(&before.0),
+        "the document follows the lists"
+    );
     assert_eq!(m.binding_redo(), MODEL);
     assert_eq!(lists(&m), after);
+    assert_eq!(
+        m.doc.inputs,
+        flat(&after.0),
+        "the document follows the lists"
+    );
 }
 
 /// 16 S80: a refused edit makes no step, and whatever it changed is put back.
@@ -377,21 +413,34 @@ fn a_step_naming_a_deleted_mode_is_dropped() {
     assert_eq!(ids(&m), ["combat"]);
 }
 
-/// 04 S48: Undo never puts an input back into a mode that is gone; the profile stays as it is.
+/// 04 S48: Undo never puts an input or a box back into a mode that is gone, and says the mode
+/// isn't in the profile; the profile stays as it is. (`delete_mode` drops the steps that name
+/// the mode, 16 S91; this is the guard behind that, for a mode gone without the drop.)
 #[test]
 fn undo_never_puts_an_input_back_into_a_deleted_mode() {
     let mut m = ProfileModel::new();
     m.add_mode("Combat").unwrap();
     m.group_mut(STICK).push(an_input(1, "Combat", "fire"));
+    m.doc.library.push(in_lane("box", "Combat"));
     m.sync();
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Delete box", |m| {
+        m.doc.library.clear();
+        Ok(())
+    })
+    .unwrap();
     m.record_step(StepPlace::DeviceBindings, StepKind::Wiring, "Delete", |m| {
         m.groups[0].1.clear();
         Ok(())
     })
     .unwrap();
-    m.delete_mode("Combat").unwrap();
-    assert_ne!(m.binding_undo(), MODEL);
+    m.doc.modes.retain(|mode| mode.name != "Combat");
+    let gone: std::result::Result<Option<UndoOutcome>, Refusal> = Err(Refusal(
+        "The mode 'Combat' isn't in the profile.".to_owned(),
+    ));
+    assert_eq!(m.binding_undo(), gone, "the input");
     assert!(m.input(&key(1, "Combat")).is_none());
+    assert_eq!(m.binding_undo(), gone, "the box in Combat's lane");
+    assert!(m.doc.library.is_empty());
     assert!(!m.can_binding_undo());
 }
 
@@ -558,4 +607,236 @@ fn undo_and_redo_wait_while_a_settings_dialog_is_open() {
     assert_eq!(m.binding_undo(), MODEL);
     assert_eq!(m.binding_undo(), MODEL);
     assert!(ids(&m).is_empty());
+}
+
+/// 04 S49; 16 S93: a "move" that changed more than places, made while the profile is stopped, is
+/// kept as a wiring step, so its Undo waits for the profile to stop like any other edit's.
+#[test]
+fn a_move_that_changes_more_than_places_waits_while_running() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    let running = lock_of(&mut m);
+    m.record_step(StepPlace::FlowEditor, StepKind::Move, "Tidy", |m| {
+        set_place(&mut m.doc.library[0], Some(Place { x: 1, y: 2 }));
+        m.doc.library[0].set_attribute("gain", "2");
+        Ok(())
+    })
+    .unwrap();
+    let tidied = lists(&m);
+    running.store(true, Ordering::SeqCst);
+    assert!(!m.can_binding_undo());
+    assert_eq!(m.binding_undo(), Err(Refusal::running()));
+    assert_eq!(lists(&m), tidied);
+    running.store(false, Ordering::SeqCst);
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.doc.library[0].attribute("gain"), None);
+}
+
+/// 16 S89, S134: one gesture is one step, even when an edit it runs records a step itself
+/// (Insert: add a box and connect it): Undo takes back all of it and leaves no step behind.
+#[test]
+fn a_step_inside_a_step_is_one_step() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    let before = lists(&m);
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Insert b", |m| {
+        add(m, a_box("b"));
+        add_connection(&mut m.doc.library[0], "ab", OUT, "b", None);
+        Ok(())
+    })
+    .unwrap();
+    let after = lists(&m);
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Insert b"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(lists(&m), before);
+    assert!(
+        !m.can_binding_undo(),
+        "the inner edit made no step of its own"
+    );
+    assert_eq!(m.binding_redo(), MODEL);
+    assert_eq!(lists(&m), after);
+}
+
+/// 16 S91; 04 S46: a step names the modes whose bindings reach the boxes it changed, so a
+/// settings step on a box a Combat binding reaches goes with Combat, and one on a box a Default
+/// binding reaches stays. (Driven through the hook; `delete_mode` calls it.)
+#[test]
+fn a_step_on_a_box_names_the_modes_whose_bindings_reach_it() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Combat").unwrap();
+    m.doc.library.extend([a_box("d"), a_box("c")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["d"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["c"])],
+        ..an_input(2, "Combat", "two")
+    };
+    m.group_mut(STICK).extend([one, two]);
+    m.sync();
+    for (at, label) in [(0, "Edit d"), (1, "Edit c")] {
+        m.record_step(StepPlace::FlowEditor, StepKind::Settings, label, |m| {
+            m.doc.library[at].set_attribute("gain", "2");
+            Ok(())
+        })
+        .unwrap();
+    }
+    m.forget_mode_in_binding_steps("Combat");
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Edit d"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.binding_undo(), Ok(None));
+}
+
+/// 06 S83: a page's own steps go on its Discard and when its file is read again; the editor's
+/// and the other pages' steps stay, and "Undone: …" no longer names a step that went.
+#[test]
+fn a_page_s_steps_go_on_its_discard() {
+    let mut m = ProfileModel::new();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (logical, bindings) = (StepPlace::LogicalDevice, StepPlace::DeviceBindings);
+    m.set_page_restore(logical, Some(restore_into(&seen)));
+    m.set_page_restore(bindings, Some(restore_into(&seen)));
+    m.push_page_step(logical, "Rename A", Vec::new(), json!(1), json!(2), false);
+    add(&mut m, a_box("a"));
+    m.push_page_step(logical, "Rename C", Vec::new(), json!(3), json!(4), false);
+    m.push_page_step(bindings, "Rename B", Vec::new(), json!(5), json!(6), false);
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(m.binding_undo(), page(logical));
+    assert_eq!(m.last_change().as_deref(), Some("Undone: Rename C"));
+    m.forget_page_steps(logical);
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
+    assert_eq!(m.binding_redo_label().as_deref(), Some("Rename B"));
+    assert_eq!(m.last_change().as_deref(), Some("Last change: Add a"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.binding_undo(), Ok(None));
+}
+
+/// 16 S90; 05 S40: Undo never leaves a connection to a box that isn't there. A box the control
+/// API connected to after the step that added it stays, with the connection; a connection a step
+/// would put back to a box the API deleted since is not put back.
+#[test]
+fn undo_leaves_no_connection_to_a_box_that_isn_t_there() {
+    let mut m = ProfileModel::new();
+    m.doc.library.extend([a_box("a"), a_box("x"), a_box("c")]);
+    add_connection(&mut m.doc.library[1], "xc", OUT, "c", None);
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Disconnect", |m| {
+        assert!(remove_connection(&mut m.doc.library[1], "xc"));
+        Ok(())
+    })
+    .unwrap();
+    add(&mut m, a_box("b"));
+    // The control API: a connects to the new box b, and c is deleted.
+    add_connection(&mut m.doc.library[0], "ab", OUT, "b", None);
+    m.doc.library.retain(|b| b.attribute("id") != Some("c"));
+    let kept = lists(&m);
+    let refused: std::result::Result<Option<UndoOutcome>, Refusal> =
+        Err(Refusal(CANT_PUT_BACK.to_owned()));
+    assert_eq!(m.binding_undo(), refused, "Add b: a connects to b");
+    assert_eq!(m.binding_undo(), refused, "Disconnect: c is gone");
+    assert_eq!(lists(&m), kept);
+}
+
+/// 05 S40: Undo never makes the profile unloadable: an unfinished box it puts back is left out of
+/// the saved file with its connections, and the file opens with nothing to tell.
+#[test]
+fn undo_that_puts_back_an_unfinished_box_keeps_the_profile_loadable() {
+    let mut rules = ActionRules::new();
+    rules.register("merge-axis", "Merge Axis", |_| {
+        vec!["Choose the second axis.".to_owned()]
+    });
+    let mut m = ProfileModel::new();
+    m.set_rules(Some(Arc::new(rules)));
+    let mut unfinished = a_box("u");
+    unfinished.set_attribute("type", "merge-axis");
+    m.doc.library.extend([a_box("c"), unfinished]);
+    let fire = Input {
+        bindings: vec![a_start("s", &["c", "u"])],
+        ..an_input(1, "Default", "fire")
+    };
+    m.group_mut(STICK).push(fire);
+    m.sync();
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Delete u", |m| {
+        m.doc.library.retain(|b| b.attribute("id") != Some("u"));
+        m.groups[0].1[0].bindings[0]
+            .connections
+            .retain(|c| c.to != "u");
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.doc.action("u").is_some());
+    let opened = ProfileModel::load(&m.xml_text(), None, &LoadContext::default()).unwrap();
+    assert!(
+        opened.load_warnings().is_empty(),
+        "{:?}",
+        opened.load_warnings()
+    );
+    assert!(opened.doc.action("u").is_none());
+    let start = &opened.inputs().next().unwrap().bindings[0];
+    let ends: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(ends, ["c"]);
+}
+
+/// 16 S90; 13 S188: the program-driven lists' capture (the control API's journal, the plugin
+/// Applier) is no step of the person's list, even when the change runs an edit that records one.
+/// Played back it puts back exactly what it touched, both ways; it waits while the profile is
+/// running, and is refused once one of them was changed since.
+#[test]
+fn a_captured_change_is_no_step_and_plays_back_and_forth() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    let before = lists(&m);
+    let ((), change) = m.capture_change(|m| {
+        m.doc.library[0].set_attribute("gain", "2");
+        add(m, a_box("b"));
+    });
+    let after = lists(&m);
+    assert!(!change.is_empty());
+    assert!(
+        !m.can_binding_undo(),
+        "the API's change is not the person's step"
+    );
+    assert_eq!(m.play_change(&change, true), Ok(()));
+    assert_eq!(lists(&m), before);
+    assert_eq!(m.play_change(&change, false), Ok(()));
+    assert_eq!(lists(&m), after);
+    let running = lock_of(&mut m);
+    running.store(true, Ordering::SeqCst);
+    assert_eq!(m.play_change(&change, true), Err(Refusal::running()));
+    running.store(false, Ordering::SeqCst);
+    m.doc.library[1].set_attribute("by", "person");
+    let refused: std::result::Result<(), Refusal> = Err(Refusal(CANT_PUT_BACK.to_owned()));
+    assert_eq!(m.play_change(&change, true), refused);
+    assert_eq!(m.doc.library[1].attribute("by"), Some("person"));
+}
+
+/// A box Undo or Redo puts back over a box of another type is another object, as `put_input`
+/// makes it (Search's fix keys what it set aside by object); a settings step keeps the object.
+#[test]
+fn a_box_put_back_as_another_type_is_a_new_object() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Replace a", |m| {
+        m.doc.library[0].set_attribute("type", "tempo");
+        Ok(())
+    })
+    .unwrap();
+    m.record_step(StepPlace::FlowEditor, StepKind::Settings, "Edit a", |m| {
+        m.doc.library[0].set_attribute("gain", "2");
+        Ok(())
+    })
+    .unwrap();
+    let tempo = m.object_generation("a");
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(
+        m.object_generation("a"),
+        tempo,
+        "a settings step keeps the object"
+    );
+    assert_eq!(m.binding_undo(), MODEL);
+    let curve = m.object_generation("a");
+    assert_ne!(curve, tempo);
+    assert_eq!(m.binding_redo(), MODEL);
+    assert_ne!(m.object_generation("a"), curve);
 }
