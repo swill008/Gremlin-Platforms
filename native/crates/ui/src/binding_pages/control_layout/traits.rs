@@ -91,6 +91,13 @@ pub trait ProfileAccess {
     }
     fn undo(&mut self) -> Res<Option<UndoOutcome>>;
     fn redo(&mut self) -> Res<Option<UndoOutcome>>;
+    /// What the last Redo had to change on its way (an insert's made input that came back under another
+    /// label, "Button 3 was taken, so the input came back as Button 4."), once; the same
+    /// `FlowInsertWorld::take_note` the Binding Flow Editor reads. The engine shows it in the status bar after a
+    /// Redo. `None` (the default): no note.
+    fn take_note(&self) -> Option<String> {
+        None
+    }
     /// can_binding_undo/redo, binding_undo_label_in/redo_label_in(shown_in),
     /// last_change_in(shown_in).
     fn undo_state(&self, shown_in: StepPlace) -> UndoState;

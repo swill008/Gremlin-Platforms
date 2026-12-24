@@ -18,6 +18,9 @@ pub struct ControlLayout<P: Page> {
     pub(super) filter: Filter,
     pub(super) selected: Vec<String>,
     pub(super) writing: bool,
+    /// What the last Redo had to change on its way, shown as the status bar's change line until the next
+    /// change (the lead's Q4 d; read through [`ProfileAccess::take_note`], the one channel).
+    pub(super) note: String,
 }
 
 /// A shown parent: its item, the page's own rows for it and its details.
@@ -49,6 +52,7 @@ impl<P: Page> ControlLayout<P> {
             filter: Filter::default(),
             selected: Vec::new(),
             writing: false,
+            note: String::new(),
         }
     }
 
@@ -130,6 +134,7 @@ impl<P: Page> ControlLayout<P> {
 
     /// `_on_profile` (profileChanged): another profile is a new list with no steps (05 S37).
     pub fn on_profile(&mut self) {
+        self.note.clear();
         self.on_external();
     }
 
@@ -156,6 +161,7 @@ impl<P: Page> ControlLayout<P> {
     }
 
     pub(super) fn changed(&mut self) {
+        self.note.clear();
         self.writing = true;
         self.page.emit_store_changed();
         self.writing = false;

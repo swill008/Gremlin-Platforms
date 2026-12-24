@@ -17,6 +17,7 @@ use gremlin_core::event::InputType;
 
 mod binding_counts;
 mod one_list;
+mod redo_note;
 mod scan_batch;
 mod walk;
 

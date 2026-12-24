@@ -459,6 +459,10 @@ impl ProfileAccess for RustLayoutProfile {
         self.play(|model| model.binding_redo())
     }
 
+    fn take_note(&self) -> Option<String> {
+        super::flow_insert::installed().and_then(|world| world.take_note())
+    }
+
     fn undo_state(&self, shown_in: StepPlace) -> UndoState {
         self.run(|model| UndoState {
             can_undo: model.can_binding_undo(),

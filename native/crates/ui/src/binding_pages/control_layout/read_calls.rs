@@ -43,7 +43,11 @@ impl<P: Page> ControlLayout<P> {
     }
     /// "Last change: <label>" (a page's own step plain, another window's with where it was made,
     /// 16 S88); "" right after an Undo, when [`Self::undone`] names it.
+    /// After a Redo that put an input back another way, its note instead (`take_note`) until the next change.
     pub fn last_change(&self) -> String {
+        if !self.note.is_empty() {
+            return self.note.clone();
+        }
         self.undo_now()
             .last_change
             .filter(|t| t.starts_with(LAST_CHANGE))
