@@ -218,13 +218,24 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     let bar = src(include_str!("../../../../qml/UndoBar.qml"));
     assert!(bar.contains("DisabledReason { target: _undo; reason: _root.undoOffTip }"));
     assert!(bar.contains("DisabledReason { target: _redo; reason: _root.redoOffTip }"));
+    // One sentence per reason (P1 SF7): Style holds it, the pages and the Flow Editor read it.
+    let style = src(include_str!("../../../../qml/Style.qml"));
+    assert!(style.contains(
+        "readonly property string closeSettingsToUndo: \"Close the box's settings to undo.\""
+    ));
+    assert!(style.contains(
+        "readonly property string closeSettingsToRedo: \"Close the box's settings to redo.\""
+    ));
     let find = src(include_str!("../../../../qml/ControlFindBar.qml"));
-    assert!(
-        find.contains("_bar.layout.settingsOpen ? \"Close the box's settings to undo.\" : \"\"")
-    );
-    assert!(
-        find.contains("_bar.layout.settingsOpen ? \"Close the box's settings to redo.\" : \"\"")
-    );
+    assert!(find.contains("_bar.layout.settingsOpen ? Style.closeSettingsToUndo : \"\""));
+    assert!(find.contains("_bar.layout.settingsOpen ? Style.closeSettingsToRedo : \"\""));
+    let editor = src(include_str!("../../../../qml/WindowBindingFlowEditor.qml"));
+    assert!(editor.contains(
+        "_editor.settingsOpen ? Style.closeSettingsToUndo : \"There is nothing to undo.\""
+    ));
+    assert!(editor.contains(
+        "_editor.settingsOpen ? Style.closeSettingsToRedo : \"There is nothing to redo.\""
+    ));
     assert!(find.contains("undoOffTip: _bar.locked ? Style.stopToEdit"));
     assert!(find.contains("redoOffTip: _bar.locked ? Style.stopToEdit"));
 }
