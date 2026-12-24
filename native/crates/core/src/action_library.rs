@@ -51,6 +51,7 @@ mod tests {
     mod flow;
     mod gflow;
     mod move_with;
+    mod starter;
     mod store;
     mod support;
 }
