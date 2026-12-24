@@ -18,8 +18,8 @@ use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Profile};
 
 use super::flow::{
-    is_stick, number_open_ends, osc_targets_named, stick_id, FlowLevel, FlowOscTarget, OpenEnd,
-    SavedFlow,
+    is_stick, number_open_ends, osc_inputs_named, osc_targets_named, stick_id, FlowLevel,
+    FlowOscTarget, OpenEnd, OscInputRow, SavedFlow,
 };
 
 /// What the cut reads: the open profile, its graph, the editor's selection and where each shown
@@ -36,6 +36,9 @@ pub struct CutInput<'a> {
     /// The program's OSC targets as OSC's file holds them (id, name, host, port), read by the
     /// caller before the cut (D-Q9 a). Only read.
     pub osc_targets: &'a [FlowOscTarget],
+    /// The program's OSC input rows as OSC's file holds them (`OscRow::to_json`, the same as
+    /// `osc_rows().to_dict()["inputs"]`), read by the caller before the cut. Only read.
+    pub osc_inputs: &'a [OscInputRow],
 }
 
 /// Where an outside connection came from (16 S180: a control or an unselected box).
@@ -84,7 +87,8 @@ pub struct NoBoxes;
 /// 4. Each connection into a kept box from a box that is not kept is one open end, spotted
 ///    where the box is drawn (C-Q1 a); ends into one box go top down by where their source is
 ///    drawn. The spots are numbered by [`number_open_ends`].
-/// 5. A kept Send OSC box naming a target of `osc_targets` (not "reply") brings its row.
+/// 5. A kept Send OSC box naming a target of `osc_targets` (not "reply") brings its row; each
+///    OSC input a kept box names brings its row of `osc_inputs` (`flow::osc_inputs_named`).
 pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
     let selected: HashSet<String> = input.selected.iter().map(|id| key(id)).collect();
     let drawn: HashMap<String, Place> = input
@@ -134,7 +138,7 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
             description: String::new(),
             level: FlowLevel::Advanced,
             osc_targets,
-            osc_inputs: Vec::new(),
+            osc_inputs: osc_inputs_named(&boxes, input.osc_inputs),
             boxes,
             open_ends,
             stick,

@@ -118,6 +118,7 @@ fn cut_of(
         selected: &ids(selected),
         drawn: &drawn,
         osc_targets: osc,
+        osc_inputs: &[],
     })
 }
 
@@ -417,6 +418,7 @@ fn the_cut_leaves_the_profile_as_it_was() {
         selected: &selected,
         drawn: &drawn,
         osc_targets: &[],
+        osc_inputs: &[],
     })
     .unwrap();
     assert_eq!(cut.dropped, 1);
@@ -624,4 +626,74 @@ fn open_end_one_from_an_unselected_box_takes_the_one_stick_that_reaches_it() {
     assert_eq!(stick_of(two, ""), None);
     assert_eq!(stick_of(input_on(VJOY, 1, "s1", "t9"), &vjoy_named()), None);
     assert_eq!(stick_of(String::new(), ""), None);
+}
+
+/// A Condition box testing OSC input `kind` `number`, by its `osc-uid` when `uid` isn't "".
+fn osc_test(id: &str, kind: &str, number: i64, uid: &str, extra: &str) -> String {
+    let prop = |t: &str, name: &str, value: &str| {
+        format!(r#"<property type="{t}"><name>{name}</name><value>{value}</value></property>"#)
+    };
+    let mut input = prop("string", "device-guid", crate::device_class::UUID_OSC)
+        + &prop("string", "input-type", kind)
+        + &prop("int", "input-id", &number.to_string());
+    if !uid.is_empty() {
+        input += &prop("string", "osc-uid", uid);
+    }
+    format!(
+        r#"<action id="{id}" type="condition"><condition>{}<input>{input}</input></condition>{extra}</action>"#,
+        prop("string", "condition-type", "joystick")
+    )
+}
+
+fn osc_input_row(uid: &str, kind: &str, number: i64, address: &str) -> OscInputRow {
+    serde_json::json!({"uid": uid, "type": kind, "id": number, "label": address,
+        "address": address, "mode": "button"})
+    .as_object()
+    .unwrap()
+    .clone()
+}
+
+/// The lead (2026-12-24): "C's cut fills it": the flow keeps the row of each OSC input its kept
+/// boxes name, from OSC's rows (by uid, else by type and number), once each; a row only a box
+/// left out names stays out. Fails on s2/fix-store's cut, which left the rows empty.
+#[test]
+fn the_cut_brings_the_row_of_each_osc_input_its_boxes_name() {
+    let p = profile(
+        &input("Default", 1, &[("s1", &["o1"])]),
+        &format!(
+            "{}{}{}{}",
+            osc_test("o1", "button", 5, "u-fader", ""),
+            osc_test("o2", "axis", 2, "", ""),
+            osc_test("o3", "button", 5, "u-fader", ""),
+            osc_test("o4", "button", 7, "u-left-out", "")
+        ),
+    );
+    let fader = osc_input_row("u-fader", "button", 5, "/fader/1");
+    let knob = osc_input_row("u-knob", "axis", 2, "/knob/2");
+    let rows = vec![
+        osc_input_row("u-left-out", "button", 7, "/left"),
+        knob.clone(),
+        osc_input_row("u-other", "button", 9, "/other"),
+        fader.clone(),
+    ];
+    let graph = FlowGraph::of(&p);
+    let selected = ids(&["o1", "o2", "o3"]);
+    let drawn = HashMap::new();
+    let cut = cut(&CutInput {
+        profile: &p,
+        graph: &graph,
+        selected: &selected,
+        drawn: &drawn,
+        osc_targets: &[],
+        osc_inputs: &rows,
+    })
+    .unwrap();
+    assert_eq!(cut.flow.osc_inputs, vec![fader.clone(), knob.clone()]);
+    // Named and saved, then read back: the rows are the file's.
+    let mut flow = cut.flow;
+    flow.name = "Faders".to_owned();
+    let saved = flow.normalized(&Places::new(r"C:\Users\Zed", r"C:\Users\Zed\Documents"));
+    assert_eq!(saved.osc_inputs, vec![fader, knob]);
+    let text = write_gflow(&saved, FileUse::Export, "2.0.7");
+    assert_eq!(read_gflow(&text).unwrap().0.osc_inputs, saved.osc_inputs);
 }
