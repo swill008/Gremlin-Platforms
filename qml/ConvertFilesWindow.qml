@@ -16,9 +16,9 @@ import "window_actions.js" as WindowActions
 // ONE-TIME (OT-8): Update your files for the Binding Flow Editor (16 S277-S301, S303; 01 S263-S266,
 // pictures 12 and 13). Four phases in one window: the files and the zip (list), the progress
 // (converting), the report (report) and the clean-up question under it (cleanup). The rules and
-// every text are the Rust ConvertFiles (native/crates/ui convert_window.rs); this file lays them
-// out. The window has no saved place (01 S265): MainConvert.qml centres it on the main window.
-// Its actions are convert.* (13 S184); `convert` is its window key (13 S161).
+// every text are the Rust ConvertFiles (native/crates/ui convert_window.rs); this file lays them out. The window has no saved
+// place (01 S265): MainConvert.qml centres it on the main window. Its actions are convert.*
+// (13 S184); `convert` is its window key (13 S161).
 ApplicationWindow {
     id: _win
 
@@ -67,6 +67,10 @@ ApplicationWindow {
             }
         })
     }
+
+    // program.exit asks this (13 S61): while it converts the window can't close (16 S294), so the
+    // quit answers busy naming it instead of ending the program mid-run.
+    function hasUnsavedWork() { return !_files.canClose }
 
     // A refused close (it converts, 16 S294) or the one close: the program goes on.
     onClosing: function(close) {
@@ -167,8 +171,11 @@ ApplicationWindow {
             width: _scroll.availableWidth
             spacing: Style.dp(10)
 
+            // Before converting only: once it has run, "nothing changes until you choose Save Zip
+            // and Convert" is no longer true, and the report heads the window (picture 13).
             Label {
                 objectName: "convertIntro"
+                visible: _win._listing
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
@@ -252,6 +259,45 @@ ApplicationWindow {
                     textFormat: Text.PlainText
                     color: Style.dangerText
                     text: _files.zipProblem
+                }
+            }
+
+            // What Save Zip and Convert does after the zip (picture 12 legend 3; 16 S292, S302,
+            // S303). The words are the picture's: no statement gives them.
+            ColumnLayout {
+                visible: _win._listing
+                Layout.fillWidth: true
+                spacing: Style.dp(2)
+                Label {
+                    objectName: "convertCheckStep"
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.dp(8)
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    font.bold: true
+                    text: _files.checkStepText
+                }
+                Label {
+                    objectName: "convertHistoryNote"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.dp(30)
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    color: Style.fgMuted
+                    font.pixelSize: Style.dp(13)
+                    text: _files.historyNote
+                }
+                // Empty in the window of the one file a person opened (16 S303): the model says.
+                Label {
+                    objectName: "convertElsewhereNote"
+                    visible: text !== ""
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.dp(30)
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    color: Style.fgMuted
+                    font.pixelSize: Style.dp(13)
+                    text: _files.elsewhereNote
                 }
             }
 

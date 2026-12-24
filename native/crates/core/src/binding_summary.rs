@@ -37,6 +37,7 @@ use crate::references::{input_to_ui_string, IdKey};
 use crate::usages::actions::{label_of, prop, prop_bool, prop_int, prop_type, tag_of};
 use crate::usages::UsageFacts;
 
+pub use crate::usages::actions::{CHIP_JOINER, LINE_JOINER};
 pub use gates::{gates, gates_in, GateText, Gates};
 pub use path::{row_paths, PathBranch, PathTag, RowPaths, SmallPath};
 
@@ -81,6 +82,13 @@ pub fn type_filter_names() -> Vec<String> {
 /// `summarize_action(action)`: (type label, destination) of a leaf action.
 pub fn summarize_action(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
     crate::usages::actions::summarize(facts, action)
+}
+
+/// Where a leaf action sends, its parts joined by `joiner`: [`CHIP_JOINER`] for the row chips
+/// (what [`summarize_action`] gives), [`LINE_JOINER`] for the Binding Flow Editor's status line
+/// (16 S112). The one naming of an output, whichever joiner.
+pub fn action_destination(facts: &dyn UsageFacts, action: &Element, joiner: &str) -> String {
+    crate::usages::actions::destination(facts, action, joiner)
 }
 
 /// A profile read for its bindings: its graph and its boxes by id, made once, so a page of

@@ -57,7 +57,6 @@ use gremlin_core::wiring::ActionFactory;
 
 /// Registers every ported action with the factory.
 pub fn register_all(factory: &mut ActionFactory) {
-    registry::install();
     axis_delta::register(factory);
     axis_sensitivity::register(factory);
     chain::register(factory);

@@ -53,21 +53,57 @@ impl PathRecord {
         if !self.outputs.is_empty() {
             parts.push(self.outputs.join(", "));
         }
-        if let Some((_, us)) = self.steps_us.iter().find(|(step, _)| step == "total") {
-            #[allow(
-                clippy::cast_precision_loss,
-                reason = "microseconds of one input, far below 2^52"
-            )]
-            let ms = *us as f64 / 1000.0;
-            parts.push(format!("{ms:.2} ms"));
+        if let Some(us) = self.total_us() {
+            parts.push(format!("{} ms", ms_text(us)));
         }
         parts.join(" · ")
+    }
+
+    /// The whole input's measured time in microseconds; None for `binding.explain`, which runs
+    /// nothing.
+    pub fn total_us(&self) -> Option<u64> {
+        self.steps_us
+            .iter()
+            .find(|(step, _)| step == "total")
+            .map(|(_, us)| *us)
+    }
+
+    /// The whole time in the words the Path row and the editor's status bar both use (16
+    /// S112): the measured total, or, in a record with none, the boxes' own times (they nest,
+    /// so their sum is not the whole).
+    pub fn time_text(&self) -> String {
+        ms_text(
+            self.total_us()
+                .unwrap_or_else(|| self.steps.iter().map(|s| s.us).sum()),
+        )
+    }
+}
+
+impl PathStep {
+    /// The box's own time in the record's words ("0.02", 16 S111).
+    pub fn time_text(&self) -> String {
+        ms_text(self.us)
+    }
+}
+
+/// Milliseconds with two decimals ("0.06"); under 0.01 ms three ("0.004"), so a quick event
+/// never reads "0.00" (16 S112). The one way the record's times are written.
+fn ms_text(us: u64) -> String {
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "microseconds of one input, far below 2^52"
+    )]
+    let ms = us as f64 / 1000.0;
+    if us > 0 && us < 10 {
+        format!("{ms:.3}")
+    } else {
+        format!("{ms:.2}")
     }
 }
 
 /// One box in the PATH line: its name, then the points it took ("Tempo → long"; a box's one
-/// point "out" is not written), or where the press stopped ("Condition (stopped here: condition
-/// false)", the chart's words, 16 S109).
+/// point "out" is not written), or where the press stopped ("Condition (stopped here: Button 5
+/// isn't held (nothing on false))", the chart's words, 16 S109).
 fn step_text(step: &PathStep) -> String {
     let mut points: Vec<&str> = Vec::new();
     for taken in &step.took {
@@ -82,7 +118,7 @@ fn step_text(step: &PathStep) -> String {
         text.push_str(&points.join(", "));
     }
     if let Some(stop) = &step.stop {
-        text.push_str(&format!(" (stopped here: {})", stop.words()));
+        text.push_str(&format!(" (stopped here: {})", stop.stop_words()));
     }
     text
 }
@@ -159,3 +195,6 @@ pub(in crate::wiring) fn control_text(input_type: InputType, identifier: InputId
     };
     format!("{word} {}", control_number(identifier))
 }
+
+#[cfg(test)]
+mod tests;

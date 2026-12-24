@@ -294,11 +294,12 @@ fn mode_only(modes: &[&str], false_connected: bool) -> Condition {
         behavior: InputType::JoystickButton,
         operator: Operator::All,
         tests: vec![Test::Mode(ModeTest::from_element(&test))],
-        words: vec![String::new()],
+        words: vec![ConditionWords::default()],
         logical: LogicalDevice::new(Vec::new()),
         osc: None,
         false_connected,
         cache: None,
+        stopped: None,
     }
 }
 
@@ -307,13 +308,17 @@ fn mode_only(modes: &[&str], false_connected: bool) -> Condition {
 fn the_mode_test_reads_the_mode_and_no_input() {
     let cond = mode_only(&["Combat"], true);
     let press = Value::new(InputValue::Button(true), ModeType::Native);
-    assert_eq!(cond.select(&press, &NoInputs, "Combat"), Ok(Branch::True));
-    assert_eq!(cond.select(&press, &NoInputs, "Default"), Ok(Branch::False));
+    let point = |mode| {
+        cond.select(&press, &NoInputs, mode)
+            .map(|(branch, _)| branch)
+    };
+    assert_eq!(point("Combat"), Ok(Branch::True));
+    assert_eq!(point("Default"), Ok(Branch::False));
 }
 
 /// 13 S147: `binding.explain` asks the test in the mode it is given: the point a press would
-/// take, or, with nothing on the false point, "condition false" with no words (the mode test
-/// reads no other input).
+/// take, or, with nothing on the false point, a stop whose reason is "condition false" with no
+/// words (the mode test reads no other input).
 #[test]
 fn explain_answers_for_the_mode_it_is_given() {
     let press = Value::new(InputValue::Button(true), ModeType::Native);
@@ -329,8 +334,8 @@ fn explain_answers_for_the_mode_it_is_given() {
     );
     let stops = mode_only(&["Combat"], false);
     match stops.explain(&press, &NoInputs, "Default") {
-        Explain::Stop(reason) => assert_eq!(
-            reason,
+        Explain::ConditionFalse(tests) => assert_eq!(
+            Reason::condition_false(&tests, None),
             Reason::ConditionFalse {
                 condition: String::new()
             }

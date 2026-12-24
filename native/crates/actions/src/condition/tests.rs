@@ -111,6 +111,9 @@ fn condition(id: &str, tag: &str, op: &str, checks: &[String], t: &[&str], f: &[
 }
 
 fn factory_all() -> ActionFactory {
+    // The kinds' shown names, as `register_all` installs them first: the record names a box by
+    // the registry's table, and a test that runs alone would see only the tags.
+    crate::registry::install();
     let mut f = factory(&[register]);
     f.register("rec", build_rec);
     f.register("condition-axis", build_axis);
@@ -792,11 +795,12 @@ fn a_raised_test_ends_the_binding_and_takes_neither_point() {
             comparator: Comparator::Direction(Vec::new()),
             states: Vec::new(),
         })],
-        words: vec![String::new()],
+        words: vec![ConditionWords::default()],
         logical: LogicalDevice::new(Vec::new()),
         osc: None,
         false_connected: false,
         cache: None,
+        stopped: None,
     };
     let value = Value::new(InputValue::Button(true), ModeType::Native);
     let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -1092,8 +1096,14 @@ fn watched_wiring(device: &str, library: &[String]) -> (Wiring, Recorder, InputS
 
 /// The watched stick's button 1 runs a Condition of `checks` (All) with a true connection only.
 fn reasons_wiring(checks: &[String]) -> (Wiring, InputStateTable) {
+    reasons_wiring_on(WATCHED, checks)
+}
+
+/// [`reasons_wiring`] bound to `device`: a test that records gets a stick of its own, so the
+/// tests running beside it see none of its records.
+fn reasons_wiring_on(device: &str, checks: &[String]) -> (Wiring, InputStateTable) {
     let (w, _, table) = watched_wiring(
-        WATCHED,
+        device,
         &[
             rec("t", "true"),
             condition("c", "condition", "all", checks, &["t"], &[]),
@@ -1204,18 +1214,18 @@ fn the_record_names_the_point_a_condition_took_with_its_boxes_and_outputs() {
 
 fn throttle_button_2() -> Reason {
     Reason::ConditionFalse {
-        condition: "Condition: Throttle Button 2".into(),
+        condition: "Throttle Button 2 isn't held".into(),
     }
 }
 
-/// 06 S196 (FT-PATH-REASONS 1; question 1 a): while a record is built, a false Condition
-/// gives its binding "not run: condition false" with the References list's words, the device
-/// named as the Run's build named it. `binding.explain` (13 S147; FT-PATH-REASONS 2) answers
+/// 06 S196 (FT-PATH-REASONS 1; question 1 a), 16 S109: while a record is built, a false
+/// Condition gives its binding "not run: condition false" with the false test's own words
+/// ("Throttle Button 2 isn't held"), the device named as the Run's build named it. `binding.explain` (13 S147; FT-PATH-REASONS 2) answers
 /// the same without running anything, and "ran" once the test is true. Fails on the old code:
 /// the Condition noted nothing (the record said "ran"), the factory had no device names and
 /// `Action` had no `explain`.
 #[test]
-fn a_false_condition_gives_its_references_words_live_and_in_explain() {
+fn a_false_condition_names_another_devices_false_test_live_and_in_explain() {
     let (mut w, table) = reasons_wiring(&[stick_check("button", 2, &pressed(true))]);
     let records = recorded(WATCHED, || w.process_event(button(WATCHED, 1, true)));
     assert_eq!(records.len(), 1, "{records:?}");
@@ -1224,9 +1234,7 @@ fn a_false_condition_gives_its_references_words_live_and_in_explain() {
     assert_eq!(live.why, throttle_button_2());
     let line = records[0].line_text();
     assert!(
-        line.contains(
-            "binding 1 (Default) not run: condition false (Condition: Throttle Button 2)"
-        ),
+        line.contains("binding 1 (Default) not run: Throttle Button 2 isn't held"),
         "{line}"
     );
     seen();
@@ -1238,6 +1246,115 @@ fn a_false_condition_gives_its_references_words_live_and_in_explain() {
     assert!(explained.bindings[0].ran);
     assert_eq!(explained.bindings[0].why, Reason::Ran);
     assert!(seen().is_empty(), "explain ran an action");
+}
+
+/// A Joystick test on `device`'s `kind` input `id`.
+fn device_check(device: &str, kind: &str, id: u32, comp: &str) -> String {
+    check(
+        "joystick",
+        &format!(
+            "{comp}<input>{}{}{}</input>",
+            prop("uuid", "device-guid", device),
+            prop("input_type", "input-type", kind),
+            prop("int", "input-id", &id.to_string())
+        ),
+    )
+}
+
+/// 06 S196, 16 S109 (PF2-CC routed 1-2): a false Condition's reason is the test's own words with
+/// the binding's own device left out, and the chart's stop and Trace's Path row say the same
+/// words for one press: "stopped here: Button 2 isn't held (nothing on false)" and "not run:
+/// Button 2 isn't held". A test of another device keeps its device name (see
+/// `a_false_condition_names_another_devices_false_test_live_and_in_explain`). Fails on the old
+/// code: the words were "condition false (Unnamed device Button 2 isn't held)" and named the
+/// binding's own device.
+#[test]
+fn the_chart_stop_and_the_path_row_say_the_same_plain_words_for_one_press() {
+    const OWN: &str = "7e570005-0005-7e57-7e57-000000000005";
+    let (mut w, _) = reasons_wiring_on(OWN, &[device_check(OWN, "button", 2, &pressed(true))]);
+    let records = recorded(OWN, || w.process_event(button(OWN, 1, true)));
+    assert_eq!(records.len(), 1, "{records:?}");
+    let record = &records[0];
+    let why = &record.bindings[0].why;
+    assert_eq!(record.steps[0].stop.as_ref(), Some(why));
+    assert_eq!(why.words(), "Button 2 isn't held");
+    assert_eq!(
+        why.stop_words(),
+        format!("{} (nothing on false)", why.words())
+    );
+    let line = record.line_text();
+    assert!(
+        line.contains("binding 1 (Default) not run: Button 2 isn't held"),
+        "{line}"
+    );
+    assert!(
+        line.contains("(stopped here: Button 2 isn't held (nothing on false))"),
+        "{line}"
+    );
+    let explained = w.explain(OWN, "button 1", None).unwrap();
+    assert_eq!(explained.bindings[0].why.words(), "Button 2 isn't held");
+}
+
+/// 06 S198, 16 S109, 06 S196 (CHECK-PF4-WORDS should-fix 1): one Condition box, reached by a
+/// binding of the Stick and one of the Throttle, tests Throttle Button 3. It is one run object,
+/// so its words are picked by the binding that ran, not by the first start that reached it: a
+/// press on the Stick says "Throttle Button 3 isn't held", a press on the Throttle "Button 3
+/// isn't held", live, for the release too, and in `binding.explain`. Fails on the old code: the
+/// box took the words of the first start's device (the Stick's), so the Throttle's press named
+/// "Throttle Button 3" too.
+#[test]
+fn a_condition_shared_by_two_devices_bindings_names_each_ones_own_device_alone() {
+    const STICK_ID: &str = "7e570007-0007-7e57-7e57-000000000007";
+    const THROTTLE_ID: &str = "7e570008-0008-7e57-7e57-000000000008";
+    let p = profile(
+        &[
+            (STICK_ID, "button", "1", "r"),
+            (THROTTLE_ID, "button", "1", "r"),
+        ],
+        &[
+            rec("t", "true"),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[device_check(THROTTLE_ID, "button", 3, &pressed(true))],
+                &["t"],
+                &[],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let mut f = factory_all();
+    f.set_device_namer(Arc::new(|guid: &str, held: &str| match guid_key(guid) {
+        key if key == guid_key(STICK_ID) => "Stick".to_owned(),
+        key if key == guid_key(THROTTLE_ID) => "Throttle".to_owned(),
+        _ => held.to_owned(),
+    }));
+    let table = InputStateTable::new();
+    table.set_connected(STICK_ID, true);
+    table.set_connected(THROTTLE_ID, true);
+    let (mut w, _) = wiring(&p, &f, LogicalDevice::default());
+    w.set_input_state(Box::new(table.clone()));
+    for (device, words) in [
+        (STICK_ID, "Throttle Button 3 isn't held"),
+        (THROTTLE_ID, "Button 3 isn't held"),
+    ] {
+        let not_run = format!("binding 1 (Default) not run: {words}");
+        for pressed in [true, false] {
+            let records = recorded(device, || w.process_event(button(device, 1, pressed)));
+            assert_eq!(records.len(), 1, "{records:?}");
+            assert_eq!(records[0].bindings[0].why.words(), words);
+            let line = records[0].line_text();
+            assert!(line.contains(&not_run), "{line}");
+            assert!(
+                line.contains(&format!("(stopped here: {words} (nothing on false))")),
+                "{line}"
+            );
+        }
+        let explained = w.explain(device, "button 1", None).unwrap();
+        assert_eq!(explained.bindings[0].why.words(), words);
+    }
+    assert!(seen().is_empty(), "a false test ran the true point");
 }
 
 /// 06 S196: only the false conditions are named; a test of the binding's own input reads
@@ -1261,5 +1378,76 @@ fn only_the_false_conditions_are_named() {
         "{}",
         explained.line_text()
     );
-    assert!(!explained.line_text().contains("condition false ("));
+    // No test is named: the reason has no words (the stop's own "(nothing on false)" is
+    // the Path row's, 16 S109).
+    assert_eq!(
+        explained.bindings[0].why,
+        Reason::ConditionFalse {
+            condition: String::new()
+        }
+    );
+}
+
+/// 16 S107, S109 (PF fault N5): the release of a press that a false Condition stopped goes along
+/// the same false point, with nothing on it: it stops at the Condition too, with the same reason,
+/// live and in `binding.explain`. Fails on the old code: the release's record said the binding
+/// ran, with the Condition a box that ran and sent nothing (lit green on the chart), and explain
+/// said "ran".
+#[test]
+fn the_release_of_a_press_a_false_condition_stopped_stops_there_too() {
+    const RELEASED: &str = "7e570004-0004-7e57-7e57-000000000004";
+    let (mut w, _) = reasons_wiring_on(RELEASED, &[stick_check("button", 2, &pressed(true))]);
+    let records = recorded(RELEASED, || w.process_event(button(RELEASED, 1, true)));
+    assert_eq!(records[0].bindings[0].why, throttle_button_2());
+    let explained = w.explain(RELEASED, "button 1", Some(0.0)).unwrap();
+    assert!(!explained.bindings[0].ran, "{explained:?}");
+    assert_eq!(explained.bindings[0].why, throttle_button_2());
+    let records = recorded(RELEASED, || w.process_event(button(RELEASED, 1, false)));
+    assert_eq!(records.len(), 1, "{records:?}");
+    let release = &records[0];
+    assert!(!release.bindings[0].ran, "{release:?}");
+    assert_eq!(release.bindings[0].why, throttle_button_2());
+    let stops: Vec<Option<&Reason>> = release.steps.iter().map(|s| s.stop.as_ref()).collect();
+    assert_eq!(stops, [Some(&throttle_button_2())]);
+    seen();
+}
+
+/// 16 S109 (CHECK-PF-LIGHTS nit 6): the release says the press's reason, even when the tests
+/// read otherwise by then: it stops because its press stopped. Fails on the old code (the
+/// release ran) and on a reason worked out again at the release ("condition false" with no
+/// words, the test reading true by then).
+#[test]
+fn a_stopped_press_gives_its_release_the_press_s_reason() {
+    const KEPT: &str = "7e570005-0005-7e57-7e57-000000000005";
+    let (mut w, table) = reasons_wiring_on(KEPT, &[stick_check("button", 2, &pressed(true))]);
+    recorded(KEPT, || w.process_event(button(KEPT, 1, true)));
+    table.set(&button(STICK, 2, true));
+    let explained = w.explain(KEPT, "button 1", Some(0.0)).unwrap();
+    assert_eq!(explained.bindings[0].why, throttle_button_2());
+    let records = recorded(KEPT, || w.process_event(button(KEPT, 1, false)));
+    assert_eq!(
+        records[0].bindings[0].why,
+        throttle_button_2(),
+        "{records:?}"
+    );
+    seen();
+}
+
+/// 16 S43, S109 (CHECK-PF-LIGHTS nit 7): a release after a mode change goes along the press's
+/// point only, and where a false test stopped the press, it stops there with the press's
+/// reason. Fails on the old code: the release in the other mode went along the false point with
+/// no reason (the Condition ran and sent nothing).
+#[test]
+fn a_stopped_press_s_release_in_another_mode_stops_there_too() {
+    const MOVED: &str = "7e570006-0006-7e57-7e57-000000000006";
+    let (mut w, _) = reasons_wiring_on(MOVED, &[stick_check("button", 2, &pressed(true))]);
+    recorded(MOVED, || w.process_event(button(MOVED, 1, true)));
+    w.apply(Request::SwitchMode("Other".into()));
+    let records = recorded(MOVED, || w.process_event(button(MOVED, 1, false)));
+    let stops: Vec<Option<&Reason>> = records
+        .iter()
+        .flat_map(|r| r.steps.iter().map(|s| s.stop.as_ref()))
+        .collect();
+    assert_eq!(stops, [Some(&throttle_button_2())], "{records:?}");
+    seen();
 }

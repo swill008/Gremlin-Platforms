@@ -1230,8 +1230,8 @@ Files: no change.
      &str, new: &str) -> bool` (`modes.rs:133-136`: `actions::rename_target_modes`, then `actions::rename_mode_in_box`)
      becomes `pub fn rename_mode_in_whole_box` (same signature; a new name so it is not confused with the public
      `actions::rename_mode_in_box`, `actions.rs:96`, mode tests and `<lane>` only, which stays as it is, and so does
-     `rename_mode_in_mode_tests`, `flow_edit.rs:484`). Its callers in `modes.rs` (`:586-589` and
-     `rename_mode_in_copy`, `:140`) switch to the new name. The Undo list's held copies already follow Change Mode
+     `rename_mode_in_mode_tests`, `flow_edit.rs:484`). Its caller in `modes.rs` (`:586-589`) switches to the new
+     name (`rename_mode_in_copy`, `:140`, lost its last caller in cd31988e9 and 85151b568 and was deleted, 2026-12-24). The Undo list's held copies already follow Change Mode
      targets through that wrapper, so this is a visibility change with no behaviour change and no W2-CORE test; API's
      `a_journal_steps_change_mode_target_follows_a_rename` (2.5) is the test that fails on the old code.
   5. `SmallPath.plain_cant_send: Option<String>` (`core/binding_summary/path.rs`): a plain chip's red "⚠" tooltip

@@ -33,6 +33,9 @@ pub mod qobject {
         #[qproperty(QString, phase, READ = get_phase, NOTIFY = changed)]
         #[qproperty(QString, intro_text, READ = get_intro_text, NOTIFY = changed)]
         #[qproperty(QString, zip_prompt, READ = get_zip_prompt, NOTIFY = changed)]
+        #[qproperty(QString, check_step_text, READ = get_check_step_text, NOTIFY = changed)]
+        #[qproperty(QString, history_note, READ = get_history_note, NOTIFY = changed)]
+        #[qproperty(QString, elsewhere_note, READ = get_elsewhere_note, NOTIFY = changed)]
         #[qproperty(QString, files_json, READ = get_files_json, NOTIFY = changed)]
         #[qproperty(QString, zip_path, READ = get_zip_path, NOTIFY = changed)]
         #[qproperty(QString, zip_problem, READ = get_zip_problem, NOTIFY = changed)]
@@ -49,6 +52,9 @@ pub mod qobject {
         fn get_phase(self: &ConvertFiles) -> QString;
         fn get_intro_text(self: &ConvertFiles) -> QString;
         fn get_zip_prompt(self: &ConvertFiles) -> QString;
+        fn get_check_step_text(self: &ConvertFiles) -> QString;
+        fn get_history_note(self: &ConvertFiles) -> QString;
+        fn get_elsewhere_note(self: &ConvertFiles) -> QString;
         fn get_files_json(self: &ConvertFiles) -> QString;
         fn get_zip_path(self: &ConvertFiles) -> QString;
         fn get_zip_problem(self: &ConvertFiles) -> QString;
@@ -237,6 +243,18 @@ impl qobject::ConvertFiles {
 
     fn get_zip_prompt(&self) -> QString {
         qs(rules::ZIP_PROMPT)
+    }
+
+    fn get_check_step_text(&self) -> QString {
+        qs(rules::CHECK_STEP)
+    }
+
+    fn get_history_note(&self) -> QString {
+        qs(rules::HISTORY_NOTE)
+    }
+
+    fn get_elsewhere_note(&self) -> QString {
+        qs(self.read(|w| w.elsewhere_note()))
     }
 
     fn get_files_json(&self) -> QString {

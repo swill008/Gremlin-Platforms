@@ -593,13 +593,13 @@ fn a_false_condition_gives_condition_false_in_the_path_record() {
     let detail = &lines[0].1;
     assert!(
         detail.starts_with(
-            "button 1 = 1 · claim free · mode Default · binding 1 (Default) not run: condition \
-             false (button 9 is pressed) · binding 1 (Other) not run: another mode · "
+            "button 1 = 1 · claim free · mode Default · binding 1 (Default) not run: button 9 is \
+             pressed · binding 1 (Other) not run: another mode · "
         ),
         "{detail}"
     );
     assert!(
-        detail.contains("false-condition (stopped here: condition false (button 9 is pressed))"),
+        detail.contains("false-condition (stopped here: button 9 is pressed (nothing on false))"),
         "{detail}"
     );
 }
@@ -665,10 +665,11 @@ fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
 }
 
 /// 06 S196, 16 S109, 13 S147: a press through a Condition and a Tempo records each box that
-/// ran, in run order, with the connection it came in on and the one it took out ("Condition →
-/// true", "Tempo → long"), the output written, and each box's count; `binding.explain` gives
-/// the same boxes and connections. Fails on the old code: the record was flat strings (the
-/// actions' names), with no box, connection or point.
+/// ran, in run order, with the connection it came in on (the start's own for the first box) and
+/// the one it took out ("Condition → true", "Tempo → long"), the output written, and each box's
+/// count; `binding.explain` gives the same boxes and connections. Fails on the old code: the
+/// record was flat strings (the actions' names), with no box, connection or point; and on
+/// 202e7924a the first box came in on no connection.
 #[test]
 fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     let own = Arc::new(Observers::new());
@@ -709,7 +710,14 @@ fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     assert_eq!(
         steps,
         [
-            ("cond", "Condition", None, vec![taken("c2", "true")], 1, 1),
+            (
+                "cond",
+                "Condition",
+                Some("c1"),
+                vec![taken("c2", "true")],
+                1,
+                1
+            ),
             (
                 "tempo",
                 "Tempo",
@@ -741,7 +749,7 @@ fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     assert_eq!(
         walked,
         [
-            ("cond", None, vec![taken("c2", "true")]),
+            ("cond", Some("c1"), vec![taken("c2", "true")]),
             ("tempo", Some("c2"), vec![taken("c3", "long")]),
             ("out", Some("c3"), Vec::new()),
         ]
@@ -1036,7 +1044,7 @@ fn explain_asks_the_boxes_so_a_false_condition_does_not_run() {
     assert!(
         record
             .line_text()
-            .contains("binding 1 (Default) not run: condition false (button 9 is pressed)"),
+            .contains("binding 1 (Default) not run: button 9 is pressed"),
         "{}",
         record.line_text()
     );
@@ -1127,7 +1135,11 @@ fn explain_walks_the_runs_own_connections_as_the_live_record_does() {
         point: "true".into(),
     };
     let expected = vec![
-        ("cond".to_owned(), None, vec![taken("c2"), taken("c3")]),
+        (
+            "cond".to_owned(),
+            Some("c1".to_owned()),
+            vec![taken("c2"), taken("c3")],
+        ),
         ("out".to_owned(), Some("c3".to_owned()), Vec::new()),
     ];
     assert_eq!(walk(&live[0]), expected);
@@ -1180,7 +1192,7 @@ fn a_note_makes_no_text_while_no_record_is_built() {
         note_reason(|| {
             called.set(true);
             Reason::ConditionFalse {
-                condition: "Condition: Throttle Button 3".to_owned(),
+                condition: "Throttle Button 3 isn't held".to_owned(),
             }
         });
     });
@@ -1198,9 +1210,9 @@ fn a_note_makes_no_text_while_no_record_is_built() {
     );
     assert_eq!(
         words(Reason::ConditionFalse {
-            condition: "Condition: Throttle Button 3".into()
+            condition: "Throttle Button 3 isn't held".into()
         }),
-        "condition false (Condition: Throttle Button 3)"
+        "Throttle Button 3 isn't held"
     );
     assert_eq!(
         words(Reason::AnotherMode {
@@ -1411,3 +1423,21 @@ fn a_path_observer_with_an_axis_rate_gets_one_record_per_window_and_the_last_val
 
 mod axis_window;
 mod wait_rounds;
+
+/// 16 S109 (PF fault 9): where a press stopped at a false Condition, the words name the empty
+/// point; a binding that did not run says only its reason. Fails on the old code: no
+/// `stop_words`, the stop read like the not-run reason.
+#[test]
+fn a_stop_at_a_false_condition_says_nothing_on_false() {
+    let stop = Reason::ConditionFalse {
+        condition: String::new(),
+    };
+    assert_eq!(stop.stop_words(), "condition false (nothing on false)");
+    assert_eq!(stop.words(), "condition false");
+    let named = Reason::ConditionFalse {
+        condition: "Button 5 isn't held".into(),
+    };
+    assert_eq!(named.words(), "Button 5 isn't held");
+    assert_eq!(named.stop_words(), "Button 5 isn't held (nothing on false)");
+    assert_eq!(Reason::Paused.stop_words(), "paused");
+}

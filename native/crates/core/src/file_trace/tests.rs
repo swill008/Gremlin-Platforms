@@ -181,3 +181,24 @@ fn a_history_append_goes_through_the_guarded_append() {
         lines[0].detail
     );
 }
+
+/// 01 S242, 16 S291: the converter's part files are written by the shared owner too, so each
+/// gives one FILE line naming the part that wrote it. Fails on the old code: the converter wrote
+/// its part files with `std::fs::write` (no line), and there was no `write_part`.
+#[test]
+fn a_converter_part_file_gives_one_file_line_naming_the_part() {
+    let _turn = lock(&GLOBAL_TRACER);
+    let temp = Temp::new("part");
+    let _on = FilesRowOn::new();
+    let path = temp.0.join("good.xml.part");
+    crate::module_file_io::write_part(&path, b"<profile/>", &SystemClock).unwrap();
+    let lines = lines_about(&path);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0].control, "tests");
+    assert!(
+        lines[0].detail.contains(" · 10 bytes · pid "),
+        "{}",
+        lines[0].detail
+    );
+    assert!(lines[0].detail.ends_with(" · ok"), "{}", lines[0].detail);
+}

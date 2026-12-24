@@ -130,6 +130,26 @@ function _unlocked(page) {
     return !page.editorLocked
 }
 
+// Why the page's layout can't be changed now (05, 01 S206): the model's
+// layoutOffReason, "" when it can (a page without the property: always). It is
+// what the layout rows show greyed and what the control API's refusal says.
+function layoutOff(layout) {
+    return layout && layout.layoutOffReason ? String(layout.layoutOffReason) : ""
+}
+
+// The menu row options of a layout row: while the layout is off the row is
+// shown greyed (shownOff) with the reason as its tip.
+function _gate(off, opts) {
+    var o = {}
+    for (var k in (opts || {}))
+        o[k] = opts[k]
+    if (off.length) {
+        o.shownOff = true
+        o.tip = off
+    }
+    return o
+}
+
 // Opens the Binding Flow Editor on the control of the row `rowKey` (16 S133,
 // S136, S149). The layout model answers the control as JSON {device, control,
 // mode} ("" for a group row: nothing opens); the main window opens the
@@ -184,7 +204,12 @@ function standardActions(page, key, o) {
     var L = o.layout
     var T = o.tree
     var unlocked = function() { return _unlocked(page) }
-    var needUnlocked = function() { return "The profile is running; stop it to edit." }
+    // A layout step (a move, a group, a sort): also off while no known device is
+    // shown; the reason is the model's sentence (a refusal of the control API too).
+    var layoutOn = function() { return _unlocked(page) && !layoutOff(L).length }
+    var needLayout = function() {
+        return page.editorLocked ? "The profile is running." : layoutOff(L)
+    }
     var group = { name: "group", type: "string", required: true,
                   about: "The group's name.",
                   choices: function() { return (L.groups || []).map(function(g) { return g.title }) } }
@@ -207,7 +232,7 @@ function standardActions(page, key, o) {
                    about: "The input or group it goes next to or into." },
                  { name: "where", type: "choice", required: true, choices: ["before", "after", "into"],
                    about: "Before or after the input, or into the group." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) {
               var from = T.rowNamed(a.row, ["parent"]).key
               var to = T.rowNamed(a.to, a.where === "into" ? ["group"] : ["parent"]).key
@@ -216,7 +241,7 @@ function standardActions(page, key, o) {
         { id: key + ".group.move", text: "Move the group", page: key,
           args: [{ name: "group", type: "string", required: true, about: "The group to move." },
                  { name: "to", type: "string", required: true, about: "The group it takes the place of." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) {
               T.moveLater("row", T.rowNamed(a.group, ["group"]).key, T.rowNamed(a.to, ["group"]).key, "")
           } },
@@ -247,7 +272,7 @@ function standardActions(page, key, o) {
           args: [_rowArg(T),
                  { name: "name", type: "string", required: false,
                    about: "Your name for the input; without it the rename box opens, as a click does." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) {
               var r = aim(page, T, a.row)
               if (a.name === undefined) {
@@ -274,7 +299,7 @@ function standardActions(page, key, o) {
           args: [_rowArg(T)],
           destructive: !o.clearName, undoable: true,   // a page's own clearName asks nothing
           enabled: function(a) {
-              if (!_unlocked(page))
+              if (!layoutOn())
                   return false
               if (o.clearNameEnabled && a && a.row !== undefined) {
                   var r = T.rowsNamed(a.row, ["parent"])
@@ -282,8 +307,9 @@ function standardActions(page, key, o) {
               }
               return true
           },
-          reason: function() { return page.editorLocked ? "The profile is running; stop it to edit."
-                                : "This input has no name of yours." },
+          reason: function() {
+              return !layoutOn() ? needLayout() : "This input has no name of yours."
+          },
           run: function(a) {
               var r = aim(page, T, a.row)
               if (o.clearName)
@@ -294,11 +320,11 @@ function standardActions(page, key, o) {
         { id: key + ".row.groupAs", text: "Group as", page: key,
           args: [_rowArg(T), { name: "group", type: "string", required: true,
                                about: "The group's name (a new name makes the group)." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) { aim(page, T, a.row); page._groupAs(String(a.group)) } },
         { id: key + ".row.moveToGroup", text: "Move to group", page: key,
           args: [_rowArg(T), group],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) {
               aim(page, T, a.row)
               var g = (L.groups || []).filter(function(x) {
@@ -309,13 +335,13 @@ function standardActions(page, key, o) {
           } },
         { id: key + ".group.add", text: "New Group", page: key,
           args: [{ name: "name", type: "string", required: true, about: "The new group's name." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) { L.addGroup(String(a.name)) } },
         { id: key + ".group.rename", text: "Rename Group", page: key,
           args: [{ name: "group", type: "string", required: true, about: "The group's name." },
                  { name: "name", type: "string", required: false,
                    about: "The new name; without it the rename box opens, as a click does." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) {
               aimGroup(page, T, a.group)
               if (a.name === undefined) {
@@ -327,25 +353,25 @@ function standardActions(page, key, o) {
           } },
         { id: key + ".group.moveUp", text: "Move Group Up", page: key,
           args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) { aimGroup(page, T, a.group); L.moveGroupUp(page._groupName) } },
         { id: key + ".group.moveDown", text: "Move Group Down", page: key,
           args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) { aimGroup(page, T, a.group); L.moveGroupDown(page._groupName) } },
         { id: key + ".group.delete", text: "Delete Group", page: key,
           args: [{ name: "group", type: "string", required: true, about: "The group's name." }],
           destructive: true, undoable: true,
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function(a) { aimGroup(page, T, a.group); page._askDeleteGroup(page._groupName) } },
         { id: key + ".order.bySystem", text: o.sortSystemLabel || "By System Name", page: key,
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function() { L.sortBySystem() } },
         { id: key + ".order.byName", text: "By Your Name", page: key,
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function() { L.sortByName() } },
         { id: key + ".order.groupNames", text: "Group Names A to Z", page: key,
-          enabled: unlocked, reason: needUnlocked,
+          enabled: layoutOn, reason: needLayout,
           run: function() { L.sortGroupNames() } },
         { id: key + ".appearance", text: "Appearance…", page: key,
           run: function() { page.displayOpen = true } }
@@ -384,6 +410,9 @@ function standardMenu(page, opts) {
     var st = state(page, o)
     var onRow = st.onRow, onGroup = st.onGroup, many = st.many, locked = st.locked
     var onRowLocked = st.onRowLocked
+    // No known device is shown: the layout rows are greyed with the reason.
+    var off = layoutOff(L)
+    var offOn = off.length === 0
     var kind = (onRow || onRowLocked) ? o.kind + "-row" : (onGroup ? o.kind + "-group" : o.kind)
     var title = (onRow || onRowLocked) ? (many ? st.count + " " + o.manyNoun : page._menuTitle)
                       : (onGroup ? page._groupName : o.pageTitle)
@@ -414,10 +443,12 @@ function standardMenu(page, opts) {
             quick.push(Insert.insertRow(page, o.tree, L, key, firstKey))
         quick = quick.concat(_call(o.quickAfterAdd, st))
         if (single)
-            quick.push(_row(page, key + ".row.rename", "Rename", undefined, null, rowArgs))
+            quick.push(_row(page, key + ".row.rename", "Rename", offOn ? undefined : false,
+                            _gate(off), rowArgs))
         var clearOn = o.clearNameEnabled ? !!o.clearNameEnabled(st)
                                          : (page._menuUser || "").length > 0
-        quick.push(_row(page, key + ".row.clearName", "Clear Name", clearOn, null, rowArgs))
+        quick.push(_row(page, key + ".row.clearName", "Clear Name", offOn ? clearOn : false,
+                        _gate(off), rowArgs))
         if (!many)
             quick.push(_row(page, key + ".row.history", "History", undefined, null, rowArgs))
         if (!many && typeof L.findQuery === "function")
@@ -427,7 +458,8 @@ function standardMenu(page, opts) {
         quick = quick.concat(_call(o.quickBeforeHistory, st))
     }
     if (onGroup)
-        quick.push(_row(page, key + ".group.rename", "Rename Group", undefined, null, groupArgs))
+        quick.push(_row(page, key + ".group.rename", "Rename Group", offOn ? undefined : false,
+                        _gate(off), groupArgs))
     quick = quick.concat(_call(o.quickEnd, st))
     quick.push(_row(page, key + ".appearance", "Appearance…", undefined, null, {}))
     if (onRow)
@@ -444,7 +476,7 @@ function standardMenu(page, opts) {
                         Menus.Commands.runOwn(page._actionOwner, key + ".row.moveToGroup",
                                               { row: rowArgs.row, group: g.title })
                     })
-                }, undefined, { actionId: key + ".row.moveToGroup" }))
+                }, offOn ? undefined : false, _gate(off, { actionId: key + ".row.moveToGroup" })))
             })(groups[i])
         }
     }
@@ -458,22 +490,22 @@ function standardMenu(page, opts) {
     sections.push(onRow ? M.section("group", "Group", [
         M.entry("Group as", function(name) {
             Menus.Commands.runOwn(page._actionOwner, key + ".row.groupAs", { row: rowArgs.row, group: name })
-        }, true, { placeholder: "Name, then Enter", actionId: key + ".row.groupAs" })
+        }, offOn, _gate(off, { placeholder: "Name, then Enter", actionId: key + ".row.groupAs" }))
     ].concat(moveTo)) : null)
     sections = sections.concat(at("afterGroup"))
     sections.push(locked ? null : M.section("groups", "Groups", [
         M.entry("New Group", function(name) {
             Menus.Commands.runOwn(page._actionOwner, key + ".group.add", { name: name })
-        }, true, { placeholder: "Name, then Enter", keepOpen: true, actionId: key + ".group.add" }),
-        onGroup ? _row(page, key + ".group.moveUp", "Move Group Up", undefined, null, groupArgs) : null,
-        onGroup ? _row(page, key + ".group.moveDown", "Move Group Down", undefined, null, groupArgs) : null,
-        onGroup ? _row(page, key + ".group.delete", "Delete Group", true, { danger: true }, groupArgs) : null
+        }, offOn, _gate(off, { placeholder: "Name, then Enter", keepOpen: true, actionId: key + ".group.add" })),
+        onGroup ? _row(page, key + ".group.moveUp", "Move Group Up", offOn ? undefined : false, _gate(off), groupArgs) : null,
+        onGroup ? _row(page, key + ".group.moveDown", "Move Group Down", offOn ? undefined : false, _gate(off), groupArgs) : null,
+        onGroup ? _row(page, key + ".group.delete", "Delete Group", offOn, _gate(off, { danger: true }), groupArgs) : null
     ]))
     sections = sections.concat(at("afterGroups"))
     sections.push(locked ? null : M.section("order", "Order", [
-        _row(page, key + ".order.bySystem", o.sortSystemLabel || "By System Name", undefined, null, {}),
-        _row(page, key + ".order.byName", "By Your Name", undefined, null, {}),
-        _row(page, key + ".order.groupNames", "Group Names A to Z", undefined, null, {})
+        _row(page, key + ".order.bySystem", o.sortSystemLabel || "By System Name", offOn ? undefined : false, _gate(off), {}),
+        _row(page, key + ".order.byName", "By Your Name", offOn ? undefined : false, _gate(off), {}),
+        _row(page, key + ".order.groupNames", "Group Names A to Z", offOn ? undefined : false, _gate(off), {})
     ]))
     sections = sections.concat(at("end"))
     return M.menu(kind, title, quick, sections, header)

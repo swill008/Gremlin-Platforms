@@ -324,15 +324,54 @@ fn rename_gated(temporary: &Path, path: &Path) -> io::Result<()> {
 }
 
 /// `_swap`: Windows refuses the swap while another program (antivirus, an indexer) has the
-/// file open for a moment: tried again after a short wait, then the last refusal is returned.
-fn swap(temporary: &Path, path: &Path, clock: &dyn Clock) -> io::Result<()> {
+/// file open for a moment (access denied 5, sharing 32 or lock 33 violation): a failed rename,
+/// whatever its error, is tried again after each of [`SWAP_WAITS`], then the last error is
+/// returned and `from` is left as it is. Each rename holds this program's readers out
+/// ([`read_beside_swaps`]). The shared save's swap, and the converter's renames (16 S291; 01
+/// S242).
+pub fn rename_guarded(from: &Path, to: &Path, clock: &dyn Clock) -> io::Result<()> {
     for wait in SWAP_WAITS {
-        if rename_gated(temporary, path).is_ok() {
+        if rename_gated(from, to).is_ok() {
             return Ok(());
         }
         clock.sleep(wait);
     }
-    rename_gated(temporary, path)
+    rename_gated(from, to)
+}
+
+/// A file the caller names written whole and flushed to the disk before it returns (16 S291):
+/// the converter's part files, which it then reads back, checks and renames into place with
+/// [`rename_guarded`]. An open Windows refuses for a moment is tried again after each of
+/// [`SWAP_WAITS`]. One FILE line names the caller (01 S242, [`crate::file_trace`]). A failed
+/// write may leave a short file at `path`: the caller's own name, never the real file's.
+#[track_caller]
+pub fn write_part(path: &Path, data: &[u8], clock: &dyn Clock) -> io::Result<()> {
+    let at = Location::caller();
+    let result = write_part_steps(path, data, clock);
+    crate::file_trace::written(at, path, data.len(), result.as_ref().err());
+    result
+}
+
+fn write_part_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> io::Result<()> {
+    let path = long_path(path);
+    let open = || fs::File::create(&path);
+    let mut opened = open();
+    for wait in SWAP_WAITS {
+        if !opened.as_ref().is_err_and(refused_for_now) {
+            break;
+        }
+        clock.sleep(wait);
+        opened = open();
+    }
+    let mut file = opened?;
+    file.write_all(data)?;
+    file.sync_all()
+}
+
+/// Flushes a written file to the disk (`File::sync_all`, FlushFileBuffers on Windows, which
+/// needs the file open for writing): it writes nothing (16 S291; box review E-2).
+pub fn flush_to_disk(path: &Path) -> io::Result<()> {
+    fs::OpenOptions::new().write(true).open(path)?.sync_all()
 }
 
 /// `write_bytes`: writes the whole file safely: a temporary file, then a swap. A crash
@@ -517,7 +556,7 @@ fn write_bytes_steps(
             error,
         })
         .and_then(|()| {
-            swap(&temporary, path, clock).map_err(|error| WriteError {
+            rename_guarded(&temporary, path, clock).map_err(|error| WriteError {
                 text: os_error_text_paths(
                     &error,
                     &[&path_arg(&temporary), &path_arg(path)],

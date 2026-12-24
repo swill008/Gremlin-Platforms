@@ -11,7 +11,7 @@ from .harness import Gremlin
 
 STATE_KEYS = [
     "version", "api_version", "profile", "profile_name", "unsaved", "run",
-    "paused", "mode", "tracing", "health", "screen_saver_mode",
+    "paused", "mode", "tracing", "health", "screen_saver_mode", "previous_exit",
 ]  # fmt: skip
 
 SCREEN_SAVER_KEYS = [

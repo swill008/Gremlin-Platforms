@@ -29,10 +29,11 @@ impl BoxIndex {
 /// How what a box is running for reached it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arrival {
-    /// The connection it came in on; None from a start.
+    /// The connection it came in on, a start's own from a start (06 S196); None where no
+    /// connection brought it (a timer's context, the unplug's work-out, 05 S105).
     pub connection: Option<ConnectionId>,
     /// That connection leaves a Wait box and its target can reach that Wait box again: the
-    /// loop's return (16 S79).
+    /// loop's return (16 S108).
     pub around_loop: bool,
     /// The round of a Wait loop it belongs to; None outside a round (16 S108, 06 S196).
     pub round: Option<WaitRound>,
@@ -158,6 +159,18 @@ impl<'a> ActionContext<'a> {
             .start
             .map_or(0, |start| u32::try_from(start + 1).unwrap_or(u32::MAX));
         (u64::from(own) << 32) | u64::from(start)
+    }
+
+    /// The device of the binding this run belongs to (its id, as the record names it): the one
+    /// whose start the event came through, for a release and a Run timer too; None for a run no
+    /// binding started. A box reached by bindings of two devices is one run object (06 S198), so
+    /// what it says about a device asks this (16 S109: a Condition's words leave it out).
+    pub fn binding_device(&self) -> Option<&str> {
+        let start = self.walk.start?;
+        self.dispatch
+            .binding_ids
+            .get(start)
+            .map(|binding| binding.device.as_str())
     }
 
     /// The mode the program is in now (16 S42), not the mode of the binding's lane.

@@ -221,6 +221,7 @@ fn put_in_place(
         let moved = kept
             .parent()
             .map_or(Ok(()), |folder| fs.create_dir_all(folder))
+            .and_then(|()| keep_earlier(fs, &kept))
             .and_then(|()| fs.rename(&item.path, &kept));
         if let Err(e) = moved {
             let _ = fs.remove(&part);
@@ -242,6 +243,30 @@ fn put_in_place(
         "{} The original is in the {OLD_FOLDER} folder; it is listed again at the next start.",
         saved(e)
     ))
+}
+
+/// An earlier run's original of the same place, still in the Old layout folder (the person put an
+/// old-layout file back where a converted one was), is renamed `<name> (earlier n).<ext>` with the
+/// first free number before this original moves in, so the move never replaces it (16 S291). The
+/// place's own name stays the original of the file now in the place: Delete Old Files checks that
+/// one, and a run that stopped reads it back.
+fn keep_earlier(fs: &dyn super::ConvertFs, kept: &Path) -> std::io::Result<()> {
+    if fs.size(kept).is_err() {
+        return Ok(());
+    }
+    let text = |part: Option<&std::ffi::OsStr>| part.map(|p| p.to_string_lossy().into_owned());
+    let stem = text(kept.file_stem()).unwrap_or_default();
+    let extension = text(kept.extension()).map_or_else(String::new, |e| format!(".{e}"));
+    for n in 1..=999 {
+        let aside = kept.with_file_name(format!("{stem} (earlier {n}){extension}"));
+        if fs.size(&aside).is_err() {
+            return fs.rename(kept, &aside);
+        }
+    }
+    Err(std::io::Error::other(format!(
+        "{} has no free name left for its earlier original in the {OLD_FOLDER} folder.",
+        kept.display()
+    )))
 }
 
 /// ONE-TIME (OT-8): converts every file of the plan, keeping the originals in `zip` (16 S286-S297).

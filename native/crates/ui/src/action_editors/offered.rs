@@ -52,12 +52,24 @@ pub struct OfferedKinds {
 /// (shown name, tag) of the kinds that fit: `input` None is every kind (Fits off, 05 S4); a map to
 /// vJoy only when `vjoy_output`.
 fn fitting(input: Option<InputType>, vjoy_output: bool) -> Vec<(String, String)> {
+    let all = default_list();
     match input {
-        Some(input) => action_registry::offered_for(input, vjoy_output)
+        // The same list in the same order as Fits off, only the kinds that fit kept: a kind the
+        // person's order doesn't hold (Wait) stays where the default puts it either way (16 S156).
+        Some(input) => {
+            let fits: Vec<&str> = action_registry::offered_for(input, vjoy_output)
+                .into_iter()
+                .map(|d| d.tag)
+                .collect();
+            all.into_iter()
+                .filter(|(_, tag)| fits.contains(&tag.as_str()))
+                .collect()
+        }
+        // Fits off is every kind, except a map to vJoy with no vJoy output (05 S4, S9).
+        None => all
             .into_iter()
-            .map(|d| (d.name.to_owned(), d.tag.to_owned()))
+            .filter(|(_, tag)| vjoy_output || tag != "map-to-vjoy")
             .collect(),
-        None => default_list(),
     }
 }
 

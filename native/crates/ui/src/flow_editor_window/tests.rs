@@ -22,7 +22,7 @@ use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource,
 };
 
-const STICK: &str = "11111111-1111-4111-8111-111111111111";
+pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
 /// Button 1 (Default) → Tempo: short → Key A, long → Key A (two boxes of one name); X Axis
 /// (Default) → Response Curve; Button 2 (Combat, a child of Default) → Smart Toggle.
@@ -128,7 +128,7 @@ impl NoticeHub for QuietHub {
 }
 
 /// The program side: one open profile, a Run that can be switched on, one device.
-struct Fake {
+pub(super) struct Fake {
     model: Mutex<ProfileModel>,
     running: Arc<AtomicBool>,
     mode: Mutex<String>,
@@ -248,7 +248,7 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
     })
 }
 
-fn fake() -> Arc<Fake> {
+pub(super) fn fake() -> Arc<Fake> {
     fake_with(vec![
         control(InputType::JoystickAxis, 1, "X Axis"),
         control(InputType::JoystickButton, 1, "Button 1"),
@@ -257,11 +257,11 @@ fn fake() -> Arc<Fake> {
     ])
 }
 
-fn editor(env: &Arc<Fake>) -> FlowEditor {
+pub(super) fn editor(env: &Arc<Fake>) -> FlowEditor {
     FlowEditor::new(Arc::clone(env) as Arc<dyn FlowEditorEnv>)
 }
 
-fn parsed(text: &str) -> Value {
+pub(super) fn parsed(text: &str) -> Value {
     serde_json::from_str(text).expect("JSON")
 }
 
@@ -378,6 +378,46 @@ fn fits_follows_the_shown_control_and_the_toggle_holds_across_picks() {
         parsed(&ed.library_json())["fits"]["text"],
         "Fits: Button 1 (a button)"
     );
+}
+
+/// 16 S156: Plain actions lists its rows under the kind headings in the Add Action Menu's order
+/// (Map to, Axis and Hat, Logic and Timing, Other), with Fits on or off.
+#[test]
+fn plain_actions_rows_come_under_their_headings_with_or_without_fits() {
+    use crate::action_editors::offered::HEADING_ORDER;
+    let env = fake();
+    let mut ed = editor(&env);
+    let order_of = |library: &Value| -> Vec<String> {
+        library["groups"][0]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["heading"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let titles: Vec<&str> = HEADING_ORDER.iter().map(|h| h.title()).collect();
+    for fits_on in [false, true] {
+        if fits_on {
+            ed.show_control(STICK, "button 1", "");
+        }
+        let library = parsed(&ed.library_json());
+        let headings = order_of(&library);
+        assert!(!headings.is_empty());
+        // Every row has a heading, and the headings never go back: each heading's rows are together.
+        let mut seen: Vec<&str> = Vec::new();
+        for h in &headings {
+            assert!(titles.contains(&h.as_str()), "{h}");
+            if seen.last() != Some(&h.as_str()) {
+                assert!(!seen.contains(&h.as_str()), "{h} is split: {headings:?}");
+                seen.push(h);
+            }
+        }
+        let positions: Vec<usize> = seen
+            .iter()
+            .map(|h| titles.iter().position(|t| t == h).unwrap())
+            .collect();
+        assert!(positions.windows(2).all(|w| w[0] < w[1]), "{seen:?}");
+    }
 }
 
 /// 16 S80 (R3): a refused connection is not made, sets `refusal` and makes no step;
@@ -682,7 +722,7 @@ fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
         }],
         round: None,
         actions: vec!["Tempo".to_owned()],
-        outputs: vec!["Key A".to_owned()],
+        outputs: Vec::new(),
         steps_us: vec![("Tempo".to_owned(), 20)],
     }
 }
@@ -709,7 +749,17 @@ fn lights_keep_only_the_newest_record() {
     );
     assert_eq!(
         lights["status"],
-        "Last press: Button 1 → Key A in 0.02 ms end to end"
+        "Last press: Button 1 in 0.02 ms end to end"
+    );
+
+    // 16 S112: the whole input's measured time, to three decimals under 0.01 ms (where it went,
+    // named by the row chips' owner: `lights::tests`).
+    let mut quick = record(1.0, "t1", 1);
+    quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
+    ed.live(LiveNews::Path(quick));
+    assert_eq!(
+        parsed(&ed.lights_json())["status"],
+        "Last press: Button 1 in 0.004 ms end to end"
     );
 
     ed.live(LiveNews::Path(record(0.0, "t1", 1)));
@@ -718,7 +768,7 @@ fn lights_keep_only_the_newest_record() {
     assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
     assert_eq!(
         parsed(&ed.status_json())["last"],
-        "Last release: Button 1 → Key A in 0.02 ms end to end"
+        "Last release: Button 1 in 0.02 ms end to end"
     );
 
     ed.live(LiveNews::Stopped);
@@ -879,6 +929,8 @@ fn the_chart_names_lanes_boxes_and_points() {
         .unwrap()
         .clone();
     assert_eq!(tempo["name"], "Tempo");
+    // 16 S67: the settings line is the settings, never the box's name again.
+    assert_eq!(tempo["line"], "750 ms");
     assert_eq!(
         tempo["points"],
         json!([

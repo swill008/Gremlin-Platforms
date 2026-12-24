@@ -25,7 +25,8 @@ pub trait ConvertFs {
     fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()>;
     /// Flushes the file's bytes to the disk before it returns (16 S291; box review E-2): the
     /// conversion calls it on every part file before renaming it, so a power cut never leaves a
-    /// torn file under the old name. The real port calls [`flush_to_disk`].
+    /// torn file under the old name. The real port calls
+    /// [`crate::module_file_io::flush_to_disk`].
     fn sync(&self, path: &Path) -> std::io::Result<()>;
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()>;
     fn remove(&self, path: &Path) -> std::io::Result<()>;
@@ -33,15 +34,6 @@ pub trait ConvertFs {
     /// Files under `folder`, every depth.
     fn list(&self, folder: &Path) -> std::io::Result<Vec<PathBuf>>;
     fn size(&self, path: &Path) -> std::io::Result<u64>;
-}
-
-/// ONE-TIME (OT-8): flushes a written file to the disk (`File::sync_all`, FlushFileBuffers on
-/// Windows, which needs the file open for writing).
-pub fn flush_to_disk(path: &Path) -> std::io::Result<()> {
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(path)?
-        .sync_all()
 }
 
 /// ONE-TIME (OT-8): what a conversion reaches the program for.
@@ -190,7 +182,7 @@ impl Folders {
         let modules = data.modules_dir();
         Self {
             old: root.join(OLD_FOLDER),
-            recovery: root.join("recovery"),
+            recovery: data.recovery_dir(),
             osc: modules.join("OSC").join("module.json"),
             modules,
             profiles: data.profiles_dir(),
@@ -388,11 +380,20 @@ pub fn single(path: &Path, ports: &dyn ConvertPorts) -> Option<ConvertPlan> {
     Some(plan)
 }
 
+/// ONE-TIME (OT-8): in test mode a zip outside the test home is refused (13 S137, 16 S283); the
+/// one place that reads the fence for the zip. None outside test mode and for a zip inside it.
+pub fn zip_outside_test_home(zip: &Path, data: &DataFolders) -> Option<String> {
+    (!data.allows(zip)).then(|| "In a test copy the zip must be inside the test home.".to_owned())
+}
+
 /// ONE-TIME (OT-8): why **Save Zip and Convert** is greyed out for this zip, in one short line
 /// (16 S284, S285); None when the zip can be saved there.
 pub fn zip_problem(plan: &ConvertPlan, zip: &Path, data: &DataFolders) -> Option<String> {
     if zip.as_os_str().is_empty() {
         return Some("Type or choose where to save the zip.".to_owned());
+    }
+    if let Some(why) = zip_outside_test_home(zip, data) {
+        return Some(why);
     }
     let old = Path::new(&data.data_folder()).join(OLD_FOLDER);
     if same_path(zip, &old) || relative(&old, zip).is_some() {

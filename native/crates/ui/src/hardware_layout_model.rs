@@ -47,6 +47,7 @@ pub mod qobject {
         #[qproperty(QString, guid, READ = get_guid, WRITE = set_guid, NOTIFY = device_changed)]
         #[qproperty(QString, device_name, READ = get_device_name, WRITE = set_device_name, NOTIFY = device_changed)]
         #[qproperty(QString, action_type, READ = get_action_type, NOTIFY = filters_changed)]
+        #[qproperty(QString, layout_off_reason, READ = get_layout_off_reason, NOTIFY = device_changed)]
         #[qproperty(QList_QVariant, type_filter_names, READ = get_type_filter_names, CONSTANT)]
         #[qproperty(QList_QVariant, type_filter_keys, READ = get_type_filter_keys, CONSTANT)]
         #[qproperty(QList_QVariant, dest_choices, READ = get_dest_choices, NOTIFY = filters_changed)]
@@ -62,6 +63,7 @@ pub mod qobject {
         fn get_device_name(self: &HardwareLayoutModel) -> QString;
         fn set_device_name(self: Pin<&mut HardwareLayoutModel>, name: &QString);
         fn get_action_type(self: &HardwareLayoutModel) -> QString;
+        fn get_layout_off_reason(self: &HardwareLayoutModel) -> QString;
         fn get_type_filter_names(self: &HardwareLayoutModel) -> QList_QVariant;
         fn get_type_filter_keys(self: &HardwareLayoutModel) -> QList_QVariant;
         fn get_dest_choices(self: &HardwareLayoutModel) -> QList_QVariant;
@@ -192,16 +194,23 @@ impl qobject::HardwareLayoutModel {
     }
 
     /// `f` as one step of the page (the slot's name for the log); the base's sink sends the
-    /// stream. `None`: no backend, or skipped (a step was running).
+    /// stream. `None`: no backend, or skipped (a step was running). The one place every path
+    /// that reloads the store passes: when the step flips `layoutOffReason` (a device plugged
+    /// in, its module found, a pending notice), `deviceChanged` tells it.
     fn step<R>(
-        self: Pin<&mut Self>,
+        mut self: Pin<&mut Self>,
         slot: &'static str,
         kind: Call,
         f: impl FnOnce(&mut ControlLayout<HardwarePage<HardwareBackendOfPage>>) -> R,
     ) -> Option<R> {
         let driver = self.rust().driver.clone()?;
-        let mut sink = base(self).sink();
-        driver.step(slot, kind, &mut sink, f)
+        let was = self.layout_reason();
+        let mut sink = base(self.as_mut()).sink();
+        let out = driver.step(slot, kind, &mut sink, f);
+        if self.layout_reason() != was {
+            self.device_changed();
+        }
+        out
     }
 
     fn get_guid(&self) -> QString {
@@ -227,6 +236,15 @@ impl qobject::HardwareLayoutModel {
     fn set_device_name(self: Pin<&mut Self>, name: &QString) {
         let guid = self.read(|e| e.page.store.guid.clone()).unwrap_or_default();
         self.apply_device(&guid, &name.to_string());
+    }
+    /// Why the page's layout can't be changed now ("" when it can): the layout controls show it
+    /// greyed (the shared `DisabledReason`, 01 S206) and the control API's page calls are
+    /// refused with it. Read again on `deviceChanged`.
+    fn get_layout_off_reason(&self) -> QString {
+        QString::from(self.layout_reason().as_str())
+    }
+    fn layout_reason(&self) -> String {
+        self.read(|e| e.layout_off_reason()).unwrap_or_default()
     }
     fn get_action_type(&self) -> QString {
         QString::from(
@@ -325,7 +343,7 @@ impl qobject::HardwareLayoutModel {
 
     /// A slot that may raise: logged, the default returned (see `Driver::slot`).
     fn slot<T>(
-        self: Pin<&mut Self>,
+        mut self: Pin<&mut Self>,
         name: &'static str,
         default: T,
         f: impl FnOnce(
@@ -335,8 +353,13 @@ impl qobject::HardwareLayoutModel {
         let Some(driver) = self.rust().driver.clone() else {
             return default;
         };
-        let mut sink = base(self).sink();
-        driver.slot(name, &mut sink, default, f)
+        let was = self.layout_reason();
+        let mut sink = base(self.as_mut()).sink();
+        let out = driver.slot(name, &mut sink, default, f);
+        if self.layout_reason() != was {
+            self.device_changed();
+        }
+        out
     }
 
     fn on_notice(self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {

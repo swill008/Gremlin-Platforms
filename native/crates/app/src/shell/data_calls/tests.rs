@@ -18,6 +18,8 @@ use super::*;
 use crate::profile_host::tests::TempDir;
 
 pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
+/// A device the profile has no name for yet but the known device facts do.
+const KNOWN_STICK: &str = "22222222-2222-4222-8222-222222222222";
 
 #[derive(Default)]
 struct FakeClaims {
@@ -178,6 +180,13 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
             InputType::JoystickHat => format!("Hat {id}"),
             InputType::Keyboard => format!("Key {id}"),
             _ => format!("Button {id}"),
+        }),
+        known_device_name: Arc::new(|guid: &str| {
+            if guid.eq_ignore_ascii_case(KNOWN_STICK) {
+                "Known Stick".to_owned()
+            } else {
+                String::new()
+            }
         }),
         load_context: Arc::new(rules_context),
         write_file: Arc::new(|path: &Path, bytes: &[u8]| {
@@ -1045,6 +1054,29 @@ fn bindings_disconnect_then_undo_then_redo_keeps_the_unreached_box() {
 /// ("" when none); with `mode`, a control with no binding of its own there lists the parent
 /// mode's bindings with `inherited_from`; without a mode each binding is listed once. Fails on
 /// the old code: the input had no `name` or `custom_name`, and no row was inherited.
+#[test]
+fn bindings_list_names_a_device_the_profile_has_not_named_yet() {
+    let desk = desk();
+    desk.ok(
+        "bindings.add",
+        json!({"device": KNOWN_STICK, "input": {"type": "button", "id": 5},
+               "action": {"type": "tempo"}}),
+    );
+    desk.ok(
+        "bindings.add",
+        json!({"device": "{00000000-0000-0000-0000-000000000009}",
+               "input": {"type": "button", "id": 6}, "action": {"type": "tempo"}}),
+    );
+    let all = desk.ok("bindings.list", json!({}));
+    let rows = all["bindings"].as_array().unwrap();
+    let known = rows.iter().find(|r| r["input"]["id"] == 5).unwrap();
+    assert_eq!(known["device_name"], "Known Stick", "{all}");
+    let unknown = rows.iter().find(|r| r["input"]["id"] == 6).unwrap();
+    assert_eq!(unknown["device_name"], "");
+    let got = desk.ok("bindings.get", json!({"id": known["id"]}));
+    assert_eq!(got["device_name"], "Known Stick", "{got}");
+}
+
 #[test]
 fn bindings_list_gives_names_custom_names_and_inherited_rows() {
     let desk = desk();

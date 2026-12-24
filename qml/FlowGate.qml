@@ -4,34 +4,52 @@
 import QtQuick
 import QtQuick.Shapes
 import Gremlin.Style
+import "flow_cull.js" as Cull
 
 // One gate on a path (16 S70-S72, S75, S102): read-only and drawn dashed, the
 // Mode gate then the Claim gate after the control's box; below 60% zoom the two
-// fold into one dashed "Mode · Claim" chip. The words are chart_json's
-// (`gates`) and lights_json's ("not run: …", 16 S109). While the profile is
-// paused (chart_json's `gates.pause`) a Pause gate is drawn under the last gate
-// of the path (16 S75).
+// fold into one dashed "Mode · Claim" chip. Each gate is titled like a box:
+// "Mode: <name>" (the path's mode) or "Claim" on top, and its line under it,
+// chart_json's (`gates`: "active", "claimed: T.16000M"; contract 3.14). The
+// note is lights_json's ("not run: …", 16 S109). While the profile is paused
+// (chart_json's `gates.pause`) a Pause gate is drawn under the last gate of the
+// path (16 S75).
 Item {
     id: _gate
     objectName: "flowGate:" + (gate ? gate.start + "/" + gate.gate : "")
 
-    // flow_cull.js gatesOf(): {start, gate, text, state, x, y, w, claim?}.
+    // flow_cull.js gatesOf(): {start, gate, mode, text, state, x, y, w, claim?}.
     property var gate: null
     property var layout: null
     property bool lit: false
     property string note: ""
     // This gate carries the path's Pause gate under it.
     property bool paused: false
+    // The canvas zoom: a chip's words keep a readable size on screen (16 S102).
+    property real zoom: 1
+    // The lane's window this gate is clipped to (flow_cull.js windows(), in the
+    // lane's chart places; null: none of the lane is in view). A dashed frame
+    // wholly outside it is not shown (flow_cull.js meets()).
+    property var window: undefined
 
     readonly property bool folded: !!gate && gate.gate === "folded"
+    readonly property string title: !gate || folded ? ""
+                                   : gate.gate === "mode" ? qsTr("Mode: %1").arg(gate.mode || "") : qsTr("Claim")
     readonly property string shownText: folded ? (gate.claim ? qsTr("Mode · Claim") : qsTr("Mode")) : (gate ? gate.text : "")
+    readonly property bool _muted: !!gate && gate.state === "not active"
 
     width: gate ? gate.w : 0
     // Placed by the lane; a folded chip sits in the middle of the two gates' row.
     height: layout ? (folded ? layout.box.h * 0.6 : layout.box.h) : 0
 
+    function _inView(dy, h) {
+        return window === undefined || Cull.meets(window, { x: x, y: y + dy, w: width, h: h })
+    }
+
     Shape {
+        objectName: "flowGateFrame"
         anchors.fill: parent
+        visible: _gate._inView(0, _gate.height)
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeWidth: 1
@@ -48,16 +66,36 @@ Item {
         }
     }
 
+    // The title on top, as a box's name (16 S67, S70, S71).
+    Text {
+        id: _title
+        objectName: "flowGateTitle"
+        visible: !_gate.folded
+        x: 10
+        width: parent.width - 20
+        y: parent.height * 0.18
+        text: _gate.title
+        color: _gate._muted ? Style.fgSoft : Style.fgStrong
+        font.bold: true
+        font.pixelSize: 13
+        elide: Text.ElideRight
+    }
+
+    // The gate's line under the title, smaller only to fit; the folded chip's
+    // words alone, about 10 px on screen at any zoom (16 S102). A gate is made
+    // folded or not (flow_cull.js gatesOf()) and stays so.
     Text {
         objectName: "flowGateText"
-        x: 8
-        width: parent.width - 16
-        anchors.verticalCenter: parent.verticalCenter
+        x: _gate.folded ? 4 : _title.x
+        width: parent.width - 2 * x
+        y: _gate.folded ? 0 : _title.y + _title.height + 2
+        height: _gate.folded ? parent.height : 16
         text: _gate.shownText
-        color: _gate.gate && _gate.gate.state === "not active" ? Style.fgMuted : Style.fg
-        font.pixelSize: 11
-        wrapMode: Text.WordWrap
-        maximumLineCount: 2
+        color: _gate._muted ? Style.fgMuted : _gate.folded ? Style.fg : Style.fgSoft
+        font.pixelSize: _gate.folded ? 10 / Math.max(0.01, _gate.zoom) : 11
+        fontSizeMode: _gate.folded ? Text.Fit : Text.HorizontalFit
+        minimumPixelSize: _gate.folded ? 6 / Math.max(0.01, _gate.zoom) : 9
+        verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
         horizontalAlignment: _gate.folded ? Text.AlignHCenter : Text.AlignLeft
     }
@@ -82,6 +120,7 @@ Item {
         height: 18
         Shape {
             anchors.fill: parent
+            visible: _gate._inView(parent.y, parent.height)
             ShapePath {
                 strokeWidth: 1
                 strokeColor: Style.lineStrong

@@ -93,6 +93,26 @@ def first(items: list[Item], name: str) -> Item:
     return found[0]
 
 
+def inside(
+    ui: Ui, title: str, point: Point, within: str | None = None, margin: int = 40
+) -> Point:
+    """`point` moved into the window's real geometry (`margin` pixels from its
+    edges), or into the shown item `within`: a window cut to a small screen is
+    narrower than the size it asks for, and a drag to a point outside it, or
+    to a part of a row the window clips, finds nothing."""
+    if within is None:
+        geo = geometry(ui, title)
+        left, top, right, bottom = 0, 0, geo["width"], geo["height"]
+    else:
+        box = first(read(ui, title), within)
+        left, top = box["x"], box["y"]
+        right, bottom = left + box["width"], top + box["height"]
+    return [
+        min(max(point[0], left + margin), right - margin),
+        min(max(point[1], top + margin), bottom - margin),
+    ]
+
+
 def centre(item: Item) -> Point:
     """The middle of a row, in the window's own pixels."""
     return [item["x"] + item["width"] // 2, item["y"] + item["height"] // 2]
@@ -114,9 +134,7 @@ def key(ui: Ui, title: str, keys: str, item: str | None = None) -> dict[str, Any
 def click(
     ui: Ui, title: str, at: str | Point, button: str = "left", count: int = 1
 ) -> None:
-    answer = ui.call(
-        "window.click", window=title, at=at, button=button, count=count
-    )
+    answer = ui.call("window.click", window=title, at=at, button=button, count=count)
     shown = at if isinstance(at, str) else "point"
     _log(ui, {"click": title, "at": shown, "button": button, "count": count})
     assert answer is not None

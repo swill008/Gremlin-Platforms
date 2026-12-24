@@ -158,7 +158,7 @@ pub(super) fn history_restore(p: &Parts, args: &Map<String, Value>) -> Result<Va
         if let Some(state) = p.state.as_ref() {
             if state.run_active() {
                 return Err(CallError::new(
-                    "The profile is running. Stop it first: nothing in it can change while it runs.",
+                    gremlin_core::profile_model::refusal::PROFILE_RUNNING,
                     Code::NotReady,
                 ));
             }

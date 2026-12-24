@@ -333,7 +333,7 @@ fn delete_asks_the_second_question_first_and_cancel_changes_nothing() {
     converted(&mut window, &env, report(&["a.xml", "b.xml"], &[], true));
     assert_eq!(
         window.cleanup_json()["detail"],
-        "2 files · 4 KB · in your Gremlin Platforms data folder"
+        "2 files · 4 KB · in your Gremlin-Platforms data folder"
     );
     assert!(
         window.delete_old_files().is_err(),
@@ -388,7 +388,7 @@ fn a_failed_file_keeps_its_original_and_the_window_says_so() {
     let cleanup = window.cleanup_json();
     assert_eq!(
         cleanup["detail"],
-        "1 file · 2 KB · in your Gremlin Platforms data folder"
+        "1 file · 2 KB · in your Gremlin-Platforms data folder"
     );
     assert!(cleanup["failed_note"]
         .as_str()
@@ -474,4 +474,19 @@ fn the_host_hears_whether_a_conversion_ran() {
     window.closed();
     assert_eq!(env.seen().last().unwrap(), "closed true false");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The step 3 texts are this window's constants (picture 12, legend 3), and the line about a
+/// file elsewhere is the model's to leave out in the one-file window (16 S292, S293, S303).
+#[test]
+fn the_step_three_texts_are_constants_and_the_one_file_window_has_no_elsewhere_line() {
+    assert!(CHECK_STEP.starts_with("Convert and check every file"));
+    assert!(HISTORY_NOTE.starts_with("History keeps its entries"));
+    let env = Fake::new(Path::new("no-folder-is-touched"), plan_of(&["a.xml"]));
+    let mut every = ConvertFiles::new(env.clone());
+    every.open_for(None);
+    assert_eq!(every.elsewhere_note(), ELSEWHERE_NOTE);
+    let mut one = ConvertFiles::new(env);
+    one.open_for(Some(PathBuf::from("D:/Desktop/pack.zip")));
+    assert_eq!(one.elsewhere_note(), "");
 }

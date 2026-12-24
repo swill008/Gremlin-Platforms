@@ -30,6 +30,7 @@ use super::runtime::Dispatch;
 use crate::clock::Clock;
 use crate::event::Event;
 use crate::trace;
+use crate::usages::ConditionWords;
 
 mod explain;
 mod line;
@@ -73,7 +74,8 @@ pub struct PathStep {
     pub kind: String,
     /// The kind's shown name.
     pub name: String,
-    /// The connection that brought it the value; None when it came straight from the start.
+    /// The connection that brought it the value, the start's own for a box reached straight
+    /// from the start (06 S196); None only for the Wait box that begins a later send's record.
     pub came_in_on: Option<String>,
     /// The connections it sent on, in the order it sent (16 S19).
     pub took: Vec<TakenConnection>,
@@ -128,9 +130,9 @@ pub enum Reason {
     AnotherMode {
         mode: String,
     },
-    /// A Condition whose test was false and that has nothing on false: the References list's
-    /// words for its false conditions ("Condition: Throttle Button 3"); "" when they read nothing
-    /// else (the binding's own input).
+    /// A Condition whose test was false and that has nothing on false: the test's own words for
+    /// what is so ("Button 3 isn't held", the binding's own device left out); "" when they read
+    /// nothing else (the binding's own input).
     ConditionFalse {
         condition: String,
     },
@@ -153,6 +155,22 @@ pub enum Reason {
 }
 
 impl Reason {
+    /// A false Condition's reason (06 S196) for a binding of `device` (None: a run no binding
+    /// started): the words of its false tests, `false_tests`, with that device's controls named
+    /// alone (16 S109); a test that reads only the binding's own input says nothing.
+    pub fn condition_false<'w>(
+        false_tests: impl IntoIterator<Item = &'w ConditionWords>,
+        device: Option<&str>,
+    ) -> Self {
+        let condition = false_tests
+            .into_iter()
+            .map(|test| test.for_binding(device))
+            .filter(|words| !words.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        Self::ConditionFalse { condition }
+    }
+
     /// The reason in words, with no "not run:" or "stopped here:" in front.
     pub fn words(&self) -> String {
         match self {
@@ -161,12 +179,22 @@ impl Reason {
             Self::ConditionFalse { condition } if condition.is_empty() => {
                 "condition false".to_owned()
             }
-            Self::ConditionFalse { condition } => format!("condition false ({condition})"),
+            Self::ConditionFalse { condition } => condition.clone(),
             Self::Paused => "paused".to_owned(),
             Self::OutOfRange => "out of range".to_owned(),
             Self::LeftOut { boxes } => format!("left out ({})", boxes.join(", ")),
             Self::Failed { text } => format!("failed: {text}"),
             Self::Other { text } => text.clone(),
+        }
+    }
+
+    /// The reason where a press stopped (16 S109): the same words, and for a false Condition
+    /// the empty point named too ("Button 5 isn't held (nothing on false)"), so the chart and
+    /// Trace's Path row say the same.
+    pub fn stop_words(&self) -> String {
+        match self {
+            Self::ConditionFalse { .. } => format!("{} (nothing on false)", self.words()),
+            other => other.words(),
         }
     }
 }
@@ -224,8 +252,9 @@ pub fn note_reason(reason: impl FnOnce() -> Reason) {
     });
 }
 
-/// The engine runs box `box_id`, brought by the connection `came_in_on` (None from the start),
-/// with the axis value `value_in`. One check while no record is built.
+/// The engine runs box `box_id`, brought by the connection `came_in_on` (the start's own from
+/// the start; None for the Wait box whose timer sends), with the axis value `value_in`. One
+/// check while no record is built.
 pub fn note_step_begin(box_id: &str, came_in_on: Option<&str>, value_in: Option<f64>) {
     if !noting() {
         return;

@@ -266,7 +266,7 @@ function topics() {
                     "The live value: a button pressed or not, or an axis's position. It updates even when the profile isn't running.",
                     "When a message last arrived, for example \"last seen 3 s ago\", or \"never\".",
                     "<b>Invert</b>, on an axis input, turns the axis the other way.",
-                    "Under each input, its Feedback rows appear. Its path of actions for the current mode shows on the row as a small path."
+                    "Under each input, its Feedback rows appear. Its binding for the current mode shows on the row: one plain output as a chip, any other binding as a small path."
                 ])
                 + "<h4>Menus and the page bar</h4>"
                 + _list([

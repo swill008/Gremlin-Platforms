@@ -89,7 +89,7 @@ Item {
         var rowArg = { name: "row", type: "string", required: true, about: "The row's shown name.",
                        choices: function() { return _tree.rowTitles(["parent"]) } }
         var unlocked = function() { return !editorLocked }
-        var why = function() { return "The profile is running; stop it to edit." }
+        var why = function() { return "The profile is running." }
         var counted = function(what, label) {
             return { id: "logical.add." + what, text: "Add " + label, page: "logical",
                      args: [{ name: "count", type: "int", required: false,

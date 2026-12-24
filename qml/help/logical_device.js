@@ -35,7 +35,7 @@ function topics() {
                 + "</ul>"
                 + _good([
                     "Controls are named by type and number: Button 1, Axis 1, Hat 1.",
-                    "You can't edit it while the profile runs; the page says \"Profile running: stop it to edit\".",
+                    "You can't edit it while the profile runs; the page says \"The profile is running.\"",
                     "At Stop and each time the profile starts, its axes go to 0, buttons go up and hats go to center. See <a href=\"topic:getting-started-what-stop-releases\">What Stop lets go of</a>.",
                     "Its card always shows on <a href=\"topic:home-devices-home\">Home</a>.",
                     "To give its card an image, right-click the card and choose <b>Add Device Image…</b> in the menu's <b>Device</b> section. Later you can choose <b>Change Device Image…</b> or <b>Remove Device Image</b>.",
@@ -97,7 +97,7 @@ function topics() {
                 + "</ol>"
                 + _good([
                     "<b>Hide system name</b> shows only your name.",
-                    "To remove your name, right-click the control and choose <b>Row › Clear Name</b>. It asks first; the system name stays."
+                    "To remove your name, right-click the control and choose <b>Clear Name</b>. It asks first; the system name stays."
                 ]),
             related: ["logical-device-group-controls", "logical-device-menus"]
         },
@@ -109,7 +109,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Select the control. Shift-click to select several; the menu's title then counts them.</li>"
-                + "<li>Right-click and choose <b>Row › Delete</b>.</li>"
+                + "<li>Right-click and choose <b>Delete</b>.</li>"
                 + "<li>A box asks first. Confirm with the red <b>Delete Row</b>; for several rows it says how many.</li>"
                 + "</ol>"
                 + _good(["<b>Cancel</b> has the focus, so <b>Enter</b> and <b>Esc</b> both cancel.",
@@ -268,7 +268,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Choose <b>Appearance…</b> on the page or in its right-click menu.</li>"
-                + "<li>Change any of the sections: <b>Shown</b>, <b>Handles</b>, <b>List</b>, <b>Group</b>, <b>Parent Row</b>, <b>Action Row</b>, <b>Text</b> and <b>Selection</b>.</li>"
+                + "<li>Change any of the sections: <b>Shown</b>, <b>Handles</b>, <b>List</b>, <b>Group</b>, <b>Parent Row</b>, <b>Row under an input</b>, <b>Text</b> and <b>Selection</b>.</li>"
                 + "<li>Choose <b>Save Appearance</b>.</li>"
                 + "</ol>"
                 + _good([

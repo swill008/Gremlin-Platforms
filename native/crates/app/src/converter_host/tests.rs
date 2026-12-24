@@ -15,12 +15,26 @@ const OLD_PROFILE: &str = include_str!("../../../core/src/converter/testdata/raw
 
 /// Real files, a Recycle Bin that records what it was given.
 struct FakeBin {
+    fs: RealFs,
     sent: Mutex<Vec<PathBuf>>,
+}
+
+impl FakeBin {
+    fn new() -> Self {
+        Self::with_clock(Arc::new(gremlin_core::clock::SystemClock))
+    }
+
+    fn with_clock(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            fs: RealFs::new(clock),
+            sent: Mutex::new(Vec::new()),
+        }
+    }
 }
 
 impl ConvertPorts for FakeBin {
     fn fs(&self) -> &dyn ConvertFs {
-        &RealFs
+        &self.fs
     }
     fn trash(&self, folder: &Path) -> Result<(), String> {
         self.sent.lock().unwrap().push(folder.to_path_buf());
@@ -46,9 +60,7 @@ fn rig(tag: &str) -> Rig {
     std::fs::create_dir_all(&dir).unwrap();
     let folders = Arc::new(DataFolders::new(dir.join("home"), None));
     folders.ensure_data_folders();
-    let bin = Arc::new(FakeBin {
-        sent: Mutex::new(Vec::new()),
-    });
+    let bin = Arc::new(FakeBin::new());
     let shown = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&shown);
     let tips = Arc::new(Mutex::new(Vec::new()));
@@ -328,9 +340,7 @@ fn in_test_mode_delete_old_files_sends_the_old_layout_folder_to_the_test_bin() {
     folders.ensure_data_folders();
     let host = ConverterHost::with_ports(
         Arc::clone(&folders),
-        Arc::new(RealPorts {
-            clock: Arc::new(gremlin_core::clock::SystemClock),
-        }),
+        Arc::new(RealPorts::new(Arc::new(gremlin_core::clock::SystemClock))),
         Arc::new(|_: &Path| {}),
         Arc::new(|| None),
         Arc::new(|_| {}),
@@ -359,5 +369,181 @@ fn in_test_mode_delete_old_files_sends_the_old_layout_folder_to_the_test_bin() {
     assert_eq!(sent, vec![old.clone()], "exactly the Old layout folder");
     assert!(!old.exists(), "the folder went to the test's Recycle Bin");
     assert!(profile.is_file(), "the converted file stays in its place");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 13 S137, 16 S283 (contract 10 item 9): in test mode the suggested zip is in the test home's own
+/// Documents folder, which is made, so Save Zip and Convert works at the default; Windows' own
+/// Documents folder (what `install` asks, [`real_documents`]) is never suggested, though Windows
+/// names it whatever USERPROFILE says. Fails on a022898f3: the box held the user's real Documents
+/// folder in a test copy (picture compare 2026-12-24, SAFETY).
+#[test]
+fn a_test_copy_never_suggests_a_zip_outside_its_home() {
+    let dir = std::env::temp_dir().join(format!("converter-host-fence-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let folders = Arc::new(DataFolders::new(home.clone(), None).with_test_home(home.clone()));
+    folders.ensure_data_folders();
+    let host = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin::new()),
+        Arc::new(|_: &Path| {}),
+        Arc::new(real_documents),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let suggested = PathBuf::from(host.suggested_zip());
+    let fenced = folders.test_home().unwrap().to_path_buf();
+    assert!(
+        folders.allows(&suggested),
+        "{suggested:?} is outside the test home {fenced:?}"
+    );
+    assert_eq!(suggested.parent().unwrap(), fenced.join("Documents"));
+    if let Some(real) = real_documents() {
+        assert!(
+            !suggested.starts_with(&real),
+            "{suggested:?} is in {real:?}"
+        );
+    }
+    assert!(
+        host.zip_problem(&ConvertPlan::default(), &suggested)
+            .is_none(),
+        "the suggested folder is there, so the default can be saved"
+    );
+    // A Documents folder given from outside the home is not used either.
+    let outside = dir.join("Documents elsewhere");
+    let given = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin::new()),
+        Arc::new(|_: &Path| {}),
+        Arc::new(move || Some(outside.clone())),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let suggested = PathBuf::from(given.suggested_zip());
+    assert!(folders.allows(&suggested), "{suggested:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 13 S137, 16 S283: the convert call reached another way (the control API) also refuses a zip
+/// outside the test home, says why, and writes nothing. Fails on the old code, which ran.
+#[test]
+fn a_test_copy_refuses_to_convert_into_a_zip_outside_its_home() {
+    let dir = std::env::temp_dir().join(format!("converter-host-run-fence-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let folders = Arc::new(DataFolders::new(home.clone(), None).with_test_home(home));
+    folders.ensure_data_folders();
+    let host = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin::new()),
+        Arc::new(|_: &Path| {}),
+        Arc::new(real_documents),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let zip = dir.join("elsewhere.zip");
+    let report = host.run(&ConvertPlan::default(), &zip, &|_| {});
+    assert_eq!(
+        report.zip_problem.as_deref(),
+        Some("In a test copy the zip must be inside the test home.")
+    );
+    assert!(report.converted.is_empty() && report.failed.is_empty());
+    assert!(!zip.exists(), "no zip was written");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A clock over real time whose first wait lets go of a file another program held: the waits are
+/// noted, not slept.
+struct LetsGo {
+    held: Mutex<Option<std::fs::File>>,
+    waits: Mutex<Vec<std::time::Duration>>,
+}
+
+impl Clock for LetsGo {
+    fn now(&self) -> SystemTime {
+        gremlin_core::clock::SystemClock.now()
+    }
+    fn monotonic(&self) -> std::time::Duration {
+        gremlin_core::clock::SystemClock.monotonic()
+    }
+    fn sleep(&self, duration: std::time::Duration) {
+        self.waits.lock().unwrap().push(duration);
+        self.held.lock().unwrap().take();
+    }
+    fn wait_timeout(
+        &self,
+        event: &gremlin_core::sync::Event,
+        duration: std::time::Duration,
+    ) -> bool {
+        gremlin_core::clock::SystemClock.wait_timeout(event, duration)
+    }
+    fn call_after(
+        &self,
+        name: &str,
+        delay: std::time::Duration,
+        f: gremlin_core::clock::TimerFn,
+    ) -> gremlin_core::threads::TimerHandle {
+        gremlin_core::clock::SystemClock.call_after(name, delay, f)
+    }
+}
+
+/// 01 S242, 16 S291: the conversion's real files go through the shared save's owner. An original
+/// another program holds for a moment (an antivirus scan: it may be read, not moved) is moved
+/// into the Old layout folder once it lets go, after one wait, and the file converts. Fails on the
+/// old code (its RealFs over this test's clock): `std::fs::rename` was tried once, so the file
+/// failed with "The converted file couldn't be saved" and stayed in the old layout.
+#[cfg(windows)]
+#[test]
+fn an_original_held_for_a_moment_is_waited_out_and_converted() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ: u32 = 1;
+    let dir = std::env::temp_dir().join(format!("converter-host-held-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let folders = Arc::new(DataFolders::new(dir.join("home"), None));
+    folders.ensure_data_folders();
+    let profile = folders.profiles_dir().join("held.xml");
+    std::fs::create_dir_all(profile.parent().unwrap()).unwrap();
+    std::fs::write(&profile, OLD_PROFILE).unwrap();
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(SHARE_READ)
+        .open(&profile)
+        .unwrap();
+    let clock = Arc::new(LetsGo {
+        held: Mutex::new(Some(held)),
+        waits: Mutex::new(Vec::new()),
+    });
+    let host = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(FakeBin::with_clock(Arc::clone(&clock) as Arc<dyn Clock>)),
+        Arc::new(|_: &Path| {}),
+        Arc::new(|| None),
+        Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let plan = host.plan(None);
+    assert_eq!(plan.profiles.len(), 1, "the held file reads");
+    let report = host.run(&plan, &dir.join("old layout.zip"), &|_| {});
+    assert_eq!(done(&report), 1, "{:?}", report.failed);
+    assert_eq!(
+        *clock.waits.lock().unwrap(),
+        [gremlin_core::module_file_io::SWAP_WAITS[0]],
+        "one wait, then the move went through"
+    );
+    let kept = PathBuf::from(folders.data_folder())
+        .join(OLD_FOLDER)
+        .join("profiles")
+        .join("held.xml");
+    assert_eq!(std::fs::read_to_string(&kept).unwrap(), OLD_PROFILE);
+    let now = std::fs::read_to_string(&profile).unwrap();
+    assert!(!gremlin_core::converter::is_old_layout_profile(&now));
     let _ = std::fs::remove_dir_all(&dir);
 }

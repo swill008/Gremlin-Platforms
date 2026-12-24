@@ -406,8 +406,8 @@ struct OnLoops(OnceLock<HashSet<String>>);
 
 /// The Wait boxes a loop of connections passes through: what each sends on comes back to it.
 /// Without one a Wait box is a plain delay and its form greys Repeat (16 S31). The one rule is
-/// the graph's loop returns (16 S79): a Wait box is on a loop when a connection leaving it is
-/// one, as the Run's rounds and the chart's loop mark read it.
+/// the graph's loop returns: a Wait box is on a loop when a connection leaving it is one, as the
+/// Run's rounds read it (16 S108). The chart's loop mark is the layout's (`Laid::loop_backs`).
 fn loop_waits(graph: &FlowGraph) -> HashSet<String> {
     let returns = graph.loop_returns();
     graph

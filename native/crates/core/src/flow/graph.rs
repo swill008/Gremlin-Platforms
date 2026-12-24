@@ -322,13 +322,17 @@ impl FlowGraph {
             .collect()
     }
 
-    /// The connections a Wait box sends back round a loop (16 S79: drawn dashed with a loop mark):
-    /// a connection that leaves a Wait box and whose target can reach that Wait box again (for
-    /// `A -> Wait -> A` it is `Wait -> A`; for `A -> B -> Wait -> C -> A` it is `Wait -> C`). The
+    /// The connections that leave a Wait box and come back round to it: a connection out of a
+    /// Wait box whose target can reach that Wait box again (for `A -> Wait -> A` it is
+    /// `Wait -> A`; for `A -> B -> Wait -> C -> A` it is `Wait -> C`; for `W1 -> W2 -> W1` both).
+    /// The Run's and the Wait box's rule: a Wait box with one is on a loop, without one it is a
+    /// plain delay (16 S31), and the Run numbers the rounds that leave by one (16 S108). The
     /// answer does not depend on where a walk enters the loop. A loop without a Wait box has none
-    /// (Health and the Run name it). One pass: the Wait box reaches the target, so the target
-    /// reaches the Wait box again exactly when both are in one strongly connected part of the
-    /// boxes' connections (Wait boxes included; a connection into a start leads nowhere).
+    /// (Health and the Run name it). Not the chart's mark of what goes back: that is the layout
+    /// walk's (`flow_layout::Laid::loop_backs`, 16 S79). One pass: the Wait box reaches the
+    /// target, so the target reaches the Wait box again exactly when both are in one strongly
+    /// connected part of the boxes' connections (Wait boxes included; a connection into a start
+    /// leads nowhere).
     pub fn loop_returns(&self) -> HashSet<ConnectionId> {
         let index = self.box_index();
         let succ: Vec<Vec<usize>> = self

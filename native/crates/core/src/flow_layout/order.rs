@@ -11,19 +11,23 @@
 //! bindings of the lane their `<lane mode>` names (the first lane when it names none), and last
 //! any box still not drawn (one on a loop no binding enters, or one nothing holds).
 //!
-//! The walk follows every connection, a Wait loop's return (16 S79) included, so a loop entered
+//! The walk follows every connection, a Wait loop's return (16 S31) included, so a loop entered
 //! at its Wait box draws the boxes after the Wait box too. A box's depth is its longest way from
 //! its control (a start is 0, a box nothing drawn reaches is 1) over the connections that go
 //! forward: every one but the connection the walk meets that leads back into the way it came,
 //! on any loop, with a Wait box (16 S24) or without (16 S25). So every connection that counts
-//! runs left to right, and a loop never makes the walk go round. Which connection is a Wait
-//! loop's return (`FlowGraph::loop_returns`) is only the chart's dashed mark.
+//! runs left to right, and a loop never makes the walk go round. The connections that lead back
+//! are the chart's dashed mark (16 S79) when the stretch of the way they lead back over has a
+//! Wait box in it: the one owner of that mark is this walk, so the mark is always on the
+//! connection the view draws right to left (a loop without a Wait box has none: Health and the
+//! Run name it).
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::lanes::ShownLane;
 use super::{LayoutInput, Shown};
-use crate::flow::{BoxConnection, BoxId, FlowGraph};
+use crate::action_registry::WAIT;
+use crate::flow::{BoxConnection, BoxId, ConnectionId, FlowGraph};
 
 /// One box or start of a band, in the order the walk met it.
 pub(super) struct Visit {
@@ -46,11 +50,13 @@ pub(super) struct LanePlan {
     pub(super) rest: Band,
 }
 
-/// The bands of every lane a view draws, and every drawn box's depth.
+/// The bands of every lane a view draws, every drawn box's depth and the view's loop marks.
 pub(super) struct Plan {
     pub(super) lanes: Vec<LanePlan>,
     /// A start's is 0.
     pub(super) depth: HashMap<BoxId, i32>,
+    /// The connections the walk found leading back round a loop with a Wait box (16 S79).
+    pub(super) loop_backs: HashSet<ConnectionId>,
 }
 
 /// The bands and depths of the lanes `lanes` of `input`.
@@ -60,6 +66,7 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
         graph,
         drawn: HashSet::new(),
         forward: Vec::new(),
+        loop_backs: HashSet::new(),
     };
     // The lane boxes, in box order: a box with a `<lane>` heads its part of its binding's band
     // or of its mode's lane, whether or not a connection reaches it (04 S14; 16 S24).
@@ -113,6 +120,7 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
     Plan {
         lanes: plans,
         depth,
+        loop_backs: walk.loop_backs,
     }
 }
 
@@ -122,12 +130,15 @@ struct Walk<'g> {
     drawn: HashSet<BoxId>,
     /// The connections that go forward, as (from, to).
     forward: Vec<(BoxId, BoxId)>,
+    /// The connections that lead back into the way the walk came over a Wait box (16 S79).
+    loop_backs: HashSet<ConnectionId>,
 }
 
 impl<'g> Walk<'g> {
     /// Walks from `root` (a start, or a box nothing drawn reaches) into `visits`: every box not
     /// drawn yet that it reaches, depth first in run order, on its own stack (a long chain never
-    /// overflows the thread's stack).
+    /// overflows the thread's stack). A connection into a box on the way here leads back; it is
+    /// a loop mark when the way from that box on has a Wait box in it.
     fn walk_from(&mut self, root: &str, is_start: bool, visits: &mut Vec<Visit>) {
         if !self.drawn.insert(root.to_owned()) {
             return;
@@ -138,8 +149,11 @@ impl<'g> Walk<'g> {
             is_start,
         });
         let graph = self.graph;
+        let is_wait = |id: &str| usize::from(graph.kind(id) == Some(WAIT));
         let mut path: Vec<&str> = vec![root];
-        let mut on_path: HashSet<&str> = HashSet::from([root]);
+        // Each box's place on the way here, and how many Wait boxes the way has up to each.
+        let mut on_path: HashMap<&str, usize> = HashMap::from([(root, 0)]);
+        let mut waits: Vec<usize> = vec![is_wait(root)];
         let mut calls: Vec<(Vec<&'g BoxConnection>, usize)> = vec![(graph.outs(root), 0)];
         while let Some((connections, next)) = calls.last_mut() {
             let Some(connection) = connections.get(*next).copied() else {
@@ -147,11 +161,20 @@ impl<'g> Walk<'g> {
                 if let Some(id) = path.pop() {
                     on_path.remove(id);
                 }
+                waits.pop();
                 continue;
             };
             *next += 1;
             let to = connection.to.as_str();
-            if graph.kind(to).is_none() || on_path.contains(to) {
+            if graph.kind(to).is_none() {
+                continue;
+            }
+            if let Some(&at) = on_path.get(to) {
+                let here = waits.last().copied().unwrap_or(0);
+                let before = at.checked_sub(1).map_or(0, |i| waits[i]);
+                if here > before {
+                    self.loop_backs.insert(connection.id.clone());
+                }
                 continue;
             }
             let Some(&from) = path.last() else {
@@ -166,8 +189,9 @@ impl<'g> Walk<'g> {
                 parent: Some(from.to_owned()),
                 is_start: false,
             });
+            on_path.insert(to, path.len());
             path.push(to);
-            on_path.insert(to);
+            waits.push(waits.last().copied().unwrap_or(0) + is_wait(to));
             calls.push((graph.outs(to), 0));
         }
     }

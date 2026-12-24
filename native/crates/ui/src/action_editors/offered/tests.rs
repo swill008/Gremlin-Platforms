@@ -161,3 +161,12 @@ fn serde_gives_the_json_shape_the_panel_and_menus_read() {
         assert!(!menu.quick.is_empty() && !menu.groups.is_empty());
     }
 }
+
+/// 05 S4, S9: Fits off (no input) is every kind, but a map to vJoy only when a vJoy output
+/// exists. Fails on the code where `None` ignored `vjoy_output`.
+#[test]
+fn every_kind_without_a_vjoy_output_leaves_out_map_to_vjoy() {
+    registry();
+    assert!(!all_tags(&offered_kinds(None, false, &json!([]))).contains(&"map-to-vjoy"));
+    assert!(all_tags(&offered_kinds(None, true, &json!([]))).contains(&"map-to-vjoy"));
+}

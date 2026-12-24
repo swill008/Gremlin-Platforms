@@ -521,6 +521,37 @@ TestCase {
         compare(find("flowBox:b2").light, "")
     }
 
+    // The stop words stay on one line (16 S109; picture 05), so they sit in the gap
+    // above the next row: rows are 80 apart and boxes 56 tall (flow_layout ROW and
+    // BOX). Before, words longer than 1.5 box widths wrapped onto a second line that
+    // ran into the next row's box.
+    function test_the_stop_words_stay_on_one_line_above_the_next_row() {
+        var words = "stopped here: TWCS Throttle Button 3 and TWCS Throttle Button 4 aren't all held"
+                    + " (nothing on false)"
+        win.ed.running = true
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+                                             boxes: [{ id: "b1", count: "×3" }, { id: "b2", stop: words }] })
+        var box = find("flowBox:b2")
+        var note = find("flowBoxNote", box)
+        compare(note.text, words)
+        var metrics = createTemporaryQmlObject("import QtQuick; TextMetrics {}", testCase)
+        metrics.font = note.font
+        metrics.text = words
+        verify(metrics.advanceWidth > 1.5 * box.width,
+               "the words are longer than the old wrap width: " + metrics.advanceWidth)
+        compare(note.lineCount, 1)
+        verify(!note.truncated)
+        verify(note.y + note.height <= 80, "the note ends at " + (note.y + note.height))
+        // In a red frame as long as the words, also above the next row.
+        var frame = find("flowBoxNoteFrame", box)
+        verify(frame.visible)
+        verify(frame.width >= note.x + note.implicitWidth)
+        verify(frame.y + frame.height <= 80, "the frame ends at " + (frame.y + frame.height))
+        // A count is plain green words, with no frame.
+        verify(!find("flowBoxNoteFrame", find("flowBox:b1")).visible)
+        compare(find("flowBoxNote", find("flowBox:b1")).lineCount, 1)
+    }
+
     function test_a_stop_turns_red_with_its_words_and_a_count_shows() {
         var words = "stopped here: Button 5 isn't held (nothing on false)"
         win.ed.running = true
@@ -531,12 +562,15 @@ TestCase {
         compare(find("flowBoxNote", find("flowBox:b1")).text, "×3")
     }
 
+    // The found control's path is outlined, the words beside it (16 S105).
     function test_found_outlines_the_control_and_says_so() {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
         win.ed.found()
         verify(find("flowBox:s1").found)
-        verify(find("flowBoxFound", find("flowBox:s1")).visible)
-        compare(find("flowBoxFound", find("flowBox:s1")).text, "found: you pressed it")
+        var path = find("flowFoundPath:s1", find("flowLane:Default"))
+        verify(path !== null)
+        verify(find("flowBoxFound", path).visible)
+        compare(find("flowBoxFound", path).text, "found: you pressed it")
         verify(!find("flowBox:b1").found)
     }
 

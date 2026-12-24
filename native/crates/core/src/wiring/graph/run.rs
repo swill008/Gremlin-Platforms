@@ -8,6 +8,7 @@
 use std::collections::HashSet;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
+use std::time::Duration;
 
 use super::{Link, Reentry, Walk};
 use crate::action_registry::WAIT;
@@ -29,7 +30,8 @@ fn axis_of(value: &Value) -> Option<f64> {
 
 impl Dispatch {
     /// Runs the connections of a binding start (`links`, its one point): each box with its own
-    /// copy of `value`, lowest number first. True when any box acted.
+    /// copy of `value`, lowest number first, brought by the start's connection to it (06 S196:
+    /// each box with the connection it came in on). True when any box acted.
     pub(in crate::wiring) fn run_start(
         &mut self,
         outputs: &mut Outputs,
@@ -43,16 +45,12 @@ impl Dispatch {
             let Some(to) = link.to else {
                 continue;
             };
-            if self.run_box(
-                outputs,
-                to,
-                event,
-                value,
-                Arrival::default(),
-                &[],
-                walk,
-                true,
-            ) {
+            let arrival = Arrival {
+                connection: Some(link.connection.clone()),
+                around_loop: link.around_loop,
+                round: None,
+            };
+            if self.run_box(outputs, to, event, value, arrival, &[], walk, true) {
                 acted = true;
             }
         }
@@ -76,6 +74,9 @@ impl Dispatch {
         round: Option<WaitRound>,
         live: bool,
     ) -> bool {
+        if self.recording && self.sent.is_none() {
+            self.sent = Some(axis_of(value));
+        }
         let Some(links) = self.boxes.get(from.0 as usize).and_then(|b| b.links(point)) else {
             return false;
         };
@@ -101,7 +102,7 @@ impl Dispatch {
 
     /// [`ActionContext::emit_from`]: a timer's emit. A Wait box's send is a record of its own
     /// while one is wanted (06 S196), so a held loop never builds one record without end. Only a
-    /// Wait box in a loop (a connection leaving it is a loop return, 16 S79) numbers its sends,
+    /// Wait box in a loop (a connection leaving it is a loop return, 16 S31) numbers its sends,
     /// and only the presses: each is the next round of its loop (16 S108). A plain delay's send
     /// and a loop's closing release are not rounds. `live` is false for a timer fired at Stop:
     /// the boxes it reaches write their outputs, and their Logical Device sends are dropped.
@@ -153,15 +154,14 @@ impl Dispatch {
                         axis_of(value),
                     );
                 }
+                let outer = self.sent.take();
                 let acted = self.emit_point(
                     outputs, from, point, event, value, properties, walk, round, live,
                 );
                 if probe.is_some() {
-                    let took = self.run_scope.clock().monotonic().saturating_sub(started);
-                    path_record::note_step_end(
-                        axis_of(value),
-                        u64::try_from(took.as_micros()).unwrap_or(u64::MAX),
-                    );
+                    self.step_end(outer, value, started);
+                } else {
+                    self.sent = outer;
                 }
                 if let (Some(cb), Some(probe)) = (walk.start, probe) {
                     builder.call_end(self, cb, probe, &Ok(true));
@@ -224,6 +224,7 @@ impl Dispatch {
             return false;
         };
         let recording = self.recording;
+        let outer = self.sent.take();
         let started = recording.then(|| {
             path_record::note_step_begin(
                 &self.boxes[i].id,
@@ -270,15 +271,25 @@ impl Dispatch {
         if fresh && acted {
             slot.round = 0;
         }
-        if let Some(started) = started {
-            let took = self.run_scope.clock().monotonic().saturating_sub(started);
-            path_record::note_step_end(
-                axis_of(&value),
-                u64::try_from(took.as_micros()).unwrap_or(u64::MAX),
-            );
+        match started {
+            Some(started) => self.step_end(outer, &value, started),
+            None => self.sent = outer,
         }
         self.run_box_reentries(outputs, index);
         acted
+    }
+
+    /// The end of the running box's step in the record (06 S196): its time since `started`
+    /// and, as its value out, the value it sent on first (a Response Curve's changed copy, not
+    /// the value it was given; 16 S110), else `value` as it left the box (a Map to box sends
+    /// to its output, not on). `outer` is the value the box around it sent, put back.
+    fn step_end(&mut self, outer: Option<Option<f64>>, value: &Value, started: Duration) {
+        let sent = std::mem::replace(&mut self.sent, outer);
+        let took = self.run_scope.clock().monotonic().saturating_sub(started);
+        path_record::note_step_end(
+            sent.unwrap_or_else(|| axis_of(value)),
+            u64::try_from(took.as_micros()).unwrap_or(u64::MAX),
+        );
     }
 
     /// Runs what reached box `index` while it ran, in order, each at the hop depth it was sent

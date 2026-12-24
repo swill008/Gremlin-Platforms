@@ -1,0 +1,676 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `lights_json` of one reason record over a small profile (16 S107-S112): the lit
+//! connections through the gates, a stop at a box against a binding that did not run, a Wait
+//! round's later send, the chart's stop words against the Path row's, and where the event went
+//! on the status line. Each record is as the core makes it: every box with the connection it
+//! came in on, the start's own for a box reached straight from the start (06 S196), and none
+//! only for the Wait box that begins a later send; one test takes its record from a real Run.
+
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::binding_summary;
+use gremlin_core::event::{Event, InputId, InputType, InputValue};
+use gremlin_core::flow::FlowGraph;
+use gremlin_core::health::Facts;
+use gremlin_core::modules::{Claim, Kind};
+use gremlin_core::profile_xml::{self, Profile};
+use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::path_record::{
+    BindingReason, ClaimStep, PathRecord, PathStep, Reason, TakenConnection,
+};
+use gremlin_core::wiring::{
+    ActionFactory, BindingId, LogicalDevice, ObserverSet, Observers, RunObserver, Wiring,
+};
+use serde_json::{json, Value};
+
+use super::super::chart::{Known, Names};
+use super::{lights_json, status_line};
+use crate::backends::flow_editor::FlowRunState;
+
+const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+/// Button 1 in Default → Tempo (short → Smart Toggle); X Axis in Default → Response Curve →
+/// Map to vJoy X Axis; Button 1 in Combat, a child of Default, → Smart Toggle: two bindings
+/// numbered 1 of one control; Hat 1 in Default → Map to vJoy Hat 1; Button 2 in Default → a
+/// Wait box in a loop (through a second Smart Toggle) → Map to vJoy Button 5.
+const PROFILE: &str = r#"<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="s1">
+                <behavior>button</behavior>
+                <connect id="c1" to="t1"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="s2">
+                <behavior>axis</behavior>
+                <connect id="c2" to="rc1"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Combat</mode>
+            <input-id>1</input-id>
+            <binding id="s3">
+                <behavior>button</behavior>
+                <connect id="c5" to="st1"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>hat</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="s4">
+                <behavior>hat</behavior>
+                <connect id="c7" to="v2"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <binding id="s5">
+                <behavior>button</behavior>
+                <connect id="c8" to="w1"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings/>
+    <library>
+        <action id="t1" type="tempo">
+            <property type="float"><name>threshold</name><value>0.75</value></property>
+            <property type="string"><name>activate-on</name><value>press</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c3" point="short" to="st1"/>
+        </action>
+        <action id="rc1" type="response-curve">
+            <deadzone>
+                <property type="float"><name>low</name><value>-1.0</value></property>
+                <property type="float"><name>center-low</name><value>0.0</value></property>
+                <property type="float"><name>center-high</name><value>0.0</value></property>
+                <property type="float"><name>high</name><value>1.0</value></property>
+            </deadzone>
+            <control-points>
+                <property type="point2d"><name>point</name><value>-1.0,-1.0</value></property>
+                <property type="point2d"><name>point</name><value>1.0,1.0</value></property>
+            </control-points>
+            <property type="string"><name>curve-type</name><value>CubicSpline</value></property>
+            <property type="bool"><name>symmetric</name><value>True</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c6" to="v1"/>
+        </action>
+        <action id="v1" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>axis</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>1</value></property>
+            <property type="axis_mode"><name>axis-mode</name><value>absolute</value></property>
+            <property type="float"><name>axis-scaling</name><value>1.0</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="v2" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>hat</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>1</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="v3" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>5</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="st1" type="smart-toggle">
+            <property type="float"><name>delay</name><value>0.5</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="w1" type="wait">
+            <property type="int"><name>wait-ms</name><value>100</value></property>
+            <property type="string"><name>repeat-mode</name><value>hold</value></property>
+            <property type="int"><name>repeat-count</name><value>3</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c9" to="v3"/>
+            <connect id="c10" to="st2"/>
+        </action>
+        <action id="st2" type="smart-toggle">
+            <property type="float"><name>delay</name><value>0.5</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c11" to="w1"/>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+        <mode parent="Default">Combat</mode>
+    </modes>
+    <scripts/>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+    </devices>
+</profile>
+"#;
+
+fn profile() -> Profile {
+    gremlin_actions::registry::install();
+    profile_xml::read(PROFILE).expect("reads")
+}
+
+/// The program's facts with vJoy 1's X Axis, Button 5 and Hat 1 claimed. With vJoy 1 there
+/// (`.0`) the Map to vJoy boxes can send (no ⚠); with it not found they can't.
+struct Sendable(bool);
+
+impl Facts for Sendable {
+    fn plugged(&self, _: &str, _: &str) -> bool {
+        true
+    }
+    fn device_name(&self, _: &str, held: &str) -> String {
+        held.to_owned()
+    }
+    fn vjoy_off(&self, _: u32) -> bool {
+        !self.0
+    }
+    fn vjoy_claim(&self, _: u32) -> Claim {
+        Claim {
+            buttons: BTreeSet::from([5]),
+            axes: BTreeSet::from([1]),
+            hats: BTreeSet::from([1]),
+            ..Claim::default()
+        }
+    }
+    fn vjoy_driver_ids(&self, _: u32, kind: Kind) -> BTreeSet<u32> {
+        match kind {
+            Kind::Button => BTreeSet::from([5]),
+            Kind::Axis | Kind::Hat => BTreeSet::from([1]),
+            Kind::Key => BTreeSet::new(),
+        }
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        0
+    }
+    fn xbox_pad_label(&self, _: u32) -> String {
+        String::new()
+    }
+    fn xbox_available(&self) -> bool {
+        false
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        false
+    }
+    fn osc_input(&self, _: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _: &str) -> bool {
+        false
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::new(Vec::new())
+    }
+    fn key_name(&self, _: u32, _: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for Sendable {}
+
+/// No facts known, or [`Sendable`]'s with vJoy 1 there.
+fn known(sendable: bool) -> Known {
+    Known {
+        facts: sendable.then(|| Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>),
+        run: FlowRunState::default(),
+    }
+}
+
+/// [`Sendable`]'s facts with vJoy 1 not found: its Map to vJoy boxes can't send.
+fn vjoy_not_found() -> Known {
+    Known {
+        facts: Some(Arc::new(Sendable(false)) as Arc<dyn UsageFacts + Send + Sync>),
+        run: FlowRunState::default(),
+    }
+}
+
+/// The lights of `record` over the profile, with these facts.
+fn lights_with(record: &PathRecord, known: &Known) -> Value {
+    let profile = profile();
+    let names = Names::new(&profile, known.facts());
+    lights_json(record, &FlowGraph::of(&profile), &names, 0)
+}
+
+/// The lights of `record` over the profile, with no facts known.
+fn lights(record: &PathRecord) -> Value {
+    lights_with(record, &known(false))
+}
+
+/// The status line of `record` over the profile, with these facts.
+fn status_with(record: &PathRecord, known: &Known) -> String {
+    let profile = profile();
+    status_line(record, &Names::new(&profile, known.facts()))
+}
+
+/// The ids of the lit connections, in order.
+fn lit_ids(lit: &Value) -> Vec<String> {
+    lit["connections"]
+        .as_array()
+        .expect("connections")
+        .iter()
+        .map(|c| c["id"].as_str().unwrap_or_default().to_owned())
+        .collect()
+}
+
+fn binding_of(control: &str, mode: &str, ran: bool, why: Reason) -> BindingReason {
+    BindingReason {
+        binding: BindingId {
+            device: STICK.to_owned(),
+            control: control.to_owned(),
+            mode: mode.to_owned(),
+            n: 1,
+        },
+        ran,
+        why,
+    }
+}
+
+fn binding(mode: &str, ran: bool, why: Reason) -> BindingReason {
+    binding_of("button 1", mode, ran, why)
+}
+
+/// Box `id` of binding 1, brought by `came_in_on` as the core notes it (06 S196: the start's
+/// own connection for a box reached straight from the start), 20 µs.
+fn step(id: &str, kind: &str, name: &str, came_in_on: &str) -> PathStep {
+    PathStep {
+        binding: 1,
+        box_id: id.to_owned(),
+        kind: kind.to_owned(),
+        name: name.to_owned(),
+        came_in_on: Some(came_in_on.to_owned()),
+        took: Vec::new(),
+        stop: None,
+        value_in: None,
+        value_out: None,
+        runs: 1,
+        us: 20,
+    }
+}
+
+fn took(connection: &str, point: &str) -> Vec<TakenConnection> {
+    vec![TakenConnection {
+        connection: connection.to_owned(),
+        point: point.to_owned(),
+    }]
+}
+
+/// A press of Button 1 in Default that ran `steps`.
+fn press(steps: Vec<PathStep>) -> PathRecord {
+    PathRecord {
+        device: STICK.to_owned(),
+        device_name: "Stick".to_owned(),
+        control: "button 1".to_owned(),
+        raw: 1.0,
+        claim: ClaimStep::Free,
+        mode: "Default".to_owned(),
+        bindings: vec![binding("Default", true, Reason::Ran)],
+        actions: steps.iter().map(|s| s.name.clone()).collect(),
+        steps,
+        round: None,
+        outputs: Vec::new(),
+        steps_us: vec![("total".to_owned(), 30)],
+    }
+}
+
+/// A move of X Axis to 0.42 through Response Curve (0.31 out) and Map to vJoy X Axis.
+fn moved() -> PathRecord {
+    let mut moved = press(Vec::new());
+    moved.control = "axis 1".to_owned();
+    moved.raw = 0.42;
+    moved.bindings = vec![binding_of("axis 1", "Default", true, Reason::Ran)];
+    let mut curve = step("rc1", "response-curve", "Response Curve", "c2");
+    curve.value_in = Some(0.42);
+    curve.value_out = Some(0.31);
+    curve.took = took("c6", "out");
+    let mut vjoy = step("v1", "map-to-vjoy", "Map to vJoy", "c6");
+    vjoy.value_in = Some(0.31);
+    moved.steps = vec![curve, vjoy];
+    moved.outputs = vec!["vJoy 1 axis 1".to_owned()];
+    moved
+}
+
+/// Takes every reason record the Run builds, as the editor's observer does.
+#[derive(Default)]
+struct Watch(Mutex<Vec<PathRecord>>);
+
+impl RunObserver for Watch {
+    fn path(&self, record: &PathRecord) {
+        self.0.lock().expect("records").push(record.clone());
+    }
+    fn wants_path(&self) -> bool {
+        true
+    }
+}
+
+/// The records a Run of the profile builds for `events` (its outputs go nowhere).
+fn run_records(events: Vec<Event>) -> Vec<PathRecord> {
+    let profile = profile();
+    let mut factory = ActionFactory::new();
+    gremlin_actions::register_all(&mut factory);
+    let own = Arc::new(Observers::new());
+    let watch = Arc::new(Watch::default());
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let mut wiring = Wiring::build_with_observers(
+        &profile,
+        &factory,
+        LogicalDevice::default(),
+        ObserverSet::Own(own),
+    )
+    .expect("builds");
+    wiring.start("Default");
+    for event in events {
+        wiring.process_event(event);
+    }
+    let records = watch.0.lock().expect("records").clone();
+    records
+}
+
+/// 16 S107, S110, S111 (N1): the box a press reaches straight from the start came in on the
+/// start's own connection (06 S196), which lights as the one line through the Mode and Claim
+/// gates, with its tip and, for an axis, the value into the box.
+#[test]
+fn the_starts_connection_lights_with_its_tip_and_value() {
+    let mut tempo = step("t1", "tempo", "Tempo", "c1");
+    tempo.took = took("c3", "short");
+    let toggle = step("st1", "smart-toggle", "Smart Toggle", "c3");
+    let lit = lights(&press(vec![tempo, toggle]));
+    assert_eq!(lit["boxes"][0], json!({"id": "s1"}));
+    assert_eq!(
+        lit["connections"],
+        json!([
+            {"id": "c1", "tip": "Button 1 → Tempo · 0.02 ms"},
+            {"id": "c3", "tip": "Tempo → Smart Toggle · 0.02 ms"},
+        ]),
+        "{lit}"
+    );
+
+    // X Axis → Response Curve → Map to vJoy: 0.42 into the curve on the start's connection,
+    // 0.31 out of it on the next.
+    let lit = lights(&moved());
+    assert_eq!(lit["event"], "move");
+    assert_eq!(lit["boxes"][0], json!({"id": "s2"}));
+    assert_eq!(lit["connections"][0]["id"], "c2", "{lit}");
+    assert_eq!(lit["connections"][0]["value"], "0.42");
+    assert_eq!(lit["boxes"][1]["value_out"], "0.31");
+    assert_eq!(lit["connections"][1]["id"], "c6");
+    assert_eq!(lit["connections"][1]["value"], "0.31");
+}
+
+/// 16 S107, S112, 06 S196: a real Run's record of an axis move lights the start's connection
+/// with the value into the first box and names where the move went as S112 writes it. Fails on
+/// 202e7924a's Run (`run_start`): the record gave the first box no connection, so with the
+/// editor's guess gone the line through the gates stayed grey (only c6 lit).
+#[test]
+fn a_real_runs_record_lights_the_starts_connection_and_names_where_it_went() {
+    let records = run_records(vec![Event::new(
+        InputType::JoystickAxis,
+        InputId::Index(1),
+        STICK,
+        InputValue::Axis(0.42),
+    )]);
+    assert_eq!(records.len(), 1, "{records:?}");
+    let record = &records[0];
+    let lit = lights_with(record, &known(true));
+    assert_eq!(lit["boxes"][0], json!({"id": "s2"}), "{lit}");
+    assert_eq!(lit_ids(&lit), ["c2", "c6"], "{record:?}");
+    assert_eq!(lit["connections"][0]["value"], "0.42");
+    let tip = lit["connections"][0]["tip"].as_str().unwrap_or_default();
+    assert!(tip.starts_with("X Axis → Response Curve · "), "{tip}");
+    let status = lit["status"].as_str().unwrap_or_default();
+    assert!(
+        status.starts_with("Last move: X Axis → vJoy 1 X Axis in ")
+            && status.ends_with(" ms end to end"),
+        "{status}"
+    );
+}
+
+/// 16 S107 (N1, CHECK-PF-LIGHTS nit 9): two bindings numbered 1 of one control, in Default and
+/// in Combat, that both ran (a release reaching the press mode's binding after a mode change,
+/// 06 S38) each light their own start's connection: the start is found by the connection the
+/// record carries, not by the binding's number.
+#[test]
+fn two_modes_bindings_of_one_number_each_light_their_own_start() {
+    let mut record = press(vec![
+        step("t1", "tempo", "Tempo", "c1"),
+        step("st1", "smart-toggle", "Smart Toggle", "c5"),
+    ]);
+    record.raw = 0.0;
+    record.mode = "Combat".to_owned();
+    record.bindings = vec![
+        binding("Default", true, Reason::Ran),
+        binding("Combat", true, Reason::Ran),
+    ];
+    let lit = lights(&record);
+    assert_eq!(lit["event"], "release");
+    assert_eq!(lit["boxes"][0], json!({"id": "s1"}));
+    assert_eq!(lit["boxes"][1], json!({"id": "s3"}));
+    assert_eq!(lit_ids(&lit), ["c1", "c5"], "{lit}");
+    assert_eq!(
+        lit["connections"][1]["tip"],
+        "Button 1 → Smart Toggle · 0.02 ms"
+    );
+}
+
+/// 16 S107, S108 (CHECK-PF2-LIGHTS should-fix 2): a Wait round's later send starts at the Wait
+/// box, which no connection brought, so only what it sends on lights: not the start's
+/// connection to the Wait box, which this event never took. Fails on the lights' guess
+/// (4664ce0be): a step with no connection took the start's own to it, so c8 lit as well.
+#[test]
+fn a_wait_rounds_later_send_lights_no_connection_into_the_wait_box() {
+    let mut wait = step("w1", "wait", "Wait", "c8");
+    wait.came_in_on = None;
+    wait.took = took("c9", "out");
+    let mut round = press(vec![wait, step("v3", "map-to-vjoy", "Map to vJoy", "c9")]);
+    round.control = "button 2".to_owned();
+    round.round = Some(2);
+    round.bindings = vec![binding_of("button 2", "Default", true, Reason::Ran)];
+    let lit = lights(&round);
+    assert_eq!(lit_ids(&lit), ["c9"], "{lit}");
+    assert_eq!(lit["round"], 2);
+    let wait = lit["boxes"]
+        .as_array()
+        .expect("boxes")
+        .iter()
+        .find(|b| b["id"] == "w1")
+        .expect("the Wait box");
+    assert_eq!(wait["count"], "round 2");
+}
+
+/// 16 S107, S108 (PF3-RECORD, found 2): in a Wait box's later send no press happened, so the
+/// control's start box stays grey and its gates say nothing: only the Wait box and what it
+/// sent on light, for a round of its loop and a plain delay's send alike. The press that
+/// reached the Wait box from the control lights the start box. Fails on 69f6115b1: the later
+/// send's binding counts as ran, so its start box s5 lit.
+#[test]
+fn a_wait_boxs_later_send_lights_no_start_box() {
+    let box_ids = |lit: &Value| -> Vec<String> {
+        lit["boxes"]
+            .as_array()
+            .expect("boxes")
+            .iter()
+            .map(|b| b["id"].as_str().unwrap_or_default().to_owned())
+            .collect()
+    };
+    for round in [Some(2), None] {
+        let mut wait = step("w1", "wait", "Wait", "c8");
+        wait.came_in_on = None;
+        wait.took = took("c9", "out");
+        let mut send = press(vec![wait, step("v3", "map-to-vjoy", "Map to vJoy", "c9")]);
+        send.control = "button 2".to_owned();
+        send.round = round;
+        send.bindings = vec![binding_of("button 2", "Default", true, Reason::Ran)];
+        let lit = lights(&send);
+        assert_eq!(box_ids(&lit), ["w1", "v3"], "{round:?}: {lit}");
+        assert_eq!(lit["gates"], json!([]), "{round:?}");
+        assert_eq!(lit_ids(&lit), ["c9"], "{round:?}");
+    }
+
+    let mut wait = step("w1", "wait", "Wait", "c8");
+    wait.took = took("c9", "out");
+    let mut pressed = press(vec![wait, step("v3", "map-to-vjoy", "Map to vJoy", "c9")]);
+    pressed.control = "button 2".to_owned();
+    pressed.bindings = vec![binding_of("button 2", "Default", true, Reason::Ran)];
+    let lit = lights(&pressed);
+    assert_eq!(box_ids(&lit), ["s5", "w1", "v3"], "{lit}");
+    assert_eq!(lit_ids(&lit), ["c8", "c9"]);
+}
+
+/// 16 S109 (fault 8): a binding that ran up to a box that stopped it (its record's reason is
+/// that box's stop, the Path row's "not run") lights its control and gates, and only that box
+/// is red with the reason; a binding no box of which ran has the reason on its Mode gate and
+/// an unlit control. Fails on the old code: the binding stopped at the Condition had "not run:
+/// condition false" on its Mode gate and its control unlit.
+#[test]
+fn a_binding_stopped_at_a_box_lights_its_gates_and_only_the_box_is_red() {
+    let stop = Reason::ConditionFalse {
+        condition: String::new(),
+    };
+    let mut tempo = step("t1", "tempo", "Tempo", "c1");
+    tempo.stop = Some(stop.clone());
+    let mut stopped = press(vec![tempo]);
+    stopped.bindings = vec![binding("Default", false, stop)];
+    let lit = lights(&stopped);
+    assert_eq!(lit["gates"], json!([]), "{lit}");
+    assert_eq!(lit["boxes"][0], json!({"id": "s1"}));
+    assert_eq!(
+        lit["boxes"][1]["stop"],
+        "stopped here: condition false (nothing on false)"
+    );
+    assert_eq!(lit["connections"][0]["id"], "c1");
+
+    // No box ran: the reason is on the gate, and nothing else lights.
+    let mut not_run = press(Vec::new());
+    not_run.bindings = vec![binding("Default", false, Reason::Paused)];
+    let lit = lights(&not_run);
+    assert_eq!(
+        lit["gates"],
+        json!([{"start": "s1", "gate": "mode", "text": "not run: paused"}])
+    );
+    assert_eq!(lit["boxes"], json!([]));
+    assert_eq!(lit["connections"], json!([]));
+}
+
+/// 16 S109 (CHECK-PF-TEXT should-fix 5): where a press stopped, the chart's words are the Path
+/// row's for the same record, "(nothing on false)" included. Fails on a022898f3 (before
+/// pf/text): the chart wrote the reason with no "(nothing on false)".
+#[test]
+fn the_charts_stop_says_the_path_rows_words() {
+    let stop = Reason::ConditionFalse {
+        condition: "Stick Button 2 isn't held".to_owned(),
+    };
+    let mut tempo = step("t1", "tempo", "Tempo", "c1");
+    tempo.stop = Some(stop.clone());
+    let mut stopped = press(vec![tempo]);
+    stopped.bindings = vec![binding("Default", false, stop)];
+    let lit = lights(&stopped);
+    let words = "Stick Button 2 isn't held (nothing on false)";
+    let tempo = lit["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "t1")
+        .unwrap();
+    assert_eq!(tempo["stop"], format!("stopped here: {words}"), "{lit}");
+    let line = stopped.line_text();
+    assert!(
+        line.contains(&format!("Tempo (stopped here: {words})")),
+        "{line}"
+    );
+}
+
+/// 16 S112 (CHECK-PF-TEXT should-fix 6): the status line names where the event went by the row
+/// chips' owner, with S112's joiner: "vJoy 1 X Axis" and "vJoy 1 Hat 1" where the chips write
+/// "vJoy 1 · X Axis" and "vJoy 1 · Hat 1". Fails on 202e7924a: the status line re-cased the
+/// record's own words, "vJoy 1 Axis 1".
+#[test]
+fn the_status_line_names_an_axis_and_a_hat_output_as_s112_writes_them() {
+    let sendable = known(true);
+    assert_eq!(
+        status_with(&moved(), &sendable),
+        "Last move: X Axis → vJoy 1 X Axis in 0.03 ms end to end"
+    );
+
+    let mut hat = press(vec![step("v2", "map-to-vjoy", "Map to vJoy", "c7")]);
+    hat.control = "hat 1".to_owned();
+    hat.raw = 90.0;
+    hat.bindings = vec![binding_of("hat 1", "Default", true, Reason::Ran)];
+    hat.outputs = vec!["vJoy 1 hat 1".to_owned()];
+    assert_eq!(
+        status_with(&hat, &sendable),
+        "Last press: Hat 1 → vJoy 1 Hat 1 in 0.03 ms end to end"
+    );
+
+    // One naming owner: the chips' words are the same but for the joiner.
+    let profile = profile();
+    let chip = |id: &str| {
+        let action = profile.action(id).expect("box");
+        binding_summary::summarize_action(sendable.facts(), action).1
+    };
+    assert_eq!(chip("v1"), "vJoy 1 \u{b7} X Axis");
+    assert_eq!(chip("v2"), "vJoy 1 \u{b7} Hat 1");
+}
+
+/// 16 S107, S112 (PF3-RECORD, found 1): a hat's raw value is in degrees with its centre -1, so
+/// north (0) is a press and the centre a release, in the lights and on the status line. Fails
+/// on 69f6115b1: the word came from the size of the raw value, so north read "release" and
+/// the centre "press".
+#[test]
+fn a_hat_north_is_a_press_and_its_centre_a_release() {
+    let sendable = known(true);
+    let mut hat = press(vec![step("v2", "map-to-vjoy", "Map to vJoy", "c7")]);
+    hat.control = "hat 1".to_owned();
+    hat.bindings = vec![binding_of("hat 1", "Default", true, Reason::Ran)];
+    hat.raw = 0.0;
+    assert_eq!(lights(&hat)["event"], "press");
+    assert_eq!(
+        status_with(&hat, &sendable),
+        "Last press: Hat 1 → vJoy 1 Hat 1 in 0.03 ms end to end"
+    );
+    hat.raw = -1.0;
+    assert_eq!(lights(&hat)["event"], "release");
+    assert_eq!(
+        status_with(&hat, &sendable),
+        "Last release: Hat 1 → vJoy 1 Hat 1 in 0.03 ms end to end"
+    );
+}
+
+/// 16 S112 (the lead's answer to PF3-RECORD's decision 1): when vJoy can't send, the status
+/// line keeps the naming owner's ⚠ in front of the output, as the row chips show it. A guard
+/// that pins the choice: it passes on 69f6115b1 too.
+#[test]
+fn the_status_line_keeps_the_chips_warning_when_vjoy_cant_send() {
+    let off = vjoy_not_found();
+    assert_eq!(
+        status_with(&moved(), &off),
+        "Last move: X Axis → \u{26a0} vJoy 1 X Axis in 0.03 ms end to end"
+    );
+    let profile = profile();
+    let action = profile.action("v1").expect("box");
+    assert_eq!(
+        binding_summary::summarize_action(off.facts(), action).1,
+        "\u{26a0} vJoy 1 X Axis"
+    );
+}

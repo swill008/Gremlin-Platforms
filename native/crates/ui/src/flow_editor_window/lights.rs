@@ -6,11 +6,15 @@
 //! profile clears them. Every word is made here: "×3", "round 3", "stopped here: <words>"
 //! (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a lit
 //! connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
-//! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", 16 S112).
+//! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", 16 S112). The times are the
+//! record's own words (`time_text`, the Path row's too); an output is named by the row chips'
+//! owner (`binding_summary::action_destination`), its parts joined as S112 writes them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use gremlin_core::action_registry::WAIT;
+use gremlin_core::action_registry::{self, Heading, WAIT};
+use gremlin_core::binding_summary::{self, LINE_JOINER};
+use gremlin_core::event::InputType;
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::wiring::path_record::{PathRecord, Reason};
@@ -22,28 +26,55 @@ use super::setup::{control_label, parse_control};
 /// 16 S105.
 pub const FOUND_TEXT: &str = "found: you pressed it";
 
-/// The event's word: an axis moves; a button, key or hat is pressed or released.
+/// The event's word: an axis moves; a button, key or hat is pressed or released. A hat's raw
+/// value is in degrees, its centre -1: any direction, north (0) too, is a press.
 pub fn event_word(record: &PathRecord) -> &'static str {
     let kind = parse_control(&record.control).map(|(kind, _)| kind);
     match kind {
-        Some(gremlin_core::event::InputType::JoystickAxis) => "move",
+        Some(InputType::JoystickAxis) => "move",
+        Some(InputType::JoystickHat) if record.raw >= 0.0 => "press",
+        Some(InputType::JoystickHat) => "release",
         _ if record.raw.abs() > 0.5 => "press",
         _ => "release",
     }
 }
 
-/// Milliseconds with two decimals ("0.06").
-fn ms(us: u64) -> String {
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "a step's microseconds, shown to 0.01 ms"
-    )]
-    let ms = us as f64 / 1000.0;
-    format!("{ms:.2}")
+/// A Wait box's later send (16 S108): its record begins at the Wait box, which no connection
+/// brought (06 S196). No event came through the control and its gates then.
+fn later_send(record: &PathRecord) -> bool {
+    record
+        .steps
+        .first()
+        .is_some_and(|s| s.kind == WAIT && s.came_in_on.is_none())
 }
 
 fn value_text(value: f64) -> String {
     format!("{value:.2}")
+}
+
+/// Where the event went (16 S112): each box under the **Map to** heading that ran and did not
+/// stop, once, in run order, named by the row chips' owner with S112's joiner ("vJoy 1 Button
+/// 5", "vJoy 1 X Axis").
+fn outputs(record: &PathRecord, names: &Names) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut shown: Vec<String> = Vec::new();
+    for step in record.steps.iter().filter(|s| s.stop.is_none()) {
+        if !seen.insert(normalize_uuid(&step.box_id)) {
+            continue;
+        }
+        let Some(action) = names.profile.action(&step.box_id) else {
+            continue;
+        };
+        let tag = action.attribute("type").unwrap_or(&step.kind);
+        if !action_registry::get(tag).is_some_and(|d| d.heading == Heading::MapTo) {
+            continue;
+        }
+        let to = binding_summary::action_destination(names.facts, action, LINE_JOINER);
+        if !to.is_empty() && !shown.contains(&to) {
+            shown.push(to);
+        }
+    }
+    shown
 }
 
 /// The status bar's line for the event (16 S66, S112).
@@ -57,13 +88,27 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
         Some((kind, id)) => control_label(names.facts, &record.device, kind, id),
         None => record.control.clone(),
     };
-    let total: u64 = record.steps.iter().map(|s| s.us).sum();
-    let to = if record.outputs.is_empty() {
+    let shown = outputs(record, names);
+    let to = if shown.is_empty() {
         String::new()
     } else {
-        format!(" → {}", record.outputs.join(", "))
+        format!(" → {}", shown.join(", "))
     };
-    format!("{word}: {control}{to} in {} ms end to end", ms(total))
+    // The whole input's measured time (16 S112), in the Path row's words.
+    format!(
+        "{word}: {control}{to} in {} ms end to end",
+        record.time_text()
+    )
+}
+
+/// The start that sends on `connection`, among the starts of the bindings that ran (or ran up
+/// to a box that stopped them): two modes' bindings can share a number, so a box reached
+/// straight from a start finds it by the connection it came in on (06 S196), the one line
+/// through the gates (16 S107).
+fn start_sending<'a>(connection: &str, graph: &FlowGraph, ran: &'a [String]) -> Option<&'a str> {
+    ran.iter()
+        .find(|start| graph.outs(start).iter().any(|c| c.id == connection))
+        .map(String::as_str)
 }
 
 /// `lights_json` (2.1) of one record. `graph` is the open profile's (the records name the
@@ -84,14 +129,29 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
     };
     let mut boxes = Vec::new();
     let mut gates = Vec::new();
-    let mut by_binding: HashMap<u32, String> = HashMap::new();
-    for reason in &record.bindings {
+    let mut ran: Vec<String> = Vec::new();
+    // 16 S107: in a Wait box's later send no press happened, so the control and its gates
+    // stay grey and say nothing; only the boxes and connections the send took light.
+    let through_the_control = if later_send(record) {
+        &[][..]
+    } else {
+        &record.bindings[..]
+    };
+    for reason in through_the_control {
         let Some(start) = start_of(&reason.binding.mode, reason.binding.n) else {
             continue;
         };
-        by_binding.insert(reason.binding.n, start.clone());
-        if reason.ran {
+        // 16 S109: a binding that ran up to a box that stopped it did run: its control and
+        // gates light and only that box says why (its record's reason is that box's stop, the
+        // Path row's "not run"). A binding no box of which ran has its reason on its gate.
+        let stopped_at_a_box = !reason.ran
+            && record
+                .steps
+                .iter()
+                .any(|s| s.binding == reason.binding.n && s.stop.as_ref() == Some(&reason.why));
+        if reason.ran || stopped_at_a_box {
             boxes.push(json!({"id": start}));
+            ran.push(start);
         } else {
             gates.push(json!({
                 "start": start,
@@ -122,14 +182,14 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             entry["value_out"] = json!(value_text(v));
         }
         if let Some(stop) = step.stop.as_ref().filter(|r| **r != Reason::Ran) {
-            entry["stop"] = json!(format!("stopped here: {}", stop.words()));
+            entry["stop"] = json!(format!("stopped here: {}", stop.stop_words()));
         }
         boxes.push(entry);
+        // A Wait box that begins a later send came in on nothing: no connection lights.
         if let Some(came) = &step.came_in_on {
             let from = match sent_by.get(came.as_str()) {
                 Some(id) => names.name(id),
-                None => by_binding
-                    .get(&step.binding)
+                None => start_sending(came, graph, &ran)
                     .map(|start| names.name(start))
                     .unwrap_or_default(),
             };
@@ -138,7 +198,8 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
             } else {
                 step.name.clone()
             };
-            let mut c = json!({"id": came, "tip": format!("{from} → {to} · {} ms", ms(step.us))});
+            let tip = format!("{from} → {to} · {} ms", step.time_text());
+            let mut c = json!({"id": came, "tip": tip});
             if let Some(v) = step.value_in {
                 c["value"] = json!(value_text(v));
             }
@@ -163,3 +224,6 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
 pub fn found_json(device: &str, control: &str) -> Value {
     json!({"device": device, "control": control, "text": FOUND_TEXT})
 }
+
+#[cfg(test)]
+mod tests;

@@ -47,8 +47,8 @@ def _whole_book(ui: Ui) -> list[Item]:
     items = wtools.wait(
         ui,
         hv.TITLE,
-        lambda i: len(hv.chapters(i)) == 11,
-        "all eleven chapters (Plugins added, 15 S12)",
+        lambda i: len(hv.chapters(i)) == hv.chapter_count(),
+        "every chapter of the book",
     )
     return items
 

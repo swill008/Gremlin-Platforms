@@ -22,6 +22,9 @@ Item {
 
     property var layout: null
     property bool locked: false
+    // Why the layout can't change now (05, 01 S206): while set, grips and drop areas are off.
+    readonly property string layoutOffReason: layout && layout.layoutOffReason ? String(layout.layoutOffReason) : ""
+    readonly property bool layoutOn: layoutOffReason.length === 0
     property string namePrefix: "control"
     // The page's action key ("bindings", "logical", "keyboard", "osc"): the
     // rows' clicks are that page's actions (<key>.select, <key>.row.toggle,
@@ -881,12 +884,13 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     radius: Style.dp(_tree.gripRadius)
                     color: _tree.colorGrip
+                    opacity: _tree.layoutOn ? 1 : 0.4
                     MouseArea {
                         id: _grip
                         property string actionId: _tree.actionPrefix + (rowKind === "parent" ? ".row.move" : ".group.move")
                         anchors.fill: parent
                         anchors.margins: -Style.dp(6)
-                        enabled: !_tree.locked && !_tree.readOnly
+                        enabled: !_tree.locked && !_tree.readOnly && _tree.layoutOn
                         cursorShape: rowKind === "parent" ? Qt.OpenHandCursor : Qt.SizeAllCursor
                         preventStealing: true
                         onPressed: (mouse) => {
@@ -935,6 +939,8 @@ Item {
                             _tree._dragFrom = ""
                         }
                     }
+                    DisabledReason { objectName: "rowGripReason"; target: _grip
+                                     reason: _tree.locked || _tree.readOnly ? "" : _tree.layoutOffReason }
                 }
                 Item {
                     visible: rowKind === "parent"
@@ -1140,7 +1146,7 @@ Item {
                 anchors.topMargin: _row.groupTop
                 anchors.bottomMargin: _row.rowGap
                 z: 4
-                enabled: !_tree.locked && !_tree.readOnly && (rowKind === "parent" || rowKind === "group") && !_row.fixedGroup
+                enabled: !_tree.locked && !_tree.readOnly && _tree.layoutOn && (rowKind === "parent" || rowKind === "group") && !_row.fixedGroup
                 keys: [_tree.dragMime]
                 property bool placeBefore: true
                 onPositionChanged: (drag) => {

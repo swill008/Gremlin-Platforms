@@ -13,12 +13,13 @@ use std::sync::Arc;
 use gremlin_core::control::{
     Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT,
 };
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use serde_json::{json, Map, Value};
 
 use super::{bad_args, flag, not_ready, str_arg, LibraryPort, Parts};
 
-/// Why nothing is changed while a Run is going (`library_copy::RUNNING`, 10 S71).
-const RUNNING_TEXT: &str = "The profile is running.";
+/// Why nothing is changed while a Run is going (`PROFILE_RUNNING`, 10 S71; 04 S49).
+const RUNNING_TEXT: &str = PROFILE_RUNNING;
 /// The longest name a configuration keeps (10 S75).
 const NAME_LIMIT: usize = 40;
 
@@ -96,10 +97,7 @@ pub(super) fn library_apply(p: &Parts, args: &Map<String, Value>) -> Result<Valu
         ));
     }
     if p.state.as_ref().is_some_and(|s| s.run_active()) {
-        return Err(CallError::new(
-            "The profile is running. Stop it first.",
-            Code::NotReady,
-        ));
+        return Err(CallError::new(RUNNING_TEXT, Code::NotReady));
     }
     let key = str_arg(args, "key");
     let choices = args.get("choices").cloned().unwrap_or_else(|| json!({}));

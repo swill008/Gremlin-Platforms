@@ -499,4 +499,220 @@ mod tests {
         let (mut w, rec) = wiring(register, &["r"], &library);
         assert!(move_axis(&mut w, &rec, 1, 0.5).is_empty());
     }
+
+    // ---- 06 S203, 16 S110, S112: the live layer's last record after a fast move -----------
+
+    mod live_rate {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::sync::{Arc, Mutex};
+        use std::time::{Duration, SystemTime};
+
+        use gremlin_core::clock::{Clock, TimerFn, VirtualClock};
+        use gremlin_core::output::Outputs;
+        use gremlin_core::run_scope::{HostTimer, TimerHost};
+        use gremlin_core::sync::lock;
+        use gremlin_core::threads::TimerHandle;
+        use gremlin_core::wiring::{
+            ActionFactory, LogicalDevice, ObserverSet, Observers, PathRecord, RunObserver, Wiring,
+        };
+
+        use super::super::register;
+        use super::{curve_xml, near, DEFAULT_DZ};
+        use crate::axis_common::harness::{axis, out, register_out, root, STICK};
+
+        /// A virtual clock that moves on 1 microsecond each time it is read, so every run takes time.
+        struct Ticking {
+            base: VirtualClock,
+            reads: AtomicU64,
+        }
+
+        impl Clock for Ticking {
+            fn now(&self) -> SystemTime {
+                self.base.now()
+            }
+
+            fn monotonic(&self) -> Duration {
+                let reads = self.reads.fetch_add(1, Ordering::Relaxed);
+                self.base.monotonic() + Duration::from_micros(reads)
+            }
+
+            fn sleep(&self, duration: Duration) {
+                self.base.sleep(duration);
+            }
+
+            fn wait_timeout(&self, event: &gremlin_core::sync::Event, duration: Duration) -> bool {
+                self.base.wait_timeout(event, duration)
+            }
+
+            fn call_after(&self, name: &str, delay: Duration, f: TimerFn) -> TimerHandle {
+                self.base.call_after(name, delay, f)
+            }
+        }
+
+        /// What a host timer calls when it is due.
+        type Due = Box<dyn FnOnce() + Send>;
+
+        /// Run timers the test fires by hand, on the ticking clock.
+        struct HandTimers {
+            clock: Arc<Ticking>,
+            set: Mutex<Vec<(Duration, Due)>>,
+        }
+
+        struct HandTimer;
+
+        impl HostTimer for HandTimer {
+            // A cancelled Run timer is gone from its scope: when it is fired it does nothing.
+            fn cancel(&self) {}
+        }
+
+        impl TimerHost for HandTimers {
+            fn schedule(&self, _: &str, delay: Duration, due: Due) -> Box<dyn HostTimer> {
+                lock(&self.set).push((self.clock.monotonic() + delay, due));
+                Box::new(HandTimer)
+            }
+
+            fn clock(&self) -> Arc<dyn Clock> {
+                Arc::clone(&self.clock) as Arc<dyn Clock>
+            }
+        }
+
+        impl HandTimers {
+            /// Fires each timer due by now, then runs the Run timers that fell due.
+            fn fire_due(&self, w: &mut Wiring) {
+                let now = self.clock.monotonic();
+                let due: Vec<(Duration, Due)> = {
+                    let mut set = lock(&self.set);
+                    let (due, later) = std::mem::take(&mut *set)
+                        .into_iter()
+                        .partition(|(at, _)| *at <= now);
+                    *set = later;
+                    due
+                };
+                for (_, f) in due {
+                    f();
+                }
+                w.run_due_timers();
+            }
+        }
+
+        /// The Binding Flow Editor's live layer as the wiring sees it: every record, at Trace's
+        /// default axis rate of 10 a second (a window of 0.1 s).
+        #[derive(Default)]
+        struct Live(Mutex<Vec<PathRecord>>);
+
+        impl RunObserver for Live {
+            fn path(&self, record: &PathRecord) {
+                lock(&self.0).push(record.clone());
+            }
+
+            fn wants_path(&self) -> bool {
+                true
+            }
+
+            fn axis_rate(&self) -> Option<f64> {
+                Some(10.0)
+            }
+        }
+
+        /// A Run of the stick through a Response Curve (0.25 for 0.5) to Map to vJoy, with the
+        /// editor's live layer listening and Run timers fired by hand.
+        fn live_curve() -> (Wiring, Arc<Live>, Arc<HandTimers>) {
+            let points = [(-1.0, -1.0), (0.0, 0.0), (0.5, 0.25), (1.0, 1.0)];
+            let library = [
+                root("r", &["c"]),
+                curve_xml("PiecewiseLinear", &points, DEFAULT_DZ, false),
+                out("o", "axis", 1),
+            ];
+            let profile = crate::testkit::profile(&[(STICK, "axis", "1", "r")], &library);
+            let mut factory = ActionFactory::new();
+            register(&mut factory);
+            register_out(&mut factory);
+            let own = Arc::new(Observers::new());
+            let live = Arc::new(Live::default());
+            own.add(Arc::clone(&live) as Arc<dyn RunObserver>);
+            let mut w = Wiring::build_with_observers(
+                &profile,
+                &factory,
+                LogicalDevice::default(),
+                ObserverSet::Own(own),
+            )
+            .unwrap();
+            w.set_outputs(Outputs::recording().0);
+            w.start("Default");
+            let host = Arc::new(HandTimers {
+                clock: Arc::new(Ticking {
+                    base: VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100)),
+                    reads: AtomicU64::new(0),
+                }),
+                set: Mutex::default(),
+            });
+            w.run_scope()
+                .set_host(Arc::clone(&host) as Arc<dyn TimerHost>);
+            (w, live, host)
+        }
+
+        /// 16 S110: a Response Curve's step in a real Run's record has, as its value out, the
+        /// changed copy it sent on (0.25 for 0.5 in), so its box note reads "0.50 → 0.25".
+        /// Fails on 69f6115b1: the run noted the value the curve was given, as it stood after
+        /// the curve returned (0.5).
+        #[test]
+        fn a_curves_step_has_the_value_it_sent_as_its_value_out() {
+            let (mut w, live, _host) = live_curve();
+            w.process_event(axis(1, 0.5));
+            let records = lock(&live.0).clone();
+            assert_eq!(records.len(), 1, "{records:?}");
+            let curve = records[0]
+                .steps
+                .iter()
+                .find(|s| s.box_id == "c")
+                .unwrap_or_else(|| panic!("no curve step: {:?}", records[0].steps));
+            near(curve.value_in.unwrap(), 0.5);
+            near(curve.value_out.expect("the curve's value out"), 0.25);
+        }
+
+        /// 06 S203, 16 S110, S112: with the editor's live layer listening, a fast move of the
+        /// stick through a Response Curve ends on the record of the newest move's own run, sent
+        /// when the rate window ends: the curve's own value out (0.25 for 0.5), the value on
+        /// its out connection, not the stick's, and the run's measured times. Fails on
+        /// 57bf3de75: the window's end sent `binding.explain`'s record, which runs nothing, so
+        /// every box had the stick's value and no time; and on 69f6115b1's run, whose curve
+        /// step had the value it was given (0.5) as its value out.
+        #[test]
+        fn a_fast_move_ends_on_the_curves_own_value_out_and_its_time() {
+            let (mut w, live, host) = live_curve();
+            // The first move opens a window and is sent at once; 19 more, 4 ms apart, are
+            // inside it, the newest at 0.5.
+            w.process_event(axis(1, 0.0));
+            for i in 1..=19 {
+                let _ = host.clock.base.step(Duration::from_millis(4));
+                w.process_event(axis(1, 0.5 * f64::from(i) / 19.0));
+            }
+            assert_eq!(lock(&live.0).len(), 1, "a move inside the window was sent");
+            // The window ends with no newer move.
+            let _ = host.clock.base.step(Duration::from_millis(50));
+            host.fire_due(&mut w);
+            let records = lock(&live.0).clone();
+            assert_eq!(records.len(), 2, "{records:?}");
+            let newest = &records[1];
+            near(newest.raw, 0.5);
+            let step = |id: &str| {
+                newest
+                    .steps
+                    .iter()
+                    .find(|s| s.box_id == id)
+                    .unwrap_or_else(|| panic!("no step {id}: {:?}", newest.steps))
+            };
+            near(step("c").value_in.unwrap(), 0.5);
+            // The curve's own value out, and on its out connection the value the next box got.
+            near(step("c").value_out.expect("the curve's value out"), 0.25);
+            near(step("o").value_in.unwrap(), 0.25);
+            assert!(step("c").us > 0, "the curve has no time: {:?}", step("c"));
+            let total = newest
+                .steps_us
+                .iter()
+                .find(|(name, _)| name == "total")
+                .map(|(_, us)| *us);
+            assert!(total.is_some_and(|us| us > 0), "{:?}", newest.steps_us);
+        }
+    }
 }

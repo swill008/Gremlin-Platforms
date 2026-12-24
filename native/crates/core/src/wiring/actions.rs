@@ -13,6 +13,7 @@ use crate::event::{Event, HatDirection, InputValue, ModeType, Value};
 use crate::mode_notice::ModeCause;
 use crate::profile_xml::Element;
 use crate::sync::lock;
+use crate::usages::ConditionWords;
 
 // ---- Actions ---------------------------------------------------------------------------
 
@@ -72,6 +73,10 @@ pub enum Explain {
     Points(Vec<String>),
     /// It stops here, for this reason.
     Stop(Reason),
+    /// It stops here: a Condition with these tests false and nothing on false (06 S196). The
+    /// record says them for the binding asked about ([`Reason::condition_false`], 16 S109): one
+    /// box answers for the bindings of every device that reaches it.
+    ConditionFalse(Vec<ConditionWords>),
 }
 
 /// A box of a kind this program does not know (16 S5): kept in the file with its connections,

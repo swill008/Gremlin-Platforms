@@ -30,6 +30,18 @@ choose Save Zip and Convert.";
 pub const ZIP_PROMPT: &str =
     "Save the original files as a zip, in case you want to go back to an older version:";
 
+/// The bold step 3 line of the list (picture 12, legend 3; 16 S292, S293).
+pub const CHECK_STEP: &str =
+    "Convert and check every file (each one is opened again and compared with the original).";
+
+/// The first grey line under it.
+pub const HISTORY_NOTE: &str =
+    "History keeps its entries as they are; an old entry is converted when you restore it.";
+
+/// The second grey line: shown in the start's window only (16 S303).
+pub const ELSEWHERE_NOTE: &str =
+    "A file elsewhere (a device file on your desktop) is converted when you open it, the same way.";
+
 /// What each converted file says when nothing was kept by hand (16 S295).
 pub const SAME: &str = "same controls, actions and outputs";
 
@@ -203,6 +215,16 @@ impl ConvertFiles {
         self.busy = true;
         self.only = only.clone();
         Some(Job::Plan(only))
+    }
+
+    /// The grey line about a file elsewhere: empty in the window of the one file a person opened
+    /// (16 S303), where that file is the file elsewhere.
+    pub fn elsewhere_note(&self) -> &'static str {
+        if self.only.is_some() {
+            ""
+        } else {
+            ELSEWHERE_NOTE
+        }
     }
 
     /// A worker that didn't start: nothing was done.
@@ -540,11 +562,11 @@ impl ConvertFiles {
         })
     }
 
-    /// "n files · size · in your Gremlin Platforms data folder".
+    /// "n files · size · in your Gremlin-Platforms data folder".
     fn old_detail(report: &Report) -> String {
         let items = Self::old_items(report);
         format!(
-            "{} · {} · in your Gremlin Platforms data folder",
+            "{} · {} · in your Gremlin-Platforms data folder",
             plural(items.len(), "file", "files"),
             size_text(items.iter().map(|i| i.bytes).sum())
         )

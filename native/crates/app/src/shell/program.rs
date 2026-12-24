@@ -39,7 +39,7 @@ use gremlin_ui::main_thread_qt::{self, QtMainThread};
 use gremlin_ui::window_plumbing::titles;
 use gremlin_ui_shim::app_ffi::app_shim;
 pub(crate) use paths::release_name;
-use paths::{code_version, dp, open_config, resource_missing_line, resource_root, start_folder};
+use paths::{code_version, dp, resource_missing_line, resource_root, start_folder};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -374,7 +374,7 @@ impl Program for AppProgram {
                 format!("{}: {error}", self.user_folder.display()),
             ));
         }
-        let config = open_config(
+        let config = start_steps::open_config(
             self.user_folder.join("configuration.json"),
             Arc::clone(&self.clock),
         );

@@ -95,11 +95,23 @@ def test_no_parent_row_has_a_caret(program: Program, ui: Ui) -> None:
     # S124: fails today, the bound X Axis row has the arrow (a text of ▸ or ▾)
     # that unfolds its actions. The page has no group and no feedback row.
     main = _page(program, ui)
-    items = ui.read(main)
+    items = wtools.read(ui, main)
     assert ROW in {str(i["text"]) for i in items}
+    # Only a PARENT row's arrow is meant: a group row (Ungrouped) keeps the arrow
+    # that folds its group (16 S123). A caret sits on its row's own line, so the
+    # carets on the line of a row that is not a group row are the ones to find.
+    groups = {"Ungrouped"}
+    parents = [
+        i for i in items
+        if i["name"] == "rowName" and str(i["text"]) not in groups
+    ]
+    assert parents, "no parent row is shown"
     arrows = [
         i for i in items
-        if str(i.get("text", "")) in ("▸", "▾") and i.get("visible", True)
+        if str(i.get("text", "")) in ("▸", "▾")
+        and i.get("visible", True)
+        and any(p["y"] <= i["y"] + i["height"] // 2 <= p["y"] + p["height"]
+                for p in parents)
     ]
     assert not arrows, arrows
 

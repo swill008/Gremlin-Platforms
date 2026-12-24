@@ -354,7 +354,7 @@ fn a_running_profile_refuses_an_edit_and_an_undo_that_can_be_tried_again() {
     m.profile.locked.store(true, Ordering::SeqCst);
     assert_eq!(
         m.backend.undo(),
-        UndoOutcome::Refused(Some("The profile is running: stop it to undo.".to_owned()))
+        UndoOutcome::Refused(Some("The profile is running.".to_owned()))
     );
     // The record stays: stop the run and it undoes.
     m.profile.locked.store(false, Ordering::SeqCst);
