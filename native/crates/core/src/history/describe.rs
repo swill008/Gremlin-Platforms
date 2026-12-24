@@ -23,7 +23,6 @@ impl History {
         let before = entry.get("before");
         let after = entry.get("after");
         let note: String;
-        let mut panes = false;
         let mut danger = false;
         let texts: (String, String);
         let can: (bool, bool);
@@ -63,12 +62,10 @@ impl History {
             } else {
                 "Puts back every part of it at once.".into()
             };
-            panes = parts.iter().any(|p| p.closes_panes);
         } else if area == "profile" && kind == "input" {
             texts = (self.input_text(before), self.input_text(after));
             can = (true, true);
             note = "Goes back into the open profile. Save the profile to keep it.".into();
-            panes = true;
         } else if area == "profile" && kind == "section" {
             let show = |v: Option<&Value>| match v {
                 Some(v) if truthy(v) => py_str(v),
@@ -142,7 +139,6 @@ in the plugin's backups folder first."
             can_restore_before: can.0,
             can_restore_after: can.1,
             note,
-            closes_panes: panes,
             effect,
             effect_after,
         }

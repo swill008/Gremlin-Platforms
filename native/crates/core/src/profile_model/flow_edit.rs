@@ -153,6 +153,20 @@ impl ProfileModel {
         Ok(())
     }
 
+    /// Sets or clears the link of a binding made from a plugin: `<plugin id>:<command id>`, kept
+    /// as plain data (15 S10). Checked as [`set_note`](Self::set_note).
+    pub fn set_plugin_command(&mut self, start: &str, link: Option<&str>) -> Result<(), Refusal> {
+        self.refuse_running()?;
+        let at = self.start_at(start).ok_or_else(|| no_such(start))?;
+        let binding = self.start_mut(at);
+        if binding.plugin_command.as_deref() == link {
+            return Ok(());
+        }
+        binding.plugin_command = link.map(str::to_owned);
+        self.edited();
+        Ok(())
+    }
+
     /// The input's starts, in order: a start's index + 1 is its `BindingId.n`.
     pub fn starts_of(&self, key: &InputKey) -> Vec<BoxId> {
         self.input(key)

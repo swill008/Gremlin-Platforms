@@ -19,7 +19,7 @@ use crate::flow::FlowGraph;
 use crate::profile_xml::{input_element, Element, Input, Profile};
 
 use super::refusal::Refusal;
-use super::undo_list::{Change, Step, StepKind, StepPlace, CANT_PUT_BACK};
+use super::undo_list::{Change, PagePart, Step, StepKind, StepPlace, CANT_PUT_BACK};
 use super::{InputKey, ProfileModel, EDIT_REFUSED_TEXT};
 
 /// An input or box as a change keeps it, with its place in its list (its device's inputs, the
@@ -51,13 +51,16 @@ impl<K, T> Changed<K, T> {
 }
 
 /// What a change did to the profile: the inputs and boxes it touched, each before and after, and
-/// the modes it names. A step of the one Undo list holds one; the control API's journal and the
-/// plugin Applier keep one per step ([`ProfileModel::capture_change`]).
+/// the modes and inputs it names. A step of the one Undo list holds one; the control API's
+/// journal and the plugin Applier keep one per step ([`ProfileModel::capture_change`]).
 #[derive(Clone, Debug)]
 pub struct ModelChange {
     inputs: Vec<Changed<InputKey, Input>>,
     boxes: Vec<Changed<String, Element>>,
     modes: Vec<String>,
+    /// The inputs it changed and those whose starts reach a box it changed, each once: what
+    /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
+    marked: Vec<InputKey>,
 }
 
 /// The inputs and boxes before an edit.
@@ -192,9 +195,9 @@ fn changes<K: Clone + Eq + Hash, T: Clone + PartialEq>(
     out
 }
 
-/// The modes whose starts, or whose boxes in a lane, reach one of `boxes` in `profile` (a box in
-/// a lane reaches itself).
-fn modes_reaching(profile: &Profile, boxes: &HashSet<&str>) -> Vec<String> {
+/// What reaches one of `boxes` in `profile`: the modes whose starts or whose boxes in a lane do
+/// (a box in a lane reaches itself), and the inputs whose starts do.
+fn reaching(profile: &Profile, boxes: &HashSet<&str>) -> (Vec<String>, Vec<InputKey>) {
     let graph = FlowGraph::of(profile);
     let reaches = |from: &str| {
         graph
@@ -202,18 +205,28 @@ fn modes_reaching(profile: &Profile, boxes: &HashSet<&str>) -> Vec<String> {
             .iter()
             .any(|b| boxes.contains(b.as_str()))
     };
-    let starts = graph
-        .starts()
+    let inputs: Vec<&Input> = profile
+        .inputs
         .iter()
-        .filter(|s| reaches(s.start.as_str()))
-        .map(|s| s.mode.clone());
+        .filter(|i| starts_of(i).any(reaches))
+        .collect();
     let lanes = profile
         .library
         .iter()
         .filter_map(|b| Some((b.attribute("id")?, lane_of(b)?)))
         .filter(|(id, _)| reaches(id))
         .map(|(_, lane)| lane.mode);
-    starts.chain(lanes).collect()
+    let modes = inputs.iter().map(|i| i.mode.clone()).chain(lanes).collect();
+    (modes, inputs.into_iter().map(InputKey::of).collect())
+}
+
+/// Each item once, in the order first met.
+fn each_once<T: Clone + Eq + Hash>(items: Vec<T>) -> Vec<T> {
+    let mut seen = HashSet::new();
+    items
+        .into_iter()
+        .filter(|item| seen.insert(item.clone()))
+        .collect()
 }
 
 /// A mode in a list of modes was renamed; the list names each mode once.
@@ -235,7 +248,8 @@ fn starts_of(input: &Input) -> impl Iterator<Item = &str> {
 impl ModelChange {
     /// The change between `before` and the model now, and the modes it names: those of the
     /// inputs it changed, and those whose starts or lane boxes reach a box it changed, before or
-    /// after (16 S91; 04 S46: a box goes with the mode whose bindings reach it).
+    /// after (16 S91; 04 S46: a box goes with the mode whose bindings reach it). The inputs it
+    /// names the same way: those it changed, then those whose starts reach a box it changed.
     fn between(before: Capture, model: &mut ProfileModel) -> Self {
         let inputs = changes(listed_inputs(&before.groups), listed_inputs(&model.groups));
         let boxes = changes(
@@ -249,23 +263,24 @@ impl ModelChange {
                 std::iter::once(c.key.mode.clone()).chain(held.map(|h| h.item.mode.clone()))
             })
             .collect();
+        let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
         if !boxes.is_empty() {
             // The graph reads `doc.inputs`, which follow the lists.
             model.sync();
             let ids: HashSet<&str> = boxes.iter().map(|c| c.key.as_str()).collect();
-            found.extend(modes_reaching(&before.into_profile(), &ids));
-            found.extend(modes_reaching(&model.doc, &ids));
-        }
-        let mut modes: Vec<String> = Vec::new();
-        for mode in found {
-            if !modes.contains(&mode) {
-                modes.push(mode);
+            for (modes, keys) in [
+                reaching(&before.into_profile(), &ids),
+                reaching(&model.doc, &ids),
+            ] {
+                found.extend(modes);
+                marked.extend(keys);
             }
         }
         Self {
             inputs,
             boxes,
-            modes,
+            modes: each_once(found),
+            marked: each_once(marked),
         }
     }
 
@@ -279,6 +294,12 @@ impl ModelChange {
     /// that was deleted goes (16 S91).
     pub fn modes(&self) -> &[String] {
         &self.modes
+    }
+
+    /// The inputs the change names, each once: those it changed, and those whose starts reach a
+    /// box it changed, before or after. The control API marks them "(by API)" in History (13 S7).
+    pub fn inputs(&self) -> &[InputKey] {
+        &self.marked
     }
 
     /// Only places changed (04 S49): nothing came or went, and each item reads the same without
@@ -297,7 +318,7 @@ impl ModelChange {
             })
     }
 
-    /// A mode was renamed (04 S44): the keys, the inputs, the modes named and (through
+    /// A mode was renamed (04 S44): the keys, the inputs, the modes and inputs named and (through
     /// `rename_box`, the change the rename made to every box of the library) the boxes follow, so
     /// the change still finds what it touched.
     pub fn rename_mode(&mut self, old: &str, new: &str, rename_box: &dyn Fn(&mut Element)) {
@@ -315,6 +336,10 @@ impl ModelChange {
             }
         }
         rename_in(&mut self.modes, old, new);
+        for key in self.marked.iter_mut().filter(|k| k.mode == old) {
+            new.clone_into(&mut key.mode);
+        }
+        self.marked = each_once(std::mem::take(&mut self.marked));
     }
 }
 
@@ -371,6 +396,47 @@ impl ProfileModel {
         label: &str,
         f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
     ) -> Result<R, Refusal> {
+        self.record(place, kind, label, None, f)
+    }
+
+    /// One step for one gesture that changes the profile and a page's own layout together: `f`'s
+    /// change and `page`, played together. Undo checks the profile part can be put back and the
+    /// place has a restore, puts the profile part back, then calls the restore with
+    /// `page.before`; Redo plays it forward, then `page.after`. When either can't be played,
+    /// nothing is: [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the profile." when the
+    /// profile part would go back into a mode that is gone (04 S48). `f` changed nothing: a page
+    /// step alone (as [`push_page_step`](Self::push_page_step), passes_lock false). A layout
+    /// that came back as it was (`page.before == page.after`) is no part of the step, its modes
+    /// with it: a model step, answered [`UndoOutcome::Model`](super::UndoOutcome::Model). A
+    /// Refusal: no step, the profile put back. The step's modes are the change's and
+    /// `page.modes`. Refused while the profile is running (a [`StepKind::Move`] given here is
+    /// kept as Wiring). Inside another capture it makes no step (as
+    /// [`record_step`](Self::record_step)).
+    pub fn record_step_with_page<R>(
+        &mut self,
+        place: StepPlace,
+        kind: StepKind,
+        label: &str,
+        page: PagePart,
+        f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
+    ) -> Result<R, Refusal> {
+        let kind = if kind == StepKind::Move {
+            StepKind::Wiring
+        } else {
+            kind
+        };
+        self.record(place, kind, label, Some(page), f)
+    }
+
+    /// [`record_step`](Self::record_step), with the page's part when the gesture has one.
+    fn record<R>(
+        &mut self,
+        place: StepPlace,
+        kind: StepKind,
+        label: &str,
+        page: Option<PagePart>,
+        f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
+    ) -> Result<R, Refusal> {
         let moving = kind == StepKind::Move;
         if let Some(refusal) = self.lock_refusal(moving) {
             return Err(refusal);
@@ -378,6 +444,15 @@ impl ProfileModel {
         let inside = self.binding_undo.capturing.load(Ordering::SeqCst);
         let (result, change) = self.capture_change(f);
         if change.is_empty() {
+            if let (Ok(_), Some(page), false) = (&result, page, inside) {
+                let PagePart {
+                    device,
+                    modes,
+                    before,
+                    after,
+                } = page;
+                self.push_page_step(place, device, label, modes, before, after, false);
+            }
             return result;
         }
         let value = match result {
@@ -404,10 +479,12 @@ impl ProfileModel {
         } else {
             kind
         };
+        // A layout that came back as it was is no part of the step.
+        let page = page.filter(|p| p.before != p.after);
         self.binding_undo.push(Step {
             label: label.to_owned(),
             place,
-            change: Change::Model { kind, change },
+            change: Change::Model { kind, change, page },
         });
         Ok(value)
     }
