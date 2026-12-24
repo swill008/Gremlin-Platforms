@@ -1024,7 +1024,7 @@ The drags (statements S202 to S207, one each):
 
 #### What the converter must not do
 
-- **S314** It should not change what a binding does in any way other than those S297 reports: the same controls, actions and outputs, and the same result for every press. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (L)] (not built yet: BINDING-FLOW stage 1) [test: to be written] The user chose "behaviour kept exactly" (notes L.1).
+- **S314** It should not change what a binding does in any way other than those S297 reports: the same controls, actions and outputs, and the same result for every press. [new 2026-12-23, user: the BINDING-FLOW design and its answers, D-BINDING-FLOW (L)] (not built yet: BINDING-FLOW stage 1) [test: to be written] The user chose "behaviour kept exactly" (notes L.1). A value changer (a Response Curve, Axis Sensitivity or Merge Axis) inside a Condition, with actions after the Condition, is converted to connections, not refused: the actions after the Condition are connected from the end of each branch, and from the Condition directly where a branch changes nothing, so the Axis Sensitivity window's own Normal / Precision layout converts; the converter keeps its check that the result matches the old one, and a case it can't prove the same is still refused with the reason (S296). [changed 2026-12-24, user: "approved as recommended" (06:05; the dry run on a copy of the user's data found their profile refused)]
 
 #### What the converter keeps, drops and reports (Stage 1 answers)
 
