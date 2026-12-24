@@ -200,6 +200,7 @@ fn the_selection_carries_the_countdowns_start_and_the_listed_times() {
         packed: 1,
         older: false,
         estimated: false,
+        capped: false,
         selected: false,
         at,
     };
@@ -219,6 +220,7 @@ fn the_selection_carries_the_countdowns_start_and_the_listed_times() {
                 file("logs/a.log", Some(at)),
             ],
             open: false,
+            note: None,
         }],
         suggested: vec![
             ("logs".to_owned(), "logs/trace.log.1".to_owned()),
