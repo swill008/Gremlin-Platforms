@@ -322,3 +322,70 @@ fn stamp() -> Stamp {
         wall: std::time::SystemTime::UNIX_EPOCH,
     }
 }
+
+/// The lead (2026-12-24): "box.move still accepts a hidden joined path gate's id. Refuse it
+/// ("That gate is part of a central box.")": a path's Mode gate joined into a drawn central box
+/// has no item of its own, so moving it by its id is refused with that sentence and changes
+/// nothing (no step); the same path's Claim gate, not joined, still moves. Fails on 22d5692b0,
+/// where the move was taken.
+#[test]
+fn a_joined_path_gate_is_not_moved_by_its_id() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    let before = env.model.lock().unwrap().document().clone();
+    let undo = ed.undo_text();
+    assert_eq!(
+        ed.move_box("s1/mode", 230, 20),
+        "That gate is part of a central box."
+    );
+    assert_eq!(
+        *env.model.lock().unwrap().document(),
+        before,
+        "nothing changed"
+    );
+    assert_eq!(ed.undo_text(), undo, "no step");
+    assert_eq!(
+        ed.move_box("s1/claim", 430, 20),
+        "",
+        "a gate not joined still moves"
+    );
+}
+
+/// The check's case: in one control's view (Show Only the Picked Control) the central box isn't
+/// drawn, so the path's Mode gate is its own there and moves by its id; the refusal reads the
+/// chart's drawn central boxes, not the profile's joined gates. The view is set as Show Only the
+/// Picked Control leaves it (the Setup tree lists only claimed controls, 03 S13).
+#[test]
+fn in_one_controls_view_a_joined_gate_is_the_paths_own_and_moves() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    ed.view = super::View::Control {
+        device: STICK.to_owned(),
+        control: "button 1".to_owned(),
+    };
+    ed.refresh();
+    let one = lane(&chart_of(&ed), "Default").clone();
+    assert!(one.get("central").is_none(), "{one}");
+    assert_eq!(ed.move_box("s1/mode", 230, 20), "");
+    assert_eq!(ed.undo_text(), "Undo Move Mode gate");
+}
+
+/// Guard (the lead: "a joined gate gets no per-path item"): with the Mode gate joined, no path
+/// of the lane has a Mode gate item of its own in the chart JSON (no `gate_places.mode`) or
+/// among the chart's drawn items, while each keeps its own Claim gate item.
+#[test]
+fn a_joined_gate_has_no_per_path_item() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let ed = editor(&env);
+    let default = lane(&chart_of(&ed), "Default").clone();
+    for b in bindings(&default) {
+        assert_eq!(kinds(b, "gate_places"), ["claim"], "{b}");
+    }
+    let items = ed
+        .with_chart(|c| {
+            let mode = ["s1", "s2", "t1"].map(|s| c.drawn.contains(&format!("{s}/mode")));
+            (mode, c.drawn.contains("s1/claim"))
+        })
+        .unwrap();
+    assert_eq!(items, ([false; 3], true), "the drawn items");
+}
