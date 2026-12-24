@@ -87,7 +87,7 @@
    }
   },
   "name": "actions.types",
-  "summary": "The action types, the inputs each works on, and (details) their settings."
+  "summary": "The action kinds: the inputs each works on, its points, whether it changes the value, and (details) its settings."
  },
  {
   "args": {
@@ -139,13 +139,13 @@
    }
   },
   "name": "binding.explain",
-  "summary": "Whether an input would run each of its bindings now, and why not (another mode, a false condition, paused, out of range), with the actions and outputs of those that would run. Runs nothing. Needs the profile to be running."
+  "summary": "Whether an input would run each of its bindings now, and why not (another mode, a false condition, paused, out of range): each box that would run, with the connection it came in on and the connections it would take (\"Condition \u2192 true\"), where the press would stop and why, and the outputs. Runs nothing. Needs the profile to be running."
  },
  {
   "args": {
    "action": {
     "choices": null,
-    "help": "{type: <tag from actions.types>, settings: {name: value}}; Map to Keyboard takes settings.keys [{scan, extended}].",
+    "help": "{type: <tag from actions.types>, settings: {name: value}}; Map to Keyboard takes settings.keys [{scan, extended}]; more boxes come with bindings.connect.",
     "max": null,
     "min": null,
     "required": true,
@@ -209,13 +209,89 @@
    }
   },
   "name": "bindings.add",
-  "summary": "Adds a binding with one action {device, input, action: {type, settings}}; Undo takes it back."
+  "summary": "Adds a binding with one box connected from its start {device, input, action: {type, settings}}; answers the binding's id and the box's; Undo takes it back."
+ },
+ {
+  "args": {
+   "action": {
+    "choices": null,
+    "help": "A new box at the end: {type: <tag from actions.types>, settings: {name: value}}.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
+   "from": {
+    "choices": null,
+    "help": "The box's id, or the binding's id for its start.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "order": {
+    "choices": null,
+    "help": "Its place among the point's connections, from 1 (default last).",
+    "max": null,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "point": {
+    "choices": null,
+    "help": "The out point's name (left out only for a box with one).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "to": {
+    "choices": null,
+    "help": "The box it goes to.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "bindings.connect",
+  "summary": "Draws one connection {from, point?, to | action, order?} as the editor does: from a box (or a binding's id for its start) to a box, or to a new box {type, settings} made in the same step; Undo takes it back."
  },
  {
   "args": {
    "id": {
     "choices": null,
-    "help": "The binding's or an action's id.",
+    "help": "The connection's id (from bindings.get).",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "wait": {
+    "choices": null,
+    "help": "true: answer once the program has settled after the call (wait.idle).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "bindings.disconnect",
+  "summary": "Removes one connection {id}; the boxes it joined stay, also one nothing reaches any more; Undo puts it back."
+ },
+ {
+  "args": {
+   "id": {
+    "choices": null,
+    "help": "The binding's id.",
     "max": null,
     "min": null,
     "required": true,
@@ -223,7 +299,7 @@
    }
   },
   "name": "bindings.get",
-  "summary": "One binding {id} (its root action's id, or any action's in it), with its actions' settings."
+  "summary": "One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?} and its connections {id, from {box, point}, to {box}, order}."
  },
  {
   "args": {
@@ -269,32 +345,16 @@
    }
   },
   "name": "bindings.list",
-  "summary": "The open profile's bindings, filtered."
+  "summary": "The open profile's bindings, filtered: one row per binding (its start), with the names of the boxes it reaches; with a mode, also the bindings it runs from a parent mode (inherited_from)."
  },
  {
   "args": {
    "id": {
     "choices": null,
-    "help": "The binding's or the action's id.",
+    "help": "The binding's id.",
     "max": null,
     "min": null,
     "required": true,
-    "type": "str"
-   },
-   "parent": {
-    "choices": null,
-    "help": "For an action: its parent action's id.",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "str"
-   },
-   "selector": {
-    "choices": null,
-    "help": "For an action: the parent's list (default actions).",
-    "max": null,
-    "min": null,
-    "required": false,
     "type": "str"
    },
    "to": {
@@ -315,13 +375,13 @@
    }
   },
   "name": "bindings.move",
-  "summary": "Moves a binding to place {to} in its input, or an action {id, parent} inside its parent."
+  "summary": "Moves a binding to place {to} among the bindings of its input; nothing else."
  },
  {
   "args": {
    "id": {
     "choices": null,
-    "help": "The binding's id.",
+    "help": "The binding's or the box's id.",
     "max": null,
     "min": null,
     "required": true,
@@ -337,13 +397,13 @@
    }
   },
   "name": "bindings.remove",
-  "summary": "Removes a binding {id}; Undo puts it back."
+  "summary": "Removes a binding {id} with the boxes only it reaches, or one box with its connections (the boxes after it stay); Undo puts it back."
  },
  {
   "args": {
    "confirm": {
     "choices": null,
-    "help": "Needed by a treat_as that removes actions.",
+    "help": "Needed by a treat_as that removes connections.",
     "max": null,
     "min": null,
     "required": false,
@@ -351,7 +411,7 @@
    },
    "id": {
     "choices": null,
-    "help": "The action's id (a binding's id for its Note).",
+    "help": "The box's id (the binding's id for its Note and Treat as).",
     "max": null,
     "min": null,
     "required": true,
@@ -379,7 +439,7 @@
      "axis",
      "hat"
     ],
-    "help": "The binding's Treat as: button, axis or hat (an axis or hat can work as a button); it removes the binding's actions, so that needs confirm: true.",
+    "help": "The binding's Treat as: button, axis or hat (an axis or hat can work as a button); it removes the binding's connections, so that needs confirm: true.",
     "max": null,
     "min": null,
     "required": false,
@@ -395,7 +455,7 @@
    }
   },
   "name": "bindings.set",
-  "summary": "Changes an action's settings {id, settings}, or a binding's Note or Treat as {id, note, treat_as}; Undo takes it back."
+  "summary": "Changes a box's settings {id, settings}, or a binding's Note or Treat as {id, note, treat_as}; Undo takes it back."
  },
  {
   "args": {
@@ -955,7 +1015,8 @@
      "usedTwice",
      "noBindings",
      "notPlugged",
-     "notLinked"
+     "notLinked",
+     "loop"
     ],
     "help": "Only this check.",
     "max": null,
@@ -2284,7 +2345,7 @@
    }
   },
   "name": "profile.diff",
-  "summary": "What differs between two profile files {a, b}, field by field: each difference has its path (e.g. modes.Default.bindings[<device>/button/20].configs[0].actions[0].button) and both values (null where a field is missing on that side), and how many fields are the same. Bindings, actions, modes, devices and settings are compared. Only reads."
+  "summary": "What differs between two profile files {a, b}, field by field: each difference has its path (e.g. modes.Default.bindings[<device>/button/20].configs[0].boxes[1].property) and both values (null where a field is missing on that side), and how many fields are the same. Bindings, boxes (in the order a press reaches them), connections (from where to where, with their order numbers), modes, devices and settings are compared; a box's place and every id are never a difference, and a file in the old layout is converted in memory first. A box no start reaches is named by its place among such boxes, so one more of them renumbers the later ones. Only reads."
  },
  {
   "args": {
@@ -3270,6 +3331,11 @@
   "args": {},
   "name": "test.read_tray",
   "summary": "Test mode: the tray icon's state: shown, tool tip, menu."
+ },
+ {
+  "args": {},
+  "name": "test.recycle_bin",
+  "summary": "Test mode: what the test's Recycle Bin was given, in order, and where each is now (in the test home's Recycle Bin folder); the real Recycle Bin is never used."
  },
  {
   "args": {},
