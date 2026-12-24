@@ -442,6 +442,9 @@ ApplicationWindow {
                     id: _canvas
                     anchors.fill: parent
                     editor: _editor
+                    // What an unpinned open panel covers of the chart (16 S105).
+                    coveredLeft: _setupSide.overlay ? Math.max(0, _setupSide.shownWidth - _setupSide.takenWidth) : 0
+                    coveredRight: _librarySide.overlay ? Math.max(0, _librarySide.shownWidth - _librarySide.takenWidth) : 0
                     act: function(id, args) { return _win.act(id, args) }
                 }
                 PointHandler {

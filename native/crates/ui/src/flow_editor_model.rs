@@ -235,10 +235,12 @@ use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
 /// The notices the window follows (2.1's env).
-pub(crate) const TOPICS: [Topic; 11] = [
+pub(crate) const TOPICS: [Topic; 12] = [
     Topic::ProfileChanged,
     Topic::BindingsChanged,
     Topic::ActionsChanged,
+    // Options > Actions > Add Action Menu: the Action Library and Insert menus offer what it says (16 S135).
+    Topic::ConfigChanged,
     Topic::ModesChanged,
     Topic::ModeRenamed,
     Topic::ModeDeleted,
@@ -729,5 +731,12 @@ mod tests {
     #[test]
     fn the_window_follows_the_mode_the_main_window_shows() {
         assert!(super::TOPICS.contains(&Topic::ModeShown));
+    }
+
+    /// 16 S51, S135: an open editor follows a change of the Add Action Menu option. Fails on the
+    /// old code: `ConfigChanged` was not followed, so the Action Library kept its old list.
+    #[test]
+    fn the_window_follows_the_options() {
+        assert!(super::TOPICS.contains(&Topic::ConfigChanged));
     }
 }

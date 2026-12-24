@@ -105,7 +105,8 @@ pub fn library_json(
         "fits": {"text": fits_text(fits), "on": fits.is_some()},
         "groups": [{
             "title": format!("Plain actions ({})", rows.len()),
-            "open": true,
+            // 16 S154: Plain actions is closed at first (the panel's QML keeps a fold the person made).
+            "open": false,
             "rows": rows,
         }],
     })
