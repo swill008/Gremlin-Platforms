@@ -196,6 +196,19 @@ impl FlowGraph {
         self.reach(&from)
     }
 
+    /// True when some start covers the box `id`: it is in [`covered_by`](Self::covered_by) of
+    /// every start (a start reaches it, or a box whose `<lane binding>` names a start leads to
+    /// it). The one delete rule (16 S9; 04 S14): a box goes only when no start covers it
+    /// afterwards. A box held only by a lane with no binding, or by the lane of a start that is
+    /// gone, is not covered.
+    pub fn is_covered(&self, id: &str) -> bool {
+        let starts: Vec<&str> = self.starts.iter().map(|s| s.start.as_str()).collect();
+        let id = key(id);
+        self.covered_by(&starts)
+            .iter()
+            .any(|found| key(found) == id)
+    }
+
     /// The starts that reach the box `id`, in start order: the users of a box (04 S71, 05 S62).
     pub fn starts_reaching(&self, id: &str) -> Vec<StartRef> {
         let back = self.back_from(&[id]);

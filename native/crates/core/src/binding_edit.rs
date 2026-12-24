@@ -29,9 +29,9 @@ use std::fmt;
 use std::sync::{LazyLock, Mutex};
 
 use crate::event::InputType;
-use crate::flow::{settings_of, FlowGraph};
+use crate::flow::{remove_connection, settings_of, FlowGraph};
 use crate::profile_model::{actions, normalize_uuid, InputKey, InputSnapshot, ProfileModel};
-use crate::profile_xml::{Binding, Element, Node};
+use crate::profile_xml::{Binding, Element, Node, Profile};
 
 const VJOY: &str = "map-to-vjoy";
 
@@ -505,11 +505,12 @@ fn changed(model: &mut ProfileModel, env: &dyn EditEnv) {
 }
 
 /// Removes this binding's way into the row's box (16 S8, S9): the connection that leads to it on
-/// the route the row names goes, and the box itself is deleted only when no other control reaches
-/// it afterwards, the way the model deletes a box (the boxes after it stay). A box another control
-/// still reaches stays with its other connections. When the box is the only one its binding start
-/// connects to, the whole binding goes, as the Device Bindings page's delete does: the start and
-/// the boxes only it reaches (04 S71).
+/// the route the row names goes, and the box itself is deleted only when no start covers it
+/// afterwards ([`FlowGraph::is_covered`], the one delete rule: a start reaches it, or a box a
+/// binding's lane keeps leads to it), the way the model deletes a box (the boxes after it stay).
+/// A box something still covers stays with its other connections. When the box is the only one
+/// its binding start connects to, the whole binding goes, as the Device Bindings page's delete
+/// does: the start and the boxes only it reaches (04 S71).
 ///
 /// Undo puts back this input as it was before (its start, its boxes and their connections, and
 /// the boxes outside it that led into a deleted box), and nothing of any other control's.
@@ -564,16 +565,17 @@ pub fn remove_binding(
             .map(crate::profile_model::actions::et_tostring)
             .collect();
         outside.dedup();
+        // Asked of the profile without these ways, before the model gives the box the lane that
+        // records where it sat (04 S14): that lane names this binding and would cover it.
+        let still_covered =
+            FlowGraph::of(&without_connections(model.document(), &ways)).is_covered(&at.action);
         for way in &ways {
             if let Err(refused) = model.disconnect(way) {
                 let _ = model.put_input(&at.key, record.before_input.as_ref(), false);
                 return Err(EditError(refused.to_string()));
             }
         }
-        let still_reached = !FlowGraph::of(model.document())
-            .starts_reaching(&at.action)
-            .is_empty();
-        if !still_reached {
+        if !still_covered {
             if let Some(snapshot) = record.before_input.as_mut() {
                 for text in outside {
                     if !snapshot.actions.contains(&text) {
@@ -589,6 +591,20 @@ pub fn remove_binding(
     }
     changed(model, env);
     Ok(record)
+}
+
+/// A copy of `profile` without the connections `ids` (from starts and from boxes).
+fn without_connections(profile: &Profile, ids: &[String]) -> Profile {
+    let mut after = profile.clone();
+    for binding in after.inputs.iter_mut().flat_map(|i| i.bindings.iter_mut()) {
+        binding.connections.retain(|c| !ids.contains(&c.id));
+    }
+    for action in &mut after.library {
+        for id in ids {
+            remove_connection(action, id);
+        }
+    }
+    after
 }
 
 /// The vJoy input type of a `kind` ("axis", "button", "hat").

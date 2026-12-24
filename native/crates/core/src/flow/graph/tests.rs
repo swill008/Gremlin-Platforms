@@ -375,6 +375,45 @@ fn covered_by_is_the_reach_then_the_boxes_the_starts_lanes_keep() {
     assert_eq!(g.covered_by(&[]), Vec::<BoxId>::new());
 }
 
+/// 16 S9, 04 S14 (B-8, the one delete rule): a box stays while some start covers it, by reach
+/// or through a box a binding's lane keeps; a box only a binding-less lane, a gone start's lane
+/// or nothing holds is not covered. Fails on the old code: there was no such rule (EDIT and
+/// Search's Remove each had their own).
+#[test]
+fn is_covered_is_covered_by_over_every_start() {
+    let laned = |id: &str, lane: &str, to: &[&str]| {
+        let connects: String = to
+            .iter()
+            .map(|to| format!(r#"<connect id="{id}-{to}" point="out" to="{to}"/>"#))
+            .collect();
+        format!(r#"<action id="{id}" type="test-box">{connects}{lane}</action>"#)
+    };
+    let uuid = "1a1c0000-0000-4000-8000-00000000000c";
+    let g = graph(
+        vec![start_to("s1", 1, &["a"]), start_to("s2", 2, &[])],
+        &[
+            node("a", "test-box", &[]),
+            laned("kept", r#"<lane mode="Default" binding="s2"/>"#, &["after"]),
+            node("after", "test-box", &[uuid]),
+            node(uuid, "test-box", &[]),
+            laned("mode-only", r#"<lane mode="Default"/>"#, &["under"]),
+            node("under", "test-box", &[]),
+            laned("orphan", r#"<lane mode="Default" binding="gone"/>"#, &[]),
+            node("loose", "test-box", &[]),
+        ],
+    );
+    for covered in ["a", "kept", "after"] {
+        assert!(g.is_covered(covered), "{covered} is covered");
+    }
+    assert!(
+        g.is_covered(&format!("{{{}}}", uuid.to_uppercase())),
+        "ids compare as the reader compares them"
+    );
+    for loose in ["mode-only", "under", "orphan", "loose", "missing"] {
+        assert!(!g.is_covered(loose), "{loose} is not covered");
+    }
+}
+
 #[test]
 fn out_and_outs_follow_the_kinds_point_order_then_the_numbers() {
     let tempo = r#"<action id="t" type="tempo">
