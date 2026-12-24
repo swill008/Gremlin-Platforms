@@ -89,6 +89,11 @@ Item {
     readonly property var viewRect: ({ x: _view.contentX / zoom, y: _view.contentY / zoom,
                                        w: _view.width / zoom, h: _view.height / zoom })
     readonly property var laneWindows: Cull.windows(frames, _scrolls(), viewRect, 0)
+    // The width of an unpinned, open side panel drawn over the chart's left or right edge
+    // (16 S105: "into view" means the part of the chart you can see, not the part under a panel).
+    // The window sets them from its panels; a pinned panel narrows the chart itself.
+    property real coveredLeft: 0
+    property real coveredRight: 0
     property bool _ready: false
     property var _pressHit: null
     property bool _pressAdd: false
@@ -218,7 +223,10 @@ Item {
         if (!r)
             return null
         var v = _viewRect()
-        _scrollTo(_along(r.x, r.w, v.x, v.w) * zoom, _along(r.y, r.h, v.y, v.h) * zoom)
+        // Across, only the part not under a panel counts; the scroll is given back from its left edge.
+        var seen = { x: (_view.contentX + coveredLeft) / zoom,
+                     w: Math.max(1, _view.width - coveredLeft - coveredRight) / zoom }
+        _scrollTo(_along(r.x, r.w, seen.x, seen.w) * zoom - coveredLeft, _along(r.y, r.h, v.y, v.h) * zoom)
         return r
     }
 
@@ -242,7 +250,7 @@ Item {
 
     // The view's place, kept inside the chart as it is drawn at this zoom.
     function _scrollTo(x, y) {
-        var w = _widthAt(zoom) * zoom
+        var w = _widthAt(zoom) * zoom + coveredRight
         var h = Cull.stackHeight(chart, Cull.laneFrames(chart, _view.height / zoom, titleRow)) * zoom
         _view.contentX = Math.max(0, Math.min(Math.max(0, w - _view.width), x))
         _view.contentY = Math.max(0, Math.min(Math.max(0, h - _view.height), y))
@@ -559,7 +567,7 @@ Item {
         height: parent.height - y
         clip: true
         interactive: false
-        contentWidth: _canvas.chartWidth * _canvas.zoom
+        contentWidth: _canvas.chartWidth * _canvas.zoom + _canvas.coveredRight
         contentHeight: _canvas.stackHeight * _canvas.zoom
         onContentXChanged: _canvas._recull(false)
         onContentYChanged: _canvas._recull(false)
