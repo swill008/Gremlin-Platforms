@@ -181,7 +181,10 @@ def _add(program: Program, device: str, number: int, action: dict[str, Any]) -> 
 
 
 def open_editor(ui: Ui) -> str:
-    """The editor, opened on the stick's Button 1 as `window.open` does; its title."""
+    """The editor, opened on the stick's Button 1 as `window.open` does, then Show
+    Everything; its title. Opened on one control the editor shows only that
+    control's one path (16 S63), and a central box is drawn only while two or more
+    of its paths are drawn (16 S70), so every test here needs the whole lane."""
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
@@ -191,9 +194,12 @@ def open_editor(ui: Ui) -> str:
     while True:
         found = [t for t in ui.shown_titles() if EDITOR in t]
         if found:
-            return found[0]
+            title = found[0]
+            break
         assert time.monotonic() < deadline, f"no shown window titled '{EDITOR}'"
         time.sleep(POLL_S)
+    ui.act(title, "flowEditor.show.everything")
+    return title
 
 
 def gate_items(items: list[Item], gate: str) -> list[Item] | None:
