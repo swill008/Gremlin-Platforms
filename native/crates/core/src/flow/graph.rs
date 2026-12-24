@@ -329,6 +329,8 @@ impl FlowGraph {
     /// (Health and the Run name it). One pass: the Wait box reaches the target, so the target
     /// reaches the Wait box again exactly when both are in one strongly connected part of the
     /// boxes' connections (Wait boxes included; a connection into a start leads nowhere).
+    /// A connection from a Wait box into a later Wait box of the same loop leads on and is no
+    /// return (`W1 -> W2 -> W1` marks `W2 -> W1` only; later = further down the box order).
     pub fn loop_returns(&self) -> HashSet<ConnectionId> {
         let index = self.box_index();
         let succ: Vec<Vec<usize>> = self
@@ -354,7 +356,10 @@ impl FlowGraph {
             }
             for connection in self.outs(wait) {
                 if let Some(&t) = index.get(&key(&connection.to)) {
-                    if part_of[t] == part_of[w] {
+                    // A connection into a LATER Wait box of the same loop leads on (W1 -> W2 in
+                    // W1 -> W2 -> W1); only the one that goes back is the return (16 S79).
+                    let forward_to_wait = t > w && self.is_wait(&self.boxes[t]);
+                    if part_of[t] == part_of[w] && !forward_to_wait {
                         returns.insert(connection.id.clone());
                     }
                 }

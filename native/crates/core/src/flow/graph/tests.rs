@@ -264,6 +264,27 @@ fn loop_returns_name_the_connection_a_wait_box_sends_back_round_a_loop() {
 }
 
 #[test]
+fn loop_returns_mark_only_the_connection_back_between_two_wait_boxes() {
+    // 16 S79: s1 -> w1 -> w2 -> w1. Only w2 -> w1 goes back; w1 -> w2 leads on.
+    let g = graph(
+        vec![start_to("s1", 1, &["w1"])],
+        &[node("w1", "wait", &["w2"]), node("w2", "wait", &["w1"])],
+    );
+    assert_eq!(g.loop_returns(), set(&["w2-w1"]));
+
+    // With a box between: s1 -> a -> w1 -> w2 -> a; the return is w2 -> a.
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[
+            node("a", "test-box", &["w1"]),
+            node("w1", "wait", &["w2"]),
+            node("w2", "wait", &["a"]),
+        ],
+    );
+    assert_eq!(g.loop_returns(), set(&["w2-a"]));
+}
+
+#[test]
 fn loop_returns_are_the_same_whichever_box_a_loop_is_entered_at() {
     // 16 S79: s1 -> a -> w -> a, plus s2 -> w; and s3 -> a -> b -> w -> c -> a with s4 -> c.
     // The second entry into the loop changes nothing.
