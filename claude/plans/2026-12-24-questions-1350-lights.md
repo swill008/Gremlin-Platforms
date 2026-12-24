@@ -13,3 +13,7 @@ green) with a bright edge, a lit gate Style.okFill; a found control while stoppe
    status bar names the newest press or release. 16 S107 "a new event should replace the lights of the earlier one"
    becomes "a new event on the same control replaces that control's lights".
 FIX-LIST item 46; writer LIGHTS2 after GATES-MOVE.
+3. The user (~13:55): "also, lets make an option at the top row for fading highlights. I want to disable that 2 second
+   fade." Lead's detail: a check item **View › Fade Highlights** in the editor's menu bar (on by default, saved with the
+   editor's settings like Follow Presses); off, a lit path stays lit until that control's next event. 16 S107's "with no
+   setting for the time" changes. Joins LIGHTS2.
