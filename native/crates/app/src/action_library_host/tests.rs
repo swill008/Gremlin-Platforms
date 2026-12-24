@@ -226,3 +226,116 @@ fn a_move_inside_the_same_parent_leaves_the_action_library_where_it_is() {
     assert_eq!(std::fs::read(old.join("Stay.gflow")).unwrap(), bytes);
     w.finish();
 }
+
+// ---- Working beside the running profile (16 S174, S175, S179) -----------------------------
+
+use gremlin_core::action_library::ActionLibrary;
+use gremlin_core::clock::Clock;
+use gremlin_core::data_folder::DataFolders;
+use gremlin_core::file_refs::Places;
+use gremlin_core::notices::NoticeHub;
+use gremlin_ui::backends::main_backend::RunPort;
+
+use crate::main_run::tests::World as RunWorld;
+
+const PROFILE: &str = include_str!("../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
+
+/// The store the program installs, over the folders of a Run test world (its own temporary home).
+fn store_of(rig: &RunWorld) -> (Arc<ActionLibrary>, DataFolders) {
+    let folders = DataFolders::new(rig.dir.clone(), None);
+    let clock: Arc<dyn Clock> = Arc::new(rig.clock.clone());
+    let notices: Arc<dyn NoticeHub> = Arc::clone(&rig.notices);
+    let places = Places::new(r"C:\Users\Zed", r"C:\Users\Zed\profiles");
+    let store = super::install_action_library(&folders, "1.2.3", places, notices, clock);
+    (store, folders)
+}
+
+/// Every call the Library makes, each of which must answer Ok.
+fn every_call(store: &ActionLibrary, dir: &Path) {
+    let key = store.save_to_mine(flow("Toggle"), NameClash::Ask).unwrap();
+    let copy = store.duplicate_to_mine(&key).unwrap();
+    let copy = store.rename(&copy, "Toggle renamed").unwrap();
+    store.describe(&copy, "Changed words").unwrap();
+    let out = dir.join("out.gflow");
+    store.export(&copy, &out).unwrap();
+    let report = store.import_files(&[out]);
+    assert!(report.refused.is_empty(), "{report:?}");
+    for item in store.items() {
+        store.delete(&item.key).unwrap();
+    }
+    assert!(store.items().is_empty());
+}
+
+/// A listing of a folder's files with their sizes (a folder that is not there is empty).
+fn listing(folder: &Path) -> Vec<(String, u64)> {
+    let mut rows: Vec<(String, u64)> = std::fs::read_dir(folder)
+        .map(|rd| {
+            rd.filter_map(Result::ok)
+                .map(|e| {
+                    (
+                        e.file_name().to_string_lossy().into_owned(),
+                        e.metadata().map(|m| m.len()).unwrap_or(0),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    rows.sort();
+    rows
+}
+
+fn start_rig(tag: &str) -> RunWorld {
+    let rig = RunWorld::new(tag);
+    let path = rig.host.dir.0.join("open.xml");
+    std::fs::write(&path, PROFILE).unwrap();
+    rig.host.host.load(&path).unwrap();
+    rig.engine.follow_open_profile(
+        rig.host.host.snapshot_text().unwrap(),
+        rig.host.host.profile_path(),
+    );
+    rig
+}
+
+/// 16 S175: with the Run going, save, duplicate, rename, describe, import, export and delete all
+/// answer Ok, and the Run (state, mode) and the open profile (text, changed mark) are as they were.
+/// Fails on the old code: no store.
+#[test]
+fn the_library_works_while_the_profile_is_running() {
+    let rig = start_rig("al-run");
+    let (store, _folders) = store_of(&rig);
+    rig.start(&rig.run.current_mode()).unwrap();
+    rig.heard();
+    assert!(rig.run.is_running());
+    let text = rig.host.host.snapshot_text().unwrap();
+    let unsaved = rig.host.host.has_unsaved_changes();
+    let state = rig.engine.state()["run"].clone();
+    every_call(&store, &rig.dir);
+    assert!(rig.run.is_running(), "the Run goes on");
+    assert_eq!(rig.engine.state()["run"], state);
+    assert_eq!(rig.host.host.snapshot_text().unwrap(), text);
+    assert_eq!(rig.host.host.has_unsaved_changes(), unsaved);
+    rig.run
+        .input_call(&gremlin_ui::main_window::backend::InputCommand::Stop)
+        .unwrap();
+    rig.heard();
+}
+
+/// 16 S174 (last sentence), S179: after every store call the history folder's files and the open
+/// profile's text and changed mark are as before. Fails on the old code: no store.
+#[test]
+fn the_library_writes_nothing_to_history_and_changes_no_profile() {
+    let rig = start_rig("al-history");
+    let (store, folders) = store_of(&rig);
+    let history = folders.history_dir();
+    let before = listing(&history);
+    let text = rig.host.host.snapshot_text().unwrap();
+    let unsaved = rig.host.host.has_unsaved_changes();
+    every_call(&store, &rig.dir);
+    assert_eq!(listing(&history), before, "History's files");
+    assert!(
+        std::fs::read_dir(&history).map_or(true, |mut rd| rd.next().is_none()),
+        "History's folder holds nothing"
+    );
+    assert_eq!(rig.host.host.snapshot_text().unwrap(), text);
+    assert_eq!(rig.host.host.has_unsaved_changes(), unsaved);
+}
