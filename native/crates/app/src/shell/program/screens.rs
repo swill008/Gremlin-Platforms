@@ -330,7 +330,18 @@ impl AppProgram {
             if let Some(port) = profile_qml_port {
                 gremlin_ui::profile_qml::install(port);
             }
-            crate::flow_editor_host::install(profile, config, notices, runtime);
+            // TEMP (TMP-1252): removed at the lead's merge of C-UI (the store of `library` replaces None)
+            let action_library: Option<Arc<gremlin_core::action_library::ActionLibrary>> = None;
+            crate::flow_editor_host::install(
+                profile,
+                config,
+                notices,
+                runtime,
+                action_library,
+                runtime
+                    .osc_files()
+                    .map(|files| Arc::clone(files) as Arc<dyn OscFilesOwner>),
+            );
             if let Some(library) = &library {
                 crate::action_library_window_host::install(
                     library,

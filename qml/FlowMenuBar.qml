@@ -5,9 +5,11 @@
 // Arrange and Help, each row with its key beside it (the keys themselves are FlowKeys.qml).
 // What can't be used now is greyed, as in the Device Mapping Editor (07 S135): Insert,
 // Delete and Duplicate while the profile is running, Undo and Redo while a box's settings
-// are open or the newest step can't be undone now. Stage 2 rows (Save as Flow…, Insert ›
-// Flow…) are not shown (01 S66). Every row runs a declared action of flow_actions.js
-// through the window's act(id, args).
+// are open or the newest step can't be undone now. Save as Flow… (16 S58, S177) is greyed
+// until a box is selected and works while the profile runs; Import Flow… is not in this menu
+// (it is the Action Library's). Insert › Flow… is the Insert group's row (01 S66). Every row
+// runs a declared action of flow_actions.js or flow_make_actions.js through the window's
+// act(id, args).
 // Part of WindowBindingFlowEditor.qml (_menuBar); names it uses are the window's.
 
 import QtQuick
@@ -34,6 +36,14 @@ ThemedMenuBar {
         objectName: "flowMenuFile"
         title: "File"
         compact: false
+        ThemedMenuItem {
+            actionId: "flowEditor.flow.save"
+            text: "Save as Flow…"
+            // Greyed until a box (not a control) is selected (S58, S177); never for the Run.
+            enabled: _win.editor.saveFlowReason.length === 0
+            onTriggered: _win.act("flow.save", {}, "menu-item")
+        }
+        ThemedMenuSeparator {}
         ThemedMenuItem {
             actionId: "flowEditor.window.close"
             text: "Close"

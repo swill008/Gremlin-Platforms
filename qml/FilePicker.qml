@@ -7,13 +7,16 @@
 //   FilePicker {
 //       id: _pick
 //       kind: "device"        // see ui folder_memory.rs KINDS
-//       mode: "open"               // "open" | "save" | "folder"
+//       mode: "open"               // "open" | "openMany" | "save" | "folder"
 //       title: "Open Device Pack"
 //       nameFilters: ["Device packs (*.zip)"]
 //       folder: _hw.exportFolderUrl()   // used when nothing is remembered
 //       onPicked: (selected) => ...
 //   }
 //   _pick.open()
+//
+// "openMany" lets the user choose several files (Import Flow…, 16 S185): it ends with
+// pickedMany(urls) (the list of URLs, in the order the dialog gave them) instead of picked.
 
 import QtCore
 import QtQuick
@@ -27,7 +30,7 @@ Item {
     id: _root
 
     // Which memory slot: device, picture, profile, script, export,
-    // module-file, log, diagnostics, template, other.
+    // module-file, log, diagnostics, template, flow, other.
     property string kind: "other"
     property string mode: "open"
     property string title: ""
@@ -45,6 +48,8 @@ Item {
     property url _selected
 
     signal picked(url selected)
+    // "openMany": every file chosen.
+    signal pickedMany(var urls)
     signal cancelled()
 
     width: 0
@@ -79,7 +84,8 @@ Item {
                 _folderDialog.currentFolder = start
             return _folderDialog
         }
-        _fileDialog.fileMode = mode === "save" ? FileDialog.SaveFile : FileDialog.OpenFile
+        _fileDialog.fileMode = mode === "save" ? FileDialog.SaveFile
+            : mode === "openMany" ? FileDialog.OpenFiles : FileDialog.OpenFile
         if (start)
             _fileDialog.currentFolder = start
         var file = String(currentFile)
@@ -105,6 +111,15 @@ Item {
         return _memory.toLocalPath(String(url))
     }
 
+    // The files an "openMany" dialog chose, as URLs; their folder is remembered once.
+    function _acceptMany(urls) {
+        if (!urls || !urls.length)
+            return
+        _memory.remember(kind, urls[0])
+        _selected = urls[0]
+        pickedMany(urls)
+    }
+
     function _accept(url) {
         if (!url)
             return
@@ -122,7 +137,16 @@ Item {
         nameFilters: _root.nameFilters
         defaultSuffix: _root.defaultSuffix
         acceptLabel: _root.acceptLabel
-        onAccepted: _root._accept(Helpers.fileDialogUrl(_fileDialog))
+        onAccepted: {
+            if (_root.mode === "openMany") {
+                var urls = []
+                for (var i = 0; i < _fileDialog.selectedFiles.length; i++)
+                    urls.push(_fileDialog.selectedFiles[i])
+                _root._acceptMany(urls)
+            } else {
+                _root._accept(Helpers.fileDialogUrl(_fileDialog))
+            }
+        }
         onRejected: _root.cancelled()
     }
 

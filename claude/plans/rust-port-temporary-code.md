@@ -187,3 +187,4 @@ section of the batch report that created this file; branch rows go here when the
 - `native/crates/ui/src/input_viewer.cpp`: `case 4` (the direct `logicalDeviceModified` notice) became unused
   when d3368926 removed that notice; deleted with its header and doc comments. Nothing else used it
   (`_reloadSoon` is still called by `case 0`).
+| TMP-1252 | The `None` that `shell/program/screens.rs` passes to `flow_editor_host::install` as the Action Library's store: C-UI's branch has no store host yet, so Save as Flow, Import and Export answer "The Action Library isn't available." until the lead's merge puts the store of `library` there | `native/crates/app/src/shell/program/screens.rs` | the lead's merge of C-UI (stage 2 batch): the store of `ProgramLibrary` (its `action_library`) replaces `None`; the marker goes in the same commit | open | C-UI, 2026-12-24 (stage 2, MERGE-ONLY for the lead). |
