@@ -392,6 +392,69 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // 01 S248, S249: `logs::open` hands the program's settings to `log_settings`, so the
+    // numbers on Options › Logs reach system.log, user.log, qt.log and crash.log through
+    // `ProgramLogs::new()`. The settings are handed over once per process, so this is the
+    // only test that calls `open`. Fails if the `log_settings::set` line in `open` is removed:
+    // the limits stay at the default 1 MB and one older copy.
+    #[test]
+    fn opening_the_logs_installs_the_options_logs_numbers() {
+        use gremlin_core::clock::VirtualClock;
+        use gremlin_core::config::Value;
+        use gremlin_core::log_file::limits::MB;
+        use gremlin_core::log_file::{copies, numbered};
+        let dir = std::env::temp_dir().join(format!("logs-open-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let config = Arc::new(Config::open(
+            dir.join("configuration.json"),
+            Arc::new(VirtualClock::starting_now()),
+        ));
+        gremlin_core::settings_registry::register_with(&config, "D", "P").unwrap();
+        config
+            .set("global", "logs", "copies", Value::Int(3))
+            .unwrap();
+        config
+            .set("global", "logs", "max-mb", Value::Int(2))
+            .unwrap();
+        open(&dir, &config).unwrap();
+        assert_eq!(
+            crate::log_settings::limits(),
+            Limits {
+                max_bytes: 2 * MB,
+                copies: 3
+            }
+        );
+        // The files written through the program's own constructor rotate at those numbers:
+        // about 8.5 MB at 2 MB a log is three older copies, never a fourth.
+        let logs = ProgramLogs::new();
+        logs.open(&dir).unwrap();
+        let text = "x".repeat(1000);
+        for _ in 0..8500 {
+            logs.log(
+                &Record::builder()
+                    .target("system")
+                    .level(Level::Warn)
+                    .args(format_args!("{text}"))
+                    .build(),
+            );
+        }
+        let system = dir.join("system.log");
+        assert_eq!(
+            copies(&system),
+            [
+                numbered(&system, 1),
+                numbered(&system, 2),
+                numbered(&system, 3)
+            ]
+        );
+        let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+        assert!(size(&system) <= 2 * MB);
+        assert!(size(&numbered(&system, 3)) > MB, "rotated at 2 MB, not 1 MB");
+        drop(logs);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_panic_after_the_crash_records_are_installed_is_appended_to_crash_log() {
         let dir = std::env::temp_dir().join(format!("fcrash-logs-{}", std::process::id()));
