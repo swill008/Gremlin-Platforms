@@ -5,22 +5,26 @@
 //! is the control's box; every other box is an `<action>` of the library.
 //!
 //! The one owner of each job: [`xml`] reads and writes a box's three non-setting children
-//! (`<place>`, `<connect>`, `<lane>`), [`graph`] is the one walker of connections, and
-//! [`places`] takes places out before anything compares two copies (16 S97).
+//! (`<place>`, `<connect>`, `<lane>`) and a start's gate places, [`graph`] is the one walker of
+//! connections, [`places`] takes places out before anything compares two copies (16 S97), and
+//! [`items`] names the chart's items that are not boxes (the gates, a lane's inherited chip).
 
 #[cfg(any(test, feature = "count-graph-builds"))]
 pub mod build_count; // ROWS-PERF-2: test-only counts of graph builds
 pub mod graph;
+pub mod items;
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
 pub mod xml;
 
 pub use graph::{FlowGraph, Holder};
+pub use items::{chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
     add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_line,
-    fresh_repeated_connection_ids, lane_of, move_connection, place_of, remap_box_names, remap_ids,
-    remove_connection, set_lane, set_place, settings_of, with_settings, FreshIds,
+    fresh_repeated_connection_ids, gate_places_of, lane_of, move_connection, place_of,
+    remap_box_names, remap_ids, remove_connection, set_gate_places, set_lane, set_place,
+    settings_of, with_settings, FreshIds,
 };
 
 /// A box's id, or a binding start's id.
@@ -47,6 +51,19 @@ pub struct BoxConnection {
 pub struct Place {
     pub x: i32,
     pub y: i32,
+}
+
+/// A control box put on the chart with no binding yet (16 S63, D-16-FREE-CONTROL): its control as
+/// the file spells it, the mode lane it is drawn in and its place from that lane's top. Saved as a
+/// layout entry (`<inputs><place device input-type input-id mode x y>`), never as a binding
+/// (04 S68); its first connection makes it a binding there.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct FreeControl {
+    pub device_id: String,
+    pub input_type: String,
+    pub input_id: String,
+    pub mode: String,
+    pub place: Place,
 }
 
 /// The mode lane of a box no connection reaches (04 S14), and the start it came from when it

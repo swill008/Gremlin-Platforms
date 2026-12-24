@@ -12,11 +12,11 @@ use gremlin_actions::condition::mode_test;
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{self, gates_in};
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{FlowGraph, Lane, Place, StartRef};
+use gremlin_core::flow::{self, FlowGraph, Gate, Lane, Place, StartRef};
 use gremlin_core::flow_insert::lacks::lacks;
 use gremlin_core::flow_insert::plan_facts::PlanFacts;
 use gremlin_core::flow_layout::{
-    self, Laid, LayoutInput, Shown, BOX, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX, ZOOM_MIN,
+    self, Laid, LayoutInput, Shown, Size, BOX, CHIP, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX, ZOOM_MIN,
 };
 use gremlin_core::health::{self, Facts};
 use gremlin_core::modules::{Claim, Kind};
@@ -113,8 +113,14 @@ impl UsageFacts for NothingKnown {}
 pub struct Chart {
     pub json: Value,
     pub laid: Laid,
-    /// Every drawn box and start.
+    /// Every drawn item that can be selected and moved: boxes, starts, gates and inherited
+    /// chips, by item id (`flow::items`, D-16-MOVE-ANY).
     pub drawn: HashSet<String>,
+    /// Each drawn item's drawn place and size, in the order drawn (select_area, Align).
+    pub items: Vec<(String, Place, Size)>,
+    /// The boxes and starts the chart laid out for the first time (no saved place and none the
+    /// model kept before), each with the saved place it was drawn at (16 S99: laid out once).
+    pub fresh: Vec<(String, Place)>,
     /// The drawn starts, in the profile's order.
     pub starts: Vec<StartRef>,
     /// Each lane's mode and its shown total (for `lane_title`).
@@ -175,8 +181,17 @@ pub fn shown_of(profile: &Profile, view: &View) -> Shown {
     }
 }
 
+/// The places a layout keeps (16 S96, S99): the saved ones, then the places items were first
+/// laid out at (the model's, `ProfileModel::first_places`) for the items still without one.
+pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
+    let mut placed = flow_layout::places_of(model.document());
+    for (id, place) in model.first_places() {
+        placed.entry(id.clone()).or_insert(*place);
+    }
+    placed
+}
+
 /// The layout of what the window shows, every box `BOX.h` high (the tests' plain layout).
-#[cfg(test)]
 pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
     let graph = FlowGraph::of(model.document());
     let laid = lay_out_graph(model, view, &graph, &HashMap::new());
@@ -192,7 +207,7 @@ fn lay_out_graph(
     heights: &HashMap<String, i32>,
 ) -> Laid {
     let doc = model.document();
-    let placed = flow_layout::places_of(doc);
+    let placed = kept_places(model);
     let lanes = flow_layout::lanes_of(doc);
     flow_layout::lay_out(&LayoutInput {
         graph,
@@ -418,8 +433,29 @@ impl<'a> Names<'a> {
         self.starts.get(id).copied()
     }
 
-    /// A start's control as it is shown ("Button 3", "X Axis"); a box's name.
+    /// A start's control as it is shown ("Button 3", "X Axis"); a box's name; a gate's or a
+    /// lane's inherited chip's ("Mode gate", "Claim gate", "inherited chip", for step names).
     pub fn name(&self, id: &str) -> String {
+        match flow::item_of(id) {
+            flow::Item::Gate {
+                gate: Gate::Mode, ..
+            } => return "Mode gate".to_owned(),
+            flow::Item::Gate {
+                gate: Gate::Claim, ..
+            } => return "Claim gate".to_owned(),
+            flow::Item::Chip { .. } => return "inherited chip".to_owned(),
+            flow::Item::Free {
+                device,
+                input_type,
+                input_id,
+                ..
+            } => {
+                let kind = InputType::from_name(input_type).unwrap_or(InputType::Invalid);
+                let number = input_id.trim().parse::<i64>().unwrap_or(0);
+                return control_label(self.facts, device, kind, number);
+            }
+            flow::Item::Box(_) => {}
+        }
         if let Some((input, _)) = self.start(id) {
             return self.input_label(input);
         }
@@ -487,6 +523,7 @@ pub fn build_with(
 ) -> Chart {
     let doc = model.document();
     let graph = FlowGraph::of(doc);
+    let first = model.first_places();
     let names = Names::new(doc, known.facts());
     let mut lines = lines_of_boxes(&graph, &names, known);
     let heights: HashMap<String, i32> = lines.iter().map(|(id, (_, h))| (id.clone(), *h)).collect();
@@ -498,7 +535,20 @@ pub fn build_with(
     let loop_backs = &laid.loop_backs;
     let looped: HashSet<String> = graph.loops_without_wait().into_iter().flatten().collect();
     let start_ids: HashSet<&str> = graph.starts().iter().map(|s| s.start.as_str()).collect();
-    let drawn: HashSet<String> = laid.members.keys().cloned().collect();
+    let mut drawn: HashSet<String> = laid.members.keys().cloned().collect();
+    let mut items: Vec<(String, Place, Size)> = Vec::new();
+    let mut fresh: Vec<(String, Place)> = Vec::new();
+    let mut members: Vec<(&String, &Place)> = laid.places.iter().collect();
+    members.sort_by(|a, b| a.0.cmp(b.0));
+    for (id, place) in members {
+        let height = heights.get(id).copied().unwrap_or(BOX.h);
+        items.push((id.clone(), *place, Size { w: BOX.w, h: height }));
+        if !saved.contains_key(id) && !first.contains_key(id) {
+            if let Some(kept) = laid.saved_place(id, *place) {
+                fresh.push((id.clone(), kept));
+            }
+        }
+    }
 
     let mut lanes_json = Vec::new();
     let mut lanes = Vec::new();
@@ -519,7 +569,36 @@ pub fn build_with(
             if let Some(through) = through {
                 entry["through"] = through;
             }
+            // Its drawn gates are items too (D-16-MOVE-ANY): each only where it is drawn on
+            // this binding (16 S71; a gate the path passes once with others is drawn once).
+            if let Some((mode_at, claim_at)) = laid.gates.get(&start.start) {
+                for (gate, at, key) in [
+                    (Gate::Mode, *mode_at, "mode"),
+                    (Gate::Claim, *claim_at, "claim"),
+                ] {
+                    if entry["gate_places"].get(key).is_some() {
+                        let id = flow::gate_id(&start.start, gate);
+                        drawn.insert(id.clone());
+                        items.push((id, at, BOX));
+                    }
+                }
+            }
             bindings.push(entry);
+        }
+        // The lane's free control boxes (16 S63, D-16-FREE-CONTROL): drawn as a picked control
+        // with no binding is, at their own places, each an item.
+        let mut free: Vec<(&String, &Place)> = laid
+            .free
+            .iter()
+            .filter(|(id, _)| free_mode(id) == Some(lane.mode.as_str()))
+            .collect();
+        free.sort_by(|a, b| a.0.cmp(b.0));
+        for (id, place) in free {
+            if let Some(entry) = free_json(&names, id, *place, lane.top) {
+                drawn.insert(id.clone());
+                items.push((id.clone(), *place, BOX));
+                bindings.push(entry);
+            }
         }
         if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {
             bindings.push(pending);
@@ -544,6 +623,16 @@ pub fn build_with(
         }
         if !lane.inherited.is_empty() {
             entry["inherited"] = inherited_json(&names, &lane.inherited);
+            // The chip is an item (D-16-MOVE-ANY): its id, its drawn place and the point its
+            // saved place counts from (its row's top left).
+            if let (Some(place), Some(top)) = (lane.inherited_place, lane.inherited_top) {
+                let id = flow::chip_id(&lane.mode);
+                entry["inherited"]["id"] = json!(id);
+                entry["inherited"]["place"] = place_json(place);
+                entry["inherited"]["origin"] = place_json(Place { x: 0, y: top });
+                drawn.insert(id.clone());
+                items.push((id, place, CHIP));
+            }
         }
         if let Some(gates) = central.lane(index) {
             entry["central"] = gates;
@@ -620,7 +709,7 @@ pub fn build_with(
             "chip_below": CHIP_BELOW_ZOOM,
             "zoom": {"min": (ZOOM_MIN * 100.0).round() as i32, "max": (ZOOM_MAX * 100.0).round() as i32},
         },
-        "size": size_json(&laid, &heights),
+        "size": size_json(&laid, &items),
         "lanes": lanes_json,
         "boxes": boxes,
         "connections": connections,
@@ -629,24 +718,22 @@ pub fn build_with(
         json,
         laid,
         drawn,
+        items,
+        fresh,
         starts,
         lanes,
         made_for: (known.run.mode.clone(), known.run.paused),
     }
 }
 
-/// The whole chart's extent: every drawn place (each box as tall as `heights` says) and gate,
-/// and the lanes' bottoms.
-fn size_json(laid: &Laid, heights: &HashMap<String, i32>) -> Value {
+/// The whole chart's extent: every drawn item (each box as tall as `heights` says), and the
+/// lanes' bottoms.
+fn size_json(laid: &Laid, items: &[(String, Place, Size)]) -> Value {
     let mut w = 0;
     let mut h = 0;
-    for (id, place) in &laid.places {
-        w = w.max(place.x + BOX.w);
-        h = h.max(place.y + heights.get(id).copied().unwrap_or(BOX.h));
-    }
-    for place in laid.gates.values().flat_map(|(a, b)| [*a, *b]) {
-        w = w.max(place.x + BOX.w);
-        h = h.max(place.y + BOX.h);
+    for (_, place, size) in items {
+        w = w.max(place.x + size.w);
+        h = h.max(place.y + size.h);
     }
     // The gates drawn once at their own sizes, and a device's one path's Pause gate.
     let central = laid.central.iter().map(|g| (g.place, g.size));
@@ -797,6 +884,11 @@ fn pending_json(
         return None;
     }
     let (kind, id) = super::setup::parse_control(control)?;
+    // A control with a free control box in that mode is drawn there instead (16 S63).
+    let key = gremlin_core::profile_model::InputKey::new(device, kind, id, picked);
+    if model.free_control_of(&key).is_some() {
+        return None;
+    }
     let input = Input {
         device_id: profile_spelling(model.document(), device),
         input_type: kind.name().to_owned(),
@@ -813,6 +905,48 @@ fn pending_json(
         "control": control_json(names, &input, None),
         "place": place_json(Place { x: LEFT, y: lane.rest_top }),
         "placed": false,
+    }))
+}
+
+/// The mode of a free control box's id; None for any other id.
+fn free_mode(id: &str) -> Option<&str> {
+    match flow::item_of(id) {
+        flow::Item::Free { mode, .. } => Some(mode),
+        _ => None,
+    }
+}
+
+/// A free control box (16 S63, D-16-FREE-CONTROL): a control box with an empty out point, as a
+/// picked control with no binding is drawn, at its place; `free` is its item id and `origin` its
+/// lane's top (its saved place counts from there).
+fn free_json(names: &Names, id: &str, place: Place, lane_top: i32) -> Option<Value> {
+    let flow::Item::Free {
+        device,
+        input_type,
+        input_id,
+        mode,
+    } = flow::item_of(id)
+    else {
+        return None;
+    };
+    let input = Input {
+        device_id: device.to_owned(),
+        input_type: input_type.to_owned(),
+        mode: mode.to_owned(),
+        input_id: input_id.to_owned(),
+        osc_uid: None,
+        bindings: Vec::new(),
+        action_name: String::new(),
+    };
+    Some(json!({
+        "start": "",
+        "n": 0,
+        "pending": true,
+        "free": id,
+        "control": control_json(names, &input, None),
+        "place": place_json(place),
+        "origin": place_json(Place { x: 0, y: lane_top }),
+        "placed": true,
     }))
 }
 

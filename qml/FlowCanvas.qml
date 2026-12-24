@@ -70,8 +70,6 @@ Item {
     // loop's moved uprights), so nothing is cut at its right edge
     // (16 S105, S109), and at least the view.
     readonly property real chartWidth: _widthAt(zoom)
-    // Where the control boxes start: the inherited chips line up with them.
-    readonly property real leftEdge: Cull.leftEdge(chart)
 
     // State the gestures assign is kept in plain properties that are never
     // bound (`_set*`; a binding there would be overwritten by the first
@@ -299,6 +297,8 @@ Item {
     }
 
     function isBoxSelected(id) { return Select.hasBox(selection, id) }
+    // Where an item a drag moves is drawn now (a box, a gate, a chip: D-16-MOVE-ANY).
+    function movedPlace(id, x, y) { return FlowDrag.movedPlace(drag, id, x, y) }
     function isConnectionSelected(id) { return Select.hasConnection(selection, id) }
     function boxLight(id) { return Lights.boxState(shownLights, id) }
     function boxNote(id) { return Lights.boxNote(shownLights, id) }
@@ -451,7 +451,9 @@ Item {
         var sc = _scrolls()
         var top = d.kind === "band" ? Cull.toDrawn(frames, sc, Math.min(d.x0, d.x), Math.min(d.y0, d.y)) : null
         var bottom = d.kind === "band" ? Cull.toDrawn(frames, sc, Math.max(d.x0, d.x), Math.max(d.y0, d.y)) : null
-        var pressed = _pressHit && _pressHit.node ? _pressHit.node.id : ""
+        // The item pressed: a box, or a gate or inherited chip (D-16-MOVE-ANY).
+        var item = !_pressHit ? null : _pressHit.node || _pressHit.gate || _pressHit.chip || null
+        var pressed = item ? item.id : ""
         _runCall(FlowDrag.release(d, pressed, _pressAdd, selection.boxIds.length, top, bottom))
     }
 
@@ -537,6 +539,34 @@ Item {
         var t = setupCheck(control, vx, vy)
         dropLeave()
         var call = FlowDrag.finishSetupDrop(control, t)
+        _runCall(call)
+        return call !== null
+    }
+
+    // ---- a control from the Setup tree onto empty chart (16 S63, D-16-FREE-CONTROL) ----
+
+    // The Setup row id a drag or drop event carries ("" for anything else): the same drag as
+    // above carries it in `flowControl` (FlowSetupPanel.qml).
+    function controlName(event) {
+        var source = event ? event.source : null
+        return source && source.flowControl !== undefined ? String(source.flowControl) : ""
+    }
+
+    // A control can be let go on empty chart while the profile is stopped.
+    function controlCheck(vx, vy) {
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        return !(editor && editor.running) && hit.kind === "chart" && hit.lane >= 0
+    }
+
+    // Its free control box goes where it was let go, its middle under the pointer.
+    function controlDropAt(row, vx, vy) {
+        if (row === "")
+            return false
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        var call = editor && editor.running ? null
+                 : FlowDrag.finishControlDrop(row, hit, hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
         _runCall(call)
         return call !== null
     }
@@ -853,20 +883,24 @@ Item {
         }
     }
 
-    // A Setup control onto a box's way in (S204); on empty chart it takes nothing (S63).
+    // A Setup control onto a box's way in (S204), or onto empty chart where it places its free
+    // control box (S63, D-16-FREE-CONTROL).
     DropArea {
         objectName: "flowSetupDrop"
         anchors.fill: _view
         keys: [_canvas.setupKey]
         onEntered: function(drag) {
             drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
+                            || _canvas.controlCheck(drag.x, drag.y)
         }
         onPositionChanged: function(drag) {
             drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
+                            || _canvas.controlCheck(drag.x, drag.y)
         }
         onExited: _canvas.dropLeave()
         onDropped: function(drop) {
-            if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y))
+            if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y)
+                    || _canvas.controlDropAt(_canvas.controlName(drop), drop.x, drop.y))
                 drop.accept()
         }
     }

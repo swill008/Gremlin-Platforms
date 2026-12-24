@@ -58,6 +58,7 @@ fn start(id: &str, behavior: &str, to: &[(&str, &str)]) -> Binding {
         note: String::new(),
         plugin_command: None,
         place: None,
+        gate_places: crate::flow::GatePlaces::default(),
         connections: to
             .iter()
             .zip(1u32..)

@@ -127,7 +127,7 @@ fn no_restore(place: StepPlace) -> NotPlayed {
 pub(super) enum Change {
     Model {
         kind: StepKind,
-        change: ModelChange,
+        change: Box<ModelChange>,
         /// The page's layout changed in the same gesture ([`ProfileModel::record_step_with_page`]).
         page: Option<PagePart>,
     },

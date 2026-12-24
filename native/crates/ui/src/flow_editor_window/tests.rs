@@ -151,6 +151,11 @@ pub(super) struct Fake {
 }
 
 impl Fake {
+    /// `f` over the open profile's model, as the program does with no editor window open.
+    pub(super) fn with_model<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+        f(&mut self.model.lock().unwrap())
+    }
+
     /// The profile runs (or not).
     pub(super) fn set_running(&self, running: bool) {
         self.running.store(running, Ordering::SeqCst);

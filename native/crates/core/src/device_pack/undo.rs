@@ -128,6 +128,10 @@ impl ImportUndo {
                         restore_inputs(profile, &wires.uid, &wires.restore, &wires.added);
                     // The boxes the import kept with nothing reaching them go too (rv4-S1).
                     profile.drop_kept_boxes(&wires.kept_boxes);
+                    // The free control boxes as they were (16 S63, S97; D-16-FREE-CONTROL).
+                    if let Some(free) = &wires.free {
+                        profile.set_free_controls(free.clone());
+                    }
                     if !left_out.is_empty() {
                         notes.push(format!(
                             "These were left out because their mode isn't in the profile: {}.",
@@ -181,6 +185,7 @@ impl ImportUndo {
                             osc_targets: Vec::new(),
                             remembered: false,
                             kept_boxes: Vec::new(),
+                            free: None,
                         });
                     }
                     let mut kept: Vec<String> = Vec::new();

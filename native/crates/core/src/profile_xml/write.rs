@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Writing a profile file: a [`Profile`] and [`Element`] trees into XML text, version 17
-//! (16 S3): each input's binding starts with their connections, and the boxes with their
-//! settings, places, connections and lanes.
+//! (16 S3): each input's binding starts with their places, gate places and connections, the
+//! boxes with their settings, places, connections and lanes, and the inherited chips' places.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::flow::xml::{
-    add_connection, connections_of, lane_of, remove_connection, set_lane, set_place,
+    add_connection, connections_of, free_control_element, lane_of, lane_place_element,
+    remove_connection, set_gate_places, set_lane, set_place,
 };
 use crate::flow::{FlowGraph, Lane, OUT};
 
@@ -46,6 +47,12 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
             inputs.children.push(Node::Element(node));
         }
     }
+    // The free control boxes, after the inputs (16 S63, D-16-FREE-CONTROL).
+    for free in &profile.free_controls {
+        inputs
+            .children
+            .push(Node::Element(free_control_element(free)));
+    }
     let mut library = Element::new("library");
     library.children.extend(
         profile
@@ -64,6 +71,13 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
             node.set_attribute("parent", parent);
         }
         modes.children.push(Node::Element(node));
+    }
+    // The inherited chips' places, in the modes' order (D-16-MOVE-ANY).
+    for mode in &profile.modes {
+        if let Some(place) = profile.lane_places.get(&mode.name) {
+            let node = lane_place_element(&mode.name, *place);
+            modes.children.push(Node::Element(node));
+        }
     }
     let mut devices = Element::new("devices");
     for device in &profile.devices {
@@ -342,8 +356,8 @@ fn input_node(input: &Input, starts: &[&Binding], written: &dyn Fn(&str) -> bool
     node
 }
 
-/// A binding start (`<binding id>`): Treat as, the virtual button, the Note, the place and the
-/// connections from `out` in order, written by `flow::xml` (no `point` attribute on a start).
+/// A binding start (`<binding id>`): Treat as, the virtual button, the Note, the place, the gate
+/// places and the connections from `out` in order, written by `flow::xml` (no `point` attribute on a start).
 fn binding_element(binding: &Binding, written: &dyn Fn(&str) -> bool) -> Element {
     let mut entry = Element::new("binding");
     entry.set_attribute("id", &binding.id);
@@ -358,6 +372,7 @@ fn binding_element(binding: &Binding, written: &dyn Fn(&str) -> bool) -> Element
         push_text(&mut entry, "note", &binding.note);
     }
     set_place(&mut entry, binding.place);
+    set_gate_places(&mut entry, binding.gate_places);
     for connection in binding
         .connections
         .iter()

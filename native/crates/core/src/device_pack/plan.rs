@@ -59,6 +59,9 @@ pub struct Plan {
     /// (P1): `(id_key of the fresh id, the box's name)`, in file order. Nothing reaches them: the
     /// load's one rule keeps each (a lane of its own stays; with none, the first mode's lane).
     pub fresh_boxes: Vec<(String, String)>,
+    /// The file's free control boxes in the selected modes (16 S63, S97; D-16-FREE-CONTROL), each
+    /// with no device: the import puts them on the device it imports onto.
+    pub free: Vec<crate::flow::FreeControl>,
 }
 
 impl Plan {
@@ -216,6 +219,9 @@ pub(super) fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (
         matched.set_count(&key, now + count);
     }
     matched.inputs = inputs;
+    for free in &mut matched.free {
+        free.mode = map(&free.mode);
+    }
     let new_tree = tree
         .iter()
         .map(|(name, parent)| {
@@ -263,6 +269,9 @@ pub struct WiresUndo {
     /// The boxes the import kept in a lane with nothing reaching them (P1's boxes given new ids),
     /// as the profile holds them: Restore Import takes them out too (rv4-S1).
     pub kept_boxes: Vec<String>,
+    /// The profile's free control boxes before the import replaced the device's (None: it
+    /// didn't get that far).
+    pub free: Option<Vec<crate::flow::FreeControl>>,
 }
 
 /// What Restore Import needs to put a replaced input back.

@@ -3,10 +3,16 @@
 //! Reading a profile file: the XML text into a [`Profile`] and [`Element`] trees. Only version
 //! 17 is read (04 S25); the older layouts are refused with [`GremlinError::old_layout`].
 
+use std::collections::BTreeMap;
+
 use crate::error::{
     already_new_layout_sentence, ErrorText, GremlinError, Result, NESTED_TOO_DEEPLY_SENTENCE,
 };
-use crate::flow::xml::{connections_of, for_each_id, fresh_duplicate_ids, place_of, FreshIds};
+use crate::flow::xml::{
+    connections_of, for_each_id, free_control_of, fresh_duplicate_ids, gate_places_of,
+    lane_place_of, place_of, FreshIds,
+};
+use crate::flow::Place;
 use crate::profile_model::normalize_uuid;
 
 use super::{
@@ -175,6 +181,13 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         inputs.push(read_input(node)?);
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
+    let lane_places = lane_places_of(sections("modes").flat_map(|s| s.elements()), &modes);
+    // The free control boxes of the modes the list keeps (16 S63, D-16-FREE-CONTROL).
+    let free_controls = sections("inputs")
+        .flat_map(|s| s.elements())
+        .filter_map(free_control_of)
+        .filter(|free| modes.iter().any(|m| m.name == free.mode))
+        .collect();
     let devices = sections("devices")
         .flat_map(|s| s.elements().filter(|e| e.tag == "device"))
         .map(|d| {
@@ -193,6 +206,8 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
             .unwrap_or_else(default_settings),
         library,
         modes,
+        lane_places,
+        free_controls,
         scripts: root
             .child("scripts")
             .cloned()
@@ -349,8 +364,24 @@ fn read_binding(
             .filter(|v| !v.is_empty())
             .map(str::to_owned),
         place: place_of(entry),
+        gate_places: gate_places_of(entry),
         connections: connections_of(entry),
     })
+}
+
+/// The inherited chips' places (`<modes><place mode x y>`, D-16-MOVE-ANY), each of a mode the
+/// list keeps; the first of a mode wins, and one that isn't two whole numbers is left out.
+fn lane_places_of<'a>(
+    nodes: impl Iterator<Item = &'a Element>,
+    modes: &[Mode],
+) -> BTreeMap<String, Place> {
+    let mut out = BTreeMap::new();
+    for (mode, place) in nodes.filter_map(lane_place_of) {
+        if modes.iter().any(|m| m.name == mode) && !out.contains_key(mode) {
+            out.insert(mode.to_owned(), place);
+        }
+    }
+    out
 }
 
 /// The saved mode order: unnamed modes left

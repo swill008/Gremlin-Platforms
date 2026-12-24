@@ -115,7 +115,8 @@ TestCase {
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] },
                 { mode: "Combat", title: "Mode Combat · inherits from Default", active: false, total: 0,
                   top: 400, height: 120, rest_top: 440, inherited_top: 440,
-                  inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above" },
+                  inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above",
+                               id: "inherited/Combat", place: { x: 24, y: 440 }, origin: { x: 0, y: 440 } },
                   bindings: [] }
             ],
             boxes: [
@@ -369,6 +370,38 @@ TestCase {
         var opens = callsOf("gate.open")
         compare(opens.length, 1)
         compare(opens[0].args, { start: "s1", gate: "claim" })
+    }
+
+    // D-16-MOVE-ANY (16 S72, S74, S96): a gate and a lane's inherited chip take a
+    // click selection and a drag moves them, one box.move on release in saved
+    // units (a gate's from its control's box, the chip's from its row). Fails
+    // on the old code: a press on a gate or a chip ran nothing.
+    function test_a_gate_takes_a_click_selection_and_a_drag_moves_it() {
+        mouseClick(mouse(), 300, 68)
+        var picks = callsOf("select.box")
+        compare(picks.length, 1)
+        compare(picks[0].args, { box: "s1/mode", add: false })
+        verify(find("flowGate:s1/mode").selected)
+        verify(!find("flowGate:s1/claim").selected)
+        dragPath(300, 68, 330, 88, true)
+        var moves = callsOf("box.move")
+        compare(moves.length, 1)
+        compare(moves[0].args, { box: "s1/mode", x: 230, y: 20 })
+    }
+
+    function test_the_inherited_chip_takes_a_click_selection_and_a_drag_moves_it() {
+        var chip = find("flowInheritedChip", find("flowLane:Combat"))
+        verify(chip.visible)
+        var p = chip.mapToItem(mouse(), 40, chip.height / 2)
+        mouseClick(mouse(), p.x, p.y)
+        var picks = callsOf("select.box")
+        compare(picks.length, 1)
+        compare(picks[0].args, { box: "inherited/Combat", add: false })
+        verify(chip.selected)
+        dragPath(p.x, p.y, p.x + 40, p.y + 12, true)
+        var moves = callsOf("box.move")
+        compare(moves.length, 1)
+        compare(moves[0].args, { box: "inherited/Combat", x: 64, y: 12 })
     }
 
     // ---- zoom and lanes (16 S102-S104) -----------------------------------------

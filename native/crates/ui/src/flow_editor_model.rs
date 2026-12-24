@@ -288,6 +288,14 @@ pub mod qobject {
         #[qinvokable]
         fn reset_panels(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
+        fn place_control(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+            x: i32,
+            y: i32,
+        ) -> QString;
+        #[qinvokable]
         fn add_binding(
             self: Pin<&mut FlowEditor>,
             device: &QString,
@@ -942,6 +950,17 @@ impl qobject::FlowEditor {
     ) -> QString {
         let args = [device, control, mode, to, kind].map(QString::to_string);
         self.step(|r| r.add_binding(&args[0], &args[1], &args[2], &args[3], &args[4]))
+    }
+
+    fn place_control(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+        x: i32,
+        y: i32,
+    ) -> QString {
+        let (device, control) = (device.to_string(), control.to_string());
+        self.step(|r| r.place_control(&device, &control, x, y))
     }
 
     fn move_binding(self: Pin<&mut Self>, start: &QString, earlier: bool) -> QString {

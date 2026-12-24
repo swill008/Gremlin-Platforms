@@ -449,6 +449,7 @@ flowEditor.connection.delete
 flowEditor.connection.fromSetup
 flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
+flowEditor.control.place
 flowEditor.delete
 flowEditor.distribute
 flowEditor.flow.export

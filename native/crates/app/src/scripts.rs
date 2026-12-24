@@ -580,6 +580,7 @@ fn push_binding(
             note: String::new(),
             plugin_command: None,
             place: None,
+            gate_places: gremlin_core::flow::GatePlaces::default(),
         }],
         action_name: String::new(),
     });

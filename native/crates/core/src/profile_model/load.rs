@@ -38,6 +38,7 @@ impl ProfileModel {
             renamed: Vec::new(),
             mode_steps: modes::ModeSteps::default(),
             api_changed: Vec::new(),
+            first_places: HashMap::new(),
             binding_undo: undo_list::BindingUndo::default(),
             insert_made_modes: Vec::new(),
             insert_outside: None,

@@ -34,6 +34,7 @@ mod tests_boxes_card;
 mod tests_central;
 #[cfg(test)]
 mod tests_control_values;
+mod tests_items;
 #[cfg(test)]
 mod tests_library;
 #[cfg(test)]
@@ -47,8 +48,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{FlowGraph, Place};
-use gremlin_core::flow_layout::BOX;
+use gremlin_core::flow::{self, FlowGraph, Place};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{
     normalize_uuid, DraftId, InputKey, PagePart, PageRestore, ProfileModel, Refusal, StepKind,
@@ -364,8 +364,13 @@ impl FlowEditor {
                 let boxes = self.read(|m| m.document().library.clone())?;
                 Some(world.box_facts(&boxes))
             });
-            let built =
-                self.read(|m| chart::build_with(m, &known, &self.view, &picked, lacks.as_ref()));
+            let built = self.read(|m| {
+                let chart = chart::build_with(m, &known, &self.view, &picked, lacks.as_ref());
+                // Laid out once (16 S99): what was drawn for the first time stays there, kept by
+                // the profile's model whether or not this window stays open.
+                m.keep_first_places(&chart.fresh);
+                chart
+            });
             *self.chart.borrow_mut() = built;
         }
         self.chart.borrow().as_ref().map(f)
@@ -771,20 +776,19 @@ impl FlowEditor {
         String::new()
     }
 
-    /// The drag on empty chart (16 S82), in drawn units (R4): the boxes it touches and the
-    /// connections between them.
+    /// The drag on empty chart (16 S82), in drawn units (R4): the items it touches (boxes,
+    /// starts, gates, inherited chips: D-16-MOVE-ANY) and the connections between them.
     pub fn select_area(&mut self, x: i32, y: i32, width: i32, height: i32) -> String {
         let (left, right) = (x.min(x + width), x.max(x + width));
         let (top, bottom) = (y.min(y + height), y.max(y + height));
         let picked = self.with_chart(|chart| {
             let mut boxes: Vec<String> = chart
-                .laid
-                .places
+                .items
                 .iter()
-                .filter(|(_, p)| {
-                    p.x < right && p.x + BOX.w > left && p.y < bottom && p.y + BOX.h > top
+                .filter(|(_, p, size)| {
+                    p.x < right && p.x + size.w > left && p.y < bottom && p.y + size.h > top
                 })
-                .map(|(id, _)| id.clone())
+                .map(|(id, _, _)| id.clone())
                 .collect();
             boxes.sort();
             let connections: Vec<String> = chart.json["connections"]
@@ -828,8 +832,19 @@ impl FlowEditor {
 
     /// A box named by its id or its shown label (13 S170, S172; 2.1): `{"box": id}`; a label
     /// no box has is `not_found`, one several boxes have is `bad_args` naming their ids. A
-    /// start is named by its id. Pure.
+    /// start, a gate (`<start>/mode`, `<start>/claim`), a lane's inherited chip
+    /// (`inherited/<mode>`) and a free control box (`free/…`) are named by their ids
+    /// (D-16-MOVE-ANY, D-16-FREE-CONTROL). Pure.
     pub fn box_named(&self, name: &str) -> String {
+        if !matches!(flow::item_of(name), flow::Item::Box(_)) {
+            let drawn = self.with_chart(|c| c.drawn.contains(name)).unwrap_or(false);
+            return if drawn {
+                json!({"box": name})
+            } else {
+                json!({"error": format!("No box is named {name}."), "code": "not_found"})
+            }
+            .to_string();
+        }
         let named = self.read(|m| {
             let doc = m.document();
             let graph = FlowGraph::of(doc);
@@ -1293,9 +1308,11 @@ impl FlowEditor {
         String::new()
     }
 
-    /// A drawn place's saved place (R4), by the chart last made.
-    fn saved_place(&self, id: &str, drawn: Place) -> Option<Place> {
-        self.with_chart(|c| c.laid.saved_place(id, drawn)).flatten()
+    /// The saved places of items drawn at new places together (R4; a gate keeps its place from a
+    /// start that moves with it), by the chart last made.
+    fn saved_places(&self, drawn: &[(String, Place)]) -> Vec<(String, Place)> {
+        self.with_chart(|c| c.laid.saved_places(drawn))
+            .unwrap_or_default()
     }
 }
 

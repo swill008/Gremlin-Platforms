@@ -11,7 +11,7 @@
 //! Search's fix: 16 S90), when it would leave a connection to a box or start that isn't there
 //! (05 S40), or when it would put an input or box back in a mode that is gone (04 S48).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -19,7 +19,7 @@ use std::sync::Arc;
 use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::xml::{connections_of, lane_of};
-use crate::flow::{BoxConnection, FlowGraph};
+use crate::flow::{self, BoxConnection, FlowGraph, FreeControl, Place};
 use crate::profile_xml::{input_element, Element, Input, Mode, Profile};
 
 use super::refusal::Refusal;
@@ -61,6 +61,11 @@ impl<K, T> Changed<K, T> {
 pub struct ModelChange {
     inputs: Vec<Changed<InputKey, Input>>,
     boxes: Vec<Changed<String, Element>>,
+    /// The lanes whose inherited chip it moved (D-16-MOVE-ANY), by mode: the chip's place before
+    /// and after (None: at home).
+    lanes: Vec<Changed<String, Place>>,
+    /// The free control boxes it put, moved or took away (16 S63, D-16-FREE-CONTROL), by id.
+    free: Vec<Changed<String, FreeControl>>,
     modes: Vec<String>,
     /// The inputs it changed and those whose starts reach a box it changed, each once: what
     /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
@@ -125,6 +130,8 @@ pub(super) enum Play {
 struct Capture {
     groups: Vec<(String, Vec<Input>)>,
     library: Vec<Element>,
+    lane_places: BTreeMap<String, Place>,
+    free_controls: Vec<FreeControl>,
     obj_gen: HashMap<String, u64>,
     made_types: HashMap<String, InputType>,
     bound_types: HashMap<String, InputType>,
@@ -135,6 +142,8 @@ impl Capture {
         Self {
             groups: model.groups.clone(),
             library: model.doc.library.clone(),
+            lane_places: model.doc.lane_places.clone(),
+            free_controls: model.doc.free_controls.clone(),
             obj_gen: model.obj_gen.clone(),
             made_types: model.made_types.clone(),
             bound_types: model.bound_types.clone(),
@@ -275,6 +284,22 @@ fn listed_boxes(library: &[Element]) -> Vec<(String, usize, &Element)> {
         .collect()
 }
 
+/// The free control boxes, by id, each with its place in the list (D-16-FREE-CONTROL).
+fn listed_free(free: &[FreeControl]) -> Vec<(String, usize, &FreeControl)> {
+    free.iter()
+        .enumerate()
+        .map(|(at, f)| (flow::free_id(f), at, f))
+        .collect()
+}
+
+/// The lanes' inherited chip places, by mode (D-16-MOVE-ANY).
+fn listed_lanes(places: &BTreeMap<String, Place>) -> Vec<(String, usize, &Place)> {
+    places
+        .iter()
+        .map(|(mode, place)| (mode.clone(), 0, place))
+        .collect()
+}
+
 /// The items that differ between two lists, in the first list's order, then the ones added.
 fn changes<K: Clone + Eq + Hash, T: Clone + PartialEq>(
     before: Vec<(K, usize, &T)>,
@@ -410,6 +435,14 @@ impl ModelChange {
             listed_boxes(&before.library),
             listed_boxes(&model.doc.library),
         );
+        let lanes = changes(
+            listed_lanes(&before.lane_places),
+            listed_lanes(&model.doc.lane_places),
+        );
+        let free = changes(
+            listed_free(&before.free_controls),
+            listed_free(&model.doc.free_controls),
+        );
         let mut found: Vec<String> = inputs
             .iter()
             .flat_map(|c| {
@@ -422,6 +455,12 @@ impl ModelChange {
                 .iter()
                 .flat_map(|c| [&c.before, &c.after].into_iter().flatten())
                 .flat_map(|h| action_registry::modes_named(&h.item)),
+        );
+        found.extend(lanes.iter().map(|c| c.key.clone()));
+        found.extend(
+            free.iter()
+                .flat_map(|c| [&c.before, &c.after].into_iter().flatten())
+                .map(|h| h.item.mode.clone()),
         );
         let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
         let then = SideTables {
@@ -453,6 +492,8 @@ impl ModelChange {
         Self {
             inputs,
             boxes,
+            lanes,
+            free,
             modes: each_once(found),
             marked: each_once(marked),
             tables,
@@ -474,6 +515,8 @@ impl ModelChange {
             && self.boxes.is_empty()
             && self.made_modes.is_empty()
             && self.outside.is_none()
+            && self.lanes.is_empty()
+            && self.free.is_empty()
     }
 
     /// The modes the change names, each once: those of the inputs it changed, and those whose
@@ -576,6 +619,13 @@ impl ModelChange {
                 self.pruned.push((key, put));
             }
         }
+        self.lanes.retain(|c| c.key != mode);
+        self.free.retain(|c| {
+            ![&c.before, &c.after]
+                .into_iter()
+                .flatten()
+                .any(|h| h.item.mode == mode)
+        });
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
         // A made mode deleted since is no longer the change's to take out or put back.
@@ -711,6 +761,17 @@ impl ModelChange {
         for c in &mut self.boxes {
             for held in c.sides_mut() {
                 rename_box(&mut held.item);
+            }
+        }
+        for c in self.lanes.iter_mut().filter(|c| c.key == old) {
+            new.clone_into(&mut c.key);
+        }
+        for c in &mut self.free {
+            for held in c.sides_mut().filter(|h| h.item.mode == old) {
+                new.clone_into(&mut held.item.mode);
+            }
+            if let Some(held) = c.before.as_ref().or(c.after.as_ref()) {
+                c.key = flow::free_id(&held.item);
             }
         }
         rename_in(&mut self.modes, old, new);
@@ -920,7 +981,11 @@ impl ProfileModel {
         self.binding_undo.push(Step {
             label: label.to_owned(),
             place,
-            change: Change::Model { kind, change, page },
+            change: Change::Model {
+                kind,
+                change: Box::new(change),
+                page,
+            },
         });
         Ok(value)
     }
@@ -955,6 +1020,29 @@ impl ProfileModel {
             let lane = c.side(back).and_then(|h| lane_of(&h.item));
             if let Some(lane) = lane.filter(|l| !there(&l.mode)) {
                 return Err(NotPlayed::mode_gone(&lane.mode));
+            }
+        }
+        for c in &change.lanes {
+            if self.doc.lane_places.get(&c.key) != c.side(!back).map(|h| &h.item) {
+                let why = format!("the inherited chip of {} was moved since", c.key);
+                return Err(NotPlayed::changed(why));
+            }
+            if c.side(back).is_some() && !self.mode_exists(&c.key) {
+                return Err(NotPlayed::mode_gone(&c.key));
+            }
+        }
+        for c in &change.free {
+            let now = self
+                .doc
+                .free_controls
+                .iter()
+                .find(|f| flow::free_id(f) == c.key);
+            if now != c.side(!back).map(|h| &h.item) {
+                let why = format!("the free control box {} was changed since", c.key);
+                return Err(NotPlayed::changed(why));
+            }
+            if let Some(held) = c.side(back).filter(|h| !self.mode_exists(&h.item.mode)) {
+                return Err(NotPlayed::mode_gone(&held.item.mode));
             }
         }
         self.leaves_no_loose_connection(change, back)
@@ -1205,6 +1293,22 @@ impl ProfileModel {
         for held in boxes {
             let at = held.at.min(self.doc.library.len());
             self.doc.library.insert(at, held.item.clone());
+        }
+        for c in &change.lanes {
+            match c.side(back) {
+                Some(held) => self.doc.lane_places.insert(c.key.clone(), held.item),
+                None => self.doc.lane_places.remove(&c.key),
+            };
+        }
+        self.doc
+            .free_controls
+            .retain(|f| !change.free.iter().any(|c| c.key == flow::free_id(f)));
+        let mut free: Vec<&Held<FreeControl>> =
+            change.free.iter().filter_map(|c| c.side(back)).collect();
+        free.sort_by_key(|h| h.at);
+        for held in free {
+            let at = held.at.min(self.doc.free_controls.len());
+            self.doc.free_controls.insert(at, held.item.clone());
         }
         if back {
             self.take_made_modes_out(&change.made_modes);

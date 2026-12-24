@@ -355,16 +355,19 @@ fn tidy_selection_moves_only_the_selected() {
     assert!(tidy(&chart.input(Shown::Everything), Some(&["missing"][..])).is_empty());
 }
 
-/// 16 S100: Tidy Everything answers a saved place for every shown box and start, and with them
-/// saved the chart is drawn as the automatic layout draws it.
+/// 16 S100: Tidy Everything answers a saved place for every shown box, start and gate (each
+/// gate at its home after its start, D-16-MOVE-ANY), and with them saved the chart is drawn as
+/// the automatic layout draws it.
 #[test]
 fn tidy_everything_saves_places_that_draw_the_automatic_layout() {
     let mut chart = tempo_chart();
     let automatic = chart.laid();
     chart.placed.insert("t".to_owned(), place(5000, 5000));
+    chart.placed.insert("s1/mode".to_owned(), place(30, 400));
     let tidied = tidy(&chart.input(Shown::Everything), None);
     let ids: Vec<&str> = tidied.iter().map(|(id, _)| id.as_str()).collect();
-    assert_eq!(ids, ["s1", "t", "st", "vj", "w"]);
+    assert_eq!(ids, ["s1", "s1/mode", "s1/claim", "t", "st", "vj", "w"]);
+    assert_eq!(tidied[1].1, gate_home(Gate::Mode));
     chart.placed = tidied.into_iter().collect();
     assert_eq!(chart.laid().places, automatic.places);
     assert_eq!(chart.laid().lanes, automatic.lanes);

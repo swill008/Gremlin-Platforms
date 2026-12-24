@@ -46,7 +46,8 @@ FRAME = [
     "FlowShortcuts.qml",
 ]
 
-# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), and question 13 a.
+# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), question 13 a and
+# D-16-FREE-CONTROL.
 STAGE1_IDS = {
     "flowEditor." + i
     for i in (
@@ -59,7 +60,9 @@ STAGE1_IDS = {
         "library.select library.filter flow.insert "
         "window.close box.ok box.cancel gate.open "
         "box.set.label box.set.activateOnPress box.set.activateOnRelease "
-        "binding.add binding.moveEarlier binding.moveLater shortcuts.open"
+        "binding.add binding.moveEarlier binding.moveLater shortcuts.open "
+        # D-16-FREE-CONTROL (user, 2026-12-24): a Setup control let go on empty chart.
+        "control.place"
     ).split()
 }
 # Stage 2's insert ids (contract D 4; 13 S172, S177): declared with the library insert.
@@ -244,10 +247,11 @@ def test_no_word_says_flow_window() -> None:
     assert "run_word" in window and "Not running" not in window
 
 
-# The arguments that name a box (13 S170, S172; addendum 2.1 `box_named`, 2.2).
-_BOX_ARGS = re.compile(r'\bboxArg\b|arg\("(?:box|from|to|onto|after)"')
 # Runs whose `to` names an output, not a box: the Before box's Send them to (contract D 4, D-Q8 a).
 _NOT_A_BOX = {"insert.sendTo"}
+# The arguments that name a box (13 S170, S172; addendum 2.1 `box_named`, 2.2); `itemArg` also
+# names a gate or a lane's inherited chip (D-16-MOVE-ANY).
+_BOX_ARGS = re.compile(r'\b(?:boxArg|itemArg)\b|arg\("(?:box|from|to|onto|after)"')
 
 
 def test_every_run_naming_a_box_asks_box_named_first() -> None:

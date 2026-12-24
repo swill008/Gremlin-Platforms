@@ -45,14 +45,16 @@ function pendingId(lane, n) {
 // Every drawn box by id: {id, kind: "start" | "pending" | "box", lane, x, y,
 // origin, box?, binding?}. `origin` is chart_json's drawn point the saved place
 // counts from (user question 16 a); a pending control box has none and never
-// moves.
+// moves, unless it is a free control box (`binding.free`, its id).
 function nodes(chart) {
     var out = {}
     for (var i = 0; i < chart.lanes.length; i++) {
         var list = chart.lanes[i].bindings || []
         for (var j = 0; j < list.length; j++) {
             var b = list[j]
-            var id = b.pending ? pendingId(i, j) : b.start
+            // A free control box (16 S63, D-16-FREE-CONTROL) is a pending one with an id of
+            // its own (`free`), which is selected and moved as a box is.
+            var id = b.free ? b.free : b.pending ? pendingId(i, j) : b.start
             out[id] = { id: id, kind: b.pending ? "pending" : "start", lane: i,
                         x: b.place.x, y: b.place.y, origin: b.origin, binding: b }
         }
@@ -290,21 +292,39 @@ function gatesOf(b, mode, layout, chips) {
     if (!kinds.length)
         return []
     var boxRight = b.place ? b.place.x + w : pl[kinds[0]].x
+    // A gate is an item (D-16-MOVE-ANY): `id` "<start>/<gate>" selects and moves it, and its
+    // saved place counts from its control's box (`origin`, the start's drawn place). The
+    // Pause gate (16 S75) is drawn but is not an item: it has no id.
+    var origin = b.place || { x: 0, y: 0 }
+    var items = kinds.filter(function(kind) { return kind !== "pause" })
     if (chips) {
         var first = pl[kinds[0]]
         var last = pl[kinds[kinds.length - 1]]
-        return [{ start: b.start, gate: "folded", mode: mode, text: "", state: b.gates[kinds[0]].state,
-                  names: kinds, x: first.x, y: first.y, w: last.x + w - first.x, legX: boxRight }]
+        // The folded chip is drawn selected when either gate is; it moves as its first gate.
+        var ids = items.map(function(kind) { return b.start + "/" + kind })
+        return [{ id: ids.length ? ids[0] : "", ids: ids, origin: origin, start: b.start, gate: "folded",
+                  mode: mode, text: "", state: b.gates[kinds[0]].state, names: kinds,
+                  x: first.x, y: first.y, w: last.x + w - first.x, legX: boxRight }]
     }
     var out = []
     var legX = boxRight
     for (var k = 0; k < kinds.length; k++) {
         var g = b.gates[kinds[k]]
-        out.push({ start: b.start, gate: kinds[k], mode: mode, text: g.text, state: g.state,
-                   x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w, legX: legX })
+        var own = kinds[k] === "pause" ? "" : b.start + "/" + kinds[k]
+        out.push({ id: own, ids: own ? [own] : [], origin: origin, start: b.start, gate: kinds[k], mode: mode,
+                   text: g.text, state: g.state, x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w, legX: legX })
         legX = pl[kinds[k]].x + w
     }
     return out
+}
+
+// A lane's inherited chip as an item (16 S74; D-16-MOVE-ANY): {id, origin, x, y, w, h} in
+// the lane's chart places, or null when the lane has none. Three boxes wide.
+function chipOf(lane, layout) {
+    var c = lane ? lane.inherited : null
+    if (!c || !c.place || !c.id)
+        return null
+    return { id: c.id, origin: c.origin, x: c.place.x, y: c.place.y, w: layout.box.w * 3, h: layout.box.h }
 }
 
 // What is made now (16 S103): per lane the nodes, gates and connections whose
@@ -315,7 +335,7 @@ function gatesOf(b, mode, layout, chips) {
 function visible(chart, all, rects, layout, chips) {
     var lanes = []
     for (var i = 0; i < rects.length; i++)
-        lanes.push({ nodes: [], gates: [], connections: [], central: [], pieces: [] })
+        lanes.push({ nodes: [], gates: [], connections: [], chips: [], central: [], pieces: [] })
     var bw = layout.box.w
     var bh = layout.box.h
     var seen = {}
@@ -350,6 +370,9 @@ function visible(chart, all, rects, layout, chips) {
                     lanes[li].gates.push(gs[g])
             }
         }
+        var chip = chipOf(chart.lanes[li], layout)
+        if (chip && lanes[li])
+            lanes[li].chips.push(chip)
     }
     for (var k = 0; k < chart.connections.length; k++) {
         var c = chart.connections[k]
@@ -465,21 +488,13 @@ function hitAt(made, crossed, frames, scrolls, layout, zoom, wx, wy) {
     var g = Hit.gateAt(L.gates, wx, cy, layout)
     if (g)
         return { kind: "gate", gate: g, lane: li, x: wx, y: cy }
+    var chip = Hit.chipAt(L.chips || [], wx, cy)
+    if (chip)
+        return { kind: "chip", chip: chip, lane: li, x: wx, y: cy }
     var c = Hit.connectionAt(L.connections, wx, cy, tol) || cross
     if (c)
         return { kind: "connection", connection: c.id, lane: li, x: wx, y: cy }
     return { kind: "chart", lane: li, x: wx, y: cy }
-}
-
-// Where the control boxes start (the inherited chips line up with them).
-function leftEdge(chart) {
-    var x = Infinity
-    for (var i = 0; i < chart.lanes.length; i++) {
-        var list = chart.lanes[i].bindings || []
-        for (var j = 0; j < list.length; j++)
-            x = Math.min(x, list[j].place.x)
-    }
-    return x === Infinity ? 0 : x
 }
 
 // The order number drawn on connection `c`: only when its point has two or

@@ -46,6 +46,7 @@ mod tests_damaged;
 mod tests_flow_edit;
 #[cfg(test)]
 mod tests_flow_insert;
+mod tests_items;
 #[cfg(test)]
 mod tests_load;
 #[cfg(test)]
@@ -512,6 +513,12 @@ pub struct ProfileModel {
     /// The inputs the control API changed since the last save (13 S7); a save hands them
     /// to History and starts again. A profile opened or made new starts with none.
     api_changed: Vec<InputKey>,
+    /// The places the Binding Flow Editor's chart first laid out boxes and starts with no saved
+    /// place at (16 S99: laid out once, then they stay), by id: every layout keeps them, the
+    /// saved text holds them for the items still without a place of their own, and they never
+    /// mark the profile changed by themselves. Kept outside the document, so no Undo step and
+    /// no comparison sees them.
+    first_places: HashMap<String, crate::flow::Place>,
 }
 
 impl Default for ProfileModel {

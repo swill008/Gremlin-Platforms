@@ -202,6 +202,7 @@ mod tests {
                 virtual_button: None,
                 note: String::new(),
                 place: None,
+                gate_places: crate::flow::GatePlaces::default(),
                 plugin_command: None,
                 connections: vec![BoxConnection {
                     id: format!("connect-{mode}-{id}"),

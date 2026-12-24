@@ -213,7 +213,8 @@ Item {
                 // The control's drag (16 S204, D-Q7 a): an in-window drag, the Setup tree and the chart
                 // being one window. The source carries {device, control}; the chart's drop runs
                 // flowEditor.connection.fromSetup with it. Only a control row drags, and not while
-                // the profile is running (S147).
+                // the profile is running (S147). Let go on a box's way in it connects (S204); let go on
+                // empty chart it places the control's free control box (S63, D-16-FREE-CONTROL).
                 Item {
                     id: _payload
                     objectName: "flowSetupDrag"
@@ -221,6 +222,8 @@ Item {
                                                 && !_win.editor.running
                     property var setupControl: ({ device: String(_row.modelData.device || ""),
                                                   control: String(_row.modelData.control || "") })
+                    // The row id the chart's empty-chart drop reads (16 S63, D-16-FREE-CONTROL).
+                    property string flowControl: _row.modelData.id
                     width: 1
                     height: 1
                     Drag.active: _rowArea.drag.active

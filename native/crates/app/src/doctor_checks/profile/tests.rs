@@ -56,6 +56,7 @@ fn faulty_profile() -> Profile {
             note: String::new(),
             plugin_command: None,
             place: None,
+            gate_places: gremlin_core::flow::GatePlaces::default(),
             connections: vec![BoxConnection {
                 id: "c1".to_owned(),
                 from: "r1".to_owned(),
