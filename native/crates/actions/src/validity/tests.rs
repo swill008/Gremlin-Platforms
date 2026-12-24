@@ -1,9 +1,9 @@
 //! The tests of the action rules (`validity.rs`).
 
+use super::test_common as common;
 use super::*;
 use gremlin_core::profile_xml::parse_element;
 use std::collections::BTreeMap;
-use super::test_common as common;
 
 fn action(tag: &str, body: &str) -> Element {
     parse_element(&format!(
@@ -443,10 +443,7 @@ fn new_actions_follow_python() {
 }
 
 /// Checks every block of a create file against what the rules make.
-fn compare_created(
-    text: &str,
-    env_for: impl Fn(&str) -> gremlin_core::profile_model::CreateEnv,
-) {
+fn compare_created(text: &str, env_for: impl Fn(&str) -> gremlin_core::profile_model::CreateEnv) {
     use gremlin_core::event::InputType;
     let rules = rules();
     let mut n = 0u64;
@@ -483,8 +480,7 @@ fn new_logical_device_action_takes_the_existing_control() {
     use gremlin_core::profile_model::CreateEnv;
     // The first control of each type is number 1; its uid is the one the first
     // `create_all.txt` run made (drawn 17, 19 and 21).
-    let text =
-        include_str!("../../../core/src/profile_model/testdata/create_logical_existing.txt");
+    let text = include_str!("../../../core/src/profile_model/testdata/create_logical_existing.txt");
     compare_created(text, |kind| CreateEnv {
         logical_first: Some((
             1,
@@ -511,9 +507,7 @@ fn new_send_osc_without_a_target_uses_reply() {
 #[test]
 fn the_model_creates_and_reuses() {
     use gremlin_core::event::InputType;
-    use gremlin_core::profile_model::{
-        CreateEnv, InputKey, ItemRef, LoadContext, ProfileModel,
-    };
+    use gremlin_core::profile_model::{CreateEnv, InputKey, ItemRef, LoadContext, ProfileModel};
     use std::sync::Arc;
     let ctx = LoadContext {
         rules: Some(Arc::new(rules())),
