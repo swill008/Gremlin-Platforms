@@ -45,7 +45,6 @@ MOVED = (
     "DialogSaveDiagnostics.qml",
     "DialogSearch.qml",
     "LiveLogTrace.qml",
-    "open_ids.js",
     "WindowPlugins.qml",
     "WindowScreenSaverMode.qml",
 )

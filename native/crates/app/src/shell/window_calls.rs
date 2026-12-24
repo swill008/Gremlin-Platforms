@@ -20,11 +20,15 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{
     timeout_error, Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler,
 };
+use gremlin_core::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::device_match::Candidate;
 use gremlin_core::notices::MainThread;
 use gremlin_ui::main_thread_qt::QtMainThread;
 use gremlin_ui::window_plumbing::tools::{self, Command, Commands};
 use gremlin_ui::window_plumbing::windows as cw;
 use serde_json::{json, Map, Value};
+
+use super::ctl_calls::DeviceSource;
 
 /// The time each window call may take.
 const WINDOW_TIMEOUT: Duration = Duration::from_secs(10);
@@ -182,11 +186,15 @@ fn tool(name: &'static str, program: Arc<str>) -> Handler {
 }
 
 /// The main window's menu commands and open ids, through the Backend's own calls by name.
-struct BackendCommands(usize);
+struct BackendCommands {
+    backend: usize,
+    /// The program's devices (the `devices` call's source); none until the window is ready.
+    devices: Option<Arc<dyn DeviceSource>>,
+}
 
 impl BackendCommands {
     fn ask(&self, name: &str, args: &Value) -> Result<Value, cw::CallError> {
-        let answer = gremlin_ui::backend_model::call_address(self.0, name, args);
+        let answer = gremlin_ui::backend_model::call_address(self.backend, name, args);
         if let Some(ok) = answer.get("ok") {
             return Ok(ok.clone());
         }
@@ -254,12 +262,40 @@ impl Commands for BackendCommands {
         };
         Ok(answer.as_bool().unwrap_or(false))
     }
+
+    fn devices(&self) -> Result<Vec<Candidate>, cw::CallError> {
+        let source = self.devices.as_ref().ok_or(cw::CallError {
+            text: "The program's window isn't ready yet. Wait a moment, then try again.".to_owned(),
+            code: Code::NotReady.as_str(),
+        })?;
+        Ok(candidates_of(&super::ctl_calls::device_rows(source.as_ref())))
+    }
+}
+
+/// The devices of the `devices` call's rows as the one device match reads them: each id with
+/// its name and label, then the Keyboard and the Logical Device, which have no row there.
+fn candidates_of(rows: &[Value]) -> Vec<Candidate> {
+    let text = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
+    let mut out: Vec<Candidate> = rows
+        .iter()
+        .map(|r| Candidate {
+            guid: text(r, "guid"),
+            names: vec![text(r, "name"), text(r, "label")],
+        })
+        .collect();
+    out.push(Candidate::new(UUID_KEYBOARD, &["Keyboard"]));
+    out.push(Candidate::new(UUID_LOGICAL_DEVICE, &["Logical Device"]));
+    out
 }
 
 /// `window.open` (13 S29) through the shared rules; its "... by API" line logged.
-fn open(backend: usize) -> Handler {
+fn open(backend: usize, devices: Option<Arc<dyn DeviceSource>>) -> Handler {
     Arc::new(move |args: &Map<String, Value>| {
-        let done = tools::open_call(&BackendCommands(backend), &Value::Object(args.clone()))
+        let commands = BackendCommands {
+            backend,
+            devices: devices.clone(),
+        };
+        let done = tools::open_call(&commands, &Value::Object(args.clone()))
             .map_err(|e| CallError::new(e.text, Code::from_text(e.code)))?;
         if let Some(line) = done.log {
             ::log::warn!(target: "system", "{line} by API");
@@ -275,7 +311,13 @@ fn spec(summary: &str, timeout: Duration) -> CallSpec {
 /// Registers the window calls (and in test mode `test.clipboard` and `test.fire_timers`).
 /// `program` is the program's title (windows may be named by their title bar text);
 /// `backend` the main window's `Backend` address (0: none, `window.open` is not ready).
-pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend: usize) {
+pub(crate) fn register(
+    api: &ControlApi,
+    program: &str,
+    test_mode: bool,
+    backend: usize,
+    devices: Option<Arc<dyn DeviceSource>>,
+) {
     let program: Arc<str> = Arc::from(program);
     api.register(
         "window.list",
@@ -305,7 +347,7 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
                 .help("the arguments an open id needs (its args in open_ids), such as device"),
         )
         .wait_flag(),
-        open(backend),
+        open(backend, devices),
     );
     api.register(
         "window.close",

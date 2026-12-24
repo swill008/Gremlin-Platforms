@@ -682,7 +682,12 @@ impl Program for AppProgram {
             window_calls::set_qt_main_runner(api);
             // CTL-WIN: the Backend's address for `window.open`.
             let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
-            window_calls::register(api, &self.program_title(), self.test_mode(), backend);
+            // `window.open` finds a `device` by the one device match over the `devices` call's list.
+            let devices = self
+                .library_store
+                .get()
+                .map(|s| Arc::clone(s) as Arc<dyn super::ctl_calls::DeviceSource>);
+            window_calls::register(api, &self.program_title(), self.test_mode(), backend, devices);
             // 13 S142: window.move, window.state, screens.list over Qt's windows and screens.
             super::window_place_calls::register(
                 api,

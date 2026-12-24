@@ -7,6 +7,8 @@ use std::cell::RefCell;
 
 use serde_json::{json, Map, Value};
 
+use gremlin_core::device_match::Candidate;
+
 use super::{open_call, Command, Commands};
 use crate::window_plumbing::tools::Done;
 use crate::window_plumbing::windows::CallError;
@@ -16,6 +18,18 @@ struct FakeCommands {
     /// Each run: the id and the arguments it was given.
     runs: RefCell<Vec<(String, Value)>>,
     usable: bool,
+    devices: Vec<Candidate>,
+}
+
+const STICK_ID: &str = "11111111-2222-3333-4444-555555555555";
+const NXT_ID: &str = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+/// The devices `window.open` can name: the shown name of the second keeps two spaces.
+fn fake_devices() -> Vec<Candidate> {
+    vec![
+        Candidate::new(STICK_ID, &["Stick"]),
+        Candidate::new(NXT_ID, &["VKBSim NXT  SEM THQ FSM.GA"]),
+    ]
 }
 
 impl Commands for FakeCommands {
@@ -27,6 +41,9 @@ impl Commands for FakeCommands {
             .borrow_mut()
             .push((row.id.clone(), Value::Object(args.clone())));
         Ok(self.usable)
+    }
+    fn devices(&self) -> Result<Vec<Candidate>, CallError> {
+        Ok(self.devices.clone())
     }
 }
 
@@ -70,6 +87,7 @@ fn commands(usable: bool) -> FakeCommands {
         ],
         runs: RefCell::new(Vec::new()),
         usable,
+        devices: fake_devices(),
     }
 }
 
@@ -117,6 +135,7 @@ fn window_open_refuses_what_opens_no_window_and_not_ready_cases() {
         rows: Vec::new(),
         runs: RefCell::new(Vec::new()),
         usable: true,
+        devices: Vec::new(),
     };
     assert_eq!(
         fail(&none, json!({"id": "tools.options"})),
@@ -163,7 +182,7 @@ fn window_open_hands_an_editor_its_arguments() {
         done.result,
         json!({"opened": "editor.sensitivity", "kind": "editor"})
     );
-    assert_eq!(c.runs.borrow()[0].1, json!({"device": "Stick"}));
+    assert_eq!(c.runs.borrow()[0].1, json!({"device": STICK_ID}));
 }
 
 /// Fails on the old code (13 S162): a menu command "takes no args", so the Binding Flow Editor
@@ -180,7 +199,7 @@ fn window_open_hands_a_menu_window_its_optional_arguments() {
     assert_eq!(done.result, json!({"ran": true}));
     assert_eq!(
         c.runs.borrow()[0].1,
-        json!({"device": "Stick", "control": "button 3"})
+        json!({"device": STICK_ID, "control": "button 3"})
     );
     // None of them is needed: the window opens as it was left.
     open(&c, json!({"id": "tools.bindingFlowEditor"})).unwrap();
@@ -267,4 +286,38 @@ fn window_open_answers_not_ready_while_the_page_is_not_showing() {
             "not_ready"
         )
     );
+}
+
+/// Fails on the old code (13 S124, S143, S162): the editor and the pages were handed the name as
+/// typed, and each looked it up its own way; a name with two spaces, typed with one, found
+/// nothing. Now the one match hands every run the device's id.
+#[test]
+fn window_open_resolves_a_device_by_id_or_shown_name() {
+    let c = commands(true);
+    for (id, device) in [
+        ("page.deviceBindings", "stick"),
+        ("page.deviceBindings", "{11111111-2222-3333-4444-555555555555}"),
+        ("page.deviceBindings", "VKBSim NXT SEM THQ FSM.GA"),
+        ("tools.bindingFlowEditor", "vkbsim nxt  sem thq fsm.ga"),
+    ] {
+        open(&c, json!({"id": id, "args": {"device": device}})).unwrap();
+    }
+    let ids: Vec<Value> = c.runs.borrow().iter().map(|r| r.1["device"].clone()).collect();
+    assert_eq!(
+        ids,
+        vec![json!(STICK_ID), json!(STICK_ID), json!(NXT_ID), json!(NXT_ID)]
+    );
+}
+
+/// Fails on the old code: a device that is not there reached the page, which answered
+/// `not_ready` "isn't showing"; the editor answered `not_found` about a control.
+#[test]
+fn window_open_refuses_a_missing_device_as_not_found() {
+    let c = commands(true);
+    for id in ["page.deviceBindings", "tools.bindingFlowEditor"] {
+        let (text, code) = fail(&c, json!({"id": id, "args": {"device": "No Such Stick"}}));
+        assert_eq!(code, "not_found", "{id}");
+        assert!(text.contains("No Such Stick"), "{text}");
+    }
+    assert!(c.runs.borrow().is_empty());
 }

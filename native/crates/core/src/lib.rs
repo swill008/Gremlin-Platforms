@@ -28,6 +28,7 @@ pub mod device_class; // 03 S90b: a device's class, decided in one place
 pub mod device_database; // DEV-DB: the device database (names of known sticks' inputs)
 pub mod device_forget; // J1-D1: Remove from Library forgets a device's settings
 pub mod device_helper_protocol;
+pub mod device_match; // 13 S124: the one match of a device by its id or shown name
 pub mod device_pack;
 pub mod device_sounds;
 pub mod device_zip;

@@ -351,14 +351,28 @@ fn find_device(w: &Arc<World>, asked: &str) -> Result<(String, String), CallErro
     let asked = asked.to_owned();
     let found = on_main(w, move |w| {
         let list = parsed(w.port.devices())?;
-        let want = asked.to_lowercase();
-        let row = list["devices"].as_array().and_then(|rows| {
-            rows.iter().find(|r| {
-                ["name", "label", "guid"]
-                    .iter()
-                    .any(|k| r[*k].as_str().is_some_and(|t| t.to_lowercase() == want))
+        let text = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
+        let rows = list["devices"].as_array().cloned().unwrap_or_default();
+        // The one device match (13 S124): an id, or a name by the naming rule.
+        let candidates: Vec<gremlin_core::device_match::Candidate> = rows
+            .iter()
+            .map(|r| gremlin_core::device_match::Candidate {
+                guid: text(r, "guid"),
+                names: vec![text(r, "name"), text(r, "label")],
             })
-        });
+            .collect();
+        let row = match gremlin_core::device_match::find(&candidates, &asked) {
+            gremlin_core::device_match::Found::One(guid) => {
+                rows.into_iter().find(|r| text(r, "guid") == guid)
+            }
+            gremlin_core::device_match::Found::Several(ids) => {
+                return Err(CallError::new(
+                    format!("Several devices are called '{asked}': {}.", ids.join(", ")),
+                    Code::BadArgs,
+                ));
+            }
+            gremlin_core::device_match::Found::Missing => None,
+        };
         match row {
             Some(row) => Ok(json!({"name": row["name"], "guid": row["guid"]})),
             None => Err(CallError::new(
