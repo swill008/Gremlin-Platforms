@@ -33,6 +33,8 @@ mod tests_boxes_card;
 #[cfg(test)]
 mod tests_central;
 #[cfg(test)]
+mod tests_central_optin;
+#[cfg(test)]
 mod tests_control_values;
 #[cfg(test)]
 mod tests_library;
