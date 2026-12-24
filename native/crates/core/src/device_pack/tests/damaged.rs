@@ -472,3 +472,95 @@ fn a_box_whose_own_lane_is_in_a_mode_not_here_is_kept_by_the_first_mode_rule() {
         out.report
     );
 }
+
+/// W3f (the lead: "Restore Import removes a profile device entry the import added, when nothing
+/// else uses it", 08 S80): an import that added Right stick to the profile's device list, then
+/// Restore Import, leaves the device list as it was. Old code (a660fb13c): Right stick stayed in
+/// the list.
+#[test]
+fn restore_import_takes_out_the_device_entry_the_import_added() {
+    for (name, file) in [("P0", P0), ("P1", P1)] {
+        let dir = Dir::new();
+        let store = FakeStore::new(&dir.0);
+        let imp = PackImport::new(&store, &NoWorld);
+        let mut profile = empty_profile();
+        let before = profile.xml_text();
+        let mut undo = ImportUndo::new();
+        let (out, _) = imp.apply_recorded(
+            &mut undo,
+            "profile-1",
+            file,
+            "Right stick",
+            &selection(&["wire:Default"]),
+            Some(&mut profile),
+            false,
+            RIGHT,
+        );
+        assert!(out.ok, "{name}: {}", out.error);
+        assert_eq!(profile.document().devices.len(), 1, "{name}");
+        let done = undo.undo_import(false, &store, &NoWorld, Some(("profile-1", &mut profile)));
+        assert!(done.ok, "{name}: {}", done.error);
+        assert!(profile.document().devices.is_empty(), "{name}");
+        assert_eq!(profile.xml_text(), before, "{name}");
+    }
+}
+
+/// W3f, the entry that stays (the lead: "An entry that another binding or start still uses
+/// STAYS, and the report names it", draft words for the user's approval): Right stick gets
+/// actions after the import (`extra` controls of its own), then Restore Import keeps its entry
+/// and names the device and every such control, in the profile's order, joined as the Logical
+/// Device's sentence joins its list. Old code (a660fb13c): the entry stayed with no word.
+fn restore_import_with_controls_added_after(extra: &[i64]) -> (usize, String) {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let mut profile = empty_profile();
+    let mut undo = ImportUndo::new();
+    let (out, _) = imp.apply_recorded(
+        &mut undo,
+        "profile-1",
+        P0,
+        "Right stick",
+        &selection(&["wire:Default"]),
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    let mine = "12345678-1234-1234-1234-1234567890ab";
+    for (n, number) in extra.iter().enumerate() {
+        let id = format!("7777777{n}-7777-4777-8777-777777777777");
+        let block = WIRE_CHILD.replace("22222222-2222-4222-8222-222222222222", &id);
+        let input = input_block("button", *number, "Default", mine)
+            .replace("11111111-1111-4111-8111-111111111111", &id);
+        profile
+            .add_inputs(mine, &[input], &[block], &HashSet::new())
+            .unwrap();
+    }
+    let done = undo.undo_import(false, &store, &NoWorld, Some(("profile-1", &mut profile)));
+    assert!(done.ok, "{}", done.error);
+    (profile.document().devices.len(), done.report)
+}
+
+#[test]
+fn a_device_entry_with_actions_added_since_stays_and_is_named() {
+    let (devices, report) = restore_import_with_controls_added_after(&[3]);
+    assert_eq!(devices, 1);
+    assert!(
+        report.contains(
+            "Right stick stays in the profile because it has actions now: Button 3 (Default)."
+        ),
+        "{report}"
+    );
+    // A long list: every control, joined as the Logical Device's sentence joins its list.
+    let (devices, report) = restore_import_with_controls_added_after(&[2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(devices, 1);
+    assert!(
+        report.contains(
+            "Right stick stays in the profile because it has actions now: Button 2 (Default), \
+             Button 3 (Default), Button 4 (Default), Button 5 (Default), Button 6 (Default), \
+             Button 7 (Default), Button 8 (Default)."
+        ),
+        "{report}"
+    );
+}

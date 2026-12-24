@@ -234,6 +234,16 @@ pub(crate) fn logical_kept_note(names: &[String]) -> String {
     )
 }
 
+/// A profile device entry the import added that stays: the device has actions in the profile now
+/// (W3f; the lead's draft words, for the user's approval). `controls` as the load names them
+/// ("Button 3 (Default)"), all of them, joined as the Logical Device's sentence joins its list.
+pub(crate) fn device_kept_note(device: &str, controls: &[String]) -> String {
+    format!(
+        "{device} stays in the profile because it has actions now: {}.",
+        controls.join(", ")
+    )
+}
+
 /// OSC inputs the import made that stay: actions use them now.
 pub(crate) fn osc_kept_note(names: &[String]) -> String {
     format!(
