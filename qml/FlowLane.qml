@@ -81,7 +81,10 @@ Item {
                 delegate: FlowConnection {
                     required property var modelData
                     connectionId: modelData.id
-                    pts: modelData.pts
+                    // A loop's uprights keep clear of the live words (flow_cull.js).
+                    pts: modelData.c.loop_back
+                         ? Cull.loopClearOf(modelData.pts, _lane.canvas.wordRects, _lane.made, _lane.index, _lane.layout)
+                         : modelData.pts
                     loopBack: !!modelData.c.loop_back
                     selected: _lane.canvas.isConnectionSelected(modelData.id)
                     lit: _lane.canvas.connectionLight(modelData.id).lit
@@ -101,10 +104,12 @@ Item {
                     zoom: _lane.canvas.zoom
                     window: _lane.window
                     x: modelData.x
-                    y: modelData.y + (modelData.gate === "folded" ? layout.box.h * 0.2 : 0)
+                    y: modelData.y + rowOffset
                     lit: _lane.canvas.gateLit(modelData.start, modelData.gate)
                     note: _lane.canvas.gateNote(modelData.start, modelData.gate)
                     paused: !!modelData.pause
+                    onWordsWidthChanged: _lane.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
+                    Component.onCompleted: _lane.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
                 }
             }
 
@@ -127,6 +132,8 @@ Item {
                     target: _lane.canvas.targetOf(modelData.id)
                     zoom: _lane.canvas.zoom
                     ownLine: _lane.ownLine
+                    onWordsWidthChanged: _lane.canvas.setWords(modelData.id, wordsWidth)
+                    Component.onCompleted: _lane.canvas.setWords(modelData.id, wordsWidth)
                 }
             }
 
@@ -163,7 +170,7 @@ Item {
                         // edge: the band between rows holds a box's words and a
                         // loop's caption (flow_cull.js), the row's own right side
                         // holds nothing.
-                        y: Cull.FOUND_TOP + Cull.foundEdge(_lane.canvas.zoom)
+                        y: Cull.foundTop(_lane.canvas.zoom)
                            + (_lane.layout ? _lane.layout.box.h : 0) / 2 - height / 2
                         width: _words.implicitWidth + 8 * _found.unit
                         height: _words.implicitHeight + 4 * _found.unit

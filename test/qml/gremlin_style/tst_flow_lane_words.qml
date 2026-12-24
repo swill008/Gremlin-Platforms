@@ -3,12 +3,14 @@
 // The live view's words on the chart that the trials found hard to read: the
 // found words over another binding's loop note (PF7 F3a, 16 S105), a child
 // mode's inherited chip at 35% (PF7 F4, 16 S74, S102), and (PF8 live-fix) a
-// found frame's edge, a box's live words and a loop's line and caption drawn
-// over one another (16 S79, S105, S108, S109). The live-view cases run at
-// 100%, 60% and 35% zoom, with the runner's font and with a larger one, as
-// Segoe UI's lines are taller. Each case names, above it, how it fails on the
-// code before its fix. Driven over a stand-in for the window's FlowEditor, as
-// tst_flow_canvas.qml. Any QML warning fails the case.
+// found frame's edges, the live words of a box or gate, a Pause gate and a
+// loop's line, uprights and caption drawn over one another (16 S75, S79, S105,
+// S108, S109). The live-view cases run at 100%, 60% and 35% zoom, with the
+// runner's font and with a larger one, as Segoe UI's lines are taller; words
+// are measured as painted (contentWidth, contentHeight), not by their items.
+// Each case names, above it, how it fails on the code before its fix. Driven
+// over a stand-in for the window's FlowEditor, as tst_flow_canvas.qml. Any QML
+// warning fails the case.
 import QtQuick
 import QtQuick.Controls
 import QtTest
@@ -115,6 +117,25 @@ TestCase {
                       bindings: [binding("sB", "button 1", 40), binding("sA", "button 3", top2)] }],
             boxes: boxes,
             connections: connections
+        })
+    }
+
+    // The check's case (CHECK-LIVEFIX-2 blocker 1): Button 3 -> Mode -> Claim ->
+    // Condition (624) -> Map to vJoy (824), one row, as flow_layout places it;
+    // `paused` draws the Pause gate under the Claim gate (16 S75).
+    function conditionRow(paused) {
+        var b = binding("sA", "button 3", 40)
+        b.gates.pause = !!paused
+        var out = [{ name: "true", label: "true", number_shown: false },
+                   { name: "false", label: "false", number_shown: false }]
+        return JSON.stringify({
+            layout: layout, size: { w: 1200, h: 40 + row + 16 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0,
+                      height: 40 + row + 16, rest_top: 40 + row, bindings: [b] }],
+            boxes: [box("c", "condition", "Condition", "sA", 624, 40, out),
+                    box("m", "map-to-vjoy", "Map to vJoy", "sA", 824, 40, [])],
+            connections: [{ id: "c1", from: "sA", point: "", to: "c", order: 0, loop_back: false },
+                          { id: "c2", from: "c", point: "true", to: "m", order: 0, loop_back: false }]
         })
     }
 
@@ -234,13 +255,18 @@ TestCase {
             walkAll(item.children[i], fn)
     }
 
-    // Sets the live words' font (a box's words and a loop's note at `px`, the
-    // loop's mark a fifth larger, as drawn); 0 leaves the runner's font.
+    // The live words drawn in fixed places (16 S79, S108, S109, S75).
+    readonly property var liveTexts: ["flowBoxNote", "flowLoopMark", "flowLoopNote", "flowGateNote",
+                                      "flowGatePauseText"]
+
+    // Sets the live words' font (a box's and a gate's words, the Pause gate's
+    // and a loop's note at `px`, the loop's mark a fifth larger, as drawn); 0
+    // leaves the runner's font.
     function growWords(px) {
         if (!px)
             return
         walkAll(win.contentItem, function(item) {
-            if (item.objectName === "flowBoxNote" || item.objectName === "flowLoopNote")
+            if (["flowBoxNote", "flowLoopNote", "flowGateNote", "flowGatePauseText"].indexOf(item.objectName) >= 0)
                 item.font.pixelSize = px
             else if (item.objectName === "flowLoopMark")
                 item.font.pixelSize = Math.round(px * 1.2)
@@ -267,45 +293,73 @@ TestCase {
         win.ed.zoomPercent = 100
     }
 
-    // A loop's line under its row (16 S79): the run under the boxes, from the
-    // connection's points, as a strip as wide as the line, in window pixels.
-    function loopLineOf(c) {
-        var p = c.pts
-        var a = c.mapToItem(win.contentItem, Math.min(p[2].x, p[3].x), p[2].y - 1)
-        var b = c.mapToItem(win.contentItem, Math.max(p[2].x, p[3].x), p[2].y + 1)
+    // A strip of a loop's line (16 S79) between two of its points, as wide as
+    // the widest line, in window pixels.
+    function stripOf(c, a, b) {
+        var h = Cull.LINE_W / 2
+        var p = c.mapToItem(win.contentItem, Math.min(a.x, b.x) - h, Math.min(a.y, b.y) - h)
+        var q = c.mapToItem(win.contentItem, Math.max(a.x, b.x) + h, Math.max(a.y, b.y) + h)
+        return { x: p.x, y: p.y, w: q.x - p.x, h: q.y - p.y }
+    }
+
+    // A text's words as painted (its contentWidth and contentHeight where its
+    // alignment puts them), in window pixels.
+    function paintedOf(t) {
+        var dx = t.horizontalAlignment === Text.AlignHCenter ? (t.width - t.contentWidth) / 2 : 0
+        var dy = t.verticalAlignment === Text.AlignVCenter ? (t.height - t.contentHeight) / 2 : 0
+        var a = t.mapToItem(win.contentItem, dx, dy)
+        var b = t.mapToItem(win.contentItem, dx + t.contentWidth, dy + t.contentHeight)
         return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }
     }
 
-    // Every label the live view draws (16 S79, S105, S108, S109): a loop's line
-    // under its row, its mark and its note, a box's live words (framed where a
-    // press stopped, else plain) and the found words' backing. Rectangles in
-    // window pixels, with a name for the message.
+    function union(a, b) {
+        var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y)
+        return { x: x, y: y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
+    }
+
+    // Every label the live view draws (16 S75, S79, S105, S108, S109): a loop's
+    // run under its row, its uprights, its mark and its note; the live words of
+    // a box (framed where a press stopped, else plain) or a gate; a Pause gate;
+    // the found words' backing. Words count as far as their item or their
+    // painted words reach. Rectangles in window pixels, with a name for the
+    // message and, for a loop's parts, the loop.
     function labels() {
         var out = []
-        var names = ["flowLoopNote", "flowLoopMark", "flowBoxNoteFrame", "flowBoxFoundBacking"]
+        var frames = ["flowBoxNoteFrame", "flowBoxFoundBacking", "flowGatePause"]
         walkAll(win.contentItem, function(item) {
-            if (names.indexOf(item.objectName) >= 0 && item.visible && item.width > 0)
-                out.push({ name: item.objectName, r: rectOf(item) })
+            var name = item.objectName
+            if (!item.visible || (item.width <= 0 && name.indexOf("flowConnection:") !== 0))
+                return
+            if (frames.indexOf(name) >= 0)
+                out.push({ name: name, r: rectOf(item) })
+            if ((name === "flowLoopNote" || name === "flowLoopMark") && item.text !== "")
+                out.push({ name: name, r: union(rectOf(item), paintedOf(item)), loop: item.parent.connectionId })
+            if (name === "flowGateNote" && item.text !== "")
+                out.push({ name: name, r: union(rectOf(item), paintedOf(item)) })
             // A box's plain note (a count) has no frame; a stop's note sits in its frame.
-            if (item.objectName === "flowBoxNote" && item.visible && item.text !== ""
+            if (name === "flowBoxNote" && item.text !== ""
                     && !item.parent.children.some(function(c) {
                         return c.objectName === "flowBoxNoteFrame" && c.visible }))
-                out.push({ name: "flowBoxNote", r: rectOf(item) })
-            if (item.objectName.indexOf("flowConnection:") === 0 && item.loopBack && item.pts.length >= 4)
-                out.push({ name: "flowLoopLine", r: loopLineOf(item) })
+                out.push({ name: name, r: union(rectOf(item), paintedOf(item)) })
+            if (name.indexOf("flowConnection:") === 0 && item.loopBack && item.pts.length === 6) {
+                var p = item.pts
+                out.push({ name: "flowLoopLine", r: stripOf(item, p[2], p[3]), loop: item.connectionId })
+                out.push({ name: "flowLoopUpright", r: stripOf(item, p[1], p[2]), loop: item.connectionId })
+                out.push({ name: "flowLoopUpright", r: stripOf(item, p[3], p[4]), loop: item.connectionId })
+            }
         })
         return out
     }
 
-    // A loop's mark and note sit side by side under its line: one label.
+    // A loop's run, uprights, mark and note are drawn together: one label.
     function oneLabel(a, b) {
-        var pair = [a.name, b.name].sort().join(" ")
-        return pair === "flowLoopMark flowLoopNote"
+        return !!a.loop && a.loop === b.loop
     }
 
-    function noOverlappingLabels(where) {
+    // `least`: how many labels the case draws at least (3 if not given).
+    function noOverlappingLabels(where, least) {
         var all = labels()
-        verify(all.length >= 3, where + ": labels found: " + all.length)
+        verify(all.length >= (least || 3), where + ": labels found: " + all.length)
         for (var i = 0; i < all.length; i++) {
             for (var j = i + 1; j < all.length; j++) {
                 if (oneLabel(all[i], all[j]))
@@ -325,8 +379,11 @@ TestCase {
                 { x: r.x, y: r.y, w: t, h: r.h }, { x: r.x + r.w - t, y: r.y, w: t, h: r.h }]
     }
 
+    // A loop's uprights run from its boxes, inside a found frame, to its run
+    // under the row, outside it: lines that cross the frame's bottom edge
+    // (PF8-LF-2), not labels on it.
     function noLabelOnTheEdges(outline, where) {
-        var all = labels()
+        var all = labels().filter(function(l) { return l.name !== "flowLoopUpright" })
         var edges = edgesOf(outline)
         for (var i = 0; i < all.length; i++) {
             for (var e = 0; e < edges.length; e++)
@@ -341,6 +398,22 @@ TestCase {
         tryVerify(function() { return find("flowFoundPath:" + (control === "button 1" ? "sB" : "sA")) !== null })
         wait(50)
     }
+
+    // The found frame's inside, in window pixels.
+    function insideOf(outline) {
+        var r = rectOf(outline)
+        var t = outline.border.width * win.canvas.zoom
+        return { x: r.x + t, y: r.y + t, w: r.w - 2 * t, h: r.h - 2 * t }
+    }
+
+    function within(a, b) {
+        return a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5
+    }
+
+    // A Condition's stop words for three held buttons (about 600 units in
+    // Segoe UI, 400 in the runner's font): longer than two columns, as the
+    // check's case needs.
+    readonly property string longStop: "stopped here: TWCS Throttle Button 3, TWCS Throttle Button 4 and T.16000M Button 12 aren't all held (nothing on false)"
 
     // Button 1's Map to Keyboard stopped the press ("current mode isn't Combat"),
     // Button 1 found: the frame round the row's path used to end at the stop
@@ -411,36 +484,140 @@ TestCase {
         })
     }
 
-    // The guard (16 S108, S109): a box's live words end at most NOTE_BAND below
-    // it, whatever the font, so flow_cull.js's band is where they are. Fails on
-    // f241b77f9 with the larger font: the frame grows with its words.
-    function test_a_boxs_words_stay_in_their_band_whatever_the_font() {
-        win.ed.chartJson = loopUnderFound(true, true)
+    // The check's case (CHECK-LIVEFIX-2 blocker 1): the Condition at 624 stops
+    // with long words, which run on under Map to vJoy and past it (never cut,
+    // 16 S109); Button 3 found. The frame's right side reaches past the words.
+    // Fails on 9087b1275: the frame's right edge is 16 past Map to vJoy, and
+    // runs through the stop words at every zoom and font.
+    function test_long_stop_words_stay_inside_the_found_frame() {
+        win.ed.chartJson = conditionRow(false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
-                                             boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
-                                                     { id: "m2", count: "×2" }] })
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "c", stop: longStop }] })
+        showFound("button 3", "found: you pressed it")
+        atEveryZoomAndFont(function(where) {
+            var frame = find("flowBoxNoteFrame", find("flowBox:c"))
+            var note = find("flowBoxNote", find("flowBox:c"))
+            compare(note.text, longStop)
+            verify(!note.truncated, where + ": the stop words are cut")
+            var box = find("flowBox:m")
+            verify(rectOf(frame).x + rectOf(frame).w > rectOf(box).x + rectOf(box).w,
+                   where + ": the case is the check's: the words " + JSON.stringify(rectOf(frame))
+                   + " run past Map to vJoy " + JSON.stringify(rectOf(box)))
+            var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
+            verify(within(rectOf(frame), insideOf(outline)), where + ": the stop words " + JSON.stringify(rectOf(frame))
+                   + " are not inside the found frame " + JSON.stringify(insideOf(outline)))
+            noLabelOnTheEdges(outline, where)
+            noOverlappingLabels(where, 2)
+        })
+    }
+
+    // A Wait box's loop (16 S79) whose Wait box stops with long words: the
+    // loop's right upright moves out past them. Fails on 9087b1275: the upright
+    // runs 14 past the Wait box, through its stop words.
+    function test_a_loops_uprights_keep_clear_of_the_live_words() {
+        win.ed.chartJson = loopUnderFound(true, false)
+        win.ed.running = true
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "w", stop: longStop }] })
         wait(50)
+        atEveryZoomAndFont(function(where) {
+            verify(find("flowBoxNoteFrame", find("flowBox:w")).visible, where)
+            noOverlappingLabels(where)
+        })
+        // When the words go, the loop runs beside its boxes again.
+        win.ed.lightsJson = ""
+        win.ed.running = false
+        wait(50)
+        var loop = find("flowConnection:loop")
+        compare(loop.pts[1].x, 824 + layout.box.w + Cull.loopSide(layout))
+    }
+
+    // While paused (16 S75, S109), Button 3's binding didn't run: its Claim
+    // gate carries the Pause gate and "not run: ...", one line in the band, as
+    // long as the words; Button 3 found. Fails on 9087b1275: the Pause gate
+    // hangs 16 to 34 below the row, across the found frame's bottom edge.
+    function test_the_gate_words_and_the_pause_gate_keep_to_the_band() {
+        win.ed.chartJson = conditionRow(true)
+        win.ed.running = true
+        win.ed.paused = true
+        var words = "not run: paused (Button 3 leads to no box that keeps running)"
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "sA" }],
+                                             gates: [{ start: "sA", gate: "claim", text: words }] })
+        showFound("button 3", "found: you pressed it")
+        verify(find("flowGatePause", find("flowGate:sA/claim")).visible)
+        compare(find("flowGateNote", find("flowGate:sA/claim")).text, words)
+        atEveryZoomAndFont(function(where) {
+            var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
+            var gate = win.canvas.chips ? find("flowGate:sA/folded") : find("flowGate:sA/claim")
+            var note = find("flowGateNote", gate)
+            verify(note.visible, where)
+            verify(!note.truncated, where + ": the gate's words are cut")
+            verify(within(paintedOf(note), insideOf(outline)), where + ": the gate's words "
+                   + JSON.stringify(paintedOf(note)) + " are not inside the found frame " + JSON.stringify(insideOf(outline)))
+            noLabelOnTheEdges(outline, where)
+            noOverlappingLabels(where)
+        })
+    }
+
+    // The guard (16 S75, S79, S108, S109): every live word fits its fixed
+    // place as painted (contentHeight within its item's height, its item in
+    // the band), and a found binding's words are painted inside its frame,
+    // whatever the font and zoom, so flow_cull.js's band is where they are.
+    // Fails on 9087b1275: a gate's words have no fixed place (they wrap and
+    // hang below the band), and long stop words run past the frame.
+    function test_every_live_word_fits_its_place_whatever_the_font() {
+        var charts = [{ json: loopUnderFound(true, true), found: "button 3", start: "sA",
+                        lights: { event: "press", at_ms: 1,
+                                  boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
+                                          { id: "m2", count: "×2" }],
+                                  gates: [{ start: "sB", gate: "claim", text: "not run: another mode" }] } },
+                      { json: conditionRow(true), found: "button 3", start: "sA", paused: true,
+                        lights: { event: "press", at_ms: 1, boxes: [{ id: "c", count: "×3", stop: longStop }],
+                                  gates: [{ start: "sA", gate: "claim", text: "not run: paused" }] } }]
         var sizes = [0, 13, 20]
-        for (var z = 0; z < zooms.length; z++) {
-            for (var f = 0; f < sizes.length; f++) {
-                win.ed.zoomPercent = zooms[z]
-                wait(50)
-                growWords(sizes[f])
-                wait(50)
-                var where = zooms[z] + "%, " + (sizes[f] ? sizes[f] + " px" : "the runner's font")
-                var ids = ["k", "m2"]
-                for (var i = 0; i < ids.length; i++) {
-                    var b = find("flowBox:" + ids[i])
-                    var words = ids[i] === "k" ? find("flowBoxNoteFrame", b) : find("flowBoxNote", b)
-                    verify(words.visible, where + ": " + ids[i])
-                    var bottom = words.mapToItem(b, 0, words.height).y - b.height
-                    verify(bottom <= Cull.NOTE_BAND + 0.01, where + ": " + ids[i] + "'s words end " + bottom
-                           + " below it, past the band of " + Cull.NOTE_BAND)
+        for (var c = 0; c < charts.length; c++) {
+            win.ed.chartJson = charts[c].json
+            win.ed.running = true
+            win.ed.paused = !!charts[c].paused
+            win.ed.lightsJson = JSON.stringify(charts[c].lights)
+            showFound(charts[c].found, "found: you pressed it")
+            for (var z = 0; z < zooms.length; z++) {
+                for (var f = 0; f < sizes.length; f++) {
+                    win.ed.zoomPercent = zooms[z]
+                    wait(50)
+                    growWords(sizes[f])
+                    wait(50)
+                    var where = "chart " + c + ", " + zooms[z] + "%, " + (sizes[f] ? sizes[f] + " px" : "the runner's font")
+                    var outline = find("flowFoundOutline", find("flowFoundPath:" + charts[c].start))
+                    var seen = 0
+                    walkAll(win.contentItem, function(item) {
+                        if (liveTexts.indexOf(item.objectName) < 0 || !item.visible || item.text === "")
+                            return
+                        seen++
+                        var name = where + ": " + item.objectName + " \"" + item.text + "\""
+                        verify(item.contentHeight <= item.height + 0.5, name + " is " + item.contentHeight
+                               + " high in a place " + item.height + " high")
+                        verify(!item.truncated, name + " is cut")
+                        if (item.objectName === "flowLoopMark" || item.objectName === "flowLoopNote")
+                            return
+                        // Box and gate words: inside the band under their row (a
+                        // folded gate chip is drawn lower in its row).
+                        var owner = item.objectName === "flowGatePauseText" ? item.parent.parent : item.parent
+                        var band = owner.rowOffset !== undefined ? owner.layout.box.h - owner.rowOffset : owner.height
+                        var bottom = item.mapToItem(owner, 0, item.height).y - band
+                        verify(bottom <= Cull.NOTE_BAND + 0.01, name + " ends " + bottom + " below its row, past the band of "
+                               + Cull.NOTE_BAND)
+                        // The found binding's words: painted inside its frame.
+                        var key = owner.objectName
+                        if (key.indexOf(":" + charts[c].start + "/") >= 0 || key === "flowBox:" + charts[c].start
+                                || (owner.node && owner.node.box && owner.node.box.binding === charts[c].start))
+                            verify(within(paintedOf(item), insideOf(outline)), name + " " + JSON.stringify(paintedOf(item))
+                                   + " is not painted inside the found frame " + JSON.stringify(insideOf(outline)))
+                    })
+                    verify(seen >= 3, where + ": live words found: " + seen)
                 }
             }
+            win.ed.zoomPercent = 100
         }
-        win.ed.zoomPercent = 100
     }
 
     // ---- F4: the inherited chip at chip zoom (16 S74, S102) -------------------

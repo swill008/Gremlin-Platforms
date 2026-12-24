@@ -57,7 +57,8 @@ Item {
         visible: _line.shown
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeWidth: _line.selected || _line.lit ? 2 : 1.5
+            // flow_cull.js keeps room for the widest (LINE_W).
+            strokeWidth: _line.selected || _line.lit ? Cull.LINE_W : Cull.LINE_W * 0.75
             strokeColor: _line.ink
             fillColor: "transparent"
             strokeStyle: _line.loopBack || _line.preview ? ShapePath.DashLine : ShapePath.SolidLine
@@ -71,14 +72,14 @@ Item {
     }
 
     // The loop mark (16 S79), hanging under the line in the caption band
-    // flow_cull.js keeps for it (CAPTION_H), whatever the font: the mark and
-    // the note shrink to fit it.
+    // flow_cull.js keeps for it (CAPTION_DY, CAPTION_H), whatever the font: the
+    // mark and the note shrink to fit it.
     Text {
         id: _mark
         objectName: "flowLoopMark"
         visible: _line.loopBack
         x: _line._mid.x - width / 2
-        y: _line._mid.y + 2
+        y: _line._mid.y + Cull.CAPTION_DY
         height: Cull.CAPTION_H
         horizontalAlignment: Text.AlignHCenter
         text: "↺"

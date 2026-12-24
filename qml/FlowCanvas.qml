@@ -94,13 +94,21 @@ Item {
     // The live layer's record and found control (FlowLive.qml).
     readonly property var shownLights: _live.shown
     readonly property string foundText: _live.foundText
+    // The live words' drawn widths, chart units, by box id or "<start>/<gate>"
+    // (the lane's boxes and gates set them, setWords()), and where they are
+    // drawn (flow_cull.js wordRects(): a found frame and a loop's uprights keep
+    // clear of them, 16 S79, S105, S109).
+    property var _setWords
+    readonly property var liveWords: _setWords || ({})
+    readonly property var wordRects: Cull.wordRects(made, liveWords, layout)
     // The found control's paths (16 S105): [{start, lane, x, y, w, h}], chart
     // places, each the outside of its frame at this zoom; flow_cull.js
-    // pathRect() owns the room round the boxes and the border inside it.
+    // pathRect() owns the room round the boxes and their words and the border
+    // inside it.
     readonly property var foundPaths: {
         var out = []
         for (var id in _live.foundIds) {
-            var r = Cull.pathRect(chart, nodes, id, layout, zoom)
+            var r = Cull.pathRect(chart, nodes, id, layout, zoom, wordRects)
             if (r) {
                 r.start = id
                 out.push(r)
@@ -261,6 +269,17 @@ Item {
         return Lights.gateText(shownLights, start, gate)
     }
     function isFound(id) { return !!_live.foundIds[id] }
+    // A box's or gate's live words are `w` wide now (0: none).
+    function setWords(key, w) {
+        if ((liveWords[key] || 0) === w)
+            return
+        var next = _copy(liveWords)
+        if (w > 0)
+            next[key] = w
+        else
+            delete next[key]
+        _setWords = next
+    }
 
     // The order number on a connection whose point has two or more (16 S81).
     function numberOf(c) { return Cull.numberOf(nodes, c) }

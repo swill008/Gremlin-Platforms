@@ -42,7 +42,8 @@ function boxState(lights, id) {
 }
 
 // The words under a lit box: its count (16 S108), its axis values (16 S110)
-// and where it stopped (16 S109), one per line.
+// and where it stopped (16 S109), on one line: the band under a row holds one
+// (flow_cull.js), and the words are never cut.
 function boxNote(lights, id) {
     if (!lights)
         return ""
@@ -60,7 +61,7 @@ function boxNote(lights, id) {
         lines.push(String(b.value_out))
     if (b.stop)
         lines.push(String(b.stop))
-    return lines.join("\n")
+    return lines.join(" · ")
 }
 
 // A connection's light: {lit, value, tip} (16 S110, S111).

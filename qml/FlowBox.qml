@@ -44,6 +44,9 @@ Item {
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
     // The note says where a press stopped (16 S109): drawn in its red frame.
     readonly property bool _stopNote: note !== "" && light === "stop"
+    // How wide the live words are drawn (0: none), chart units from the box's
+    // left edge: flow_cull.js keeps a found frame and a loop clear of them.
+    readonly property real wordsWidth: note === "" ? 0 : _stopNote ? _noteFrame.width : _note.contentWidth
     readonly property var points: {
         var pts = Hit.outPoints(node, layout)
         for (var i = 0; i < pts.length; i++) {
@@ -206,9 +209,10 @@ Item {
 
     // The live words under the box: count, where it stopped (16 S108, S109). One
     // line in the band flow_cull.js keeps for them (NOTE_TOP, NOTE_H), whatever
-    // the font: the words shrink to fit it. Where a press stopped they sit in a
-    // red frame as long as the words (picture 05).
+    // the font: the words shrink to fit it, never cut. Where a press stopped
+    // they sit in a red frame as long as the words (picture 05).
     Rectangle {
+        id: _noteFrame
         objectName: "flowBoxNoteFrame"
         visible: _box._stopNote
         y: parent.height + Cull.NOTE_TOP

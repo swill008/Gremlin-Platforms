@@ -4,8 +4,8 @@
 
 """The gap between two rows of the Binding Flow Editor's chart (16 S79, S105,
 S109): `qml/flow_cull.js` sizes the band the canvas draws under a row's boxes
-(a box's live words, a found frame's edges, a Wait box's loop line and its
-caption) as UNDER_ROW, and the layout (`native/crates/core/src/flow_layout.rs`)
+(a box's or a gate's live words, a found frame's edges, a Wait box's loop
+line and its caption) as UNDER_ROW, and the layout (`native/crates/core/src/flow_layout.rs`)
 leaves ROW = BOX.h + UNDER_ROW between rows. The two numbers live in two
 languages; this test holds them together, and checks that the band's parts
 fit it in order. Pure file reading; no Qt.
@@ -14,6 +14,7 @@ Spec: 16 S79, S105, S109."""
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -24,19 +25,27 @@ _LAYOUT = _ROOT / "native" / "crates" / "core" / "src" / "flow_layout.rs"
 
 def _band() -> dict[str, float]:
     """flow_cull.js's top-level number constants, each worked out from the
-    ones above it (they are sums of numbers and earlier names)."""
+    ones above it (sums, differences, products and quotients of numbers and
+    earlier names)."""
     found: dict[str, float] = {}
+
+    def value(node: ast.expr) -> float:
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            return found[node.id]
+        if isinstance(node, ast.BinOp):
+            a, b = value(node.left), value(node.right)
+            ops = {ast.Add: a + b, ast.Sub: a - b, ast.Mult: a * b}
+            if isinstance(node.op, ast.Div):
+                return a / b
+            return ops[type(node.op)]
+        raise ValueError(f"not a band constant: {ast.dump(node)}")
+
     for name, expr in re.findall(
-        r"^var ([A-Z_]+) = ([A-Z_0-9 +\-]+)$", _CULL.read_text("utf-8"), re.M
+        r"^var ([A-Z_]+) = ([A-Z_0-9 +\-*/]+)$", _CULL.read_text("utf-8"), re.M
     ):
-        total = 0.0
-        sign = 1
-        for token in expr.split():
-            if token in "+-":
-                sign = 1 if token == "+" else -1
-                continue
-            total += sign * (float(token) if token[0].isdigit() else found[token])
-        found[name] = total
+        found[name] = value(ast.parse(expr, mode="eval").body)
     return found
 
 
@@ -50,10 +59,12 @@ def test_the_layout_leaves_the_band_the_canvas_draws_under_a_row() -> None:
 
 def test_the_bands_parts_fit_in_order() -> None:
     b = _band()
-    # The words, a found frame's bottom edge at its widest, the loop's line,
-    # its caption, the next row's frame top at its widest: none overlaps.
+    # From the top: the words; a found frame's bottom edge at its widest in its
+    # room; the loop's line, at its widest; its caption; then the room for the
+    # next row's frame top at its widest. None overlaps.
     assert b["NOTE_BAND"] == b["NOTE_TOP"] + b["NOTE_H"]
-    assert b["NOTE_BAND"] + 1 + b["EDGE_MAX"] < b["LOOP_Y"] - 1
-    assert b["LOOP_BAND"] == b["LOOP_Y"] + 2 + b["CAPTION_H"]
-    assert b["FOUND_TOP"] >= 2, b
-    assert b["LOOP_BAND"] + 1 + b["EDGE_MAX"] + b["FOUND_TOP"] <= b["UNDER_ROW"]
+    assert b["EDGE_ROOM"] > b["EDGE_MAX"], b
+    assert b["NOTE_BAND"] + b["EDGE_ROOM"] <= b["LOOP_Y"] - b["LINE_W"] / 2, b
+    assert b["CAPTION_DY"] >= b["LINE_W"] / 2, b
+    assert b["LOOP_BAND"] == b["LOOP_Y"] + b["CAPTION_DY"] + b["CAPTION_H"]
+    assert b["LOOP_BAND"] + b["EDGE_ROOM"] <= b["UNDER_ROW"], b
