@@ -614,14 +614,9 @@ mod tests {
             }
         }
 
-        /// 06 S203, 16 S110, S112: with the editor's live layer listening, a fast move of the
-        /// stick through a Response Curve ends on the record of the newest move's own run, sent
-        /// when the rate window ends: the curve's value out on its out connection (0.25 for
-        /// 0.5), not the stick's, and the run's measured times. Fails on 57bf3de75: the window's
-        /// end sent `binding.explain`'s record, which runs nothing, so every box had the stick's
-        /// value and no time.
-        #[test]
-        fn a_fast_move_ends_on_the_curves_value_out_and_its_time() {
+        /// A Run of the stick through a Response Curve (0.25 for 0.5) to Map to vJoy, with the
+        /// editor's live layer listening and Run timers fired by hand.
+        fn live_curve() -> (Wiring, Arc<Live>, Arc<HandTimers>) {
             let points = [(-1.0, -1.0), (0.0, 0.0), (0.5, 0.25), (1.0, 1.0)];
             let library = [
                 root("r", &["c"]),
@@ -653,6 +648,38 @@ mod tests {
             });
             w.run_scope()
                 .set_host(Arc::clone(&host) as Arc<dyn TimerHost>);
+            (w, live, host)
+        }
+
+        /// 16 S110: a Response Curve's step in a real Run's record has, as its value out, the
+        /// changed copy it sent on (0.25 for 0.5 in), so its box note reads "0.50 → 0.25".
+        /// Fails on 69f6115b1: the run noted the value the curve was given, as it stood after
+        /// the curve returned (0.5).
+        #[test]
+        fn a_curves_step_has_the_value_it_sent_as_its_value_out() {
+            let (mut w, live, _host) = live_curve();
+            w.process_event(axis(1, 0.5));
+            let records = lock(&live.0).clone();
+            assert_eq!(records.len(), 1, "{records:?}");
+            let curve = records[0]
+                .steps
+                .iter()
+                .find(|s| s.box_id == "c")
+                .unwrap_or_else(|| panic!("no curve step: {:?}", records[0].steps));
+            near(curve.value_in.unwrap(), 0.5);
+            near(curve.value_out.expect("the curve's value out"), 0.25);
+        }
+
+        /// 06 S203, 16 S110, S112: with the editor's live layer listening, a fast move of the
+        /// stick through a Response Curve ends on the record of the newest move's own run, sent
+        /// when the rate window ends: the curve's own value out (0.25 for 0.5), the value on
+        /// its out connection, not the stick's, and the run's measured times. Fails on
+        /// 57bf3de75: the window's end sent `binding.explain`'s record, which runs nothing, so
+        /// every box had the stick's value and no time; and on 69f6115b1's run, whose curve
+        /// step had the value it was given (0.5) as its value out.
+        #[test]
+        fn a_fast_move_ends_on_the_curves_own_value_out_and_its_time() {
+            let (mut w, live, host) = live_curve();
             // The first move opens a window and is sent at once; 19 more, 4 ms apart, are
             // inside it, the newest at 0.5.
             w.process_event(axis(1, 0.0));
@@ -676,7 +703,8 @@ mod tests {
                     .unwrap_or_else(|| panic!("no step {id}: {:?}", newest.steps))
             };
             near(step("c").value_in.unwrap(), 0.5);
-            // The curve's value out, on its out connection: the value the next box got.
+            // The curve's own value out, and on its out connection the value the next box got.
+            near(step("c").value_out.expect("the curve's value out"), 0.25);
             near(step("o").value_in.unwrap(), 0.25);
             assert!(step("c").us > 0, "the curve has no time: {:?}", step("c"));
             let total = newest

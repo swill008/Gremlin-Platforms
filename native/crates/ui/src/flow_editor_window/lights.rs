@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 
 use gremlin_core::action_registry::{self, Heading, WAIT};
 use gremlin_core::binding_summary::{self, LINE_JOINER};
+use gremlin_core::event::InputType;
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::wiring::path_record::{PathRecord, Reason};
@@ -25,14 +26,26 @@ use super::setup::{control_label, parse_control};
 /// 16 S105.
 pub const FOUND_TEXT: &str = "found: you pressed it";
 
-/// The event's word: an axis moves; a button, key or hat is pressed or released.
+/// The event's word: an axis moves; a button, key or hat is pressed or released. A hat's raw
+/// value is in degrees, its centre -1: any direction, north (0) too, is a press.
 pub fn event_word(record: &PathRecord) -> &'static str {
     let kind = parse_control(&record.control).map(|(kind, _)| kind);
     match kind {
-        Some(gremlin_core::event::InputType::JoystickAxis) => "move",
+        Some(InputType::JoystickAxis) => "move",
+        Some(InputType::JoystickHat) if record.raw >= 0.0 => "press",
+        Some(InputType::JoystickHat) => "release",
         _ if record.raw.abs() > 0.5 => "press",
         _ => "release",
     }
+}
+
+/// A Wait box's later send (16 S108): its record begins at the Wait box, which no connection
+/// brought (06 S196). No event came through the control and its gates then.
+fn later_send(record: &PathRecord) -> bool {
+    record
+        .steps
+        .first()
+        .is_some_and(|s| s.kind == WAIT && s.came_in_on.is_none())
 }
 
 fn value_text(value: f64) -> String {
@@ -117,7 +130,14 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
     let mut boxes = Vec::new();
     let mut gates = Vec::new();
     let mut ran: Vec<String> = Vec::new();
-    for reason in &record.bindings {
+    // 16 S107: in a Wait box's later send no press happened, so the control and its gates
+    // stay grey and say nothing; only the boxes and connections the send took light.
+    let through_the_control = if later_send(record) {
+        &[][..]
+    } else {
+        &record.bindings[..]
+    };
+    for reason in through_the_control {
         let Some(start) = start_of(&reason.binding.mode, reason.binding.n) else {
             continue;
         };

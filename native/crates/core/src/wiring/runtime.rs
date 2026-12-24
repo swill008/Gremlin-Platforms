@@ -82,6 +82,10 @@ pub(super) struct Dispatch {
     pub(super) held_releases: HashMap<usize, HashSet<BoxIndex>>,
     /// A reason record is being built: the boxes' runs are noted (06 S196).
     pub(super) recording: bool,
+    /// While a record is built: the first value the box running now sent on, as its step's
+    /// value out (an axis value, or None for a button or hat; 16 S110). None while it sent
+    /// nothing.
+    pub(super) sent: Option<Option<f64>>,
     /// Each path observer's axis rate window (06 S203).
     pub(super) axis_windows: AxisWindows,
     /// Callback lists; a mode that inherits an input shares its parent's list.
@@ -294,6 +298,7 @@ impl Wiring {
                 observers,
                 held_releases: HashMap::new(),
                 recording: false,
+                sent: None,
                 axis_windows: HashMap::new(),
                 lists,
                 lookup,
