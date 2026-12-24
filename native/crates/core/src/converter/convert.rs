@@ -152,7 +152,7 @@ impl<'a, 'n> Walk<'a, 'n> {
             let done = self.list(source, &ids, false);
             self.path.pop();
             done?;
-            old_reader::property_value(root, "action-label").unwrap_or_default()
+            old_reader::root_note(root)
         } else {
             self.list(source, std::slice::from_ref(&old.root), false)?;
             String::new()

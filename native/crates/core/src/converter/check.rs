@@ -200,7 +200,7 @@ fn old_meaning(root: &Element) -> Result<Meaning, String> {
                 String::new()
             };
             let note = if is_root {
-                old_reader::property_value(root_action, "action-label").unwrap_or_default()
+                old_reader::root_note(root_action)
             } else {
                 String::new()
             };

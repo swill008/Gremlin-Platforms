@@ -41,6 +41,21 @@ fn a_root_list_becomes_the_start_connections_in_order() {
     same_meaning(&old, &done.text).expect("same controls, actions and outputs");
 }
 
+/// Stage 1 question 1 a: the old program's default label "Root" is not carried as a Note;
+/// any other label is (above), and the check agrees.
+#[test]
+fn the_default_root_label_is_not_a_note() {
+    let old = profile(
+        16,
+        &[input("button", "1", "Default", &["r1"])],
+        &[root("r1", "Root", &["v1"]), vjoy("v1", 1)],
+    );
+    let (done, new) = converted(&old);
+    assert_eq!(new.inputs[0].bindings[0].note, "");
+    assert!(!done.text.contains("<note>"), "{}", done.text);
+    same_meaning(&old, &done.text).expect("the check drops the default label too");
+}
+
 /// 16 S290: named lists become the kind's points, found by their tag (a Tempo's long list
 /// first in the file still becomes `long`).
 #[test]
