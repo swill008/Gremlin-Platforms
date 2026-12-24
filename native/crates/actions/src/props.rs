@@ -193,9 +193,10 @@ pub(crate) mod testkit {
     use gremlin_core::profile_xml::{read, Profile};
     use gremlin_core::sync::lock;
     use gremlin_core::wiring::{
-        action_ids, Action, ActionContext, ActionFactory, ActionProperty, ActionSequence,
-        BuildContext, Wiring,
+        Action, ActionContext, ActionFactory, ActionProperty, BuildContext, Wiring,
     };
+
+    use crate::testkit::{binding_xml, connects, is_start};
 
     pub const STICK: &str = "11111111-1111-4111-8111-111111111111";
     const LONG: Duration = Duration::from_secs(5);
@@ -213,11 +214,9 @@ pub(crate) mod testkit {
         )
     }
 
+    /// A binding start with one box after it; a [`profile`] input that names `id` takes it as its `<binding>`.
     pub fn root(id: &str, child: &str) -> String {
-        format!(
-            "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{}</action>",
-            prop("activation-mode", "activation-mode", "disallowed")
-        )
+        crate::testkit::root(id, &[child])
     }
 
     /// Modes Default and Other.
@@ -234,35 +233,36 @@ pub(crate) mod testkit {
         library: &[String],
         modes: &str,
     ) -> Profile {
-        let mut xml = String::from("<profile version=\"16\"><inputs>");
+        let mut xml = String::from("<profile version=\"17\"><inputs>");
+        let mut used = Vec::new();
         for (kind, id, root) in inputs {
+            let head = format!("<behavior>{kind}</behavior>");
             xml.push_str(&format!(
                 "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
-                 <mode>Default</mode><input-id>{id}</input-id><action-configuration>\
-                 <root-action>{root}</root-action><behavior>{kind}</behavior>\
-                 </action-configuration></input>"
+                 <mode>Default</mode><input-id>{id}</input-id>{}</input>",
+                binding_xml(library, root, &head, &mut used)
             ));
         }
         xml.push_str("</inputs><library>");
-        library.iter().for_each(|a| xml.push_str(a));
+        library
+            .iter()
+            .filter(|a| !is_start(a))
+            .for_each(|a| xml.push_str(a));
         xml.push_str(&format!("</library><modes>{modes}</modes></profile>"));
         read(&xml).unwrap()
     }
 
-    /// A `test-holder` action: its children run with DisableAutoRelease passed down (as
-    /// under Smart Toggle).
+    /// A `test-holder` box with one point, `out`: the boxes it connects to run with DisableAutoRelease
+    /// passed down (as under Smart Toggle).
     pub fn holder(id: &str, children: &[&str]) -> String {
-        let ids: String = children
-            .iter()
-            .map(|c| format!("<action-id>{c}</action-id>"))
-            .collect();
         format!(
-            "<action id=\"{id}\" type=\"test-holder\"><actions>{ids}</actions>{}</action>",
-            prop("activation-mode", "activation-mode", "disallowed")
+            "<action id=\"{id}\" type=\"test-holder\">{}{}</action>",
+            prop("activation-mode", "activation-mode", "disallowed"),
+            connects(id, "out", children)
         )
     }
 
-    struct Holder(ActionSequence);
+    struct Holder;
 
     impl Action for Holder {
         fn process(
@@ -272,20 +272,13 @@ pub(crate) mod testkit {
             ctx: &mut ActionContext<'_>,
         ) -> bool {
             ctx.with_property(ActionProperty::DisableAutoRelease, |ctx| {
-                self.0.process(event, value, ctx)
+                ctx.emit("out", event, value)
             })
-        }
-
-        fn waits_for_end(&self) -> bool {
-            self.0.waits_for_end()
         }
     }
 
-    fn build_holder(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
-        let ids = e.child("actions").map(action_ids).unwrap_or_default();
-        Ok(Some(Box::new(Holder(ActionSequence::new(
-            ctx.build_ids(&ids)?,
-        )))))
+    fn build_holder(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Holder)))
     }
 
     /// What each `test-probe` saw: (its id, the event was a press, DisableAutoRelease passed
@@ -471,11 +464,11 @@ mod tests {
     #[test]
     fn a_pulse_release_keeps_the_properties_of_its_press() {
         let tempo = format!(
-            "<action id=\"t\" type=\"tempo\">{}{}{}{}<short-actions><action-id>pr_pulse</action-id>             </short-actions><long-actions></long-actions></action>",
+            "<action id=\"t\" type=\"tempo\">{}{}{}{}</action>",
             prop("threshold", "float", "0.5"),
             prop("activate-on", "string", "release"),
             prop("activation-mode", "activation-mode", "both"),
-            ""
+            connects("t", "short", &["pr_pulse"])
         );
         let p = profile(
             &[("button", "1", "r")],
@@ -507,10 +500,11 @@ mod tests {
     #[test]
     fn a_double_tap_pulse_carries_no_properties_from_its_timeout() {
         let tap = format!(
-            "<action id=\"d\" type=\"double-tap\">{}{}{}<single-actions><action-id>dt_pulse</action-id></single-actions><double-actions></double-actions></action>",
+            "<action id=\"d\" type=\"double-tap\">{}{}{}{}</action>",
             prop("threshold", "float", "0.2"),
             prop("activate-on", "string", "exclusive"),
             prop("activation-mode", "activation-mode", "both"),
+            connects("d", "single", &["dt_pulse"]),
         );
         let p = profile(
             &[("button", "1", "r")],
