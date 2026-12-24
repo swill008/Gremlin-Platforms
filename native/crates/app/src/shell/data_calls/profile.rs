@@ -279,7 +279,12 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
                             model.put_input(key, None, false)?;
                         }
                     }
-                    model.add_inputs(&batch.device, &batch.inputs, &batch.actions, &std::collections::HashSet::new())
+                    model.add_inputs(
+                        &batch.device,
+                        &batch.inputs,
+                        &batch.actions,
+                        &std::collections::HashSet::new(),
+                    )
                 })();
                 if let Err(e) = done {
                     // The boxes the failed import added go too; a failure of that is logged,
