@@ -13,6 +13,7 @@
 
 mod box_drafts;
 mod box_mode;
+mod central_boxes;
 mod devices;
 mod flow_edit;
 mod flow_insert;

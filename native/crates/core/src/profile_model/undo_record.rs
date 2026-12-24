@@ -77,6 +77,9 @@ pub struct ModelChange {
     /// step's. [`ProfileModel::put_back_change`] hands its side to the FlowEditor restore: Redo first, Undo or a
     /// rollback last.
     outside: Option<Box<PagePart>>,
+    /// The profile's `<flow-layout>` (the central boxes the person made, 16 S70) before and
+    /// after, when the change changed it; None otherwise.
+    layout: Option<Box<(Option<Element>, Option<Element>)>>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -122,6 +125,7 @@ struct Capture {
     obj_gen: HashMap<String, u64>,
     made_types: HashMap<String, InputType>,
     bound_types: HashMap<String, InputType>,
+    layout: Option<Element>,
 }
 
 impl Capture {
@@ -129,6 +133,7 @@ impl Capture {
         Self {
             groups: model.groups.clone(),
             library: model.doc.library.clone(),
+            layout: model.doc.flow_layout.clone(),
             obj_gen: model.obj_gen.clone(),
             made_types: model.made_types.clone(),
             bound_types: model.bound_types.clone(),
@@ -418,6 +423,8 @@ impl ModelChange {
                 .flat_map(|h| action_registry::modes_named(&h.item)),
         );
         let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
+        let layout = (before.layout != model.doc.flow_layout)
+            .then(|| Box::new((before.layout.clone(), model.doc.flow_layout.clone())));
         let then = SideTables {
             obj_gen: &before.obj_gen,
             made_types: &before.made_types,
@@ -452,6 +459,7 @@ impl ModelChange {
             tables,
             made_modes: Vec::new(),
             outside: None,
+            layout,
         }
     }
 
@@ -461,6 +469,14 @@ impl ModelChange {
             && self.boxes.is_empty()
             && self.made_modes.is_empty()
             && self.outside.is_none()
+            && self.layout.is_none()
+    }
+
+    /// `<flow-layout>` on one side (`back`: before), when the change changed it.
+    fn layout_side(&self, back: bool) -> Option<&Option<Element>> {
+        self.layout
+            .as_deref()
+            .map(|(before, after)| if back { before } else { after })
     }
 
     /// The modes the change names, each once: those of the inputs it changed, and those whose
@@ -477,7 +493,7 @@ impl ModelChange {
     }
 
     /// Only places changed (04 S49): nothing came or went, and each item reads the same without
-    /// its `<place>`s.
+    /// its `<place>`s. The central boxes (`<flow-layout>`) are places too: layout only.
     fn places_only(&self) -> bool {
         let same =
             |a: &Element, b: &Element| crate::flow::strip_places(a) == crate::flow::strip_places(b);
@@ -619,6 +635,9 @@ impl ModelChange {
                 .filter_map(|c| c.side(put))
                 .map(|h| h.item.clone()),
         );
+        if let Some(side) = self.layout_side(put) {
+            profile.flow_layout.clone_from(side);
+        }
     }
 
     /// Part by part, as [`forget_mode`](Self::forget_mode) keeps a step while every box it changes
@@ -683,6 +702,12 @@ impl ModelChange {
         for c in &mut self.boxes {
             for held in c.sides_mut() {
                 rename_box(&mut held.item);
+            }
+        }
+        if let Some(sides) = self.layout.as_deref_mut() {
+            let (before, after) = sides;
+            for layout in [before, after].into_iter().flatten() {
+                crate::flow_layout::joined::rename_mode_in_layout(layout, old, new);
             }
         }
         rename_in(&mut self.modes, old, new);
@@ -903,6 +928,14 @@ impl ProfileModel {
             if let Some(held) = c.side(back).filter(|h| !there(&h.item.mode)) {
                 return Err(NotPlayed::mode_gone(&held.item.mode));
             }
+        }
+        if change
+            .layout_side(!back)
+            .is_some_and(|side| *side != self.doc.flow_layout)
+        {
+            return Err(NotPlayed::changed(
+                "the central boxes were changed since".to_owned(),
+            ));
         }
         for c in &change.boxes {
             if self.doc.action(&c.key) != c.side(!back).map(|h| &h.item) {
@@ -1129,6 +1162,9 @@ impl ProfileModel {
         for held in boxes {
             let at = held.at.min(self.doc.library.len());
             self.doc.library.insert(at, held.item.clone());
+        }
+        if let Some(side) = change.layout_side(back) {
+            self.doc.flow_layout.clone_from(side);
         }
         if back {
             self.take_made_modes_out(&change.made_modes);

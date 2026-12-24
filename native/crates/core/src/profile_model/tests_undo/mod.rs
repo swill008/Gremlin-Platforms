@@ -154,6 +154,7 @@ fn change_mode(mode: &str) -> Element {
     .unwrap()
 }
 
+mod central_boxes;
 mod combined;
 mod list;
 mod mode_names;

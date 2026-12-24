@@ -18,7 +18,11 @@ The profile (built here with `bindings.add`): in Default, seven bindings of the
 Test Stick (Buttons 1-7; Button 7 ends only at an Xbox pad) and one of a second
 test device (its Button 1); a mode Combat with no parent and no bindings, so
 while Combat is current no Default binding runs (16 S73: nothing is inherited).
-Drawn order: the stick's paths 1-7, then the second device's path 8.
+Drawn order: the stick's paths 1-7, then the second device's path 8. A central
+box is drawn only for a gate the person made one of (16 S70; the user,
+2026-12-24: "make a central box only when I choose it"), so the file joins
+Default's Mode gate and the stick's Claim gate (`<flow-layout>`, placed by the
+rules); `test_split_into_gates_and_make_a_central_box_again` drives the choice.
 
 Reads are of the window's flat item list: a gate's own items follow its
 `flowCentralGate:` item up to the next gate's. Texts that change with the Run
@@ -60,8 +64,12 @@ BASE = """<?xml version="1.0" ?>
     </modes>
     <scripts/>
     <devices/>
+    <flow-layout>
+        <central-box id="j-mode" mode="Default" gate="mode"/>
+        <central-box id="j-claim" mode="Default" gate="claim" device="STICK"/>
+    </flow-layout>
 </profile>
-"""
+""".replace("STICK", STICK_ID)
 
 STICK_BUTTONS = [1, 2, 3, 4, 5, 6, 7]  # Button 7 ends at an Xbox pad only
 
@@ -329,11 +337,12 @@ def test_another_mode_makes_the_paths_not_run_and_says_why(
 def test_pause_draws_one_pause_gate_after_the_claim_gate(
     ui: Ui, program: Program, rig: Rig
 ) -> None:
-    """16 S75, S107, S109: while the Run is paused the stick's paths pass one
-    Pause gate drawn after its Claim gate (state "paused", points 1-7: the Xbox
-    path too, a pause stops every output), the second device's path has its own
+    """16 S75, S107, S109: while the Run is paused the stick's Claim box gets a
+    Pause box right after it for the same paths (state "paused", points 1-6; the
+    user, 2026-12-24: "yes, add the Pause central box after the Claim box"); the
+    Xbox path (in no Claim box) and the second device's path have their own
     `flowGate:<start>/pause`, a press of Button 3 says "3 · not run: paused",
-    and Resume takes the gate away. Fails on the old build: no
+    and Resume takes the gates away. Fails on the old build: no
     `flowCentralGate:0:pause:` object."""
     title = open_editor(ui)
     need(program, "run.start")
@@ -349,8 +358,10 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     assert names.index(pause) > names.index(f"flowCentralGate:0:claim:{STICK_ID}")
     gate = gate_items(items, pause)
     assert text_of(gate, "flowCentralState") == "paused"
-    for n in range(1, 8):
+    for n in range(1, 7):
         assert f"flowCentralPoint:{rig.stick(n)}:pause:left" in names_of(gate), n
+    assert f"flowCentralPoint:{rig.stick(7)}:pause:left" not in names_of(gate)
+    assert f"flowGate:{rig.stick(7)}/pause" in names
     assert f"flowGate:{rig.other}/pause" in names
 
     press(program, rig, 3)
@@ -366,7 +377,8 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     deadline = time.monotonic() + WAIT_S
     while True:
         names = names_of(ui.read(title))
-        if pause not in names and f"flowGate:{rig.other}/pause" not in names:
+        own = [f"flowGate:{rig.other}/pause", f"flowGate:{rig.stick(7)}/pause"]
+        if pause not in names and not any(n in names for n in own):
             break
         assert time.monotonic() < deadline, "the Pause gate stays after Resume"
         time.sleep(POLL_S)
@@ -386,6 +398,38 @@ def test_double_click_gesture_opens_the_sticks_module_setup(ui: Ui, rig: Rig) ->
     while not [t for t in ui.shown_titles() if MODULE_SETUP in t]:
         assert time.monotonic() < deadline, "no Module Setup window opened"
         time.sleep(POLL_S)
+
+
+def test_split_into_gates_and_make_a_central_box_again(
+    ui: Ui, program: Program, rig: Rig
+) -> None:
+    """16 S70, S72 (the user, 2026-12-24): `flowEditor.central.split` on the Mode
+    box puts each path's own Mode gate back and saves the choice;
+    `flowEditor.gate.joinCentral` on a path's Mode gate makes the box again,
+    for all eight paths. Fails on the old build: neither id exists."""
+    title = open_editor(ui)
+    assert gate_items(ui.read(title), MODE_GATE) is not None
+    ui.act(title, "flowEditor.central.split", central="j-mode")
+    deadline = time.monotonic() + WAIT_S
+    while gate_items(ui.read(title), MODE_GATE) is not None:
+        assert time.monotonic() < deadline, "the Mode box stays after Split into Gates"
+        time.sleep(POLL_S)
+    names = names_of(ui.read(title))
+    for start in rig.starts:
+        assert f"flowGate:{start}/mode" in names, start
+    need(program, "profile.save")
+    assert 'id="j-mode"' not in rig.path.read_text(encoding="utf-8")
+
+    ui.act(title, "flowEditor.gate.joinCentral", start=rig.stick(2), gate="mode")
+    deadline = time.monotonic() + WAIT_S
+    while gate_items(ui.read(title), MODE_GATE) is None:
+        assert time.monotonic() < deadline, "no Mode box after Make a Central Box"
+        time.sleep(POLL_S)
+    gate = gate_items(ui.read(title), MODE_GATE)
+    for start in rig.starts:
+        assert f"flowCentralPoint:{start}:mode:left" in names_of(gate), start
+    need(program, "profile.save")
+    assert 'gate="mode"' in rig.path.read_text(encoding="utf-8")
 
 
 def test_nothing_of_the_box_is_saved_diffed_or_put_in_history(

@@ -33,6 +33,9 @@ use crate::error::{GremlinError, Result};
 
 /// The version a new profile is written with.
 pub const CURRENT_VERSION: u32 = 17;
+/// The tag of the Binding Flow Editor's own layout section ([`Profile::flow_layout`]), after
+/// `<devices>`. A reader that doesn't know it leaves it alone.
+pub const FLOW_LAYOUT: &str = "flow-layout";
 /// The versions that can be read (04 S25).
 pub const READABLE_VERSIONS: [u32; 1] = [17];
 
@@ -203,6 +206,10 @@ pub struct Profile {
     /// `<scripts>` kept as read.
     pub scripts: Element,
     pub devices: Vec<Device>,
+    /// `<flow-layout>` kept as read: the Binding Flow Editor's own layout choices (16 S70: the
+    /// central boxes the person made, `flow_layout::joined`). None when the file has none; a
+    /// profile without it is written as before.
+    pub flow_layout: Option<Element>,
 }
 
 impl Default for Profile {
@@ -219,6 +226,7 @@ impl Default for Profile {
             }],
             scripts: Element::new("scripts"),
             devices: Vec::new(),
+            flow_layout: None,
         }
     }
 }

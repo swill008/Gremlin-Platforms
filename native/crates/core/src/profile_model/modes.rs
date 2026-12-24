@@ -606,6 +606,8 @@ impl ProfileModel {
         if self.settings.startup_mode == old {
             self.settings.startup_mode = new.to_owned();
         }
+        // The central boxes of its lane follow it (16 S70).
+        crate::flow_layout::joined::rename_joined_mode(&mut self.doc, old, new);
         // Every earlier name of this mode now leads to the newest; the name it had is its own
         // again only if a mode of that name is made.
         for (_, now) in &mut self.renamed {

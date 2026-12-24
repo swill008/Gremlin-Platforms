@@ -519,6 +519,9 @@ pub fn build_with(
             if let Some(through) = through {
                 entry["through"] = through;
             }
+            if let Some(joinable) = central.joinable(&start.start) {
+                entry["joinable"] = joinable;
+            }
             bindings.push(entry);
         }
         if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {

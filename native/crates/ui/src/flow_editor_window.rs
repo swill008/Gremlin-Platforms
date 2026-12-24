@@ -14,6 +14,7 @@
 
 mod box_lines;
 mod boxes_card;
+mod central_edits;
 mod central_json;
 pub(crate) mod chart;
 mod control_values;

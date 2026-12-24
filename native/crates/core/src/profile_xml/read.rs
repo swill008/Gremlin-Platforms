@@ -9,7 +9,7 @@ use crate::profile_model::normalize_uuid;
 
 use super::{
     default_settings, Binding, Device, Element, Input, Mode, Node, Profile, BOM, CURRENT_VERSION,
-    READABLE_VERSIONS,
+    FLOW_LAYOUT, READABLE_VERSIONS,
 };
 
 /// ONE-TIME (OT-8): the versions of the layout before the Binding Flow Editor, each binding a
@@ -141,6 +141,7 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
             .cloned()
             .unwrap_or_else(|| Element::new("scripts")),
         devices,
+        flow_layout: root.child(FLOW_LAYOUT).cloned(),
     })
 }
 

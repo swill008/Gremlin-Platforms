@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The gates drawn once of the chart (16 S70-S73, S75, S107, S109; the central box, D-6): a
-//! lane's `central` list and a binding's `through` list in `chart_json`. LAYOUT places them
-//! (`flow_layout::central::gather`, which also draws every action box one column further right
-//! while paused, 16 S75), SUMMARY gives the words (`central_words` over each path's own
-//! `gates_in`), and this joins them. Every word is made here, QML only lays them out, as
-//! `chart.rs` does. The gates and their numbers are drawn, never saved (16 S72).
+//! lane's `central` list and a binding's `through` list in `chart_json`. Only a gate the person
+//! joined is drawn once (the user, 2026-12-24: "make a central box only when I choose it"; the
+//! profile's `<flow-layout>`, `flow_layout::joined`); a binding's `joinable` names its own gates
+//! that Make a Central Box can join. LAYOUT places them (`flow_layout::central::gather`, which
+//! also draws every action box one column further right while paused, 16 S75), SUMMARY gives
+//! the words (`central_words` over each path's own `gates_in`), and this joins them. Every word
+//! is made here, QML only lays them out, as `chart.rs` does. The numbers are drawn, never saved
+//! (16 S72); the person's choice and the box's place are.
 //!
 //! A path's line is drawn in pieces that each end at a point, so no line passes through a gate
 //! drawn once; QML draws the pieces from `through` and starts the connection at the last gate's
@@ -15,6 +18,7 @@ use std::collections::HashMap;
 
 use gremlin_core::binding_summary::{self, central_words, gates_in, CentralWords, GateText, Gates};
 use gremlin_core::flow::{FlowGraph, StartRef};
+use gremlin_core::flow_layout::joined::{joined_of, world_origin};
 use gremlin_core::flow_layout::{self, CentralGate, GateKind, GateRow, Laid};
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::wiring::path_record::Reason;
@@ -30,8 +34,12 @@ pub struct CentralJson {
     lanes: HashMap<usize, Vec<Value>>,
     /// The gates each start passes once, in drawing order (Mode, Claim, Pause).
     through: HashMap<String, Vec<(GateKind, Value)>>,
-    /// The Pause gate place of a device's one path while paused: it keeps a gate of its own.
+    /// The Pause gate place of a path in no Claim gate drawn once, while paused: it keeps a gate
+    /// of its own.
     pause: HashMap<String, Value>,
+    /// The kinds of each start's own gates that Make a Central Box can join: another drawn path
+    /// of its lane passes the same gate, and that gate isn't drawn once.
+    joinable: HashMap<String, Vec<&'static str>>,
 }
 
 impl CentralJson {
@@ -57,6 +65,52 @@ impl CentralJson {
             passed.iter().map(|(_, entry)| entry.clone()).collect(),
         ))
     }
+
+    /// The binding's `joinable`: its own gates ("mode", "claim") Make a Central Box can join;
+    /// None when there is none.
+    pub fn joinable(&self, start: &str) -> Option<Value> {
+        self.joinable.get(start).map(|kinds| json!(kinds))
+    }
+}
+
+/// Each drawn path of `laid` (a binding's start drawn in its own lane) with its own gates
+/// (`gates_in`, as the chart's `gates_json` does), in each lane's drawing order (by band top).
+pub fn paths_of<'a>(
+    model: &ProfileModel,
+    graph: &'a FlowGraph,
+    laid: &Laid,
+    known: &Known,
+) -> Vec<(&'a StartRef, Gates)> {
+    let doc = model.document();
+    let run = &known.run;
+    let mut drawn: Vec<&StartRef> = graph
+        .starts()
+        .iter()
+        .filter(|s| band_of(laid, &s.start).is_some())
+        .collect();
+    // A stable sort: two starts of one band top keep the profile's order.
+    drawn.sort_by_key(|s| band_of(laid, &s.start));
+    drawn
+        .into_iter()
+        .map(|s| {
+            (
+                s,
+                gates_in(graph, doc, s, known.facts(), &run.mode, run.paused),
+            )
+        })
+        .collect()
+}
+
+/// What LAYOUT needs of each drawn path ([`paths_of`]).
+pub fn rows_of(paths: &[(&StartRef, Gates)]) -> Vec<GateRow> {
+    paths
+        .iter()
+        .map(|(s, gates)| GateRow {
+            start: s.start.clone(),
+            device: normalize_uuid(&s.device),
+            claim: gates.claim.is_some(),
+        })
+        .collect()
 }
 
 /// Reads each drawn path's gates (`gates_in`, as the chart's `gates_json` does), hands LAYOUT
@@ -70,33 +124,18 @@ pub fn build(
     names: &Names,
     known: &Known,
 ) -> CentralJson {
-    let doc = model.document();
     let run = &known.run;
-    let laid_out: &Laid = laid;
-    let mut drawn: Vec<&StartRef> = graph
-        .starts()
-        .iter()
-        .filter(|s| band_of(laid_out, &s.start).is_some())
+    let paths = paths_of(model, graph, laid, known);
+    let rows = rows_of(&paths);
+    let drawn: Vec<&StartRef> = paths.iter().map(|(s, _)| *s).collect();
+    let own: HashMap<&str, Gates> = paths
+        .into_iter()
+        .map(|(s, gates)| (s.start.as_str(), gates))
         .collect();
-    // A stable sort: two starts of one band top keep the profile's order.
-    drawn.sort_by_key(|s| band_of(laid_out, &s.start));
-    let own: HashMap<&str, Gates> = drawn
-        .iter()
-        .map(|s| {
-            let gates = gates_in(graph, doc, s, known.facts(), &run.mode, run.paused);
-            (s.start.as_str(), gates)
-        })
-        .collect();
-    let rows: Vec<GateRow> = drawn
-        .iter()
-        .map(|s| GateRow {
-            start: s.start.clone(),
-            device: normalize_uuid(&s.device),
-            claim: own.get(s.start.as_str()).is_some_and(|g| g.claim.is_some()),
-        })
-        .collect();
-    flow_layout::central::gather(laid, &rows, run.paused);
+    let joined = joined_of(model.document());
+    flow_layout::central::gather(laid, &rows, &joined, run.paused);
     let laid: &Laid = laid;
+    let joinable = joinable_of(laid, &rows);
     let mode_of = |lane: usize| laid.lanes.get(lane).map_or("", |l| l.mode.as_str());
 
     // Each gate's top and its paths' words, and what each path says that differs from a top.
@@ -131,7 +170,9 @@ pub fn build(
             .iter()
             .map(|(start, place)| (start.clone(), place_json(*place)))
             .collect(),
+        joinable,
     };
+    let origin = place_json(world_origin(laid));
     for (gate, (top, words)) in laid.central.iter().zip(tops) {
         let index = out.lanes.get(&gate.lane).map_or(0, Vec::len);
         let words: HashMap<&str, &CentralWords> =
@@ -176,7 +217,7 @@ pub fn build(
         out.lanes
             .entry(gate.lane)
             .or_default()
-            .push(gate_json(gate, index, &top, rows));
+            .push(gate_json(gate, index, &top, rows, &origin));
     }
     for passed in out.through.values_mut() {
         passed.sort_by_key(|(kind, _)| rank(*kind));
@@ -184,15 +225,20 @@ pub fn build(
     out
 }
 
-/// One gate drawn once as `chart_json` writes it (3.3): its kind, device and index in the
-/// lane's list, its place and size, its top on three lines (D-7) and its paths.
+/// One gate drawn once as `chart_json` writes it (3.3): its id (the joined gate's, which Split
+/// into Gates and a move name), kind, device and index in the lane's list, its place and size,
+/// its `origin` (the world's origin as a drawn place: a move sends its drawn place less it, a
+/// world point), its top on three lines (D-7) and its paths.
 fn gate_json(
     gate: &CentralGate,
     index: usize,
     top: &binding_summary::CentralTop,
     rows: Vec<Value>,
+    origin: &Value,
 ) -> Value {
     json!({
+        "id": gate.id,
+        "origin": origin,
         "kind": kind_word(gate.kind),
         "device": gate.device,
         "gate": index,
@@ -204,6 +250,43 @@ fn gate_json(
         "tip": top.tip,
         "rows": rows,
     })
+}
+
+/// Each drawn start's own gates that Make a Central Box can join (16 S70): its Mode gate when
+/// another path of its lane is drawn and the lane's Mode gate isn't drawn once; its Claim gate
+/// when another path of its lane and device has one and that device's isn't drawn once.
+fn joinable_of(laid: &Laid, rows: &[GateRow]) -> HashMap<String, Vec<&'static str>> {
+    let lane_of = |start: &str| band_of(laid, start).map(|(lane, _)| lane);
+    let once = |lane: usize, kind: GateKind, device: Option<&str>| {
+        laid.central.iter().any(|g| {
+            g.lane == lane
+                && g.kind == kind
+                && (kind == GateKind::Mode || g.device.as_deref() == device)
+        })
+    };
+    let mut out: HashMap<String, Vec<&'static str>> = HashMap::new();
+    for row in rows {
+        let Some(lane) = lane_of(&row.start) else {
+            continue;
+        };
+        let others = rows
+            .iter()
+            .filter(|r| r.start != row.start && lane_of(&r.start) == Some(lane));
+        let mut kinds = Vec::new();
+        if others.clone().next().is_some() && !once(lane, GateKind::Mode, None) {
+            kinds.push("mode");
+        }
+        let claimed = row.claim
+            && others.clone().any(|r| r.claim && r.device == row.device)
+            && !once(lane, GateKind::Claim, Some(&row.device));
+        if claimed {
+            kinds.push("claim");
+        }
+        if !kinds.is_empty() {
+            out.insert(row.start.clone(), kinds);
+        }
+    }
+    out
 }
 
 /// A drawn start's lane and band top (its drawing order); None for a start this chart doesn't

@@ -74,6 +74,9 @@ VALUE_IDS = {
     "flowEditor." + i
     for i in "box.value.edit box.value.choices box.value.check box.value.set box.value.cancel boxes.edit boxes.set".split()
 }
+# The person's central boxes (16 S70; the user, 2026-12-24: "make a central box only when I
+# choose it"): Make a Central Box, Split into Gates and a central box's move.
+CENTRAL_IDS = {"flowEditor.gate.joinCentral", "flowEditor.central.split", "flowEditor.central.move"}
 
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
@@ -178,7 +181,7 @@ def _declared() -> list[str]:
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
-    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS
+    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "

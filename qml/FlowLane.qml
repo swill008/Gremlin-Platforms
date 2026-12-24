@@ -111,6 +111,11 @@ Item {
                 delegate: FlowCentralGate {
                     required property var modelData
                     gate: modelData
+                    // A central box being moved is drawn where the pointer takes it (16 S70).
+                    readonly property var place: FlowDrag.movedPlace(_lane.canvas.drag, "central:" + modelData.id,
+                                                                     modelData.x, modelData.y)
+                    x: place.x
+                    y: place.y
                     laneIndex: _lane.index
                     chip: _lane.chips
                     zoom: _lane.canvas.zoom

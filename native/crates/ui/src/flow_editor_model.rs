@@ -159,6 +159,15 @@ pub mod qobject {
         fn duplicate_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
         #[qinvokable]
         fn move_box(self: Pin<&mut FlowEditor>, id: &QString, x: i32, y: i32) -> QString;
+        /// `flowEditor.gate.joinCentral {start, gate}` (16 S70): `{central}` or the sentence.
+        #[qinvokable]
+        fn join_central(self: Pin<&mut FlowEditor>, start: &QString, gate: &QString) -> QString;
+        /// `flowEditor.central.split {central}`.
+        #[qinvokable]
+        fn split_central(self: Pin<&mut FlowEditor>, central: &QString) -> QString;
+        /// `flowEditor.central.move {central, x, y}`: a world point.
+        #[qinvokable]
+        fn move_central(self: Pin<&mut FlowEditor>, central: &QString, x: i32, y: i32) -> QString;
         #[qinvokable]
         fn tidy_everything(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
@@ -735,6 +744,21 @@ impl qobject::FlowEditor {
     fn move_box(self: Pin<&mut Self>, id: &QString, x: i32, y: i32) -> QString {
         let id = id.to_string();
         self.step(|r| r.move_box(&id, x, y))
+    }
+
+    fn join_central(self: Pin<&mut Self>, start: &QString, gate: &QString) -> QString {
+        let (start, gate) = (start.to_string(), gate.to_string());
+        self.step(|r| r.join_central(&start, &gate))
+    }
+
+    fn split_central(self: Pin<&mut Self>, central: &QString) -> QString {
+        let central = central.to_string();
+        self.step(|r| r.split_central(&central))
+    }
+
+    fn move_central(self: Pin<&mut Self>, central: &QString, x: i32, y: i32) -> QString {
+        let central = central.to_string();
+        self.step(|r| r.move_central(&central, x, y))
     }
 
     fn tidy_everything(self: Pin<&mut Self>) -> QString {

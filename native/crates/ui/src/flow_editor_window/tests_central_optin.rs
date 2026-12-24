@@ -7,11 +7,13 @@
 //! profile's layout, and nothing combines on its own."; and on the Pause gate: "yes, add the
 //! Pause central box after the Claim box"), through the window's real chart path.
 //!
-//! These use only `chart_json` and fail on the code that drew a central box for every gate two
-//! paths pass (16 S70 before): it drew them with nothing joined, a Claim gate drawn once beside
-//! a joined Mode gate, and a Pause gate drawn once for every device's paths.
+//! The first three use only `chart_json` and fail on the code that drew a central box for every
+//! gate two paths pass (16 S70 before): it drew them with nothing joined, a Claim gate drawn
+//! once beside a joined Mode gate, and a Pause gate drawn once for every device's paths. The
+//! others use `join_central`, `split_central` and `move_central`, which it doesn't have.
 
 use gremlin_core::flow::Place;
+use gremlin_core::flow_layout::joined::joined_of;
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 
@@ -120,4 +122,125 @@ fn paused_a_joined_claim_box_gets_its_pause_box_and_the_rest_their_own() {
         assert!(kinds(b, "gate_places").contains(&"pause".to_owned()), "{b}");
         assert!(b.get("through").is_none(), "{b}");
     }
+}
+
+/// Make a Central Box on a path's Mode gate joins every path of the lane, as one step named
+/// "Make a Central Box", saved in the profile's `<flow-layout>` where the gates' rules draw it
+/// (a world point: its drawn place less the gate's `origin`); Split into Gates puts the paths'
+/// own gates back, as one step; Undo brings the box back.
+#[test]
+fn make_a_central_box_and_split_it_into_gates() {
+    let env = env_with(&SIX, "Default", "");
+    let mut ed = editor(&env);
+    let before = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(binding(&before, "s3")["joinable"], json!(["mode", "claim"]));
+    let answer: Value = serde_json::from_str(&ed.join_central("s3", "mode")).expect("JSON");
+    let id = answer["central"].as_str().expect("an id").to_owned();
+    assert_eq!(ed.undo_text(), "Undo Make a Central Box");
+    let default = lane(&chart_of(&ed), "Default").clone();
+    let mode = only(&default, "mode");
+    assert_eq!(mode["id"], id.as_str());
+    assert_eq!(row_starts(mode), ["s1", "s2", "s3", "s4", "s5", "s6"]);
+    assert!(gates(&default, "claim").is_empty());
+    assert_eq!(binding(&default, "s3")["joinable"], json!(["claim"]));
+
+    // The same place as a joined gate with none saved: the rules' place, as a world point.
+    let ruled = env_with(&SIX, "Default", &mode_only());
+    let ruled_mode = only(lane(&chart_of(&editor(&ruled)), "Default"), "mode").clone();
+    assert_eq!(mode["place"], ruled_mode["place"]);
+    let (drawn, origin) = (place(&mode["place"]), place(&mode["origin"]));
+    let saved = joined_of(env.model.lock().unwrap().document());
+    assert_eq!(saved.len(), 1);
+    assert_eq!(
+        saved[0].place,
+        Some(Place {
+            x: drawn.x - origin.x,
+            y: drawn.y - origin.y
+        })
+    );
+
+    assert_eq!(ed.split_central(&id), "");
+    assert_eq!(ed.undo_text(), "Undo Split into Gates");
+    let default = lane(&chart_of(&ed), "Default").clone();
+    assert!(default.get("central").is_none(), "{default}");
+    assert!(joined_of(env.model.lock().unwrap().document()).is_empty());
+    assert_eq!(env.model.lock().unwrap().document().flow_layout, None);
+    ed.undo();
+    assert_eq!(
+        only(lane(&chart_of(&ed), "Default"), "mode")["id"],
+        id.as_str()
+    );
+}
+
+/// Make a Central Box on a Claim gate joins that device's paths of the lane only.
+#[test]
+fn a_claim_box_joins_its_devices_paths() {
+    let env = env_with(&eight(), "Default", "");
+    let mut ed = editor(&env);
+    let answer: Value = serde_json::from_str(&ed.join_central("t1", "claim")).expect("JSON");
+    assert!(answer["central"].is_string(), "{answer}");
+    let default = lane(&chart_of(&ed), "Default").clone();
+    let claim = only(&default, "claim");
+    assert_eq!(claim["device"], THROTTLE);
+    assert_eq!(row_starts(claim), ["t1", "t2"]);
+    assert!(gates(&default, "mode").is_empty());
+    assert!(kinds(binding(&default, "s1"), "gate_places").contains(&"claim".to_owned()));
+}
+
+/// Make a Central Box is refused where no other drawn path of the lane passes the gate, on a
+/// gate already drawn once, and on any gate but Mode or Claim; nothing changes.
+#[test]
+fn make_a_central_box_needs_another_path_at_the_same_gate() {
+    let env = env_with(
+        &[
+            Path("s1", STICK, "Default", 1),
+            Path("t1", THROTTLE, "Default", 1),
+        ],
+        "Default",
+        "",
+    );
+    let mut ed = editor(&env);
+    let none = "No other path in this mode passes this gate.";
+    assert_eq!(ed.join_central("s1", "claim"), none);
+    assert_eq!(
+        binding(lane(&chart_of(&ed), "Default"), "s1")["joinable"],
+        json!(["mode"])
+    );
+    assert!(ed.join_central("s1", "mode").contains("central"));
+    assert_eq!(ed.join_central("t1", "mode"), none);
+    assert_ne!(ed.join_central("s1", "pause"), "");
+    assert_eq!(joined_of(env.model.lock().unwrap().document()).len(), 1);
+}
+
+/// A central box moves like any item: `central.move` takes its world point (its drawn place
+/// less its `origin`, as the canvas sends it), saves it as one step "Move Central Box", and the
+/// chart draws it there; a move while the profile runs is allowed, as a box's is.
+#[test]
+fn a_moved_central_box_is_saved_as_a_world_point_and_drawn_there() {
+    let env = env_with(&SIX, "Default", "");
+    let mut ed = editor(&env);
+    let answer: Value = serde_json::from_str(&ed.join_central("s1", "mode")).expect("JSON");
+    let id = answer["central"].as_str().unwrap().to_owned();
+    let mode = only(lane(&chart_of(&ed), "Default"), "mode").clone();
+    let (drawn, origin) = (place(&mode["place"]), place(&mode["origin"]));
+    env.running.store(true, Ordering::SeqCst);
+    let world = Place {
+        x: drawn.x - origin.x + 40,
+        y: drawn.y - origin.y + 20,
+    };
+    assert_eq!(ed.move_central(&id, world.x, world.y), "");
+    assert_eq!(ed.undo_text(), "Undo Move Central Box");
+    let moved = only(lane(&chart_of(&ed), "Default"), "mode").clone();
+    assert_eq!(
+        place(&moved["place"]),
+        Place {
+            x: drawn.x + 40,
+            y: drawn.y + 20
+        }
+    );
+    assert_eq!(
+        joined_of(env.model.lock().unwrap().document())[0].place,
+        Some(world)
+    );
+    assert_ne!(ed.move_central("nope", 0, 0), "");
 }

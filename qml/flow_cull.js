@@ -244,7 +244,7 @@ function windowsInside(now, made) {
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "pause" | "folded", mode, text, state, names?, x, y, w}] (16 S70-S72, S75,
+// "pause" | "folded", mode, text, state, names?, x, y, w, joinable}] (16 S70-S72, S75,
 // S102). Only the gates chart_json gives a place in `gate_places` (the ones the
 // path does not pass once with other paths, 3.3): Mode, Claim, and Pause while
 // paused. `mode` is the lane's: a binding is drawn in its own mode's lane (16
@@ -272,8 +272,10 @@ function gatesOf(b, mode, layout, chips) {
     var out = []
     for (var k = 0; k < kinds.length; k++) {
         var g = b.gates[kinds[k]]
+        // `joinable`: Make a Central Box can join it (chart_json's binding `joinable`, 16 S70).
         out.push({ start: b.start, gate: kinds[k], mode: mode, text: g.text, state: g.state,
-                   x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w })
+                   x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w,
+                   joinable: (b.joinable || []).indexOf(kinds[k]) >= 0 })
     }
     return out
 }

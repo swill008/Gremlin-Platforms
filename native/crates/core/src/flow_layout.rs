@@ -19,10 +19,12 @@
 
 mod arrange;
 pub mod central;
+pub mod joined;
 mod lanes;
 mod order;
 
 pub use central::{CentralGate, CentralRow, GateKind, GateRow};
+pub use joined::Joined;
 
 use std::collections::{HashMap, HashSet};
 
@@ -110,9 +112,10 @@ pub struct Laid {
     /// right to left, whichever box the shown bindings enter a loop at; a loop without a Wait
     /// box has none (Health and the Run name it).
     pub loop_backs: HashSet<ConnectionId>,
-    /// The gates drawn once, lane by lane: Mode, then Claim and Pause by device.
+    /// The gates drawn once (the ones the person joined, `joined`), lane by lane: Mode, then
+    /// Claim, then Pause.
     pub central: Vec<CentralGate>,
-    /// The Pause gate of a device's one path while paused.
+    /// The Pause gate of each path not in a Claim gate drawn once, while paused.
     pub pause_gates: HashMap<BoxId /* start */, Place>,
     /// A box's drawn x less its laid-out x (COLUMN while paused, else absent).
     pub shift_x: HashMap<BoxId, i32>,
@@ -288,5 +291,7 @@ fn lay_out_in_order(input: &LayoutInput) -> (Laid, Vec<BoxId>) {
 mod tests;
 #[cfg(test)]
 mod tests_central;
+#[cfg(test)]
+mod tests_joined;
 #[cfg(test)]
 mod tests_loop_backs;

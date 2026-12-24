@@ -2,20 +2,24 @@
 
 //! The gates drawn once for several paths of a lane (16 S70-S72, S75, S99; the central gates
 //! contract 2.1-2.3, 2.9 and 6.1), on version 17 profiles written here. Each path is a button
-//! binding into one Map to vJoy box. Old code: `flow_layout::central` doesn't exist, so every
-//! test here but `paths_are_grouped_by_device` fails to build on it; that one uses only
-//! `lay_out` and fails on it because the lanes keep the profile's order.
+//! binding into one Map to vJoy box. The placing rules are checked with every gate of the
+//! chart joined and placed by the rules (`Chart::joined`, as Make a Central Box asks for a new
+//! one's place); `tests_joined.rs` checks that only a joined gate is drawn once. Old code:
+//! `flow_layout::central` doesn't exist, so every test here but `paths_are_grouped_by_device`
+//! fails to build on it; that one uses only `lay_out` and fails on it because the lanes keep the
+//! profile's order.
 
 use std::collections::HashMap;
 
 use super::central::{FOOT, HEAD, POINT_GAP};
+use super::joined::Joined;
 use super::*;
 use crate::profile_xml::read;
 
 /// T.16000M in the pictures (D-7, D-8).
-const DEV: &str = "11111111-1111-4111-8111-111111111111";
+pub(super) const DEV: &str = "11111111-1111-4111-8111-111111111111";
 /// Test Stick.
-const OTHER: &str = "22222222-2222-4222-8222-222222222222";
+pub(super) const OTHER: &str = "22222222-2222-4222-8222-222222222222";
 const THIRD: &str = "33333333-3333-4333-8333-333333333333";
 const FOURTH: &str = "44444444-4444-4444-8444-444444444444";
 const FIFTH: &str = "55555555-5555-4555-8555-555555555555";
@@ -41,7 +45,7 @@ fn button_of(device: &str, n: u32, mode: &str, starts: &[&str]) -> String {
 
 /// A profile of `paths`, each `(device, button, mode, start)`, one binding per button unless
 /// two name the same button.
-fn profile(paths: &[(&str, u32, &str, &str)], modes: &str) -> Profile {
+pub(super) fn profile(paths: &[(&str, u32, &str, &str)], modes: &str) -> Profile {
     let mut inputs: Vec<String> = Vec::new();
     let mut i = 0;
     while i < paths.len() {
@@ -65,7 +69,7 @@ fn profile(paths: &[(&str, u32, &str, &str)], modes: &str) -> Profile {
 }
 
 /// `count` paths of `device` in Default on buttons `from`.., named `<prefix>1`...
-fn of(
+pub(super) fn of(
     device: &'static str,
     prefix: &str,
     from: u32,
@@ -76,7 +80,10 @@ fn of(
         .collect()
 }
 
-fn chart_of(groups: &[Vec<(&'static str, u32, &'static str, String)>], modes: &str) -> Chart {
+pub(super) fn chart_of(
+    groups: &[Vec<(&'static str, u32, &'static str, String)>],
+    modes: &str,
+) -> Chart {
     let all: Vec<(&str, u32, &str, &str)> = groups
         .iter()
         .flatten()
@@ -85,27 +92,62 @@ fn chart_of(groups: &[Vec<(&'static str, u32, &'static str, String)>], modes: &s
     Chart::new(profile(&all, modes))
 }
 
-/// A profile with what a layout reads of it.
-struct Chart {
-    profile: Profile,
-    graph: FlowGraph,
-    placed: HashMap<BoxId, Place>,
+/// A profile with what a layout reads of it, and the gates the person joined.
+pub(super) struct Chart {
+    pub(super) profile: Profile,
+    pub(super) graph: FlowGraph,
+    pub(super) placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
     heights: HashMap<BoxId, i32>,
+    /// Every Mode and Claim gate of every mode joined and placed by the rules, unless a test
+    /// sets its own.
+    pub(super) joined: Vec<Joined>,
+}
+
+/// Every mode's Mode gate and each of its devices' Claim gate, joined with no place.
+pub(super) fn every_gate(profile: &Profile) -> Vec<Joined> {
+    let mut out = Vec::new();
+    for mode in &profile.modes {
+        out.push(Joined {
+            id: format!("mode-{}", mode.name),
+            mode: mode.name.clone(),
+            kind: GateKind::Mode,
+            device: None,
+            place: None,
+        });
+        let mut devices: Vec<String> = Vec::new();
+        for input in profile.inputs.iter().filter(|i| i.mode == mode.name) {
+            let device = crate::profile_model::normalize_uuid(&input.device_id);
+            if !devices.contains(&device) {
+                devices.push(device);
+            }
+        }
+        for device in devices {
+            out.push(Joined {
+                id: format!("claim-{}-{device}", mode.name),
+                mode: mode.name.clone(),
+                kind: GateKind::Claim,
+                device: Some(device),
+                place: None,
+            });
+        }
+    }
+    out
 }
 
 impl Chart {
-    fn new(profile: Profile) -> Self {
+    pub(super) fn new(profile: Profile) -> Self {
         Self {
             graph: FlowGraph::of(&profile),
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
             heights: HashMap::new(),
+            joined: every_gate(&profile),
             profile,
         }
     }
 
-    fn input(&self, shown: Shown) -> LayoutInput<'_> {
+    pub(super) fn input(&self, shown: Shown) -> LayoutInput<'_> {
         LayoutInput {
             graph: &self.graph,
             modes: &self.profile.modes,
@@ -117,20 +159,20 @@ impl Chart {
     }
 
     /// The view of everything, its gates gathered; the starts in `xbox` end only at an Xbox pad.
-    fn gathered(&self, xbox: &[&str], paused: bool) -> Laid {
+    pub(super) fn gathered(&self, xbox: &[&str], paused: bool) -> Laid {
         self.gathered_in(Shown::Everything, xbox, paused)
     }
 
     fn gathered_in(&self, shown: Shown, xbox: &[&str], paused: bool) -> Laid {
         let mut laid = lay_out(&self.input(shown));
         let rows = rows_of(&self.graph, &laid, xbox);
-        central::gather(&mut laid, &rows, paused);
+        central::gather(&mut laid, &rows, &self.joined, paused);
         laid
     }
 }
 
 /// The drawn paths of `laid`, in each lane's drawing order (by band top), as the chart makes them.
-fn rows_of(graph: &FlowGraph, laid: &Laid, xbox: &[&str]) -> Vec<GateRow> {
+pub(super) fn rows_of(graph: &FlowGraph, laid: &Laid, xbox: &[&str]) -> Vec<GateRow> {
     let mut drawn: Vec<(usize, i32, GateRow)> = graph
         .starts()
         .iter()
@@ -151,40 +193,40 @@ fn rows_of(graph: &FlowGraph, laid: &Laid, xbox: &[&str]) -> Vec<GateRow> {
     drawn.into_iter().map(|(_, _, row)| row).collect()
 }
 
-fn at(laid: &Laid, id: &str) -> Place {
+pub(super) fn at(laid: &Laid, id: &str) -> Place {
     *laid
         .places
         .get(id)
         .unwrap_or_else(|| panic!("{id} is not drawn"))
 }
 
-fn place(x: i32, y: i32) -> Place {
+pub(super) fn place(x: i32, y: i32) -> Place {
     Place { x, y }
 }
 
-fn gates(laid: &Laid, lane: usize, kind: GateKind) -> Vec<&CentralGate> {
+pub(super) fn gates(laid: &Laid, lane: usize, kind: GateKind) -> Vec<&CentralGate> {
     laid.central
         .iter()
         .filter(|gate| gate.lane == lane && gate.kind == kind)
         .collect()
 }
 
-fn only(laid: &Laid, lane: usize, kind: GateKind) -> &CentralGate {
+pub(super) fn only(laid: &Laid, lane: usize, kind: GateKind) -> &CentralGate {
     let found = gates(laid, lane, kind);
     assert_eq!(found.len(), 1, "{kind:?} gates in lane {lane}: {found:?}");
     found[0]
 }
 
-fn numbers(gate: &CentralGate) -> Vec<u32> {
+pub(super) fn numbers(gate: &CentralGate) -> Vec<u32> {
     gate.rows.iter().map(|row| row.number).collect()
 }
 
-fn starts(gate: &CentralGate) -> Vec<&str> {
+pub(super) fn starts(gate: &CentralGate) -> Vec<&str> {
     gate.rows.iter().map(|row| row.start.as_str()).collect()
 }
 
 /// The y of path `number`'s points on `gate`.
-fn point_y(gate: &CentralGate, number: u32) -> i32 {
+pub(super) fn point_y(gate: &CentralGate, number: u32) -> i32 {
     let row = gate
         .rows
         .iter()
@@ -199,7 +241,7 @@ fn last_row(laid: &Laid, lane: usize) -> i32 {
     laid.lanes[lane].top + laid.lanes[lane].height - LANE_FOOT
 }
 
-fn bottom(gate: &CentralGate) -> i32 {
+pub(super) fn bottom(gate: &CentralGate) -> i32 {
     gate.place.y + gate.size.h
 }
 
@@ -412,15 +454,24 @@ fn paused_adds_a_pause_column_and_saved_places_do_not_move() {
     );
 }
 
-/// 2.3 (L20): while paused, an Xbox-only path's Pause point is at its Mode point's height.
+/// 2.9 (the user, 2026-12-24: "yes, add the Pause central box after the Claim box"): while
+/// paused, the Pause gate drawn once is for the Claim gate's paths; an Xbox-only path is in no
+/// Claim gate, so it keeps its own Pause gate, kept clear of the one drawn once.
 #[test]
-fn an_xbox_only_paths_pause_point_follows_its_mode_point() {
+fn an_xbox_only_path_keeps_its_own_pause_gate() {
     let chart = chart_of(&[of(DEV, "s", 1, 6)], "<mode>Default</mode>");
     let laid = chart.gathered(&["s3"], true);
-    let mode = only(&laid, 0, GateKind::Mode);
+    let claim = only(&laid, 0, GateKind::Claim);
     let pause = only(&laid, 0, GateKind::Pause);
-    assert_eq!(numbers(pause), vec![1, 2, 3, 4, 5, 6]);
-    assert_eq!(point_y(pause, 3), point_y(mode, 3));
+    assert_eq!(numbers(pause), vec![1, 2, 4, 5, 6]);
+    assert_eq!(pause.place, place(claim.place.x + COLUMN, claim.place.y));
+    let own = laid.pause_gates["s3"];
+    assert_eq!(laid.pause_gates.len(), 1);
+    assert_eq!(own.x, pause.place.x);
+    assert!(
+        own.y >= bottom(pause) + 8 || own.y + BOX.h + 8 <= pause.place.y,
+        "{own:?} overlaps {pause:?}"
+    );
 }
 
 /// 2.3 (D-7): the T.16000M Claim gate's points 1-5 are at the Mode gate's points 1-5 heights,
@@ -527,7 +578,7 @@ fn the_same_chart_gives_the_same_gates() {
         assert_eq!(one.gathered(&["s2"], paused), two.gathered(&["s2"], paused));
         let mut again = one.gathered(&["s2"], paused);
         let rows = rows_of(&one.graph, &again, &["s2"]);
-        central::gather(&mut again, &rows, paused);
+        central::gather(&mut again, &rows, &one.joined, paused);
         assert_eq!(
             again,
             one.gathered(&["s2"], paused),
