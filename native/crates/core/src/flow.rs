@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Boxes, connections and places (16 S1, S2): a binding is boxes joined by connections, saved in
+//! the profile (format 17), and no box keeps a list of actions. A binding start (`<binding id>`)
+//! is the control's box; every other box is an `<action>` of the library.
+//!
+//! The one owner of each job: [`xml`] reads and writes a box's three non-setting children
+//! (`<place>`, `<connect>`, `<lane>`), [`graph`] is the one walker of connections, and
+//! [`places`] takes places out before anything compares two copies (16 S97).
+
+pub mod graph;
+pub mod places;
+pub mod xml;
+
+pub use graph::FlowGraph;
+pub use places::{strip_places, strip_places_text};
+pub use xml::{
+    add_connection, connections_of, lane_of, move_connection, place_of, remap_ids,
+    remove_connection, set_lane, set_place, settings_of, with_settings,
+};
+
+/// A box's id, or a binding start's id.
+pub type BoxId = String;
+/// A connection's id.
+pub type ConnectionId = String;
+
+/// The point of a start, and of every box with one point.
+pub const OUT: &str = "out";
+
+/// One connection leaving the box `from` at its point `point` for the box `to` (16 S2).
+/// `order` is its number on that point, from 1 (16 S19, S20).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct BoxConnection {
+    pub id: ConnectionId,
+    pub from: BoxId,
+    pub point: String,
+    pub to: BoxId,
+    pub order: u32,
+}
+
+/// A box's saved place on the chart, in chart units (16 S96).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct Place {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// The mode lane of a box no connection reaches (04 S14), and the start it came from when it
+/// belonged to a binding.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Lane {
+    pub mode: String,
+    pub binding: Option<BoxId>,
+}
+
+/// One binding start of an input: its control, its mode and its place `n` among the input's
+/// starts, from 1 (the `BindingId.n`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct StartRef {
+    pub device: String,
+    pub input_type: String,
+    pub input_id: String,
+    pub mode: String,
+    pub start: BoxId,
+    pub n: u32,
+}

@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The walker of connections, on graphs built by hand with `FlowGraph::from_parts`. `test-box`
+//! is an undeclared kind (its points are its connections' points in file order); `wait` is the
+//! Wait box; `tempo`'s points (short, then long) come from the registry's frozen table.
+
+use super::*;
+use crate::profile_xml::parse_element;
+
+fn start(id: &str, n: u32) -> StartRef {
+    StartRef {
+        device: "11111111-1111-4111-8111-111111111111".to_owned(),
+        input_type: "button".to_owned(),
+        input_id: n.to_string(),
+        mode: "Default".to_owned(),
+        start: id.to_owned(),
+        n,
+    }
+}
+
+/// A start with one connection to each of `to`, numbered in order.
+fn start_to(id: &str, n: u32, to: &[&str]) -> (StartRef, Vec<BoxConnection>) {
+    let connections = to
+        .iter()
+        .enumerate()
+        .map(|(i, to)| BoxConnection {
+            id: format!("{id}-{to}"),
+            from: id.to_owned(),
+            point: OUT.to_owned(),
+            to: (*to).to_owned(),
+            order: u32::try_from(i + 1).unwrap(),
+        })
+        .collect();
+    (start(id, n), connections)
+}
+
+/// A box of `kind` with a connection from point `out` to each of `to`; a connection's id is
+/// `<from>-<to>`.
+fn node(id: &str, kind: &str, to: &[&str]) -> String {
+    let connects: String = to
+        .iter()
+        .map(|to| format!(r#"<connect id="{id}-{to}" point="out" to="{to}"/>"#))
+        .collect();
+    format!(r#"<action id="{id}" type="{kind}">{connects}</action>"#)
+}
+
+fn boxes(nodes: &[String]) -> Vec<Element> {
+    let library = parse_element(&format!("<library>{}</library>", nodes.concat())).unwrap();
+    library.elements().cloned().collect()
+}
+
+fn graph(starts: Vec<(StartRef, Vec<BoxConnection>)>, nodes: &[String]) -> FlowGraph {
+    FlowGraph::from_parts(starts, &boxes(nodes))
+}
+
+fn ids(list: &[&str]) -> Vec<BoxId> {
+    list.iter().map(|id| (*id).to_owned()).collect()
+}
+
+fn set(list: &[&str]) -> HashSet<String> {
+    list.iter().map(|id| (*id).to_owned()).collect()
+}
+
+#[test]
+fn reach_on_a_looped_graph_ends_and_lists_each_box_once() {
+    // s1 → a → b → c → a (a loop with no Wait box, as a damaged file may hold), and a → d.
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[
+            node("a", "test-box", &["b", "d"]),
+            node("b", "test-box", &["c"]),
+            node("c", "test-box", &["a"]),
+            node("d", "test-box", &[]),
+        ],
+    );
+    assert_eq!(g.reach(&["s1"]), ids(&["a", "b", "c", "d"]));
+    assert_eq!(g.reach(&["c"]), ids(&["c", "a", "b", "d"]));
+    assert_eq!(g.reach(&["d", "s1", "d"]), ids(&["d", "a", "b", "c"]));
+    assert_eq!(g.reach(&["missing"]), Vec::<BoxId>::new());
+}
+
+#[test]
+fn reach_runs_each_connection_to_its_end_before_the_next() {
+    // 16 S19: s1's first connection goes to a, whose whole path runs before s1's second (to e).
+    let g = graph(
+        vec![start_to("s1", 1, &["a", "e"])],
+        &[
+            node("e", "test-box", &[]),
+            node("a", "test-box", &["b"]),
+            node("b", "test-box", &["c"]),
+            node("c", "test-box", &[]),
+        ],
+    );
+    assert_eq!(g.reach(&["s1"]), ids(&["a", "b", "c", "e"]));
+}
+
+#[test]
+fn would_loop_without_wait_is_true_for_a_to_b_to_a_and_false_through_a_wait() {
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[node("a", "test-box", &["b"]), node("b", "test-box", &[])],
+    );
+    assert!(g.would_loop_without_wait("b", "a"));
+    assert!(g.would_loop_without_wait("a", "a"), "a box to itself");
+    assert!(
+        !g.would_loop_without_wait("a", "b"),
+        "a second a → b is no loop"
+    );
+    assert!(
+        !g.would_loop_without_wait("s1", "b"),
+        "nothing leads into a start"
+    );
+    assert!(!g.would_loop_without_wait("b", "missing"));
+
+    // a → w (a Wait box) → b: b → a would loop through the Wait box.
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[
+            node("a", "test-box", &["w"]),
+            node("w", "wait", &["b"]),
+            node("b", "test-box", &[]),
+        ],
+    );
+    assert!(!g.would_loop_without_wait("b", "a"));
+    assert!(!g.would_loop_without_wait("b", "w"), "into the Wait box");
+    assert!(!g.would_loop_without_wait("w", "a"), "out of the Wait box");
+    assert!(!g.would_loop_without_wait("w", "w"));
+
+    // Two ways back from b to a, one through the Wait box and one not: still a loop without one.
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[
+            node("a", "test-box", &["w", "x"]),
+            node("w", "wait", &["b"]),
+            node("x", "test-box", &["b"]),
+            node("b", "test-box", &[]),
+        ],
+    );
+    assert!(g.would_loop_without_wait("b", "a"));
+}
+
+#[test]
+fn loops_without_wait_on_a_three_box_loop_lists_its_boxes() {
+    let g = graph(
+        vec![start_to("s1", 1, &["a"]), start_to("s2", 2, &["w"])],
+        &[
+            node("a", "test-box", &["b"]),
+            node("b", "test-box", &["c", "d"]),
+            node("c", "test-box", &["a"]),
+            node("d", "test-box", &[]),
+            // A loop through a Wait box is allowed (16 S24).
+            node("w", "wait", &["x"]),
+            node("x", "test-box", &["w"]),
+            // A box connected to itself.
+            node("e", "test-box", &["e"]),
+        ],
+    );
+    assert_eq!(
+        g.loops_without_wait(),
+        vec![ids(&["a", "b", "c"]), ids(&["e"])]
+    );
+}
+
+#[test]
+fn loops_without_wait_name_each_loop_in_walk_order_from_its_first_box() {
+    // Given in the order c, a, b: the loop starts at c and is walked c → a → b.
+    let g = graph(
+        vec![],
+        &[
+            node("c", "test-box", &["a"]),
+            node("a", "test-box", &["b"]),
+            node("b", "test-box", &["c"]),
+            node("p", "test-box", &["q"]),
+            node("q", "test-box", &["p"]),
+        ],
+    );
+    assert_eq!(
+        g.loops_without_wait(),
+        vec![ids(&["c", "a", "b"]), ids(&["p", "q"])]
+    );
+    assert!(graph(vec![], &[node("w", "wait", &["w"])])
+        .loops_without_wait()
+        .is_empty());
+}
+
+#[test]
+fn a_long_chain_and_a_long_loop_are_walked_without_deep_recursion() {
+    // 06 S200: no walk recurses, so a chain of 50 000 boxes neither hangs nor overflows.
+    let count = 50_000;
+    let nodes: Vec<String> = (0..count)
+        .map(|i| {
+            node(
+                &format!("b{i}"),
+                "test-box",
+                &[&format!("b{}", (i + 1) % count)],
+            )
+        })
+        .collect();
+    let g = graph(vec![start_to("s1", 1, &["b0"])], &nodes);
+    assert_eq!(g.reach(&["s1"]).len(), count);
+    let loops = g.loops_without_wait();
+    assert_eq!(loops.len(), 1);
+    assert_eq!(loops[0].len(), count);
+    assert!(g.would_loop_without_wait("b5", "b6"));
+    assert!(g.loop_returns().is_empty());
+}
+
+#[test]
+fn loop_returns_name_the_connection_that_closes_a_loop_through_a_wait_box() {
+    // Entered at the Wait box: s1 → w → x → w; the return is x → w.
+    let g = graph(
+        vec![start_to("s1", 1, &["w"])],
+        &[node("w", "wait", &["x"]), node("x", "test-box", &["w"])],
+    );
+    assert_eq!(g.loop_returns(), set(&["x-w"]));
+
+    // Entered before it: s1 → a → w → a; the Wait box sends back to the earlier box (16 S79).
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[node("a", "test-box", &["w"]), node("w", "wait", &["a"])],
+    );
+    assert_eq!(g.loop_returns(), set(&["w-a"]));
+
+    // A loop no start reaches is walked from its box no connection reaches.
+    let g = graph(
+        vec![],
+        &[
+            node("x", "test-box", &["w"]),
+            node("w", "wait", &["x"]),
+            node("in", "test-box", &["w"]),
+        ],
+    );
+    assert_eq!(g.loop_returns(), set(&["x-w"]));
+
+    // A loop without a Wait box has no return.
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[node("a", "test-box", &["b"]), node("b", "test-box", &["a"])],
+    );
+    assert!(g.loop_returns().is_empty());
+}
+
+#[test]
+fn out_and_outs_follow_the_kinds_point_order_then_the_numbers() {
+    let tempo = r#"<action id="t" type="tempo">
+        <connect id="l1" point="long" to="x"/>
+        <connect id="s1" point="short" to="y"/>
+        <connect id="l2" point="long" to="z"/>
+        <connect id="s2" point="short" to="x"/>
+    </action>"#;
+    let g = graph(
+        vec![start_to("st", 1, &["t"])],
+        &[
+            tempo.to_owned(),
+            node("x", "test-box", &[]),
+            node("y", "test-box", &[]),
+            node("z", "test-box", &[]),
+        ],
+    );
+    let named = |list: Vec<&BoxConnection>| -> Vec<(String, u32)> {
+        list.into_iter().map(|c| (c.id.clone(), c.order)).collect()
+    };
+    assert_eq!(
+        named(g.outs("t")),
+        [("s1", 1), ("s2", 2), ("l1", 1), ("l2", 2)].map(|(id, n)| (id.to_owned(), n))
+    );
+    assert_eq!(
+        named(g.out("t", "long").iter().collect()),
+        [("l1".to_owned(), 1), ("l2".to_owned(), 2)]
+    );
+    assert!(g.out("t", "nowhere").is_empty());
+    assert!(g.out("missing", OUT).is_empty());
+    assert_eq!(g.out("st", OUT).len(), 1);
+    assert_eq!(g.out("st", OUT)[0].from, "st");
+
+    let into_x: Vec<&str> = g.ins("x").iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(into_x, ["s2", "l1"]);
+    assert_eq!(g.ins("t").len(), 1);
+    assert!(g.ins("st").is_empty());
+}
+
+#[test]
+fn a_start_connection_takes_its_from_from_the_start() {
+    let mut list = start_to("s1", 1, &["a"]);
+    list.1[0].from = "someone-else".to_owned();
+    let g = graph(vec![list], &[node("a", "test-box", &[])]);
+    assert_eq!(g.ins("a")[0].from, "s1");
+    assert_eq!(g.starts_reaching("a"), vec![start("s1", 1)]);
+}
+
+#[test]
+fn kind_is_the_boxs_type_and_none_for_a_start() {
+    let g = graph(
+        vec![start_to("s1", 1, &["w"])],
+        &[node("w", "wait", &[]), node("w", "test-box", &[])],
+    );
+    assert_eq!(
+        g.kind("w"),
+        Some("wait"),
+        "the first box with an id is kept"
+    );
+    assert_eq!(g.kind("s1"), None);
+    assert_eq!(g.kind("missing"), None);
+    assert_eq!(g.boxes(), ids(&["w"]).as_slice());
+    assert_eq!(g.starts(), &[start("s1", 1)]);
+}
+
+#[test]
+fn starts_reaching_lists_the_users_of_a_shared_box_in_start_order() {
+    let g = graph(
+        vec![
+            start_to("s1", 1, &["a"]),
+            start_to("s2", 2, &["b"]),
+            start_to("s3", 3, &["d"]),
+        ],
+        &[
+            node("a", "test-box", &["c"]),
+            node("b", "test-box", &["c"]),
+            node("c", "test-box", &["b"]),
+            node("d", "test-box", &[]),
+        ],
+    );
+    assert_eq!(g.starts_reaching("c"), vec![start("s1", 1), start("s2", 2)]);
+    assert_eq!(g.starts_reaching("d"), vec![start("s3", 3)]);
+    assert!(g.starts_reaching("missing").is_empty());
+}
+
+#[test]
+fn on_paths_to_keeps_only_the_way_to_a_target() {
+    // 06 S36: while paused, s1 runs only a → p (p keeps running); v and its box after are left.
+    let g = graph(
+        vec![start_to("s1", 1, &["a", "v"])],
+        &[
+            node("a", "test-box", &["p", "v"]),
+            node("p", "pause-resume", &[]),
+            node("v", "test-box", &["after"]),
+            node("after", "test-box", &[]),
+        ],
+    );
+    let keeps_running = |id: &str| id == "p";
+    assert_eq!(g.on_paths_to("s1", &keeps_running), set(&["a", "p"]));
+    assert!(g.on_paths_to("s1", &|_: &str| false).is_empty());
+    assert_eq!(
+        g.on_paths_to("v", &|id: &str| id == "after"),
+        set(&["v", "after"])
+    );
+}
+
+#[test]
+fn unreached_lists_the_boxes_no_connection_reaches() {
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[
+            node("a", "test-box", &[]),
+            node("b", "test-box", &["c"]),
+            node("c", "test-box", &[]),
+            node("d", "test-box", &["d"]),
+        ],
+    );
+    assert_eq!(g.unreached(), ids(&["b"]));
+}
+
+#[test]
+fn a_connection_to_a_missing_box_is_kept_but_leads_nowhere() {
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[node("a", "test-box", &["gone"])],
+    );
+    assert_eq!(g.reach(&["s1"]), ids(&["a"]));
+    assert_eq!(g.outs("a").len(), 1);
+    assert_eq!(g.ins("gone").len(), 1);
+    assert!(g.loops_without_wait().is_empty());
+    assert!(g.loop_returns().is_empty());
+}

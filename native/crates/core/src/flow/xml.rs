@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The one reader and writer of a box's three non-setting children: `<place x y>`,
+//! `<connect id point to>` and `<lane mode binding?>`. They come after the settings, in that
+//! order. Every function works on a start (`<binding>`) as well as on a box (`<action>`): a
+//! start has one point, [`OUT`], so its `<connect>` has no `point` attribute.
+//!
+//! The order of the connections on one point is their order in the file (16 S19, S20): the
+//! connections are kept grouped by point in the kind's point order, so their numbers need no
+//! attribute and close up when one is removed.
+
+use std::collections::HashMap;
+
+use super::{BoxConnection, Lane, Place, OUT};
+use crate::action_registry;
+use crate::profile_xml::{Element, Node};
+
+const PLACE: &str = "place";
+const CONNECT: &str = "connect";
+const LANE: &str = "lane";
+const START: &str = "binding";
+
+/// The connections leaving this box or start, in file order, each numbered on its point from 1.
+/// `from` is the element's `id`; a `<connect>` with no `point` leaves from [`OUT`].
+pub fn connections_of(action: &Element) -> Vec<BoxConnection> {
+    let from = action.attribute("id").unwrap_or_default();
+    let mut counts: HashMap<String, u32> = HashMap::new();
+    connects(action)
+        .map(|connect| {
+            let point = point_of(action, connect).to_owned();
+            let order = counts.entry(point.clone()).or_insert(0);
+            *order += 1;
+            BoxConnection {
+                id: connect.attribute("id").unwrap_or_default().to_owned(),
+                from: from.to_owned(),
+                point,
+                to: connect.attribute("to").unwrap_or_default().to_owned(),
+                order: *order,
+            }
+        })
+        .collect()
+}
+
+/// The saved place of a box or start; None when it has none or it isn't two whole numbers (the
+/// box is then laid out automatically, 16 S96).
+pub fn place_of(element: &Element) -> Option<Place> {
+    let place = element.child(PLACE)?;
+    let number = |name: &str| place.attribute(name)?.trim().parse::<i32>().ok();
+    Some(Place {
+        x: number("x")?,
+        y: number("y")?,
+    })
+}
+
+/// Sets the saved place (None removes it). It goes after the settings, before the connections.
+pub fn set_place(element: &mut Element, place: Option<Place>) {
+    remove_children(element, PLACE);
+    if let Some(place) = place {
+        let mut node = Element::new(PLACE);
+        node.set_attribute("x", &place.x.to_string());
+        node.set_attribute("y", &place.y.to_string());
+        let at = element
+            .children
+            .iter()
+            .position(|child| is_child(child, CONNECT) || is_child(child, LANE))
+            .unwrap_or(element.children.len());
+        element.children.insert(at, Node::Element(node));
+    }
+}
+
+/// The mode lane of a box no connection reaches (04 S14). An empty `binding` counts as none.
+pub fn lane_of(action: &Element) -> Option<Lane> {
+    let lane = action.child(LANE)?;
+    Some(Lane {
+        mode: lane.attribute("mode").unwrap_or_default().to_owned(),
+        binding: lane
+            .attribute("binding")
+            .filter(|binding| !binding.is_empty())
+            .map(str::to_owned),
+    })
+}
+
+/// Sets the mode lane (None removes it). It is the last child.
+pub fn set_lane(action: &mut Element, lane: Option<Lane>) {
+    remove_children(action, LANE);
+    if let Some(lane) = lane {
+        let mut node = Element::new(LANE);
+        node.set_attribute("mode", &lane.mode);
+        if let Some(binding) = &lane.binding {
+            node.set_attribute("binding", binding);
+        }
+        action.children.push(Node::Element(node));
+    }
+}
+
+/// Adds the connection `id` from `point` to the box `to`. `at` is its number on that point, from
+/// 1 (the connections from there on move one later); None, or a number past the end, makes it the
+/// last (16 S20). A point with no connection yet takes its place in the kind's point order, so
+/// the connections stay grouped by point. On a start the point is always [`OUT`] and is not
+/// written.
+pub fn add_connection(action: &mut Element, id: &str, point: &str, to: &str, at: Option<u32>) {
+    let start = is_start(action);
+    let point = if start { OUT } else { point };
+    let mut connect = Element::new(CONNECT);
+    connect.set_attribute("id", id);
+    if !start {
+        connect.set_attribute("point", point);
+    }
+    connect.set_attribute("to", to);
+    let index = insert_index(action, point, at);
+    action.children.insert(index, Node::Element(connect));
+}
+
+/// Removes the connection `id`; the later ones on its point close up (16 S20). False when the
+/// box has no such connection.
+pub fn remove_connection(action: &mut Element, id: &str) -> bool {
+    match connect_index(action, id) {
+        Some(index) => {
+            action.children.remove(index);
+            true
+        }
+        None => false,
+    }
+}
+
+/// Moves the connection `id` one earlier or one later among the connections of its point
+/// (16 S21). False when it is already first (or last), or the box has no such connection.
+pub fn move_connection(action: &mut Element, id: &str, earlier: bool) -> bool {
+    let Some(index) = connect_index(action, id) else {
+        return false;
+    };
+    let point = match &action.children[index] {
+        Node::Element(connect) => point_of(action, connect).to_owned(),
+        Node::Text(_) => return false,
+    };
+    let same = point_indexes(action, &point);
+    let Some(k) = same.iter().position(|&i| i == index) else {
+        return false;
+    };
+    let other = if earlier {
+        k.checked_sub(1)
+    } else {
+        Some(k + 1).filter(|&next| next < same.len())
+    };
+    match other {
+        Some(other) => {
+            action.children.swap(index, same[other]);
+            true
+        }
+        None => false,
+    }
+}
+
+/// The element without its `<place>`, `<connect>` and `<lane>`: the box's settings, as a
+/// settings dialog sees them.
+pub fn settings_of(action: &Element) -> Element {
+    Element {
+        tag: action.tag.clone(),
+        attributes: action.attributes.clone(),
+        children: action
+            .children
+            .iter()
+            .filter(|node| !is_flow_child(node))
+            .cloned()
+            .collect(),
+    }
+}
+
+/// The box `action` with the settings of `settings`: the tag, the attributes (its id and kind),
+/// the place, the connections and the lane stay `action`'s, so the OK of a settings dialog
+/// writes only settings.
+pub fn with_settings(action: &Element, settings: &Element) -> Element {
+    let kept = settings.children.iter().filter(|node| !is_flow_child(node));
+    let flow = action.children.iter().filter(|node| is_flow_child(node));
+    Element {
+        tag: action.tag.clone(),
+        attributes: action.attributes.clone(),
+        children: kept.chain(flow).cloned().collect(),
+    }
+}
+
+/// Gives new ids, at any depth under `element`: a `<connect>`'s `to` (a box id) and `id` (a
+/// connection id), and a `<lane>`'s `binding` (a start id). Ids `map` doesn't hold stay. The id of
+/// a box or start itself is its owner's to change (packs, Duplicate, History restore).
+pub fn remap_ids(element: &mut Element, map: &HashMap<String, String>) {
+    let names: &[&str] = match element.tag.as_str() {
+        CONNECT => &["to", "id"],
+        LANE => &["binding"],
+        _ => &[],
+    };
+    for (name, value) in &mut element.attributes {
+        if names.contains(&name.as_str()) {
+            if let Some(new) = map.get(value.as_str()) {
+                value.clone_from(new);
+            }
+        }
+    }
+    for node in &mut element.children {
+        if let Node::Element(child) = node {
+            remap_ids(child, map);
+        }
+    }
+}
+
+fn is_start(element: &Element) -> bool {
+    element.tag == START
+}
+
+fn is_child(node: &Node, tag: &str) -> bool {
+    matches!(node, Node::Element(element) if element.tag == tag)
+}
+
+fn is_flow_child(node: &Node) -> bool {
+    is_child(node, PLACE) || is_child(node, CONNECT) || is_child(node, LANE)
+}
+
+fn connects(action: &Element) -> impl Iterator<Item = &Element> {
+    action.elements().filter(|element| element.tag == CONNECT)
+}
+
+/// The point a `<connect>` leaves from: always [`OUT`] on a start, else its `point` ([`OUT`]
+/// when it has none).
+fn point_of<'a>(action: &Element, connect: &'a Element) -> &'a str {
+    if is_start(action) {
+        return OUT;
+    }
+    connect.attribute("point").unwrap_or(OUT)
+}
+
+fn remove_children(element: &mut Element, tag: &str) {
+    element.children.retain(|node| !is_child(node, tag));
+}
+
+fn connect_index(action: &Element, id: &str) -> Option<usize> {
+    action.children.iter().position(|node| {
+        matches!(node, Node::Element(element)
+            if element.tag == CONNECT && element.attribute("id") == Some(id))
+    })
+}
+
+/// The child indexes of the connections on `point`, in file order.
+fn point_indexes(action: &Element, point: &str) -> Vec<usize> {
+    action
+        .children
+        .iter()
+        .enumerate()
+        .filter_map(|(index, node)| match node {
+            Node::Element(connect) if connect.tag == CONNECT => {
+                (point_of(action, connect) == point).then_some(index)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Where a new connection on `point` goes among the children (see [`add_connection`]).
+fn insert_index(action: &Element, point: &str, at: Option<u32>) -> usize {
+    let same = point_indexes(action, point);
+    if let Some(&last) = same.last() {
+        let number = at.unwrap_or(u32::MAX).max(1) as usize;
+        return same.get(number - 1).copied().unwrap_or(last + 1);
+    }
+    let order = point_order(action);
+    let rank = |name: &str| {
+        order
+            .iter()
+            .position(|known| known == name)
+            .unwrap_or(order.len())
+    };
+    let new_rank = rank(point);
+    let mut after_last = None;
+    for (index, node) in action.children.iter().enumerate() {
+        if let Node::Element(connect) = node {
+            if connect.tag == CONNECT {
+                if rank(point_of(action, connect)) > new_rank {
+                    return index;
+                }
+                after_last = Some(index + 1);
+            }
+        }
+    }
+    after_last.unwrap_or_else(|| {
+        action
+            .children
+            .iter()
+            .position(|node| is_child(node, LANE))
+            .unwrap_or(action.children.len())
+    })
+}
+
+/// The box's points in its kind's order (the registry's; an undeclared kind's are its
+/// connections' points in file order).
+fn point_order(action: &Element) -> Vec<String> {
+    if is_start(action) {
+        return vec![OUT.to_owned()];
+    }
+    let kind = action.attribute("type").unwrap_or_default();
+    action_registry::point_names(kind, action)
+}
+
+#[cfg(test)]
+mod tests;
