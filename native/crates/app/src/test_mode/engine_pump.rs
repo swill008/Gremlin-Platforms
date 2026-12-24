@@ -335,7 +335,7 @@ impl Engine {
     /// Waits (real time, bounded by [`INPUT_WAIT`]) until the program's device list has
     /// (`present`) or hasn't the device (13 S47): the pump has handed the driver's event on and
     /// the hot-plug's update has followed it, as for a real plug. False if that took longer,
-    /// or before the event listener's hot-plug exists.
+    /// once the hot-plug is terminated, or before the event listener's hot-plug exists.
     pub(super) fn wait_listed(&self, guid: Guid, present: bool) -> bool {
         let hot_plug = lock(&self.hot_plug).clone();
         hot_plug.is_some_and(|h| h.wait_listed(&guid_text(&guid), present, INPUT_WAIT))
