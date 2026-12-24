@@ -12,6 +12,7 @@
 //! The saved text has the old program's form: only the actions an input uses are written.
 
 mod box_drafts;
+mod box_mode;
 mod devices;
 mod flow_edit;
 mod flow_insert;
@@ -34,6 +35,8 @@ pub mod validity;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_box_mode;
 #[cfg(test)]
 mod tests_flow_edit;
 #[cfg(test)]
