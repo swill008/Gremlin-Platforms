@@ -16,6 +16,15 @@ use super::{
 /// list of actions (04 S25). Once the converter goes they get the "only version 17" sentence.
 const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
 
+/// What a file nested deeper than [`MAX_DEPTH`] says (F7: refused, never a stack overflow).
+pub const NESTED_TOO_DEEPLY_SENTENCE: &str = "This file is nested too deeply to read.";
+
+/// The most levels of elements the reader takes, the root counted as 1. The deepest file the
+/// program writes has 8; the reader and what works on its trees (each walks one level per
+/// call) stay well inside Windows' 1 MB main-thread stack at this depth (about 2,500 levels
+/// overflowed it).
+pub const MAX_DEPTH: usize = 256;
+
 /// Reads a profile file's text (a leading byte order mark is allowed).
 pub fn read(text: &str) -> Result<Profile> {
     read_with_warnings(text).map(|(profile, _)| profile)
@@ -168,10 +177,17 @@ pub fn parse_element(text: &str) -> Result<Element> {
                 "The profile's XML can't be read: {e}"
             )))
         })?;
-    Ok(convert(doc.root_element()))
+    // UNLOGGED: like the parser's error, the caller logs why the file can't be read.
+    convert(doc.root_element(), 1)
+        .ok_or_else(|| GremlinError::Profile(ErrorText::unlogged(NESTED_TOO_DEEPLY_SENTENCE)))
 }
 
-fn convert(node: roxmltree::Node<'_, '_>) -> Element {
+/// One element and what it holds, `depth` levels down (the root is 1); None when an element is
+/// deeper than [`MAX_DEPTH`] (F7): the file is refused, the walk never runs out of stack.
+fn convert(node: roxmltree::Node<'_, '_>, depth: usize) -> Option<Element> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
     let tag = node.tag_name();
     let mut element = Element::new(&qualified(tag.namespace(), tag.name()));
     element.attributes = node
@@ -180,7 +196,9 @@ fn convert(node: roxmltree::Node<'_, '_>) -> Element {
         .collect();
     for child in node.children() {
         if child.is_element() {
-            element.children.push(Node::Element(convert(child)));
+            element
+                .children
+                .push(Node::Element(convert(child, depth + 1)?));
         } else if let Some(text) = child.text().filter(|_| child.is_text()) {
             match element.children.last_mut() {
                 Some(Node::Text(last)) => last.push_str(text),
@@ -199,7 +217,7 @@ fn convert(node: roxmltree::Node<'_, '_>) -> Element {
     element
         .children
         .retain(|n| !matches!(n, Node::Text(t) if t.is_empty()));
-    element
+    Some(element)
 }
 
 /// ElementTree's name for a namespaced tag or attribute: `{uri}local`.

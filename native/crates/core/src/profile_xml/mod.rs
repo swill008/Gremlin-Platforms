@@ -23,7 +23,10 @@ mod tests;
 mod tests_v17;
 
 pub(crate) use read::{canonical_ids, read_input};
-pub use read::{is_old_layout, mode_warnings, parse_element, read, read_with_warnings};
+pub use read::{
+    is_old_layout, mode_warnings, parse_element, read, read_with_warnings, MAX_DEPTH,
+    NESTED_TOO_DEEPLY_SENTENCE,
+};
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]
 pub use write::to_file_bytes;

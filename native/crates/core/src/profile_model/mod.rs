@@ -35,6 +35,8 @@ pub mod validity;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_damaged;
+#[cfg(test)]
 mod tests_flow_edit;
 #[cfg(test)]
 mod tests_load;
