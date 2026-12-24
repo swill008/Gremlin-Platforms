@@ -129,13 +129,23 @@ fn the_registered_check_names_are_words_not_ids() {
 
 #[test]
 fn the_administrator_line_says_which_and_is_never_a_problem() {
-    for answer in [Some(true), Some(false), None] {
+    for answer in [Some(true), Some(false)] {
         let line = elevated_row(answer);
         assert_eq!(line.result, Outcome::Ok);
         assert_eq!(line.area, "access");
     }
     assert!(elevated_row(Some(true)).detail.contains("as administrator"));
     assert!(elevated_row(Some(false)).detail.contains("normal user"));
+}
+
+/// 01 S237 (answer 32): an answer that could not be read was not checked, so it is not Ok.
+/// Fails on the old code: the line was Ok for an unknown answer.
+#[test]
+fn an_unknown_administrator_answer_is_a_warning() {
+    let line = elevated_row(None);
+    assert_eq!(line.result, Outcome::Warning);
+    assert!(line.detail.contains("could not be read"));
+    assert!(!line.fix.is_empty());
 }
 
 #[test]
@@ -167,7 +177,6 @@ fn the_administrator_line_is_named_by_its_subject_for_both_answers() {
     for elevated in [Some(true), Some(false), None] {
         let line = elevated_row(elevated);
         assert_eq!(line.check, "Administrator rights");
-        assert_eq!(line.result, Outcome::Ok);
     }
     let logs = temp_dir("named");
     assert_eq!(folder_row("logs", &logs).check, "Logs folder writing");

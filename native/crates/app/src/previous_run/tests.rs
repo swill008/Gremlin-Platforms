@@ -43,13 +43,21 @@ fn a_first_start_with_no_marker_is_clean_and_writes_one() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A file whose time is `ahead_secs` after now (a dump the unclean run wrote after its start).
+fn file_ahead(dir: &Path, name: &str, ahead_secs: u64) {
+    let file = fs::File::create(dir.join(name)).unwrap();
+    file.set_modified(SystemTime::now() + Duration::from_secs(ahead_secs))
+        .unwrap();
+}
+
 #[test]
 fn a_left_marker_gives_not_clean_with_the_newest_dump_and_the_crash_line() {
     let dir = logs("left");
     // The earlier run: started, never exited cleanly.
     Record::new().start(&dir, &SystemClock);
+    // Only a dump written since that start is from the crash; the older one is not named.
     file_at(&dir, "crash-20261201-100000.dmp", 3600);
-    file_at(&dir, "crash-20261212-093005.dmp", 5);
+    file_ahead(&dir, "crash-20261212-093005.dmp", 5);
     file_at(&dir, "notes.dmp", 1);
     let line = format!(
         "{} Crash in native code: exception 0xC0000005 at 0x1 on thread 7; minidump crash-20261212-093005.dmp",
@@ -81,6 +89,72 @@ fn a_left_marker_gives_not_clean_with_the_newest_dump_and_the_crash_line() {
     assert!(warned[0].text.contains("did not end cleanly"));
     assert!(warned[0].text.contains("crash-20261212-093005.dmp"));
     let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S233 (answer 30): a dump from an earlier crash is not named for this one. Fails on the
+/// old code: the newest dump in the folder was named whatever its time.
+#[test]
+fn a_dump_from_before_the_unclean_run_started_is_not_named() {
+    let dir = logs("olddump");
+    Record::new().start(&dir, &SystemClock);
+    file_at(&dir, "crash-20261201-100000.dmp", 3600);
+    let record = Record::new();
+    let mut previous = None;
+    let lines = capture(|| previous = Some(record.start(&dir, &SystemClock)));
+    let previous = previous.unwrap();
+    assert!(!previous.clean);
+    assert_eq!(previous.dump, None);
+    assert!(
+        check_result(&previous)
+            .detail
+            .contains("newest crash dump none since then;"),
+        "{}",
+        check_result(&previous).detail
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.text.contains("newest crash dump none since then;")),
+        "{lines:?}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S233 (answer 31): a marker that is there but can't be read is not "clean": a Warning
+/// goes to system.log and the doctor line says the state is not known. Fails on the old code:
+/// the read error was taken for a clean last run, with no line.
+#[test]
+fn a_marker_that_cannot_be_read_is_a_warning_and_not_known() {
+    let dir = logs("unreadable");
+    // A folder in the marker's place: reading it fails with something other than "not found".
+    fs::create_dir_all(dir.join(MARKER)).unwrap();
+    let record = Record::new();
+    let lines = capture(|| {
+        assert!(record.start(&dir, &SystemClock).clean);
+    });
+    assert!(
+        lines.iter().any(|l| l.target == "system"
+            && l.level == ::log::Level::Warn
+            && l.text.contains("state is not known")),
+        "{lines:?}"
+    );
+    let got = record.result();
+    assert_eq!(got.result, Outcome::Warning);
+    assert!(
+        got.detail.starts_with("The last run's state is not known."),
+        "{}",
+        got.detail
+    );
+    assert!(!got.detail.contains("ended cleanly"), "{}", got.detail);
+    // A missing marker is still a clean first start.
+    let fresh = logs("unreadable-fresh");
+    let again = Record::new();
+    let _ = capture(|| {
+        again.start(&fresh, &SystemClock);
+    });
+    assert_eq!(again.result().result, Outcome::Ok);
+    let _ = fs::remove_dir_all(&dir);
+    let _ = fs::remove_dir_all(&fresh);
 }
 
 #[test]
