@@ -264,7 +264,7 @@ function list(w) {
         // Rust's part of Snap to Grid (16 S340): new items with no drop point and imported blocks
         // land on this grid. The window sends it on open and at every change of Snap to Grid or
         // the Size; in memory only, never saved, no edit. No menu row.
-        a("grid.snap", "Snap to Grid's grid",
+        a("grid.snap", "Tell the Grid Settings",
           function(args) { return answer(w.editor.setSnapGrid(args.on ? Math.round(Number(args.size)) : 0)) },
           { args: [ arg("on", "bool", true, "Snap to Grid is on."),
                     arg("size", "int", true, "The grid's size, chart units.") ] }),
@@ -329,15 +329,15 @@ function list(w) {
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
         // The ruler guides (16 S339, D-16-NO-BANDS): each one Undo step, saved with the layout.
-        a("guide.add", "Add a Ruler Guide",
+        a("guide.add", "Add a Guide",
           function(args) { return answer(w.editor.guideAdd(String(args.axis), Math.round(Number(args.at)))) },
           { args: [ axisArg, arg("at", "number", true, "Where: a world x for x, a world y for y (chart units).") ] }),
-        a("guide.move", "Move a Ruler Guide",
+        a("guide.move", "Move a Guide",
           function(args) {
               return answer(w.editor.guideMove(String(args.axis), Math.round(Number(args.index)), Math.round(Number(args.at))))
           },
           { args: [ axisArg, guideArg, arg("at", "number", true, "Its new place (chart units).") ] }),
-        a("guide.remove", "Delete a Ruler Guide",
+        a("guide.remove", "Delete a Guide",
           function(args) { return answer(w.editor.guideRemove(String(args.axis), Math.round(Number(args.index)))) },
           { args: [ axisArg, guideArg ] }),
 
