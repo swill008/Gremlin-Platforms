@@ -60,7 +60,7 @@ pub use scrub::{
     folder_pairs, known_folder_marks, known_folders, scrub, scrub_folders, scrub_name, scrub_text,
     user_folders, user_names, Folder,
 };
-pub(crate) use scrub::{matches_at, path_name, replace_name};
+pub(crate) use scrub::{matches_at, path_name, replace_name, short_path};
 // The tour build's pieces (01 S251-S254, S213): the file tree, Suggested, the zip's size, the
 // privacy check kept per file, the description in README.txt, Running now, the countdown rows.
 pub use file_rows::{

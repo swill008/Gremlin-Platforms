@@ -275,7 +275,7 @@ fn the_logs_settings_are_the_log_rotation_owners_numbers() {
 /// instead of defaulting (for example `copies` 99 would read as 10).
 #[test]
 fn a_saved_value_out_of_range_reads_as_the_default() {
-    use crate::log_file::limits::{crash_dumps_kept, CRASH_DUMPS, TRACE_MAX_MB};
+    use crate::log_file::limits::{crash_dumps_kept, CRASH_DUMPS, GROUP, SECTION, TRACE_MAX_MB};
     let config = config();
     register_with(&config, "D", "P").expect("registered");
     for (name, value) in [
