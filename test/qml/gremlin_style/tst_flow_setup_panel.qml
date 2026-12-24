@@ -42,6 +42,7 @@ TestCase {
             width: 300
             height: 320
             visible: true
+            Component.onDestruction: testCase.winGone = true
             property alias panel: _panel
             property var calls: []
             property var canvas: QtObject {
@@ -62,6 +63,7 @@ TestCase {
     }
 
     property var win: null
+    property bool winGone: false
 
     function init() {
         failOnWarning(/.*/)
@@ -69,6 +71,19 @@ TestCase {
         verify(win)
         win.editor.setupJson = setup("")
         waitForRendering(win.contentItem)
+    }
+
+    // A case ends with its window destroyed, here, and no animation of it left running. A window
+    // left to the harness is torn down during the NEXT case; the tree's scroll bar (the style's
+    // ScrollBar.qml fades in with a NumberAnimation when the tree has more rows than fit) may
+    // still be animating then, and Qt warns "QUnifiedTimer::stopAnimationDriver: driver is not
+    // running", which failed the foot line case (the last one) whenever the run timed it so.
+    function cleanup() {
+        if (!win) return
+        winGone = false
+        win.destroy()
+        tryVerify(function() { return winGone }, 2000, "the window is destroyed")
+        win = null
     }
 
     function tree() { return findChild(win.contentItem, "flowSetupTree") }
@@ -136,6 +151,5 @@ TestCase {
         verify(foot !== null, "the foot line")
         compare(foot.text, "Drag a control onto an open end or a box's connection point.")
         verify(foot.visible)
-        wait(50)
     }
 }
