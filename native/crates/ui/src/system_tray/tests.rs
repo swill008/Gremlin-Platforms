@@ -384,14 +384,21 @@ fn another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back() {
         })
     };
 
-    // Qt's thread starts moving the window only once the reader has done a read (a bounded
-    // count of yields: under load the reader thread may not be scheduled for a while), and keeps
-    // going until the reader has done enough reads, or a bounded number of steps passes, so the
-    // reads cross the window's moves.
-    let mut yields = 0_u32;
-    while reads.load(Ordering::SeqCst) == 0 && yields < 20_000_000 {
+    // Qt's thread starts moving the window only once the reader has done a read (a 30 s
+    // deadline on the program clock: under load the reader thread may not be scheduled for a
+    // while), and keeps going until the reader has done enough reads and the window has moved
+    // enough, or the deadline passes, so the reads cross the window's moves. A reader that
+    // panicked ends the waits at once, so its own message shows at the join.
+    let clock = gremlin_core::clock::program();
+    let first_deadline = clock.monotonic() + std::time::Duration::from_secs(30);
+    while reads.load(Ordering::SeqCst) == 0
+        && !reader.is_finished()
+        && clock.monotonic() < first_deadline
+    {
         std::thread::yield_now();
-        yields += 1;
+    }
+    if reader.is_finished() {
+        panic!("the reading thread ended early: {:?}", reader.join());
     }
     assert!(reads.load(Ordering::SeqCst) > 0, "the reader never read");
     let reads_before = reads.load(Ordering::SeqCst);
@@ -400,7 +407,11 @@ fn another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back() {
     let mut went_in = 0;
     let mut came_out = 0;
     let mut steps = 0;
-    while steps < 150 || (reads.load(Ordering::SeqCst) < reads_before + 20 && steps < 20_000) {
+    let moves_deadline = clock.monotonic() + std::time::Duration::from_secs(30);
+    while (went_in <= 10 || came_out <= 10 || reads.load(Ordering::SeqCst) < reads_before + 20)
+        && !reader.is_finished()
+        && clock.monotonic() < moves_deadline
+    {
         steps += 1;
         let before = system_tray_get(tray, "trayed");
         let answer = system_tray_dispatch(tray, r::WM_COMMAND, u64::from(r::ID_SHOW), 0);
@@ -413,6 +424,9 @@ fn another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back() {
             (1, 0) => came_out += 1,
             _ => {}
         }
+    }
+    if reader.is_finished() {
+        panic!("the reading thread ended early: {:?}", reader.join());
     }
     stop.store(true, Ordering::SeqCst);
     reader.join().expect("the reading thread ran to the end");
