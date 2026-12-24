@@ -16,7 +16,8 @@ use crate::stores::PackMembers;
 
 const RIGHT: &str = "{12345678-1234-1234-1234-1234567890AB}";
 const LABEL: &str = r#"{"format":"gremlin-device","version":1,"device":"Left stick","deviceName":"Left stick","id":"97B77B4007D811F08028444553540000","parts":["folder","bindings"]}"#;
-const WIRE_ROOT: &str = "<action id=\"11111111-1111-4111-8111-111111111111\" type=\"root\"><property type=\"string\"><name>action-label</name><value>root</value></property><action-id>22222222-2222-4222-8222-222222222222</action-id></action>";
+/// The box the input's start connects to; its one connection goes on to the Map to vJoy.
+const WIRE_ROOT: &str = "<action id=\"11111111-1111-4111-8111-111111111111\" type=\"smart-toggle\"><property type=\"string\"><name>action-label</name><value>toggle</value></property><connect id=\"c0c0c0c0-0000-4000-8000-00000000c001\" point=\"out\" to=\"22222222-2222-4222-8222-222222222222\"/></action>";
 const WIRE_CHILD_ON_1: &str = "<action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property></action>";
 const STICK_MODULE: &str = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1,2],"axes":[],"hats":[],"keys":[],"friendly":{}},"nodes":[]}"#;
 
@@ -40,7 +41,7 @@ fn selection(items: &[&str]) -> Selection {
 
 fn empty_profile() -> ProfileModel {
     ProfileModel::load(
-        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )
@@ -76,7 +77,7 @@ fn put(path: &Path, text: &str) {
 
 fn wires_with(child: &str) -> String {
     let inputs = vec![
-        "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>11111111-1111-4111-8111-111111111111</root-action><behavior>button</behavior></action-configuration></input>",
+        "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id=\"50000001-0000-4000-8000-000000000000\"><behavior>button</behavior><connect id=\"c0000001-0000-4000-8000-000000000000\" to=\"11111111-1111-4111-8111-111111111111\"/></binding></input>",
     ];
     serde_json::json!({
         "modes": [{"name": "Default", "inputs": inputs}],

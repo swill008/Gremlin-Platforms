@@ -284,11 +284,12 @@ pub(super) fn input_xml(input: &Input) -> String {
     et_tostring(&crate::profile_xml::input_element(input))
 }
 
-/// `Profile.roots_of`.
+/// The binding starts of these inputs, in order: where their flows begin (16 S70). The pack
+/// walks the boxes from them through `FlowGraph::reach`.
 pub(super) fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
     inputs
         .into_iter()
-        .flat_map(|i| i.bindings.iter().map(|b| b.root_action.clone()))
+        .flat_map(|i| i.bindings.iter().map(|b| b.id.clone()))
         .collect()
 }
 

@@ -116,17 +116,11 @@ fn property(kind: &str, name: &str, value: &str) -> String {
     format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
 }
 
-/// One input (Button `number` in `mode`) and its root action over `child`.
+/// One input (Button `number` in `mode`) whose one binding start connects to `child`.
 fn input(number: i64, mode: &str, device: &str) -> String {
+    let code = mode.bytes().map(u32::from).sum::<u32>() & 0xffff;
     format!(
-        "<input><device-id>{device}</device-id><input-type>button</input-type><mode>{mode}</mode><input-id>{number}</input-id><action-configuration><root-action>1111111{number}-1111-4111-8111-111111111111</root-action><behavior>button</behavior></action-configuration></input>"
-    )
-}
-
-fn root(number: i64) -> String {
-    format!(
-        "<action id=\"1111111{number}-1111-4111-8111-111111111111\" type=\"root\">{}<action-id>2222222{number}-2222-4222-8222-222222222222</action-id></action>",
-        property("string", "action-label", "root")
+        "<input><device-id>{device}</device-id><input-type>button</input-type><mode>{mode}</mode><input-id>{number}</input-id><binding id=\"5{number:07}-{code:04x}-4555-8555-555555555555\"><behavior>button</behavior><connect id=\"c{number:07}-{code:04x}-4555-8555-555555555555\" to=\"2222222{number}-2222-4222-8222-222222222222\"/></binding></input>"
     )
 }
 
@@ -145,16 +139,13 @@ fn pack(dir: &Dir) -> String {
             {"name": "Landing", "inputs": [input(1, "Landing", SENDER)]},
         ],
         "actions": [
-            root(1),
             child(1, "map-to-vjoy", &property("int", "vjoy-device-id", "2")),
-            root(2),
             child(2, "map-to-logical-device", &format!(
                 "{}{}{}",
                 property("string", "logical-input-uid", "uid-seven"),
                 property("string", "logical-input-type", "button"),
                 property("int", "logical-input-id", "7"),
             )),
-            root(3),
             child(3, "macro", &format!(
                 "<macro-action type=\"joystick\">{}{}{}</macro-action>",
                 property("string", "device-guid", OTHER),
@@ -197,7 +188,7 @@ fn store(dir: &Dir) -> (FakeStore, PathBuf) {
 
 fn profile(library: &str, inputs: &str) -> ProfileModel {
     ProfileModel::load(
-        &format!("<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library>{library}</library><inputs>{inputs}</inputs></profile>"),
+        &format!("<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library>{library}</library><inputs>{inputs}</inputs></profile>"),
         None,
         &LoadContext::default(),
     )
@@ -425,18 +416,14 @@ fn a_sound_the_change_brought_goes_again_unless_an_action_plays_it() {
     fs::write(&sound, b"RIFF").unwrap();
     let made = made_file(&folder, "sounds/beep.wav", None);
     let plays = profile(
-        &format!(
-            "{}{}",
-            root(1),
-            child(
-                1,
-                "play-sound",
-                &property(
-                    "string",
-                    "filename",
-                    "&lt;device 12345678-1234-1234-1234-1234567890ab&gt;\\sounds\\beep.wav",
-                )
-            )
+        &child(
+            1,
+            "play-sound",
+            &property(
+                "string",
+                "filename",
+                "&lt;device 12345678-1234-1234-1234-1234567890ab&gt;\\sounds\\beep.wav",
+            ),
         ),
         &input(1, "Default", OTHER),
     );

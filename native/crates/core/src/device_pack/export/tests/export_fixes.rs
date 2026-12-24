@@ -232,21 +232,19 @@ fn the_zoom_is_a_whole_percent_of_the_shown_zoom() {
     assert_eq!(zoom_text(&json!(0.5)), "50%");
 }
 
-const BLOCK_ROOT: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const BLOCK_START: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const BLOCK_CHILD: &str = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 
+/// A wire: Button 1's binding start connects to a Map to vJoy of `vjoy`.
 fn vjoy_wire(stored_line: &str, vjoy: i64) -> (Doc, Vec<String>) {
     let block = format!(
         "<input><device-id>11111111-2222-3333-4444-555555555555</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-         <action-configuration><root-action>{BLOCK_ROOT}</root-action></action-configuration>\
+         <binding id=\"{BLOCK_START}\"><behavior>button</behavior>\
+         <connect id=\"cccccccc-aaaa-4aaa-8aaa-aaaaaaaaaaaa\" to=\"{BLOCK_CHILD}\"/></binding>\
          </input>"
     );
     let actions = vec![
-        format!(
-            "<action id=\"{BLOCK_ROOT}\" type=\"root\"><actions><action-id>{BLOCK_CHILD}</action-id>\
-             </actions></action>"
-        ),
         format!(
             "<action id=\"{BLOCK_CHILD}\" type=\"map-to-vjoy\">\
              <property type=\"int\"><name>vjoy-device-id</name><value>{vjoy}</value></property>\

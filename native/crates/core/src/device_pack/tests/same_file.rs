@@ -9,29 +9,36 @@ use crate::profile_model::LoadContext;
 
 const GUID_FILE: &str = "97b77b40-07d8-11f0-8028-444553540000";
 
-fn export_action(id: &str, kind: &str, children: &[&str], props: &str) -> String {
-    let kids: String = children
+/// A box (id `aaaaaaaa-…`) with its settings, then its connections, each `(point, to)`; a
+/// connection's id is the box's with `cccccccc` first and its number second.
+fn export_action(id: &str, kind: &str, to: &[(&str, &str)], props: &str) -> String {
+    let connects: String = to
         .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
+        .enumerate()
+        .map(|(k, (point, to))| {
+            format!(
+                "<connect id=\"cccccccc-{k:04x}-4000-8000-{}\" point=\"{point}\" to=\"{to}\"/>",
+                &id[24..]
+            )
+        })
         .collect();
-    let holds = if kids.is_empty() {
-        String::new()
-    } else {
-        format!("<actions>{kids}</actions>")
-    };
     format!(
-        "<action id=\"{id}\" type=\"{kind}\">{holds}{props}<property type=\"string\"><name>action-label</name><value>{kind}</value></property></action>"
+        "<action id=\"{id}\" type=\"{kind}\">{props}<property type=\"string\"><name>action-label</name><value>{kind}</value></property>{connects}</action>"
     )
 }
 
-fn export_input(kind: &str, number: i64, root: &str) -> String {
+/// An input whose one binding start connects to the box `first`; the start's id is the box's
+/// with `5aaaaaaa` first, its connection's with `caaaaaaa`.
+fn export_input(kind: &str, number: i64, first: &str) -> String {
+    let start = format!("5aaaaaaa{}", &first[8..]);
+    let connection = format!("caaaaaaa{}", &first[8..]);
     format!(
-        "<input><device-id>{GUID_FILE}</device-id><input-type>{kind}</input-type><mode>Default</mode><input-id>{number}</input-id><action-configuration><root-action>{root}</root-action><behavior>{kind}</behavior></action-configuration></input>"
+        "<input><device-id>{GUID_FILE}</device-id><input-type>{kind}</input-type><mode>Default</mode><input-id>{number}</input-id><binding id=\"{start}\"><behavior>{kind}</behavior><connect id=\"{connection}\" to=\"{first}\"/></binding></input>"
     )
 }
 
-/// A file as the program's own export writes it: an axis, a button inside a container
-/// action, and a hat; `value` is the Map to vJoy button number of the button.
+/// A file as the program's own export writes it: an axis, a button through a Condition's true
+/// point, and a hat; `value` is the Map to vJoy button number of the button.
 fn export_pack(value: &str) -> Vec<u8> {
     let vjoy = |input: &str, kind: &str, number: &str| {
         format!(
@@ -40,23 +47,20 @@ fn export_pack(value: &str) -> Vec<u8> {
     };
     let id = |n: u32| format!("aaaaaaaa-0000-4000-8000-{n:012x}");
     let actions = [
-        export_action(&id(1), "root", &[&id(2)], ""),
         export_action(&id(2), "map-to-vjoy", &[], &vjoy("axis", "axis", "3")),
-        export_action(&id(3), "root", &[&id(4)], ""),
         export_action(
             &id(4),
             "condition",
-            &[&id(5)],
+            &[("true", id(5).as_str())],
             "<property type=\"bool\"><name>invert</name><value>False</value></property>",
         ),
         export_action(&id(5), "map-to-vjoy", &[], &vjoy("button", "button", value)),
-        export_action(&id(6), "root", &[&id(7)], ""),
         export_action(&id(7), "map-to-vjoy", &[], &vjoy("hat", "hat", "1")),
     ];
     let inputs = [
-        export_input("axis", 1, &id(1)),
-        export_input("button", 1, &id(3)),
-        export_input("hat", 1, &id(6)),
+        export_input("axis", 1, &id(2)),
+        export_input("button", 1, &id(4)),
+        export_input("hat", 1, &id(7)),
     ];
     let wires = serde_json::json!({
         "modes": [{"name": "Default", "inputs": inputs}],
@@ -189,13 +193,13 @@ fn file_problems_are_said_in_plain_words_gripe_92() {
         plain_read_reason(Profile, &junk),
         "This isn't a profile file."
     );
-    let newer = "'This profile is of version 17; only versions 14 and 15 and 16 can be read.'";
+    let newer = "'This profile is of version 18; only version 17 can be read.'";
     assert_eq!(
         plain_read_reason(Profile, newer),
         "This profile was made by a newer version of Gremlin-Platforms. Update the program to open it."
     );
     // An older version, or any other loader sentence, is "can't be read".
-    let older = "'This profile is of version 3; only versions 14 and 15 and 16 can be read.'";
+    let older = "'This profile is of version 3; only version 17 can be read.'";
     assert_eq!(
         plain_read_reason(Profile, older),
         "This file can't be read. Check that it's the right file and try again."

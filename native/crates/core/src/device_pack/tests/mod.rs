@@ -527,12 +527,30 @@ fn pack_bytes(members: &[(&str, &str)]) -> Vec<u8> {
 
 const LABEL: &str = r#"{"format":"gremlin-device","version":1,"device":"Left stick","deviceName":"Left stick","id":"97B77B4007D811F08028444553540000","parts":["folder","bindings"]}"#;
 
-const WIRE_ACTION: &str = "<action id=\"11111111-1111-4111-8111-111111111111\" type=\"root\"><property type=\"string\"><name>action-label</name><value>root</value></property><action-id>22222222-2222-4222-8222-222222222222</action-id></action>";
+/// The box every `input_block` start connects to: a Smart Toggle, placed, whose one connection
+/// goes on to [`WIRE_CHILD`].
+const WIRE_ACTION: &str = "<action id=\"11111111-1111-4111-8111-111111111111\" type=\"smart-toggle\"><property type=\"string\"><name>action-label</name><value>toggle</value></property><place x=\"40\" y=\"120\"/><connect id=\"c0c0c0c0-0000-4000-8000-00000000c001\" point=\"out\" to=\"22222222-2222-4222-8222-222222222222\"/></action>";
 const WIRE_CHILD: &str = "<action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>2</value></property></action>";
 
-fn input_block(kind: &str, number: i64, mode: &str, device: &str) -> String {
+/// An id of the shape `<first>xxxxxxx-xxxx-4000-8000-xxxxxxxxxxxx` made from the input's number,
+/// mode and device, so every input block has its own start and connection ids, the same each
+/// time.
+fn test_id(first: char, number: i64, mode: &str, device: &str) -> String {
+    let sum = |text: &str| text.bytes().map(u64::from).sum::<u64>();
     format!(
-        "<input><device-id>{device}</device-id><input-type>{kind}</input-type><mode>{mode}</mode><input-id>{number}</input-id><action-configuration><root-action>11111111-1111-4111-8111-111111111111</root-action><behavior>button</behavior></action-configuration></input>"
+        "{first}{:07x}-{:04x}-4000-8000-{:012x}",
+        number & 0x0fff_ffff,
+        sum(mode) & 0xffff,
+        sum(device)
+    )
+}
+
+/// An input with one binding start whose connection goes to [`WIRE_ACTION`].
+fn input_block(kind: &str, number: i64, mode: &str, device: &str) -> String {
+    let start = test_id('5', number, mode, device);
+    let connection = test_id('c', number, mode, device);
+    format!(
+        "<input><device-id>{device}</device-id><input-type>{kind}</input-type><mode>{mode}</mode><input-id>{number}</input-id><binding id=\"{start}\"><behavior>button</behavior><connect id=\"{connection}\" to=\"11111111-1111-4111-8111-111111111111\"/></binding></input>"
     )
 }
 
@@ -565,7 +583,7 @@ const SIMPLE_MODULE: &str = r#"{"kind":"control.hardware","device":"Left stick",
 
 fn empty_profile() -> ProfileModel {
     ProfileModel::load(
-        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )
@@ -692,6 +710,7 @@ const ALL_ITEMS: [&str; 13] = [
     "wire:Combat",
 ];
 
+mod flow_import;
 mod golden;
 mod import_core_fixes;
 mod imported_action_refs;

@@ -2,6 +2,7 @@
 
 //! `PackImport::apply_zip`: the whole import, step by step, and its output jobs.
 
+use crate::osc_files::{action_ids, set_action_ids};
 use crate::pack_refs::FileMoves;
 use crate::profile_model::ProfileModel;
 use serde_json::Value;
@@ -527,8 +528,9 @@ pub(super) enum OutputJob {
     },
 }
 
-/// The pack's module file with its action_state feedback rows naming
-/// the moved ids.
+/// The pack's module file with its action_state feedback rows naming the moved ids (09 S158): a
+/// row that names one box (`action`) and a row that names the copies of a split box (`actions`,
+/// 16 S311) both follow every box that got a new id, and keep their form.
 pub(super) fn feedback_moved(doc: &Doc, moves: &[(String, String)]) -> Doc {
     if moves.is_empty() || !doc.get("feedback").is_some_and(Value::is_array) {
         return doc.clone();
@@ -542,13 +544,19 @@ pub(super) fn feedback_moved(doc: &Doc, moves: &[(String, String)]) -> Doc {
             if source.get("kind").and_then(Value::as_str) != Some("action_state") {
                 continue;
             }
-            let action = source
-                .get("action")
-                .map(py_str)
-                .unwrap_or_default()
-                .to_lowercase();
-            if let Some((_, new)) = moves.iter().find(|(old, _)| *old == action) {
-                source.insert("action".into(), new.clone().into());
+            let ids = action_ids(source);
+            let moved: Vec<String> = ids
+                .iter()
+                .map(|id| {
+                    let key = id.to_lowercase();
+                    moves
+                        .iter()
+                        .find(|(old, _)| *old == key)
+                        .map_or_else(|| id.clone(), |(_, new)| new.clone())
+                })
+                .collect();
+            if moved != ids {
+                set_action_ids(source, &moved);
             }
         }
     }

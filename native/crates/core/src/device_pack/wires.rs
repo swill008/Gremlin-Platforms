@@ -3,11 +3,13 @@
 //! `PackImport`: planning the wires and writing them into the open profile (`plan_wires`, `apply_wires`).
 
 use crate::event::InputType;
+use crate::flow::strip_places;
+use crate::flow::xml::connections_of;
+use crate::flow::FlowGraph;
 use crate::modules::is_output_name;
 use crate::pack_refs::refs_of;
 use crate::pack_refs::PackRef;
 use crate::pack_refs::RefMoves;
-use crate::profile_model::actions::reachable;
 use crate::profile_model::normalize_uuid;
 use crate::profile_model::Controls;
 use crate::profile_model::InputKey;
@@ -143,11 +145,11 @@ impl<'a> PackImport<'a> {
         plan
     }
 
-    /// The pack's action ids the profile still holds once the selected
-    /// modes' wires are gone, each with the new id the import gives it. An action the same
-    /// device's other modes still use, unchanged, keeps its id: it stays shared (08 S69).
-    /// `draft_held()` (actions an open editor holds) is not known here, so none are kept for
-    /// it. `moves`: what the outputs follow.
+    /// The pack's box, start and connection ids the profile still holds once the selected
+    /// modes' wires are gone, each with the new id the import gives it (08 S69, 04 S72): the ids
+    /// in the boxes the import adds and in the inputs' blocks. A box the same device's other
+    /// modes still use, unchanged but for its place, keeps its id: it stays shared (08 S69).
+    /// `moves`: what the outputs follow.
     pub(super) fn action_id_moves(
         &self,
         plan: &Plan,
@@ -165,29 +167,23 @@ impl<'a> PackImport<'a> {
         let (plan, _tree) = match_modes(profile, plan, tree);
         let (removed, kept) = split_inputs(profile, &uid, &plan.modes);
         let shared = shared_actions(profile, &moved_actions(&plan, &uid, moves), &uid, &kept);
-        let keep: HashSet<&str> = reachable(profile.library(), &roots_of(kept.iter().copied()))
-            .into_iter()
-            .collect();
-        let gone: HashSet<String> =
-            reachable(profile.library(), &roots_of(removed.iter().copied()))
-                .into_iter()
-                .filter(|id| !keep.contains(id))
-                .map(normalize_uuid)
-                .collect();
-        let library = profile.library().iter();
-        let here: HashSet<String> = library
-            .filter_map(|a| a.attribute("id").map(normalize_uuid))
-            .collect();
+        let taken = taken_ids(profile, &removed, &kept);
+        // What the import adds: the boxes that aren't shared (a shared box stays as it is), and
+        // the inputs with their starts and the starts' connections.
+        let added = plan
+            .actions
+            .iter()
+            .filter(|block| block_id(block).is_none_or(|id| !shared.contains(&id)));
         let mut seen: HashSet<String> = HashSet::new();
         let mut moves: Vec<(String, String)> = Vec::new();
-        for block in &plan.actions {
+        for block in added.chain(&plan.inputs) {
             for (_, found) in uuid_spans(block) {
                 let key = found.to_lowercase();
                 if !seen.insert(key.clone()) {
                     continue;
                 }
                 let id = normalize_uuid(found);
-                if here.contains(&id) && !gone.contains(&id) && !shared.contains(&id) {
+                if taken.contains(&id) && !shared.contains(&id) {
                     moves.push((key, (self.new_id)()));
                 }
             }
@@ -572,9 +568,9 @@ pub(super) fn block_id(block: &str) -> Option<String> {
     node.attribute("id").map(normalize_uuid)
 }
 
-/// The file's actions that the device's `kept` inputs already use and that are the same in
-/// the profile, with everything below them: the import shares them, as the file does. One
-/// another device uses too is never shared: a change for one would change the other.
+/// The file's boxes that the device's `kept` inputs already reach and that are the same in the
+/// profile, with every box after them: the import shares them, as the file does. One another
+/// device reaches too is never shared: a change for one would change the other.
 pub(super) fn shared_actions(
     profile: &ProfileModel,
     blocks: &[String],
@@ -583,9 +579,9 @@ pub(super) fn shared_actions(
 ) -> HashSet<String> {
     let used_by = |own: bool| -> HashSet<String> {
         let inputs = kept.iter().copied().filter(|i| (i.device_id == uid) == own);
-        reachable(profile.library(), &roots_of(inputs))
-            .into_iter()
-            .map(normalize_uuid)
+        reached_by(profile, inputs)
+            .iter()
+            .map(|id| normalize_uuid(id))
             .collect()
     };
     let (own, others) = (used_by(true), used_by(false));
@@ -598,12 +594,13 @@ pub(super) fn shared_actions(
         let Some(id) = node.attribute("id").map(normalize_uuid) else {
             continue;
         };
+        // A box that only moved is the same box (16 S97): places aren't compared.
         let same = own.contains(&id)
             && !others.contains(&id)
             && profile.library().iter().any(|a| {
                 a.attribute("id")
                     .is_some_and(|held| normalize_uuid(held) == id)
-                    && *a == node
+                    && strip_places(a) == strip_places(&node)
             });
         if same {
             shared.push((id.clone(), block));
@@ -624,6 +621,44 @@ pub(super) fn shared_actions(
             return ids;
         }
     }
+}
+
+/// The box, start and connection ids the profile keeps once the import has replaced the device's
+/// `removed` inputs (08 S69, 04 S72): an incoming box, start or connection with one of these ids
+/// gets a new id. The removed inputs' starts and their connections, and the boxes only they
+/// reach with their connections, are free again; every other box stays (04 S71).
+fn taken_ids(profile: &ProfileModel, removed: &[&Input], kept: &[&Input]) -> HashSet<String> {
+    let keep: HashSet<String> = reached_by(profile, kept.iter().copied())
+        .into_iter()
+        .collect();
+    let gone: HashSet<String> = reached_by(profile, removed.iter().copied())
+        .into_iter()
+        .filter(|id| !keep.contains(id))
+        .collect();
+    let mut taken: HashSet<String> = HashSet::new();
+    for binding in kept.iter().flat_map(|input| &input.bindings) {
+        taken.insert(normalize_uuid(&binding.id));
+        taken.extend(binding.connections.iter().map(|c| normalize_uuid(&c.id)));
+    }
+    for action in profile.library() {
+        let Some(id) = action.attribute("id").filter(|id| !gone.contains(*id)) else {
+            continue;
+        };
+        taken.insert(normalize_uuid(id));
+        taken.extend(connections_of(action).iter().map(|c| normalize_uuid(&c.id)));
+    }
+    taken
+}
+
+/// The ids of the boxes these inputs' binding starts reach through their connections, each
+/// once, in the order a press first reaches them (16 S2; the walk has a seen-set, 06 S200).
+fn reached_by<'a>(
+    profile: &ProfileModel,
+    inputs: impl IntoIterator<Item = &'a Input>,
+) -> Vec<String> {
+    let starts = roots_of(inputs);
+    let from: Vec<&str> = starts.iter().map(String::as_str).collect();
+    FlowGraph::of(profile.document()).reach(&from)
 }
 
 pub(super) fn not_written(why: &str) -> String {

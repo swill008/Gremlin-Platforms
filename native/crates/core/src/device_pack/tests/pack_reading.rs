@@ -119,22 +119,24 @@ fn the_label_and_pictures_come_by_plain_name() {
     assert_eq!(files, ["a.png", "d.png", "o.png"]);
 }
 
+/// 08 S60: a label above 3 is a newer program's; 3, this program's number since the Binding Flow
+/// Editor, reads (old code: 3 was refused as newer).
 #[test]
 fn a_newer_pack_label_is_refused() {
     // test_a_newer_pack_is_refused.
-    let doc = serde_json::json!({"pack": {"format": 3, "program": "9.0"}});
+    let doc = serde_json::json!({"pack": {"format": 4, "program": "9.0"}});
     assert_eq!(
         too_new(doc.as_object().unwrap()),
         "This file was made by a newer Gremlin-Platforms (version 9.0). Update the program to import it."
     );
-    let doc = serde_json::json!({"pack": {"format": 3}});
+    let doc = serde_json::json!({"pack": {"format": 4}});
     assert_eq!(
         too_new(doc.as_object().unwrap()),
         "This file was made by a newer Gremlin-Platforms. Update the program to import it."
     );
     assert_eq!(
         too_new(
-            serde_json::json!({"pack": {"format": 2}})
+            serde_json::json!({"pack": {"format": 3}})
                 .as_object()
                 .unwrap()
         ),

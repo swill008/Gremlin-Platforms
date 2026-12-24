@@ -1,50 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Actions as the old program writes them.
+//! Boxes as the wires write them: their settings as the old program wrote them, then the box's
+//! place, connections and lane (16 S2; 08 S148).
 
 use super::*;
+use crate::flow::{settings_of, with_settings};
 
 // ---- actions as the old program writes them ----------------------------------------------------
-
-/// The id lists of a container action in `get_actions()` order (`_valid_selectors`).
-fn container_names(tag: &str) -> Option<&'static [&'static str]> {
-    Some(match tag {
-        "axis-delta" => &["positive-actions", "negative-actions"],
-        "condition" => &["true-actions", "false-actions"],
-        "double-tap" => &["single-actions", "double-actions"],
-        "dual-axis-deadzone" => &["output1-actions", "output2-actions"],
-        "split-axis" => &["lower-actions", "upper-actions"],
-        "tempo" => &["long-actions", "short-actions"],
-        _ => return None,
-    })
-}
-
-/// Hat Buttons' directions in the order the old program builds them for 4 or 8 buttons.
-fn hat_directions(count: &str) -> &'static [&'static str] {
-    if count.trim() == "8" {
-        &[
-            "North",
-            "North-East",
-            "East",
-            "South-East",
-            "South",
-            "South-West",
-            "West",
-            "North-West",
-            "Center",
-        ]
-    } else {
-        &["North", "East", "South", "West", "Center"]
-    }
-}
-
-/// The `n` of a `chain-<n>` element name.
-fn chain_number(tag: &str) -> Option<u64> {
-    let rest = tag.strip_prefix("chain-")?;
-    (!rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
-        .then(|| rest.parse().ok())
-        .flatten()
-}
 
 /// Puts the elements picked by `rank` (Some(position)) into rank order, in the slots they
 /// held (stable).
@@ -137,7 +99,8 @@ fn xbox_rebuilt(action: &Element) -> Element {
 }
 
 /// A pack just built, read back as `device_library._read_pack` does: `Err` is why it
-/// can't be read (the wires' problem text is returned as it is).
+/// can't be read (the wires' problem text is returned as it is). A pack in the layout before
+/// the Binding Flow Editor answers the old-layout sentence (`stores::wires_are_old_layout`).
 pub fn read_back(data: &[u8]) -> Result<DevicePack, String> {
     if let Some(problem) = crate::stores::read_pack_problem(data) {
         return Err(problem);
@@ -199,21 +162,23 @@ fn canonical_values(element: &mut Element) {
     }
 }
 
-/// An action as `AbstractActionData.to_xml` writes it, as far as it can be told from the
-/// XML: Map to Xbox rebuilt; the id lists of a container in `get_actions()` order (Chain's
-/// numbered from 0 in number order, Hat Buttons' by direction); the `action-label` then
-/// `activation-mode` property written last, once each; and float, int and bool values in
-/// the old program's text form.
+/// A box as `AbstractActionData.to_xml` writes its settings, as far as it can be told from the
+/// XML: Map to Xbox rebuilt; the `action-label` then `activation-mode` property written last
+/// among the settings, once each; and float, int and bool values in the old program's text form.
+/// Then come the box's own place, connections and lane, as the profile has them (3.1), the
+/// connections grouped by point in the kind's point order ([`with_flow`]). The bool is true when
+/// the box is left out (unfinished, or failing to load).
 pub fn normal_action(
     action: &Element,
     rules: Option<&ActionRules>,
     ctx: &WriteCtx<'_>,
 ) -> (Element, bool) {
-    // The action's own write hook (registered by `gremlin_actions`) is the old program's
-    // `_from_xml` then `_to_xml`; a type without one is written as far as the XML tells.
+    // The box's own write hook (registered by `gremlin_actions`) is the old program's
+    // `_from_xml` then `_to_xml` of its settings; a kind without one is written as far as the
+    // XML tells.
     if let Some(rules) = rules {
         match rules.write(action, ctx) {
-            Written::Node(node) => return (node, false),
+            Written::Node(node) => return (with_flow(action, &node), false),
             Written::Dropped => return (action.clone(), true),
             Written::Unknown => {}
         }
@@ -221,56 +186,34 @@ pub fn normal_action(
     (generic_action(action), false)
 }
 
-/// What can be told from the XML alone (no write hook for the type).
-fn generic_action(action: &Element) -> Element {
-    let tag = action.attribute("type").unwrap_or("");
-    let mut node = if tag == "map-to-xbox" {
-        xbox_rebuilt(action)
-    } else {
-        action.clone()
+/// The written settings `node` (the hook's id and kind attributes kept) with the place, the
+/// connections and the lane of `action` after them, whatever of those the hook copied. The
+/// connections are grouped by point in the kind's point order (`action_registry::point_names`),
+/// each point's in their order (16 S19, S20), as the profile writer keeps them.
+fn with_flow(action: &Element, node: &Element) -> Element {
+    let mut out = with_settings(action, node);
+    out.attributes.clone_from(&node.attributes);
+    let kind = out.attribute("type").unwrap_or_default().to_owned();
+    let points = crate::action_registry::point_names(&kind, &out);
+    let rank = |connect: &Element| {
+        let point = connect.attribute("point").unwrap_or(crate::flow::OUT);
+        points
+            .iter()
+            .position(|known| known == point)
+            .unwrap_or(points.len())
     };
-    if let Some(names) = container_names(tag) {
-        reorder_slots(&mut node, |e| names.iter().position(|n| *n == e.tag));
-    } else if tag == "chain" {
-        let mut numbers: Vec<u64> = node
-            .elements()
-            .filter_map(|e| chain_number(&e.tag))
-            .collect();
-        numbers.sort_unstable();
-        numbers.dedup();
-        reorder_slots(&mut node, |e| {
-            chain_number(&e.tag).and_then(|n| numbers.iter().position(|x| *x == n))
-        });
-        for child in &mut node.children {
-            if let Node::Element(e) = child {
-                if let Some(n) = chain_number(&e.tag) {
-                    if let Some(at) = numbers.iter().position(|x| *x == n) {
-                        e.tag = format!("chain-{at}");
-                    }
-                }
-            }
-        }
-    } else if tag == "hat-buttons" {
-        let known = hat_directions(&property_text(&node, "button-count").unwrap_or_default());
-        let has_ids = |e: &Element| e.elements().any(|c| c.tag == "action-id");
-        let mut extras: Vec<String> = Vec::new();
-        for e in node.elements().filter(|e| has_ids(e)) {
-            if !known.contains(&e.tag.as_str()) && !extras.contains(&e.tag) {
-                extras.push(e.tag.clone());
-            }
-        }
-        reorder_slots(&mut node, |e| {
-            if !has_ids(e) {
-                return None;
-            }
-            known.iter().position(|n| *n == e.tag).or_else(|| {
-                extras
-                    .iter()
-                    .position(|n| *n == e.tag)
-                    .map(|i| known.len() + i)
-            })
-        });
-    }
+    reorder_slots(&mut out, |e| (e.tag == "connect").then(|| rank(e)));
+    out
+}
+
+/// What can be told from the XML alone (no write hook for the kind).
+fn generic_action(action: &Element) -> Element {
+    let settings = settings_of(action);
+    let mut node = if settings.attribute("type") == Some("map-to-xbox") {
+        xbox_rebuilt(&settings)
+    } else {
+        settings
+    };
     {
         // The label and the mode go last, once each (the first of each name).
         let mut tail: Vec<Node> = Vec::new();
@@ -288,5 +231,5 @@ fn generic_action(action: &Element) -> Element {
         node.children.extend(tail);
     }
     canonical_values(&mut node);
-    node
+    with_flow(action, &node)
 }
