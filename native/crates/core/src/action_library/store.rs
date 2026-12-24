@@ -421,10 +421,13 @@ impl ActionLibrary {
     /// 16 S173: a copy in Mine named "<name> (copy)", then "(copy 2)", ... the next free in Mine,
     /// with the same description, Level and boxes; works on Built-in, Imported and Mine. A
     /// built-in's texts are not copied (S165). The copy gets the clock's time now (S154: a
-    /// duplicate goes on top).
+    /// duplicate goes on top). A folder item is read from its file, not the list; gone or no
+    /// longer readable: `Gone` (16 S176, 13 S179).
     pub fn duplicate_to_mine(&self, key: &ItemKey) -> Result<ItemKey, StoreError> {
-        let item = self.get(key).ok_or(StoreError::Gone)?;
         let mut state = self.lock();
+        let Some(item) = self.current(&state, key) else {
+            return self.gone(state);
+        };
         let mut flow = item.flow;
         flow.texts = None;
         flow.name = copy_name(&flow.name, &|n| {
@@ -577,9 +580,14 @@ impl ActionLibrary {
 
     /// 16 S184: writes the item to `path` exactly as given (C's box adds `.gflow`), as
     /// `FileUse::Export` (no `<origin>`, no `<saved>`, no texts; OSC targets whole, Q4 a); works on a
-    /// built-in. Answers the path written.
+    /// built-in. Answers the path written. A folder item is read from its file, not the list;
+    /// gone or no longer readable: `Gone` (16 S176, 13 S179).
     pub fn export(&self, key: &ItemKey, path: &Path) -> Result<PathBuf, StoreError> {
-        let item = self.get(key).ok_or(StoreError::Gone)?;
+        let state = self.lock();
+        let Some(item) = self.current(&state, key) else {
+            return self.gone(state);
+        };
+        drop(state);
         let text = write_gflow(&item.flow, FileUse::Export, &self.version);
         crate::module_file_io::write_bytes(path, text.as_bytes(), self.clock.as_ref())
             .map_err(|e| disk(path, &e.error))?;
@@ -630,6 +638,21 @@ impl ActionLibrary {
             .iter()
             .find(|f| f.file == file)
             .filter(|_| state.folder.join(file).is_file())
+    }
+
+    /// The item as it is now: a built-in from the program; a folder item read from its file
+    /// again (not the list), None when the file went or can no longer be read.
+    fn current(&self, state: &State, key: &ItemKey) -> Option<LibraryItem> {
+        let ItemKey::File(file) = key else {
+            return self.get(key);
+        };
+        let item = self.present(state, file)?;
+        let bytes = fs::read(state.folder.join(file)).ok()?;
+        let (flow, _) = read_bytes(&bytes).ok()?;
+        Some(LibraryItem {
+            flow,
+            ..folder_row(item)
+        })
     }
 
     /// A new folder file for `flow`, named from it, stamped with the clock's time now.

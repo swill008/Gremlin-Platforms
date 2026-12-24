@@ -728,3 +728,63 @@ fn the_same_item_is_never_in_mine_and_imported() {
         5
     );
 }
+
+#[test]
+fn duplicate_and_export_of_a_file_deleted_by_hand_say_its_no_longer_there() {
+    let w = World::new("gone-dup-export", vec![]);
+    let key = w
+        .lib
+        .save_to_mine(press("Gone three"), NameClash::Ask)
+        .unwrap();
+    fs::remove_file(w.lib.path_of(&key).unwrap()).unwrap();
+    // No reload: the docked panel never reads again on focus.
+    assert_eq!(w.lib.duplicate_to_mine(&key), Err(StoreError::Gone));
+    assert_eq!(
+        StoreError::Gone.to_string(),
+        "That's no longer in the Action Library."
+    );
+    assert!(w.files().is_empty(), "no copy is made from memory");
+    assert!(w.names().is_empty());
+    let out = w.dir.path().join("out.gflow");
+    assert_eq!(w.lib.export(&key, &out), Err(StoreError::Gone));
+    assert!(!out.exists(), "nothing is written from memory");
+}
+
+#[test]
+fn duplicate_and_export_read_the_file_as_it_is_now() {
+    let w = World::new("read-now", vec![]);
+    let key = w.lib.save_to_mine(press("Now"), NameClash::Ask).unwrap();
+    let path = w.lib.path_of(&key).unwrap();
+    let mut edited = press("Now");
+    edited.description = "edited by hand".to_owned();
+    fs::write(
+        &path,
+        write_gflow(
+            &edited,
+            FileUse::Folder(ItemOrigin::Mine, SavedAt(START)),
+            "2.0.7",
+        ),
+    )
+    .unwrap();
+    // No reload: the list still holds the old description.
+    let out = w.dir.path().join("now.gflow");
+    w.lib.export(&key, &out).unwrap();
+    assert!(fs::read_to_string(&out).unwrap().contains("edited by hand"));
+    let copy = w.lib.duplicate_to_mine(&key).unwrap();
+    assert_eq!(w.lib.get(&copy).unwrap().flow.description, "edited by hand");
+}
+
+#[test]
+fn duplicate_and_export_of_a_file_no_longer_readable_say_its_no_longer_there() {
+    let w = World::new("gone-damaged", vec![]);
+    let key = w.lib.save_to_mine(press("Spoilt"), NameClash::Ask).unwrap();
+    let path = w.lib.path_of(&key).unwrap();
+    fs::write(&path, "not a flow").unwrap();
+    assert_eq!(w.lib.duplicate_to_mine(&key), Err(StoreError::Gone));
+    let out = w.dir.path().join("spoilt.gflow");
+    assert_eq!(w.lib.export(&key, &out), Err(StoreError::Gone));
+    assert!(!out.exists());
+    assert!(w.names().is_empty(), "the re-read leaves it out");
+    assert_eq!(w.lib.skipped().len(), 1, "{:?}", w.lib.skipped());
+    assert!(path.is_file(), "the file itself is kept");
+}
