@@ -29,7 +29,8 @@ fn axis_of(value: &Value) -> Option<f64> {
 
 impl Dispatch {
     /// Runs the connections of a binding start (`links`, its one point): each box with its own
-    /// copy of `value`, lowest number first. True when any box acted.
+    /// copy of `value`, lowest number first, brought by the start's connection to it (06 S196:
+    /// each box with the connection it came in on). True when any box acted.
     pub(in crate::wiring) fn run_start(
         &mut self,
         outputs: &mut Outputs,
@@ -43,16 +44,12 @@ impl Dispatch {
             let Some(to) = link.to else {
                 continue;
             };
-            if self.run_box(
-                outputs,
-                to,
-                event,
-                value,
-                Arrival::default(),
-                &[],
-                walk,
-                true,
-            ) {
+            let arrival = Arrival {
+                connection: Some(link.connection.clone()),
+                around_loop: link.around_loop,
+                round: None,
+            };
+            if self.run_box(outputs, to, event, value, arrival, &[], walk, true) {
                 acted = true;
             }
         }

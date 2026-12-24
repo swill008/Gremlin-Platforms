@@ -735,8 +735,15 @@ pub(crate) fn unlinked(action: &Element) -> Option<super::Unlinked> {
 
 // ---- Bindings text ----------------------------------------------------
 
-/// `wiring.vjoy_dest` (long form).
-fn vjoy_dest(facts: &dyn UsageFacts, device: i64, input_type: InputType, id: i64) -> String {
+/// `wiring.vjoy_dest` (long form), its parts joined by `joiner` ([`CHIP_JOINER`] or
+/// [`LINE_JOINER`]).
+fn vjoy_dest(
+    facts: &dyn UsageFacts,
+    device: i64,
+    input_type: InputType,
+    id: i64,
+    joiner: &str,
+) -> String {
     let input_type = if input_type == InputType::Keyboard {
         InputType::JoystickButton
     } else {
@@ -760,7 +767,7 @@ fn vjoy_dest(facts: &dyn UsageFacts, device: i64, input_type: InputType, id: i64
     };
     let long =
         input_to_ui_string(facts, input_type, &IdKey::Num(id)).unwrap_or_else(|| id.to_string());
-    let text = format!("{name} \u{b7} {long}");
+    let text = format!("{name}{joiner}{long}");
     let named = u32::try_from(id)
         .map(|n| claim.friendly(kind, n))
         .unwrap_or_default();
@@ -815,32 +822,45 @@ fn xbox_label(value: &str) -> Option<&'static str> {
     })
 }
 
-/// `wiring.xbox_dest` (long form) of a target [`xbox_target_of`] gave.
-fn xbox_dest(facts: &dyn UsageFacts, pad: i64, target: &str) -> String {
+/// `wiring.xbox_dest` (long form) of a target [`xbox_target_of`] gave, its parts joined by
+/// `joiner`.
+fn xbox_dest(facts: &dyn UsageFacts, pad: i64, target: &str, joiner: &str) -> String {
     let label = xbox_label(target).unwrap_or("A");
     format!(
-        "{} \u{b7} {label}",
+        "{}{joiner}{label}",
         facts.xbox_pad_label(u32::try_from(pad).unwrap_or(0))
     )
 }
 
-/// `summarize_action`: (type label, destination) of an action.
+/// How the row chips join an output's parts: "vJoy 1 \u{b7} Button 5" (05 S142).
+pub const CHIP_JOINER: &str = " \u{b7} ";
+/// How the Binding Flow Editor's status line joins them: "vJoy 1 Button 5" (16 S112).
+pub const LINE_JOINER: &str = " ";
+
+/// `summarize_action`: (type label, destination) of an action, as the row chips write it.
 pub(crate) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
+    (label_of(action), destination(facts, action, CHIP_JOINER))
+}
+
+/// Where an action sends, the one naming of every output (the row chips, Search's Bindings
+/// text, the Binding Flow Editor's status line): an output's parts joined by `joiner`.
+pub(crate) fn destination(facts: &dyn UsageFacts, action: &Element, joiner: &str) -> String {
     let tag = tag_of(action);
-    let label = label_of(action);
     let own = action_label(action);
-    let dest = match tag {
+    match tag {
         "map-to-vjoy" => match (
             prop_int(action, "vjoy-device-id"),
             prop_type(action, "vjoy-input-type"),
             prop_int(action, "vjoy-input-id"),
         ) {
-            (Some(device), Some(input_type), Some(id)) => vjoy_dest(facts, device, input_type, id),
+            (Some(device), Some(input_type), Some(id)) => {
+                vjoy_dest(facts, device, input_type, id, joiner)
+            }
             _ => String::new(),
         },
         "map-to-xbox" => {
             let (pad, target) = xbox_parts(action);
-            xbox_dest(facts, pad, &target)
+            xbox_dest(facts, pad, &target, joiner)
         }
         "map-to-keyboard" => {
             let names: Vec<String> = action
@@ -933,13 +953,12 @@ pub(crate) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, St
         }
         _ => {
             if own.is_empty() {
-                label.clone()
+                label_of(action)
             } else {
                 own
             }
         }
-    };
-    (label, dest)
+    }
 }
 
 #[cfg(test)]

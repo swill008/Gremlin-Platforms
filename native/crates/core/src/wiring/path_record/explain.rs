@@ -127,12 +127,13 @@ impl Dispatch {
         let mut seen: HashSet<&str> = HashSet::new();
         let mut steps: Vec<PathStep> = Vec::new();
         let first: Vec<(&str, &Link)> = run.links.iter().map(|l| (OUT, l)).collect();
-        // (box, the connection that brings it the value; None from the start): the next is last.
+        // (box, the connection that brings it the value, the start's own for its first boxes,
+        // 06 S196): the next is last.
         let mut stack: Vec<(BoxIndex, Option<&str>)> = follow(&first, walk, &mut seen)
             .1
             .into_iter()
             .rev()
-            .map(|(to, _)| (to, None))
+            .map(|(to, c)| (to, Some(c)))
             .collect();
         while let Some((index, came_in_on)) = stack.pop() {
             let slot = &self.boxes[index.0 as usize];

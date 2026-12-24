@@ -29,7 +29,8 @@ impl BoxIndex {
 /// How what a box is running for reached it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arrival {
-    /// The connection it came in on; None from a start.
+    /// The connection it came in on, a start's own from a start (06 S196); None where no
+    /// connection brought it (a timer's context, the unplug's work-out, 05 S105).
     pub connection: Option<ConnectionId>,
     /// That connection leaves a Wait box and its target can reach that Wait box again: the
     /// loop's return (16 S79).

@@ -665,10 +665,11 @@ fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
 }
 
 /// 06 S196, 16 S109, 13 S147: a press through a Condition and a Tempo records each box that
-/// ran, in run order, with the connection it came in on and the one it took out ("Condition →
-/// true", "Tempo → long"), the output written, and each box's count; `binding.explain` gives
-/// the same boxes and connections. Fails on the old code: the record was flat strings (the
-/// actions' names), with no box, connection or point.
+/// ran, in run order, with the connection it came in on (the start's own for the first box) and
+/// the one it took out ("Condition → true", "Tempo → long"), the output written, and each box's
+/// count; `binding.explain` gives the same boxes and connections. Fails on the old code: the
+/// record was flat strings (the actions' names), with no box, connection or point; and on
+/// 202e7924a the first box came in on no connection.
 #[test]
 fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     let own = Arc::new(Observers::new());
@@ -709,7 +710,14 @@ fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     assert_eq!(
         steps,
         [
-            ("cond", "Condition", None, vec![taken("c2", "true")], 1, 1),
+            (
+                "cond",
+                "Condition",
+                Some("c1"),
+                vec![taken("c2", "true")],
+                1,
+                1
+            ),
             (
                 "tempo",
                 "Tempo",
@@ -741,7 +749,7 @@ fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     assert_eq!(
         walked,
         [
-            ("cond", None, vec![taken("c2", "true")]),
+            ("cond", Some("c1"), vec![taken("c2", "true")]),
             ("tempo", Some("c2"), vec![taken("c3", "long")]),
             ("out", Some("c3"), Vec::new()),
         ]
@@ -1127,7 +1135,11 @@ fn explain_walks_the_runs_own_connections_as_the_live_record_does() {
         point: "true".into(),
     };
     let expected = vec![
-        ("cond".to_owned(), None, vec![taken("c2"), taken("c3")]),
+        (
+            "cond".to_owned(),
+            Some("c1".to_owned()),
+            vec![taken("c2"), taken("c3")],
+        ),
         ("out".to_owned(), Some("c3".to_owned()), Vec::new()),
     ];
     assert_eq!(walk(&live[0]), expected);

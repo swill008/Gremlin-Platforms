@@ -41,10 +41,11 @@ pub struct Known {
 }
 
 impl Known {
-    /// The program's facts, or none known yet (no device is plugged in, nothing is claimed).
-    pub fn facts(&self) -> &dyn Facts {
+    /// The program's facts, or none known yet (no device is plugged in, nothing is claimed):
+    /// the usage facts, so a name made from them is the row chips' (`summarize_action`).
+    pub fn facts(&self) -> &dyn UsageFacts {
         match &self.facts {
-            Some(facts) => &**facts as &dyn Facts,
+            Some(facts) => &**facts,
             None => &NothingKnown,
         }
     }
@@ -329,12 +330,12 @@ pub fn partly_shown(heading: &str, shown: u32, total: u32) -> String {
 /// The names of the boxes and starts of one profile, for labels and step names.
 pub struct Names<'a> {
     pub profile: &'a Profile,
-    pub facts: &'a dyn Facts,
+    pub facts: &'a dyn UsageFacts,
     starts: HashMap<&'a str, (&'a Input, &'a Binding)>,
 }
 
 impl<'a> Names<'a> {
-    pub fn new(profile: &'a Profile, facts: &'a dyn Facts) -> Self {
+    pub fn new(profile: &'a Profile, facts: &'a dyn UsageFacts) -> Self {
         Self {
             profile,
             facts,
@@ -402,10 +403,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
     let doc = model.document();
     let (graph, laid) = lay_out(model, view);
     let names = Names::new(doc, known.facts());
-    let usage: &dyn UsageFacts = match &known.facts {
-        Some(facts) => &**facts,
-        None => &NothingKnown,
-    };
+    let usage = known.facts();
     let saved = flow_layout::places_of(doc);
     let loop_returns = graph.loop_returns();
     let looped: HashSet<String> = graph.loops_without_wait().into_iter().flatten().collect();
