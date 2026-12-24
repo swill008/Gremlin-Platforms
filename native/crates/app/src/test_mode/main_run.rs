@@ -239,7 +239,10 @@ impl Engine {
         let mut answer = Answer::started(self);
         // `CodeRunner.start`: a Run never stopped (Run pressed twice) ends first; that is
         // not a Stop the window hears.
-        let restarting = lock(&self.state).running;
+        let (restarting, was_paused) = {
+            let state = lock(&self.state);
+            (state.running, state.paused)
+        };
         self.stop_with(restarting);
         let started = read_snapshot(snapshot).and_then(|profile| {
             {
@@ -250,6 +253,11 @@ impl Engine {
             }
             self.start_as(Some(mode), restarting)
         });
+        if was_paused {
+            // Run pressed while paused runs unpaused: the window, the tray and an open Binding
+            // Flow Editor follow it as they follow a Resume (01 S64, 16 S75).
+            self.tell(|events| events.on_activity_changed());
+        }
         let error = match started {
             Ok(()) => String::new(),
             Err(error) => {
