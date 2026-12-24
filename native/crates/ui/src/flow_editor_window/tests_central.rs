@@ -491,9 +491,10 @@ fn the_path_tip_names_where_it_goes() {
 
 /// 16 S75, S93 (answer 4, question 1 a; D-8; risk 1): while paused a Pause gate drawn once stands
 /// after the Claim gate for the device's six paths, every action box is drawn one column further
-/// right with `origin.x` that column, and a box moved while paused (the canvas sends the drawn
-/// place less its origin) saves the place it has unpaused. Fails on the old code: no Pause entry
-/// in `central`, and `origin.x` is 0.
+/// right with no `origin` (13 S125, answer 3a: every place in the chart's data is a world point),
+/// and a box moved while paused (the canvas sends its drawn point) saves the place it has
+/// unpaused. Fails on the old code: no Pause entry in `central`; then (the world merge) a paused
+/// box carried `origin {x: COLUMN}` and a move of its drawn point saved one column right.
 #[test]
 fn paused_draws_a_pause_gate_and_a_move_keeps_the_saved_place() {
     let env = env_of(&SIX, "Default");
@@ -526,15 +527,12 @@ fn paused_draws_a_pause_gate_and_a_move_keeps_the_saved_place() {
         assert!(b["gate_places"].get("pause").is_none(), "{b}");
     }
     for b in chart["boxes"].as_array().into_iter().flatten() {
-        assert_eq!(b["origin"]["x"], COLUMN, "{b}");
+        assert!(b.get("origin").is_none(), "{b}");
     }
     let k3 = box_of(&chart, "ks3");
-    let (drawn, origin) = (place(&k3["place"]), place(&k3["origin"]));
+    let drawn = place(&k3["place"]);
     assert_eq!(drawn.x, before.x + COLUMN, "{k3}");
-    assert_eq!(
-        ed.move_box("ks3", drawn.x - origin.x, drawn.y - origin.y + 8),
-        ""
-    );
+    assert_eq!(ed.move_box("ks3", drawn.x, drawn.y + 8), "");
     assert_eq!(
         saved(&env, "ks3"),
         Some(Place {

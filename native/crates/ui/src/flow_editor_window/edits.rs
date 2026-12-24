@@ -856,10 +856,24 @@ impl FlowEditor {
 
     /// A drawn item's saved place now (16 S96): its saved place, or the one its drawn place
     /// stands for when it has none yet (R4).
+    #[cfg(test)]
     pub(super) fn saved_now(&self, id: &str) -> Option<Place> {
         self.with_chart(|c| {
             let drawn = c.laid.drawn_place(id)?;
             c.laid.saved_place(id, drawn)
+        })
+        .flatten()
+    }
+
+    /// Where a drawn item is now as a move names it (13 S125, answer 3a): its drawn point on the
+    /// world plane, a gate's less its control box's (the gate's saved place).
+    fn moved_from(&self, id: &str) -> Option<Place> {
+        self.with_chart(|c| {
+            let drawn = c.laid.drawn_place(id)?;
+            match flow::item_of(id) {
+                flow::Item::Gate { .. } => c.laid.saved_place(id, drawn),
+                _ => Some(drawn),
+            }
         })
         .flatten()
     }
@@ -898,13 +912,15 @@ impl FlowEditor {
         .flatten()
     }
 
-    /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the box goes to the
-    /// saved place (x, y) and, when it is selected, every other selected box moves by the
-    /// same offset, all as one step.
+    /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the item is drawn at
+    /// (x, y), a point on the world plane (a gate's less its control box's, 13 S125, answer 3a)
+    /// and, when it is selected, every other selected item moves by the same offset, all as one
+    /// step. Each saves the place its new drawn point stands for (a box drawn one column right
+    /// while paused one column left of it, 16 S75).
     pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
         // A box the view doesn't draw (13 S171: the API may name a box of another binding)
-        // moves alone: (x, y) is already its saved place, and nothing selected goes with it.
-        let Some(from) = self.saved_now(id) else {
+        // moves alone: (x, y) is its saved place, and nothing selected goes with it.
+        let Some(from) = self.moved_from(id) else {
             let exists = self
                 .read(|m| {
                     let doc = m.document();

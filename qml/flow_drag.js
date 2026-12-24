@@ -103,8 +103,8 @@ function finishConnect(state) {
 }
 
 // A move of `ids` (the selection, or the grabbed box alone) by the box
-// `grabbed` ({id, x, y, origin?}: its drawn place and, for a gate or a box drawn
-// off its place while paused, what its saved place counts from).
+// `grabbed` ({id, x, y, origin?}: its drawn place and, for a gate, its control
+// box's drawn place, which its saved place counts from).
 function startMove(ids, grabbed, x, y, scale) {
     return { kind: "move", ids: ids, grabbed: grabbed, x0: x, y0: y, dx: 0, dy: 0,
              started: false, scale: scale || 1 }
@@ -127,11 +127,11 @@ function movedPlace(state, id, x, y) {
 }
 
 // The one `box.move` a drag runs, on release only (16 S96: one step per
-// drag), for the grabbed box (13 S171): its saved place, which is its drawn
-// point on the world as it is (D-16-WORLD-CANVAS), a gate's less its control
-// box's (`origin`) and a box drawn one column right while paused less that
-// column (`origin`, 16 S75; arithmetic only). Rust moves the rest of the
-// selection by the same offset (`move_box`, 2.1).
+// drag), for the grabbed box (13 S171): its drawn point on the world as it is
+// (D-16-WORLD-CANVAS; 13 S125, answer 3a), a gate's less its control box's
+// (`origin`; arithmetic only). Rust takes off the column a box is drawn right
+// of its place while paused (16 S75) and moves the rest of the selection by
+// the same offset (`move_box`, 2.1).
 function finishMove(state) {
     if (state.kind !== "move" || !state.started || (state.dx === 0 && state.dy === 0))
         return null

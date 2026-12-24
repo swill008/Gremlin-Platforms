@@ -51,9 +51,9 @@ function pendingId(lane, n) {
 }
 
 // Every drawn box by id: {id, kind: "start" | "pending" | "box", lane, x, y,
-// origin?, box?, binding?}. A place is a point on the world and a move sends it
-// as it is (D-16-WORLD-CANVAS); only a box drawn one column right of its place
-// while paused (16 S75) has an `origin`, that offset, which its move takes off.
+// box?, binding?}. A place is a point on the world and a move sends it as it
+// is (D-16-WORLD-CANVAS; 13 S125, answer 3a), a box drawn one column right of
+// its place while paused (16 S75) too: Rust takes that column off.
 // A pending control box never moves, unless it is a free control box
 // (`binding.free`, its id).
 function nodes(chart) {
@@ -66,13 +66,13 @@ function nodes(chart) {
             // its own (`free`), which is selected and moved as a box is.
             var id = b.free ? b.free : b.pending ? pendingId(i, j) : b.start
             out[id] = { id: id, kind: b.pending ? "pending" : "start", lane: i,
-                        x: b.place.x, y: b.place.y, origin: b.origin, binding: b }
+                        x: b.place.x, y: b.place.y, binding: b }
         }
     }
     for (var k = 0; k < chart.boxes.length; k++) {
         var bx = chart.boxes[k]
         out[bx.id] = { id: bx.id, kind: "box", lane: bx.lane, x: bx.place.x, y: bx.place.y,
-                       origin: bx.origin, box: bx }
+                       box: bx }
     }
     return out
 }

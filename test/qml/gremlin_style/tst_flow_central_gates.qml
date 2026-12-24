@@ -70,13 +70,11 @@ TestCase {
                             control: { device: "dev", device_name: "T.16000M", control: "button " + k, label: "Button " + k },
                             place: { x: 24, y: 40 + 80 * (k - 1) },
                             gates: { mode: { text: "active", state: "active" } }, gate_places: {}, through: through })
-            var box = { id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0, binding: "s" + k,
-                        place: { x: 624 + shift, y: 40 + 80 * (k - 1) }, placed: false,
-                        keeps_running_while_paused: false, points: [] }
-            // A box drawn one column right while paused carries that offset (16 S75).
-            if (shift)
-                box.origin = { x: shift, y: 0 }
-            boxes.push(box)
+            // While paused a box's place is its drawn point, one column right (16 S75; no
+            // `origin`, 13 S125 answer 3a).
+            boxes.push({ id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0, binding: "s" + k,
+                         place: { x: 624 + shift, y: 40 + 80 * (k - 1) }, placed: false,
+                         keeps_running_while_paused: false, points: [] })
             connections.push({ id: "c" + k, from: "s" + k, point: "", to: "m" + k, order: 0, loop_back: false })
         }
         return { layout: layout, bounds: { x: 0, y: 0, w: 1300, h: 540 },

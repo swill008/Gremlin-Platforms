@@ -4,7 +4,7 @@ section: 2
 
 page: 16
 section: 2
-- `ui/flow_editor_window/chart.rs` (branch pf9/t9world; 16 S75, S104; D-16-WORLD-CANVAS): the chart JSON is WORLD-CORE's shape (`bounds`, band `rect`) with Stage 2's lane `central`, binding `through` and box `lines`, `values`, `h`; `bounds` take the gates drawn once and the Pause gates; a box drawn one column right while paused carries `origin {x, y}` (that offset, `BoxParts::shift`) and no other item has an `origin`; `chart::lay_out` and `chart::build` are the tests' only (`cfg(test)`); `ui/binding_pages/control_layout/hover.rs` `PictureSource` lays out in its bands made once with no heights (a picture shows no value lines).
+- `ui/flow_editor_window/chart.rs` (branch pf9/t9world; 16 S75, S104; D-16-WORLD-CANVAS): the chart JSON is WORLD-CORE's shape (`bounds`, band `rect`) with Stage 2's lane `central`, binding `through` and box `lines`, `values`, `h`; `bounds` take the gates drawn once and the Pause gates; no item carries an `origin` (13 S125, answer 3a): a box drawn one column right while paused has that drawn point as its `place` (`BoxParts::shift` deleted), and `edits.rs` `move_box` takes the drawn point (`moved_from`: a gate's less its control box's), `Laid::saved_place` taking the paused column off; `saved_now` is the tests' only (`cfg(test)`); `chart::lay_out` and `chart::build` are the tests' only (`cfg(test)`); `ui/binding_pages/control_layout/hover.rs` `PictureSource` lays out in its bands made once with no heights (a picture shows no value lines).
 
 page: 16
 section: 2
@@ -12,7 +12,7 @@ section: 2
 
 page: 16
 section: 2
-- `qml/flow_cull.js` (`parse`, `boundsRight`, `boundsBottom`, `laneFrames`, `nodes`, `chipOf`, `chartRight`), `qml/flow_drag.js` (`finishMove`), `qml/FlowCanvas.qml` (`stackHeight`, `zoomFit`, `_widthAt`, `_spanW`), `qml/flow_world.js` (`bandRect`), `qml/FlowLane.qml` (branch pf9/t9world, WORLD-VIEW-QML; 16 S96, S104, S338; D-16-WORLD-CANVAS): the canvas reads the world JSON: the world's extent, Zoom to Fit and the scroll range from `bounds`, each band's frame and rectangle from its `rect`, a move sends a box's or an inherited chip's drawn point as it is, a gate's less its control box's and a box drawn off its place while paused less its `origin`; `Cull.stackHeight` deleted (the bounds' bottom), `bandRect`'s lane-top fallback deleted.
+- `qml/flow_cull.js` (`parse`, `boundsRight`, `boundsBottom`, `laneFrames`, `nodes`, `chipOf`, `chartRight`), `qml/flow_drag.js` (`finishMove`), `qml/FlowCanvas.qml` (`stackHeight`, `zoomFit`, `_widthAt`, `_spanW`), `qml/flow_world.js` (`bandRect`), `qml/FlowLane.qml` (branch pf9/t9world, WORLD-VIEW-QML; 16 S96, S104, S338; D-16-WORLD-CANVAS): the canvas reads the world JSON: the world's extent, Zoom to Fit and the scroll range from `bounds`, each band's frame and rectangle from its `rect`, a move sends a box's or an inherited chip's drawn point as it is, a gate's less its control box's (its `origin`), and a box drawn one column right while paused its drawn point too (Rust takes the column off; `nodes` passes no `origin`); `Cull.stackHeight` deleted (the bounds' bottom), `bandRect`'s lane-top fallback deleted.
 
 page: 16
 section: 10
@@ -36,7 +36,11 @@ section: 11
 
 page: 16
 section: 10
-- **PAUSED-ORIGIN** (open, 2026-12-24, pf9/t9world; 13 S125, 16 S75; a question for the user, with 13 S125's open origin question): with world points no item carries an `origin` (WORLD-CORE), but Stage 2 draws every action box one column right while paused and the canvas must send its place, so a box drawn off its place while paused keeps an `origin {x: COLUMN, y: 0}` (its drawn offset) and only then; the alternative is a field of another name, or Rust taking the drawn point for a move.
+- **PAUSED-ORIGIN** (closed 2026-12-24 by pf9/t9world, the world merge's check; 13 S125, 16 S75): the merge kept an `origin {x: COLUMN, y: 0}` on a box drawn one column right while paused and the canvas sent its drawn point less it, against the user's answer 3a (2026-12-24 ~15:33, `claude/plans/2026-12-24-questions-1525-world-core.md` item 3: "every place in the chart's data is a world point, and a move sends the drawn point (a gate's, less its control box's)") and D-16-WORLD-CANVAS's Details (no `origin`); 13 S125's origin question was answered, not open. Now no box carries an `origin`, the canvas sends the drawn point and `move_box` saves the place it stands for (one column left while paused).
+
+page: 13
+section: 10
+- **S125-WORLD-WORDING** (open, 2026-12-24, pf9/t9world; 13 S125, S171): the code follows the user's answer 3a (a move sends the drawn point, a gate's less its control box's; no `origin`), but 13 S125's text still says "every box in the chart's data carries its `origin`, and the canvas sends the drawn point minus the origin for a move" and 13 S171 "the box's saved place as data" (the same as the drawn point except a box drawn one column right while paused, 16 S75). The statements take 3a's wording through change control (the lead).
 
 page: 16
 section: 11
@@ -44,7 +48,7 @@ section: 11
 
 page: 16
 section: 11
-- `test/qml/gremlin_style/tst_flow_canvas.qml`, `tst_flow_canvas_view.qml`, `tst_flow_central_gates.qml`, `tst_flow_chart_marks.qml`, `tst_flow_connection_value.qml`, `tst_flow_lane_words.qml` (branch pf9/t9world, WORLD-VIEW-QML; 16 S96, S104, S338; D-16-WORLD-CANVAS): the charts are fed in the world shape (`bounds`, band `rect`, no `size`, `total`, `top`, `height`, `rest_top`, `inherited_top`, no `origin` but a paused box's, no `laneTitle` read on the stand-in editor); `test_a_move_of_selected_boxes_is_one_call_on_release` now sends the box's drawn point ({b2, 854, 60}; it was the drawn place less the band-top origin, 40) and `test_the_inherited_chip_takes_a_click_selection_and_a_drag_moves_it` the chip's world point ({64, 452}; it was from its row's top, 12).
+- `test/qml/gremlin_style/tst_flow_canvas.qml`, `tst_flow_canvas_view.qml`, `tst_flow_central_gates.qml`, `tst_flow_chart_marks.qml`, `tst_flow_connection_value.qml`, `tst_flow_lane_words.qml` (branch pf9/t9world, WORLD-VIEW-QML; 16 S96, S104, S338; D-16-WORLD-CANVAS): the charts are fed in the world shape (`bounds`, band `rect`, no `size`, `total`, `top`, `height`, `rest_top`, `inherited_top`, no `origin`, no `laneTitle` read on the stand-in editor); `test_a_move_of_selected_boxes_is_one_call_on_release` now sends the box's drawn point ({b2, 854, 60}; it was the drawn place less the band-top origin, 40) and `test_the_inherited_chip_takes_a_click_selection_and_a_drag_moves_it` the chip's world point ({64, 452}; it was from its row's top, 12).
 
 page: 16
 section: 11
@@ -53,3 +57,7 @@ section: 11
 page: 16
 section: 10
 - **T9-OLD-REDS** (open, 2026-12-24, pf9/t9world; the trial 9 base 4a437d080, not the world merge): red on the base and on the merge alike: core `flow_layout::tests_central::a_gate_moved_down_stays_inside_its_lane` ("the case doesn't reach the foot") and `gates_in_one_column_never_overlap` ("the case doesn't overlap"; both cases drawn for rows 80 apart, ROW is 108); ui `flow_editor_window::lights::tests::an_axis_move_names_itself_only_2_s_after_a_press` (its profile has no `startup-mode`), `tests_central::a_binding_that_did_not_run_lights_up_to_the_gate_that_held_it` and `not_run_paused_is_on_the_pause_gate` (they read the lights' top-level `gates`; D-16-LIGHTS-PER-CONTROL puts them per control), `tests_items::a_gate_is_selected_and_moved_as_one_step_saved_with_its_binding` and `delete_on_a_selection_with_a_gate_keeps_the_gate` ("No box is named s1/mode.": the editor's test profile draws its Mode gate once for several paths, so the path's own gate isn't an item); Qt Quick `tst_flow_lane_words.qml` `test_every_live_word_fits_its_place_whatever_the_font` ("live words found: 2", not looked into) and `test_the_pause_gate_stands_in_its_own_column_and_holds_its_reason` (it feeds a lights record of the old shape, `{event, boxes, gates}`).
+
+page: 16
+section: 11
+- `native/crates/ui/src/flow_editor_window/tests_central.rs` `paused_draws_a_pause_gate_and_a_move_keeps_the_saved_place` (branch pf9/t9world; 13 S125, 16 S75): while paused no box carries an `origin`, and a move of a box's drawn point (one column right) saves the place it has unpaused; fails on the merge before this fix (a paused box carried `origin {x: COLUMN}`, and a move of its drawn point saved one column right). `test/qml/gremlin_style/tst_flow_central_gates.qml`'s paused chart has no `origin` on its boxes.

@@ -516,13 +516,14 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   `start` "", `pending`, `free` (its id), `control`, `place`, `placed`; a picked control with
 ///   no binding: `start` "", `pending`, `control`, `place`, `placed` false.
 /// - `boxes`: `id`, `kind`, `name`, `lines`, `values`, `h`, `lane` (the band it lives in, an
-///   index into `lanes`, wherever it is drawn), `binding`?, `place`, `placed`, `origin`?,
-///   `points`, `keeps_running_while_paused`, `mark`?, `shared`?.
+///   index into `lanes`, wherever it is drawn), `binding`?, `place`, `placed`, `points`,
+///   `keeps_running_while_paused`, `mark`?, `shared`?.
 /// - `connections`: `id`, `from`, `point`, `to`, `order`, `loop_back`, `number`?.
 ///
-/// `flowEditor.box.move` takes an item's `place` as it is, and a gate's less its start's. While
-/// paused every action box is drawn one column right of its place (16 S75, a drawn offset): such
-/// a box carries `origin {x, y}`, that offset, and a move sends its drawn point less it.
+/// No item carries an `origin`: `flowEditor.box.move` takes an item's drawn `place` as it is, and
+/// a gate's less its start's (13 S125, answer 3a). While paused every action box is drawn one
+/// column right of its place (16 S75, a drawn offset); its `place` is where it is drawn, and the
+/// move takes that column off when it saves (`Laid::saved_place`).
 #[cfg(test)]
 pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
     build_with(model, known, view, picked, None)
@@ -680,8 +681,7 @@ pub fn build_with(
             action,
             lane: member.lane,
             binding: member.binding.as_deref(),
-            // 16 S75: while paused a box is drawn one column right; the canvas sends drawn - origin.
-            shift: laid.shift_x.get(id).copied().unwrap_or(0),
+            // Its drawn point (while paused one column right of its place, 16 S75).
             place: laid.places.get(id).copied(),
             placed: saved.contains_key(id),
             looped: looped.contains(id),
@@ -973,8 +973,6 @@ struct BoxParts<'a> {
     action: &'a Element,
     lane: usize,
     binding: Option<&'a str>,
-    /// Its drawn x less its place's x (16 S75: one column while paused, else 0).
-    shift: i32,
     place: Option<Place>,
     placed: bool,
     looped: bool,
@@ -1009,9 +1007,6 @@ fn box_json(p: BoxParts) -> Value {
     });
     if let Some(binding) = p.binding {
         entry["binding"] = json!(binding);
-    }
-    if p.shift != 0 {
-        entry["origin"] = place_json(Place { x: p.shift, y: 0 });
     }
     if let Some(lines) = p.lines {
         box_lines::put(&mut entry, lines);
