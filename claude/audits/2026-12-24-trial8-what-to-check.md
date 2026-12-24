@@ -1,6 +1,6 @@
 # Trial build 8: what changed and what to check (2026-12-24)
 
-Trial 8 is the Stage 1 build plus the first fix round. "Result" is filled in after the install: Works / Doesn't work /
+Trial 8 is the Stage 1 build plus the first fix round. Installed on your PC as trial 8b (e4b1c5eb3, the same fixes plus their test fixes) at 14:37. "Result" is filled in after the install: Works / Doesn't work /
 Not checked yet. Items marked "next build" are written or being written and come with trial 9.
 
 | # | What you should see | In trial 8? | Result |
@@ -9,8 +9,8 @@ Not checked yet. Items marked "next build" are written or being written and come
 | 2-4 | Opening a page or the editor by a device's name works, also for the THQ stick; a missing device says "not found" | yes | |
 | 5 | The Action Library's "Plain actions" group starts closed | yes | |
 | 6 | Keyboard Shortcuts shows the whole key column | yes | |
-| 10 | The tray reports "Your files need updating." while the update window waits | yes | |
-| 11 | The update window is only as tall as its content | yes | |
+| 10 | The tray reports "Your files need updating." while the update window waits | yes | Works (lead, at the 8b install 14:37) |
+| 11 | The update window is only as tall as its content | yes | Works (lead, at the 8b install: 900x438) |
 | 12 | Two controls on one Smart Toggle: either one switches it off and the vJoy button is released | yes | |
 | 13 | A Smart Toggle switching off lights its output box and names it in the status bar | yes | |
 | 16 | A lit box is never hidden under an open side panel | yes | |
