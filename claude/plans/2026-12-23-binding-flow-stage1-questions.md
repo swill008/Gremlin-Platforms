@@ -123,9 +123,8 @@ The wave 2 addendum's section 7 (claude/plans/2026-12-23-binding-flow-stage1-wav
 4 a) one settings dialog at a time in the Binding Flow Editor.
 5 a) First axis / Second axis rows use the press-to-pick listener (qml/InputListener.qml); no Use This Axis button.
 6 a) flowEditor.binding.add {device, control, mode, to?, kind?}: with `to` it also connects, one Undo step.
-7 HELD for the user (a) would remove the confirmation the user decided in 06 Q6, a safety prompt): build b) overnight:
-   Run asks "Save or discard the open settings first?" (Save = the dialog's OK as one Undo step, Discard = its Cancel);
-   ask the user in the morning whether to drop it (a).
+7 a) ANSWERED by the user at 21:30: "7 approved as recommended, Run just runs". Run just runs: an open box settings
+   dialog keeps its changes and its OK works again once the profile stops; 06 Q6's question goes and G12 is reworded.
 8 a) Undo puts that device's layout back in its own saved layout, whichever device is shown.
 9 a) keep the Appearance settings that still act, renamed for the rows that remain; drop the ones with nothing left.
 10 a) bindings.list gives input.custom_name and inherited_from in stage 1.
