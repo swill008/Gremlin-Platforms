@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde_json::{json, Map, Value};
 
+use crate::action_library::flow::stick_id;
 use crate::action_library::SavedFlow;
 use crate::action_registry::modes_named;
 use crate::device_pack::plan_lines::{self, LinkPlace};
@@ -57,7 +58,8 @@ pub struct FlowPlan {
     pub osc_target_moves: BTreeMap<String, String>,
     /// The targets the flow names and can't bring (no row of its own), by name.
     pub lost_osc_targets: Vec<String>,
-    /// The other devices the boxes use, by name (the control's own device is not another one).
+    /// The other devices the boxes use, by name (the control's own device is not another one,
+    /// nor, on a control, open end 1's stick, which the copy moves to it).
     pub other_devices: Vec<String>,
     /// The S132, S137 and S139 lines that apply, worded as Copy's.
     pub facts: Facts,
@@ -89,6 +91,9 @@ pub fn plan_flow(
     let outputs = outputs_of(flow, &blocks, model, facts, choices);
     let moved = moved_blocks(&blocks, &outputs);
     let own_device = key.map(|k| plain_id(&k.device_id)).unwrap_or_default();
+    // On a control the copy moves open end 1's stick to the control's (Q3 a, 08 S120): no
+    // other device either. On empty chart or a lane it keeps its id, so it stays listed.
+    let moved_stick = key.and(flow.stick.as_deref()).map(stick_id);
     FlowPlan {
         name: flow.name.clone(),
         boxes: flow.boxes.len(),
@@ -107,7 +112,7 @@ pub fn plan_flow(
         other_devices: facts
             .other_devices
             .iter()
-            .filter(|(id, _)| plain_id(id) != own_device)
+            .filter(|(id, _)| plain_id(id) != own_device && Some(stick_id(id)) != moved_stick)
             .map(|(_, name)| name.clone())
             .collect(),
         facts: flow_facts(&moved, facts, place.as_ref()),

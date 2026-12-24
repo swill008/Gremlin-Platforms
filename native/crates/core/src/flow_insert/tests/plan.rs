@@ -910,6 +910,24 @@ fn other_devices_are_named_but_not_the_one_dropped_on() {
     assert_eq!(plan.other_devices.len(), 2);
 }
 
+/// The user's Q3 a, 08 S120: dropped on a control, the copy moves open end 1's stick to the
+/// control's, so the plan doesn't call it another device; on empty chart it keeps its id and
+/// stays listed. A third stick is always another device.
+#[test]
+fn the_flows_own_stick_is_no_other_device_once_dropped_on_a_control() {
+    let third = "abcdef01-2345-4678-9abc-def012345678";
+    let boxes = [
+        input_test("b1", THROTTLE, "button", 2),
+        input_test("b2", third, "button", 1),
+    ];
+    let mut flow = flow("Own stick", &boxes, vec![]);
+    flow.stick = Some("{12345678-1234-1234-1234-1234567890AB}".to_owned());
+    let onto = planned(&flow, &default_only(), &pc(&[1]), &on_button(4));
+    assert_eq!(onto.other_devices, [third]);
+    let dropped = planned(&flow, &default_only(), &pc(&[1]), &chart());
+    assert_eq!(dropped.other_devices, ["Throttle", third]);
+}
+
 // ---- D-Q12 a: the red marks ---------------------------------------------------------------------
 
 /// S196, S197, 09 S200, D-Q12 a: each of the five sentences (words table D19-D23), and none for
