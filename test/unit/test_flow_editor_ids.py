@@ -4,11 +4,12 @@
 """The Binding Flow Editor's frame and its declared actions, read from the source (16 S56-S61,
 S101; 13 S161, S168-S177; Stage 1 contract 3.11 and the wave 2 addendum 2.2).
 
-* `qml/flow_actions.js` declares exactly the editor's stage 1 ids of 3.11 (plus Keyboard
-  Shortcuts…, wave 2 question 13 a), once each.
+* `qml/flow_actions.js` and `qml/flow_make_actions.js` declare exactly the editor's stage 1 ids
+  of 3.11 (plus Keyboard Shortcuts…, wave 2 question 13 a) and Save as Flow…, Import Flow… and
+  Export Flow… (stage 2, 13 S178), once each.
 * Every menu row, button, check, link and key in the frame's files runs one of them.
 * The menus hold their rows in the spec's order with the spec's keys beside them, every key
-  shown in a menu is bound to the same action, and the stage 2 rows are not shown (01 S66).
+  shown in a menu is bound to the same action, and Insert › Flow… is not shown yet (01 S66).
 * No on-screen word says "Flow window" (16 S56).
 * The Action Library's row drag is Drag.Internal and carries the row's name as the dragged
   item's `flowItem`, the drop made on release (no system drag, no mime data).
@@ -58,18 +59,20 @@ STAGE1_IDS = {
         "binding.add binding.moveEarlier binding.moveLater shortcuts.open"
     ).split()
 }
+# Making flows (13 S178; C-UI's `flow_make_actions.js`): Save as Flow…, Import Flow…, Export Flow….
+MAKE_IDS = {"flowEditor.flow.save", "flowEditor.flow.import", "flowEditor.flow.export"}
 # Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
 STAGE2_IDS = {
     "flowEditor.connection.fromSetup",
     "flowEditor.library.open",
-    "flowEditor.flow.save",
-    "flowEditor.flow.import",
-    "flowEditor.flow.export",
 }
 
 # The menus (16 S58-S60, S101): (action id, text or None when the text is the editor's, key).
 MENUS: dict[str, list[tuple[str, str | None, str]]] = {
-    "flowMenuFile": [("flowEditor.window.close", "Close", "Ctrl+W")],
+    "flowMenuFile": [
+        ("flowEditor.flow.save", "Save as Flow…", ""),
+        ("flowEditor.window.close", "Close", "Ctrl+W"),
+    ],
     "flowMenuEdit": [
         ("flowEditor.undo", None, "Ctrl+Z"),
         ("flowEditor.redo", None, "Ctrl+Y"),
@@ -134,17 +137,20 @@ def _prop(block: str, name: str) -> str | None:
 
 
 def _declared() -> list[str]:
-    src = _code(_text("flow_actions.js"))
-    assert 'id: "flowEditor." + id' in src, "the helper a(id, ...) declares the window's ids"
-    return ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    ids: list[str] = []
+    for name in ("flow_actions.js", "flow_make_actions.js"):
+        src = _code(_text(name))
+        assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"
+        ids += ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    return ids
 
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
-    assert set(declared) == STAGE1_IDS, (
-        f"missing: {sorted(STAGE1_IDS - set(declared))}, not in 3.11: "
-        f"{sorted(set(declared) - STAGE1_IDS)}"
+    want = STAGE1_IDS | MAKE_IDS
+    assert set(declared) == want, (
+        f"missing: {sorted(want - set(declared))}, not in 3.11: {sorted(set(declared) - want)}"
     )
     assert not set(declared) & STAGE2_IDS
 
@@ -177,10 +183,11 @@ def test_the_menus_hold_the_spec_rows_in_order_with_their_keys() -> None:
         assert got == want and len(rows) == len(want), f"{menu}: {rows}"
     arrange = menus["flowMenuArrange"]
     assert re.findall(r'\["(Align [A-Za-z]+)", "[a-z]+"\]', arrange) == ALIGN
-    # Insert (16 S60, question 12 a): Action… lists the kinds that fit; Flow… is stage 2.
+    # Insert (16 S60, question 12 a): Action… lists the kinds that fit; Flow… is the Insert
+    # group's row, not here yet. Save as Flow… is the File menu's (16 S58).
     insert = menus["flowMenuInsert"]
     assert 'title: "Action…"' in insert and 'actionId: "flowEditor.box.add"' in insert
-    assert "Flow…" not in src and "Save as Flow" not in src
+    assert 'text: "Flow…"' not in src
     order = [m.group(1) for m in re.finditer(r'title:\s*"(File|Edit|View|Insert|Arrange|Help)"', src)]
     assert order == ["File", "Edit", "View", "Insert", "Arrange", "Help"]
 
