@@ -1153,6 +1153,13 @@ pub fn last_write_failure_notice_closed() -> String {
 /// file is a few levels deep. The ONE limit of both readers of a device file: the Library's check
 /// ([`read_pack_problem`]) and the import window's ([`PackMembers::json`], as [`DevicePack::read`]
 /// reads each part).
+///
+/// Beside the profile reader's XML limit, [`crate::profile_xml::MAX_DEPTH`] (256, F7): both keep
+/// the walks that recurse once per level inside Windows' 1 MB main-thread stack, and both refuse,
+/// never overflow. They differ because each is sized for its own files: a device file's JSON parts
+/// are a few levels deep and 100 is the Library's refusal since A2-14, kept as it was; a profile's
+/// XML is up to 8 levels as the program writes it, and F7 set 256, well under the about 2,500
+/// levels that overflowed the stack. Neither is made from the other.
 const MAX_NESTING: usize = 100;
 
 /// Whether a JSON value nests more than [`MAX_NESTING`] levels (counted without recursion).
