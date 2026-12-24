@@ -5,24 +5,26 @@ import QtQuick
 import QtQuick.Controls
 import Gremlin.Style
 
-// A fixed side panel of the Device Mapping Editor (07 S128-S131): Chips on the left,
-// Layers on the right. It is a drawer on its edge of the window (S129,
-// D-07-SIDE-DRAWER). Folded it is left ajar: the panel's own edge (its
-// colour, border and rounded corners) peeks `stripWidth` out from the
+// A fixed side panel of an editor window (07 S128-S131, 16 S65): a drawer on
+// its edge of the window, with the window's work area (a map, a chart) beside
+// it (S129, D-07-SIDE-DRAWER). Folded it is left ajar: the panel's own edge
+// (its colour, border and rounded corners) peeks `stripWidth` out from the
 // window's edge. On hover it slides out a little further and shows its bold
 // name and its pin at the top of that slice; the pin pins without opening.
 // A click slides it all the way out at its last width (about 0.12 s), and
-// folding slides it back to the ajar edge. A soft shadow runs along its map
-// side. Its header has the name, a pin and a fold arrow; its inner edge
+// folding slides it back to the ajar edge. A soft shadow runs along its work
+// area side. Its header has the name, a pin and a fold arrow; its inner edge
 // resizes it (minWidth..maxWidth). It can't be dragged, floated or locked.
+// Used by the Device Mapping Editor (Chips, Layers) and the Binding Flow
+// Editor (Setup, Action Library).
 //
-// Unpinned and open it is drawn over the map (`overlay`) and folds when the
-// window calls foldIfUnpinned() (a map click, the other drawer's click).
-// Pinned and open it takes `takenWidth` (its open width) beside the map,
+// Unpinned and open it is drawn over the work area (`overlay`) and folds when
+// the window calls foldIfUnpinned() (a click there, the other drawer's click).
+// Pinned and open it takes `takenWidth` (its open width) beside the work area,
 // which the window narrows by it; folded it takes the ajar edge. The window
 // anchors it to its edge, full height. Its width and takenWidth take their
 // final value at once; only the drawn drawer slides (the hover peek is drawn
-// over the map), so the map doesn't jitter.
+// over the work area), so the work area doesn't jitter.
 //
 // changed() is emitted after a change made from here (drawer click, pin,
 // fold arrow, resize, toggle/fold/unfold/foldIfUnpinned), for the window to

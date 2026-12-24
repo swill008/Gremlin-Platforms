@@ -1,0 +1,228 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+// The Binding Flow Editor's left panel, Setup (16 S62, S63, S105): the box "Find a
+// control…", the filters All / Bound / Not bound, and a foldable tree of every device with
+// its controls, the Logical Device, the modes and the outputs, from the editor's setup_json.
+// Picking a control shows only its paths (flowEditor.setup.select); typing and the filters
+// narrow the tree (flowEditor.setup.filter). What is folded is this panel's own state; the
+// picked row is the editor's (`selected`), so a press found (S105) shows here too.
+// Part of WindowBindingFlowEditor.qml (_setupPanel); names it uses are the window's.
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+import Gremlin.Style
+
+Item {
+    id: _setup
+
+    readonly property var data_: {
+        try {
+            return JSON.parse(String(_win.editor.setupJson || "{}")) || {}
+        } catch (e) {
+            return {}
+        }
+    }
+    readonly property string filter: String(data_.filter || "all")
+    readonly property string selected: String(data_.selected || "")
+    // Folded parts: {key: true}; a part holding the picked row opens.
+    property var _folded: ({})
+
+    // The picked control, for View › Show Only the Picked Control: {device, control} or null.
+    function pickedControl() {
+        var devices = (data_.devices || []).concat(data_.logical ? [data_.logical] : [])
+        for (var d = 0; d < devices.length; d++) {
+            var groups = devices[d].groups || []
+            for (var g = 0; g < groups.length; g++) {
+                var rows = groups[g].rows || []
+                for (var r = 0; r < rows.length; r++) {
+                    if (rows[r].id === selected && rows[r].control !== undefined)
+                        return { device: String(rows[r].device), control: String(rows[r].control) }
+                }
+            }
+        }
+        return null
+    }
+
+    function _isFolded(key, holdsPicked) {
+        if (String(data_.find || "").length || filter === "notBound")
+            return false
+        if (_folded[key] !== undefined)
+            return _folded[key]
+        return !holdsPicked
+    }
+
+    function toggleFold(key, folded) {
+        var f = Object.assign({}, _folded)
+        f[key] = !folded
+        _folded = f
+    }
+
+    // The tree as rows: {kind: device | group | heading | control | row, id, text, depth,
+    // key (a foldable row's), folded, bound, muted}.
+    readonly property var rows: {
+        var out = []
+        var devices = (data_.devices || []).concat(data_.logical ? [data_.logical] : [])
+        for (var d = 0; d < devices.length; d++) {
+            var dev = devices[d]
+            var dHolds = selected.indexOf(String(dev.id)) === 0
+            var dFolded = _isFolded(String(dev.id), dHolds)
+            out.push({ kind: "device", id: String(dev.id), text: String(dev.name), depth: 0,
+                       key: String(dev.id), folded: dFolded, muted: dev.plugged === false })
+            if (dFolded)
+                continue
+            var groups = dev.groups || []
+            for (var g = 0; g < groups.length; g++) {
+                var rows = groups[g].rows || []
+                var gKey = String(dev.id) + "#" + String(groups[g].title)
+                var gHolds = rows.some(function(r) { return r.id === selected })
+                var gFolded = _isFolded(gKey, gHolds)
+                out.push({ kind: "group", id: "", text: String(groups[g].title), depth: 1, key: gKey,
+                           folded: gFolded })
+                if (gFolded)
+                    continue
+                for (var r = 0; r < rows.length; r++)
+                    out.push({ kind: "control", id: String(rows[r].id), text: String(rows[r].label), depth: 2,
+                               bound: !!rows[r].bound })
+            }
+        }
+        var lists = [["Modes", data_.modes || [], "label"], ["Outputs", data_.outputs || [], "name"]]
+        for (var l = 0; l < lists.length; l++) {
+            if (!lists[l][1].length)
+                continue
+            var hKey = "#" + lists[l][0]
+            var hFolded = _isFolded(hKey, lists[l][1].some(function(m) { return m.id === selected }))
+            out.push({ kind: "heading", id: "", text: lists[l][0], depth: 0, key: hKey, folded: hFolded })
+            if (hFolded)
+                continue
+            for (var m = 0; m < lists[l][1].length; m++) {
+                var item = lists[l][1][m]
+                out.push({ kind: "row", id: String(item.id), text: String(item[lists[l][2]] || item.name), depth: 1 })
+            }
+        }
+        return out
+    }
+
+    // A press found (16 S105) or a pick: its row comes into view.
+    onSelectedChanged: Qt.callLater(function() {
+        for (var i = 0; i < _setup.rows.length; i++) {
+            if (_setup.rows[i].id === _setup.selected) {
+                _list.positionViewAtIndex(i, ListView.Contain)
+                return
+            }
+        }
+    })
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Style.dp(8)
+        spacing: Style.dp(6)
+
+        TextField {
+            id: _find
+            objectName: "flowSetupFind"
+            property string actionId: "flowEditor.setup.filter"
+            Layout.fillWidth: true
+            placeholderText: "Find a control…"
+            selectByMouse: true
+            onTextEdited: _findTimer.restart()
+            Timer {
+                id: _findTimer
+                interval: 150
+                onTriggered: _win.act("setup.filter", { find: _find.text })
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Style.dp(4)
+            Repeater {
+                model: [["All", "all"], ["Bound", "bound"], ["Not bound", "notBound"]]
+                Button {
+                    required property var modelData
+                    property string actionId: "flowEditor.setup.filter"
+                    objectName: "flowSetupFilter_" + modelData[1]
+                    text: modelData[0]
+                    flat: _setup.filter !== modelData[1]
+                    highlighted: _setup.filter === modelData[1]
+                    font.pixelSize: Style.dp(11)
+                    Layout.maximumWidth: Style.dp(110)
+                    onClicked: _win.act("setup.filter", { filter: modelData[1] })
+                }
+            }
+            Item { Layout.fillWidth: true }
+        }
+
+        ListView {
+            id: _list
+            objectName: "flowSetupTree"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: _setup.rows
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: Rectangle {
+                id: _row
+                required property var modelData
+                readonly property bool foldable: modelData.key !== undefined
+                readonly property bool picked: modelData.id.length > 0 && modelData.id === _setup.selected
+                width: ListView.view.width
+                height: Style.dp(24)
+                color: picked ? Style.bgSelected : (_rowArea.containsMouse ? Style.bgHover : Style.clear)
+                radius: Style.dp(3)
+
+                Label {
+                    id: _arrow
+                    x: Style.dp(4) + _row.modelData.depth * Style.dp(14)
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: _row.foldable
+                    font.family: Style.iconFont
+                    font.pixelSize: Style.dp(10)
+                    color: Style.fgMuted
+                    // chevron-right folded, chevron-down open
+                    text: _row.modelData.folded ? "\uF285" : "\uF282"
+                    MouseArea {
+                        property string noAction: "Only folds or unfolds this part of the tree."
+                        anchors.fill: parent
+                        anchors.margins: -Style.dp(4)
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: _setup.toggleFold(_row.modelData.key, _row.modelData.folded)
+                    }
+                }
+                Label {
+                    objectName: "flowSetupRow"
+                    x: _arrow.x + Style.dp(16)
+                    width: parent.width - x - Style.dp(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: _row.modelData.text
+                    elide: Text.ElideRight
+                    // A cut device or control name shows in full on hover (09 S196).
+                    ToolTip.visible: _rowArea.containsMouse && truncated
+                    ToolTip.text: text
+                    font.pixelSize: Style.dp(12)
+                    font.bold: _row.modelData.kind === "device" || _row.modelData.kind === "heading"
+                    color: _row.modelData.muted ? Style.fgMuted
+                           : (_row.modelData.kind === "group" ? Style.fgSoft : Style.fg)
+                }
+                MouseArea {
+                    id: _rowArea
+                    property string actionId: "flowEditor.setup.select"
+                    anchors.fill: parent
+                    anchors.leftMargin: _arrow.x + Style.dp(14)
+                    hoverEnabled: true
+                    cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (_row.modelData.id.length)
+                            _win.act("setup.select", { row: _row.modelData.id })
+                        else if (_row.foldable)
+                            _setup.toggleFold(_row.modelData.key, _row.modelData.folded)
+                    }
+                }
+            }
+        }
+    }
+}

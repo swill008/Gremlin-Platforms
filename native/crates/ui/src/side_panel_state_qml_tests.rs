@@ -23,7 +23,7 @@ use gremlin_ui_shim::app_ffi::app_shim;
 use crate::device_map::options::Settings;
 use crate::device_map_options_model::{set_host, OptionsHost};
 use crate::profile_qml_model::qml_check;
-use crate::qml_text_tests::cut;
+use crate::qml_text_tests::{block, cut, src};
 
 struct Host(Config);
 
@@ -232,5 +232,40 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
     assert!(
         !band.contains("bandX0"),
         "no map-pixel distance left: {band}"
+    );
+}
+
+/// 16 S58, S55 (Stage 1 wave 2 addendum 2.2, question 13 a): the Keyboard Shortcuts window is
+/// shared by the two editors and each keeps its own size and place. `ShortcutsWindow.qml` keeps
+/// the Device Mapping Editor's name as its default (that editor's saved place stays where it
+/// is), its window memory takes the name from `memoryName`, and the Binding Flow Editor's copy
+/// sets its own. Fails on the old source: the name was a literal in `ToolWindowMemory`, there
+/// was no `memoryName` and no `FlowShortcuts.qml`.
+#[test]
+fn each_editors_shortcuts_window_keeps_its_own_place() {
+    let shared = src(include_str!("../../../../qml/ShortcutsWindow.qml"));
+    assert!(
+        shared.contains("property string memoryName: \"device-mapping-editor-shortcuts\""),
+        "the shared window keeps the Device Mapping Editor's name as its default"
+    );
+    let memory = block(&shared, "name: _win.memoryName", "ToolWindowMemory {");
+    assert!(
+        !memory.contains("\"device-mapping-editor-shortcuts\""),
+        "the window memory takes its name from memoryName: {memory}"
+    );
+    let dme = src(include_str!("../../../../qml/DeviceMapShortcuts.qml"));
+    assert!(
+        !dme.contains("memoryName"),
+        "the Device Mapping Editor keeps the default name"
+    );
+    let flow_path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../qml/FlowShortcuts.qml"
+    );
+    let flow = src(&std::fs::read_to_string(flow_path).expect("qml/FlowShortcuts.qml is missing"));
+    assert!(
+        flow.contains("ShortcutsWindow {")
+            && flow.contains("memoryName: \"binding-flow-editor-shortcuts\""),
+        "the Binding Flow Editor's shortcuts window keeps its own place"
     );
 }

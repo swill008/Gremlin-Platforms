@@ -1,0 +1,257 @@
+# -*- coding: utf-8; -*-
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""The Binding Flow Editor's frame and its declared actions, read from the source (16 S56-S61,
+S101; 13 S161, S168-S177; Stage 1 contract 3.11 and the wave 2 addendum 2.2).
+
+* `qml/flow_actions.js` declares exactly the editor's stage 1 ids of 3.11 (plus Keyboard
+  Shortcuts…, wave 2 question 13 a), once each.
+* Every menu row, button, check, link and key in the frame's files runs one of them.
+* The menus hold their rows in the spec's order with the spec's keys beside them, every key
+  shown in a menu is bound to the same action, and the stage 2 rows are not shown (01 S66).
+* No on-screen word says "Flow window" (16 S56).
+* The Action Library's row drag is Drag.Internal and carries the row's name as the dragged
+  item's `flowItem`, the drop made on release (no system drag, no mime data).
+* The Keyboard Shortcuts window keeps the glossary's title and is found by its key
+  `flowShortcuts` (action.list and action.run match a window's key).
+
+The generic action guard (`native/crates/app/tests/action_guard.rs`) checks that a control
+has an id at all; this adds "an id of 3.11, in the order and with the keys of S58-S60". Fails
+on today's code: the window and its files do not exist.
+"""
+
+from __future__ import annotations
+
+import pathlib
+import re
+from collections.abc import Iterator
+
+QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
+
+# The frame's files (EDFRAME's): the chart's files (FlowCanvas and its parts) and the control
+# box's form are other groups' and are not read here.
+FRAME = [
+    "WindowBindingFlowEditor.qml",
+    "FlowMenuBar.qml",
+    "FlowKeys.qml",
+    "FlowStatusBar.qml",
+    "FlowSetupPanel.qml",
+    "FlowLibraryPanel.qml",
+    "FlowBoxSettings.qml",
+    "FlowPanelState.qml",
+    "FlowShortcuts.qml",
+]
+
+# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), and question 13 a.
+STAGE1_IDS = {
+    "flowEditor." + i
+    for i in (
+        "undo redo show.control show.everything setup.select setup.filter followPresses zoom "
+        "zoomToSelection zoomFit panel.fold panel.pin panel.reset help "
+        "select.box select.connection select.area select.all select.none "
+        "box.move align distribute tidy.everything tidy.selection "
+        "connection.add connection.delete connection.moveEarlier connection.moveLater "
+        "box.add box.delete box.duplicate delete box.edit "
+        "library.select library.filter flow.insert "
+        "window.close box.ok box.cancel gate.open "
+        "box.set.label box.set.activateOnPress box.set.activateOnRelease "
+        "binding.add binding.moveEarlier binding.moveLater shortcuts.open"
+    ).split()
+}
+# Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
+STAGE2_IDS = {
+    "flowEditor.connection.fromSetup",
+    "flowEditor.library.open",
+    "flowEditor.flow.save",
+    "flowEditor.flow.import",
+    "flowEditor.flow.export",
+}
+
+# The menus (16 S58-S60, S101): (action id, text or None when the text is the editor's, key).
+MENUS: dict[str, list[tuple[str, str | None, str]]] = {
+    "flowMenuFile": [("flowEditor.window.close", "Close", "Ctrl+W")],
+    "flowMenuEdit": [
+        ("flowEditor.undo", None, "Ctrl+Z"),
+        ("flowEditor.redo", None, "Ctrl+Y"),
+        ("flowEditor.select.all", "Select All", "Ctrl+A"),
+        ("flowEditor.box.duplicate", "Duplicate", "Ctrl+D"),
+        ("flowEditor.delete", "Delete", "Delete"),
+    ],
+    "flowMenuView": [
+        ("flowEditor.zoom", "Zoom In", "Ctrl+="),
+        ("flowEditor.zoom", "Zoom Out", "Ctrl+-"),
+        ("flowEditor.zoom", "Reset View", "Ctrl+0"),
+        ("flowEditor.show.everything", "Show Everything", ""),
+        ("flowEditor.show.control", "Show Only the Picked Control", ""),
+        ("flowEditor.followPresses", "Follow Presses", ""),
+        ("flowEditor.panel.fold", "Setup", "F6"),
+        ("flowEditor.panel.fold", "Action Library", "F7"),
+        ("flowEditor.panel.reset", "Reset Panels", ""),
+    ],
+    "flowMenuArrange": [
+        ("flowEditor.tidy.everything", "Tidy Everything", ""),
+        ("flowEditor.tidy.selection", "Tidy Selection", ""),
+        ("flowEditor.align", None, ""),
+        ("flowEditor.distribute", "Distribute Across", ""),
+        ("flowEditor.distribute", "Distribute Down", ""),
+        ("flowEditor.zoomToSelection", "Zoom to Selection", "Ctrl+2"),
+        ("flowEditor.zoomFit", "Zoom to Fit", "Ctrl+1"),
+    ],
+    "flowMenuHelp": [
+        ("flowEditor.help", "Help", "F1"),
+        ("flowEditor.shortcuts.open", "Keyboard Shortcuts…", "Ctrl+K"),
+    ],
+}
+ALIGN = ["Align Left", "Align Center", "Align Right", "Align Top", "Align Middle", "Align Bottom"]
+
+
+def _text(name: str) -> str:
+    return (QML / name).read_text(encoding="utf-8")
+
+
+def _code(text: str) -> str:
+    return "\n".join(line.split("//")[0] for line in text.splitlines())
+
+
+def _blocks(src: str, head: str) -> Iterator[str]:
+    """Every `<head> {` block of src, braces matched, in order."""
+    for m in re.finditer(r"(?m)^\s*" + re.escape(head) + r"\s*\{", src):
+        depth, i = 0, m.end() - 1
+        while i < len(src):
+            if src[i] == "{":
+                depth += 1
+            elif src[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        yield src[m.start() : i + 1]
+
+
+def _prop(block: str, name: str) -> str | None:
+    m = re.search(r"(?m)^\s*(?:property string )?" + re.escape(name) + r':\s*"([^"]*)"\s*$', block)
+    return m.group(1) if m else None
+
+
+def _declared() -> list[str]:
+    src = _code(_text("flow_actions.js"))
+    assert 'id: "flowEditor." + id' in src, "the helper a(id, ...) declares the window's ids"
+    return ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+
+
+def test_the_actions_are_the_stage_1_ids_once_each() -> None:
+    declared = _declared()
+    assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
+    assert set(declared) == STAGE1_IDS, (
+        f"missing: {sorted(STAGE1_IDS - set(declared))}, not in 3.11: "
+        f"{sorted(set(declared) - STAGE1_IDS)}"
+    )
+    assert not set(declared) & STAGE2_IDS
+
+
+def test_every_control_of_the_frame_runs_a_declared_action() -> None:
+    declared = set(_declared())
+    for name in FRAME:
+        src = _code(_text(name))
+        for used in re.findall(r'actionId:\s*"([^"]*)"', src):
+            assert used in declared, f"{name}: actionId {used!r} is not a declared flowEditor id"
+        for head in ("Shortcut", "ThemedMenuItem", "Button", "CheckBox"):
+            for block in _blocks(src, head):
+                own = block.split("{", 1)[1]
+                assert "actionId" in own or "noAction" in own, f"{name}: a {head} has no action"
+        for block in _blocks(src, "MouseArea"):
+            if "onClicked" in block:
+                assert "actionId" in block or "noAction" in block, f"{name}: a link has no action"
+
+
+def test_the_menus_hold_the_spec_rows_in_order_with_their_keys() -> None:
+    src = _code(_text("FlowMenuBar.qml"))
+    menus = {_prop(b, "objectName"): b for b in _blocks(src, "ThemedMenu")}
+    for menu, want in MENUS.items():
+        assert menu in menus, f"no {menu}"
+        rows = [
+            (_prop(b, "actionId"), _prop(b, "text"), _prop(b, "hint") or "")
+            for b in _blocks(menus[menu], "ThemedMenuItem")
+        ]
+        got = [(a, t if w is not None else None, k) for (a, t, k), (_, w, _) in zip(rows, want)]
+        assert got == want and len(rows) == len(want), f"{menu}: {rows}"
+    arrange = menus["flowMenuArrange"]
+    assert re.findall(r'\["(Align [A-Za-z]+)", "[a-z]+"\]', arrange) == ALIGN
+    # Insert (16 S60, question 12 a): Action… lists the kinds that fit; Flow… is stage 2.
+    insert = menus["flowMenuInsert"]
+    assert 'title: "Action…"' in insert and 'actionId: "flowEditor.box.add"' in insert
+    assert "Flow…" not in src and "Save as Flow" not in src
+    order = [m.group(1) for m in re.finditer(r'title:\s*"(File|Edit|View|Insert|Arrange|Help)"', src)]
+    assert order == ["File", "Edit", "View", "Insert", "Arrange", "Help"]
+
+
+def test_every_key_shown_in_a_menu_is_bound_to_the_same_action() -> None:
+    keys = _code(_text("FlowKeys.qml"))
+    bound: set[tuple[str, str]] = set()
+    for block in _blocks(keys, "Shortcut"):
+        action = _prop(block, "actionId") or ""
+        for seq in re.findall(r'"((?:Ctrl\+|Shift\+)*[^"]+)"', block.split("onActivated")[0]):
+            bound.add((action, seq))
+    for rows in MENUS.values():
+        for action, _text_, key in rows:
+            if key:
+                assert (action, key) in bound, f"{key} ({action}) is shown in a menu but not bound"
+
+
+def test_no_word_says_flow_window() -> None:
+    for name in FRAME + ["flow_actions.js"]:
+        assert "Flow window" not in _text(name), name
+    # The run state's words are the editor's (16 S57: Running / Stopped, glossary).
+    window = _text("WindowBindingFlowEditor.qml")
+    assert "run_word" in window and "Not running" not in window
+
+
+# The arguments that name a box (13 S170, S172; addendum 2.1 `box_named`, 2.2).
+_BOX_ARGS = re.compile(r'\bboxArg\b|arg\("(?:box|from|to|onto|after)"')
+
+
+def test_every_run_naming_a_box_asks_box_named_first() -> None:
+    """A run whose argument names a box resolves it through the editor's boxNamed (a label one
+    box has, or not_found / bad_args as is), and a box move is Rust's move_box (16 S96)."""
+    src = _code(_text("flow_actions.js"))
+    starts = [m.start() for m in re.finditer(r'\ba\("', src)]
+    naming = []
+    for start, end in zip(starts, starts[1:] + [len(src)]):
+        part = src[start:end]
+        if _BOX_ARGS.search(part):
+            naming.append(re.match(r'a\("([^"]+)"', part).group(1))
+            assert "_withBox(w, " in part, f"{naming[-1]}: names a box but does not ask boxNamed"
+    assert {"select.box", "box.move", "connection.add", "box.add", "box.edit", "flow.insert"} <= set(naming)
+    assert "w.editor.boxNamed(" in src and "w.editor.moveBox(" in src
+    for name in FRAME + ["flow_actions.js"]:
+        code = _code(_text(name))
+        for gone in ("moveBoxes", "selectBoxByLabel", "pressOk", "pressCancel", "moveJson"):
+            assert gone not in code, f"{name}: {gone} is gone (addendum 2.1, 2.2)"
+
+
+def test_the_library_drag_is_internal_and_carries_flow_item() -> None:
+    """W2-SYNC 22:35 (option c): the chart's dragName reads the dragged item's `flowItem`, and
+    its DropArea filters on the drag key; an internal drag has no mime data to read."""
+    src = _code(_text("FlowLibraryPanel.qml"))
+    ghost = next(b for b in _blocks(src, "Item") if "id: _ghost" in b)
+    assert "property string flowItem: _row.modelData.name" in ghost
+    assert "Drag.dragType: Drag.Internal" in ghost and "Drag.keys: [_library.dragKey]" in ghost
+    assert "Drag.active: _rowArea.drag.active" in ghost
+    for gone in ("Drag.mimeData", "Drag.Automatic", "Drag.imageSource", "grabToImage"):
+        assert gone not in src, f"FlowLibraryPanel.qml: {gone} belongs to the system drag"
+    release = next(b for b in _blocks(src, "onReleased:"))
+    assert "_ghost.Drag.drop()" in release
+
+
+def test_the_shortcuts_window_is_found_by_its_key() -> None:
+    """The title stays "Keyboard Shortcuts" (glossary, U4), the Device Mapping Editor's too, so
+    the control API names the Binding Flow Editor's copy by its key."""
+    flow = _code(_text("FlowShortcuts.qml"))
+    assert _prop(flow, "windowKey") == "flowShortcuts"
+    assert not re.search(r"(?m)^\s*title:", flow), "the shared window's title is kept"
+    shared = _code(_text("ShortcutsWindow.qml"))
+    assert _prop(shared, "title") == "Keyboard Shortcuts"
+    assert "Commands.openWindow(_win, _win.windowKey)" in shared
+    commands = (QML.parent / "theme" / "Gremlin" / "Menus" / "commands.js").read_text(encoding="utf-8")
+    names = next(_blocks(_code(commands), "function _names(w)"))
+    assert "out.push(_fold(w.key))" in names, "action.list and action.run match a window's key"

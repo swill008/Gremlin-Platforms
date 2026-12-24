@@ -1,0 +1,342 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+.pragma library
+.import Gremlin.Menus 1.0 as Menus
+
+// The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
+// once, that the window declares under its key `flowEditor` when it opens. Every menu row,
+// key, button, panel row and canvas gesture runs one of these through the window's
+// act(id, args) (Commands.runOwn), and the control API's action.run runs the same function,
+// so a click and an agent can't drift (R2). A run calls the editor's invokable and answers
+// with what it gives (R3): "" is done; a sentence is a refusal (Commands.refused, which
+// action.run answers as {ran: false, reason}); `{"refused": ...}` the same; any other JSON
+// (`{box}`, `{binding}`, show_control's `{error, code}`) is the run's result. A run whose
+// argument names a box (`box`, `from`, `to`, `onto`, `after.box`) asks the editor's
+// boxNamed first and answers its {error, code} as is (13 S170, S172, S173).
+//
+//   Commands.defineActions(_actions, FlowActions.list(_win))
+//
+// w is the window (WindowBindingFlowEditor.qml): its `editor` (the FlowEditor), `canvas`,
+// `panels` (FlowPanelState), `boxDialog` (FlowBoxSettings), `libraryPanel`, and the window
+// functions named below. Only the actions that change the profile are greyed while it is
+// running, with "The profile is running." (13 S175, 04 S49).
+
+var RUNNING = "The profile is running."
+
+function _json(text) {
+    try {
+        return JSON.parse(text)
+    } catch (e) {
+        return null
+    }
+}
+
+// An invokable's answer as a run's result (R3).
+function answer(text) {
+    var t = String(text === undefined || text === null ? "" : text)
+    if (!t.length)
+        return undefined
+    var j = _json(t)
+    if (j !== null && typeof j === "object") {
+        if (typeof j.refused === "string")
+            return Menus.Commands.refused(j.refused)
+        return j
+    }
+    return Menus.Commands.refused(t)
+}
+
+// A whole-number or number argument left out: -1, "no place" for the editor (16 S99).
+function _place(v) {
+    return v === undefined || v === null ? -1 : Math.round(Number(v))
+}
+
+// A box named by its id, a start's id or a label exactly one box has (13 S170, S172): f(id)'s
+// answer, or box_named's {error, code} object as is (not_found, bad_args; 2.1).
+function _withBox(w, name, f) {
+    var b = _json(String(w.editor.boxNamed(String(name)) || "")) || {}
+    return typeof b.box === "string" ? f(b.box) : b
+}
+
+// A connection's or an inserted box's out point left out where the box has several: the
+// sentence "Name the point: <names>." is bad_args (13 S172); any other answer as answer().
+function _pointAnswer(text) {
+    var t = String(text || "")
+    var j = _json(t)
+    var sentence = j !== null && typeof j === "object" && typeof j.refused === "string" ? j.refused : t
+    if (/^Name the point:/.test(sentence))
+        throw Menus.Commands.fail("bad_args", sentence)
+    return answer(t)
+}
+
+function list(w) {
+    function a(id, text, run, o) {
+        var s = { id: "flowEditor." + id, text: text, run: run }
+        for (var k in (o || {}))
+            s[k] = o[k]
+        return s
+    }
+    function arg(name, type, required, about, choices) {
+        var r = { name: name, type: type, required: required, about: about }
+        if (choices !== undefined)
+            r.choices = choices
+        return r
+    }
+    function stopped() { return !w.editor.running }
+    function running() { return RUNNING }
+    // The actions that change the profile (13 S172, S174, S175).
+    function edit(extra) {
+        var o = { enabled: stopped, reason: running }
+        for (var k in (extra || {}))
+            o[k] = extra[k]
+        return o
+    }
+    var boxArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has.")
+    var connectionArg = arg("connection", "string", true, "The connection's id as bindings.get gives it.")
+    var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
+    var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
+    var panelArg = arg("panel", "choice", true, "The side panel.", ["setup", "library"])
+    function dialogOpen() { return w.boxDialog.isOpen }
+    function dialogWhy() {
+        return w.editor.running ? RUNNING : "No box's settings are open."
+    }
+
+    return [
+        // ---- File, Help (13 S169) ----------------------------------------------------------
+        a("window.close", "Close", function() { w.closeWindow() }, { shortcut: "Ctrl+W" }),
+        a("help", "Help", function() { w.openHelp() }, { shortcut: "F1" }),
+        a("shortcuts.open", "Keyboard Shortcuts…", function() { w.openShortcuts() }, { shortcut: "Ctrl+K" }),
+
+        // ---- Undo (13 S168; 16 S84, S93) ---------------------------------------------------
+        a("undo", "Undo", function() { return answer(w.editor.undo()) },
+          { shortcut: "Ctrl+Z", enabled: function() { return w.editor.canUndo },
+            reason: function() { return w.undoWhy() } }),
+        a("redo", "Redo", function() { return answer(w.editor.redo()) },
+          { shortcut: "Ctrl+Y", enabled: function() { return w.editor.canRedo },
+            reason: function() { return w.redoWhy() } }),
+
+        // ---- Looking (13 S169): allowed while the profile is running -----------------------
+        a("show.control", "Show Only the Picked Control",
+          function(args) {
+              var r = w.showControl(String(args.device), String(args.control),
+                                    args.mode === undefined ? "" : String(args.mode))
+              return r === "" ? undefined : r
+          },
+          { args: [ arg("device", "string", true, "The device's GUID."),
+                    arg("control", "string", true, "The control: \"<input type> <id>\" (\"button 3\") or its shown name."),
+                    arg("mode", "string", false, "The mode; left out, the mode shown.") ] }),
+        a("show.everything", "Show Everything",
+          function() {
+              var r = answer(w.editor.showEverything())
+              if (r === undefined)
+                  w.rememberShown(null)
+              return r
+          }),
+        a("setup.select", "Pick in Setup",
+          function(args) {
+              var r = answer(w.editor.setupSelect(String(args.row)))
+              if (r === undefined)
+                  w.rememberPick(String(args.row))
+              return r
+          },
+          { args: [ arg("row", "string", true, "The Setup row's id: \"<device>/<control>\", \"<device>/\", \"mode/<name>\" or \"output/<name>\".") ] }),
+        a("setup.filter", "Filter Setup",
+          function(args) {
+              var now = _json(w.editor.setupJson) || {}
+              var filter = args.filter === undefined ? String(now.filter || "all") : String(args.filter)
+              var find = args.find === undefined ? String(now.find || "") : String(args.find)
+              var r = answer(w.editor.setupFilter(filter, find))
+              w.keepView()
+              return r
+          },
+          { args: [ arg("filter", "choice", false, "All, the bound controls, or the controls with no binding.", ["all", "bound", "notBound"]),
+                    arg("find", "string", false, "The text in Find a control….") ] }),
+        a("followPresses", "Follow Presses",
+          function(args) {
+              var on = args.on !== undefined ? !!args.on : !w.editor.followPresses
+              var r = answer(w.editor.setFollowPresses(on))
+              w.keepView()
+              return r
+          },
+          { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
+        a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
+          { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
+        a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() }, { shortcut: "Ctrl+2" }),
+        a("zoomFit", "Zoom to Fit", function() { w.canvas.zoomFit() }, { shortcut: "Ctrl+1" }),
+        a("panel.fold", "Show or Fold a Panel",
+          function(args) { w.panels.fold(String(args.panel), args.folded) },
+          { args: [ panelArg, arg("folded", "bool", false, "Folded or shown; left out, it flips.") ] }),
+        a("panel.pin", "Pin a Panel",
+          function(args) { w.panels.pin(String(args.panel), args.pinned) },
+          { args: [ panelArg, arg("pinned", "bool", false, "Pinned or not; left out, it flips.") ] }),
+        a("panel.reset", "Reset Panels", function() { w.panels.reset() }),
+        a("gate.open", "Open Module Setup",
+          function(args) {
+              var guid = String(w.editor.gateDevice(String(args.start)) || "")
+              if (!guid.length)
+                  throw Menus.Commands.fail("not_found", "No Claim gate is drawn on " + args.start + ".")
+              return w.openModuleSetup(guid, String(args.start))
+          },
+          { args: [ arg("start", "string", true, "The binding's start id."),
+                    arg("gate", "choice", true, "The gate.", ["claim"]) ] }),
+
+        // ---- Selecting (13 S170) -----------------------------------------------------------
+        a("select.box", "Select a Box",
+          function(args) {
+              return _withBox(w, args.box, function(id) { return answer(w.editor.selectBox(id, !!args.add)) })
+          },
+          { args: [ arg("box", "string", true, "The box's id, or its shown label when one box has it."),
+                    arg("add", "bool", false, "Add it to the selection (Ctrl+click).") ] }),
+        a("select.connection", "Select a Connection",
+          function(args) { return answer(w.editor.selectConnection(String(args.connection))) },
+          { args: [ connectionArg ] }),
+        a("select.area", "Select an Area",
+          function(args) {
+              return answer(w.editor.selectArea(Number(args.x), Number(args.y), Number(args.width), Number(args.height)))
+          },
+          { args: [ arg("x", "number", true, "Left, a drawn place on the chart."), arg("y", "number", true, "Top."),
+                    arg("width", "number", true, "Width."), arg("height", "number", true, "Height.") ] }),
+        a("select.all", "Select All", function() { return answer(w.editor.selectAll()) }, { shortcut: "Ctrl+A" }),
+        a("select.none", "Select None", function() { return answer(w.editor.selectNone()) }),
+
+        // ---- Moving and arranging (13 S171): allowed while the profile is running ----------
+        // The rest of the selection moves by the same offset, in Rust (move_box, 16 S96).
+        a("box.move", "Move a Box",
+          function(args) {
+              return _withBox(w, args.box, function(id) {
+                  return answer(w.editor.moveBox(id, Math.round(Number(args.x)), Math.round(Number(args.y))))
+              })
+          },
+          { args: [ boxArg, arg("x", "number", true, "Its left, as bindings.get gives its place (a saved place)."),
+                    arg("y", "number", true, "Its top.") ] }),
+        a("align", "Align", function(args) { return answer(w.editor.align(String(args.how))) },
+          { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ] }),
+        a("distribute", "Distribute", function(args) { return answer(w.editor.distribute(String(args.how))) },
+          { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ] }),
+        a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
+        a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) }),
+
+        // ---- Connections (13 S172, S173) ---------------------------------------------------
+        a("connection.add", "Add a Connection",
+          function(args) {
+              return _withBox(w, args.from, function(from) {
+                  return _withBox(w, args.to, function(to) {
+                      return _pointAnswer(w.editor.connect(from, args.point === undefined ? "" : String(args.point), to))
+                  })
+              })
+          },
+          edit({ args: [ arg("from", "string", true, "The box or binding start the connection leaves."),
+                         arg("point", "string", false, "Its out point; left out only when it has one."),
+                         arg("to", "string", true, "The box it goes to.") ] })),
+        a("connection.delete", "Delete a Connection", function(args) { return answer(w.editor.deleteConnection(String(args.connection))) },
+          edit({ args: [ connectionArg ] })),
+        a("connection.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveEarlier(String(args.connection))) },
+          edit({ args: [ connectionArg ] })),
+        a("connection.moveLater", "Move Later", function(args) { return answer(w.editor.moveLater(String(args.connection))) },
+          edit({ args: [ connectionArg ] })),
+        a("binding.add", "Add a Binding",
+          function(args) {
+              function add(to) {
+                  return answer(w.editor.addBinding(String(args.device), String(args.control), String(args.mode), to,
+                                                    args.kind === undefined ? "" : String(args.kind)))
+              }
+              return args.to === undefined ? add("") : _withBox(w, args.to, add)
+          },
+          edit({ args: [ arg("device", "string", true, "The device's GUID."),
+                         arg("control", "string", true, "The control: \"<input type> <id>\"."),
+                         arg("mode", "string", true, "The mode."),
+                         arg("to", "string", false, "A box to connect the new binding to, in the same step."),
+                         arg("kind", "string", false, "An action tag: a box of that kind is added after it, in the same step.") ] })),
+        a("binding.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveBinding(String(args.binding), true)) },
+          edit({ args: [ bindingArg ] })),
+        a("binding.moveLater", "Move Later", function(args) { return answer(w.editor.moveBinding(String(args.binding), false)) },
+          edit({ args: [ bindingArg ] })),
+
+        // ---- Boxes (13 S174) ---------------------------------------------------------------
+        a("box.add", "Insert an Action",
+          function(args) {
+              function add(after) {
+                  return _pointAnswer(w.editor.addBox(String(args.kind), _place(args.x), _place(args.y), after))
+              }
+              if (args.after === undefined || args.after === null)
+                  return add("")
+              var point = args.after.point === undefined ? "" : String(args.after.point)
+              return _withBox(w, args.after.box, function(id) { return add(JSON.stringify({ box: id, point: point })) })
+          },
+          edit({ args: [ arg("kind", "string", true, "An action tag from actions.types."),
+                         arg("x", "number", false, "Its left (a drawn place); left out, it is laid out."),
+                         arg("y", "number", false, "Its top."),
+                         arg("after", "object", false, "{box, point}: the box or binding start to connect it from and its out point (left out only when it has one).") ] })),
+        a("box.delete", "Delete Box",
+          function(args) { return _withBox(w, args.box, function(id) { return answer(w.editor.deleteBox(id)) }) },
+          edit({ args: [ boxArg ] })),
+        a("box.duplicate", "Duplicate",
+          function(args) {
+              var box = args.box === undefined ? w.oneSelectedBox() : String(args.box)
+              if (!box.length)
+                  throw Menus.Commands.fail("bad_args", "Select one box to duplicate.")
+              return _withBox(w, box, function(id) { return answer(w.editor.duplicateBox(id)) })
+          },
+          edit({ shortcut: "Ctrl+D", args: [ arg("box", "string", false, "The box; left out, the one selected box.") ] })),
+        a("delete", "Delete", function() { return answer(w.editor.deleteSelection()) },
+          edit({ shortcut: "Delete", undoable: true })),
+        a("box.edit", "Edit Box Settings",
+          function(args) { return _withBox(w, args.box, function(id) { return w.editBoxNow(id) }) },
+          { args: [ arg("box", "string", true, "The box's id or label, or a binding's start id for the control's box.") ] }),
+
+        // ---- The box's settings dialog (13 S174; 16 S83, S85) -------------------------------
+        a("box.set.label", "Label",
+          function(args) {
+              return _withBox(w, args.box, function(id) { return w.boxDialog.setLabel(id, String(args.label)) })
+          },
+          { args: [ boxArg, arg("label", "string", true, "The box's label (\"\" for none).") ],
+            enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
+        a("box.set.activateOnPress", "Activate on press",
+          function(args) {
+              return _withBox(w, args.box, function(id) { return w.boxDialog.setActivation(id, "press", !!args.on) })
+          },
+          { args: [ boxArg, arg("on", "bool", true, "On or off.") ],
+            enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
+        a("box.set.activateOnRelease", "Activate on release",
+          function(args) {
+              return _withBox(w, args.box, function(id) { return w.boxDialog.setActivation(id, "release", !!args.on) })
+          },
+          { args: [ boxArg, arg("on", "bool", true, "On or off.") ],
+            enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
+        a("box.ok", "OK", function() { var r = w.boxDialog.ok(); return r === "" ? undefined : r },
+          { enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
+        a("box.cancel", "Cancel", function() { w.boxDialog.cancel() },
+          { enabled: dialogOpen, reason: function() { return "No box's settings are open." } }),
+
+        // ---- The docked Action Library (13 S176, S177; 16 S157-S160, S189) ------------------
+        a("library.select", "Select a Plain Action",
+          function(args) { w.libraryPanel.selectRow(String(args.row)) },
+          { args: [ arg("row", "string", true, "The row's shown name.") ] }),
+        a("library.filter", "Filter the Action Library",
+          function(args) {
+              var r
+              if (args.find !== undefined)
+                  r = answer(w.editor.libraryFilter(String(args.find)))
+              if (args.fits !== undefined) {
+                  var now = _json(w.editor.libraryJson) || {}
+                  var on = !!(now.fits && now.fits.on)
+                  if (on !== (String(args.fits) !== "any"))
+                      r = answer(w.editor.fitsToggle())
+              }
+              return r
+          },
+          { args: [ arg("find", "string", false, "The text in Find."),
+                    arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] }),
+        a("flow.insert", "Insert",
+          function(args) {
+              function put(onto) {
+                  return answer(w.editor.insertItem(String(args.item), _place(args.x), _place(args.y), onto))
+              }
+              return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
+          },
+          edit({ args: [ arg("item", "string", true, "A Plain action's shown name."),
+                         arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
+                         arg("y", "number", false, "Where it is dropped."),
+                         arg("onto", "string", false, "The box it is dropped on.") ] }))
+    ]
+}

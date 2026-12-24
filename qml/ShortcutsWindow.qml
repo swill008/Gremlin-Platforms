@@ -9,7 +9,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import "window_actions.js" as WindowActions
 
-// Keyboard Shortcuts (Help > Keyboard Shortcuts…, Ctrl+K, 07 S135): every
+// Keyboard Shortcuts (Help > Keyboard Shortcuts…, Ctrl+K, 07 S135, 16 S58): every
 // key and what it does, read from the menu bar as the window opens, then
 // the mouse moves ("Mouse") and the keys no menu shows ("Keys"). Read-only:
 // nothing in it runs a command. Remembers its place and size; Esc or its ×
@@ -20,8 +20,12 @@ import "window_actions.js" as WindowActions
 Window {
     id: _win
 
-    // The Device Mapping Editor window's ThemedMenuBar, or a list of its menus.
+    // The owning editor window's ThemedMenuBar, or a list of its menus.
     property var menuBar: null
+    // The name its size and place are kept under: each editor's window has its own.
+    property string memoryName: "device-mapping-editor-shortcuts"
+    // Its key in the action list (13 S6, S161): each editor's window has its own.
+    property string windowKey: "shortcuts"
     // Keys with no menu item: [{ group: "Keys", text, keys }].
     property var keyRows: []
     // The mouse moves: [{ group: "Mouse", text, keys }].
@@ -45,13 +49,13 @@ Window {
 
     ToolWindowMemory {
         host: _win
-        name: "device-mapping-editor-shortcuts"
+        name: _win.memoryName
         defaultWidth: Style.fitWidth(Style.dp(420), Screen)
         defaultHeight: Style.fitHeight(Style.dp(560), Screen)
     }
 
-    // Shows it over the Device Mapping Editor window with the menus read again, the
-    // search box ready, and brings it to the front.
+    // Shows it over its editor window with the menus read again, the search box
+    // ready, and brings it to the front.
     function openFor(parentWindow) {
         if (!visible && parentWindow)
             transientParent = parentWindow
@@ -71,7 +75,7 @@ Window {
     }
     onVisibleChanged: {
         if (visible && !_actions.length) {
-            _actions = Commands.openWindow(_win, "shortcuts")
+            _actions = Commands.openWindow(_win, _win.windowKey)
             Commands.defineActions(_actions, _declared())
         } else if (!visible) {
             _actions = WindowActions.closeWindow(_actions)
