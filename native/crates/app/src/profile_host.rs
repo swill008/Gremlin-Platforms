@@ -1032,6 +1032,10 @@ impl ProfileHost {
     /// (the shared sentence, R1). `setAside`: what the recovery said of the copies it kept aside
     /// since the last check, this one's read included (R2, `take_set_aside`), each once; with
     /// those and no copy to offer, `{setAside}` alone. None when there is nothing to show.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the main window's start dialog (feature qt)")
+    )]
     pub fn recovery_offer_shown(&self, path: Option<&str>) -> Option<serde_json::Value> {
         let offer = self.recovery_offer_for(path);
         let set_aside = lock(&self.recovery).take_set_aside();
