@@ -145,7 +145,8 @@ impl ProfileModel {
         let mut added_ids: HashSet<String> = HashSet::new();
         let mut new_actions = Vec::new();
         for block in &action_xml {
-            let action = parse_element(block)?;
+            let mut action = parse_element(block)?;
+            crate::profile_xml::canonical_ids(&mut action);
             let (Some(id), Some(_)) = (action.attribute("id"), action.attribute("type")) else {
                 return Err(profile_error("Incomplete library action specification"));
             };

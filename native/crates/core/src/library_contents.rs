@@ -34,7 +34,7 @@ use crate::logical_store;
 use crate::modules::guid_key;
 use crate::pack_refs::{refs_of, PackRef};
 use crate::profile_model::{normalize_uuid, ProfileModel};
-use crate::profile_xml::{parse_element, read_input, Element, Input, Node, Profile};
+use crate::profile_xml::{canonical_ids, parse_element, read_input, Element, Input, Profile};
 use crate::pyfloat::python_int;
 use crate::references::{
     basename, control_friendly, control_word, friendly_name, friendly_names, has_numbered_axes,
@@ -486,7 +486,7 @@ fn bound_inputs(wires: &Doc) -> Bound {
     let mut library: Vec<Element> = list("actions")
         .filter_map(|block| parse_element(block.as_str()?).ok())
         .collect();
-    library.iter_mut().for_each(plain_ids);
+    library.iter_mut().for_each(canonical_ids);
     let known: HashSet<String> = library
         .iter()
         .filter_map(|a| a.attribute("id"))
@@ -501,10 +501,9 @@ fn bound_inputs(wires: &Doc) -> Bound {
         }
         let blocks = mode.get("inputs").and_then(Value::as_array);
         for block in blocks.into_iter().flatten().filter_map(Value::as_str) {
-            let Ok(mut node) = parse_element(block) else {
+            let Ok(node) = parse_element(block) else {
                 continue;
             };
-            plain_ids(&mut node);
             let Ok(mut input) = read_input(&node) else {
                 continue;
             };
@@ -541,28 +540,6 @@ fn bound_inputs(wires: &Doc) -> Bound {
             library,
             ..Profile::default()
         },
-    }
-}
-
-/// Every box and start id in one spelling, where boxes and starts are named (a box's and a
-/// start's `id`, a connection's `to`, a lane's `binding`): a profile finds its boxes by their
-/// text. A box that loops is read as it is: every walk keeps a seen-set (06 S200).
-fn plain_ids(node: &mut Element) {
-    let named = match node.tag.as_str() {
-        "action" | "binding" => Some("id"),
-        "connect" => Some("to"),
-        "lane" => Some("binding"),
-        _ => None,
-    };
-    if let Some(attribute) = named {
-        if let Some(id) = node.attribute(attribute).map(normalize_uuid) {
-            node.set_attribute(attribute, &id);
-        }
-    }
-    for child in &mut node.children {
-        if let Node::Element(child) = child {
-            plain_ids(child);
-        }
     }
 }
 

@@ -844,3 +844,72 @@ fn connections_places_and_order_survive_save_and_load_for_every_input_type() {
         assert!(input.bindings[0].place.is_some());
     }
 }
+
+const SPELLED_BOX: &str = "aaaaaaaa-0000-4111-8222-333344445555";
+const SPELLED_START: &str = "cccccccc-0000-4111-8222-333344445555";
+
+/// A kept copy or Device Pack snapshot of Button 7 whose ids are written three ways: the start's id
+/// in braces and upper case, the connection's `to` as `urn:uuid:`, the box's id in braces.
+fn spelled_snapshot() -> InputSnapshot {
+    let input = button(
+        7,
+        "Default",
+        &format!(
+            "<connect id=\"c7\" to=\"urn:uuid:{}\"/>",
+            SPELLED_BOX.to_uppercase()
+        ),
+    )
+    .replace(
+        "binding id=\"s7\"",
+        &format!("binding id=\"{{{}}}\"", SPELLED_START.to_uppercase()),
+    );
+    let input = input
+        .split_once("<input>")
+        .map(|(_, rest)| {
+            format!(
+                "<input>{}",
+                rest.split_once("</inputs>").map_or(rest, |p| p.0)
+            )
+        })
+        .unwrap();
+    InputSnapshot {
+        input,
+        actions: vec![a_box(&format!("{{{SPELLED_BOX}}}"), "test-holder", "")],
+    }
+}
+
+fn assert_spelled_ids_are_one(model: &ProfileModel) {
+    assert_eq!(ids_of(model), [SPELLED_BOX]);
+    let key = InputKey::new(STICK, InputType::JoystickButton, 7, "Default");
+    let start = &model.input(&key).unwrap().bindings[0];
+    assert_eq!(start.id, SPELLED_START);
+    let to: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(to, [SPELLED_BOX]);
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.reach(&[SPELLED_START]), [SPELLED_BOX]);
+}
+
+/// RF-5 on a kept copy (job 61 follow-up): `put_input` reads the copy through `parse_input`, which
+/// takes ids as written, so a copy with braced, upper-case or `urn:uuid:` ids put back is one id
+/// with the box it names. Fails on the old code: the box kept its braces, the start its upper case.
+#[test]
+fn a_kept_copy_with_braced_upper_case_or_urn_ids_loads_as_one_id() {
+    let mut model = load(&profile("", ""));
+    let key = InputKey::new(STICK, InputType::JoystickButton, 7, "Default");
+    model
+        .put_input(&key, Some(&spelled_snapshot()), false)
+        .unwrap();
+    assert_spelled_ids_are_one(&model);
+}
+
+/// RF-5 on a Device Pack snapshot: `add_inputs` takes the blocks as written. Fails on the old
+/// code the same way.
+#[test]
+fn a_device_pack_snapshot_with_braced_upper_case_or_urn_ids_loads_as_one_id() {
+    let mut model = load(&profile("", ""));
+    let snap = spelled_snapshot();
+    model
+        .add_inputs(STICK, &[snap.input], &snap.actions, false)
+        .unwrap();
+    assert_spelled_ids_are_one(&model);
+}

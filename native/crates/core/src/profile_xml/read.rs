@@ -112,12 +112,10 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
     let mut library: Vec<Element> = sections("library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action").cloned())
         .collect();
-    library.iter_mut().for_each(canonical_box_ids);
+    library.iter_mut().for_each(canonical_ids);
     let mut inputs = Vec::new();
     for node in sections("inputs").flat_map(|s| s.elements().filter(|e| e.tag == "input")) {
-        let mut input = read_input(node)?;
-        input.bindings.iter_mut().for_each(canonical_start_ids);
-        inputs.push(input);
+        inputs.push(read_input(node)?);
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
     let devices = sections("devices")
@@ -146,24 +144,31 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
     })
 }
 
-/// RF-5: the ids of a file are made canonical once, as the file is read (`normalize_uuid`: lower
-/// case, no braces, no `urn:uuid:`), so every later compare of two ids is a plain one and agrees
-/// with [`FlowGraph`](crate::flow::FlowGraph): a box's `id`, its `<connect to>` and its
-/// `<lane binding>`. An id that is not a UUID stays as written.
-fn canonical_box_ids(action: &mut Element) {
-    canonical_attribute(action, "id");
-    for node in &mut action.children {
-        if let Node::Element(child) = node {
-            match child.tag.as_str() {
-                "connect" => canonical_attribute(child, "to"),
-                "lane" => canonical_attribute(child, "binding"),
-                _ => {}
-            }
+/// RF-5, the one owner: every id that names a box or a start is made canonical (`normalize_uuid`:
+/// lower case, no braces, no `urn:uuid:`) once, as it comes in, so every later compare of two ids
+/// is a plain one and agrees with [`FlowGraph`](crate::flow::FlowGraph). Used by every way in: the
+/// file reader, a kept copy, a Device Pack snapshot and a Library file. It covers a box's and a
+/// start's `id`, a `<connect to>` and a `<lane binding>`, anywhere under `node` (a box that loops
+/// is read as it is: it only walks the tree, 06 S200). An id that is not a UUID stays as written.
+/// The starts [`read_input`] returns are canonical too ([`canonical_start_ids`]).
+pub(crate) fn canonical_ids(node: &mut Element) {
+    let named = match node.tag.as_str() {
+        "action" | "binding" => Some("id"),
+        "connect" => Some("to"),
+        "lane" => Some("binding"),
+        _ => None,
+    };
+    if let Some(name) = named {
+        canonical_attribute(node, name);
+    }
+    for child in &mut node.children {
+        if let Node::Element(child) = child {
+            canonical_ids(child);
         }
     }
 }
 
-/// RF-5, as [`canonical_box_ids`]: a start's `id` and its connections' `from` and `to`.
+/// RF-5, as [`canonical_ids`]: a start's `id` and its connections' `from` and `to`.
 fn canonical_start_ids(binding: &mut Binding) {
     binding.id = normalize_uuid(&binding.id);
     for connection in &mut binding.connections {
@@ -244,7 +249,9 @@ pub(crate) fn read_input(node: &Element) -> Result<Input> {
     let input_id = node.required_text("input-id")?;
     let mut bindings = Vec::new();
     for entry in node.elements().filter(|e| e.tag == "binding") {
-        bindings.push(read_binding(entry, &device_id, &input_type, &input_id)?);
+        let mut binding = read_binding(entry, &device_id, &input_type, &input_id)?;
+        canonical_start_ids(&mut binding);
+        bindings.push(binding);
     }
     let osc_uid = node
         .child_text("osc-uid")

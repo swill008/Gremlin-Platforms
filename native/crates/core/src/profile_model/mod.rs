@@ -777,7 +777,8 @@ fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     for block in &snapshot.actions {
         blocks.push(parse_element(block).map_err(|e| unreadable(block, &e))?);
     }
-    let library: Vec<Element> = blocks.into_iter().filter(|b| b.tag == "action").collect();
+    let mut library: Vec<Element> = blocks.into_iter().filter(|b| b.tag == "action").collect();
+    library.iter_mut().for_each(profile_xml::canonical_ids);
     let entries: Vec<&Element> = library.iter().collect();
     library_check(&entries).map_err(profile_error)?;
     let node = parse_element(&snapshot.input).map_err(|e| unreadable(&snapshot.input, &e))?;
