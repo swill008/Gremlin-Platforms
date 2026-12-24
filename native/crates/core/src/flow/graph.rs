@@ -7,11 +7,16 @@
 //! A box is a Wait box when its kind is [`WAIT`]. A loop is allowed only when every way round it
 //! passes a Wait box (16 S24); the boxes of a loop without one are what the Run leaves out and
 //! Health names (16 S25, S26).
+//!
+//! Ids are compared the way the profile reader compares them (`normalize_uuid`: case, braces,
+//! `urn:uuid:`), so a connection written `to="{1A1C...}"` reaches the box `id="1a1c..."`. Every
+//! id the graph hands back is the one the box or start was given.
 
 use std::collections::{HashMap, HashSet};
 
-use super::{xml, BoxConnection, BoxId, ConnectionId, StartRef, OUT};
+use super::{xml, BoxConnection, BoxId, ConnectionId, Lane, StartRef, OUT};
 use crate::action_registry::{self, WAIT};
+use crate::profile_model::normalize_uuid;
 use crate::profile_xml::Element;
 
 /// One point of a box or start and the connections leaving it, lowest number first.
@@ -21,19 +26,35 @@ struct PointOut {
     connections: Vec<BoxConnection>,
 }
 
+/// What the graph keeps of one box.
+#[derive(Debug, Clone)]
+struct BoxInfo {
+    /// The id as the box was given it.
+    id: BoxId,
+    /// Its kind (its `type`).
+    kind: String,
+    /// Its `<lane>`, if it has one.
+    lane: Option<Lane>,
+}
+
+/// How the graph compares ids.
+fn key(id: &str) -> String {
+    normalize_uuid(id)
+}
+
 /// The boxes, starts and connections of a profile (or of a part of one).
 #[derive(Debug, Clone, Default)]
 pub struct FlowGraph {
     /// Every box's id, in the order given.
     boxes: Vec<BoxId>,
-    /// Each box's kind (its `type`).
-    kinds: HashMap<BoxId, String>,
+    /// Each box's id, kind and lane, by [`key`].
+    info: HashMap<String, BoxInfo>,
     starts: Vec<StartRef>,
-    /// The points of each box and start that has connections, in point order.
-    out: HashMap<BoxId, Vec<PointOut>>,
-    /// The connections into each id: the starts' first, in start order, then the boxes', in box
-    /// order, each in point order then number.
-    ins: HashMap<BoxId, Vec<BoxConnection>>,
+    /// The points of each box and start (by [`key`]) that has connections, in point order.
+    out: HashMap<String, Vec<PointOut>>,
+    /// The connections into each id (by [`key`]): the starts' first, in start order, then the
+    /// boxes', in box order, each in point order then number.
+    ins: HashMap<String, Vec<BoxConnection>>,
 }
 
 impl FlowGraph {
@@ -48,11 +69,18 @@ impl FlowGraph {
             let Some(id) = element.attribute("id") else {
                 continue;
             };
-            if graph.kinds.contains_key(id) {
+            if graph.info.contains_key(&key(id)) {
                 continue;
             }
             let kind = element.attribute("type").unwrap_or_default();
-            graph.kinds.insert(id.to_owned(), kind.to_owned());
+            graph.info.insert(
+                key(id),
+                BoxInfo {
+                    id: id.to_owned(),
+                    kind: kind.to_owned(),
+                    lane: xml::lane_of(element),
+                },
+            );
             graph.boxes.push(id.to_owned());
             elements.push(element);
         }
@@ -78,7 +106,13 @@ impl FlowGraph {
 
     /// The box's kind; None for a start and for an id that is no box.
     pub fn kind(&self, id: &str) -> Option<&str> {
-        self.kinds.get(id).map(String::as_str)
+        self.info.get(&key(id)).map(|b| b.kind.as_str())
+    }
+
+    /// The box's `<lane>` (its mode and binding, 04 S14), for a box nothing connects to; None when
+    /// it has none and for an id that is no box.
+    pub fn lane(&self, id: &str) -> Option<&Lane> {
+        self.info.get(&key(id))?.lane.as_ref()
     }
 
     /// Every box's id, in the order the graph was given them.
@@ -90,7 +124,7 @@ impl FlowGraph {
     pub fn out(&self, from: &str, point: &str) -> &[BoxConnection] {
         let found = self
             .out
-            .get(from)
+            .get(&key(from))
             .and_then(|points| points.iter().find(|p| p.point == point));
         match found {
             Some(point) => &point.connections,
@@ -102,7 +136,7 @@ impl FlowGraph {
     /// doesn't declare after them), each lowest number first.
     pub fn outs(&self, from: &str) -> Vec<&BoxConnection> {
         self.out
-            .get(from)
+            .get(&key(from))
             .into_iter()
             .flatten()
             .flat_map(|point| &point.connections)
@@ -111,7 +145,7 @@ impl FlowGraph {
 
     /// Every connection into `to` (16 S2: several may arrive at one box).
     pub fn ins(&self, to: &str) -> &[BoxConnection] {
-        match self.ins.get(to) {
+        match self.ins.get(&key(to)) {
             Some(connections) => connections,
             None => &[],
         }
@@ -126,19 +160,19 @@ impl FlowGraph {
     /// once, in the order a press first reaches them: each connection to its end before the next
     /// (16 S19). A connection to an id that is no box leads nowhere.
     pub fn reach(&self, from: &[&str]) -> Vec<BoxId> {
-        let mut seen: HashSet<&str> = HashSet::new();
+        let mut seen: HashSet<String> = HashSet::new();
         let mut found = Vec::new();
-        let mut stack: Vec<&str> = from.iter().rev().copied().collect();
+        let mut stack: Vec<String> = from.iter().rev().map(|id| key(id)).collect();
         while let Some(id) = stack.pop() {
-            if !seen.insert(id) {
+            if !seen.insert(id.clone()) {
                 continue;
             }
-            if self.is_box(id) {
-                found.push(id.to_owned());
+            if let Some(info) = self.info.get(&id) {
+                found.push(info.id.clone());
             }
-            for connection in self.outs(id).into_iter().rev() {
-                let to = connection.to.as_str();
-                if self.is_box(to) && !seen.contains(to) {
+            for connection in self.outs(&id).into_iter().rev() {
+                let to = key(&connection.to);
+                if self.info.contains_key(&to) && !seen.contains(&to) {
                     stack.push(to);
                 }
             }
@@ -151,7 +185,7 @@ impl FlowGraph {
         let back = self.back_from(&[id]);
         self.starts
             .iter()
-            .filter(|start| back.contains(start.start.as_str()))
+            .filter(|start| back.contains(&key(&start.start)))
             .cloned()
             .collect()
     }
@@ -164,18 +198,19 @@ impl FlowGraph {
         if !self.is_box(from) || !self.is_box(to) || self.is_wait(from) || self.is_wait(to) {
             return false;
         }
-        let mut seen: HashSet<&str> = HashSet::new();
-        let mut stack = vec![to];
+        let from = key(from);
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut stack = vec![key(to)];
         while let Some(id) = stack.pop() {
             if id == from {
                 return true;
             }
-            if !seen.insert(id) {
+            if !seen.insert(id.clone()) {
                 continue;
             }
-            for connection in self.outs(id) {
-                let next = connection.to.as_str();
-                if self.is_box(next) && !self.is_wait(next) && !seen.contains(next) {
+            for connection in self.outs(&id) {
+                let next = key(&connection.to);
+                if self.is_box(&next) && !self.is_wait(&next) && !seen.contains(&next) {
                     stack.push(next);
                 }
             }
@@ -201,25 +236,20 @@ impl FlowGraph {
             .collect()
     }
 
-    /// The connections that close a loop through a Wait box (16 S79: drawn dashed with a loop
-    /// mark): walking from the starts, then from the boxes no connection reaches, then from any
-    /// box left, in run order (16 S19), a connection back to a box the walk is still inside,
-    /// when that way round holds a Wait box. For a loop entered at its Wait box it is the
-    /// connection back into the Wait box; for one entered before it, the one the Wait box sends
-    /// back to the earlier box. A loop without a Wait box has none (Health and the Run name it).
+    /// The connections a Wait box sends back round a loop (16 S79: drawn dashed with a loop mark):
+    /// a connection that leaves a Wait box and whose target can reach that Wait box again (for
+    /// `A -> Wait -> A` it is `Wait -> A`; for `A -> B -> Wait -> C -> A` it is `Wait -> C`). The
+    /// answer does not depend on where a walk enters the loop. A loop without a Wait box has none
+    /// (Health and the Run name it).
     pub fn loop_returns(&self) -> HashSet<ConnectionId> {
         let mut returns = HashSet::new();
-        let mut done: HashSet<&str> = HashSet::new();
-        let unreached = self.unreached();
-        let roots = self
-            .starts
-            .iter()
-            .map(|start| start.start.as_str())
-            .chain(unreached.iter().map(String::as_str))
-            .chain(self.boxes.iter().map(String::as_str));
-        for root in roots {
-            if !done.contains(root) {
-                self.mark_returns(root, &mut done, &mut returns);
+        for wait in self.boxes.iter().filter(|id| self.is_wait(id)) {
+            let leads_back = self.back_from(&[wait.as_str()]);
+            for connection in self.outs(wait) {
+                let to = key(&connection.to);
+                if self.is_box(&to) && leads_back.contains(&to) {
+                    returns.insert(connection.id.clone());
+                }
             }
         }
         returns
@@ -237,7 +267,7 @@ impl FlowGraph {
         let back = self.back_from(&targets);
         reached
             .iter()
-            .filter(|id| back.contains(id.as_str()))
+            .filter(|id| back.contains(&key(id)))
             .cloned()
             .collect()
     }
@@ -252,7 +282,7 @@ impl FlowGraph {
     }
 
     fn is_box(&self, id: &str) -> bool {
-        self.kinds.contains_key(id)
+        self.info.contains_key(&key(id))
     }
 
     fn is_wait(&self, id: &str) -> bool {
@@ -284,25 +314,27 @@ impl FlowGraph {
             point.connections.sort_by_key(|connection| connection.order);
             for connection in &point.connections {
                 self.ins
-                    .entry(connection.to.clone())
+                    .entry(key(&connection.to))
                     .or_default()
                     .push(connection.clone());
             }
         }
-        self.out.insert(from.to_owned(), points);
+        self.out.insert(key(from), points);
     }
 
-    /// Every id that leads to one of `ids` (they included), walking connections backwards.
-    fn back_from<'a>(&'a self, ids: &[&'a str]) -> HashSet<&'a str> {
-        let mut seen: HashSet<&str> = HashSet::new();
-        let mut stack: Vec<&str> = ids.to_vec();
+    /// The [`key`] of every id that leads to one of `ids` (they included), walking connections
+    /// backwards.
+    fn back_from(&self, ids: &[&str]) -> HashSet<String> {
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut stack: Vec<String> = ids.iter().map(|id| key(id)).collect();
         while let Some(id) = stack.pop() {
-            if !seen.insert(id) {
+            if !seen.insert(id.clone()) {
                 continue;
             }
-            for connection in self.ins(id) {
-                if !seen.contains(connection.from.as_str()) {
-                    stack.push(&connection.from);
+            for connection in self.ins(&id) {
+                let from = key(&connection.from);
+                if !seen.contains(&from) {
+                    stack.push(from);
                 }
             }
         }
@@ -312,11 +344,11 @@ impl FlowGraph {
     /// For each box (by its place in `boxes`), the boxes its connections lead to, in run order,
     /// with every Wait box and its connections taken out.
     fn wait_free_successors(&self) -> Vec<Vec<usize>> {
-        let index: HashMap<&str, usize> = self
+        let index: HashMap<String, usize> = self
             .boxes
             .iter()
             .enumerate()
-            .map(|(i, id)| (id.as_str(), i))
+            .map(|(i, id)| (key(id), i))
             .collect();
         self.boxes
             .iter()
@@ -327,47 +359,10 @@ impl FlowGraph {
                 self.outs(id)
                     .into_iter()
                     .filter(|connection| !self.is_wait(&connection.to))
-                    .filter_map(|connection| index.get(connection.to.as_str()).copied())
+                    .filter_map(|connection| index.get(&key(&connection.to)).copied())
                     .collect()
             })
             .collect()
-    }
-
-    /// One walk of [`Self::loop_returns`] from `root`: depth first, in run order, keeping the
-    /// path it is inside.
-    fn mark_returns<'a>(
-        &'a self,
-        root: &'a str,
-        done: &mut HashSet<&'a str>,
-        returns: &mut HashSet<ConnectionId>,
-    ) {
-        let mut path: Vec<&'a str> = vec![root];
-        let mut on_path: HashMap<&'a str, usize> = HashMap::from([(root, 0)]);
-        let mut calls: Vec<(Vec<&'a BoxConnection>, usize)> = vec![(self.outs(root), 0)];
-        while let Some((connections, next)) = calls.last_mut() {
-            let Some(connection) = connections.get(*next).copied() else {
-                calls.pop();
-                if let Some(id) = path.pop() {
-                    on_path.remove(id);
-                    done.insert(id);
-                }
-                continue;
-            };
-            *next += 1;
-            let to = connection.to.as_str();
-            if !self.is_box(to) || done.contains(to) {
-                continue;
-            }
-            if let Some(&at) = on_path.get(to) {
-                if path[at..].iter().any(|id| self.is_wait(id)) {
-                    returns.insert(connection.id.clone());
-                }
-                continue;
-            }
-            on_path.insert(to, path.len());
-            path.push(to);
-            calls.push((self.outs(to), 0));
-        }
     }
 }
 
