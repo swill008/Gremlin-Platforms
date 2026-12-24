@@ -16,7 +16,8 @@ use gremlin_core::wiring::{
 };
 
 use crate::tempo::{
-    pulse, read_activation, required_float, required_text, seconds, send, sequence_value, Later,
+    pulse, read_activation, required_float, required_text, seconds, send, sequence_value, Held,
+    Later, LeftHeld,
 };
 
 /// The FSM's states: "neutral", "p1", "p1+t", "p2+t", "t".
@@ -53,6 +54,12 @@ struct Inner {
     timer: Option<ActionTimer>,
     value_press: Option<Value>,
     event_press: Option<Event>,
+    /// Who pressed `event_press` ([`ActionContext::hold_source`]): what the tap under way
+    /// presses, that source holds, the timer's press too (it goes on with the start of the
+    /// press that set it, the same press).
+    press_source: u64,
+    /// What resets left held, for their sources' releases.
+    left: LeftHeld,
     /// What the timer step sends once the lock is let go.
     later: Vec<Later>,
 }
@@ -74,7 +81,7 @@ impl Inner {
     ) -> bool {
         use ActivateOn::{Combined, Exclusive};
         use State::{Neutral, P1, P1T, P2T, T};
-        let (from, in_timer) = (self.from, step == Step::Timeout);
+        let in_timer = step == Step::Timeout;
         let next = match (self.activate_on, self.state, step) {
             (Exclusive, Neutral, Step::Press) => {
                 self.start_timer(me, ctx);
@@ -87,9 +94,7 @@ impl Inner {
                 P1
             }
             (_, P1, Step::Release) => {
-                if let Some((event, value)) = input {
-                    send(ctx, from, in_timer, "single", event, value);
-                }
+                self.release_held(input, ctx);
                 Neutral
             }
             (Exclusive, T, Step::Press) => {
@@ -101,9 +106,7 @@ impl Inner {
                 Neutral
             }
             (Exclusive, P2T, Step::Release) => {
-                if let Some((event, value)) = input {
-                    send(ctx, from, in_timer, "double", event, value);
-                }
+                self.release_held(input, ctx);
                 Neutral
             }
             (_, P2T, Step::Timeout) => P2T,
@@ -113,9 +116,7 @@ impl Inner {
                 P1T
             }
             (Combined, P1T, Step::Release) => {
-                if let Some((event, value)) = input {
-                    send(ctx, from, in_timer, "single", event, value);
-                }
+                self.release_held(input, ctx);
                 T
             }
             (Combined, P1T, Step::Timeout) => P1,
@@ -126,16 +127,49 @@ impl Inner {
             }
             (Combined, T, Step::Timeout) => Neutral,
             (Combined, P2T, Step::Release) => {
-                if let Some((event, value)) = input {
-                    send(ctx, from, in_timer, "single", event, value);
-                    send(ctx, from, in_timer, "double", event, value);
-                }
+                self.release_held(input, ctx);
                 Neutral
             }
             _ => return false,
         };
         self.state = next;
         true
+    }
+
+    /// The points the tap under way holds pressed in this state, in the order its release lets
+    /// them go: the single then the double.
+    fn held_points(&self) -> &'static [&'static str] {
+        use ActivateOn::{Combined, Exclusive};
+        use State::{P1, P1T, P2T};
+        match (self.activate_on, self.state) {
+            (_, P1) | (Combined, P1T) => &["single"],
+            (Exclusive, P2T) => &["double"],
+            (Combined, P2T) => &["single", "double"],
+            _ => &[],
+        }
+    }
+
+    /// Whether the tap under way is `source`'s: its press is the one stored.
+    fn sequence_of(&self, source: u64) -> bool {
+        self.state != State::Neutral && self.press_source == source
+    }
+
+    /// What the tap under way holds, and who holds it; None before any press.
+    fn holding(&self) -> Option<Held> {
+        Some(Held {
+            source: self.press_source,
+            points: self.held_points(),
+            value_press: self.value_press?,
+        })
+    }
+
+    /// The tap's release: what it holds is let go.
+    fn release_held(&self, input: Option<(&Event, &mut Value)>, ctx: &mut ActionContext<'_>) {
+        if let Some((event, value)) = input {
+            for &point in self.held_points() {
+                send(ctx, self.from, false, point, event, value);
+            }
+        }
     }
 
     /// Starts the threshold timer, cancelling a running one.
@@ -191,13 +225,24 @@ impl Inner {
         pulse(self.from, in_timer, "single", &event, &value, ctx);
     }
 
-    /// Back to the start, the single then the double connections get the event.
-    fn reset_fsm(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
+    /// Back to the start, the single then the double connections get the event. What the tap
+    /// held (`held`, read before the event) stays held by its source until that source's
+    /// release lets it go ([`LeftHeld`]).
+    fn reset_fsm(
+        &mut self,
+        held: Option<Held>,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
         log::warn!(target: "event", "DoubleTap: Resetting due to invalid FSM transition.");
         if let Some(timer) = &self.timer {
             timer.cancel();
         }
         self.state = State::Neutral;
+        if let Some(held) = held {
+            self.left.keep(held);
+        }
         // The release that would end a press here may have been dropped (a Pause), so the
         // press only sets the buttons: no hold that nothing would end.
         let from = self.from;
@@ -222,11 +267,18 @@ impl Action for DoubleTap {
         let me = &self.shared;
         let mut inner = lock(me);
         inner.from = ctx.current_box();
+        let source = ctx.hold_source(0);
+        // A release lets go of what a reset left held by its press, from another mode too
+        // (06 S38); it goes on to the tap under way only when that is its own.
+        if !pressed && inner.left.release(source, event, value, ctx) && !inner.sequence_of(source) {
+            return true;
+        }
         // From another mode (06 S38) a press never starts a sequence (a second tap continues
         // one); a release ends the one under way.
         if value.mode_type() == ModeType::Foreign && inner.state == State::Neutral {
             return false;
         }
+        let held = inner.holding();
         // A sequence belongs to the mode of the press that started it.
         let mut sequence = match (&inner.value_press, inner.state) {
             (Some(press), state) if state != State::Neutral => Some(sequence_value(value, press)),
@@ -239,18 +291,20 @@ impl Action for DoubleTap {
         if pressed {
             inner.value_press = Some(*value);
             inner.event_press = Some(event.clone());
+            inner.press_source = source;
         }
         let step = if pressed { Step::Press } else { Step::Release };
         if !inner.perform(me, step, Some((event, &mut *value)), ctx) {
-            inner.reset_fsm(event, value, ctx);
+            inner.reset_fsm(held, event, value, ctx);
         }
         true
     }
 
     /// A tap under way (held, or waiting for the second tap) waits for the events that end
-    /// it, even before any action ran (06 S38).
+    /// it, even before any action ran (06 S38), and so does what a reset left held.
     fn waits_for_end(&self) -> bool {
-        lock(&self.shared).state != State::Neutral
+        let inner = lock(&self.shared);
+        inner.state != State::Neutral || !inner.left.is_empty()
     }
 }
 
@@ -278,6 +332,8 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
             timer: None,
             value_press: None,
             event_press: None,
+            press_source: 0,
+            left: LeftHeld::default(),
             later: Vec::new(),
         })),
     })))

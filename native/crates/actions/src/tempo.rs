@@ -107,6 +107,74 @@ pub(crate) fn sequence_value(value: &Value, value_press: &Value) -> Value {
     sequence
 }
 
+/// The points a timed box's sequence holds pressed, by the source whose press pressed them
+/// (06 S191: [`ActionContext::hold_source`] of the box): what that source's release lets go.
+pub(crate) struct Held {
+    pub(crate) source: u64,
+    pub(crate) points: &'static [&'static str],
+    /// The press, for the mode type of its release (06 S38).
+    pub(crate) value_press: Value,
+}
+
+/// What a reset left held. One box fed by two controls has one memory (16 S10, S11): a press
+/// that finds the sequence under way has no transition and resets the box, but what that
+/// sequence pressed is still held by the source whose press pressed it, and a box's send can
+/// only count for the source of the event it runs for. So it is kept here, and that source's
+/// next release lets it go (06 S191: a release counts for the start of its press). The same
+/// for one press that reaches the box twice (16 S12).
+#[derive(Default)]
+pub(crate) struct LeftHeld(Vec<(u64, Vec<&'static str>, Value)>);
+
+impl LeftHeld {
+    /// Keeps what a reset found held; a source that left something already keeps both.
+    pub(crate) fn keep(&mut self, held: Held) {
+        if held.points.is_empty() {
+            return;
+        }
+        match self
+            .0
+            .iter_mut()
+            .find(|(source, ..)| *source == held.source)
+        {
+            Some((_, points, _)) => {
+                for &point in held.points {
+                    if !points.contains(&point) {
+                        points.push(point);
+                    }
+                }
+            }
+            None => self
+                .0
+                .push((held.source, held.points.to_vec(), held.value_press)),
+        }
+    }
+
+    /// Whether anything is left held, by any source.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The release of `source` lets go of what it left held, along each point in order, as the
+    /// sequence's own release does; false when it left nothing.
+    pub(crate) fn release(
+        &mut self,
+        source: u64,
+        event: &Event,
+        value: &Value,
+        ctx: &mut ActionContext<'_>,
+    ) -> bool {
+        let Some(at) = self.0.iter().position(|(s, ..)| *s == source) else {
+            return false;
+        };
+        let (_, points, value_press) = self.0.remove(at);
+        let release = sequence_value(value, &value_press);
+        for point in points {
+            ctx.emit(point, event, &release);
+        }
+        true
+    }
+}
+
 /// Truthiness of `value.current`: an axis unless 0.0, a hat unless centred. Differs on purpose
 /// from `props::truthy` (a centred hat is true there).
 pub(crate) fn truthy(current: InputValue) -> bool {
@@ -207,6 +275,11 @@ struct Inner {
     timer: Option<ActionTimer>,
     value_press: Value,
     event_press: Option<Event>,
+    /// Who pressed `event_press` ([`ActionContext::hold_source`]): what the sequence presses,
+    /// that source holds, the timer's presses too (they go on with the start of their press).
+    press_source: u64,
+    /// What resets left held, for their sources' releases.
+    left: LeftHeld,
     /// What the timer step sends once the lock is let go.
     later: Vec<Later>,
 }
@@ -227,7 +300,7 @@ impl Inner {
         ctx: &mut ActionContext<'_>,
     ) -> bool {
         use ActivateOn::{OnPress, OnRelease};
-        let (from, in_timer) = (self.from, step == Step::Timeout);
+        let in_timer = step == Step::Timeout;
         let next = match (self.activate_on, self.state, step) {
             (_, State::Wait, Step::Press) => {
                 self.start_timer(me, ctx);
@@ -248,9 +321,7 @@ impl Inner {
             (OnPress, State::Short, Step::Release) => {
                 // `short_release`: the state is still "short" here.
                 self.last_press.set(false);
-                if let Some((event, value)) = input {
-                    send(ctx, from, in_timer, "short", event, value);
-                }
+                self.release_held(input, ctx);
                 State::Wait
             }
             (_, State::Short, Step::Timeout) => {
@@ -262,18 +333,47 @@ impl Inner {
             (_, State::Long, Step::Release) => {
                 // `short_release` after `long_release` finds the state "long": no
                 // note, the last press stays long.
-                if let Some((event, value)) = input {
-                    send(ctx, from, in_timer, "long", event, value);
-                    if self.activate_on == OnPress {
-                        send(ctx, from, in_timer, "short", event, value);
-                    }
-                }
+                self.release_held(input, ctx);
                 State::Wait
             }
             _ => return false,
         };
         self.state = next;
         true
+    }
+
+    /// The points the sequence holds pressed in this state, in the order its release lets them
+    /// go: the long then (on press) the short.
+    fn held_points(&self) -> &'static [&'static str] {
+        match (self.activate_on, self.state) {
+            (ActivateOn::OnPress, State::Short) => &["short"],
+            (ActivateOn::OnPress, State::Long) => &["long", "short"],
+            (ActivateOn::OnRelease, State::Long) => &["long"],
+            _ => &[],
+        }
+    }
+
+    /// Whether the sequence under way was started by `source`'s press.
+    fn sequence_of(&self, source: u64) -> bool {
+        self.state != State::Wait && self.press_source == source
+    }
+
+    /// What the sequence under way holds, and who holds it.
+    fn holding(&self) -> Held {
+        Held {
+            source: self.press_source,
+            points: self.held_points(),
+            value_press: self.value_press,
+        }
+    }
+
+    /// The sequence's release: what it holds is let go.
+    fn release_held(&self, input: Option<(&Event, &mut Value)>, ctx: &mut ActionContext<'_>) {
+        if let Some((event, value)) = input {
+            for &point in self.held_points() {
+                send(ctx, self.from, false, point, event, value);
+            }
+        }
     }
 
     /// Starts the timer, cancelling a running one.
@@ -328,13 +428,22 @@ impl Inner {
         pulse(self.from, in_timer, "short", &event, &self.value_press, ctx);
     }
 
-    /// Back to the start, the short then the long connections get the event.
-    fn reset_fsm(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
+    /// Back to the start, the short then the long connections get the event. What the
+    /// sequence held (`held`, read before the event) stays held by its source until that
+    /// source's release lets it go ([`LeftHeld`]).
+    fn reset_fsm(
+        &mut self,
+        held: Held,
+        event: &Event,
+        value: &mut Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
         log::warn!(target: "event", "Tempo: Resetting due to invalid FSM transition.");
         if let Some(timer) = &self.timer {
             timer.cancel();
         }
         self.state = State::Wait;
+        self.left.keep(held);
         // The release that would end a press here may have been dropped (a Pause), so the
         // press only sets the buttons: no hold that nothing would end.
         let from = self.from;
@@ -359,30 +468,40 @@ impl Action for Tempo {
         let me = &self.shared;
         let mut inner = lock(me);
         inner.from = ctx.current_box();
+        let source = ctx.hold_source(0);
+        // A release lets go of what a reset left held by its press, from another mode too
+        // (06 S38); it goes on to the sequence under way only when that is its own.
+        if !pressed && inner.left.release(source, event, value, ctx) && !inner.sequence_of(source) {
+            return true;
+        }
         // From another mode (06 S38) a press never starts a sequence; a release ends the
         // one under way.
         if value.mode_type() == ModeType::Foreign && (pressed || inner.state == State::Wait) {
             return false;
         }
+        let held = inner.holding();
         if pressed {
             inner.value_press = *value;
             inner.event_press = Some(event.clone());
+            inner.press_source = source;
             if !inner.perform(me, Step::Press, Some((event, value)), ctx) {
-                inner.reset_fsm(event, value, ctx);
+                inner.reset_fsm(held, event, value, ctx);
             }
         } else {
             // The release belongs to the sequence its press started.
             let mut sequence = sequence_value(value, &inner.value_press);
             if !inner.perform(me, Step::Release, Some((event, &mut sequence)), ctx) {
-                inner.reset_fsm(event, &mut sequence, ctx);
+                inner.reset_fsm(held, event, &mut sequence, ctx);
             }
         }
         true
     }
 
-    /// Held (short or long) waits for the release, even before any action ran (06 S38).
+    /// Held (short or long) waits for the release, even before any action ran (06 S38), and so
+    /// does what a reset left held.
     fn waits_for_end(&self) -> bool {
-        lock(&self.shared).state != State::Wait
+        let inner = lock(&self.shared);
+        inner.state != State::Wait || !inner.left.is_empty()
     }
 
     /// A button value takes `short` on a short press and `long` on a long one (it refuses any
@@ -429,6 +548,8 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
             value_press: Value::new(InputValue::Button(false), ModeType::Native),
             later: Vec::new(),
             event_press: None,
+            press_source: 0,
+            left: LeftHeld::default(),
         })),
     })))
 }

@@ -485,6 +485,11 @@ fn register_containers(f: &mut ActionFactory) {
 
 /// Map to vJoy 1 Button 5.
 fn map(id: &str, inverted: &str, activation: &str) -> String {
+    map_on(id, 5, inverted, activation)
+}
+
+/// Map to vJoy 1 Button `number`.
+fn map_on(id: &str, number: u32, inverted: &str, activation: &str) -> String {
     use crate::testkit::prop;
     crate::testkit::action(
         id,
@@ -492,7 +497,7 @@ fn map(id: &str, inverted: &str, activation: &str) -> String {
         &format!(
             "{}{}{}{}{}",
             prop("int", "vjoy-device-id", "1"),
-            prop("int", "vjoy-input-id", "5"),
+            prop("int", "vjoy-input-id", &number.to_string()),
             prop("input_type", "vjoy-input-type", "button"),
             prop("bool", "button-inverted", inverted),
             prop("activation-mode", "activation-mode", activation),
@@ -954,6 +959,282 @@ fn a_hat_value_in_a_button_map_holds_nothing() {
     w.process_event(button(2, true));
     w.process_event(button(2, false));
     assert!(!on(&rec), "no hold left");
+}
+
+// ---- One box fed by two controls lets go of what it held (16 S10, 06 S191) -----------
+
+/// vJoy 1 Button `number` reads pressed.
+fn button_on(rec: &gremlin_core::output::Recorder, number: u32) -> bool {
+    rec.vjoy_value(1, InputType::JoystickButton, number) == InputValue::Button(true)
+}
+
+/// Stick buttons 1 and 2 both feed the one box "c" of `tag` (16 S10: one box, one memory); its
+/// points `first` and `second` lead to Map to vJoy 1 Button 5 and Button 6. Buttons 3 and 4 run
+/// a plain Map to vJoy on Button 5 and on Button 6: another input, whose tap lets its button go
+/// unless a hold was left behind (06 S191).
+fn one_box_fed_by_two(
+    tag: &str,
+    settings: &str,
+    first: &str,
+    second: &str,
+) -> gremlin_core::profile_xml::Profile {
+    use crate::props::testkit::{profile, root};
+    use crate::testkit::{action, connects, prop};
+    let body = format!(
+        "{settings}{}{}{}",
+        prop("activation-mode", "activation-mode", "disallowed"),
+        connects("c", first, &["own"]),
+        connects("c", second, &["own2"]),
+    );
+    let library = [
+        root("r1", "c"),
+        root("r2", "c"),
+        root("r3", "p5"),
+        root("r4", "p6"),
+        action("c", tag, &body),
+        map_on("own", 5, "False", "both"),
+        map_on("own2", 6, "False", "both"),
+        map_on("p5", 5, "False", "both"),
+        map_on("p6", 6, "False", "both"),
+    ];
+    profile(
+        &[
+            ("button", "1", "r1"),
+            ("button", "2", "r2"),
+            ("button", "3", "r3"),
+            ("button", "4", "r4"),
+        ],
+        &library,
+    )
+}
+
+/// 05 S89, 16 S10, 06 S191: one Chain fed by two controls ends each step with the release of the
+/// press that went to it. Control 1 presses step 1 and control 2 presses while it is held (the
+/// chain has not moved on: step 1 again); the first to let go leaves step 1 held by the other,
+/// and the other's release, the end of its own press, lets Button 5 go. Nothing is held at the
+/// end, in either order. Fails on 648d35666: the Chain keeps one pressed step for the whole box
+/// (`pressed_index`, chain.rs:25), which the first release clears (chain.rs:66-69), so the second
+/// release goes to step 2 (chain.rs:62) and step 1's Button 5 stays held by the control whose
+/// release went elsewhere.
+#[test]
+fn a_shared_chain_ends_each_step_with_the_release_of_its_own_press() {
+    let settings = {
+        use crate::testkit::prop;
+        format!(
+            "{}{}",
+            prop("int", "steps", "2"),
+            prop("float", "timeout", "0.0")
+        )
+    };
+    for (first_up, last_up) in [(1, 2), (2, 1)] {
+        let p = one_box_fed_by_two("chain", &settings, "1", "2");
+        let (mut w, rec) = recorded(&p, register_containers);
+        w.process_event(button(1, true));
+        w.process_event(button(2, true));
+        assert!(button_on(&rec, 5), "step 1 is pressed");
+        w.process_event(button(first_up, false));
+        assert!(button_on(&rec, 5), "control {last_up} still holds step 1");
+        w.process_event(button(last_up, false));
+        assert!(
+            !button_on(&rec, 5),
+            "{first_up} then {last_up} let go: step 1 is up"
+        );
+        assert!(!button_on(&rec, 6), "step 2 was never pressed");
+        w.process_event(button(3, true));
+        w.process_event(button(3, false));
+        assert!(
+            !button_on(&rec, 5),
+            "{first_up} then {last_up} let go: no hold is left behind"
+        );
+    }
+}
+
+/// Control 1 taps first when `tap_first`, then presses and holds `hold_ms`, holding `held`
+/// through the shared box. Control 2 presses: the box has no transition for it there and
+/// resets, which only sets its buttons (06 S191). Both let go (control 1 first), the timers have
+/// their time, and the other input taps Button 5 and Button 6. Returns the buttons still down:
+/// a hold the reset left behind.
+fn held_after_a_reset(live: &Live, tap_first: bool, hold_ms: u64, held: &[u32]) -> Vec<u32> {
+    if tap_first {
+        live.send(button(1, true));
+        live.send(button(1, false));
+    }
+    live.send(button(1, true));
+    live.advance(hold_ms);
+    for number in held {
+        assert!(
+            button_on(&live.rec, *number),
+            "Button {number} is held before the reset"
+        );
+    }
+    live.send(button(2, true));
+    live.send(button(1, false));
+    live.send(button(2, false));
+    live.advance(300);
+    for probe in [3, 4] {
+        live.send(button(probe, true));
+        live.send(button(probe, false));
+    }
+    [5, 6]
+        .into_iter()
+        .filter(|number| button_on(&live.rec, *number))
+        .collect()
+}
+
+/// A Tempo's or Double Tap's settings: a threshold of 0.1 s and `activate-on`.
+fn timed_settings(activate_on: &str) -> String {
+    use crate::testkit::prop;
+    format!(
+        "{}{}",
+        prop("float", "threshold", "0.1"),
+        prop("string", "activate-on", activate_on)
+    )
+}
+
+/// 16 S10, 06 S191: control 2's press while control 1 holds the one Tempo they share has no
+/// transition, so the box resets, and its reset only sets the buttons. What control 1's press
+/// held through the box before the reset is let go all the same: once both controls are up,
+/// another input's tap on that vJoy button leaves it up. Each reset path that finds a button
+/// held: on press while short (Button 5) and while long (Buttons 5 and 6), on release while long
+/// (Button 6, pressed by the timer). Fails on 648d35666: the reset goes back to the start
+/// (`reset_fsm`, tempo.rs:332-345) without ending what the sequence held, and both releases
+/// then find the box waiting, which sends nothing (tempo.rs:243), so control 1's hold is never
+/// let go.
+#[test]
+fn a_reset_of_a_shared_tempo_leaves_no_hold_behind() {
+    let cases: [(&str, u64, &[u32]); 3] = [
+        ("press", 0, &[5]),
+        ("press", 200, &[5, 6]),
+        ("release", 200, &[6]),
+    ];
+    let mut stuck = Vec::new();
+    for (activate_on, hold_ms, held) in cases {
+        let p = one_box_fed_by_two("tempo", &timed_settings(activate_on), "short", "long");
+        let live = Live::new(&p, register_containers);
+        for number in held_after_a_reset(&live, false, hold_ms, held) {
+            stuck.push(format!(
+                "on {activate_on}, held {hold_ms} ms: Button {number}"
+            ));
+        }
+    }
+    assert!(stuck.is_empty(), "held after the reset: {stuck:?}");
+}
+
+/// The same for one exclusive Double Tap two controls share: held past the threshold (Button 5,
+/// pressed by the timer) and in the second tap (Button 6). Fails on 648d35666: the reset goes
+/// back to neutral (`reset_fsm`, double_tap.rs:195-208) without ending what the sequence held,
+/// and both releases then find it neutral, which sends nothing (double_tap.rs:83), so control
+/// 1's hold is never let go.
+#[test]
+fn a_reset_of_a_shared_exclusive_double_tap_leaves_no_hold_behind() {
+    let cases: [(bool, u64, &[u32]); 2] = [(false, 200, &[5]), (true, 0, &[6])];
+    let mut stuck = Vec::new();
+    for (tap_first, hold_ms, held) in cases {
+        let p = one_box_fed_by_two(
+            "double-tap",
+            &timed_settings("exclusive"),
+            "single",
+            "double",
+        );
+        let live = Live::new(&p, register_containers);
+        for number in held_after_a_reset(&live, tap_first, hold_ms, held) {
+            stuck.push(format!(
+                "tap first {tap_first}, held {hold_ms} ms: Button {number}"
+            ));
+        }
+    }
+    assert!(stuck.is_empty(), "held after the reset: {stuck:?}");
+}
+
+/// The combined Double Tap's reset paths that find a button held: in the first tap (Button 5),
+/// held past the threshold (Button 5) and in the second tap (Buttons 5 and 6). A guard for the
+/// fix of the exclusive one: this passes on 648d35666, because a combined Double Tap has no
+/// transition for a release in neutral (double_tap.rs:83 is exclusive only), so control 1's
+/// release resets it again and that reset sends the release along both points, which ends
+/// control 1's holds.
+#[test]
+fn a_reset_of_a_shared_combined_double_tap_leaves_no_hold_behind() {
+    let cases: [(bool, u64, &[u32]); 3] =
+        [(false, 0, &[5]), (false, 200, &[5]), (true, 0, &[5, 6])];
+    let mut stuck = Vec::new();
+    for (tap_first, hold_ms, held) in cases {
+        let p = one_box_fed_by_two(
+            "double-tap",
+            &timed_settings("combined"),
+            "single",
+            "double",
+        );
+        let live = Live::new(&p, register_containers);
+        for number in held_after_a_reset(&live, tap_first, hold_ms, held) {
+            stuck.push(format!(
+                "tap first {tap_first}, held {hold_ms} ms: Button {number}"
+            ));
+        }
+    }
+    assert!(stuck.is_empty(), "held after the reset: {stuck:?}");
+}
+
+/// 16 S12, 06 S191: one press that reaches one box by two connections (here its start's two
+/// connections to it) runs it twice, and so does its release. A Tempo on press takes the first
+/// arrival (Button 5 held) and resets on the second; the first release lets go of what the
+/// reset left held. The combined Double Tap and the Chain are guards. Once the control is up
+/// another input's taps leave Buttons 5 and 6 up. Fails on 648d35666 for the Tempo: the reset
+/// went back to the start without ending the first arrival's hold, and both releases found it
+/// waiting, which sends nothing (tempo.rs:243), so Button 5 stayed held. The guards pass there:
+/// the combined Double Tap's second release resets it again along both points, and the Chain's
+/// first release ends step 1.
+#[test]
+fn one_press_that_reaches_a_box_twice_leaves_no_hold_behind() {
+    use crate::props::testkit::profile;
+    use crate::testkit::{action, connects, prop, root};
+    let chain = format!(
+        "{}{}",
+        prop("int", "steps", "2"),
+        prop("float", "timeout", "0.0")
+    );
+    let kinds = [
+        ("tempo", timed_settings("press"), "short", "long"),
+        ("double-tap", timed_settings("combined"), "single", "double"),
+        ("chain", chain, "1", "2"),
+    ];
+    let mut stuck = Vec::new();
+    for (tag, settings, first, second) in kinds {
+        let body = format!(
+            "{settings}{}{}{}",
+            prop("activation-mode", "activation-mode", "disallowed"),
+            connects("c", first, &["own"]),
+            connects("c", second, &["own2"]),
+        );
+        let library = [
+            root("r1", &["c", "c"]),
+            root("r3", &["p5"]),
+            root("r4", &["p6"]),
+            action("c", tag, &body),
+            map_on("own", 5, "False", "both"),
+            map_on("own2", 6, "False", "both"),
+            map_on("p5", 5, "False", "both"),
+            map_on("p6", 6, "False", "both"),
+        ];
+        let inputs = [
+            ("button", "1", "r1"),
+            ("button", "3", "r3"),
+            ("button", "4", "r4"),
+        ];
+        let live = Live::new(&profile(&inputs, &library), register_containers);
+        live.send(button(1, true));
+        live.send(button(1, false));
+        live.advance(300);
+        for probe in [3, 4] {
+            live.send(button(probe, true));
+            live.send(button(probe, false));
+        }
+        for number in [5, 6] {
+            if button_on(&live.rec, number) {
+                stuck.push(format!("{tag}: Button {number}"));
+            }
+        }
+    }
+    assert!(stuck.is_empty(), "held after the press: {stuck:?}");
 }
 
 // ---- Unplug of a stick whose axis works as a button ----------------------------------

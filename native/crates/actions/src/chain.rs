@@ -21,8 +21,10 @@ struct Chain {
     /// Zero: no timeout.
     timeout: Duration,
     current_index: usize,
-    /// The step the current press went to: its release goes there too.
-    pressed_index: Option<usize>,
+    /// The step each press under way went to, by the source that pressed it
+    /// ([`ActionContext::hold_source`]): its release goes there too, also when two controls
+    /// share the box (16 S10) and the other's press or release came between (05 S89).
+    pressed: Vec<(u64, usize)>,
     /// `ctx.monotonic()` of the last press or release (0 at first).
     last_execution: Duration,
 }
@@ -37,9 +39,13 @@ impl Action for Chain {
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let count = self.steps;
         let pressed = truthy(value.current);
+        // Who presses or lets go, as the holds count it (06 S191); the box's own number is not
+        // needed, the key stays inside this box.
+        let source = ctx.hold_source(0);
+        let at = self.pressed.iter().position(|(s, _)| *s == source);
         // From another mode (06 S38) a press starts nothing; a release ends the step its
         // press went to and advances the chain.
-        if value.mode_type() == ModeType::Foreign && (pressed || self.pressed_index.is_none()) {
+        if value.mode_type() == ModeType::Foreign && (pressed || at.is_none()) {
             return false;
         }
         let timed = self.timeout > Duration::ZERO;
@@ -53,19 +59,24 @@ impl Action for Chain {
                 self.last_execution = now;
             }
             self.current_index %= count;
-            self.pressed_index = Some(self.current_index);
+            match at {
+                Some(at) => self.pressed[at].1 = self.current_index,
+                None => self.pressed.push((source, self.current_index)),
+            }
             self.current_index
         } else {
             if timed {
                 self.last_execution = ctx.monotonic();
             }
-            self.pressed_index.unwrap_or(self.current_index % count)
+            at.map_or(self.current_index % count, |at| self.pressed.remove(at).1)
         };
         // A step with nothing connected to its point still counts (S56).
         let acted = ctx.emit(&point_of(index), event, value);
-        if !pressed {
+        // The chain moves on from the step it is at. Two presses can share a step (the second
+        // came before the first let go): the first release moves the chain on, the other
+        // only ends the step.
+        if !pressed && index == self.current_index % count {
             self.current_index = (index + 1) % count;
-            self.pressed_index = None;
         }
         acted
     }
@@ -73,16 +84,15 @@ impl Action for Chain {
     /// A pressed step waits for its release, which advances the chain, even when nothing
     /// after it acts on the release (06 S38).
     fn waits_for_end(&self) -> bool {
-        self.pressed_index.is_some()
+        !self.pressed.is_empty()
     }
 
-    /// The step a press (or the release of the step pressed) would take, as the Path row says it.
+    /// The step a press (or the release of the latest press under way) would take, as the Path
+    /// row says it.
     fn explain(&self, value: &Value, _: &dyn InputState, _: &str) -> Explain {
-        let index = if truthy(value.current) {
-            self.current_index % self.steps
-        } else {
-            self.pressed_index
-                .unwrap_or(self.current_index % self.steps)
+        let index = match self.pressed.last() {
+            Some(&(_, index)) if !truthy(value.current) => index,
+            _ => self.current_index % self.steps,
         };
         Explain::Points(vec![point_of(index)])
     }
@@ -108,7 +118,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
             Duration::ZERO
         },
         current_index: 0,
-        pressed_index: None,
+        pressed: Vec::new(),
         last_execution: Duration::ZERO,
     })))
 }
