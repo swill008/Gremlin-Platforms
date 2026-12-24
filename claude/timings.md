@@ -3528,3 +3528,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | RUST-SUITES-T5 (workspace + Qt features, a new worktree path in pf-text) | agent test run | 30 min | 17 min | 07:28-07:45 |
 | 2026-12-24 | CHAIN-REFUSE + CHECK (the last converter change) | agent fix + check | 10-20 min | 11 min + 3 min | 07:42-07:57 |
 | 2026-12-24 | LIVEFIX round 1 + CHECK | agent fix + check | 20-25 min | 14 min + 6 min | 07:27-07:48 |
+| 2026-12-24 | Compile check of pf/trial2 800314790 (fmt + 4 clippy, pf-text, a new worktree path) | lead compile check | 8 min | 7.5 min | 08:03-08:10 |
