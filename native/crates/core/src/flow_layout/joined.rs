@@ -23,7 +23,7 @@
 //! box) is kept as read and drawn as nothing; one whose `x`, `y` can't be read is placed by the
 //! gates' own rules.
 
-use super::{GateKind, Laid, LANE_HEAD, LEFT, ROW};
+use super::{GateKind, Laid, LANE_HEAD, LEFT};
 use crate::flow::Place;
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Node, Profile, FLOW_LAYOUT};
@@ -178,14 +178,16 @@ fn is_box(element: &Element, id: &str) -> bool {
     element.tag == CENTRAL_BOX && element.attribute("id") == Some(id)
 }
 
-/// The world's origin as a drawn place: the top left of the first band (the first lane's first
-/// row, below its title and its inherited chip's row).
-pub fn world_origin(laid: &Laid) -> Place {
-    let y = laid.lanes.first().map_or(LANE_HEAD, |lane| {
-        let chip = if lane.inherited_top.is_some() { ROW } else { 0 };
-        lane.top.saturating_add(LANE_HEAD).saturating_add(chip)
-    });
-    Place { x: LEFT, y }
+/// The world's origin as a drawn place: the top left of the whole canvas's first band, the
+/// same in every view (one plane for the whole canvas, the lead's ruling): the first lane always
+/// starts at the canvas's top, so its first band's top left is (`LEFT`, `LANE_HEAD`). Fixed, not
+/// read from the drawn chart, which a filter or the first lane's inherited chip changes. `laid`
+/// is kept so WORLD-CORE can swap this one turn at the merge.
+pub fn world_origin(_laid: &Laid) -> Place {
+    Place {
+        x: LEFT,
+        y: LANE_HEAD,
+    }
 }
 
 /// The one turn from a world point to where this chart draws it.
