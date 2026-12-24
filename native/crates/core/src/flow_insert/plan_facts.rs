@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::action_library::{FlowOscTarget, SavedFlow};
+use crate::action_library::{FlowOscTarget, OscInputRow, SavedFlow};
 use crate::device_pack::plan_lines;
 use crate::device_pack::{base_name, named, Facts, PackStore, PackWorld, Selection};
 use crate::file_refs::shown;
@@ -60,21 +60,41 @@ pub struct PlanFacts {
 }
 
 impl PlanFacts {
-    /// The facts for a flow's boxes, with its own OSC target rows (D-Q9 a).
+    /// The facts for a flow's boxes, with its own OSC target rows (D-Q9 a) and OSC input rows
+    /// (the lead, 2026-12-24: a missing OSC input comes with the file's row, its address and
+    /// settings, for its Create).
     pub fn gather(flow: &SavedFlow, world: &dyn PackWorld, store: &dyn PackStore) -> PlanFacts {
-        PlanFacts::gather_boxes(&flow.boxes, &flow.osc_targets, world, store)
+        PlanFacts::gather_rows(
+            &flow.boxes,
+            &flow.osc_targets,
+            &flow.osc_inputs,
+            world,
+            store,
+        )
     }
 
     /// The facts for any boxes (the chart's, for its red marks): `rows` are the OSC targets a
-    /// Create could make (none for boxes already in the profile).
+    /// Create could make (none for boxes already in the profile, nor OSC input rows).
     pub fn gather_boxes(
         boxes: &[Element],
         rows: &[FlowOscTarget],
         world: &dyn PackWorld,
         store: &dyn PackStore,
     ) -> PlanFacts {
+        PlanFacts::gather_rows(boxes, rows, &[], world, store)
+    }
+
+    /// Both: `inputs` go to `missing_osc` as a Device Pack's `osc` rows do.
+    fn gather_rows(
+        boxes: &[Element],
+        rows: &[FlowOscTarget],
+        inputs: &[OscInputRow],
+        world: &dyn PackWorld,
+        store: &dyn PackStore,
+    ) -> PlanFacts {
         let blocks: Vec<String> = boxes.iter().map(et_tostring).collect();
         let rows = Value::Array(rows.iter().map(|t| Value::Object(row_of(t))).collect());
+        let inputs = Value::Array(inputs.iter().cloned().map(Value::Object).collect());
         let mut facts = PlanFacts {
             vjoys: VJOYS.filter(|n| world.vjoy_exists(*n)).collect(),
             xbox_problem: world.xbox_driver_problem().0,
@@ -82,7 +102,7 @@ impl PlanFacts {
                 .filter_map(|n| Some((n, plan_lines::vjoy_controls(store, world, n)?)))
                 .collect(),
             missing_logical: plan_lines::missing_logical(world, &blocks),
-            osc_missing: plan_lines::missing_osc(world, &[], &blocks, None),
+            osc_missing: plan_lines::missing_osc(world, &[], &blocks, Some(&inputs)),
             osc_targets_here: world.osc_targets(),
             ..PlanFacts::default()
         };

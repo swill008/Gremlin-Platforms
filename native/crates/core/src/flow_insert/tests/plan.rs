@@ -1053,3 +1053,28 @@ fn a_tested_mode_that_differs_only_in_capitals_is_the_profiles_own() {
         assert_eq!(plan.tests_modes, ["Approach"]);
     });
 }
+
+/// The lead (2026-12-24): "D-PLAN's gather passes it to missing_osc", so an insert's missing
+/// OSC input carries the flow file's row (its address and settings) for its Create. Fails on
+/// the old gather, which made a bare row (uid, type, id, label only).
+#[test]
+fn a_missing_osc_input_comes_with_the_flow_files_row() {
+    let input = prop("string", "device-guid", UUID_OSC)
+        + &prop("string", "input-type", "button")
+        + &prop("int", "input-id", "5")
+        + &prop("string", "osc-uid", "u-fader");
+    let test = prop("string", "condition-type", "joystick") + &format!("<input>{input}</input>");
+    let boxes = [action(
+        "b1",
+        "condition",
+        &format!("<condition>{test}</condition>"),
+    )];
+    let mut osc = flow("Fader", &boxes, vec![]);
+    let row = json!({"uid": "u-fader", "type": "button", "id": 5, "label": "/fader/1",
+        "address": "/fader/1", "mode": "button"});
+    osc.osc_inputs = vec![row.as_object().unwrap().clone()];
+    let plan = planned(&osc, &default_only(), &pc(&[1]), &chart());
+    assert_eq!(plan.osc_inputs.len(), 1, "{:?}", plan.osc_inputs);
+    assert_eq!(Value::Object(plan.osc_inputs[0].clone()), row);
+    assert!(plan.needs_choice());
+}
