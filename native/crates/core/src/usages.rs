@@ -163,6 +163,16 @@ pub fn reached_boxes<'a>(profile: &'a Profile, start: &str) -> Vec<&'a Element> 
     reached_in(&FlowGraph::of(profile), profile, &[start])
 }
 
+/// [`reached_boxes`] over a graph the caller built once (`FlowGraph::of(profile)`), for a caller
+/// that asks of every binding of the profile.
+pub fn reached_boxes_in<'a>(
+    graph: &FlowGraph,
+    profile: &'a Profile,
+    start: &str,
+) -> Vec<&'a Element> {
+    reached_in(graph, profile, &[start])
+}
+
 /// [`reached_boxes`] from several places at once (the boxes a start's connections lead to).
 fn reached_in<'a>(graph: &FlowGraph, profile: &'a Profile, from: &[&str]) -> Vec<&'a Element> {
     graph

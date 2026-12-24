@@ -527,12 +527,12 @@ const LOOPED: &str = "<profile version=\"17\"><inputs>\
     <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
     <binding id=\"s\"><behavior>button</behavior><connect id=\"k1\" to=\"t\"/></binding></input></inputs><library>\
     <action id=\"t\" type=\"tempo\"><connect id=\"k2\" point=\"short\" to=\"d\"/><connect id=\"k3\" point=\"long\" to=\"d\"/></action>\
-    <action id=\"d\" type=\"description\"><connect id=\"k4\" point=\"out\" to=\"t\"/><connect id=\"k5\" point=\"out\" to=\"m\"/></action>\
+    <action id=\"d\" type=\"smart-toggle\"><connect id=\"k4\" point=\"out\" to=\"t\"/><connect id=\"k5\" point=\"out\" to=\"m\"/></action>\
     <action id=\"m\" type=\"map-to-keyboard\"/></library>\
     <modes><mode>Default</mode></modes></profile>";
 
 /// 16 S27, 06 S200: Search's binding text and the uses of a looped file finish and count each box
-/// once (Tempo and Description loop, and the Tempo has two connections into one box). Fails on the
+/// once (Tempo and Smart Toggle loop, and the Tempo has two connections into one box). Fails on the
 /// old code: `leaf_actions` had no seen-set, and the layout is the old one.
 #[test]
 fn a_looped_file_gives_its_text_and_uses_with_each_box_once() {
@@ -543,7 +543,7 @@ fn a_looped_file_gives_its_text_and_uses_with_each_box_once() {
         .filter(|r| r.usage.role == "uses-action")
         .map(|r| r.usage.action_tag.as_str())
         .collect();
-    assert_eq!(acts, ["tempo", "description", "map-to-keyboard"]);
+    assert_eq!(acts, ["tempo", "smart-toggle", "map-to-keyboard"]);
     let reads = uses.iter().find(|r| r.usage.role == "reads-input").unwrap();
     assert_eq!(reads.usage.text, "Map to Keyboard: Keyboard");
     let boxes: Vec<&str> = reached_boxes(&profile, "s")
@@ -551,12 +551,15 @@ fn a_looped_file_gives_its_text_and_uses_with_each_box_once() {
         .filter_map(|b| b.attribute("id"))
         .collect();
     assert_eq!(boxes, ["t", "d", "m"]);
-    // The route a press takes to the keyboard box: through the Tempo and the Description.
+    // The route a press takes to the keyboard box: through the Tempo and the Smart Toggle.
     let last = uses
         .iter()
         .rfind(|r| r.usage.role == "uses-action")
         .unwrap();
-    assert_eq!(last.usage.path, ["Tempo", "Description", "Map to Keyboard"]);
+    assert_eq!(
+        last.usage.path,
+        ["Tempo", "Smart Toggle", "Map to Keyboard"]
+    );
 }
 
 /// Every kind the binding text steps through is a registered kind: a renamed or removed kind
@@ -566,4 +569,23 @@ fn every_routing_kind_is_a_registered_kind() {
     for tag in WRAPPERS {
         assert!(crate::action_registry::get(tag).is_some(), "{tag}");
     }
+}
+
+/// The binding text names the boxes that act and not the ones that only route: a Tempo whose short
+/// goes to a Map to Keyboard reads as the Map to Keyboard alone.
+#[test]
+fn the_binding_text_leaves_out_the_routing_boxes() {
+    let text = "<profile version=\"17\"><inputs>\
+        <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+        <binding id=\"s\"><behavior>button</behavior><connect id=\"k1\" to=\"t\"/></binding></input></inputs><library>\
+        <action id=\"t\" type=\"tempo\"><connect id=\"k2\" point=\"short\" to=\"m\"/></action>\
+        <action id=\"m\" type=\"map-to-keyboard\"/></library>\
+        <modes><mode>Default</mode></modes></profile>";
+    let profile = crate::profile_xml::read(text).unwrap();
+    let uses = iter_usages(&profile, &Fake::default());
+    let reads = uses.iter().find(|r| r.usage.role == "reads-input").unwrap();
+    assert_eq!(reads.usage.text, "Map to Keyboard: Keyboard");
+    let mut out = Vec::new();
+    collect_leaves(&Fake::default(), &profile, "s", &mut out);
+    assert_eq!(out.len(), 1, "{out:?}");
 }

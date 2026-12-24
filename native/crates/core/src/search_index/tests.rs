@@ -1280,13 +1280,13 @@ fn a_looped_file_gives_one_row_per_box() {
 <binding id=\"s\"><behavior>button</behavior><connect id=\"k1\" to=\"t\"/></binding></input></inputs>\
 <settings><startup-mode>Default</startup-mode></settings><library>\
 <action id=\"t\" type=\"tempo\"><connect id=\"k2\" point=\"short\" to=\"d\"/><connect id=\"k3\" point=\"long\" to=\"d\"/></action>\
-<action id=\"d\" type=\"description\"><connect id=\"k4\" point=\"out\" to=\"t\"/><connect id=\"k5\" point=\"out\" to=\"m\"/></action>\
+<action id=\"d\" type=\"smart-toggle\"><connect id=\"k4\" point=\"out\" to=\"t\"/><connect id=\"k5\" point=\"out\" to=\"m\"/></action>\
 <action id=\"m\" type=\"map-to-keyboard\"/></library>\
 <modes><mode>Default</mode></modes><devices/></profile>"
     );
     let facts = Hooked::new("partly");
     let rows = rows_of(&text, &*facts);
     let tags: Vec<&str> = rows.iter().map(|r| r.action_tag.as_str()).collect();
-    assert_eq!(tags, ["tempo", "description", "map-to-keyboard"]);
+    assert_eq!(tags, ["tempo", "smart-toggle", "map-to-keyboard"]);
     assert!(rows.iter().all(|r| r.binding_index == 0));
 }

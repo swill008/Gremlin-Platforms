@@ -334,6 +334,8 @@ struct Located {
     key: InputKey,
     start: Binding,
     action: String,
+    /// The box ids from the start to the box (the box last).
+    route: Vec<String>,
 }
 
 /// Every box the start reaches, each once (06 S200), in reach order, with the route a press first
@@ -406,6 +408,7 @@ fn locate(model: &ProfileModel, env: &dyn EditEnv, row: &RowRef) -> Result<Locat
         key,
         start: start.clone(),
         action: chosen.id.clone(),
+        route: chosen.route.clone(),
     })
 }
 
@@ -501,10 +504,15 @@ fn changed(model: &mut ProfileModel, env: &dyn EditEnv) {
     env.actions_changed();
 }
 
-/// Removes the row's box from its input and mode: the box and its connections go and the boxes
-/// after it stay (16 S9). When it is the only box its binding start connects to (or the row is the
-/// binding itself), the whole binding goes, as the Device Bindings page's delete does: the start
-/// and the boxes only it reaches (04 S71).
+/// Removes this binding's way into the row's box (16 S8, S9): the connection that leads to it on
+/// the route the row names goes, and the box itself is deleted only when no other control reaches
+/// it afterwards, the way the model deletes a box (the boxes after it stay). A box another control
+/// still reaches stays with its other connections. When the box is the only one its binding start
+/// connects to, the whole binding goes, as the Device Bindings page's delete does: the start and
+/// the boxes only it reaches (04 S71).
+///
+/// Undo puts back this input as it was before (its start, its boxes and their connections, and
+/// the boxes outside it that led into a deleted box), and nothing of any other control's.
 ///
 /// # Errors
 /// The row is a Device Library one, the profile runs, or the binding is no longer there.
@@ -533,9 +541,51 @@ pub fn remove_binding(
             .map_err(|refused| EditError(refused.to_string()))?;
     } else {
         record.action = at.action.clone();
-        model
-            .delete_boxes(&[at.action.as_str()], &[])
-            .map_err(|refused| EditError(refused.to_string()))?;
+        let graph = FlowGraph::of(model.document());
+        // The connections into the box from where this binding came to it.
+        let parent = at
+            .route
+            .len()
+            .checked_sub(2)
+            .and_then(|n| at.route.get(n))
+            .map_or(at.start.id.as_str(), String::as_str);
+        let ways: Vec<String> = graph
+            .ins(&at.action)
+            .iter()
+            .filter(|c| c.from == parent)
+            .map(|c| c.id.clone())
+            .collect();
+        // Boxes outside this input whose connections into the box go with it if it is deleted.
+        let mut outside: Vec<String> = graph
+            .ins(&at.action)
+            .iter()
+            .filter(|c| c.from != at.start.id)
+            .filter_map(|c| model.action(&c.from))
+            .map(crate::profile_model::actions::et_tostring)
+            .collect();
+        outside.dedup();
+        for way in &ways {
+            if let Err(refused) = model.disconnect(way) {
+                let _ = model.put_input(&at.key, record.before_input.as_ref(), false);
+                return Err(EditError(refused.to_string()));
+            }
+        }
+        let still_reached = !FlowGraph::of(model.document())
+            .starts_reaching(&at.action)
+            .is_empty();
+        if !still_reached {
+            if let Some(snapshot) = record.before_input.as_mut() {
+                for text in outside {
+                    if !snapshot.actions.contains(&text) {
+                        snapshot.actions.push(text);
+                    }
+                }
+            }
+            if let Err(refused) = model.delete_boxes(&[at.action.as_str()], &[]) {
+                let _ = model.put_input(&at.key, record.before_input.as_ref(), false);
+                return Err(EditError(refused.to_string()));
+            }
+        }
     }
     changed(model, env);
     Ok(record)

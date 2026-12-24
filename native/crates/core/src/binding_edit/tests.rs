@@ -77,6 +77,8 @@ fn profile_text() -> String {
         input(1, "s1", &["a1"]),
         input(2, "s2", &["t"]),
         input(3, "s3", &["l1"]),
+        input(4, "s4", &["p", "sh"]),
+        input(5, "s5", &["sh"]),
     ]
     .concat();
     let library = [
@@ -88,6 +90,8 @@ fn profile_text() -> String {
         vjoy("b1", "button", 6, "<connect id=\"b1-0\" point=\"out\" to=\"b2\"/>"),
         vjoy("b2", "button", 7, ""),
         vjoy("b3", "button", 8, ""),
+        vjoy("p", "button", 11, ""),
+        vjoy("sh", "button", 10, ""),
         vjoy("l1", "button", 9, "<connect id=\"l1-0\" point=\"out\" to=\"l2\"/>"),
         "<action id=\"l2\" type=\"tempo\"><connect id=\"l2-0\" point=\"short\" to=\"l1\"/></action>"
             .to_owned(),
@@ -190,6 +194,37 @@ fn removing_a_box_leaves_the_boxes_after_it() {
     let graph = FlowGraph::of(model.document());
     assert_eq!(graph.out("t", "short")[0].to, "b1");
     assert_eq!(graph.out("b1", "out")[0].to, "b2");
+}
+
+/// 16 S8, S9: two controls reach one box. Removing it from one control takes only that control's
+/// connection; the box stays with the other control's connection, and Undo puts back only this
+/// control's. Fails on the old code: the box was deleted with every connection into it, and Undo
+/// restored this input only. Removing it from the other control too deletes the box.
+#[test]
+fn a_box_another_control_reaches_stays_with_its_other_connection() {
+    let env = env_with_targets();
+    let mut model = fresh();
+    let mut record = remove_binding(&mut model, &env, &row(4, "map-to-vjoy", Some("10"))).unwrap();
+    assert_eq!(record.kind, UndoKind::RemoveAction);
+    assert!(has_box(&model, "sh"), "the other control still reaches it");
+    let graph = FlowGraph::of(model.document());
+    let from: Vec<&str> = graph.ins("sh").iter().map(|c| c.from.as_str()).collect();
+    assert_eq!(from, ["s5"], "only the other control's connection is left");
+    assert_eq!(graph.starts_reaching("sh").len(), 1);
+    undo(&mut model, &env, &mut record).unwrap();
+    let graph = FlowGraph::of(model.document());
+    let mut from: Vec<&str> = graph.ins("sh").iter().map(|c| c.from.as_str()).collect();
+    from.sort_unstable();
+    assert_eq!(from, ["s4", "s5"]);
+    // The second control's binding is only this box: the whole binding goes, the box stays for
+    // the first control.
+    let record = remove_binding(&mut model, &env, &row(5, "map-to-vjoy", Some("10"))).unwrap();
+    assert_eq!(record.kind, UndoKind::RemoveBinding);
+    assert!(has_box(&model, "sh"));
+    // Last way in: the box is deleted with this connection, the boxes after it stay.
+    remove_binding(&mut model, &env, &row(4, "map-to-vjoy", Some("10"))).unwrap();
+    assert!(!has_box(&model, "sh"));
+    assert!(has_box(&model, "p"));
 }
 
 /// The route the row names finds the box, by ids and by the names Search shows.

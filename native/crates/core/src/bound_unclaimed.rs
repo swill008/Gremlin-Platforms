@@ -202,6 +202,7 @@ mod tests {
                 virtual_button: None,
                 note: String::new(),
                 place: None,
+                plugin_command: None,
                 connections: vec![BoxConnection {
                     id: format!("connect-{mode}-{id}"),
                     from: format!("start-{mode}-{id}"),

@@ -152,4 +152,11 @@ fn a_box_before_the_mouse_box_is_no_warning() {
     );
     let model = load(&text);
     assert!(sequence_feedback(&model, "s1", "axis").is_empty());
+    // The same two boxes the other way round do warn, so the empty answer above is a judgement.
+    let flipped = text
+        .replace("response-curve", "TMP")
+        .replace("map-to-mouse", "response-curve")
+        .replace("TMP", "map-to-mouse");
+    let model = load(&flipped);
+    assert_eq!(sequence_feedback(&model, "s1", "axis").len(), 1);
 }
