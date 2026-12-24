@@ -75,6 +75,8 @@ TestCase {
                 // What insertMenu answers (OfferedKinds JSON).
                 property string kinds: "{\"quick\":[],\"groups\":[]}"
                 function insertMenu(box, point) { return kinds }
+                // Why a connection can't move earlier or later ("" when it can, 16 S21).
+                function connectionMoveReason(id, earlier) { return "" }
                 function pressFound(device, control) {}
             }
 

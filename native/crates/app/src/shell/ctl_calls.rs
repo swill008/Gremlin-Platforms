@@ -240,7 +240,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
              (04 S110).",
         )
         .arg(WITHOUT_UNFINISHED, without_unfinished_arg())
-        .arg(CONFIRM, confirm_arg())
+        .arg("confirm", confirm_arg())
         .timeout(gremlin_core::control::LONG_TIMEOUT)
         .wait_flag(),
         profile_save,

@@ -38,7 +38,7 @@ TestCase {
             property alias windows: _windows
             MainWindows {
                 id: _windows
-                _configureModuleSource: Qt.resolvedUrl("../stand_ins/ModuleSetupStandIn.qml")
+                _configureModuleOverride: Qt.resolvedUrl("../stand_ins/ModuleSetupStandIn.qml")
             }
         }
     }
