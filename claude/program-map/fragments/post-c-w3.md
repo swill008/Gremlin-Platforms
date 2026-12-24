@@ -1,0 +1,3 @@
+page: 08
+section: 10
+- **W3F-RESTORE-DEVICE-ENTRY** (2026-12-24, post-C W3f, `native/crates/core/src/device_pack/undo.rs`; 08 S80, the lead's call): Restore Import removes the profile device entry the import added, unless an input that wasn't in the profile before the import uses it (then the entry stays and the report names it). The old program kept the device entry, so the saved answers und1/und2 and new1/new2 differ from their goldens on purpose: the golden files stay as recorded, and the tests compare with the golden minus the import's `<device>` entry (`device_pack/tests/mod.rs` `without_added_device`). This is the change RF5-RESTORE-DEVICE-ENTRY above names.
