@@ -49,3 +49,16 @@ section: 11
 page: 16
 section: 11
 - S2 group B LIBPANEL (branch `s2/b-libpanel`, real path, `test/behaviour/test_library_panel.py`, runs at the Stage 2 batch build): S157 [test: test_library_panel.py::test_the_panel_has_four_groups_and_the_new_rows]; S154 [test: test_library_panel.py::test_plain_actions_start_closed_and_a_select_opens_them]; S158 [test: test_library_panel.py::test_show_and_level_narrow_the_list_and_are_not_remembered]; S161 [test: test_library_panel.py::test_open_library_and_the_i_button_open_the_window_on_a_row]; S171, S172, S174 [test: test_library_panel.py::test_a_plain_action_cannot_be_changed_from_the_panel]; 13 S176 [test: test_library_panel.py::test_the_panel_ids_are_declared].
+
+page: 16
+section: 10
+- **S2-B-PANEL-MERGE-NAMES** (2026-12-24, open; S171, S172, S174, S157): for the batch merge, from CHECK-LIBPANEL. (1) The invokable names `deleteQuestion`, `deleteRow` and `menuJson` that `FlowLibraryPanel.qml` calls on its Action Library element must match LIBWIN's; the lead names them in the contract (`delete_question`, `delete_row`, `menu_json`) and LIBWIN uses them. (2) `Topic::ActionLibraryChanged` now exists on the box's LIBHOST (016d3ba04): at the batch merge its line goes into `TOPICS` in `flow_editor_model.rs`, which closes S2-B-PANEL-CHANGES-LIST. (3) Edit Description without a description needs LIBWIN's `actionLibrary.describe {row}` with no text, called from `describe(row)` instead of `openLibrary(key)`, which closes S2-B-PANEL-EDIT-DESCRIPTION. (4) The panel's inline row and item menu are TMP-1253 (`FlowLibraryPanel.qml`), swapped for LIBWIN's `LibraryItemRow.qml` and `ActionLibraryItemMenu.qml` at the B1 merge (MERGE-ONLY, the lead). (5) The stand-in `test/qml/stand_ins/Gremlin/Backend/ActionLibrary.qml` and its `qmldir` line are LIBPANEL's until the merge: LIBWIN's real element replaces it, one owner, the lead removes the stand-in then.
+
+page: 16
+section: 10
+- **S2-B-PANEL-WORDS** (2026-12-24, open; for the user's word list): the panel's words that are not in the approved table: "Show:", "Level:", the (i) tooltip "More in the Action Library", and the `flowEditor.library.select` text "Select a Plain Action", which is now wrong because the id selects any row. Nits left as they are: `_editRefusal` learns whether a row may be changed by calling `rename(row, "")` (each `menu_json` row already carries its own enabled flag and reason); the Plain kinds are built two ways (`rows::offered(fits input)` in the panel, `offered(None)` plus the Fits filter in the window) and no test compares them with Fits on; commit 155e137c3 builds only together with ac07001b2 (merge them together).
+
+page: 16
+section: 11
+- S2 group B LIBPANEL (branch `s2/b-libpanel`, real path, flows in the test home, LIBPANEL-2): `test_library_panel.py` now writes three flow files before the program starts (Mine "Panel Mine" and "Panel Doomed", Imported "Panel Imported"): S171, S172 [test: test_library_panel.py::test_duplicate_to_mine_copies_an_imported_flow, test_library_panel.py::test_rename_changes_a_mine_flow_and_refuses_a_name_in_use]; S172 [test: test_library_panel.py::test_describe_sets_the_description_of_a_mine_flow]; S174 [test: test_library_panel.py::test_delete_asks_first_and_then_removes_the_file]. Show in Folder of a flow is not run (it would open Explorer on the PC); only its Plain refusal is.
+

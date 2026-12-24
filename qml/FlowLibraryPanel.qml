@@ -263,9 +263,10 @@ Item {
     // when it is answered Yes. Answers a refusal sentence or {error, code} as they come.
     function askDelete(row) {
         var key = _lineOf(row)
-        var q = _json(_lib.deleteQuestion(key))
+        var asked = _lib.deleteQuestion(key)
+        var q = _json(asked)
         if (!q || q.title === undefined)
-            return String(_lib.deleteQuestion(key) || "")
+            return String(asked || "")
         Confirm.ask(_library, {
             title: String(q.title),
             text: String(q.text || ""),
@@ -285,6 +286,8 @@ Item {
 
     // ---- The item menu (16 S171): the rows menu_json gives for the panel -------------------
 
+    // TEMP (TMP-1253): removed at the B1 merge, when LIBWIN's LibraryItemRow.qml and ActionLibraryItemMenu.qml land: this inline menu becomes
+    // ActionLibraryItemMenu.qml (contract 2.1), fed by the same menu_json rows.
     function buildItemMenu(key) {
         var m = _json(_lib.menuJson(String(key), "panel"))
         if (!m || !m.rows)
@@ -503,6 +506,8 @@ Item {
                     _win.act("flow.insert", { item: _library._itemOf(line) }, "shortcut")
             }
 
+            // TEMP (TMP-1253): removed at the B1 merge, when LIBWIN's LibraryItemRow.qml and ActionLibraryItemMenu.qml land: this inline row drawing
+            // becomes LibraryItemRow.qml (contract 2.1: one row for the window and the panel).
             delegate: Item {
                 id: _row
                 required property var modelData

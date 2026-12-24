@@ -19,9 +19,11 @@ and `flowEditor.library.filter` took no `show` or `level`. The Open Library
 checks need the Action Library window too (`tools.actionLibrary`, groups LIBWIN
 and LIBWAYS): the tests run at the Stage 2 batch build, after B is merged.
 
-The Library of this test home has no files of Mine or Imported, so the counts of
-those groups are 0. The built-in count is read, not pinned: the starter set
-comes with a later group (E).
+The Library of this test home holds three flow files, written before the program
+starts: Mine has "Panel Mine" and "Panel Doomed", Imported has "Panel Imported".
+The tests that change them (duplicate, rename, describe, delete) come last in
+this file, after the one that counts the groups. The built-in count is read, not
+pinned: the starter set comes with a later group (E).
 """
 
 from __future__ import annotations
@@ -45,6 +47,24 @@ FOOT_LINE = (
     "(i): more in the Action Library."
 )
 FIRST_FREE_BUTTON = 20
+USER_FOLDER = "Gremlin Platforms"
+FLOW_FILE = (
+    '<?xml version="1.0" ?><gremlin-flow format="1" program="2.0.7">'
+    "<name>{name}</name><description/><level>advanced</level>"
+    "<origin>{origin}</origin>"
+    '<open-end n="1" to="b1"/>'
+    '<boxes><action id="b1" type="tempo"/></boxes></gremlin-flow>'
+)
+FLOWS = (
+    ("Panel Mine", "mine"),
+    ("Panel Doomed", "mine"),
+    ("Panel Imported", "imported"),
+)
+
+
+def flow_folder(home: Path) -> Path:
+    """The Action Library folder of a test home (`<data folder>/action library`)."""
+    return home / USER_FOLDER / "action library"
 
 
 def wait_title(ui: Ui, part: str) -> str:
@@ -61,6 +81,12 @@ def wait_title(ui: Ui, part: str) -> str:
 @pytest.fixture(scope="module")
 def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
     started = Program(tmp_path_factory.mktemp("library-panel-home"))
+    folder = flow_folder(started.home)
+    folder.mkdir(parents=True)
+    for name, origin in FLOWS:
+        (folder / f"{name}.gflow").write_text(
+            FLOW_FILE.format(name=name, origin=origin), encoding="utf-8"
+        )
     try:
         try:
             started.start()
@@ -130,7 +156,7 @@ def test_the_panel_has_four_groups_and_the_new_rows(ui: Ui, editor: str) -> None
         assert has_text(items, word), f"{word!r} is not shown: {texts(items)}"
     heads = group_lines(ui, editor)
     assert names(heads) == ["Plain actions", "Built-in flows", "Mine", "Imported"]
-    assert "Mine (0)" in heads and "Imported (0)" in heads, heads
+    assert "Mine (2)" in heads and "Imported (1)" in heads, heads
     assert has_text(items, FOOT_LINE), texts(items)
 
 
@@ -231,3 +257,87 @@ def test_a_row_nothing_is_called_by_is_not_found(ui: Ui, editor: str) -> None:
     with pytest.raises(ctl.CallError) as info:
         ui.act(editor, "flowEditor.library.select", row="No such row anywhere")
     assert info.value.code == "not_found", info.value.code
+
+
+def count_of(ui: Ui, title: str, group: str) -> int:
+    """The number in a group's heading, e.g. 2 for "Mine (2)"."""
+    for line in group_lines(ui, title):
+        if line.startswith(f"{group} ("):
+            return int(line.split("(")[1].rstrip(")"))
+    raise AssertionError(f"no group {group!r}: {group_lines(ui, title)}")
+
+
+def test_duplicate_to_mine_copies_an_imported_flow(
+    ui: Ui, program: Program, editor: str
+) -> None:
+    """16 S171, S172, B-Q6 a: Duplicate to Mine of an Imported flow adds one
+    file to Mine, the copy is selected, and the Imported one stays. Fails on the
+    old build: the id was not declared."""
+    folder = flow_folder(program.home)
+    before = sorted(p.name for p in folder.glob("*.gflow"))
+    mine = count_of(ui, editor, "Mine")
+    answer = ui.act(editor, "flowEditor.library.duplicateToMine", row="Panel Imported")
+    assert isinstance(answer, dict) and answer.get("ran") is True, answer
+    after = sorted(p.name for p in folder.glob("*.gflow"))
+    assert len(after) == len(before) + 1, (before, after)
+    assert "Panel Imported.gflow" in after
+    assert count_of(ui, editor, "Mine") == mine + 1
+    assert count_of(ui, editor, "Imported") == 1
+
+
+def test_rename_changes_a_mine_flow_and_refuses_a_name_in_use(
+    ui: Ui, editor: str
+) -> None:
+    """16 S172, B-Q6 a: Rename of a Mine flow with a name shows the new name in
+    the panel; a second flow of Mine already called that is refused with the
+    program's sentence and nothing changes. Fails on the old build: no id."""
+    answer = ui.act(
+        editor, "flowEditor.library.rename", row="Panel Mine", name="Panel Renamed"
+    )
+    assert isinstance(answer, dict) and answer.get("ran") is True, answer
+    items = ui.read(editor)
+    assert has_text(items, "Panel Renamed"), texts(items)
+    assert not has_text(items, "Panel Mine"), texts(items)
+    clash = ui.act(
+        editor, "flowEditor.library.rename", row="Panel Doomed", name="Panel Renamed"
+    )
+    assert isinstance(clash, dict) and clash.get("ran") is False, clash
+    assert has_text(ui.read(editor), "Panel Doomed")
+
+
+def test_describe_sets_the_description_of_a_mine_flow(
+    ui: Ui, program: Program, editor: str
+) -> None:
+    """16 S172, B-Q6 a: Edit Description with a description writes it to the
+    flow's file. Without one it opens the Action Library window on the row (the
+    LIBWIN part, not run here). Fails on the old build: no id."""
+    answer = ui.act(
+        editor,
+        "flowEditor.library.describe",
+        row="Panel Doomed",
+        description="Written from the panel.",
+    )
+    assert isinstance(answer, dict) and answer.get("ran") is True, answer
+    text = (flow_folder(program.home) / "Panel Doomed.gflow").read_text(
+        encoding="utf-8"
+    )
+    assert "Written from the panel." in text, text
+
+
+def test_delete_asks_first_and_then_removes_the_file(
+    ui: Ui, program: Program, editor: str
+) -> None:
+    """16 S174, 13 S123, B-Q6 a: Delete of a Mine flow asks first and nothing is
+    removed; answered yes (`confirm`) the file and the row are gone. Fails on
+    the old build: no id."""
+    path = flow_folder(program.home) / "Panel Doomed.gflow"
+    asked = ui.act(editor, "flowEditor.library.delete", row="Panel Doomed")
+    assert path.is_file(), asked
+    assert has_text(ui.read(editor), "Panel Doomed")
+    done = ui.act(editor, "flowEditor.library.delete", row="Panel Doomed", confirm=True)
+    assert isinstance(done, dict), done
+    deadline = time.monotonic() + WAIT_S
+    while path.exists():
+        assert time.monotonic() < deadline, f"{path.name} was not removed: {done}"
+        time.sleep(POLL_S)
+    assert not has_text(ui.read(editor), "Panel Doomed")
