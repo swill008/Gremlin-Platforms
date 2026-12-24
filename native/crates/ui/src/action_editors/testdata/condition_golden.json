@@ -14082,9 +14082,9 @@ true
 },
 {
 "effects": [
-"sig:comparatorChanged[2]",
-"sig:statesChanged[2]",
-"sig:comparatorChanged[2]"
+"sig:comparatorChanged[3]",
+"sig:statesChanged[3]",
+"sig:comparatorChanged[3]"
 ],
 "error": null,
 "ret": null,
@@ -14138,6 +14138,14 @@ true
 "typeName": "range"
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": true,
@@ -14152,7 +14160,7 @@ true
 "typeName": "range"
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
@@ -14362,9 +14370,9 @@ true
 },
 {
 "effects": [
-"sig:comparatorChanged[1]",
-"sig:statesChanged[1]",
-"sig:comparatorChanged[1]"
+"sig:comparatorChanged[2]",
+"sig:statesChanged[2]",
+"sig:comparatorChanged[2]"
 ],
 "error": null,
 "ret": null,
@@ -14402,6 +14410,14 @@ true
 2,
 "hat"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 },
 {
 "type": "joystick",
@@ -14450,7 +14466,7 @@ true
 }
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
