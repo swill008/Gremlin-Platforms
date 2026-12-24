@@ -67,7 +67,7 @@ const DAMAGED_SUFFIX: &str = "_damaged";
 pub const EXACT_ENTRY: &str = "exact/";
 const PICTURES: &str = "pictures";
 /// Why nothing is changed while a Run is going (10 S71), in Import's words (08 S118).
-pub const RUNNING: &str = "The profile is running.";
+pub const RUNNING: &str = crate::profile_model::refusal::PROFILE_RUNNING;
 const VJOYS: std::ops::RangeInclusive<i64> = 1..=16;
 const NOT_HERE: &str = "This configuration isn't in the Device Library.";
 /// What Make Active does with edits that aren't saved (10 S81).

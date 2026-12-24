@@ -47,7 +47,7 @@ function topics() {
                 + _see([
                     "Click the device's name (it has a small arrow beside it) to open a list of devices, then pick one. The arrows beside the title still step to the previous or next device.",
                     "Each input's row shows its <b>Note</b>. See <a href=\"topic:binding-flow-editor-small-path\">Read the small path on a row</a>.",
-                    "After an input's name, <b>Bindings [2]</b> shows how many bindings it has in this mode. A row with one plain output shows it as a chip, for example [vJoy 1 · Button 1]; a row with more shows a small path instead.",
+                    "After an input's name, <b>Bindings [2]</b> shows how many bindings it has in this mode. A row whose binding is one plain output shows it as a chip, for example [vJoy 1 · Button 1]; any other binding shows a small path instead.",
                     "The boxes line up in one column. If they don't all fit, the row ends with \"…\", and you can point at it to see them all.",
                     "A row with nothing bound shows no Bindings count."
                 ])

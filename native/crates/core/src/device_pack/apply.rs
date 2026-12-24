@@ -107,7 +107,7 @@ impl<'a> PackImport<'a> {
         // The profile is not edited while a Run is going (04 S49).
         if let Some(open) = profile {
             if !plan.modes.is_empty() && open.refuse_edit() {
-                return "The profile is running.".into();
+                return crate::profile_model::refusal::PROFILE_RUNNING.into();
             }
         }
         output_clash(&loaded.outputs, selection, &|n| {

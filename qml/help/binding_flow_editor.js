@@ -375,9 +375,9 @@ function topics() {
             id: "binding-flow-editor-small-path",
             section: watch,
             title: "Read the small path on a row",
-            body: "<p>On the binding pages, a row whose binding is more than one plain output shows a small path in place of the output box. It reads the same on Device Bindings, Keyboard, Logical Device and OSC.</p>"
+            body: "<p>On the binding pages, a row whose binding is more than one plain output shows a small path in place of the chip. It reads the same on Device Bindings, Keyboard, Logical Device and OSC.</p>"
                 + _see([
-                    "One tag for each box, in order. A tag names the action and where it goes, as the output box does.",
+                    "One tag for each box, in order. A tag names the action and where it goes, as the chip does.",
                     "A fork is drawn as a split with each point named, such as short and long, or true and false. A join is drawn as the branches meeting at one output.",
                     "A loop through a Wait box is a turn-back arrow with the word \"repeats\".",
                     "A control with more than one binding shows one path for each, on its own line, in the order they run. After three it says \"+N more bindings\".",

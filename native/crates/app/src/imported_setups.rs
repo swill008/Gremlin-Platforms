@@ -12,6 +12,7 @@ use gremlin_core::history::History;
 use gremlin_core::imported_setup::{leave, waiting, Adopter, Applied, Offer};
 use gremlin_core::library_build::LibraryBuild;
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
 use gremlin_ui::imported_setup_model::{self, SetupQuestions};
@@ -69,7 +70,7 @@ impl ImportedSetups {
 
     fn apply(&self, engine: &Engine, offer: &Offer) -> Result<Applied, String> {
         if engine.run_active() {
-            return Err("A profile is running. Stop it first.".to_owned());
+            return Err(PROFILE_RUNNING.to_owned());
         }
         if self.offer(engine).as_ref() != Some(offer) {
             return Err(format!(

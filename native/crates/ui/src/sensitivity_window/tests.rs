@@ -738,7 +738,7 @@ fn running_has_no_axis_name() {
     let axes = three_axes();
     assert_eq!(
         save_problem_text(&axes, "parent:axis:1", h.rules.problem(), &kept),
-        "Stop the profile to edit."
+        "The profile is running."
     );
     assert_eq!(axis_problem("X Axis", RUNNING), RUNNING);
 }
@@ -785,7 +785,7 @@ fn the_bar_keeps_the_reason_save_stopped_on() {
     assert_eq!(shown_save_problem(String::new(), refused), refused);
     assert_eq!(shown_save_problem(String::new(), ""), "");
     assert_eq!(
-        shown_save_problem("Stop the profile to edit.".to_owned(), refused),
-        "Stop the profile to edit."
+        shown_save_problem("The profile is running.".to_owned(), refused),
+        "The profile is running."
     );
 }

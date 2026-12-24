@@ -13,12 +13,13 @@ use std::sync::Arc;
 use gremlin_core::control::{
     Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler, LONG_TIMEOUT,
 };
+use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use serde_json::{json, Map, Value};
 
 use super::{bad_args, flag, not_ready, str_arg, LibraryPort, Parts};
 
 /// Why nothing is changed while a Run is going (`library_copy::RUNNING`, 10 S71).
-const RUNNING_TEXT: &str = "The profile is running.";
+const RUNNING_TEXT: &str = PROFILE_RUNNING;
 /// The longest name a configuration keeps (10 S75).
 const NAME_LIMIT: usize = 40;
 
