@@ -154,7 +154,7 @@ fn line(chart: &Value, id: &str) -> String {
 fn each_box_line_says_its_own_settings_never_its_title() {
     let chart = chart();
     assert_eq!(line(&chart, "t1"), "750 ms");
-    assert_eq!(line(&chart, "st1"), "one memory");
+    assert_eq!(line(&chart, "st1"), "one memory · 0.50 s");
     assert_eq!(line(&chart, "rc1"), "Cubic Spline");
     assert_eq!(line(&chart, "cd1"), "Button 5 held?");
     assert_eq!(line(&chart, "cd2"), "Throttle Button 5 held?");

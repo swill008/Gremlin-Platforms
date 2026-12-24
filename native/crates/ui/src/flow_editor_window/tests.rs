@@ -942,7 +942,7 @@ fn the_chart_names_lanes_boxes_and_points() {
         .clone();
     assert_eq!(tempo["name"], "Tempo");
     // 16 S67: the settings line is the settings, never the box's name again.
-    assert_eq!(box_lines::joined_text(&tempo), "750 ms");
+    assert_eq!(box_lines::joined_text(&tempo), "750 ms · press");
     assert_eq!(
         tempo["points"],
         json!([

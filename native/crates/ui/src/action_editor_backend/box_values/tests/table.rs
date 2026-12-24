@@ -162,3 +162,43 @@ fn a_list_is_the_forms_own_choices() {
     });
     assert!(refused.is_err());
 }
+
+const TOGGLE: &str = "b0000000-0000-4000-8000-000000000003";
+
+/// Contract 3.2 (:359): Smart Toggle's line is "one memory · 0.50 s": the joining words "one memory" and the delay,
+/// the form's own 0.5 s when none is stored. Fails on the old code: no delay stored gave no line at all, and a
+/// stored one showed "0.20 s" without "one memory".
+#[test]
+fn smart_toggle_shows_one_memory_and_its_delay_even_when_none_is_stored() {
+    let facts = ValueFacts::default();
+    let bare = action(TOGGLE, "smart-toggle", &[]);
+    let w = world(&profile_text(&bare, "", &["Default"]));
+    assert_eq!(
+        w.lines(w.editor(TOGGLE), &facts),
+        ["one memory · 0.50 s"],
+        "no delay stored: the form's 0.5 s"
+    );
+    let kept = action(TOGGLE, "smart-toggle", &[("float", "delay", "0.2")]);
+    let w = world(&profile_text(&kept, "", &["Default"]));
+    assert_eq!(w.lines(w.editor(TOGGLE), &facts), ["one memory · 0.20 s"]);
+}
+
+const CURVE: &str = "b0000000-0000-4000-8000-000000000004";
+const MERGE: &str = "b0000000-0000-4000-8000-000000000005";
+
+/// Contract 3.2: a Card value's label ("Points", "Axes") is not on the line; only the rows the 3.2 table names are
+/// (Response Curve "Cubic Spline", Merge Axis "Average"). Fails on the old code: "Cubic Spline · Points" and
+/// "Average · Axes".
+#[test]
+fn a_cards_label_is_not_on_the_line_unless_the_contract_names_it() {
+    let facts = ValueFacts::default();
+    let curve = action(
+        CURVE,
+        "response-curve",
+        &[("string", "curve-type", "CubicSpline")],
+    );
+    let merge = action(MERGE, "merge-axis", &[("string", "operation", "Average")]);
+    let w = world(&profile_text(&format!("{curve}{merge}"), "", &["Default"]));
+    assert_eq!(w.lines(w.editor(CURVE), &facts), ["Cubic Spline"]);
+    assert_eq!(w.lines(w.editor(MERGE), &facts), ["Average"]);
+}

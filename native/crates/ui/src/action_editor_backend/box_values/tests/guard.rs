@@ -58,6 +58,41 @@ const NOT_ON_A_NEW_BOX: &[(&str, &str, &str)] = &[
     ("run-command", "executable", "a new Run Command is empty"),
     ("run-command", "arguments", "a new Run Command is empty"),
     ("text-to-speech", "text", "a new Text to Speech is empty"),
+    (
+        "dual-axis-deadzone",
+        "axes",
+        "a Card with no words of its own isn't on the line (3.2 names no label)",
+    ),
+    (
+        "merge-axis",
+        "axes",
+        "a Card with no words of its own isn't on the line (3.2 names no label)",
+    ),
+    (
+        "response-curve",
+        "points",
+        "a Card with no words of its own isn't on the line (3.2 names no label)",
+    ),
+    (
+        "text-to-speech",
+        "voice",
+        "a Card with no words of its own isn't on the line (3.2 names no label)",
+    ),
+    (
+        "map-to-keyboard",
+        "keys",
+        "a new Map to Keyboard has no keys: an empty Card isn't drawn",
+    ),
+    (
+        "load-profile",
+        "profile",
+        "a new Load Profile has no file: an empty Card isn't drawn",
+    ),
+    (
+        "play-sound",
+        "file",
+        "a new Play Sound has no file: an empty Card isn't drawn",
+    ),
 ];
 
 /// Values that are shown and listed but written by the settings window only, each with why.

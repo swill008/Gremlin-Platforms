@@ -207,10 +207,10 @@ fn applies(tag: &str, key: &str, action: &Element) -> bool {
     }
 }
 
-/// A Card's summary: the row chips' words where the kind has them, Macro's step count, else the label.
-fn card_text(value: &BoxValue, action: &Element, facts: &ValueFacts) -> String {
+/// A Card's summary: the row chips' words where the kind has them, Macro's step count, else nothing (contract 3.2).
+fn card_text(action: &Element, key: &str, facts: &ValueFacts) -> String {
     let tag = action.attribute("type").unwrap_or_default();
-    let words = match (tag, value.key) {
+    let words = match (tag, key) {
         ("map-to-keyboard", _) | ("load-profile", _) | ("play-sound", "file") => {
             action_destination(facts.usage(), action, JOINER)
         }
@@ -224,11 +224,9 @@ fn card_text(value: &BoxValue, action: &Element, facts: &ValueFacts) -> String {
         },
         _ => String::new(),
     };
-    if words.is_empty() {
-        value.label.to_owned()
-    } else {
-        words
-    }
+    // No label: a Card with no words of its own is not on the line (contract 3.2 names none; it is reached by Tab, F2
+    // or the settings window).
+    words
 }
 
 /// One table value's segment; None when it isn't shown now.
@@ -238,9 +236,9 @@ pub(super) fn segment(value: &BoxValue, action: &Element, facts: &ValueFacts) ->
         return None;
     }
     let text = match value.editor {
-        ValueEditor::Card => card_text(value, action, facts),
+        ValueEditor::Card => card_text(action, value.key, facts),
         ValueEditor::Number { .. } => {
-            let now = read(tag, value.key, action)?;
+            let now = read(tag, value.key, action).or_else(|| unstored_default(tag, value.key))?;
             number_text(&value.editor, now.as_f64()?)
         }
         ValueEditor::List => list_text(tag, value.key, &read(tag, value.key, action)?),
@@ -249,10 +247,25 @@ pub(super) fn segment(value: &BoxValue, action: &Element, facts: &ValueFacts) ->
     (!text.is_empty()).then(|| Seg::of(value, text))
 }
 
+/// A number the form shows while the file stores none (the box shows it too, contract 3.2): Smart Toggle's delay,
+/// the form's own 0.5 s. Only for drawing; nothing is written.
+fn unstored_default(tag: &str, key: &str) -> Option<Value> {
+    match (tag, key) {
+        ("smart-toggle", "delay") => Some(json!(0.5)),
+        _ => None,
+    }
+}
+
 pub(super) fn segments(values: &[BoxValue], action: &Element, facts: &ValueFacts) -> Vec<Seg> {
+    let tag = action.attribute("type").unwrap_or_default();
     values
         .iter()
         .filter_map(|v| segment(v, action, facts))
+        .map(|seg| match (tag, seg.parts.first().and_then(|p| p.key)) {
+            // "one memory · 0.50 s" (contract 3.2): the words that say the box keeps one memory, then its delay.
+            ("smart-toggle", Some("delay")) => seg.after(format!("one memory{JOINER}")),
+            _ => seg,
+        })
         .collect()
 }
 
