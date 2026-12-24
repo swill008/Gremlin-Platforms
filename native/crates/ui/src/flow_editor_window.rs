@@ -14,7 +14,7 @@
 
 mod chart;
 mod edits;
-mod library_panel;
+pub(crate) mod library_panel;
 mod lights;
 mod setup;
 mod status;
