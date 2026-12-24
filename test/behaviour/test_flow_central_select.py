@@ -28,14 +28,15 @@ Needs:
   (design rows 6, 7, 10), taken by `flowEditor.select.area` and
   `flowEditor.select.all` (row 6), lined up by `flowEditor.align` (row 7), and
   split by `flowEditor.delete` in one Undo step (row 8).
-- NOT YET BUILT (assumed by this file, ask main): `chart["selection"]`, the list
-  of the selected items' ids as `select.box` takes them (a binding's start, a
-  box's id, `central/<id>`). Nothing declared reads the selection; the same seam
-  is `selection(ui, title)`.
+- NOT YET BUILT (37 a, design row 11): the central box's `selected` in
+  `window.read` details (FlowCentralGate `property bool selected`; a box's is
+  there already, 13 S42). The selection is read by the one seam
+  `selected(ui, title)` (the objectNames of the rows with `selected` true);
+  `picked()` maps it to item ids.
 - NOT YET BUILT (box/flowread): the `flowEditor` key of `window.read`.
-- NOT YET MERGED: `flowEditor.central.split {central}` (used by test 5 to say
-  "as Split into Gates does"; test_flow_central_gates.py uses it too; it is not
-  on 2d460a1f1's qml/flow_actions.js).
+- NOT YET MERGED: `flowEditor.central.split {central}` (declared at pf9/t9
+  qml/flow_actions.js:309, arg `central`: the central box's id; used by test 6;
+  not on 2d460a1f1).
 - Not here, the QML test's (a click and a drag cannot be sent through the control
   API): the press that runs `select.box`, the accent outline of a selected central
   box, a Pause box that takes no press.
@@ -60,7 +61,7 @@ from .harness import STICK_ID, AnotherCopyOpen, Program
 EDITOR = "Binding Flow Editor"
 MODE_BOX = "central/j-mode"  # NOT YET BUILT: an item id (37 a)
 CLAIM_BOX = "central/j-claim"  # NOT YET BUILT: an item id (37 a)
-SPLIT = "flowEditor.central.split"  # NOT YET MERGED
+SPLIT = "flowEditor.central.split"  # NOT YET MERGED: pf9/t9 flow_actions.js:309
 
 BASE = """<?xml version="1.0" ?>
 <profile version="17">
@@ -200,23 +201,45 @@ def central_rects(ui: Ui, title: str) -> dict[str, Rect]:
     return out
 
 
-def binding_place(ui: Ui, title: str, start: str) -> tuple[int, int]:
-    """A binding's control box's place, from `bindings[]`."""
-    for b in chart(ui, title)["bindings"]:
-        if b["start"] == start:
+def action_boxes(ui: Ui, title: str) -> list[str]:
+    """The ids of the drawn action boxes (`boxes[].id`), in drawn order."""
+    return [str(b["id"]) for b in chart(ui, title).get("boxes", [])]
+
+
+def box_place(ui: Ui, title: str, box: str) -> tuple[int, int]:
+    """An action box's drawn place, from `boxes[]`."""
+    for b in chart(ui, title).get("boxes", []):
+        if str(b["id"]) == box:
             return int(b["place"]["x"]), int(b["place"]["y"])
-    raise AssertionError(f"no binding {start} in the chart")
+    raise AssertionError(f"no box {box} in the chart")
 
 
-def selection(ui: Ui, title: str) -> list[str]:
-    """The selected items' ids. NOT YET BUILT (assumed `chart["selection"]`)."""
-    c = chart(ui, title)
-    assert "selection" in c, f"the chart has no selection: {list(c)}"
-    return [str(i) for i in c["selection"]]
+def selected(ui: Ui, title: str) -> set[str]:
+    """The objectNames of the selected items: `window.read` with details gives
+    each row `selected` (13 S42). A box is `flowBox:<id>`; a central box is
+    `flowCentralGate:<n>:<kind>:<device>`, whose `selected` is NOT YET BUILT
+    (37 a, design row 11: FlowCentralGate gets `property bool selected`).
+    The one seam of this file for the selection."""
+    items = ui.call("window.read", window=title, details=True)["items"]
+    return {str(i.get("name", "")) for i in items if i.get("selected") is True}
+
+
+def picked(ui: Ui, title: str) -> set[str]:
+    """`selected()` as item ids: `flowBox:<id>` is `<id>`; the Mode and the Claim
+    central box (one each in this fixture) are `central/j-mode` and
+    `central/j-claim`."""
+    out: set[str] = set()
+    for name in selected(ui, title):
+        if name.startswith("flowCentralGate:"):
+            out.add(MODE_BOX if ":mode:" in name else CLAIM_BOX)
+        elif name.startswith("flowBox:"):
+            out.add(name.removeprefix("flowBox:"))
+    return out
 
 
 def gates_of(ui: Ui, title: str) -> dict[str, list[str]]:
-    """Each path's own gates (`bindings[].gate_places` keys), by start."""
+    """Each path's own gates (`bindings[].gate_places` keys: mode, claim, pause),
+    by start."""
     return {
         str(b["start"]): sorted((b.get("gate_places") or {}).keys())
         for b in chart(ui, title)["bindings"]
@@ -258,12 +281,13 @@ def test_a_click_selects_the_central_box(ui: Ui, rig: Rig) -> None:
     mode_box_drawn(ui, title)
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
-    assert selection(ui, title) == [MODE_BOX]
-    run(ui, title, "select.box", box=rig.starts[1], add=True)
-    assert sorted(selection(ui, title)) == sorted([MODE_BOX, rig.starts[1]])
+    assert picked(ui, title) == [MODE_BOX]
+    box = action_boxes(ui, title)[1]
+    run(ui, title, "select.box", box=box, add=True)
+    assert picked(ui, title) == {MODE_BOX, box}
     # Another box, without add, takes the selection from it (as for any box).
     run(ui, title, "select.box", box=CLAIM_BOX)
-    assert selection(ui, title) == [CLAIM_BOX]
+    assert picked(ui, title) == [CLAIM_BOX]
 
 
 def test_area_select_takes_the_central_box(ui: Ui, rig: Rig) -> None:
@@ -275,11 +299,11 @@ def test_area_select_takes_the_central_box(ui: Ui, rig: Rig) -> None:
     x, y, w, h = mode_box_drawn(ui, title)
     run(ui, title, "select.none")
     run(ui, title, "select.area", x=x - 2, y=y - 2, width=w + 4, height=h + 4)
-    assert MODE_BOX in selection(ui, title)
+    assert MODE_BOX in picked(ui, title)
     # An area away from it leaves it out (the area reads the real rectangle).
     run(ui, title, "select.none")
     run(ui, title, "select.area", x=x + w + 4000, y=y, width=10, height=10)
-    assert MODE_BOX not in selection(ui, title)
+    assert MODE_BOX not in picked(ui, title)
 
 
 def test_select_all_holds_both_central_boxes(ui: Ui, rig: Rig) -> None:
@@ -291,33 +315,33 @@ def test_select_all_holds_both_central_boxes(ui: Ui, rig: Rig) -> None:
     assert {"j-mode", "j-claim"} <= set(rects), list(rects)
     run(ui, title, "select.none")
     run(ui, title, "select.all")
-    held = selection(ui, title)
+    held = picked(ui, title)
     assert MODE_BOX in held and CLAIM_BOX in held, held
-    for start in rig.starts:
-        assert start in held, (start, held)
+    for box in action_boxes(ui, title):
+        assert box in held, (box, held)
 
 
 def test_align_lines_the_central_box_up_with_a_box(ui: Ui, rig: Rig) -> None:
-    """16 S72 (37 a: "it joins ... Align"): with the Mode box and Button 3's box
+    """16 S72 (37 a: "it joins ... Align"): with the Mode box and a path's action box
     selected `align left` gives both the same left, and one Undo puts both back.
     Fails on a build without 37 a: the central box cannot be selected, so
     `select.box` is refused (`run` fails), and no align would move it."""
     title = open_editor(ui)
     mx, my, _, _ = mode_box_drawn(ui, title)
-    start = rig.starts[2]
-    bx, by = binding_place(ui, title, start)
+    start = action_boxes(ui, title)[2]
+    bx, by = box_place(ui, title, start)
     assert mx != bx, "the fixture must start with two different lefts"
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
     run(ui, title, "select.box", box=start, add=True)
     run(ui, title, "align", how="left")
     ax = mode_box_drawn(ui, title)[0]
-    assert ax == binding_place(ui, title, start)[0], "left edges differ after Align"
+    assert ax == box_place(ui, title, start)[0], "left edges differ after Align"
     assert ax == min(mx, bx), "Align left goes to the leftmost of the selection"
     # One Undo step takes the whole Align back, the central box included.
     run(ui, title, "undo")
     assert mode_box_drawn(ui, title)[:2] == (mx, my)
-    assert binding_place(ui, title, start) == (bx, by)
+    assert box_place(ui, title, start) == (bx, by)
 
 
 def test_a_move_of_the_central_box_carries_the_selection(ui: Ui, rig: Rig) -> None:
@@ -327,18 +351,18 @@ def test_a_move_of_the_central_box_carries_the_selection(ui: Ui, rig: Rig) -> No
     `central/j-mode` answers not_found, so `run` fails."""
     title = open_editor(ui)
     mx, my, _, _ = mode_box_drawn(ui, title)
-    start = rig.starts[0]
-    bx, by = binding_place(ui, title, start)
+    start = action_boxes(ui, title)[0]
+    bx, by = box_place(ui, title, start)
     run(ui, title, "select.none")
     run(ui, title, "select.box", box=MODE_BOX)
     run(ui, title, "select.box", box=start, add=True)
     run(ui, title, "box.move", box=MODE_BOX, x=mx + 60, y=my + 40)
     nx, ny, _, _ = mode_box_drawn(ui, title)
     assert (nx - mx, ny - my) == (60, 40), (mx, my, nx, ny)
-    assert binding_place(ui, title, start) == (bx + 60, by + 40)
+    assert box_place(ui, title, start) == (bx + 60, by + 40)
     run(ui, title, "undo")
     assert mode_box_drawn(ui, title)[:2] == (mx, my)
-    assert binding_place(ui, title, start) == (bx, by)
+    assert box_place(ui, title, start) == (bx, by)
 
 
 def test_delete_splits_the_central_box_as_split_into_gates_does(
@@ -363,7 +387,7 @@ def test_delete_splits_the_central_box_as_split_into_gates_does(
     assert "j-claim" in central_rects(ui, title), "Delete took the Claim box too"
     by_delete_gates = gates_of(ui, title)
     by_delete_central = sorted(central_rects(ui, title))
-    for start in rig.starts:
+    for start in gates_of(ui, title):
         assert "mode" in by_delete_gates[start], (start, by_delete_gates[start])
         assert "mode" not in before_gates[start], "the box was already split"
 
@@ -408,7 +432,7 @@ def test_delete_with_a_box_splits_and_deletes_in_one_undo_step(
     )
     left = [str(b["id"]) for b in chart(ui, title).get("boxes", [])]
     assert box not in left, "Delete kept the selected box"
-    assert "mode" in gates_of(ui, title)[rig.starts[0]]
+    assert all("mode" in g for g in gates_of(ui, title).values())
     run(ui, title, "undo")
     wait_for(
         "Undo did not bring the Mode box back",
