@@ -82,7 +82,7 @@ fn compare_state(e: &SimpleEditor, spec: &ModelSpec, want: &Value, ctx: &str) {
 }
 
 #[test]
-fn matches_the_python_models_step_by_step() {
+fn matches_the_saved_answers_step_by_step() {
     let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
     let mut steps = 0;
     for sc in &golden {
@@ -191,7 +191,11 @@ fn a_chains_steps_are_a_setting_with_a_minimum_of_one() {
     assert_eq!(e.get("steps"), Some(Val::I(2)));
     let refused = e.set("steps", Val::I(0));
     assert_eq!(
-        refused.result.err().map(|x| x.to_string()).as_deref(),
+        refused
+            .result
+            .err()
+            .map(|x| x.detail().to_owned())
+            .as_deref(),
         Some("A Chain has at least 1 step.")
     );
     assert_eq!(
@@ -231,7 +235,7 @@ fn the_wait_editor_reads_and_writes_its_three_settings() {
     assert_eq!(e.get("waitMs"), Some(Val::I(10)));
     let bad = e.set("repeatMode", Val::S("forever".into()));
     assert_eq!(
-        bad.result.err().map(|x| x.to_string()).as_deref(),
+        bad.result.err().map(|x| x.detail().to_owned()).as_deref(),
         Some("Received invalid repeat mode forever")
     );
     assert!(e.set("repeatMode", Val::S("toggle".into())).result.is_ok());

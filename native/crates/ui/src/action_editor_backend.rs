@@ -388,10 +388,6 @@ fn gremlin_err(e: &gremlin_core::error::GremlinError) -> EditorError {
     EditorError::from(e)
 }
 
-fn slot_err(e: crate::profile_qml::SlotError) -> EditorError {
-    EditorError::from(e)
-}
-
 impl RustEditorBackend {
     pub fn new(port: Arc<dyn ProfilePort>, world: Arc<dyn EditorWorld>) -> Self {
         Self {

@@ -19,7 +19,7 @@
 use serde_json::{json, Map, Value};
 
 use gremlin_core::action_write::{first_property, property_node, raw_value};
-use gremlin_core::profile_model::{NoWriteEnv, ProfileModel, WriteCtx, WriteEnv, Written};
+use gremlin_core::profile_model::{NoWriteEnv, WriteCtx, WriteEnv, Written};
 use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyfloat::{python_float, PyInt};
@@ -401,16 +401,10 @@ fn target_modes(action: &Element) -> Vec<String> {
     out
 }
 
-/// Chain's sequences: each `chain-<n>` container's ids, by `n` (one empty one when none).
-fn read_one(
-    model: &ProfileModel,
-    action: &Element,
-    hidden: &[Element],
-    field: &Field,
-) -> Result<Value, EditorError> {
-    match field.kind {
-        Kind::TargetModes => return Ok(json!(target_modes(action))),
-        _ => {}
+/// One field as the settings hold it (its default when the property is not there).
+fn read_one(action: &Element, hidden: &[Element], field: &Field) -> Result<Value, EditorError> {
+    if field.kind == Kind::TargetModes {
+        return Ok(json!(target_modes(action)));
     }
     let property = find(action, hidden, field.property);
     if property.is_none() {
@@ -426,7 +420,6 @@ fn read_one(
 
 /// The `fields` of the editor's state: each wanted field the action has.
 pub fn read(
-    model: &ProfileModel,
     tag: &str,
     action: &Element,
     hidden: &[Element],
@@ -438,7 +431,7 @@ pub fn read(
     };
     for name in wanted {
         if let Some(field) = table.iter().find(|f| f.field == name) {
-            out.insert(name.clone(), read_one(model, action, hidden, field)?);
+            out.insert(name.clone(), read_one(action, hidden, field)?);
         }
     }
     Ok(out)
@@ -503,6 +496,7 @@ fn set_target_modes(action: &mut Element, modes: &[String]) {
     }
 }
 
+/// What a write needs beyond the action.
 pub struct WriteCx<'a> {
     /// The profile's first mode (Change Mode's reset).
     pub first_mode: &'a str,
@@ -680,8 +674,8 @@ pub fn set_activation(action: &mut Element, stored: &str) {
     set_property(action, "activation-mode", "activation-mode", stored);
 }
 
-/// Hat Buttons' `set_button_count(count)`: the directions both counts have keep their
-/// actions; the others' containers go.
+/// Hat Buttons' `set_button_count(count)`: only the `button-count` setting is written; the
+/// connections of a direction that goes are `commit_box_draft`'s (16 S23).
 pub fn set_hat_count(action: &mut Element, count: i64) -> Result<(), EditorError> {
     if !matches!(count, 4 | 8) {
         return Err(EditorError::Refused(format!(

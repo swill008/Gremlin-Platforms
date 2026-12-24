@@ -29,9 +29,9 @@ fn every_heading_is_in_the_heading_order_once() {
         Heading::LogicAndTiming,
         Heading::Other,
     ] {
-        let _complete = match heading {
+        match heading {
             Heading::MapTo | Heading::AxisAndHat | Heading::LogicAndTiming | Heading::Other => {}
-        };
+        }
         assert_eq!(HEADING_ORDER.iter().filter(|h| **h == heading).count(), 1);
     }
 }

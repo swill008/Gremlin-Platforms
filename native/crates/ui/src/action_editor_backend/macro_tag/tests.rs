@@ -289,7 +289,7 @@ fn entry_of(seed: &Value) -> Entry {
 }
 
 #[test]
-fn macros_calls_answer_write_and_send_as_python() {
+fn macros_calls_answer_write_and_send_as_saved() {
     let fixture: Fixture = Arc::new(Mutex::new(None));
     let on_setup = Arc::clone(&fixture);
     let on_step = Arc::clone(&fixture);

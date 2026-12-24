@@ -55,7 +55,7 @@ fn ok_with_no_edit_keeps_the_shared_action_as_read() {
 /// The dialog's picker wrote `vjoyInputType = "button"` (as the old program's does): OK saves a
 /// button with `button-inverted` False and no axis mode or scaling, as the old program's run did.
 #[test]
-fn the_pickers_button_type_is_carried_by_ok_as_python_does() {
+fn the_pickers_button_type_is_carried_by_ok_as_saved() {
     let mut model = load();
     let draft = model.open_box_draft(SHARED_VJOY).unwrap();
     let settings = model.draft_settings(draft).unwrap().clone();

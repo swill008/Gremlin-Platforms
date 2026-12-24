@@ -429,7 +429,7 @@ pub(crate) fn replay_with(
 }
 
 #[test]
-fn the_shared_calls_and_the_table_driven_editors_answer_as_python() {
+fn the_shared_calls_and_the_table_driven_editors_answer_as_saved() {
     let calls = replay(include_str!("testdata/simple.json"), |_| {});
     assert!(calls > 300, "only {calls} calls compared");
 }
@@ -438,7 +438,7 @@ fn the_shared_calls_and_the_table_driven_editors_answer_as_python() {
 /// of `testdata/detached.json` answers as the old program did, and the data after it is the
 /// same (deadzone, curve points or knots, a Bezier curve's lookup).
 #[test]
-fn a_detached_response_curve_editor_answers_as_python() {
+fn a_detached_response_curve_editor_answers_as_saved() {
     use crate::action_editors::curve_json::{rc_curve_of, rc_deadzone_of};
     let expected: Value = serde_json::from_str(include_str!("testdata/detached.json")).unwrap();
     let port = Arc::new(FakePort::new(None));
@@ -754,14 +754,11 @@ fn hat_count_change_counts_the_connections_that_would_go() {
         gremlin_core::action_write::read_int(&hat_box, "button-count")
             .is_some_and(|c| c.as_i64() == Some(8))
     );
-    assert_eq!(
-        backend
-            .on_editor(hat, |cx| hat_set_button_count(cx, 5))
-            .unwrap_err()
-            .to_string()
-            .contains("Invalid button count"),
-        true
-    );
+    assert!(backend
+        .on_editor(hat, |cx| hat_set_button_count(cx, 5))
+        .unwrap_err()
+        .to_string()
+        .contains("Invalid button count"));
 }
 
 /// LOG-ERRS finding 1: a form that reads once more after OK or Cancel (`Qt.callLater`) gets

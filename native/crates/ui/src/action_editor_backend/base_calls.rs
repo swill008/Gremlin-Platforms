@@ -262,7 +262,7 @@ impl RustEditorBackend {
         let hidden = self.hidden_of(&r.action);
         let tag = r.tag.clone();
         self.cx_of(r).with_settings(|m, a| {
-            let fields = fields::read(m, &tag, a, &hidden, wanted)?;
+            let fields = fields::read(&tag, a, &hidden, wanted)?;
             Ok(Some(SimpleState {
                 fields,
                 first_mode: m.first_mode(),

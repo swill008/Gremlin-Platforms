@@ -311,7 +311,7 @@ impl Identifiers for FakeIds {
 }
 
 #[test]
-fn the_tag_calls_answer_as_python() {
+fn the_tag_calls_answer_as_saved() {
     let golden = include_str!("testdata/rest_a.json");
     let world = world_of(golden);
     let layout: Arc<dyn SharedLayout> = Arc::new(FakeLayout::of(&world));
@@ -366,7 +366,7 @@ impl response_curve::CurveWorld for FakeFeed {
 }
 
 #[test]
-fn response_curve_calls_answer_as_python() {
+fn response_curve_calls_answer_as_saved() {
     let golden = include_str!("testdata/rest_curve.json");
     let feed = Arc::new(FakeFeed::default());
     let calls = replay(golden, |backend| {

@@ -28,7 +28,7 @@ fn texts(v: &Value) -> Vec<String> {
 }
 
 #[test]
-fn matches_the_python_base_model_step_by_step() {
+fn matches_the_saved_base_answers_step_by_step() {
     let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
     let mut steps = 0;
     for sc in &golden {

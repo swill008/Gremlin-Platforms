@@ -17,6 +17,8 @@
 
 use std::pin::Pin;
 
+use cxx_qt::CxxQtType;
+
 use gremlin_core::profile_model::library_ops::DraftId;
 
 use crate::action_editor_backend::installed;
@@ -29,6 +31,7 @@ pub mod qobject {
         type QVariant = cxx_qt_lib::QVariant;
     }
 
+    #[auto_cxx_name]
     extern "RustQt" {
         #[qobject]
         #[qml_element]
@@ -107,7 +110,7 @@ impl qobject::BoxForm {
             return;
         }
         {
-            let rust = self.as_mut().rust_mut();
+            let mut rust = self.as_mut().rust_mut();
             rust.let_go();
             rust.draft = draft;
             let _ = rust.open_for(draft);
