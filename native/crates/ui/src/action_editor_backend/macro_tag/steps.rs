@@ -128,8 +128,7 @@ impl MacroTag {
     ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
         // The settings, in the order the editor sent them.
-        let current =
-            cx.with_action(|m, id| read_macro(m.action(id).ok_or_else(|| key_error(id))?))?;
+        let current = cx.with_settings(|_, a| read_macro(a))?;
         let mut noted = 0;
         let mut updates: Vec<(&'static str, &'static str, String)> = Vec::new();
         let mut failure: Option<EditorError> = None;
@@ -207,17 +206,14 @@ impl MacroTag {
             noted.max(expected)
         };
         let changed = !updates.is_empty();
-        cx.with_action(|m, id| {
-            let change: Option<Change<'_>> = changed.then(|| {
-                Box::new(move |a: &mut Element| {
-                    for (name, kind, text) in &updates {
-                        set_property(a, name, kind, text);
-                    }
-                }) as Change<'_>
-            });
-            commit(m, id, total, change);
-            Ok(())
-        })?;
+        let change: Option<Change<'_>> = changed.then(|| {
+            Box::new(move |a: &mut Element| {
+                for (name, kind, text) in &updates {
+                    set_property(a, name, kind, text);
+                }
+            }) as Change<'_>
+        });
+        commit(cx, total, change)?;
         self.with_state(handle, |s| {
             let pending = s.pending.get_or_insert_with(VecDeque::new);
             pending.extend(made);
@@ -232,8 +228,7 @@ impl MacroTag {
     /// model's step models).
     pub fn steps(&self, cx: &CallCx<'_>) -> Result<Vec<(u64, String)>, EditorError> {
         let handle = cx.record.handle;
-        let tags: Vec<String> = cx.with_action(|m, id| {
-            let a = m.action(id).ok_or_else(|| key_error(id))?;
+        let tags: Vec<String> = cx.with_settings(|_, a| {
             Ok(step_positions(a)
                 .iter()
                 .map(|p| match &a.children[*p] {
@@ -268,15 +263,11 @@ impl MacroTag {
         })?;
         let tag = step.attribute("type").unwrap_or_default().to_owned();
         let key = self.next_key();
-        let at = cx.with_action(|m, id| {
-            let mut place = 0;
-            m.edit_action_unnoted(id, |a| {
-                let positions = step_positions(a);
-                place = insert_place(row, positions.len());
-                let at = positions.get(place).copied().unwrap_or(a.children.len());
-                a.children.insert(at, Node::Element(step));
-            })
-            .ok_or_else(|| key_error(id))?;
+        let at = cx.write_settings(|_, a| {
+            let positions = step_positions(a);
+            let place = insert_place(row, positions.len());
+            let at = positions.get(place).copied().unwrap_or(a.children.len());
+            a.children.insert(at, Node::Element(step));
             Ok(place)
         })?;
         self.with_state(handle, |s| {
@@ -290,17 +281,15 @@ impl MacroTag {
     /// write it).
     pub fn remove(&self, cx: &CallCx<'_>, row: i64) -> Result<(), EditorError> {
         let handle = cx.record.handle;
-        let removed = cx.with_action(|m, id| {
-            let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
+        let removed = cx.write_settings(|_, a| {
+            let len = step_positions(a).len();
             let place = index_of(row, len)
                 .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))?;
             let mut taken = None;
-            m.edit_action_unnoted(id, |a| {
-                let at = step_positions(a)[place];
-                if let Node::Element(e) = a.children.remove(at) {
-                    taken = Some(e);
-                }
-            });
+            let at = step_positions(a)[place];
+            if let Node::Element(e) = a.children.remove(at) {
+                taken = Some(e);
+            }
             Ok((place, taken))
         })?;
         let (place, taken) = removed;
@@ -325,8 +314,8 @@ impl MacroTag {
         destination: i64,
     ) -> Result<(), EditorError> {
         let handle = cx.record.handle;
-        let (from, to) = cx.with_action(|m, id| {
-            let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
+        let (from, to) = cx.write_settings(|_, a| {
+            let len = step_positions(a).len();
             let from = index_of(source, len)
                 .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))?;
             let target = if destination > source {
@@ -335,13 +324,11 @@ impl MacroTag {
                 destination
             };
             let to = insert_place(target, len - 1);
-            m.edit_action_unnoted(id, |a| {
-                let at = step_positions(a)[from];
-                let step = a.children.remove(at);
-                let positions = step_positions(a);
-                let at = positions.get(to).copied().unwrap_or(a.children.len());
-                a.children.insert(at, step);
-            });
+            let at = step_positions(a)[from];
+            let step = a.children.remove(at);
+            let positions = step_positions(a);
+            let at = positions.get(to).copied().unwrap_or(a.children.len());
+            a.children.insert(at, step);
             Ok((from, to))
         })?;
         self.with_state(handle, |s| {
@@ -377,8 +364,7 @@ impl MacroTag {
         let handle = cx.record.handle;
         let world = &*self.world;
         let element = match self.place_of(handle, key)? {
-            Place::At(place) => cx.with_action(|m, id| {
-                let a = m.action(id).ok_or_else(|| key_error(id))?;
+            Place::At(place) => cx.with_settings(|_, a| {
                 step_at(a, place)
                     .cloned()
                     .ok_or_else(|| EditorError::NotFound(key.to_string()))
@@ -401,8 +387,7 @@ impl MacroTag {
         let world = &*self.world;
         let place = self.place_of(handle, key)?;
         let element = match &place {
-            Place::At(p) => cx.with_action(|m, id| {
-                let a = m.action(id).ok_or_else(|| key_error(id))?;
+            Place::At(p) => cx.with_settings(|_, a| {
                 step_at(a, *p)
                     .cloned()
                     .ok_or_else(|| EditorError::NotFound(key.to_string()))
@@ -421,18 +406,14 @@ impl MacroTag {
         match (&place, written) {
             (Place::At(p), Some(written)) if noted > 0 => {
                 let p = *p;
-                cx.with_action(|m, id| {
-                    commit(
-                        m,
-                        id,
-                        total,
-                        Some(Box::new(move |a: &mut Element| {
-                            let at = step_positions(a)[p];
-                            a.children[at] = Node::Element(written);
-                        })),
-                    );
-                    Ok(())
-                })?;
+                commit(
+                    cx,
+                    total,
+                    Some(Box::new(move |a: &mut Element| {
+                        let at = step_positions(a)[p];
+                        a.children[at] = Node::Element(written);
+                    })),
+                )?;
             }
             (Place::Gone, Some(written)) => {
                 self.with_state(handle, |s| {
@@ -440,16 +421,10 @@ impl MacroTag {
                         *e = written;
                     }
                 });
-                cx.with_action(|m, id| {
-                    commit(m, id, total, None);
-                    Ok(())
-                })?;
+                commit(cx, total, None)?;
             }
             _ => {
-                cx.with_action(|m, id| {
-                    commit(m, id, total, None);
-                    Ok(())
-                })?;
+                commit(cx, total, None)?;
             }
         }
         match failure {

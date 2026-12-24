@@ -192,8 +192,6 @@ impl RustEditorBackend {
         Some(BaseState {
             activation: data.activation,
             label: data.label.clone(),
-            is_root: false,
-            enumeration_index: 0,
             root_error: Some(no_attribute("root_action").detail().to_owned()),
             detached: true,
         })
@@ -246,11 +244,6 @@ impl RustEditorBackend {
             BaseProp::UserFeedback => json!([]),
             BaseProp::IsValid => json!(true),
             BaseProp::Id => json!(id),
-            BaseProp::SequenceIndex => json!(0),
-            BaseProp::RootActionId => return Some(Err(no_attribute("root_action"))),
-            BaseProp::LastInContainer => {
-                return Some(Err(no_attribute("is_last_action_in_container")))
-            }
             BaseProp::ActionBehavior => json!("axis"),
             BaseProp::Note => return Some(Err(key_error("note"))),
         }))

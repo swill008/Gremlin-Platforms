@@ -62,17 +62,30 @@ pub(super) fn index_of(row: i64, len: usize) -> Option<usize> {
         .then(|| usize::try_from(at).unwrap_or(0))
 }
 
-/// Applies the edits: the change to the element (counted once by the profile) and the
-/// rest of the count (`_pad`: at least `total` edits).
-pub(super) fn commit(m: &mut ProfileModel, id: &str, total: usize, change: Option<Change<'_>>) {
-    let mut left = total;
+/// Applies the edits: the change to the draft's settings, and the edit count (`_pad`: at
+/// least `total` edits, and one for a change).
+pub(super) fn commit(
+    cx: &CallCx<'_>,
+    total: usize,
+    change: Option<Change<'_>>,
+) -> Result<(), EditorError> {
+    let mut count = total;
     if let Some(change) = change {
-        m.edit_action(id, change);
-        left = left.saturating_sub(1);
+        cx.write_settings(|_, a| {
+            change(a);
+            Ok(())
+        })?;
+        count = count.max(1);
     }
-    for _ in 0..left {
-        m.note_edit();
+    if count > 0 {
+        cx.backend.with_profile(|m| {
+            for _ in 0..count {
+                m.note_edit();
+            }
+            Ok(())
+        })?;
     }
+    Ok(())
 }
 
 /// A change to the macro's element.

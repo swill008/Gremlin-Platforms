@@ -107,8 +107,7 @@ impl MapToKeyboardCalls {
 
     /// `kb_keys`: the names of the keys the action holds.
     pub fn keys(&self, cx: &CallCx<'_>) -> Result<Vec<String>, EditorError> {
-        cx.with_action(|m, id| {
-            let action = super::rest_world::action_of(m, id)?;
+        cx.with_settings(|_, action| {
             Ok(self
                 .held(action)?
                 .iter()
@@ -144,22 +143,20 @@ impl MapToKeyboardCalls {
     /// `kb_write` (`data.keys = ...`): the action's keys are `codes`, in order.
     pub fn write(&self, cx: &CallCx<'_>, codes: &[KeyCode]) -> Result<(), EditorError> {
         let keys = self.keys_of_codes(codes)?;
-        cx.with_action(|m, id| {
-            m.edit_action(id, |a| {
-                a.children
-                    .retain(|n| !matches!(n, Node::Element(e) if e.tag == "input"));
-                for key in &keys {
-                    let mut input = Element::new("input");
-                    push_all(
-                        &mut input,
-                        [
-                            int_prop("scan-code", &PyInt::from_i64(i64::from(key.scan_code()))),
-                            bool_prop("is-extended", key.is_extended()),
-                        ],
-                    );
-                    a.children.push(Node::Element(input));
-                }
-            });
+        cx.write_settings(|_, a| {
+            a.children
+                .retain(|n| !matches!(n, Node::Element(e) if e.tag == "input"));
+            for key in &keys {
+                let mut input = Element::new("input");
+                push_all(
+                    &mut input,
+                    [
+                        int_prop("scan-code", &PyInt::from_i64(i64::from(key.scan_code()))),
+                        bool_prop("is-extended", key.is_extended()),
+                    ],
+                );
+                a.children.push(Node::Element(input));
+            }
             Ok(())
         })
     }

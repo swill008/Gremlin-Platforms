@@ -10,18 +10,17 @@ use std::path::Path;
 
 use gremlin_core::action_write::py_uuid;
 use gremlin_core::file_refs::Kept;
-use gremlin_core::profile_model::library_ops::ItemRef;
 
 use crate::profile_qml::with_open;
 
 use super::CallCx;
 
 /// The id of the device the editor's input belongs to: a stick, the Keyboard, OSC or the
-/// Logical Device, lower case with dashes. None: the input is gone.
+/// Logical Device, lower case with dashes. None: no start reaches the box, or its input is gone.
 fn device_of(cx: &CallCx<'_>) -> Option<String> {
-    with_open(cx.port(), |m| match &cx.record.at.item {
-        ItemRef::Input(key) => py_uuid(&key.device_id),
-        ItemRef::Draft(draft) => m.draft(*draft).and_then(|d| py_uuid(&d.item().device_id)),
+    with_open(cx.port(), |m| {
+        m.item_input(&cx.record.item)
+            .and_then(|input| py_uuid(&input.device_id))
     })
     .flatten()
 }
@@ -42,7 +41,7 @@ mod tests {
 
     use serde_json::json;
 
-    use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
+    use gremlin_core::profile_model::{LoadContext, ProfileModel};
 
     use super::super::tests::FakeWorld;
     use super::super::*;
@@ -57,22 +56,22 @@ mod tests {
             )
         };
         format!(
-            "<profile version=\"16\"><inputs><input><device-id>{device}</device-id>\
+            "<profile version=\"17\"><inputs><input><device-id>{device}</device-id>\
              <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-             </action-configuration></input></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>\
+             <binding id=\"s\"><behavior>button</behavior><connect id=\"c\" to=\"a\"/></binding>\
+             </input></inputs><settings><startup-mode>Default</startup-mode>\
+             <macro-default-delay>0.05</macro-default-delay></settings><library>\
              <action id=\"a\" type=\"play-sound\">{}{}{}</action>\
-             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>\
              </library><modes><mode>Default</mode></modes></profile>",
             prop("filename", "string", ""),
             prop("volume", "int", "50"),
             prop("activation-mode", "string", "press"),
-            prop("activation-mode", "string", "disallowed"),
         )
     }
 
-    /// The editor of the Play Sound action, and the world's notes.
+    /// The editor of the Play Sound box's draft, and the world's notes.
     fn open(device: &str) -> (Arc<FakePort>, RustEditorBackend, Handle) {
+        gremlin_actions::registry::install();
         let model = ProfileModel::load(&profile(device), None, &LoadContext::default()).unwrap();
         let port = Arc::new(FakePort::new(Some(model)));
         let world = Arc::new(FakeWorld {
@@ -81,21 +80,8 @@ mod tests {
             trace_on: Mutex::new(false),
         });
         let backend = RustEditorBackend::new(port.clone(), world);
-        let at = with_open(&*port, |m| {
-            let input = m.inputs().next().unwrap();
-            BindingAt {
-                item: ItemRef::Input(InputKey::of(input)),
-                root: "r".to_owned(),
-            }
-        })
-        .unwrap();
-        let node = (0..backend.tree(&at).tree().nodes().len())
-            .find(|n| {
-                let h = backend.open_editor(&at, *n, 0).unwrap();
-                backend.record(h).unwrap().tag == "play-sound"
-            })
-            .unwrap();
-        let handle = backend.open_editor(&at, node, 0).unwrap();
+        let draft = with_open(&*port, |m| m.open_box_draft("a").unwrap()).unwrap();
+        let handle = backend.open_box_editor(draft).unwrap();
         (port, backend, handle)
     }
 

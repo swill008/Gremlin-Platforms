@@ -3,26 +3,27 @@
 //! The action editors' backend (ACT-HOSTS part 2; typed calls,
 //! `claude/plans/action-editor-typed-calls.md`): what the editor models
 //! (`action_editor_models.rs`) read and write, over the open profile (`ProfilePort`) and each
-//! binding's action tree (`profile_qml::action_tree::BindingTree`).
+//! box's settings draft (16 S127: a box's dialog edits a copy of its settings; OK is the
+//! profile's, EDBACK's `box_ok`).
 //!
 //! Shape:
-//! - An editor is opened for a node of a binding's tree ([`RustEditorBackend::open_editor`]):
-//!   its [`Record`] keeps the binding, the node, the action and the input's enumeration
-//!   index. [`RustEditorBackend::close_editor`] lets it go.
+//! - An editor is opened for a box draft ([`RustEditorBackend::open_box_editor`]): its
+//!   [`Record`] keeps the draft and the box. [`RustEditorBackend::close_editor`] lets it go.
 //! - The calls every editor shares are typed methods by the editor's handle ([`base_calls`]).
 //!   An action type's own calls are typed methods of its family's object, kept by type
 //!   ([`RustEditorBackend::set_family`], each family's accessor such as
 //!   [`RustEditorBackend::xbox`]) and reached through [`RustEditorBackend::on_editor`] or the
 //!   models' [`editor_call`]. An action type that follows its editors' opening and closing
 //!   registers [`TagCalls`] hooks for its tag ([`RustEditorBackend::register_tag`]).
-//! - A table-driven editor's fields are read from and written to the action's XML by
+//! - A table-driven editor's fields are read from and written to the draft's settings by
 //!   [`fields`].
 //! - What lies outside the profile (device names, settings, the WINDOW trace, the Qt
-//!   timer, the editor objects) is the [`EditorWorld`] the app gives.
+//!   timer) is the [`EditorWorld`] the app gives.
+//! - The names, forms and icons of the kinds are the registry's
+//!   ([`gremlin_core::action_registry`]).
 //!
-//! Locks: no lock of the backend is held across a call into the port or the world (an
-//! editor redraw re-enters [`open_editor`](RustEditorBackend::open_editor)); the profile is
-//! read and edited inside `ProfilePort::with_profile` only.
+//! Locks: no lock of the backend is held across a call into the port or the world; the
+//! profile is read and edited inside `ProfilePort::with_profile` only.
 
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
@@ -31,17 +32,16 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
-use gremlin_core::action_tree::KNOWN_TAGS;
+use gremlin_core::action_registry;
 use gremlin_core::event::InputType;
-use gremlin_core::health::action_name;
-use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::flow;
+use gremlin_core::profile_model::library_ops::{DraftId, ItemRef};
 use gremlin_core::profile_model::{CreateEnv, ProfileModel};
 use gremlin_core::profile_xml::Element;
 
 use crate::action_editor_host::Handle;
+use crate::action_editors::offered::{offered_kinds, OfferedKinds};
 use crate::editor_error::EditorError;
-use crate::profile_qml::action_tree::BindingTree;
-use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod axis_pair;
@@ -55,7 +55,6 @@ pub mod map_to_logical_device;
 pub mod map_to_xbox;
 pub mod merge_axis;
 pub mod play_sound;
-pub mod reference;
 pub mod registry;
 pub mod response_curve;
 pub mod rest_world;
@@ -78,10 +77,9 @@ pub trait EditorWorld: Send + Sync {
     fn device_name(&self, guid: &str) -> String;
     /// `references.input_label(kind, ident, guid)`.
     fn input_label(&self, kind: InputType, ident: i64, guid: &str) -> String;
-    /// Options' "action-priorities" setting, as JSON.
+    /// Options' "action-priorities" setting, as JSON: [`RustEditorBackend::offered`] reads the
+    /// person's order and hidden kinds through it.
     fn action_priorities(&self) -> Value;
-    /// `PluginManager().type_action_map[behavior]`: (name, tag) in the plugin order.
-    fn actions_for(&self, behavior: InputType) -> Vec<(String, String)>;
     /// `QtCore.QFile("core_plugins:" + relative).fileName()`.
     fn plugin_file(&self, relative: &str) -> String;
     /// `QtCore.QFile("qml:" + relative).fileName()`: a file of the program's `qml` folder.
@@ -93,9 +91,12 @@ pub trait EditorWorld: Send + Sync {
     fn create_env_for(&self, _tag: &str, behavior: InputType) -> CreateEnv {
         self.create_env(behavior)
     }
-    /// A new action's own start (Map to vJoy and the axis pairs; 05 S115), inside the profile
-    /// lock: the world must not call the port.
-    fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
+    /// A new box's own start (Map to vJoy 05 S115; Merge Axis and Dual Axis Deadzone "<name> N"
+    /// 05 S120; Map to Logical Device 06 S92), inside the profile's lock: the world must not
+    /// call the port. It reads what the box is for from the model: the input of the first start
+    /// that reaches it (`FlowGraph::of(model.document()).starts_reaching(action)`, first in
+    /// order), else its `<lane mode>`.
+    fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str);
     /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries. The
     /// owner is `gremlin_actions::action_feedback::feedback_json(model, action, facts)`; the
     /// world supplies the `FeedbackFacts` (a file is readable, ViGEm, Windows speech, the
@@ -108,12 +109,6 @@ pub trait EditorWorld: Send + Sync {
     /// `QTimer.singleShot(0, lambda: signal.<name>.emit(arg))`: the notice once the
     /// current slot has returned.
     fn later(&self, name: &str, arg: i64);
-    /// The binding's tree changed: its editors are made again and the binding model sends
-    /// `rootActionChanged`.
-    fn binding_redrawn(&self, at: &BindingAt);
-    /// The editor objects' addresses of these nodes of the binding (QML gets their
-    /// `QObject`s from `getActions`).
-    fn editor_objects(&self, at: &BindingAt, nodes: &[usize]) -> Vec<u64>;
     /// Copies the sound `source` into the `sounds` folder of the device with this id (made as
     /// other saves make it) and gives the file name kept there (03 S152). `Err` is the
     /// words that say why nothing was copied.
@@ -167,23 +162,26 @@ pub fn editor_call<T>(
     }
 }
 
-/// One open editor: the binding, node and action it edits, and the work it has pending.
+/// One open editor: the box draft it edits (16 S127, S128: one record per box draft).
 #[derive(Debug, Clone)]
 pub struct Record {
     pub handle: Handle,
+    /// The box's kind (its `type`): what `TagCalls` and `open_handles` go by.
     pub tag: String,
-    pub at: BindingAt,
-    /// The node of the binding's tree (its sequence index).
-    pub node: usize,
-    /// The parent's node (None: the root).
-    pub parent: Option<usize>,
+    /// Always `ItemRef::Draft` of the box draft the form was opened with (contract 3.5).
+    pub item: ItemRef,
+    /// The box's id.
     pub action: String,
-    /// The binding model's `InputItemModel` parent's enumeration index (0 without one).
-    pub enumeration_index: i64,
-    /// The action `library_create` made, for `data.insert_action`.
-    pub pending: Option<String>,
-    /// Ids a rule took out of a list, for the `library.release` that follows.
-    pub released: Vec<String>,
+}
+
+impl Record {
+    /// The draft this editor edits (None only for a record a test builds by hand).
+    pub fn draft(&self) -> Option<DraftId> {
+        match &self.item {
+            ItemRef::Draft(draft) => Some(*draft),
+            ItemRef::Input(_) => None,
+        }
+    }
 }
 
 /// What an action type's own calls get: the backend and the record of the editor called.
@@ -201,18 +199,77 @@ impl CallCx<'_> {
         &*self.backend.world
     }
 
-    /// Runs `f` over the open profile and this editor's action.
-    pub fn with_action<T>(
-        &self,
-        f: impl FnOnce(&mut ProfileModel, &str) -> Result<T, EditorError>,
-    ) -> Result<T, EditorError> {
-        let action = self.record.action.clone();
-        with_open(self.port(), |m| f(m, &action)).unwrap_or_else(|| Err(EditorError::NoProfile))
+    /// The draft's settings now, a copy: the box's `<action id type>` and its settings, never its
+    /// `<place>`, `<connect>` or `<lane>` ([`flow::settings_of`]).
+    pub fn settings(&self) -> Result<Element, EditorError> {
+        self.with_settings(|_, settings| Ok(settings.clone()))
     }
 
-    /// The editor's action behavior (its own or its parent's).
+    /// Reads the open profile with the draft's settings beside it (what reaches the box, the
+    /// modes, other boxes).
+    pub fn with_settings<T>(
+        &self,
+        f: impl FnOnce(&ProfileModel, &Element) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
+        let draft = self.draft()?;
+        with_open(self.port(), |m| {
+            let settings = m
+                .draft_settings(draft)
+                .cloned()
+                .ok_or_else(|| key_error(&self.record.action))?;
+            f(m, &settings)
+        })
+        .unwrap_or_else(|| Err(EditorError::NoProfile))
+    }
+
+    /// Edits a copy of the draft's settings; when `f` answers Ok the copy becomes the draft's
+    /// ([`ProfileModel::set_draft_settings`]). Nothing reaches the box until OK (05 S21,
+    /// 16 S127).
+    pub fn write_settings<T>(
+        &self,
+        f: impl FnOnce(&ProfileModel, &mut Element) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
+        let draft = self.draft()?;
+        with_open(self.port(), |m| {
+            let mut settings = m
+                .draft_settings(draft)
+                .cloned()
+                .ok_or_else(|| key_error(&self.record.action))?;
+            let answer = f(m, &mut settings)?;
+            m.set_draft_settings(draft, settings);
+            Ok(answer)
+        })
+        .unwrap_or_else(|| Err(EditorError::NoProfile))
+    }
+
+    /// How many of the box's connections leave from points that settings `after` no longer have
+    /// (16 S23; 05 S49, S192): the live box's `points_of(box)` counts for every point not in
+    /// `action_registry::point_names(tag, after)`.
+    pub fn connections_lost_by(&self, after: &Element) -> Result<u32, EditorError> {
+        let id = &self.record.action;
+        with_open(self.port(), |m| {
+            let action = m.action(id).ok_or_else(|| key_error(id))?;
+            let kind = action.attribute("type").unwrap_or_default();
+            let whole = flow::with_settings(action, after);
+            let kept = action_registry::point_names(kind, &whole);
+            Ok(m.points_of(id)
+                .into_iter()
+                .filter(|(point, _)| !kept.contains(point))
+                .map(|(_, count)| count)
+                .sum::<u32>())
+        })
+        .unwrap_or_else(|| Err(EditorError::NoProfile))
+    }
+
+    /// The box's input type name (L6): see [`RustEditorBackend::behavior_of`].
     pub fn behavior(&self) -> Result<String, EditorError> {
         self.backend.behavior_of(&self.record)
+    }
+
+    fn draft(&self) -> Result<DraftId, EditorError> {
+        self.record
+            .draft()
+            .ok_or_else(|| EditorError::Internal("this editor has no box draft".into()))
     }
 }
 
@@ -236,7 +293,6 @@ pub struct RustEditorBackend {
     port: Arc<dyn ProfilePort>,
     world: Arc<dyn EditorWorld>,
     records: Mutex<HashMap<Handle, Record>>,
-    trees: Mutex<HashMap<String, BindingTree>>,
     tags: Mutex<HashMap<String, Arc<dyn TagCalls>>>,
     /// The properties the XML writer leaves out but the action keeps, per action id
     /// (`fields` module docs).
@@ -256,102 +312,40 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The editor QML file of each action type, under the plugins folder.
+/// The editor QML file of a kind, under the plugins folder: the declaration's `form` without its
+/// `action_plugins/` prefix (L7). None for a tag the registry doesn't declare.
 pub fn qml_file(tag: &str) -> Option<&'static str> {
-    Some(match tag {
-        "axis-delta" => "axis_delta/AxisDeltaAction.qml",
-        "axis-sensitivity" => "axis_sensitivity/AxisSensitivityAction.qml",
-        "chain" => "chain/ChainAction.qml",
-        "change-mode" => "change_mode/ChangeModeAction.qml",
-        "condition" => "condition/ConditionAction.qml",
-        "description" => "description/DescriptionAction.qml",
-        "double-tap" => "double_tap/DoubleTapAction.qml",
-        "dual-axis-deadzone" => "dual_axis_deadzone/DualAxisDeadzoneAction.qml",
-        "hat-buttons" => "hat_buttons/HatButtonsAction.qml",
-        "load-profile" => "load_profile/LoadProfileAction.qml",
-        "macro" => "macro/MacroAction.qml",
-        "map-to-keyboard" => "map_to_keyboard/MapToKeyboardAction.qml",
-        "map-to-logical-device" => "map_to_logical_device/MapToLogicalDeviceAction.qml",
-        "map-to-mouse" => "map_to_mouse/MapToMouseAction.qml",
-        "map-to-vjoy" => "map_to_vjoy/MapToVjoyAction.qml",
-        "map-to-xbox" => "map_to_xbox/MapToXboxAction.qml",
-        "merge-axis" => "merge_axis/MergeAxisAction.qml",
-        "pause-resume" => "pause_resume/PauseResumeAction.qml",
-        "play-sound" => "play_sound/PlaySoundAction.qml",
-        "reference" => "reference/ReferenceAction.qml",
-        "response-curve" => "response_curve/ResponseCurveAction.qml",
-        "run-command" => "run_command/RunCommandAction.qml",
-        "send-osc" => "send_osc/SendOscAction.qml",
-        "smart-toggle" => "smart_toggle/SmartToggleAction.qml",
-        "split-axis" => "split_axis/SplitAxisAction.qml",
-        "tempo" => "tempo/TempoAction.qml",
-        "text-to-speech" => "text_to_speech/TextToSpeechAction.qml",
-        _ => return None,
-    })
+    let form = action_registry::get(tag)?.form;
+    Some(form.strip_prefix(FORM_PREFIX).unwrap_or(form))
 }
 
-/// Each action type's icon (the class attribute `icon`; an unknown type has none).
+/// The folder every declaration's `form` starts with.
+pub const FORM_PREFIX: &str = "action_plugins/";
+
+/// A kind's editor file through the world: the declaration's form without its `action_plugins/`
+/// prefix, joined by `plugin_file`.
+pub fn form_file(world: &dyn EditorWorld, tag: &str) -> Option<String> {
+    qml_file(tag).map(|relative| world.plugin_file(relative))
+}
+
+/// A kind's icon (the declaration's; an unknown kind has none).
 pub fn icon(tag: &str) -> &'static str {
-    match tag {
-        "axis-delta" => "\u{f303}",
-        "axis-sensitivity" => "\u{f552}",
-        "chain" => "\u{f813}",
-        "change-mode" => "\u{f544}",
-        "condition" => "\u{f109}",
-        "description" => "\u{f3b9}",
-        "double-tap" => "\u{f26f}",
-        "dual-axis-deadzone" => "\u{f1de}",
-        "hat-buttons" => "\u{f687}",
-        "load-profile" => "\u{f37b}",
-        "macro" => "\u{f585}",
-        "map-to-keyboard" => "\u{f451}",
-        "map-to-logical-device" => "\u{f6e7}",
-        "map-to-mouse" => "\u{f49b}",
-        "map-to-vjoy" => "\u{f448}",
-        "map-to-xbox" => "\u{f11b}",
-        "merge-axis" => "\u{f85c}",
-        "pause-resume" => "\u{f4c4}",
-        "play-sound" => "\u{f49e}",
-        "reference" => "\u{f470}",
-        "response-curve" => "\u{f18c}",
-        "root" => "\u{f5e2}",
-        "run-command" => "\u{f5c3}",
-        "send-osc" => "\u{f1d8}",
-        "smart-toggle" => "\u{f41e}",
-        "split-axis" => "\u{f859}",
-        "tempo" => "\u{f580}",
-        "text-to-speech" => "\u{f484}",
-        _ => "",
-    }
+    action_registry::get(tag).map_or("", |d| d.icon)
 }
 
-/// An action of a type this program doesn't have: not one of
-/// the plugin tags and not the binding's root.
+/// An action of a kind the registry doesn't declare (16 S5): its editor shows its note.
 pub fn is_unknown(tag: &str) -> bool {
-    tag != "root" && !KNOWN_TAGS.contains(&tag)
+    action_registry::get(tag).is_none()
 }
 
-/// The shown name of an action type (`AbstractActionData.name`).
+/// The shown name of a kind (`AbstractActionData.name`); "Unknown Action" for an undeclared one.
 pub fn display_name(tag: &str) -> String {
-    if KNOWN_TAGS.contains(&tag) {
-        action_name(tag)
-    } else {
+    if is_unknown(tag) {
         "Unknown Action".to_owned()
+    } else {
+        action_registry::shown_name(tag)
     }
 }
-
-/// The tag of an action type by its shown name (`PluginManager().get_class(name)`).
-pub fn tag_of_name(name: &str) -> Option<&'static str> {
-    KNOWN_TAGS.iter().copied().find(|t| action_name(t) == name)
-}
-
-/// Action types with a `start_new` hook.
-const START_NEW: [&str; 4] = [
-    "dual-axis-deadzone",
-    "map-to-logical-device",
-    "map-to-vjoy",
-    "merge-axis",
-];
 
 /// `ActionActivationMode` names by their stored text.
 const ACTIVATIONS: [(&str, &str); 5] = [
@@ -403,7 +397,6 @@ impl RustEditorBackend {
             port,
             world,
             records: Mutex::new(HashMap::new()),
-            trees: Mutex::new(HashMap::new()),
             tags: Mutex::new(HashMap::new()),
             hidden: Mutex::new(HashMap::new()),
             detached: Mutex::new(HashMap::new()),
@@ -413,8 +406,8 @@ impl RustEditorBackend {
     }
 
     /// One typed call of the editor `handle`: `f` over its record. No record is an error
-    /// (the editor was closed); a record whose binding is gone answers None, without an
-    /// error ([`outlived_binding`](Self::outlived_binding)).
+    /// (the editor was closed); a record whose draft or box is gone answers None, without an
+    /// error ([`outlived_draft`](Self::outlived_draft)).
     pub fn on_editor<T>(
         &self,
         handle: Handle,
@@ -423,7 +416,7 @@ impl RustEditorBackend {
         let Some(record) = self.record(handle) else {
             return Err(key_error(&handle.to_string()));
         };
-        if self.outlived_binding(&record) {
+        if self.outlived_draft(&record) {
             return Ok(None);
         }
         f(&CallCx {
@@ -468,55 +461,25 @@ impl RustEditorBackend {
         lock(&self.tags).insert(tag.to_owned(), calls);
     }
 
-    /// The binding's tree as the editors last saw it (built on first use).
-    pub fn tree(&self, at: &BindingAt) -> BindingTree {
-        if let Some(t) = lock(&self.trees).get(&at.root) {
-            return t.clone();
-        }
-        let tree = BindingTree::new(&*self.port, at.clone());
-        lock(&self.trees).insert(at.root.clone(), tree.clone());
-        tree
-    }
-
-    /// Builds the binding's tree again from the profile (after an edit made elsewhere: the
-    /// binding model's Treat as).
-    pub fn sync_tree(&self, at: &BindingAt) {
-        let mut tree = self.tree(at);
-        tree.sync_data(&*self.port);
-        self.put_tree(tree);
-    }
-
-    fn put_tree(&self, tree: BindingTree) {
-        lock(&self.trees).insert(tree.at().root.clone(), tree);
-    }
-
-    /// Opens an editor for the node `node` of the binding `at`:
-    /// its handle, or None when the binding's tree has no such node.
-    pub fn open_editor(
-        &self,
-        at: &BindingAt,
-        node: usize,
-        enumeration_index: i64,
-    ) -> Option<Handle> {
-        let tree = self.tree(at);
-        let n = tree.tree().node(node).ok()?.clone();
-        let tag = with_open(&*self.port, |m| {
-            m.action(&n.action)
-                .and_then(|a| a.attribute("type").map(str::to_owned))
+    /// Opens the editor of an open box draft: its handle (a new one each call), or None when no
+    /// such draft is open. The kind is the box's `type`; `TagCalls::opened` runs as it did.
+    pub fn open_box_editor(&self, draft: DraftId) -> Option<Handle> {
+        let (action, tag) = with_open(&*self.port, |m| {
+            let id = m.draft_box(draft)?.to_owned();
+            let tag = m
+                .action(&id)?
+                .attribute("type")
+                .map(str::to_owned)
+                .unwrap_or_default();
+            Some((id, tag))
         })
-        .flatten()
-        .unwrap_or_default();
+        .flatten()?;
         let handle = self.next.fetch_add(1, Ordering::Relaxed);
         let record = Record {
             handle,
             tag,
-            at: at.clone(),
-            node,
-            parent: n.parent,
-            action: n.action,
-            enumeration_index,
-            pending: None,
-            released: Vec::new(),
+            item: ItemRef::Draft(draft),
+            action,
         };
         lock(&self.records).insert(handle, record.clone());
         if let Some(calls) = self.tag_calls(&record.tag) {
@@ -558,56 +521,26 @@ impl RustEditorBackend {
         handles
     }
 
-    fn update_record(&self, record: &Record) {
-        if let Some(r) = lock(&self.records).get_mut(&record.handle) {
-            *r = record.clone();
-        }
-    }
-
     fn tag_calls(&self, tag: &str) -> Option<Arc<dyn TagCalls>> {
         lock(&self.tags).get(tag).cloned()
     }
 
-    /// The tag's own (Axis Delta, Hat Buttons: "button"; Root: the
-    /// binding's), else the parent editor's.
+    /// The input type of the box the editor edits: what reaches it (`input_type_of`, 16 S6,
+    /// 05 S164), else the first input its kind accepts, else a button.
+    pub fn input_type_for(&self, record: &Record) -> InputType {
+        let known = with_open(&*self.port, |m| m.input_type_of(&record.action)).flatten();
+        known
+            .or_else(|| action_registry::get(&record.tag).and_then(|d| d.inputs.first().copied()))
+            .unwrap_or(InputType::JoystickButton)
+    }
+
+    /// The box's input type name (`actionBehavior`): Axis Delta and Hat as Buttons answer
+    /// "button" whatever reaches them.
     pub fn behavior_of(&self, record: &Record) -> Result<String, EditorError> {
-        match record.tag.as_str() {
-            "axis-delta" | "hat-buttons" => return Ok("button".to_owned()),
-            "root" => {
-                let item = crate::profile_qml::bindings::ItemBinding::new(record.at.clone(), None);
-                return Ok(item.behavior(&*self.port));
-            }
-            _ => {}
+        if matches!(record.tag.as_str(), "axis-delta" | "hat-buttons") {
+            return Ok("button".to_owned());
         }
-        let Some(parent) = record.parent else {
-            return Err(EditorError::Refused(
-                "No action with sequence index None exists".into(),
-            ));
-        };
-        let tree = self.tree(&record.at);
-        let node = tree
-            .tree()
-            .node(parent)
-            .map_err(|e| gremlin_err(&e))?
-            .clone();
-        let tag = with_open(&*self.port, |m| {
-            m.action(&node.action)
-                .and_then(|a| a.attribute("type").map(str::to_owned))
-        })
-        .flatten()
-        .unwrap_or_default();
-        let parent_record = Record {
-            handle: 0,
-            tag,
-            at: record.at.clone(),
-            node: parent,
-            parent: node.parent,
-            action: node.action,
-            enumeration_index: record.enumeration_index,
-            pending: None,
-            released: Vec::new(),
-        };
-        self.behavior_of(&parent_record)
+        Ok(self.input_type_for(record).name().to_owned())
     }
 
     fn with_profile<T>(
@@ -616,43 +549,82 @@ impl RustEditorBackend {
     ) -> Result<T, EditorError> {
         with_open(&*self.port, f).unwrap_or_else(|| Err(EditorError::NoProfile))
     }
+}
 
-    fn redraw(&self, at: &BindingAt) {
-        self.world.binding_redrawn(at);
+impl RustEditorBackend {
+    /// The editor's draft or box is no longer there (OK or Cancel closed the dialog, the box was
+    /// deleted) while the editor object still lives: Qt frees it a moment later, and its QML may
+    /// read it once more in between (`Qt.callLater` in `MapToXboxAction.qml`). The model holds
+    /// its own data object, so those reads work and log nothing; here they answer nothing, also
+    /// without a log line.
+    fn outlived_draft(&self, record: &Record) -> bool {
+        match record.draft() {
+            None => true,
+            Some(draft) => {
+                with_open(&*self.port, |m| m.draft_box(draft).is_none()).unwrap_or(false)
+            }
+        }
     }
 }
 
 impl RustEditorBackend {
-    /// The editor's binding is no longer in the profile (its pane's draft was discarded or
-    /// committed, the input lost the binding) while the editor object still lives: Qt frees
-    /// it a moment later, and its QML may read it once more in between (`Qt.callLater` in
-    /// `MapToXboxAction.qml`). The model holds its own data object, so those reads
-    /// work and log nothing; here they answer nothing, also without a log line.
-    fn outlived_binding(&self, record: &Record) -> bool {
-        with_open(&*self.port, |m| record.at.binding(m).is_none()).unwrap_or(false)
+    /// What a new box of `kind` for `input` reads from the program (05 S164):
+    /// `EditorWorld::create_env_for`, so a Map to Logical Device first makes the Logical Device's
+    /// control of its type. Call it before the profile's lock (R7). `input`: the type the caller
+    /// offered kinds for.
+    pub fn new_box_env(&self, kind: &str, input: InputType) -> CreateEnv {
+        self.world.create_env_for(kind, input)
+    }
+
+    /// A just-made box's own start (05 S115, S120; 06 S92): `EditorWorld::start_new` for its
+    /// kind. Call it inside the same `record_step` (or `edit_step`) closure as `add_box` /
+    /// `add_box_after`: the box and its start are one step.
+    pub fn start_new_box(&self, model: &mut ProfileModel, box_id: &str) {
+        let tag = model
+            .action(box_id)
+            .and_then(|a| a.attribute("type").map(str::to_owned))
+            .unwrap_or_default();
+        self.world.start_new(model, &tag, box_id);
+    }
+
+    /// The kinds the Add Action Menu offers for `input` (None: every kind), with the person's
+    /// order (`world.action_priorities()`) and whether a vJoy output exists. Outside the profile's
+    /// lock (R7).
+    pub fn offered(&self, input: Option<InputType>) -> OfferedKinds {
+        let priority = self.world.action_priorities();
+        let vjoy_output = self
+            .world
+            .create_env(input.unwrap_or(InputType::JoystickButton))
+            .vjoy_first
+            .is_some();
+        offered_kinds(input, vjoy_output, &priority)
     }
 }
 
-/// Hat Buttons' `actionsDroppedBy(count)`: how many
-/// of its actions a change to `count` buttons would drop.
-pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, EditorError> {
-    cx.with_action(|m, id| {
-        let a = m.action(id).ok_or_else(|| key_error(id))?;
-        Ok(fields::hat_dropped_by(m, a, count))
-    })
+/// How many connections a Hat as Buttons box with `count` buttons would lose (05 S49): the
+/// box's connections that leave from directions it no longer has.
+pub fn hat_connections_lost_by(cx: &CallCx<'_>, count: i64) -> Result<i64, EditorError> {
+    let mut after = cx.settings()?;
+    fields::set_hat_count(&mut after, count)?;
+    cx.connections_lost_by(&after).map(i64::from)
 }
 
-/// Hat Buttons' `buttonCount = count`: whether the data changed.
+/// How many connections a Chain with `steps` steps would lose (16 S23; 05 S192).
+pub fn chain_connections_lost_by(cx: &CallCx<'_>, steps: i64) -> Result<i64, EditorError> {
+    let mut after = cx.settings()?;
+    fields::set_property(&mut after, "steps", "int", &steps.to_string());
+    cx.connections_lost_by(&after).map(i64::from)
+}
+
+/// Hat Buttons' `buttonCount = count`: whether the draft's settings changed.
 pub fn hat_set_button_count(cx: &CallCx<'_>, count: i64) -> Result<bool, EditorError> {
-    cx.with_action(|m, id| {
-        let a = m.action(id).ok_or_else(|| key_error(id))?;
-        let now = gremlin_core::action_write::read_int(a, "button-count").and_then(|i| i.as_i64());
+    cx.write_settings(|_, settings| {
+        let now =
+            gremlin_core::action_write::read_int(settings, "button-count").and_then(|i| i.as_i64());
         if now == Some(count) {
             return Ok(false);
         }
-        let mut new = a.clone();
-        fields::set_hat_count(&mut new, count)?;
-        m.edit_action(id, |a| *a = new);
+        fields::set_hat_count(settings, count)?;
         Ok(true)
     })
 }
