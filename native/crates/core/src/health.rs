@@ -25,7 +25,7 @@ use crate::wiring::LogicalDevice;
 
 /// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
 /// the toolbar's number and the window's top line counts it by itself (01 S208).
-pub const CHECKS: [&str; 7] = [
+pub const CHECKS: [&str; 8] = [
     "notFound",
     "usedTwice",
     "noBindings",
@@ -33,6 +33,7 @@ pub const CHECKS: [&str; 7] = [
     "notLinked",
     loops::CHECK,
     boxes::UNREADABLE,
+    boxes::NO_MODE,
 ];
 
 /// A check's label (`LABELS`).
@@ -45,6 +46,7 @@ pub fn label(check: &str) -> &'static str {
         "notLinked" => "Not linked",
         loops::CHECK => loops::LABEL,
         boxes::UNREADABLE => boxes::UNREADABLE_LABEL,
+        boxes::NO_MODE => boxes::NO_MODE_LABEL,
         _ => "",
     }
 }
@@ -65,6 +67,7 @@ pub fn fix(check: &str) -> &'static str {
         "notLinked" => "You don't have to link it.",
         loops::CHECK => loops::FIX,
         boxes::UNREADABLE => boxes::UNREADABLE_FIX,
+        boxes::NO_MODE => boxes::NO_MODE_FIX,
         _ => "",
     }
 }
@@ -1073,15 +1076,23 @@ pub fn loop_findings(lines: &[loops::LoopLine]) -> Vec<Finding> {
         .collect()
 }
 
-/// The box checks' findings, one per line, in the lines' order (16 S5). Like the loop lines they
-/// belong to profile lines: the owner of the window's results puts each on its binding's row.
+/// The box checks' findings, one per line, in the lines' order (16 S5, 04 S46). Like the loop
+/// lines they belong to profile lines: the owner of the window's results puts each on its
+/// binding's row.
 pub fn box_findings(lines: &[boxes::BoxLine]) -> Vec<Finding> {
     lines
         .iter()
-        .map(|line| Finding {
-            check: line.check,
-            why: boxes::UNREADABLE_WHY.to_owned(),
-            fix: fix(line.check),
+        .map(|line| {
+            let why = if line.check == boxes::UNREADABLE {
+                boxes::UNREADABLE_WHY
+            } else {
+                boxes::NO_MODE_WHY
+            };
+            Finding {
+                check: line.check,
+                why: why.to_owned(),
+                fix: fix(line.check),
+            }
         })
         .collect()
 }

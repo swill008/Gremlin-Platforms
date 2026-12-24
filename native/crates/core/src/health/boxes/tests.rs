@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Health's box lines (16 S5). Old code: no check, no label.
+//! Health's box lines (16 S5, 04 S46). Old code: no check, no label.
 
 use std::sync::Arc;
 
@@ -21,6 +21,7 @@ const FILE: &str = r#"<profile version="17"><inputs>
 </library><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><modes><mode>Default</mode></modes></profile>"#;
 
 const VJOY: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+const CHANGE: &str = "aaaaaaaa-0000-4000-8000-000000000002";
 
 /// Rules where Map to vJoy's settings can't be read (its hook can't load it), Change Mode and
 /// Description are read.
@@ -41,20 +42,29 @@ fn model(vjoy_rule: fn(&crate::profile_xml::Element) -> Vec<String>) -> ProfileM
     ProfileModel::load(FILE, None, &ctx).unwrap()
 }
 
-/// 16 S5: a box whose settings can't be read is one line for the binding that reaches it; the
-/// bindings of boxes that are read get none.
+fn is_change_mode(a: &crate::profile_xml::Element) -> bool {
+    a.attribute("type") == Some("change-mode")
+}
+
+/// 16 S5: a box whose settings can't be read is one line for the binding that reaches it, and
+/// a Change Mode with no mode (04 S46) one more; the binding of a box that is read gets none.
 #[test]
-fn an_unreadable_box_is_one_line() {
+fn an_unreadable_box_and_a_change_mode_with_no_mode_are_one_line_each() {
     let model = model(|_| Vec::new());
-    let lines = box_lines_of(model.document(), model.rules());
-    assert_eq!(lines.len(), 1, "{lines:?}");
+    let lines = box_lines_of(model.document(), model.rules(), &is_change_mode);
+    assert_eq!(lines.len(), 2, "{lines:?}");
     assert_eq!(lines[0].check, UNREADABLE);
     assert_eq!(lines[0].start.input_id, "1");
     assert_eq!(lines[0].boxes, [VJOY]);
     assert_eq!(lines[0].names, [action_registry::shown_name("map-to-vjoy")]);
+    assert_eq!(lines[1].check, NO_MODE);
+    assert_eq!(lines[1].start.input_id, "2");
+    assert_eq!(lines[1].boxes, [CHANGE]);
     let found = crate::health::box_findings(&lines);
     assert_eq!(found[0].why, UNREADABLE_WHY);
     assert_eq!(found[0].fix, UNREADABLE_FIX);
+    assert_eq!(found[1].why, NO_MODE_WHY);
+    assert_eq!(found[1].fix, NO_MODE_FIX);
 }
 
 /// An unfinished box (its rule finds an error) is not an unreadable one: it has its own words.
@@ -64,13 +74,15 @@ fn an_unfinished_box_is_not_listed_as_unreadable() {
     assert!(unreadable_boxes(model.document(), model.rules().unwrap()).is_empty());
 }
 
-/// The check comes after the loop check, with its label and fix.
+/// Both checks come after the loop check, with their labels and fixes.
 #[test]
 fn the_box_checks_have_their_labels_and_fixes() {
-    assert_eq!(&crate::health::CHECKS[5..], ["loop", UNREADABLE]);
+    assert_eq!(&crate::health::CHECKS[5..], ["loop", UNREADABLE, NO_MODE]);
     assert_eq!(
         crate::health::label(UNREADABLE),
         "Box settings can't be read"
     );
     assert_eq!(crate::health::fix(UNREADABLE), UNREADABLE_FIX);
+    assert_eq!(crate::health::label(NO_MODE), NO_MODE_LABEL);
+    assert_eq!(crate::health::fix(NO_MODE), NO_MODE_FIX);
 }

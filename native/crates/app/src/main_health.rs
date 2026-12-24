@@ -27,21 +27,27 @@ use gremlin_ui::module_window::CantSend;
 use serde_json::{json, Value};
 
 /// The checks Health's toolbar number counts: a binding whose output isn't found, a binding
-/// whose boxes loop without a Wait box (01 S197, S270) and a binding that reaches a box whose
-/// settings can't be read (16 S5). "Not linked" is no fault.
-const COUNTED: [&str; 3] = [
+/// whose boxes loop without a Wait box (01 S197, S270), a binding that reaches a box whose
+/// settings can't be read (16 S5) and one that reaches a Change Mode with no mode (04 S46).
+/// "Not linked" is no fault.
+const COUNTED: [&str; 4] = [
     "notFound",
     gremlin_core::health::loops::CHECK,
     gremlin_core::health::boxes::UNREADABLE,
+    gremlin_core::health::boxes::NO_MODE,
 ];
 
-/// A profile's box lines (16 S5) with these rules: the one owner the Health window, the
-/// toolbar's number and `health.list` read.
+/// A profile's box lines (16 S5, 04 S46) with these rules: the one owner the Health window, the
+/// toolbar's number, `health.list` and test mode's count read.
 pub(crate) fn box_lines(
     profile: &Profile,
     rules: Option<&gremlin_core::profile_model::ActionRules>,
 ) -> Vec<gremlin_core::health::boxes::BoxLine> {
-    gremlin_core::health::boxes::box_lines_of(profile, rules)
+    gremlin_core::health::boxes::box_lines_of(
+        profile,
+        rules,
+        &gremlin_actions::change_mode::has_no_mode,
+    )
 }
 
 /// The open profiles' rows, each with its findings.

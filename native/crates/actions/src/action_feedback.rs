@@ -119,9 +119,8 @@ fn change_mode(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
         )));
     }
     if needs_target && targets.is_empty() {
-        out.push(Feedback::warning(
-            "You haven't chosen a mode yet, so this action does nothing.",
-        ));
+        // The one owner of the words is Health's line (04 S46).
+        out.push(Feedback::warning(gremlin_core::health::boxes::NO_MODE_WHY));
     }
     out
 }

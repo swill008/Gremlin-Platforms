@@ -510,3 +510,27 @@ fn a_box_whose_settings_cant_be_read_is_listed_and_counts() {
     assert!(!whole_checks.iter().any(|c| c == "unreadableBox"));
     assert_eq!(count, whole + 1, "the line counts in the toolbar's number");
 }
+
+/// 04 S46: a Change Mode Switch with no mode is kept (not unfinished), listed in Health on its
+/// binding's row and counted in the toolbar's number; a Previous needs no mode and is not.
+/// Fails on the old code: no such check.
+#[test]
+fn a_change_mode_switch_with_no_mode_is_listed_and_counts() {
+    let change = |kind: &str| {
+        one_box_xml(
+            "change-mode",
+            &format!(
+                "<property type=\"string\"><name>change-type</name><value>{kind}</value></property>"
+            ),
+        )
+    };
+    let (count, checks) = box_numbers(&change("Switch"));
+    assert_eq!(
+        checks.iter().filter(|c| *c == "noModeChosen").count(),
+        1,
+        "{checks:?}"
+    );
+    let (none, back) = box_numbers(&change("Previous"));
+    assert!(!back.iter().any(|c| c == "noModeChosen"), "{back:?}");
+    assert_eq!(count, none + 1, "the line counts in the toolbar's number");
+}

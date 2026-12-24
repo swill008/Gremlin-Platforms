@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Health's box lines (01 S197; 16 S5): a box of a known kind whose settings can't be read (kept
-//! as written and not run, 16 S5). It is one line per binding that reaches such a box, on the
-//! binding's row, as the loop line is ([`super::loops`]), and counts in the toolbar's number.
-//! This module is the one owner of the line's texts.
+//! Health's box lines (01 S197; 16 S5; 04 S46): a box of a known kind whose settings can't be
+//! read (kept as written and not run, 16 S5), and a Change Mode that needs a mode and has none
+//! (kept and saved, it does nothing, 04 S46). Each is one line per binding that reaches such a
+//! box, on the binding's row, as the loop line is ([`super::loops`]); both count in the
+//! toolbar's number. This module is the one owner of both lines' texts.
 
 use std::collections::HashSet;
 
@@ -23,10 +24,19 @@ pub const UNREADABLE_WHY: &str =
 /// What can be done.
 pub const UNREADABLE_FIX: &str = "Open the box's settings and set them again, or remove the box.";
 
+/// The Change Mode with no mode check's key in [`super::CHECKS`].
+pub const NO_MODE: &str = "noModeChosen";
+/// Its label (a placeholder: the lead's decisions list).
+pub const NO_MODE_LABEL: &str = "Change Mode with no mode";
+/// Why: Change Mode's own warning, the same words in its settings dialog (04 S46).
+pub const NO_MODE_WHY: &str = "You haven't chosen a mode yet, so this action does nothing.";
+/// What can be done (a placeholder: the lead's decisions list).
+pub const NO_MODE_FIX: &str = "Open the box's settings and choose a mode, or remove the box.";
+
 /// One binding that reaches a box a box check flags.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BoxLine {
-    /// The check: [`UNREADABLE`].
+    /// [`UNREADABLE`] or [`NO_MODE`].
     pub check: &'static str,
     pub start: StartRef,
     /// The flagged boxes it reaches, each once, in the order a press first reaches them.
@@ -77,13 +87,26 @@ pub fn unreadable_boxes(profile: &Profile, rules: &ActionRules) -> HashSet<BoxId
         .collect()
 }
 
-/// The lines of the box checks: the unreadable boxes' lines (none without `rules`).
-pub fn box_lines_of(profile: &Profile, rules: Option<&ActionRules>) -> Vec<BoxLine> {
+/// The lines of both box checks: the unreadable boxes' lines (none without `rules`), then the
+/// lines of the boxes `no_mode` names (Change Mode's own rule, owned by the actions crate).
+pub fn box_lines_of(
+    profile: &Profile,
+    rules: Option<&ActionRules>,
+    no_mode: &dyn Fn(&Element) -> bool,
+) -> Vec<BoxLine> {
     let graph = FlowGraph::of(profile);
     let unreadable = rules
         .map(|r| unreadable_boxes(profile, r))
         .unwrap_or_default();
-    box_lines(&graph, UNREADABLE, &unreadable)
+    let mut lines = box_lines(&graph, UNREADABLE, &unreadable);
+    let empty: HashSet<BoxId> = profile
+        .library
+        .iter()
+        .filter(|a| no_mode(a))
+        .filter_map(|a| a.attribute("id").map(str::to_owned))
+        .collect();
+    lines.extend(box_lines(&graph, NO_MODE, &empty));
+    lines
 }
 
 /// The [`WriteEnv`] Health and the Binding Flow Editor read a box's settings with: every key a

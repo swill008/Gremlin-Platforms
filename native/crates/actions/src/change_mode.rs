@@ -152,6 +152,13 @@ pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
     Some((needs_target, targets))
 }
 
+/// A Change Mode whose type needs a target mode (Switch, Temporary, Cycle) and has none: it is
+/// kept and saved, does nothing, and Health lists it (04 S46). Not unfinished.
+pub fn has_no_mode(element: &Element) -> bool {
+    element.attribute("type") == Some("change-mode")
+        && feedback_data(element).is_some_and(|(needs, targets)| needs && targets.is_empty())
+}
+
 /// The data read from XML: "change-type" (required), the `target-mode` nodes,
 /// and the base class's "activation-mode".
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
