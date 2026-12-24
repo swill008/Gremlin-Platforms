@@ -6,6 +6,7 @@
 //! access rights). The Qt-free tester logic reaches these through a trait;
 //! this file is the OS side.
 
+#[cfg(windows)]
 use core::ffi::c_void;
 use std::path::Path;
 
@@ -175,10 +176,23 @@ pub struct HidScan {
 #[cfg(windows)]
 pub use win::{ansi_to_string, directinput_instance_path, hid_scan, process_names};
 
-/// Not Windows: the bytes as UTF-8.
+/// Not Windows: the bytes as UTF-8, stopping at the first NUL like the Windows one.
 #[cfg(not(windows))]
 pub fn ansi_to_string(bytes: &[u8]) -> String {
-    String::from_utf8_lossy(bytes).into_owned()
+    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+    String::from_utf8_lossy(&bytes[..end]).into_owned()
+}
+
+#[cfg(test)]
+mod ansi_tests {
+    use super::ansi_to_string;
+
+    /// Dill's padded device name keeps no NUL padding (on Linux the stub used to keep it).
+    #[test]
+    fn the_stub_cuts_at_the_first_nul() {
+        assert_eq!(ansi_to_string(b"Warthog Stick\0\0\0"), "Warthog Stick");
+        assert_eq!(ansi_to_string(b"\0abc"), "");
+    }
 }
 
 /// Not Windows: nothing is seen.

@@ -707,9 +707,11 @@ impl LogicalDeviceVariable {
         };
         match logical_by_identifier(&input_type, input_id) {
             Some(row) => logical_object(py, &row),
-            None => Err(PyKeyError::new_err(
-                logical_identifier(py, &input_type, input_id)?.unbind(),
-            )),
+            None => {
+                // A one-element tuple: a namedtuple would otherwise spread into two arguments.
+                let identifier = logical_identifier(py, &input_type, input_id)?;
+                Err(PyKeyError::new_err((identifier.unbind(),)))
+            }
         }
     }
 
