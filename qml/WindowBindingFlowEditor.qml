@@ -62,7 +62,7 @@ ApplicationWindow {
     FlowEditor { id: _editor }
     // New items with no drop point land on the grid while Snap to Grid is on (16 S340): Rust is
     // told the grid (0: off) whenever it changes, and once the kept view is read.
-    function _tellGrid() { _editor.setSnapGrid(snapOn ? gridSize : 0) }
+    function _tellGrid() { act("grid.snap", { on: snapOn, size: gridSize }) }
     onSnapOnChanged: _tellGrid()
     onGridSizeChanged: _tellGrid()
 

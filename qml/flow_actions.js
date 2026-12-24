@@ -261,6 +261,13 @@ function list(w) {
           { args: [ onArg ], shortcut: "Ctrl+Shift+'", checked: function() { return w.snapOn } }),
         a("snap.entities", "Snap to Entities", function(args) { return answer(w.setGridPref("snapEntOn", _on(args, w.snapEntOn))) },
           { args: [ onArg ], shortcut: "Ctrl+Shift+;", checked: function() { return w.snapEntOn } }),
+        // Rust's part of Snap to Grid (16 S340): new items with no drop point and imported blocks
+        // land on this grid. The window sends it on open and at every change of Snap to Grid or
+        // the Size; in memory only, never saved, no edit. No menu row.
+        a("grid.snap", "Snap to Grid's grid",
+          function(args) { return answer(w.editor.setSnapGrid(args.on ? Math.round(Number(args.size)) : 0)) },
+          { args: [ arg("on", "bool", true, "Snap to Grid is on."),
+                    arg("size", "int", true, "The grid's size, chart units.") ] }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
         a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },

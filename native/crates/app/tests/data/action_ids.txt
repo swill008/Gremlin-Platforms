@@ -461,6 +461,7 @@ flowEditor.followPresses
 flowEditor.gate.open
 flowEditor.grid.show
 flowEditor.grid.size
+flowEditor.grid.snap
 flowEditor.guide.add
 flowEditor.guide.move
 flowEditor.guide.remove
