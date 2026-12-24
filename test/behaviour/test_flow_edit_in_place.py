@@ -196,6 +196,23 @@ def open_editor_with_binding(ui: Ui, program: Program, control: str) -> str:
 
 
 @pytest.fixture
+def claims_eight_buttons(program: Program) -> Iterator[None]:
+    """vJoy 1's module claims only Buttons 1-8 (its test-mode file claims every button), so the
+    vJoy driver's list holds outputs it doesn't claim; read at the next `profile.load` (the
+    `profile` fixture's). Put back after the test: the program is the module's."""
+    home = Path(need(program, "test.paths")["home"])
+    path = home / ctl.USER_DATA_FOLDER / "modules" / "vJoy 1" / "module.json"
+    kept = path.read_text(encoding="utf-8")
+    doc = json.loads(kept)
+    doc["claim"]["buttons"] = list(range(1, 9))
+    path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    try:
+        yield
+    finally:
+        path.write_text(kept, encoding="utf-8")
+
+
+@pytest.fixture
 def start(ui: Ui, program: Program, profile: Path) -> str:
     return open_editor_with_binding(ui, program, f"button {_free_button(program)}")
 
@@ -311,7 +328,7 @@ def test_a_shared_address_changes_every_box_and_saves_in_one_write(
 
 
 def test_the_vjoy_output_list_holds_used_and_not_claimed_rows(
-    ui: Ui, program: Program, start: str
+    ui: Ui, program: Program, claims_eight_buttons: None, start: str
 ) -> None:
     """16 S326, S263-S264: Map to vJoy's Output list shows an output another control sends to as
     `used` (chooseable, with the record's tooltip) and an output the module doesn't claim as
