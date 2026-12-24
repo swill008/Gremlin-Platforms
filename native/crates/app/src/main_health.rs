@@ -38,7 +38,7 @@ const COUNTED: [&str; 4] = [
 ];
 
 /// A profile's box lines (16 S5, 04 S46) with these rules: the one owner the Health window, the
-/// toolbar's number, `health.list` and test mode's count read.
+/// toolbar's number, `health.list` and test mode's count (`state.health`) read.
 pub(crate) fn box_lines(
     profile: &Profile,
     rules: Option<&gremlin_core::profile_model::ActionRules>,

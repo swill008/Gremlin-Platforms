@@ -405,7 +405,7 @@ fn loop_numbers(xml: &str) -> (i32, usize) {
     made.results.set_loops(Arc::new(FixedLoops(
         gremlin_core::health::loops::loop_lines_of(&profile),
     )));
-    let api = gremlin_core::health::broken_count_of(&profile, facts.as_ref());
+    let api = gremlin_core::health::broken_count_of(&profile, facts.as_ref(), &[]);
     (made.count.count(), api)
 }
 
@@ -427,7 +427,7 @@ fn a_loop_on_a_keyboard_key_counts_in_the_toolbar_number() {
 
 /// The box lines of a profile read with the program's rules, handed to Health as the program's
 /// loop source hands them (16 S5, 04 S46).
-struct FixedBoxes(Vec<gremlin_core::health::boxes::BoxLine>);
+pub(crate) struct FixedBoxes(pub(crate) Vec<gremlin_core::health::boxes::BoxLine>);
 
 impl gremlin_ui::backends::health::LoopSource for FixedBoxes {
     fn lines(&self) -> Vec<gremlin_core::health::loops::LoopLine> {

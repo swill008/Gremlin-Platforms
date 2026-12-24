@@ -1119,10 +1119,15 @@ pub fn broken_count(rows: &[Row]) -> usize {
     not_found(&open).len()
 }
 
-/// The open profile's Health count, from its document: the bindings whose output isn't found
-/// and the bindings whose boxes loop without a Wait box (01 S197, S270).
-pub fn broken_count_of(profile: &Profile, facts: &dyn Facts) -> usize {
-    broken_count(&rows_of(profile, "open", "", "", facts)) + loops::loop_lines_of(profile).len()
+/// The open profile's Health count, from its document: the bindings whose output isn't found,
+/// the bindings whose boxes loop without a Wait box (01 S197, S270), and its box lines
+/// (`boxes`: a box whose settings can't be read, a Change Mode with no mode, 16 S5, 04 S46),
+/// which the caller reads with [`boxes::box_lines_of`] as the toolbar's number and
+/// `health.list` do.
+pub fn broken_count_of(profile: &Profile, facts: &dyn Facts, boxes: &[boxes::BoxLine]) -> usize {
+    broken_count(&rows_of(profile, "open", "", "", facts))
+        + loops::loop_lines_of(profile).len()
+        + boxes.len()
 }
 
 pub mod boxes;
