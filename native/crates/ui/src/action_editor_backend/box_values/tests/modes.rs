@@ -17,7 +17,7 @@ fn text() -> String {
     profile_text(&mode, "", &["Default", "Combat"])
 }
 
-/// The mode list is the profile's modes in every mode list's order (`list_order`: by name), then New Mode... (C-7),
+/// The mode list is the profile's modes in Manage Modes' own order, Default first, then New Mode... (C-7),
 /// Combat ticked; the line is "Switch to Combat"; a pick writes `target_modes`, a mode the profile doesn't have is
 /// refused. Fails on the old code: no `value_choices`.
 #[test]
@@ -34,8 +34,8 @@ fn the_mode_list_ends_with_new_mode() {
     assert_eq!(
         rows,
         [
-            ("Combat", true, ChoiceState::Normal),
             ("Default", false, ChoiceState::Normal),
+            ("Combat", true, ChoiceState::Normal),
             ("New Mode...", false, ChoiceState::New),
         ]
     );

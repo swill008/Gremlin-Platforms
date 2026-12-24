@@ -43,7 +43,8 @@ fn a_number_value_writes_through_the_cards_own_write() {
     assert_eq!(w.lines(tempo, &facts), ["250 ms · release"]);
     let to = w.on(tempo, |cx| Ok(cx.backend.check_value(cx, "threshold", "300 ms"))).unwrap();
     assert_eq!(to, Ok(json!(0.3)));
-    w.on(tempo, |cx| cx.backend.set_value(cx, "threshold", &json!(0.3), &facts))
+    // The typed text as shown goes to `set_value` itself: "300 ms" stores 0.3 seconds.
+    w.on(tempo, |cx| cx.backend.set_value(cx, "threshold", &json!("300 ms"), &facts))
         .unwrap();
     assert_eq!(w.lines(tempo, &facts), ["300 ms · release"]);
     let by_value = et_tostring(&w.draft(tempo));
@@ -75,6 +76,28 @@ fn a_typed_number_is_kept_in_the_forms_range() {
     assert_eq!(check("5"), Ok(json!(10)));
     assert_eq!(check("250 ms"), Ok(json!(250)));
     assert!(check("soon").unwrap_err().starts_with("Type a number from 10 to 3600000"));
+}
+
+/// `set_value` reads a Number in the shown units (S2): "250 ms" and 250 both store Tempo's 0.25 seconds, a number past
+/// the form's maximum is clamped to it, text that is no number is refused and writes nothing. Fails on the old code:
+/// a number was taken as stored (250 seconds), text was written as it came and nothing was clamped.
+#[test]
+fn set_value_converts_the_shown_units_and_clamps() {
+    let w = world(&boxes());
+    let facts = ValueFacts::default();
+    let tempo = w.editor(TEMPO);
+    let set = |to: serde_json::Value| w.on(tempo, |cx| cx.backend.set_value(cx, "threshold", &to, &facts));
+    set(json!("400 ms")).unwrap();
+    assert_eq!(w.lines(tempo, &facts), ["400 ms · release"]);
+    assert!(et_tostring(&w.draft(tempo)).contains("<value>0.4</value>"), "stored in seconds");
+    set(json!(250)).unwrap();
+    assert_eq!(w.lines(tempo, &facts), ["250 ms · release"]);
+    set(json!("9999999 ms")).unwrap();
+    assert_eq!(w.lines(tempo, &facts), ["100000 ms · release"], "clamped to the form's maximum");
+    let before = et_tostring(&w.draft(tempo));
+    let refused = set(json!("abc")).unwrap_err();
+    assert_eq!(refused.detail(), "Type a number.");
+    assert_eq!(et_tostring(&w.draft(tempo)), before, "nothing written");
 }
 
 /// A list value lists the form's own choices, the draft's ticked, and a pick the list doesn't hold is refused.

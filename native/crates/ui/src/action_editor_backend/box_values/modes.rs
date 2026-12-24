@@ -8,6 +8,7 @@ use serde_json::{json, Map, Value};
 use gremlin_core::action_registry::{BoxValue, ValueEditor};
 use gremlin_core::action_write::read_string;
 use gremlin_core::health::Facts;
+use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::usages;
 
@@ -101,10 +102,18 @@ pub(super) fn segments(
     out
 }
 
+/// The profile's modes in Manage Modes' own order (parents before their children, as saved), Default first (C-7).
+fn profile_order(model: &ProfileModel) -> Vec<String> {
+    let mut names: Vec<String> = model.mode_list().iter().map(|m| m.name.clone()).collect();
+    // Stable: only Default moves.
+    names.sort_by_key(|name| name != "Default");
+    names
+}
+
 pub(super) fn choices(cx: &CallCx<'_>, value: &BoxValue) -> Result<Vec<Choice>, EditorError> {
     match (cx.record.tag.as_str(), value.key) {
         ("change-mode", "target") => {
-            let (modes, now) = cx.with_settings(|m, a| Ok((m.mode_names(), target_modes(a))))?;
+            let (modes, now) = cx.with_settings(|m, a| Ok((profile_order(m), target_modes(a))))?;
             let mut out: Vec<Choice> = modes
                 .into_iter()
                 .map(|name| {

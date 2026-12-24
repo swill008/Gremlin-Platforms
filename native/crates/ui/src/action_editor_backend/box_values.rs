@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 use serde_json::{json, Value};
 
-use gremlin_core::action_registry::{self, BoxValue, ValueEditor};
+use gremlin_core::action_registry::{self, BoxValue, SharedItem, ValueEditor};
 use gremlin_core::event::InputType;
 use gremlin_core::flow_insert::shared_edit::SharedEdit;
 use gremlin_core::health::used_twice::UsedTwice;
@@ -225,6 +225,13 @@ pub fn declared_value(tag: &str, key: &str) -> Result<&'static BoxValue, EditorE
         .ok_or_else(|| EditorError::NoSuchPart(format!("'{tag}' has no value '{key}'")))
 }
 
+/// The shared item a kind's value belongs to (an OSC target's address, a Logical Device input's name, Change Mode's
+/// mode), read from the kind's declared [`BoxValue::shared`]; None for a value of the box's own. The one reader every
+/// caller asks (the chart's lines, the flow editor's value path), so no list of shared values is kept elsewhere.
+pub fn shared_of(kind: &str, key: &str) -> Option<SharedItem> {
+    declared(kind).iter().find(|v| v.key == key)?.shared
+}
+
 /// One value's words on its line, with the joining words that belong to it.
 #[derive(Clone, Debug)]
 pub(crate) struct Seg {
@@ -363,6 +370,9 @@ pub fn number_of(editor: &ValueEditor, text: &str) -> Result<f64, String> {
     Ok((shown / scale).clamp(*min, *max))
 }
 
+/// What a typed Number that can't be read is answered (a draft word).
+const TYPE_A_NUMBER: &str = "Type a number.";
+
 impl RustEditorBackend {
     /// The list of a List value, the form's own choices (each family's), with their states (3.6).
     pub fn value_choices(
@@ -384,8 +394,8 @@ impl RustEditorBackend {
         }
     }
 
-    /// The check a typed text of the box's own value gets as it is typed (C-3's red frame): the value `set_value`
-    /// takes, or the owner's own sentence.
+    /// The check a typed text of the box's own value gets as it is typed (C-3's red frame): the stored value the text
+    /// means (a Number kept inside its range), or the owner's own sentence. `set_value` takes the same typed text.
     pub fn check_value(&self, cx: &CallCx<'_>, key: &str, text: &str) -> Result<Value, String> {
         let value = declared_value(&cx.record.tag, key).map_err(|e| e.to_string())?;
         if value.shared.is_some() {
@@ -406,7 +416,12 @@ impl RustEditorBackend {
     /// The change into the editor's box draft, through the kind's own write: the same rules and checks the window
     /// uses. A shared value goes through [`check_shared`] and the flow editor's shared path instead; a Card is the
     /// settings window's. `facts` are the list's (read before the lock, R7): a vJoy output the module doesn't claim
-    /// is refused with its tooltip's sentence, as the list shows it (answer 6).
+    /// is refused with its tooltip's sentence, as the list shows it (answer 6): [`outputs::write`] is the one owner of
+    /// that refusal, so no caller checks it again.
+    ///
+    /// A Number's `to` is the typed text as shown ("250 ms", "0.05") or a JSON number in the shown units; it goes
+    /// through [`number_of`] (the unit stripped, divided by `scale`, kept inside `min..=max` in stored units), and
+    /// text that is no number is refused with "Type a number.".
     pub fn set_value(
         &self,
         cx: &CallCx<'_>,
@@ -425,6 +440,20 @@ impl RustEditorBackend {
                 "'{key}' is edited in the box's settings."
             )));
         }
+        let stored;
+        let to = if matches!(value.editor, ValueEditor::Number { .. }) {
+            let text = match to {
+                Value::String(s) => s.clone(),
+                Value::Number(n) => n.to_string(),
+                _ => return Err(EditorError::BadValue(TYPE_A_NUMBER.to_owned())),
+            };
+            let n = number_of(&value.editor, &text)
+                .map_err(|_| EditorError::BadValue(TYPE_A_NUMBER.to_owned()))?;
+            stored = table::number_json(&cx.record.tag, key, n);
+            &stored
+        } else {
+            to
+        };
         match cx.record.tag.as_str() {
             "map-to-vjoy" | "map-to-xbox" => outputs::write(self, cx, value, to, facts),
             "send-osc" => osc::write(cx, value, to),

@@ -5,13 +5,13 @@
 
 use serde_json::{json, Value};
 
-use gremlin_core::action_registry::{self, ValueEditor};
+use gremlin_core::action_registry::{self, SharedItem, ValueEditor};
 use gremlin_core::event::InputType;
 use gremlin_core::logical_rows::LogicalRow;
 use gremlin_core::profile_model::CreateEnv;
 use gremlin_core::profile_xml::Element;
 
-use super::super::{declared, lines_of, ChoiceState, Own, ValueFacts};
+use super::super::{declared, lines_of, shared_of, ChoiceState, Own, ValueFacts};
 use super::{facts_of, profile_text, vjoy, world, World};
 use crate::action_editor_host::Handle;
 use crate::profile_qml::with_open;
@@ -97,7 +97,8 @@ fn new_value(w: &World, handle: Handle, tag: &str, key: &str, editor: ValueEdito
                 .unwrap_or_else(|| panic!("{tag} {key}: nothing to pick"));
             pick.value.clone()
         }
-        ValueEditor::Number { step, min, max, .. } => json!((min + step).min(max)),
+        // In the shown units, as the box's field holds them (S2).
+        ValueEditor::Number { step, min, max, scale, .. } => json!((min + step).min(max) * scale),
         _ => json!(edited(key)),
     }
 }
@@ -164,8 +165,8 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
                 .map(|(_, t)| t.clone())
                 .unwrap_or_else(|| panic!("{} {}: shown after its write {after:?}", d.tag, value.key));
             match value.editor {
-                ValueEditor::Number { .. } => {
-                    let n = to.as_f64().unwrap();
+                ValueEditor::Number { scale, .. } => {
+                    let n = to.as_f64().unwrap() / scale;
                     assert_eq!(text, super::super::number_text(&value.editor, n), "{} {}", d.tag, value.key);
                 }
                 ValueEditor::Text => assert_eq!(text, edited(value.key), "{} {}", d.tag, value.key),
@@ -180,6 +181,23 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
             let draft = w.backend.record(handle).and_then(|r| r.draft()).unwrap();
             w.backend.close_editor(handle);
             with_open(&*w.port, |m| m.discard_box_draft(draft));
+        }
+    }
+}
+
+/// `shared_of` reads each value's shared item from its declaration: the three shared values answer their item, a
+/// box's own value and an unknown kind or key answer None. Fails on the old code: no `shared_of`.
+#[test]
+fn shared_of_reads_the_declared_shared_item() {
+    assert_eq!(shared_of("send-osc", "target_address"), Some(SharedItem::OscTarget));
+    assert_eq!(shared_of("map-to-logical-device", "name"), Some(SharedItem::LogicalInput));
+    assert_eq!(shared_of("change-mode", "target"), Some(SharedItem::Mode));
+    assert_eq!(shared_of("send-osc", "address"), None);
+    assert_eq!(shared_of("send-osc", "nothing"), None);
+    assert_eq!(shared_of("no-such-kind", "target"), None);
+    for d in action_registry::all() {
+        for v in declared(d.tag) {
+            assert_eq!(shared_of(d.tag, v.key), v.shared, "{} {}", d.tag, v.key);
         }
     }
 }
