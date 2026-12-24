@@ -597,9 +597,7 @@ pub fn convert_profile_text(
     new_id: &mut dyn FnMut() -> String,
 ) -> Result<Converted, ConvertError> {
     let root = parse_element(old).map_err(|e| ConvertError::Unreadable(e.to_string()))?;
-    if !detect::is_old_root(&root) {
-        return Err(ConvertError::NotOldLayout);
-    }
+    detect::check_old_root(&root)?;
     let parts = convert_root(&root, new_id, Some(&old_reader::first_mode(&root)))?;
     let text = et_tostring(&new_root(&root, &parts));
     let profile = profile_xml::read(&text)

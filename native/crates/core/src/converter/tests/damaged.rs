@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! ONE-TIME (OT-8): damaged old files, from the damaged-file study's smallest cases (Q3 F5;
+//! ONE-TIME (OT-8): damaged old files, from the damaged-file study's smallest cases (Q3 F5, F6;
 //! `converter/testdata/q3-*.xml`). Nothing is lost or changed silently: an old action with no id,
 //! or an id another action already has, gets a fresh id and is converted (16 S296, the user's
-//! "list every dropped input").
+//! "list every dropped input"); a file in the new layout that says version 14, 15 or 16 is not
+//! converted, and the report says why (16 S279).
 
 use super::*;
-use crate::converter::{convert_profile_text, ids_from, same_meaning};
+use crate::converter::{
+    convert_profile_text, ids_from, is_old_layout_profile, run, same_meaning, scan,
+};
+use crate::data_folder::DataFolders;
 
 fn q3(name: &str) -> String {
     String::from_utf8(fixture(name)).expect("UTF-8")
@@ -119,4 +123,78 @@ fn a_repaired_action_that_cant_be_converted_is_listed() {
 
 fn normalize(id: &str) -> String {
     crate::profile_model::normalize_uuid(id)
+}
+
+// Written out, so the test also pins the words the lead chose.
+const ALREADY_NEW_16: &str = "This file says version 16 but is already in the new layout.";
+
+/// Q3 F6 (H6), 16 S279: a file in the new layout that says version 14, 15 or 16 is not
+/// converted; the reason says so. An empty one (no shape either way) still converts.
+#[test]
+fn a_new_layout_file_that_says_an_old_version_is_not_converted() {
+    let h6 = q3("q3-H6-v17-marked-16.xml");
+    for version in [14, 15, 16] {
+        let text = h6.replace("version=\"16\"", &format!("version=\"{version}\""));
+        let why = convert_profile_text(&text, &mut counter()).expect_err("not converted");
+        assert_eq!(
+            why.to_string(),
+            format!("This file says version {version} but is already in the new layout.")
+        );
+        let empty = profile(version, &[], &[]);
+        converted(&empty);
+    }
+    let v17 = h6.replace("version=\"16\"", "version=\"17\"");
+    assert!(
+        !is_old_layout_profile(&v17),
+        "a version 17 file is never listed"
+    );
+}
+
+/// Q3 F6 (H6), 16 S296: Update Files lists such a file in the report with the reason, and
+/// leaves it as it was, in its place.
+#[test]
+fn the_report_lists_a_new_layout_file_that_says_an_old_version() {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let place = data.profiles_dir().join("marked.xml");
+    let h6 = q3("q3-H6-v17-marked-16.xml");
+    std::fs::create_dir_all(data.profiles_dir()).expect("folder");
+    std::fs::write(&place, &h6).expect("written");
+    let ports = TestPorts::default();
+    let plan = scan(&data, &ports);
+    assert_eq!(plan.profiles.len(), 1, "listed, so the report can say why");
+    let zip = dir.0.join("old.zip");
+    let report = run(&plan, &zip, &ports, &|_| {});
+    assert!(report.converted.is_empty(), "{:?}", report.converted);
+    assert_eq!(report.failed.len(), 1);
+    assert_eq!(report.failed[0].1, ALREADY_NEW_16);
+    assert_eq!(std::fs::read_to_string(&place).expect("kept"), h6);
+}
+
+/// Q3 F6 (H6): opening such a file (the program's profile reader) and converting it say the same
+/// words, from one sentence (`crate::error::already_new_layout_sentence`), and the file is the
+/// same, byte for byte, afterwards.
+#[test]
+#[ignore = "needs W1's reader change (the reader says this sentence for H6); the merger \
+            un-ignores it once both land"]
+fn opening_and_converting_a_new_layout_file_that_says_an_old_version_say_the_same() {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let place = data.profiles_dir().join("marked.xml");
+    let h6 = q3("q3-H6-v17-marked-16.xml");
+    std::fs::create_dir_all(data.profiles_dir()).expect("folder");
+    std::fs::write(&place, &h6).expect("written");
+    let bytes = std::fs::read(&place).expect("read");
+    let opened = profile_xml::read(&h6).expect_err("not opened").to_string();
+    let ports = TestPorts::default();
+    let report = run(
+        &scan(&data, &ports),
+        &dir.0.join("old.zip"),
+        &ports,
+        &|_| {},
+    );
+    assert_eq!(opened, crate::error::already_new_layout_sentence(16));
+    assert_eq!(report.failed.len(), 1);
+    assert_eq!(report.failed[0].1, opened, "the same words");
+    assert_eq!(std::fs::read(&place).expect("kept"), bytes, "byte for byte");
 }
