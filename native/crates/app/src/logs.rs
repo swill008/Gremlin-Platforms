@@ -344,18 +344,7 @@ mod tests {
         use gremlin_core::clock::VirtualClock;
         use gremlin_core::config::Value;
         use gremlin_core::log_file::{copies, numbered};
-        // `open` sets the program-wide settings: hold the lock the `previous_run::at_start`
-        // tests hold, and put back what was there, so no test depends on the order they run in.
-        struct Restore(Option<Arc<Config>>);
-        impl Drop for Restore {
-            fn drop(&mut self) {
-                crate::log_settings::restore(self.0.take());
-            }
-        }
-        let _global = crate::previous_run::GLOBAL_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _restore = Restore(crate::log_settings::take());
+        // Its own settings through `following`: the program-wide ones are never touched.
         let dir = std::env::temp_dir().join(format!("logs-follow-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -406,15 +395,27 @@ mod tests {
 
     // 01 S248, S249: `logs::open` hands the program's settings to `log_settings`, so the
     // numbers on Options › Logs reach system.log, user.log, qt.log and crash.log through
-    // `ProgramLogs::new()`. The settings are handed over once per process, so this is the
-    // only test that calls `open`. Fails if the `log_settings::set` line in `open` is removed:
-    // the limits stay at the default 1 MB and one older copy.
+    // `ProgramLogs::new()`. Fails if the `log_settings::set` line in `open` is removed: the
+    // limits stay at the default 1 MB and one older copy.
     #[test]
     fn opening_the_logs_installs_the_options_logs_numbers() {
         use gremlin_core::clock::VirtualClock;
         use gremlin_core::config::Value;
         use gremlin_core::log_file::limits::MB;
         use gremlin_core::log_file::{copies, numbered};
+        // `open` sets the program-wide settings, which every line below reads: hold the lock
+        // the tests that use them hold (`previous_run::at_start`), start from none so the first
+        // `set` is this test's, and put back what was there when it ends, passed or not.
+        struct Restore(Option<Arc<Config>>);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                crate::log_settings::restore(self.0.take());
+            }
+        }
+        let _global = crate::previous_run::GLOBAL_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _restore = Restore(crate::log_settings::take());
         let dir = std::env::temp_dir().join(format!("logs-open-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
