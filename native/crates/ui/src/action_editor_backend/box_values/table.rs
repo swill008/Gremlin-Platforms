@@ -239,12 +239,44 @@ pub(super) fn segment(value: &BoxValue, action: &Element, facts: &ValueFacts) ->
         ValueEditor::Card => card_text(action, value.key, facts),
         ValueEditor::Number { .. } => {
             let now = read(tag, value.key, action).or_else(|| unstored_default(tag, value.key))?;
-            number_text(&value.editor, now.as_f64()?)
+            number_text(&on_the_line(tag, value.key, value.editor), now.as_f64()?)
         }
         ValueEditor::List => list_text(tag, value.key, &read(tag, value.key, action)?),
         ValueEditor::Text => text_of(&read(tag, value.key, action)?),
     };
     (!text.is_empty()).then(|| Seg::of(value, text))
+}
+
+/// A Number as the box's line writes it (contract 3.2's rows): fewer decimals than the form's spin box ("Threshold
+/// 0.05", "Inner 0.05 · Outer 0.95", "Split at 0.00", "1.0 s") and Chain's steps as "3 steps". The form's own
+/// decimals and units stay the editor's (`the_numbers_are_their_forms_own`).
+pub(super) fn on_the_line(tag: &str, key: &str, editor: ValueEditor) -> ValueEditor {
+    let ValueEditor::Number {
+        step,
+        min,
+        max,
+        scale,
+        ..
+    } = editor
+    else {
+        return editor;
+    };
+    let (decimals, unit) = match (tag, key) {
+        ("axis-delta", "threshold")
+        | ("dual-axis-deadzone", "inner_deadzone" | "outer_deadzone")
+        | ("split-axis", "split_value") => (2, ""),
+        ("chain", "timeout") => (1, " s"),
+        ("chain", "steps") => (0, " steps"),
+        _ => return editor,
+    };
+    ValueEditor::Number {
+        step,
+        min,
+        max,
+        decimals,
+        scale,
+        unit,
+    }
 }
 
 /// A number the form shows while the file stores none (the box shows it too, contract 3.2): Smart Toggle's delay,
@@ -261,11 +293,27 @@ pub(super) fn segments(values: &[BoxValue], action: &Element, facts: &ValueFacts
     values
         .iter()
         .filter_map(|v| segment(v, action, facts))
-        .map(|seg| match (tag, seg.parts.first().and_then(|p| p.key)) {
-            // "one memory · 0.50 s" (contract 3.2): the words that say the box keeps one memory, then its delay.
-            ("smart-toggle", Some("delay")) => seg.after(format!("one memory{JOINER}")),
-            _ => seg,
-        })
+        .map(
+            |mut seg| match (tag, seg.parts.first().and_then(|p| p.key)) {
+                // The lead's words in front of a number (contract 3.2's rows): "one memory · 0.50 s", "Threshold 0.05",
+                // "Split at 0.00", "Inner 0.05 · Outer 0.95".
+                ("smart-toggle", Some("delay")) => seg.after(format!("one memory{JOINER}")),
+                ("axis-delta", Some("threshold")) => seg.after("Threshold "),
+                ("split-axis", Some("split_value")) => seg.after("Split at "),
+                ("dual-axis-deadzone", Some("inner_deadzone")) => seg.after("Inner "),
+                ("dual-axis-deadzone", Some("outer_deadzone")) => {
+                    seg.after(format!("{JOINER}Outer "))
+                }
+                // "3 steps · 1.0 s" (the unit is " steps"): one is "1 step".
+                ("chain", Some("steps")) => {
+                    if seg.parts[0].text == "1 steps" {
+                        seg.parts[0].text = "1 step".to_owned();
+                    }
+                    seg
+                }
+                _ => seg,
+            },
+        )
         .collect()
 }
 

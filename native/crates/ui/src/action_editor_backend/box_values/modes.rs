@@ -90,24 +90,41 @@ pub(super) fn segments(
         return out;
     }
     let tests = tests_of(action, facts, own);
+    let mut tests_seg = None;
+    let mut operator_seg = None;
     for v in values {
         match v.key {
+            // No label as a stand-in: a Condition with no tests has no line (3.2 names none; the same rule as a Card).
             "tests" => {
                 let text = match tests.as_slice() {
-                    [] => v.label.to_owned(),
+                    [] => String::new(),
                     [Some(asks)] => asks.clone(),
                     [None] => "1 test".to_owned(),
                     many => format!("{} tests", many.len()),
                 };
-                out.push(Seg::of(v, text));
+                if !text.is_empty() {
+                    tests_seg = Some(Seg::of(v, text));
+                }
             }
             // Only with 2 or more tests (3.2).
             "operator" if tests.len() > 1 => {
                 let stored = read_string(action, "logical-operator").unwrap_or_default();
-                out.push(Seg::of(v, operator_words(&stored)));
+                operator_seg = Some(Seg::of(v, operator_words(&stored)));
             }
             _ => {}
         }
+    }
+    // "any of 2 tests" (3.2): the operator's words come first, and the count follows them with a space.
+    match (operator_seg, tests_seg) {
+        (Some(mut op), Some(count)) => {
+            // On the count's line, whichever line the declaration gave the operator.
+            op.line = count.line;
+            out.push(op);
+            out.push(count.after(" "));
+        }
+        (None, Some(count)) => out.push(count),
+        (Some(op), None) => out.push(op),
+        (None, None) => {}
     }
     out
 }

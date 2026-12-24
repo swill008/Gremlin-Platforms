@@ -202,3 +202,52 @@ fn a_cards_label_is_not_on_the_line_unless_the_contract_names_it() {
     assert_eq!(w.lines(w.editor(CURVE), &facts), ["Cubic Spline"]);
     assert_eq!(w.lines(w.editor(MERGE), &facts), ["Average"]);
 }
+
+const NUMBERS: [&str; 5] = [
+    "b0000000-0000-4000-8000-000000000006",
+    "b0000000-0000-4000-8000-000000000007",
+    "b0000000-0000-4000-8000-000000000008",
+    "b0000000-0000-4000-8000-000000000009",
+    "b0000000-0000-4000-8000-00000000000a",
+];
+
+/// Contract 3.2's number rows: the lead's words and the rows' decimals: "Threshold 0.05", "3 steps · 1.0 s" ("1 step"),
+/// "Inner 0.05 · Outer 0.95", "Split at 0.00"; a Condition with no tests has no line (no label stands in). Fails on the
+/// old code: "0.0500", "3 · 1.00 s", "0.0500 · 0.9500", "0.0000", "Conditions".
+#[test]
+fn a_number_line_has_the_contracts_words_and_decimals() {
+    let facts = ValueFacts::default();
+    let boxes = [
+        action(NUMBERS[0], "axis-delta", &[("float", "threshold", "0.05")]),
+        action(
+            NUMBERS[1],
+            "chain",
+            &[("int", "steps", "3"), ("float", "timeout", "1.0")],
+        ),
+        action(
+            NUMBERS[2],
+            "dual-axis-deadzone",
+            &[
+                ("float", "inner-deadzone", "0.05"),
+                ("float", "outer-deadzone", "0.95"),
+            ],
+        ),
+        action(NUMBERS[3], "split-axis", &[("float", "split-value", "0.0")]),
+        action(NUMBERS[4], "condition", &[]),
+    ]
+    .concat();
+    let w = world(&profile_text(&boxes, "", &["Default"]));
+    let line = |n: usize| w.lines(w.editor(NUMBERS[n]), &facts);
+    assert_eq!(line(0), ["Threshold 0.05"]);
+    assert_eq!(line(1), ["3 steps · 1.0 s"]);
+    assert_eq!(line(2), ["Inner 0.05 · Outer 0.95"]);
+    assert_eq!(line(3), ["Split at 0.00"]);
+    assert_eq!(line(4), Vec::<String>::new(), "no tests: no line");
+    let one = action(
+        NUMBERS[1],
+        "chain",
+        &[("int", "steps", "1"), ("float", "timeout", "0.5")],
+    );
+    let w = world(&profile_text(&one, "", &["Default"]));
+    assert_eq!(w.lines(w.editor(NUMBERS[1]), &facts), ["1 step · 0.5 s"]);
+}

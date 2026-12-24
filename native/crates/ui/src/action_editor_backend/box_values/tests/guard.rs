@@ -59,6 +59,11 @@ const NOT_ON_A_NEW_BOX: &[(&str, &str, &str)] = &[
     ("run-command", "arguments", "a new Run Command is empty"),
     ("text-to-speech", "text", "a new Text to Speech is empty"),
     (
+        "condition",
+        "tests",
+        "a new Condition has no tests: no label stands in for them (3.2)",
+    ),
+    (
         "dual-axis-deadzone",
         "axes",
         "a Card with no words of its own isn't on the line (3.2 names no label)",
@@ -262,7 +267,10 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
                     let n = to.as_f64().unwrap() / scale;
                     assert_eq!(
                         text,
-                        super::super::number_text(&value.editor, n),
+                        super::super::number_text(
+                            &super::super::table::on_the_line(d.tag, value.key, value.editor),
+                            n
+                        ),
                         "{} {}",
                         d.tag,
                         value.key
