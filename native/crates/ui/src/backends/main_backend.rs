@@ -840,8 +840,8 @@ impl BackendHost for RustHost<'_> {
     fn js_call_list(&mut self) -> JsResult {
         self.object.js_call_list()
     }
-    fn js_call_run(&mut self, command_id: &str) -> JsResult {
-        self.object.js_call_run(command_id)
+    fn js_call_run(&mut self, command_id: &str, args: &str) -> JsResult {
+        self.object.js_call_run(command_id, args)
     }
 }
 

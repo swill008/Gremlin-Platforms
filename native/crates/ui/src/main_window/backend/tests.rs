@@ -392,8 +392,14 @@ impl BackendHost for Host {
         let spec = self.spec("list");
         js_result(&spec)
     }
-    fn js_call_run(&mut self, command_id: &str) -> JsResult {
-        self.note(format!("js:run:{command_id}"));
+    fn js_call_run(&mut self, command_id: &str, args: &str) -> JsResult {
+        // The goldens' line is the id alone; arguments follow after a space.
+        let given = if args.is_empty() {
+            String::new()
+        } else {
+            format!(" {args}")
+        };
+        self.note(format!("js:run:{command_id}{given}"));
         let spec = self.spec("run");
         js_result(&spec)
     }
@@ -583,7 +589,7 @@ fn backend_matches_python_op_by_op() {
                 keep(r.map(rows_json), &mut result, &mut error);
             }
             "runCommand" => {
-                let r = rules.run_command_id(&mut host, args[0].as_str().unwrap());
+                let r = rules.run_command_id(&mut host, args[0].as_str().unwrap(), "");
                 keep(r.map(Value::Bool), &mut result, &mut error);
             }
             "apiRegister" => {
@@ -1482,4 +1488,5 @@ fn after_the_queued_answers_a_single_run_shows_its_answer() {
     assert!(!rules.starting());
 }
 
+mod commands_run;
 mod run_queue;

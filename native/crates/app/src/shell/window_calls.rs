@@ -206,25 +206,29 @@ impl BackendCommands {
 pub(crate) fn commands_of(menu: &Value, open_ids: &Value) -> Vec<Command> {
     let rows = |v: &Value| v.as_array().cloned().unwrap_or_default();
     let text = |r: &Value, key: &str| r[key].as_str().unwrap_or("").to_owned();
-    let menu = rows(menu).into_iter().map(|r| Command {
-        id: text(&r, "id"),
-        window: r["window"].as_bool().unwrap_or(false),
-        kind: String::new(),
-        args: Vec::new(),
-    });
-    let opens = rows(open_ids).into_iter().map(|r| Command {
-        id: text(&r, "id"),
-        window: false,
-        kind: text(&r, "kind"),
-        args: r["args"]
-            .as_array()
+    let strings = |v: &Value| -> Vec<String> {
+        v.as_array()
             .map(|a| {
                 a.iter()
                     .filter_map(Value::as_str)
                     .map(str::to_owned)
                     .collect()
             })
-            .unwrap_or_default(),
+            .unwrap_or_default()
+    };
+    let menu = rows(menu).into_iter().map(|r| Command {
+        id: text(&r, "id"),
+        window: r["window"].as_bool().unwrap_or(false),
+        kind: String::new(),
+        args: Vec::new(),
+        optional: strings(&r["optional"]),
+    });
+    let opens = rows(open_ids).into_iter().map(|r| Command {
+        id: text(&r, "id"),
+        window: false,
+        kind: text(&r, "kind"),
+        args: strings(&r["args"]),
+        optional: Vec::new(),
     });
     menu.chain(opens).collect()
 }
@@ -238,7 +242,13 @@ impl Commands for BackendCommands {
 
     fn run(&self, row: &Command, args: &Map<String, Value>) -> Result<bool, cw::CallError> {
         let answer = if row.kind.is_empty() {
-            self.ask("run_command_id", &json!([row.id]))?
+            // The arguments ride as JSON text, "" for none (Backend.run_command_id).
+            let given = if args.is_empty() {
+                String::new()
+            } else {
+                Value::Object(args.clone()).to_string()
+            };
+            self.ask("run_command_id", &json!([row.id, given]))?
         } else {
             self.ask("run_open_id", &json!([{"id": row.id, "args": args}]))?
         };
@@ -790,36 +800,45 @@ mod tests {
 
     /// Fails on the old code (S143, gap FT-OPENIDS-RUN): the open ids rode in the command list
     /// as rows of their own group. Now the menu rows are menu commands and the open ids come from
-    /// their own list, with their kind and arguments. Does not compile on the old code
-    /// (`commands_of` is new).
+    /// their own list, with their kind and arguments, and a menu command (the Binding Flow Editor,
+    /// 13 S162) carries the arguments it may be given (`optional`). Does not compile on the old
+    /// code (`commands_of` is new).
     #[test]
     fn window_open_takes_the_menu_commands_then_the_open_ids_from_their_own_list() {
         let menu = json!([
             {"id": "tools.options", "text": "Options", "group": "Tools", "window": true},
             {"id": "file.save", "text": "Save Profile", "group": "File", "window": false},
+            {"id": "tools.bindingFlowEditor", "text": "Binding Flow Editor", "group": "Tools",
+             "window": true, "optional": ["device", "control", "mode"]},
         ]);
         let open_ids = json!([
             {"id": "page.keyboard", "kind": "page", "args": []},
-            {"id": "editor.bindingAction", "kind": "editor", "args": ["device", "binding"]},
+            {"id": "editor.sensitivity", "kind": "editor", "args": ["device"]},
         ]);
-        let command = |id: &str, window: bool, kind: &str, args: &[&str]| Command {
-            id: id.to_owned(),
-            window,
-            kind: kind.to_owned(),
-            args: args.iter().map(|a| (*a).to_owned()).collect(),
+        let command = |id: &str, window: bool, kind: &str, args: &[&str], optional: &[&str]| {
+            let owned = |names: &[&str]| names.iter().map(|a| (*a).to_owned()).collect();
+            Command {
+                id: id.to_owned(),
+                window,
+                kind: kind.to_owned(),
+                args: owned(args),
+                optional: owned(optional),
+            }
         };
         assert_eq!(
             commands_of(&menu, &open_ids),
             vec![
-                command("tools.options", true, "", &[]),
-                command("file.save", false, "", &[]),
-                command("page.keyboard", false, "page", &[]),
+                command("tools.options", true, "", &[], &[]),
+                command("file.save", false, "", &[], &[]),
                 command(
-                    "editor.bindingAction",
-                    false,
-                    "editor",
-                    &["device", "binding"]
+                    "tools.bindingFlowEditor",
+                    true,
+                    "",
+                    &[],
+                    &["device", "control", "mode"]
                 ),
+                command("page.keyboard", false, "page", &[], &[]),
+                command("editor.sensitivity", false, "editor", &["device"], &[]),
             ]
         );
         assert!(commands_of(&json!([]), &json!(null)).is_empty());

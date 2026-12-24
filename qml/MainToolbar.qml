@@ -23,7 +23,8 @@ ToolBar {
 
     // The buttons, left to right (the window's width and Help's toolbar links).
     readonly property var buttons: [_homeButton, _toggleButton, _vjoyViewerButton, _inputTesterButton, _searchButton, _healthButton,
-                                    _deviceMappingEditorButton, _deviceLibraryButton, _logicalButton, _optionsButton]
+                                    _deviceMappingEditorButton, _flowEditorButton, _deviceLibraryButton, _logicalButton,
+                                    _optionsButton]
     readonly property alias toggleButton: _toggleButton
     readonly property alias flick: _toolbarFlick
 
@@ -170,6 +171,18 @@ ToolBar {
                 caption: "Mapping Editor"
 
                 onClicked: () => { Commands.trigger("tools.deviceMappingEditor") }
+            }
+
+            // The one Binding Flow Editor window (16 S139, S255); the icon is Bootstrap Icons' diagram-3.
+            JGToolButton {
+                id: _flowEditorButton
+                actionId: "tools.bindingFlowEditor"
+                compact: mainWindow.toolbarCompact
+                text: "\uF2EE"
+                tooltip: qsTr("Binding Flow Editor: build bindings as boxes and connections, and watch them work")
+                caption: "Flow Editor"
+
+                onClicked: () => { Commands.trigger("tools.bindingFlowEditor") }
             }
 
             // Every page (01 S58, 10 S2): the window on no device.

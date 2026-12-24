@@ -62,7 +62,7 @@ mod texts;
 mod types;
 
 pub use host::*;
-pub use profile_files::ntpath_dirname;
+pub use profile_files::{is_old_layout_file, ntpath_dirname};
 pub use types::*;
 
 /// `MAX_RECENT_PROFILES` in the old program: the Recent list keeps this many.

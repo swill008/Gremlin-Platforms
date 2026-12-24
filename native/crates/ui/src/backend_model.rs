@@ -39,7 +39,13 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_backend_raise"]
         fn backend_raise(object: &Backend, property: &QString, message: &QString);
         #[cxx_name = "gremlin_ui_js_call"]
-        fn js_call(function: &QVariant, argument: &QString, with_argument: bool) -> QString;
+        fn js_call(
+            function: &QVariant,
+            argument: &QString,
+            with_argument: bool,
+            second: &QString,
+            with_second: bool,
+        ) -> QString;
         #[cxx_name = "gremlin_ui_js_callable"]
         fn js_callable(function: &QVariant) -> bool;
         #[cxx_name = "gremlin_ui_json_variant"]
@@ -195,6 +201,11 @@ pub mod qobject {
         fn load_profile(self: &Backend, fpath: &QString);
         #[qinvokable]
         fn forget_profile(self: &Backend, fpath: &QString);
+        // ONE-TIME (OT-8): removed with the update window.
+        /// Whether the file is a profile in the old layout (16 S279, S303): MainConvert.qml asks
+        /// before a person's Load, Recent (MainProfileSave), Search or Device Pack import loads it.
+        #[qinvokable]
+        fn is_old_layout_profile(self: &Backend, path: &QString) -> bool;
 
         // ---- calls the program makes (answers are JSON text: {"ok": value} or {"error": ...}) ----
         #[qinvokable]
@@ -211,7 +222,9 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList, QVariant};
 use serde_json::{json, Value};
 
-use crate::main_window::backend::{ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult};
+use crate::main_window::backend::{
+    is_old_layout_file, ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult,
+};
 use crate::main_window::hosts::{facts, BackendLink, BackendObject};
 use crate::main_window::ui_state::UiStateRules;
 use crate::main_window::MainError;
@@ -271,7 +284,7 @@ impl ActionJs for InnerActionJs<'_> {
     fn call(&mut self, which: &str, request: &str) -> JsResult {
         // Cloned first: the call may reach this object again.
         let function = self.0.bridge.borrow().function(which).cloned();
-        function.map_or_else(JsResult::default, |f| js_call(&f, Some(request)))
+        function.map_or_else(JsResult::default, |f| js_call(&f, &[request]))
     }
 }
 
@@ -304,9 +317,24 @@ fn js_result(text: &str) -> JsResult {
     }
 }
 
-fn js_call(function: &QVariant, argument: Option<&str>) -> JsResult {
-    let text = argument.map_or_else(QString::default, QString::from);
-    js_result(&qobject::js_call(function, &text, argument.is_some()).to_string())
+/// Calls a bridge function with none, one or two text arguments (the run of a menu command
+/// takes its id and its arguments as JSON text, 13 S162).
+fn js_call(function: &QVariant, arguments: &[&str]) -> JsResult {
+    let text = |at: usize| {
+        arguments
+            .get(at)
+            .map_or_else(QString::default, |a| QString::from(*a))
+    };
+    js_result(
+        &qobject::js_call(
+            function,
+            &text(0),
+            !arguments.is_empty(),
+            &text(1),
+            arguments.len() > 1,
+        )
+        .to_string(),
+    )
 }
 
 /// Sends the signal `name` of the QObject at `address` now, with the arguments given.
@@ -336,12 +364,12 @@ impl BackendObject for Inner {
 
     fn js_call_list(&self) -> JsResult {
         let function = self.bridge.borrow().list.clone();
-        function.map_or_else(JsResult::default, |f| js_call(&f, None))
+        function.map_or_else(JsResult::default, |f| js_call(&f, &[]))
     }
 
-    fn js_call_run(&self, command_id: &str) -> JsResult {
+    fn js_call_run(&self, command_id: &str, args: &str) -> JsResult {
         let function = self.bridge.borrow().run.clone();
-        function.map_or_else(JsResult::default, |f| js_call(&f, Some(command_id)))
+        function.map_or_else(JsResult::default, |f| js_call(&f, &[command_id, args]))
     }
 
     fn emit_own(&self, name: &str, args: &[String]) {
@@ -756,6 +784,12 @@ impl qobject::Backend {
         });
     }
 
+    // ONE-TIME (OT-8): removed with the update window.
+    fn is_old_layout_profile(&self, path: &QString) -> bool {
+        // CONVWIN's reader of the file (`profile_files.rs`): false for a file that can't be read.
+        is_old_layout_file(&path.to_string())
+    }
+
     /// The calls the program makes: `{"ok": value}` or `{"error": {"what", "message", "code"}}`
     /// ([`MainError::from_answer`] reads it back).
     fn call(&self, name: &QString, args_json: &QString) -> QString {
@@ -934,11 +968,19 @@ fn dispatch(
         "command_list" => rules.command_list(host).map(|rows| {
             Value::Array(
                 rows.into_iter()
-                    .map(|r| json!({"id": r.id, "text": r.text, "group": r.group, "window": r.window}))
+                    .map(|r| {
+                        let mut row =
+                            json!({"id": r.id, "text": r.text, "group": r.group, "window": r.window});
+                        // Only a command that takes arguments says which (13 S162).
+                        if !r.optional.is_empty() {
+                            row["optional"] = json!(r.optional);
+                        }
+                        row
+                    })
                     .collect(),
             )
         }),
-        "run_command_id" => rules.run_command_id(host, &text(0)).map(Value::Bool),
+        "run_command_id" => rules.run_command_id(host, &text(0), &text(1)).map(Value::Bool),
         "api_command_run" => rules
             .api_command_run(host, args.get(0))
             .map(|ran| json!({ "ran": ran })),

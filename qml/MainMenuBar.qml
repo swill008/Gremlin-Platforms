@@ -90,6 +90,7 @@ ThemedMenuBar {
             title: qsTr("Mapping")
             ThemedMenuItem { command: "tools.logical" }
             ThemedMenuItem { command: "tools.deviceMappingEditor" }
+            ThemedMenuItem { command: "tools.bindingFlowEditor" }
             ThemedMenuItem { command: "tools.autoMappingTool" }
             ThemedMenuItem { command: "tools.manageModes" }
             ThemedMenuItem { command: "tools.search" }

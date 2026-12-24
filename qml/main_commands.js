@@ -24,7 +24,8 @@ var _windowCommands = {
     viewer: "tools.vjoyViewer", calibration: "tools.calibration", hidhide: "tools.hidhide",
     xboxSetup: "tools.xboxSetup", drivers: "tools.drivers", deviceInfo: "tools.deviceInfo",
     library: "tools.deviceLibrary", devicePack: "tools.devicePack",
-    deviceMap: "tools.deviceMappingEditor", autoMapping: "tools.autoMappingTool",
+    deviceMap: "tools.deviceMappingEditor", flowEditor: "tools.bindingFlowEditor",
+    autoMapping: "tools.autoMappingTool",
     modes: "tools.manageModes", search: "tools.search", health: "tools.health",
     plugins: "plugins.window", screenSaver: "tools.screenSaverMode", history: "tools.history",
     options: "tools.options", liveLog: "debug.liveLog", logFiles: "debug.logFiles",
@@ -33,8 +34,14 @@ var _windowCommands = {
     about: "help.about"
 }
 
+// ONE-TIME (OT-8): the update window (CONVWIN's) is not a window the API opens: it opens when files need
+// updating (13 S161), so a closed one answers not_ready (the opener's {error, code}).
+var _updateWindowKeys = ["convert", "update your files for the binding flow editor"]
+
 function openWindowByName(name) {
     var want = String(name || "").trim()
+    if (_updateWindowKeys.indexOf(want.toLowerCase()) >= 0)
+        return { error: "The update window opens only when there are files to update.", code: "not_ready" }
     var id = _windowCommands[want] || ""
     if (!id.length) {
         var fold = want.toLowerCase()
@@ -129,6 +136,14 @@ function commandList() {
           run: function() { openLogicalDevice() } },
         { id: "tools.deviceMappingEditor", text: "Device Mapping Editor", group: "Tools › Mapping", window: true,
           run: function() { openBlankDeviceMappingEditor() } },
+        // The one Binding Flow Editor window (16 S141, S257); the API's window.open may name a
+        // control to show (13 S162). The words flow, connection and library find it (S259).
+        { id: "tools.bindingFlowEditor", text: "Binding Flow Editor", group: "Tools › Mapping", window: true,
+          optional: ["device", "control", "mode"],
+          keywords: "flow connection connections boxes binding library",
+          run: function(a) {
+              return openBindingFlowEditor(a && a.device || "", a && a.control || "", a && a.mode || "")
+          } },
         { id: "tools.autoMappingTool", text: "Auto Mapping Tool", group: "Tools › Mapping", window: true,
           run: function() { openTool("DialogAutoMappingTool.qml") } },
         { id: "tools.manageModes", text: "Manage Modes", group: "Tools › Mapping", window: true,
@@ -293,7 +308,7 @@ function actionList() {
           reason: function() { return "Open a device page first." },
           run: function(args) { chooseDeviceByName(args.row) } },
         { id: "main.whatsNewBanner.open", text: "What's New",
-          enabled: function() { return _whatsNewBanner.shown },
+          enabled: function() { return _whatsNewBanner.visible },
           reason: function() { return "The What's New banner is not showing." },
           run: function() {
               if (whatsNew)
@@ -301,7 +316,7 @@ function actionList() {
               _whatsNewBanner.openNotes()
           } },
         { id: "main.whatsNewBanner.dismiss", text: "Close What's New banner",
-          enabled: function() { return _whatsNewBanner.shown },
+          enabled: function() { return _whatsNewBanner.visible },
           reason: function() { return "The What's New banner is not showing." },
           run: function() { if (whatsNew) whatsNew.dismissBanner() } },
         { id: "main.recent.load", text: "Recent profile",

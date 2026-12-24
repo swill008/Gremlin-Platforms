@@ -13,8 +13,10 @@ QtObject {
     // The open panes and drafts ask first, then the profile (01 S71), as
     // Load and Recent do.
     function requestNewProfile() {
-        leaveDisplayThen(function() {
-            guardUnsavedChanges(function() { backend.newProfile() }, false)
+        askBoxSettings(function() {
+            leaveDisplayThen(function() {
+                guardUnsavedChanges(function() { backend.newProfile() }, false)
+            })
         })
     }
 
@@ -64,11 +66,22 @@ QtObject {
     // A Recent file that won't open (moved, deleted, damaged) offers
     // Forget It, as at start (04 Q15): backend.loadRecentProfile reports
     // it with recentProfileFailed instead of an error box.
+    // A file from the old layout is updated first, then opened again (16 S303).
     function loadRecent(file) {
         if (backend)
-            leaveDisplayThen(function() {
-                guardUnsavedChanges(function() {
-                    backend.loadRecentProfile(file)
+            askBoxSettings(function() {
+                leaveDisplayThen(function() {
+                    guardUnsavedChanges(function() {
+                        // ONE-TIME (OT-8): an old-layout file is updated first (16 S304);
+                        // Not Now says the sentence once, with Update Files...
+                        if (backend.isOldLayoutProfile(file))
+                            convertOne(file, function(done) {
+                                if (done) backend.loadRecentProfile(file)
+                                else sayOldLayout(file)
+                            })
+                        else
+                            backend.loadRecentProfile(file)
+                    })
                 })
             })
     }
@@ -78,15 +91,18 @@ QtObject {
     function quitGremlin(restart, update) {
         if (_mainQuit.stopQuitForToolWindow())
             return
-        if (backend)
-            backend.setRestartOnExit(!!restart)
-        if (updater)
-            updater.setInstallOnExit(!!update)
-        // Panels and the Logical pane first, then the profile, then quit.
-        _quitPending = true
-        leaveDisplayThen(function() {
-            _quitPending = false
-            guardUnsavedChanges(_mainQuit.deactivateThenQuit, true)
+        // Box settings ask first, before the restart or install is armed: Cancel arms nothing.
+        askBoxSettings(function() {
+            if (backend)
+                backend.setRestartOnExit(!!restart)
+            if (updater)
+                updater.setInstallOnExit(!!update)
+            // Panels and the Logical pane first, then the profile, then quit.
+            _quitPending = true
+            leaveDisplayThen(function() {
+                _quitPending = false
+                guardUnsavedChanges(_mainQuit.deactivateThenQuit, true)
+            })
         })
     }
 

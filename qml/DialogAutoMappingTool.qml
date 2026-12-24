@@ -13,7 +13,6 @@ import Gremlin.Profile
 import Gremlin.Menus as Menus
 import Gremlin.Style
 import Gremlin.UI
-import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import "window_actions.js" as WindowActions
 
@@ -59,7 +58,7 @@ ApplicationWindow {
         return out
     }
     function _create() {
-        var create = function() {
+        var run = function() {
             _statusMessage.text = tools.createMappings(
                 _modeSelector.currentText,
                 selectedInputModules,
@@ -73,9 +72,6 @@ ApplicationWindow {
             // The selected modules stay selected, so
             // Create again uses them (08 S105, D-08-AUTOMAP-KEEP).
         }
-        // The action panes close first, asking when one has
-        // changes, or a later OK would undo these (05 Q8).
-        var run = function() { Helpers.closeActionPanes(create) }
         if (!_overwriteNonEmpty.checked) {
             run()
             return

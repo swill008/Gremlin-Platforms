@@ -122,7 +122,7 @@ impl gremlin_ui::main_window::hosts::BackendObject for Object {
     fn js_call_list(&self) -> gremlin_ui::main_window::backend::JsResult {
         gremlin_ui::main_window::backend::JsResult::default()
     }
-    fn js_call_run(&self, _: &str) -> gremlin_ui::main_window::backend::JsResult {
+    fn js_call_run(&self, _: &str, _: &str) -> gremlin_ui::main_window::backend::JsResult {
         gremlin_ui::main_window::backend::JsResult::default()
     }
     fn emit_own(&self, _: &str, _: &[String]) {}

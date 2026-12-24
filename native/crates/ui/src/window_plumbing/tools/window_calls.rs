@@ -25,6 +25,9 @@ pub struct Command {
     pub kind: String,
     /// The arguments an open id needs, all required (device, binding); none for a menu command.
     pub args: Vec<String>,
+    /// The arguments the command may be given and does not need (a menu command that can show
+    /// one thing: the Binding Flow Editor's device, control and mode, 13 S162).
+    pub optional: Vec<String>,
 }
 
 /// The main window's menu commands (`Backend.command_list` / `run_command_id`) and its page and
@@ -39,21 +42,15 @@ pub trait Commands {
 
 /// The two lists `window.open`'s unknown-id error names (13 S143).
 fn lists_text(rows: &[Command]) -> String {
-    let windows: Vec<&str> = rows
+    let windows: Vec<String> = rows
         .iter()
         .filter(|r| r.kind.is_empty() && r.window)
-        .map(|r| r.id.as_str())
+        .map(shown_with_args)
         .collect();
     let opens: Vec<String> = rows
         .iter()
         .filter(|r| !r.kind.is_empty())
-        .map(|r| {
-            if r.args.is_empty() {
-                r.id.clone()
-            } else {
-                format!("{} ({})", r.id, r.args.join(", "))
-            }
-        })
+        .map(shown_with_args)
         .collect();
     format!(
         "Menu windows: {}. Pages and editors: {}.",
@@ -62,24 +59,46 @@ fn lists_text(rows: &[Command]) -> String {
     )
 }
 
-/// The arguments `window.open` was given for an open id: exactly the ones the id declares.
+/// A row as the unknown-id error names it: its id, then its arguments in brackets, the ones
+/// it may do without marked with a question mark.
+fn shown_with_args(row: &Command) -> String {
+    let names: Vec<String> = row
+        .args
+        .iter()
+        .cloned()
+        .chain(row.optional.iter().map(|o| format!("{o}?")))
+        .collect();
+    if names.is_empty() {
+        row.id.clone()
+    } else {
+        format!("{} ({})", row.id, names.join(", "))
+    }
+}
+
+/// The arguments `window.open` was given: exactly the ones the id declares, every required one
+/// present.
 fn open_args(row: &Command, args: &Value) -> Result<Map<String, Value>, CallError> {
     let given = match args.get("args") {
         None | Some(Value::Null) => Map::new(),
         Some(Value::Object(m)) => m.clone(),
         Some(_) => return Err(bad("window.open args must be an object.".into())),
     };
-    if row.kind.is_empty() {
+    let takes: Vec<&String> = row.args.iter().chain(row.optional.iter()).collect();
+    if row.kind.is_empty() && takes.is_empty() {
         if !given.is_empty() {
             return Err(bad(format!("{} takes no args.", cw::q(&row.id))));
         }
         return Ok(given);
     }
-    if let Some(extra) = given.keys().find(|k| !row.args.contains(k)) {
-        let takes = if row.args.is_empty() {
+    if let Some(extra) = given.keys().find(|k| !takes.contains(k)) {
+        let takes = if takes.is_empty() {
             "no args".to_owned()
         } else {
-            row.args.join(", ")
+            takes
+                .iter()
+                .map(|t| t.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
         };
         return Err(bad(format!(
             "{} takes {takes}, not {}.",
