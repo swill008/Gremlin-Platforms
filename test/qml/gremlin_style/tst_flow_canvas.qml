@@ -72,7 +72,6 @@ TestCase {
                 // What checkFromSetup answers (a Setup control onto a box's way in).
                 property string setupRefuse: ""
                 function checkFromSetup(device, control, target) { return setupRefuse }
-                function connectionMoveReason(c, earlier) { return "" }
                 // What insertMenu answers (OfferedKinds JSON).
                 property string kinds: "{\"quick\":[],\"groups\":[]}"
                 function insertMenu(box, point) { return kinds }
