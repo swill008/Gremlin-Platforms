@@ -161,3 +161,4 @@
 - `2026-12-24-questions-1022-editing-gates-flows.md` — the 10:22 questions and answers: in-place editing 1-5, the central box 6-9, the nine starter flows 10
 - [2026-12-24-stage1-check-every-function.md](2026-12-24-stage1-check-every-function.md) — the after-install check plan for Stage 1 (every window and function, with the MCP or gremlin-ctl call that checks it), plus 58 trial 7 additions T7.1-T7.58 (3 hands-on rows).
 - [2026-12-24-stage1-end-runbook.md](2026-12-24-stage1-end-runbook.md) — the Stage 1 end runbook: build, post-build checks, installer, backup, silent install with the setup log, first start (Not Now), the check loop.
+- [2026-12-24-fresh-session-brief.md](2026-12-24-fresh-session-brief.md) — the full brief for the fresh lead session after the 2026-12-24 swap: who the user is and how to talk to them, today's process and safety rules, where Stage 1 (ready to install) and Stage 2 stand, the box, the monitors.
