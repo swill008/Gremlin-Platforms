@@ -171,9 +171,9 @@ fn profile() -> Profile {
     profile_xml::read(PROFILE).expect("reads")
 }
 
-/// The program's facts with vJoy 1 there and its X Axis, Button 5 and Hat 1 claimed, so the
-/// Map to vJoy boxes can send (no ⚠).
-struct Sendable;
+/// The program's facts with vJoy 1's X Axis, Button 5 and Hat 1 claimed. With vJoy 1 there
+/// (`.0`) the Map to vJoy boxes can send (no ⚠); with it not found they can't.
+struct Sendable(bool);
 
 impl Facts for Sendable {
     fn plugged(&self, _: &str, _: &str) -> bool {
@@ -183,7 +183,7 @@ impl Facts for Sendable {
         held.to_owned()
     }
     fn vjoy_off(&self, _: u32) -> bool {
-        false
+        !self.0
     }
     fn vjoy_claim(&self, _: u32) -> Claim {
         Claim {
@@ -231,10 +231,18 @@ impl Facts for Sendable {
 
 impl UsageFacts for Sendable {}
 
-/// No facts known, or [`Sendable`]'s.
+/// No facts known, or [`Sendable`]'s with vJoy 1 there.
 fn known(sendable: bool) -> Known {
     Known {
-        facts: sendable.then(|| Arc::new(Sendable) as Arc<dyn UsageFacts + Send + Sync>),
+        facts: sendable.then(|| Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>),
+        run: FlowRunState::default(),
+    }
+}
+
+/// [`Sendable`]'s facts with vJoy 1 not found: its Map to vJoy boxes can't send.
+fn vjoy_not_found() -> Known {
+    Known {
+        facts: Some(Arc::new(Sendable(false)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
     }
 }
@@ -491,6 +499,45 @@ fn a_wait_rounds_later_send_lights_no_connection_into_the_wait_box() {
     assert_eq!(wait["count"], "round 2");
 }
 
+/// 16 S107, S108 (PF3-RECORD, found 2): in a Wait box's later send no press happened, so the
+/// control's start box stays grey and its gates say nothing: only the Wait box and what it
+/// sent on light, for a round of its loop and a plain delay's send alike. The press that
+/// reached the Wait box from the control lights the start box. Fails on 69f6115b1: the later
+/// send's binding counts as ran, so its start box s5 lit.
+#[test]
+fn a_wait_boxs_later_send_lights_no_start_box() {
+    let box_ids = |lit: &Value| -> Vec<String> {
+        lit["boxes"]
+            .as_array()
+            .expect("boxes")
+            .iter()
+            .map(|b| b["id"].as_str().unwrap_or_default().to_owned())
+            .collect()
+    };
+    for round in [Some(2), None] {
+        let mut wait = step("w1", "wait", "Wait", "c8");
+        wait.came_in_on = None;
+        wait.took = took("c9", "out");
+        let mut send = press(vec![wait, step("v3", "map-to-vjoy", "Map to vJoy", "c9")]);
+        send.control = "button 2".to_owned();
+        send.round = round;
+        send.bindings = vec![binding_of("button 2", "Default", true, Reason::Ran)];
+        let lit = lights(&send);
+        assert_eq!(box_ids(&lit), ["w1", "v3"], "{round:?}: {lit}");
+        assert_eq!(lit["gates"], json!([]), "{round:?}");
+        assert_eq!(lit_ids(&lit), ["c9"], "{round:?}");
+    }
+
+    let mut wait = step("w1", "wait", "Wait", "c8");
+    wait.took = took("c9", "out");
+    let mut pressed = press(vec![wait, step("v3", "map-to-vjoy", "Map to vJoy", "c9")]);
+    pressed.control = "button 2".to_owned();
+    pressed.bindings = vec![binding_of("button 2", "Default", true, Reason::Ran)];
+    let lit = lights(&pressed);
+    assert_eq!(box_ids(&lit), ["s5", "w1", "v3"], "{lit}");
+    assert_eq!(lit_ids(&lit), ["c8", "c9"]);
+}
+
 /// 16 S109 (fault 8): a binding that ran up to a box that stopped it (its record's reason is
 /// that box's stop, the Path row's "not run") lights its control and gates, and only that box
 /// is red with the reason; a binding no box of which ran has the reason on its Mode gate and
@@ -584,4 +631,46 @@ fn the_status_line_names_an_axis_and_a_hat_output_as_s112_writes_them() {
     };
     assert_eq!(chip("v1"), "vJoy 1 \u{b7} X Axis");
     assert_eq!(chip("v2"), "vJoy 1 \u{b7} Hat 1");
+}
+
+/// 16 S107, S112 (PF3-RECORD, found 1): a hat's raw value is in degrees with its centre -1, so
+/// north (0) is a press and the centre a release, in the lights and on the status line. Fails
+/// on 69f6115b1: the word came from the size of the raw value, so north read "release" and
+/// the centre "press".
+#[test]
+fn a_hat_north_is_a_press_and_its_centre_a_release() {
+    let sendable = known(true);
+    let mut hat = press(vec![step("v2", "map-to-vjoy", "Map to vJoy", "c7")]);
+    hat.control = "hat 1".to_owned();
+    hat.bindings = vec![binding_of("hat 1", "Default", true, Reason::Ran)];
+    hat.raw = 0.0;
+    assert_eq!(lights(&hat)["event"], "press");
+    assert_eq!(
+        status_with(&hat, &sendable),
+        "Last press: Hat 1 → vJoy 1 Hat 1 in 0.03 ms end to end"
+    );
+    hat.raw = -1.0;
+    assert_eq!(lights(&hat)["event"], "release");
+    assert_eq!(
+        status_with(&hat, &sendable),
+        "Last release: Hat 1 → vJoy 1 Hat 1 in 0.03 ms end to end"
+    );
+}
+
+/// 16 S112 (the lead's answer to PF3-RECORD's decision 1): when vJoy can't send, the status
+/// line keeps the naming owner's ⚠ in front of the output, as the row chips show it. A guard
+/// that pins the choice: it passes on 69f6115b1 too.
+#[test]
+fn the_status_line_keeps_the_chips_warning_when_vjoy_cant_send() {
+    let off = vjoy_not_found();
+    assert_eq!(
+        status_with(&moved(), &off),
+        "Last move: X Axis → \u{26a0} vJoy 1 X Axis in 0.03 ms end to end"
+    );
+    let profile = profile();
+    let action = profile.action("v1").expect("box");
+    assert_eq!(
+        binding_summary::summarize_action(off.facts(), action).1,
+        "\u{26a0} vJoy 1 X Axis"
+    );
 }

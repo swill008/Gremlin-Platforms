@@ -286,6 +286,39 @@ TestCase {
         compare(grip.opacity, 1)
     }
 
+    // The first item under `item` whose type (its C++ class name) starts with `type`, for an
+    // item with no objectName.
+    function itemOfType(item, type) {
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            if (String(kids[i]).indexOf(type) === 0)
+                return kids[i]
+            var found = itemOfType(kids[i], type)
+            if (found !== null)
+                return found
+        }
+        return null
+    }
+
+    // The row's drop area takes no drop while the layout is off, and takes drops again with a
+    // device shown (CHECK-PF3-GATE should-fix 2). It is found by its type: ControlTree.qml
+    // gives it no objectName.
+    function test_the_drop_area_is_off_while_the_layout_is() {
+        var win = createTemporaryObject(treeHarness, testCase)
+        var drop = null
+        tryVerify(function() {
+            drop = itemOfType(win.tree, "QQuickDropArea")
+            return drop !== null
+        })
+        compare(win.tree.layoutOn, true)
+        compare(drop.enabled, true)
+        win.model.layoutOffReason = why
+        compare(win.tree.layoutOn, false)
+        compare(drop.enabled, false)
+        win.model.layoutOffReason = ""
+        compare(drop.enabled, true)
+    }
+
     function test_a_model_without_the_property_greys_nothing() {
         var page = createTemporaryObject(harness, testCase)
         compare(ControlMenu.layoutOff(page.layout), "")
