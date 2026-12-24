@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// qml/ConvertFilesWindow.qml (Update your files for the Binding Flow Editor), over a stand-in of
+// its Rust ConvertFiles. Picture 12 legend 3: under the zip the window says what comes next,
+// "Convert and check every file (...)" with its two grey lines (picture compare 2026-12-24,
+// fault 13: missing). Picture 13: after converting the report heads the window, and the intro's
+// "nothing changes until you choose Save Zip and Convert" is gone (N8: it stayed at the top).
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import "../../../qml"
+
+TestCase {
+    id: testCase
+    name: "ConvertFilesWindow"
+    when: windowShown
+    width: 100
+    height: 100
+
+    Component {
+        id: window
+        ConvertFilesWindow {}
+    }
+
+    // The item called `name` anywhere under `item`.
+    function named(item, name) {
+        if (item.objectName === name)
+            return item
+        for (var i = 0; i < item.children.length; i++) {
+            var f = named(item.children[i], name)
+            if (f)
+                return f
+        }
+        return null
+    }
+
+    function shown(win, name) {
+        var item = named(win.contentItem, name)
+        verify(item !== null, name + " is in the window")
+        return item
+    }
+
+    function open(props) {
+        var p = props || {}
+        p.visible = true
+        var win = createTemporaryObject(window, testCase, p)
+        verify(win !== null)
+        tryVerify(function() { return win.visible }, 2000)
+        return win
+    }
+
+    function report(win) {
+        win._files.reportJson = JSON.stringify({
+            ok: true, summary: "All 1 files were converted and checked.",
+            zip_text: "The originals are saved in E:\\home\\Documents\\x.zip (2 KB).",
+            rows: [ { ok: true, shown: "old one.xml",
+                      text: "same controls, actions and outputs", notes: [] } ] })
+        win._files.phase = "report"
+        win._files.changed()
+    }
+
+    function test_the_list_says_each_file_is_converted_and_checked() {
+        var win = open()
+        var step = shown(win, "convertCheckStep")
+        verify(step.visible)
+        compare(step.text, "Convert and check every file (each one is opened again and "
+                           + "compared with the original).")
+        var history = shown(win, "convertHistoryNote")
+        verify(history.visible)
+        compare(history.text, "History keeps its entries as they are; an old entry is "
+                              + "converted when you restore it.")
+        var elsewhere = shown(win, "convertElsewhereNote")
+        verify(elsewhere.visible)
+        compare(elsewhere.text, "A file elsewhere (a Device Pack on your desktop) is converted "
+                                + "when you open it, the same way.")
+        verify(shown(win, "convertIntro").visible, "the intro heads the list")
+    }
+
+    function test_the_window_for_one_opened_file_leaves_out_the_elsewhere_line() {
+        var win = open({ onlyFile: "E:\\Desktop\\pack.zip" })
+        verify(shown(win, "convertCheckStep").visible)
+        verify(shown(win, "convertHistoryNote").visible)
+        verify(!shown(win, "convertElsewhereNote").visible)
+    }
+
+    function test_after_converting_the_intro_and_the_next_step_are_gone() {
+        var win = open()
+        report(win)
+        verify(shown(win, "convertSummary").visible, "the report heads the window")
+        verify(!shown(win, "convertIntro").visible,
+               "'nothing changes until you choose Save Zip and Convert' is gone")
+        verify(!shown(win, "convertCheckStep").visible)
+        verify(!shown(win, "convertHistoryNote").visible)
+    }
+
+    function test_while_converting_the_intro_is_gone_and_the_progress_shows() {
+        var win = open()
+        win._files.progressText = "Converting old one.xml"
+        win._files.phase = "converting"
+        verify(!shown(win, "convertIntro").visible)
+        verify(!shown(win, "convertCheckStep").visible)
+        verify(shown(win, "convertProgress").visible)
+    }
+}

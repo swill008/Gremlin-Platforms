@@ -47,6 +47,7 @@ _AT_LEAST = {
     "gremlin_style/tst_binding_path_line.qml": 7,
     "gremlin_style/tst_confirm_dialog.qml": 2,
     "gremlin_style/tst_confirm_then.qml": 2,
+    "gremlin_style/tst_convert_files_window.qml": 4,
     "gremlin_style/tst_float_spin_box_format.qml": 4,
     "gremlin_style/tst_flow_canvas.qml": 32,
     "gremlin_style/tst_flow_library_panel.qml": 3,
