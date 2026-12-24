@@ -640,3 +640,17 @@ fn a_vjoy_button_step_is_read_without_an_axis_mode_error() {
     assert_eq!(read["axis_mode"], "absolute");
     assert_eq!(count(), before, "a button step logged a missing axis mode");
 }
+
+/// 16 S83: a dialog's edits count as nothing until OK. A step write and a macro write change the
+/// draft and leave the profile's edit count where it was. Fails on the old code, which noted an
+/// edit for each.
+#[test]
+fn a_macro_write_counts_no_edit_until_ok() {
+    let (backend, port, _world, _tag, h) = macro_editor();
+    let edits = || crate::profile_qml::with_open(&*port, |m| m.edit_count()).unwrap();
+    let before = edits();
+    let new = [create("pause", json!({"duration": 0.5}))];
+    on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new, 3));
+    on(&backend, h, |cx, t| t.insert(cx, 0));
+    assert_eq!(edits(), before);
+}

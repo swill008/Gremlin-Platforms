@@ -238,8 +238,8 @@ fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
         result: Err(SlotError::index()),
     };
     assert_eq!(finish(root, "slot", outcome, &mut sink), None);
-    // Only the NoteEdit counted an edit.
-    assert_eq!(o.edits(), edits + 1);
+    // Nothing counts as an edit until OK (16 S83).
+    assert_eq!(o.edits(), edits);
     assert_eq!(sink.seen, ["sig:changed", "sig:point.changed[2]"]);
 }
 

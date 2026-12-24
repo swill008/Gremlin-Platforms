@@ -12,8 +12,6 @@ use serde_json::{json, Value};
 
 use gremlin_core::action_write::read_int;
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::InputKey;
 
 use crate::action_editor_backend::fields::set_property;
 use crate::action_editor_backend::rest_world::{IdFields, Identifiers, PickerFacts};
@@ -22,7 +20,6 @@ use crate::action_editor_backend::RustEditorBackend;
 use crate::action_editor_backend::{self as backend, map_to_logical_device, Record};
 use crate::action_editor_host::Handle;
 use crate::action_editor_models as models;
-use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::fake::{self, FakePort};
 use crate::profile_qml::with_open;
 use crate::profile_qml_model::qml_check;
@@ -59,17 +56,9 @@ impl Identifiers for Ids {
 /// The backend over the golden profile, its port, and a Map to Logical Device editor's
 /// action id and handle; the action drives button 2.
 fn open() -> (Arc<RustEditorBackend>, Arc<FakePort>, String, Handle) {
+    gremlin_actions::registry::install();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    let inputs: Vec<(InputKey, Vec<String>)> = model
-        .inputs()
-        .map(|i| {
-            (
-                InputKey::of(i),
-                i.bindings.iter().map(|b| b.root_action.clone()).collect(),
-            )
-        })
-        .collect();
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {
         port: Arc::clone(&port),
@@ -78,34 +67,26 @@ fn open() -> (Arc<RustEditorBackend>, Arc<FakePort>, String, Handle) {
     });
     let editors = Arc::new(RustEditorBackend::new(port.clone(), world));
     map_to_logical_device::register(&editors, Arc::new(Ids));
-    for (key, roots) in inputs {
-        for root in roots {
-            let at = BindingAt {
-                item: ItemRef::Input(key.clone()),
-                root,
-            };
-            let nodes = editors.tree(&at).tree().nodes().to_vec();
-            for (node, n) in nodes.iter().enumerate() {
-                let tag = with_open(&*port, |m| {
-                    m.action(&n.action)
-                        .and_then(|a| a.attribute("type").map(str::to_owned))
-                })
-                .flatten();
-                if tag.as_deref() != Some("map-to-logical-device") {
-                    continue;
-                }
-                with_open(&*port, |m| {
-                    m.edit_action(&n.action, |a| {
-                        set_property(a, "logical-input-type", "input_type", "button");
-                        set_property(a, "logical-input-id", "int", "2");
-                    })
-                });
-                let handle = editors.open_editor(&at, node, 0).expect("the editor");
-                return (editors, port, n.action.clone(), handle);
-            }
-        }
-    }
-    panic!("no Map to Logical Device action in the golden profile");
+    // The first Map to Logical Device box of the golden profile, over a draft of its settings.
+    let action = with_open(&*port, |m| {
+        m.library()
+            .iter()
+            .find(|a| a.attribute("type") == Some("map-to-logical-device"))
+            .and_then(|a| a.attribute("id").map(str::to_owned))
+    })
+    .flatten()
+    .expect("no Map to Logical Device action in the golden profile");
+    let draft = with_open(&*port, |m| {
+        let draft = m.open_box_draft(&action).expect("a draft");
+        let mut settings = m.draft_settings(draft).cloned().expect("its settings");
+        set_property(&mut settings, "logical-input-type", "input_type", "button");
+        set_property(&mut settings, "logical-input-id", "int", "2");
+        m.set_draft_settings(draft, settings);
+        draft
+    })
+    .unwrap();
+    let handle = editors.open_box_editor(draft).expect("the editor");
+    (editors, port, action, handle)
 }
 
 const QML: &str = r#"
@@ -204,11 +185,13 @@ fn the_picker_works_in_qml_off_screen() {
          label=Button 2 ; changes=1"
     );
     // `pick(0)` (button 1) went through the identifier's rule: the action drives button 1.
-    let id = with_open(&*port, |m| {
-        m.action(&action)
-            .and_then(|a| read_int(a, "logical-input-id"))
-            .and_then(|i| i.as_i64())
-    })
-    .flatten();
-    assert_eq!(id, Some(1));
+    let settings = editors
+        .on_editor(handle, |cx| cx.settings())
+        .unwrap()
+        .expect("the draft's settings");
+    assert_eq!(
+        read_int(&settings, "logical-input-id").and_then(|i| i.as_i64()),
+        Some(1)
+    );
+    let _ = (port, action);
 }

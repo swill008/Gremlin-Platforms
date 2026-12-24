@@ -327,15 +327,10 @@ impl RustEditorBackend {
         }
     }
 
-    /// One edit of the open profile counted.
-    pub fn note_edit(&self, handle: Handle) -> Result<(), EditorError> {
-        if !self.notices_reach(handle) {
-            return Ok(());
-        }
-        self.with_profile(|m| {
-            m.note_edit();
-            Ok(())
-        })
+    /// A rule's `NoteEdit`: nothing counts as an edit until OK, where the one step is made
+    /// (16 S83), so this changes nothing; it answers as before so the rules' lines still replay.
+    pub fn note_edit(&self, _handle: Handle) -> Result<(), EditorError> {
+        Ok(())
     }
 
     /// `trace.window(control, text)`.
