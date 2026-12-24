@@ -40,6 +40,7 @@ pub mod file_refs;
 pub mod file_trace; // 01 S242: the Files row
 pub mod fingerprint;
 pub mod flow; // 16 S1-S27, S97: boxes, connections and places, the one walker (BINDING-FLOW FLOW)
+pub mod flow_layout; // 16 S99-S104, S121: the Binding Flow Editor's layout (BINDING-FLOW LAYOUT)
 pub mod health;
 pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)
 pub mod history;
