@@ -26,11 +26,13 @@ from .harness import POLL_S, WAIT_S, Ui
 
 _TITLE = "Binding Flow Editor"
 _MODE = "Default"
-# An empty place on the drawn chart, below the one binding: a box added there
+# An empty place on the drawn chart (chart units from its top left): inside the
+# lane's band (a place outside every band is laid out instead) and inside the
+# chart view of a screen-cut editor, below the one binding. A box added there
 # is placed with nothing connected (13 S174). Without a place, `box.add` with
 # one control shown connects after its first binding (wave 2 question 12 a),
 # and the drag would then not be what connects it.
-_EMPTY = {"x": 640, "y": 240}
+_EMPTY = {"x": 200, "y": 100}
 
 
 def _title(program: Program) -> str:
@@ -48,8 +50,12 @@ def _run(ui: Ui, title: str, action: str, **args: Any) -> dict[str, Any]:  # noq
     return dict(ui.call("action.run", window=title, action=action, args=args))
 
 
-def _kind(program: Program, takes: str, refuses: str | None = None) -> str:
-    """An action tag that a `takes` input suits (and a `refuses` one doesn't)."""
+def _kind(
+    program: Program, takes: str, refuses: str | None = None, points: bool = False
+) -> str:
+    """An action tag that a `takes` input suits (and a `refuses` one doesn't);
+    with `points` False one with several points is skipped (it would be the
+    drag's source), with True it is the drag's target and any will do."""
     answer = program.call("actions.types")
     kinds = answer.get("types", answer)
     for k in kinds:
@@ -58,7 +64,7 @@ def _kind(program: Program, takes: str, refuses: str | None = None) -> str:
             continue
         if refuses is not None and refuses in inputs:
             continue
-        if k.get("points"):
+        if k.get("points") and not points:
             continue
         return str(k["type"])
     raise AssertionError(f"no kind takes {takes} (and not {refuses}): {kinds}")
@@ -109,12 +115,17 @@ def test_a_box_drag_is_one_move_step(program: Program, ui: Ui) -> None:
     got = _binding(program, guid)
     box = got["boxes"][0]
     assert box.get("place") is None, box
+    # A screen-cut editor is narrow, and the chart view clips the laid-out box
+    # (it sits right of the view). Make the editor as wide as it asks for, take
+    # hold of the box where the view shows it, and move it left and down.
+    wtools.resize(ui, title, 1280, 860)
     start = _item(ui, title, f"flowBox:{box['id']}")
-    to = [
-        start["x"] + start["width"] // 2 + 120,
-        start["y"] + start["height"] // 2 + 60,
-    ]
-    wtools.drag(ui, title, wtools.centre(start), to)
+    view = wtools.first(wtools.read(ui, title), "flowCanvasView")
+    shown = min(start["x"] + start["width"], view["x"] + view["width"])
+    assert shown > start["x"] + 20, (start, view)
+    grab = [(start["x"] + shown) // 2, start["y"] + start["height"] // 2]
+    to = wtools.inside(ui, title, [grab[0] - 120, grab[1] + 60], "flowCanvasView")
+    wtools.drag(ui, title, grab, to)
     moved = _binding(program, guid)["boxes"][0]
     assert moved.get("place") is not None, moved
     # One drag, one step (16 S96): one Undo puts the box back where it was laid out.
@@ -143,7 +154,10 @@ def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
     before = len(got["connections"])
     control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{new_box}")
-    wtools.drag(ui, title, _out_point(control), wtools.centre(target))
+    wtools.drag(
+        ui, title, _out_point(control),
+        wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
+    )
     after = _binding(program, guid)["connections"]
     assert len(after) == before + 1, after
     assert any(c["to"]["box"] == new_box for c in after), after
@@ -153,7 +167,7 @@ def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> 
     title, guid = _open(program, ui, "Flow Refuse Stick")
     added = _run(
         ui, title, "flowEditor.box.add",
-        kind=_kind(program, "axis", refuses="button"), **_EMPTY,
+        kind=_kind(program, "axis", refuses="button", points=True), **_EMPTY,
     )  # fmt: skip
     assert added.get("ran") is True, added
     axis_box = str(added["result"]["box"])
@@ -161,7 +175,10 @@ def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> 
     before = len(got["connections"])
     control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{axis_box}")
-    wtools.drag(ui, title, _out_point(control), wtools.centre(target))
+    wtools.drag(
+        ui, title, _out_point(control),
+        wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
+    )
     assert len(_binding(program, guid)["connections"]) == before
     # The status bar says why in one line, no message box (16 S80).
     texts = [str(i.get("text", "")) for i in wtools.read(ui, title)]
