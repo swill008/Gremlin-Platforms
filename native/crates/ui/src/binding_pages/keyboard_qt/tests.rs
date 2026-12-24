@@ -10,7 +10,7 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::*;
-use crate::binding_pages::control_layout::{Event, InputKey, Page, RowChange};
+use crate::binding_pages::control_layout::{Event, InputKey, Page, ProfileAccess, RowChange};
 use crate::binding_pages::keyboard_layout::tests::{read_layout, KFake};
 use crate::binding_pages::keyboard_layout::KeyHooks;
 use crate::binding_pages::keyboard_layout::{
@@ -337,10 +337,30 @@ fn a_replaced_layout_during_a_write_reloads_the_store_and_skips_only_the_rebuild
         |rig: &Rig| -> Vec<String> { rig.core.driver.read(|e| e.page.group_names()).unwrap() };
     assert_eq!(names(&rig), ["Z"]);
     assert_eq!(rig.core.driver.shown_rows(), rig.core.driver.engine_rows());
-    // ... and the next notice (nothing running) rebuilds and drops the Undo steps.
+    // ... and the next notice (nothing running) rebuilds and forgets the Keyboard's layout
+    // steps (06 S83). The Add Key step also made the key's input, and the one list keeps a
+    // step's profile part when its layout part goes: its Undo takes the input back and leaves
+    // the other writer's layout as it is.
     rig.sink.take();
     rig.core.pending_reloaded(&mut sink);
     assert!(rig.sink.take().iter().any(|l| l == "Revision"));
+    assert_eq!(rig.core.driver.shown_rows(), rig.core.driver.engine_rows());
+    let has_input = |rig: &Rig| -> bool {
+        rig.core
+            .driver
+            .read(|e| {
+                let guid = e.page.device_guid();
+                let key = crate::binding_pages::keyboard_layout::key_id(100, false);
+                let kind = gremlin_core::event::InputType::Keyboard;
+                e.page.find_input(&guid, kind, key, "Default").is_some()
+            })
+            .unwrap()
+    };
+    assert!(has_input(&rig));
+    assert!(rig.core.driver.read(|e| e.can_undo()).unwrap());
+    rig.core.driver.call(BaseCall::Undo, &mut sink);
+    assert!(!has_input(&rig));
+    assert_eq!(names(&rig), ["Z"]);
     assert!(!rig.core.driver.read(|e| e.can_undo()).unwrap());
     assert_eq!(rig.core.driver.shown_rows(), rig.core.driver.engine_rows());
 }

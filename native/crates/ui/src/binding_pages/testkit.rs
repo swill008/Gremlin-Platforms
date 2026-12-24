@@ -994,11 +994,12 @@ impl ProfileAccess for FakePage {
             last_change,
         }
     }
+    /// As the real list: the place's page steps (of `device`'s layout) go, and a step that
+    /// changed the profile and that layout together keeps only its profile part.
     fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>) {
+        let of_device = |p: &PagePart| device.is_none() || p.device.as_deref() == device;
         let keep = |s: &FakeStep| {
-            let of_device =
-                device.is_none() || s.page.as_ref().and_then(|p| p.device.as_deref()) == device;
-            !(s.place == place && s.profile.is_none() && of_device)
+            !(s.place == place && s.profile.is_none() && s.page.as_ref().is_some_and(of_device))
         };
         let list = &mut self.undo;
         if list.redo.last().is_some_and(|s| !keep(s)) {
@@ -1006,6 +1007,10 @@ impl ProfileAccess for FakePage {
         }
         list.undo.retain(keep);
         list.redo.retain(keep);
+        let steps = list.undo.iter_mut().chain(list.redo.iter_mut());
+        for step in steps.filter(|s| s.place == place) {
+            step.page.take_if(|part| of_device(part));
+        }
     }
 }
 
