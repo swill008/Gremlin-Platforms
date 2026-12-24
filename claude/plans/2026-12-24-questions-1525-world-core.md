@@ -87,3 +87,7 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 23. (chat 23, ~15:55, from the box's s2beh) Can the control API's set-value commands accept numbers, on/off values and
     objects? ANSWERED ~15:56: "approved as recommended" = a) a new arg type "value" for box.value.set / boxes.set `to`;
     13 S121's list gains "object" and "value" (D-13-ARG-VALUE). Sent to the box.
+24. (chat 24, ~16:00) Prep work + Show Only a Mode dims or hides? ANSWERED ~16:01: "approved as recommended" = the six
+    prep jobs (merge dry run, spec/Help drafts for no bands + Show Only a Mode, trial 9 what-to-check list, new-words list,
+    What's New draft lines, the Show Only a Mode plan) and 24 a) DIMMED: the other modes stay visible but faint and can't
+    be clicked; frames always stay normal.
