@@ -1,5 +1,11 @@
 # BINDING-FLOW Stage 1: questions for the user (2026-12-23)
 
+**Answered 21:15: "all approved as recommended"** (questions 1-8 as written here, and two asked in the chat:
+9 a) overnight, take each new question's recommended option, mark it "taken as recommended overnight" in the spec and
+this file, list them for the user in the morning; questions that would remove a feature or change a safety rule wait;
+10 a) install on the user's PC overnight once the end-of-stage build passes its suites and the picture compare,
+with the data folder backed up first and the previous installer kept).
+
 The building agents and the helper box's reviews raised these points. Each one touches what you see or a rule in the
 spec, so the lead did not decide them. Questions 2, 3 and 4 are being built the recommended way for now (so the work
 does not stop); choosing another option means a small fix (timings.md: agent fix, 3-8 min each). The others wait for
@@ -105,3 +111,7 @@ your answer. The wave 2 addendum's questions will be added below as 9, 10, 11 ..
       where the built word is better. Effort: part of the end-of-stage fix round.
     - b) Each difference comes to you as a spec change first, and the code waits for your answer. Against: one question
       per word, and the build waits. Effort: the same, plus the waits.
+
+## Taken as recommended overnight (question 9 a)
+
+(none yet)
