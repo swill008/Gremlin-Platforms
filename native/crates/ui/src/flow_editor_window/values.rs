@@ -451,7 +451,9 @@ impl FlowEditor {
     }
 
     /// `flowEditor.box.value.check`: the typed text checked as it is typed (C-3's red frame):
-    /// `{"ok": true}` or `{"ok": false, "reason"}`. Changes nothing.
+    /// "" when it is right, else the owner's sentence (contract 3.4, as the in-place editor and
+    /// the declared action read it); a box or value that isn't there is its `{error, code}`.
+    /// Changes nothing.
     pub fn value_check(&self, box_id: &str, key: &str, text: &str) -> String {
         let facts = self.env.value_facts();
         let found = match self.value_named(box_id, key, &facts) {
@@ -473,10 +475,7 @@ impl FlowEditor {
                 checked
             }),
         };
-        match checked {
-            Ok(()) => json!({"ok": true}).to_string(),
-            Err(reason) => json!({"ok": false, "reason": reason}).to_string(),
-        }
+        checked.err().unwrap_or_default()
     }
 
     /// `flowEditor.box.value.cancel` (Esc, 3.10 l): the editor closes and nothing changes.

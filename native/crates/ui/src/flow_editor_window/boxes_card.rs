@@ -347,11 +347,10 @@ impl FlowEditor {
         }
         let label = format!("Edit {} boxes", boxes.len());
         let drafts: Vec<DraftId> = boxes.iter().map(|(_, d)| *d).collect();
+        // Every draft checked before any is written (16 S87): boxes behind one start each hold
+        // the other in what their draft is compared with.
         let result = self.edit(StepKind::Settings, &label, |m| {
-            for draft in &drafts {
-                m.commit_box_draft(*draft)?;
-            }
-            Ok(())
+            m.commit_box_drafts(&drafts).map(|_| ())
         });
         match result {
             Ok(()) => {

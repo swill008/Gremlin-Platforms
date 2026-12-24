@@ -250,8 +250,9 @@ function _defineRow(item, owner, path, at) {
 //   id          "<window>.<verb>[.<object>]" (S120), unique in its window
 //   text        what the control shows
 //   page        optional: the main window page it belongs to
-//   args        optional [{ name, type: string|int|number|bool|choice, required, about,
-//               choices: array or function() -> array }]
+//   args        optional [{ name, type: string|int|number|bool|choice|object|value,
+//               required, about, choices: array or function() -> array }]
+//               (value: text, a number, true or false, or an object; 13 S121)
 //   enabled     optional function(args) -> bool (default: always)
 //   reason      optional function(args) -> sentence, when not enabled
 //   destructive true when its click asks a question (S123); undoable as the question says
@@ -623,6 +624,9 @@ function _typeOk(type, value, choices) {
     case "number": return typeof value === "number" && isFinite(value)
     case "bool": return typeof value === "boolean"
     case "object": return value !== null && typeof value === "object" && !Array.isArray(value)
+    case "value": return typeof value === "string" || typeof value === "boolean"
+                         || (typeof value === "number" && isFinite(value))
+                         || (value !== null && typeof value === "object" && !Array.isArray(value))
     case "choice": return choices !== null && choices.indexOf(String(value)) >= 0
     default: return typeof value === "string"
     }
@@ -661,7 +665,8 @@ function _checkArgs(a, args) {
                 return "'" + d.name + "' must be one of: " + (choices || []).join(", ") + "."
             return "'" + d.name + "' must be " + (type === "int" ? "a whole number"
                 : type === "number" ? "a number" : type === "bool" ? "true or false"
-                : type === "object" ? "an object" : "text") + "."
+                : type === "object" ? "an object"
+                : type === "value" ? "text, a number, true or false, or an object" : "text") + "."
         }
     }
     return ""

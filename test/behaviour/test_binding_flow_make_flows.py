@@ -20,9 +20,11 @@ Mine heading menu, the drop on Mine), which need group B's panel and group D's d
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
 import pytest
 from parity_ui.harness import Ui, need
 
@@ -40,7 +42,7 @@ from .test_binding_flow import (  # noqa: F401  (the fixtures of the stage 1 fil
 )
 
 SELECT_FIRST = "Select boxes first."
-OLD_RUN_PATH = r"C:\Users\Zed\tools\x.exe"
+RUN_UNDER_HOME = r"tools\x.exe"  # a program in the user's folder (the test home), 16 S182
 
 
 def library_folder(program: Program) -> Path:
@@ -154,8 +156,12 @@ def test_without_a_name_the_box_opens_and_its_save_saves(
     assert ui.act(editor_title(ui), "flowEditor.flow.save")["ran"] is True
     ids = {a["id"] for a in ui.actions(editor_title(ui))}
     assert {"message.save", "message.cancel"} <= ids, ids
-    blank = ui.act(editor_title(ui), "message.save", name="  ")
-    assert blank["ran"] is False and "A flow needs a name." in str(blank), blank
+    # Contract C 3.8: the box's message.save is `bad_args` "A flow needs a name." when Name ends
+    # empty (a call error, not {ran: false}); the box stays open.
+    with pytest.raises(ctl.CallError) as blank:
+        ui.act(editor_title(ui), "message.save", name="  ")
+    assert blank.value.code == "bad_args", blank.value.code
+    assert "A flow needs a name." in str(blank.value), str(blank.value)
     answer = ui.act(editor_title(ui), "message.save", name="Mine one", level="simple")
     assert answer["ran"] is True, answer
     assert len(flow_names(folder)) == before + 1
@@ -178,6 +184,9 @@ def test_a_taken_name_asks_and_keep_both_and_replace_answer_it(
     assert asked.get("asked") == "A flow called Taken is already in Mine.", asked
     assert len(flow_names(folder)) == count, "asking saves nothing"
     assert ui.act(editor_title(ui), "message.discard")["ran"] is True
+    # The box's answer runs once the question has closed (DismissibleDialog's Qt.callLater), after
+    # message.discard has answered: the saved row showing in the panel is the sign it ran.
+    ui.wait_for(editor_title(ui), text="Taken (2)")
     assert "Taken (2)" in flow_names(folder)
     assert len(flow_names(folder)) == count + 1
     asked = ui.act(editor_title(ui), "flowEditor.flow.save", name="Taken")
@@ -238,6 +247,12 @@ def test_a_damaged_file_and_a_zip_are_named_and_nothing_is_added(
     assert flow_names(folder) == before
 
 
+def run_path(program: Program) -> str:
+    """The Run Command's program: a file in the user's folder, which is the test home here (the
+    folder a flow must not name, contract A 3.3 step 4)."""
+    return str(Path(need(program, "test.paths")["home"]) / RUN_UNDER_HOME)
+
+
 @pytest.fixture
 def run_profile(program: Program, tmp_path: Path) -> Path:
     """The test profile with a Run Command box on Button 2's binding (its path is a program on
@@ -251,7 +266,7 @@ def run_profile(program: Program, tmp_path: Path) -> Path:
     text = text.replace(
         "</library>",
         '<action id="rc1" type="run-command"><property type="string"><name>executable</name>'
-        f"<value>{OLD_RUN_PATH}</value></property></action></library>",
+        f"<value>{run_path(program)}</value></property></action></library>",
     )
     path = tmp_path / "Run Command.xml"
     path.write_text(text, encoding="utf-8")
@@ -265,8 +280,9 @@ def run_profile(program: Program, tmp_path: Path) -> Path:
 def test_a_run_command_flow_is_saved_unlinked(
     ui: Ui, program: Program, run_profile: Path
 ) -> None:
-    """16 S182: the saved file's Run Command path is `<unlinked>`, never a link to a program.
-    Fails before stage 2: `flowEditor.flow.save` is `not_found`."""
+    """16 S182: the saved file's Run Command path waits to be linked (`<unlinked>`, written
+    escaped in the XML) and loses the user's folder (`<user>`, contract A 3.3 step 4): never a
+    link to a program. Fails before stage 2: `flowEditor.flow.save` is `not_found`."""
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
@@ -278,5 +294,10 @@ def test_a_run_command_flow_is_saved_unlinked(
     assert answer["ran"] is True, answer
     kept = next(f for f in folder.glob("*.gflow") if "<name>Run it</name>" in f.read_text("utf-8"))
     text = kept.read_text(encoding="utf-8")
-    assert "<unlinked>" in text, text
-    assert OLD_RUN_PATH not in text.replace("<unlinked>", ""), text
+    values = [
+        p.findtext("value")
+        for p in ET.fromstring(text).iter("property")
+        if p.findtext("name") == "executable"
+    ]
+    assert values == ["<unlinked><user>\\" + RUN_UNDER_HOME], text
+    assert run_path(program) not in text, text
