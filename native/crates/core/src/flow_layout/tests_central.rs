@@ -303,7 +303,8 @@ fn an_xbox_only_path_has_no_claim_point() {
 }
 
 /// 2.2 (answer 5, L1): the paths are drawn grouped by device, the devices in the order of
-/// their first binding; a saved place keeps its offset from its binding's band. Uses only
+/// their first binding; a saved place 17 below its binding's band is drawn there, a point on
+/// the world plane (D-16-WORLD-CANVAS), and its box still lives in that band. Uses only
 /// `lay_out`, so it builds on the old code and fails there (the profile's order is kept).
 #[test]
 fn paths_are_grouped_by_device() {
@@ -315,7 +316,8 @@ fn paths_are_grouped_by_device() {
         ],
         "<mode>Default</mode>",
     ));
-    let saved = place(LEFT + 5 * COLUMN, 17);
+    let band = at(&lay_out(&chart.input(Shown::Everything)), "b1").y;
+    let saved = place(LEFT + 5 * COLUMN, band + 17);
     chart.placed.insert("bb1".to_owned(), saved);
     let laid = lay_out(&chart.input(Shown::Everything));
     let (a1, a2, b1) = (at(&laid, "a1").y, at(&laid, "a2").y, at(&laid, "b1").y);
@@ -326,7 +328,8 @@ fn paths_are_grouped_by_device() {
     let member = &laid.members["bb1"];
     assert_eq!(member.binding.as_deref(), Some("b1"));
     assert_eq!(member.band_top, b1);
-    assert_eq!(at(&laid, "bb1"), place(saved.x, b1 + saved.y));
+    assert_eq!(b1, band);
+    assert_eq!(at(&laid, "bb1"), saved);
     assert_eq!(laid.saved_place("bb1", at(&laid, "bb1")), Some(saved));
 }
 
@@ -336,7 +339,9 @@ fn paths_are_grouped_by_device() {
 fn gates_follow_the_rightmost_moved_control() {
     let mut chart = chart_of(&[of(DEV, "s", 1, 3)], "<mode>Default</mode>");
     let before = chart.gathered(&[], false);
-    chart.placed.insert("s2".to_owned(), place(LEFT + 40, 0));
+    // Moved 40 right on its row: a point on the world plane (D-16-WORLD-CANVAS).
+    let s2 = at(&before, "s2");
+    chart.placed.insert("s2".to_owned(), place(s2.x + 40, s2.y));
     let after = chart.gathered(&[], false);
     assert_eq!(at(&after, "s2").x, LEFT + 40);
     for kind in [GateKind::Mode, GateKind::Claim] {
@@ -549,7 +554,16 @@ fn gates_in_one_column_never_overlap() {
         ],
         "<mode>Default</mode>",
     );
-    chart.placed.insert("c1".to_owned(), place(LEFT, -20));
+    // Every item kept where it was first laid out (as the profile's model keeps it), then
+    // Button 1 of the third device moved 20 up (world points, D-16-WORLD-CANVAS).
+    let first = lay_out(&chart.input(Shown::Everything));
+    chart.placed = first
+        .places
+        .iter()
+        .map(|(id, drawn)| (id.clone(), first.saved_place(id, *drawn).unwrap()))
+        .collect();
+    let c1 = chart.placed["c1"];
+    chart.placed.insert("c1".to_owned(), place(LEFT, c1.y - 20));
     let today = lay_out(&chart.input(Shown::Everything));
     let laid = chart.gathered(&[], false);
     let claims = gates(&laid, 0, GateKind::Claim);
