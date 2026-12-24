@@ -82,3 +82,5 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     talking the same thing. approved as recommended" = 20 a) Undo words "Add Guide", "Move Guide", "Delete Guide";
     21 a) defaults as the Mapping Editor: Show Grid, Snap to Grid, Snap to Entities on, size 8; 22 a) bring Show Guides
     (Ctrl+;) and Clear Guides (one Undo step). Sent to the box's GRID writer.
+11 CHANGED (~15:52 PC clock): the user: "then include the labled frames as well. wait until its all done before we build it."
+    = trial 9 waits for the labelled frames too; no trial 9 build until every piece is merged, compiled and tested.
