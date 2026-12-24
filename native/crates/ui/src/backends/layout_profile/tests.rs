@@ -18,6 +18,24 @@ mod scan_count;
 mod steps;
 mod walk;
 
+/// The scan of one input as a build of the rows asks it (`details_of` of that row alone), over
+/// `facts` (`None`: the program's own).
+pub(super) fn scan_of_row(
+    layout: &RustLayoutProfile,
+    real: Option<&InputKey>,
+    facts: Option<&dyn UsageFacts>,
+) -> InputScan {
+    let Some(key) = real else {
+        return InputScan::default();
+    };
+    let found = layout.details_of(&key.device, &[(key.kind, key.id)], &key.mode, facts);
+    found
+        .into_iter()
+        .next()
+        .map(|(scan, _)| scan)
+        .unwrap_or_default()
+}
+
 const GOLDEN: &str = include_str!("testdata/expected.json");
 
 fn key_of(value: &Value) -> InputKey {
@@ -88,7 +106,7 @@ fn call(layout: &mut RustLayoutProfile, name: &str, args: &[Value]) -> Result<Va
         }
         "leaves" => json!(layout.leaves(opt_key(&args[0]).as_ref())),
         "scan" => {
-            let scan = layout.scan(opt_key(&args[0]).as_ref());
+            let scan = scan_of_row(layout, opt_key(&args[0]).as_ref(), None);
             let cant: serde_json::Map<String, Value> = scan
                 .cant
                 .iter()
@@ -239,5 +257,5 @@ fn without_the_program_s_facts_an_input_reads_as_having_no_actions() {
     let key = stick_key(1);
     assert_eq!(layout.start_count(&key), 1);
     assert!(layout.leaves(Some(&key)).is_empty());
-    assert_eq!(layout.scan(Some(&key)), InputScan::default());
+    assert_eq!(scan_of_row(&layout, Some(&key), None), InputScan::default());
 }

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Building the rows: groups, parents and the page's own rows under them, counts, each parent's
-//! small paths and hover picture (one `paths_of` per build, 16 S116-S121), and publishing the list
-//! (`rebuild`); `item_for` looks a parent up. No action rows (16 S124).
+//! scan and leaves (one `details_of` per build) and small paths and hover
+//! picture (one `paths_of` per build, 16 S116-S121), and publishing the list (`rebuild`);
+//! `item_for` looks a parent up. No action rows (16 S124).
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
@@ -12,7 +13,7 @@ use serde_json::Value;
 use super::events::{Event, RowChange};
 use super::rows::{
     action_types, group_key, invalid_type_log, kind_word, no_hover, no_paths, parent_key,
-    parse_parent_with, GroupCount, Item, Row, TYPE_ORDER, USER_ROLE,
+    parse_parent_with, GroupCount, InputScan, Item, Leaf, Row, TYPE_ORDER, USER_ROLE,
 };
 use super::state::{ControlLayout, Details, Entry};
 use super::traits::{Page, RowPicture};
@@ -43,20 +44,15 @@ impl<P: Page> ControlLayout<P> {
         found
     }
 
-    /// The details of one parent; `facts` are the build's one set of answers (`None`: the page
-    /// asks no facts).
+    /// The details of one parent, with its scan and leaves (asked for the whole build at once,
+    /// [`Self::rows_details`]).
     fn parent_details(
         &self,
         item: &Item,
+        (scan, leaves): (InputScan, Vec<Leaf>),
         others: &[String],
-        facts: Option<&dyn UsageFacts>,
     ) -> Details {
         let real = self.page.real_item(item, &self.mode);
-        let scan = match facts {
-            Some(facts) => self.page.scan_in(real.as_ref(), facts),
-            None => self.page.scan(real.as_ref()),
-        };
-        let leaves = self.page.leaves(real.as_ref());
         // A binding is one start of the control in the shown mode (16 S123, S116), however many
         // actions its path holds: "Bindings [n]" and the group counts count starts, not leaves.
         let starts = real.as_ref().map_or(0, |r| self.page.start_count(r));
@@ -157,6 +153,22 @@ impl<P: Page> ControlLayout<P> {
         rows.into_iter().zip(found).collect()
     }
 
+    /// Each parent's scan and leaves in the shown mode, asked once for the whole build (one walk
+    /// of the profile's connections for all the rows, not one per row), by the parent's place in
+    /// `items`. `facts` are the build's one set of answers (`None`: the page asks no facts).
+    fn rows_details(
+        &self,
+        items: &[Item],
+        facts: Option<&dyn UsageFacts>,
+    ) -> Vec<Option<(InputScan, Vec<Leaf>)>> {
+        if !self.page.has_profile() || items.is_empty() {
+            return items.iter().map(|_| None).collect();
+        }
+        let rows: Vec<(InputType, i64)> = items.iter().map(|i| (i.kind, i.id)).collect();
+        let found = self.page.details_of(&self.guid(), &rows, &self.mode, facts);
+        found.into_iter().map(Some).collect()
+    }
+
     fn rebuild_rows(&mut self) {
         let mut rows: Vec<Row> = Vec::new();
         let mut folders: Vec<String> = vec![String::new()];
@@ -180,17 +192,21 @@ impl<P: Page> ControlLayout<P> {
         let source = self.page.build_facts();
         let once = source.as_deref().map(|facts| AskOnce::new(facts));
         let once = once.as_ref().map(|o| o as &dyn UsageFacts);
+        let mut details = self.rows_details(&all, once);
         for folder in &folders {
-            let members: Vec<Item> = all
-                .iter()
-                .filter(|i| i.group_str() == folder)
-                .cloned()
+            let members: Vec<usize> = (0..all.len())
+                .filter(|&n| all[n].group_str() == folder)
                 .collect();
             let mut shown: Vec<Entry> = Vec::new();
-            for item in members {
+            for n in members {
+                let item = all[n].clone();
                 let base = self.new_row();
                 let extra = self.page.extra_rows(&item, &base, &self.mode);
-                let found = self.parent_details(&item, &others, once);
+                let asked = details
+                    .get_mut(n)
+                    .and_then(Option::take)
+                    .unwrap_or_default();
+                let found = self.parent_details(&item, asked, &others);
                 if filtering && self.filter.cant_send_only && found.scan.cant.is_empty() {
                     continue;
                 }

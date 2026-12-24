@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! One build of the rows makes ONE set of the program's answers (an `AskOnce` over the page's
-//! `build_facts`) and passes it to every parent's `scan_in`, in the old per-row order; the next
-//! build makes a new one.
+//! `build_facts`) and passes it to `details_of`, which scans every parent over it (the fake's
+//! `scan_in`, in the old per-row order); the next build makes a new one.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -52,6 +52,23 @@ fn a_build_passes_one_set_of_answers_to_every_scan() {
     m.rebuild();
     assert_eq!(m.page.build_facts_calls.get(), 2);
     assert_eq!(m.page.scan_in_facts.borrow().len(), 2 * rows);
+}
+
+/// Fails on the old code: `parent_details` asked the page for each row's `scan_in` and `leaves`
+/// alone, which on the real page is a walk of the whole profile per row (no `details_of`). Now
+/// a build asks once for every row's scan and leaves, and the next build asks afresh.
+#[test]
+fn a_build_asks_every_row_s_scan_and_leaves_in_one_call() {
+    let mut m = page_with_rows();
+    m.page.facts = Some(std::sync::Arc::new(CountingFacts::new()));
+    m.rebuild();
+    assert_eq!(m.page.details_of_calls.get(), 1, "one ask for the build");
+    m.rebuild();
+    assert_eq!(
+        m.page.details_of_calls.get(),
+        2,
+        "the next build asks afresh"
+    );
 }
 
 /// A page that asks no facts scans as before (no `scan_in`).
