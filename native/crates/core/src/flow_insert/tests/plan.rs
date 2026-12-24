@@ -1021,3 +1021,35 @@ fn on_a_keyboard_logical_device_osc_or_vjoy_control_the_flows_own_stick_stays_li
         assert_eq!(plan.other_devices, ["Throttle"], "{device}");
     }
 }
+
+/// Review s2 finding 4, the lead: "Modes match case-blind in the plan's lacks, as the profile's
+/// own mode check does" (`name_taken`, 04 S40): a flow testing "landing" in a profile with
+/// "Landing" lacks nothing, and two spellings of one missing mode are listed once. Fails on the
+/// old plan, which compared exactly.
+#[test]
+fn a_tested_mode_that_differs_only_in_capitals_is_the_profiles_own() {
+    with_mode_kinds(|| {
+        let model = profile(&[("Default", None), ("Landing", Some("Default"))], &[]);
+        let lower = flow(
+            "By mode",
+            &[mode_test("b1", &["landing", "DEFAULT"])],
+            vec![],
+        );
+        let plan = planned(&lower, &model, &pc(&[1]), &chart());
+        assert!(plan.tests_modes.is_empty(), "{:?}", plan.tests_modes);
+        assert!(!plan.needs_choice());
+        let (world, store) = pc(&[1]);
+        let facts = PlanFacts::gather_boxes(&lower.boxes, &[], &world, &store);
+        assert_eq!(lacks(&lower.boxes[0], &model, &facts), None);
+        let twice = flow(
+            "Twice",
+            &[
+                mode_test("b1", &["Approach"]),
+                mode_test("b2", &["approach"]),
+            ],
+            vec![],
+        );
+        let plan = planned(&twice, &model, &pc(&[1]), &chart());
+        assert_eq!(plan.tests_modes, ["Approach"]);
+    });
+}

@@ -23,7 +23,7 @@ pub fn lacks(action: &Element, profile: &ProfileModel, facts: &PlanFacts) -> Opt
     if action.attribute("type") == Some("condition") {
         if let Some(mode) = modes_named(action)
             .into_iter()
-            .find(|m| !profile.mode_exists(m))
+            .find(|m| !profile.has_mode_like(m))
         {
             return Some(format!(
                 "The mode {mode} isn't in this profile. Add it, or change the test."

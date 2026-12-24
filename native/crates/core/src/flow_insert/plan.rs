@@ -21,6 +21,7 @@ use crate::event::InputType;
 use crate::library_copy::{output_uses, vjoy_sends, Before, Choices, MissingLogical, OutputUse};
 use crate::pack_refs::{rewrite, RefMoves};
 use crate::profile_model::actions::et_tostring;
+use crate::profile_model::modes::same_mode_name;
 use crate::profile_model::{InputKey, ProfileModel};
 use crate::references::control_word;
 
@@ -374,8 +375,9 @@ fn tests_modes(flow: &SavedFlow, model: &ProfileModel) -> Vec<String> {
         .iter()
         .filter(|a| a.attribute("type") == Some("condition"))
     {
+        // Case-blind, as the profile's own mode check (review s2 finding 4).
         for mode in modes_named(action) {
-            if !model.mode_exists(&mode) && !missing.contains(&mode) {
+            if !model.has_mode_like(&mode) && !missing.iter().any(|m| same_mode_name(m, &mode)) {
                 missing.push(mode);
             }
         }

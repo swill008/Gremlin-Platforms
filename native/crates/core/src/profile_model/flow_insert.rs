@@ -79,6 +79,13 @@ impl ProfileModel {
         )
     }
 
+    /// True when the profile has a mode of these letters: its own mode check (`name_taken`,
+    /// capitals and spacing ignored, 04 S40), as the lead asked for the insert (review s2
+    /// finding 4). The plan's tested modes, the red marks and the modes an insert makes ask here.
+    pub(crate) fn has_mode_like(&self, name: &str) -> bool {
+        self.name_taken(name, "")
+    }
+
     /// The stick an insert at `at` moves open end 1's stick to (the user's Q3 a): an
     /// [`InsertAt::Control`]'s device when it is a stick ([`flow::is_stick`], with this
     /// profile's `<device>` name for it); None on the chart or a lane, and on a Keyboard,
@@ -115,7 +122,10 @@ impl ProfileModel {
         let in_step = self.binding_undo.capturing.load(Ordering::SeqCst);
         let mut made = Vec::new();
         for name in modes {
-            if self.mode_exists(name) || made.contains(name) {
+            // The profile's own mode check, capitals and spacing ignored (review s2 finding 4): a
+            // mode here in other capitals, or one made just now, is not made again, so
+            // `add_mode`'s refusal never reaches an insert.
+            if self.has_mode_like(name) {
                 continue;
             }
             self.add_mode(name).map_err(|e| Refusal(e.to_string()))?;

@@ -1074,3 +1074,36 @@ fn a_drop_on_a_keyboard_logical_device_osc_or_vjoy_control_leaves_the_stick_ids_
         );
     }
 }
+
+#[test]
+fn an_insert_never_makes_a_mode_that_differs_only_in_capitals() {
+    // Review s2 finding 4, the lead: modes match case-blind, as the profile's own mode check
+    // does, so the unapproved "Attempting to add an already existing mode ..." is unreachable
+    // from an insert: a mode the profile has in other capitals (or asked twice) is not made.
+    let mut m = model();
+    let before = m.mode_list().to_vec();
+    let made = m.make_modes_for_insert(&["combat".to_owned(), "DEFAULT".to_owned()]);
+    assert_eq!(made, Ok(Vec::new()));
+    assert_eq!(m.mode_list(), before);
+    let made = m.make_modes_for_insert(&["Approach".to_owned(), "approach".to_owned()]);
+    assert_eq!(made, Ok(vec!["Approach".to_owned()]));
+    // The editor's whole step, with Create on for a mode in other capitals.
+    let flow = a_flow(
+        "Plain",
+        &[r#"<action id="b1" type="tempo"/>"#],
+        &[(1, "b1")],
+    );
+    let at = on_chart(DEFAULT, 0, 300);
+    let step = m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Insert Plain",
+        |m| {
+            m.make_modes_for_insert(&["COMBAT".to_owned()])?;
+            let copied = m.copy_for_insert(&flow, &InsertChoices::default(), &BTreeMap::new(), &at);
+            m.insert_flow(copied, &at)
+        },
+    );
+    assert!(step.is_ok(), "{step:?}");
+    assert!(!m.mode_list().iter().any(|mode| mode.name == "COMBAT"));
+}
