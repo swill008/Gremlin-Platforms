@@ -75,6 +75,7 @@ Item {
     // flow_cull.js keeps for it (CAPTION_DY, CAPTION_H), whatever the font: the
     // mark and the note shrink to fit it.
     Text {
+        renderType: Text.QtRendering
         id: _mark
         objectName: "flowLoopMark"
         visible: _line.loopBack
@@ -93,6 +94,7 @@ Item {
 
     // The loop's note beside its mark (16 S79; contract 3.14).
     Text {
+        renderType: Text.QtRendering
         objectName: "flowLoopNote"
         visible: _line.loopBack && !_line.chip
         x: _mark.x + (_mark.width + _mark.contentWidth) / 2 + 4
@@ -118,6 +120,7 @@ Item {
         color: Style.bgRaised
         border.color: _line.ink
         Text {
+            renderType: Text.QtRendering
             id: _num
             anchors.centerIn: parent
             text: _line.number
@@ -144,6 +147,7 @@ Item {
         border.width: 1
         border.color: _line.ink
         Text {
+            renderType: Text.QtRendering
             id: _value
             objectName: "flowConnectionValueText"
             anchors.centerIn: parent

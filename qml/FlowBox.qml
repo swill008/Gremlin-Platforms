@@ -82,6 +82,7 @@ Item {
     }
 
     Text {
+        renderType: Text.QtRendering
         id: _title
         objectName: "flowBoxTitle"
         visible: !_box.chip
@@ -98,6 +99,7 @@ Item {
     // A chip's title (16 S102): about 10 px on screen at any zoom, on two lines
     // when it needs them, smaller only to fit the chip.
     Text {
+        renderType: Text.QtRendering
         objectName: "flowBoxChipTitle"
         visible: _box.chip
         x: _title.x
@@ -117,6 +119,7 @@ Item {
     }
 
     Text {
+        renderType: Text.QtRendering
         objectName: "flowBoxLine"
         visible: !_box.chip && (_box.line !== "" || _box.tag !== "")
         x: _title.x
@@ -154,6 +157,7 @@ Item {
             }
             // Named beside the point only on a box with two or more (16 S68).
             Text {
+                renderType: Text.QtRendering
                 objectName: "flowPointLabel:" + _pt.modelData.name
                 visible: !_box.chip && Hit.pointLabelShown(_box.points, _pt.index)
                 x: 8; y: -height / 2
@@ -167,6 +171,7 @@ Item {
     // The box's mark (warning or error) and the shared mark (16 S69, Rust's
     // word "shared").
     Text {
+        renderType: Text.QtRendering
         id: _mark
         objectName: "flowBoxMark"
         readonly property var mark: _box.isBox ? (_box.node.box.mark || null) : null
@@ -182,6 +187,7 @@ Item {
     // While paused, the mark of a box that keeps running (16 S75): a sign
     // only, as the spec and glossary give it no words.
     Text {
+        renderType: Text.QtRendering
         objectName: "flowBoxRunsPaused"
         visible: !_box.chip && _box.paused && _box.isBox && !!_box.node.box.keeps_running_while_paused
         anchors.right: _mark.visible ? _mark.left : parent.right
@@ -193,6 +199,7 @@ Item {
         color: Style.fgStrong
     }
     Text {
+        renderType: Text.QtRendering
         objectName: "flowBoxShared"
         readonly property string shared: _box.isBox ? (_box.node.box.shared || "") : ""
         visible: !_box.chip && shared !== ""
@@ -223,6 +230,7 @@ Item {
         border.color: Style.danger
     }
     Text {
+        renderType: Text.QtRendering
         id: _note
         objectName: "flowBoxNote"
         visible: _box.note !== ""

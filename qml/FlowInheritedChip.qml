@@ -58,6 +58,7 @@ Item {
         y: 6
         width: parent.width - 20
         Text {
+            renderType: Text.QtRendering
             id: _text
             objectName: "flowInheritedText"
             width: parent.width
@@ -69,6 +70,7 @@ Item {
             elide: Text.ElideRight
         }
         Text {
+            renderType: Text.QtRendering
             objectName: "flowInheritedSub"
             visible: !_chip.chip && text !== ""
             width: parent.width
