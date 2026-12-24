@@ -10238,6 +10238,32 @@
     },
     {
      "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
+     "name": "setButtonCount",
+     "args": [
+      8
+     ],
+     "answer": true,
+     "log": [],
+     "props": {
+      "3b09ef63-6753-595e-87c5-3b1bb848249c": {
+       "button-count": [
+        "int",
+        "8"
+       ],
+       "action-label": [
+        "string",
+        "Label hatbtn & <33>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     },
+     "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
+    },
+    {
+     "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
      "name": "simple_state",
      "args": [
       [
@@ -10251,6 +10277,32 @@
       "first_mode": "Default"
      },
      "log": [],
+     "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
+    },
+    {
+     "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
+     "name": "setButtonCount",
+     "args": [
+      8
+     ],
+     "answer": false,
+     "log": [],
+     "props": {
+      "3b09ef63-6753-595e-87c5-3b1bb848249c": {
+       "button-count": [
+        "int",
+        "8"
+       ],
+       "action-label": [
+        "string",
+        "Label hatbtn & <33>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     },
      "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
     },
     {
@@ -10285,6 +10337,32 @@
       "first_mode": "Default"
      },
      "log": [],
+     "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
+    },
+    {
+     "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
+     "name": "setButtonCount",
+     "args": [
+      4
+     ],
+     "answer": true,
+     "log": [],
+     "props": {
+      "3b09ef63-6753-595e-87c5-3b1bb848249c": {
+       "button-count": [
+        "int",
+        "4"
+       ],
+       "action-label": [
+        "string",
+        "Label hatbtn & <33>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     },
      "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
     },
     {
