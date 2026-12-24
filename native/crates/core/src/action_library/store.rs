@@ -156,7 +156,7 @@ pub enum StoreError {
     NameInImported(String),
     /// A flow handed to Save that breaks the rules of a kept flow (`SavedFlow::check`; e.g. a box
     /// of a kind this program doesn't have).
-    #[error("That flow can't be kept: {0}.")]
+    #[error("That flow can't be saved: {0}.")]
     Broken(FlowFault),
     /// A file couldn't be written or removed: `library_build::write_problem`'s words.
     #[error("{0}")]
@@ -576,7 +576,7 @@ impl ActionLibrary {
     }
 
     /// 16 S184: writes the item to `path` exactly as given (C's box adds `.gflow`), as
-    /// `FileUse::Export` (no `<origin>`, no `<saved>`, no texts, no OSC target's host); works on a
+    /// `FileUse::Export` (no `<origin>`, no `<saved>`, no texts; OSC targets whole, Q4 a); works on a
     /// built-in. Answers the path written.
     pub fn export(&self, key: &ItemKey, path: &Path) -> Result<PathBuf, StoreError> {
         let item = self.get(key).ok_or(StoreError::Gone)?;
