@@ -32,6 +32,9 @@ use crate::pyfloat::{python_float, python_int};
 use crate::pyjson;
 use crate::pytext;
 
+mod feedback_source;
+pub use feedback_source::{action_ids, set_action_ids};
+
 pub const KEY: &str = "inputs";
 pub const SERVER_KEY: &str = "server";
 pub const TARGETS_KEY: &str = "targets";
@@ -528,7 +531,8 @@ pub fn clean_targets(
     Ok(out)
 }
 
-/// `_source(raw)`.
+/// `_source(raw)`: the kind, device and input, and the box or boxes an action-state row names
+/// ([`action_ids`]: `action`, or `actions` for two or more).
 fn source_of(raw: Option<&Json>) -> Json {
     let given = dict_of(raw);
     let mut kind = text_or_empty(given.get("kind"));
@@ -550,10 +554,8 @@ fn source_of(raw: Option<&Json>) -> Json {
     out.insert("kind".into(), Json::String(kind));
     out.insert("device".into(), part(given.get("device")));
     out.insert("input".into(), part(given.get("input")));
-    let action = stripped(given.get("action"));
-    if !action.is_empty() {
-        out.insert("action".into(), Json::String(action));
-    }
+    // The box it names, or the converter's copies of a split box (16 S311, S312).
+    set_action_ids(&mut out, &action_ids(&given));
     Json::Object(out)
 }
 

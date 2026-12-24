@@ -21,6 +21,9 @@ use serde_json::{Map, Value};
 use crate::device_pack::xml_error::{plain_read_reason, FileKind};
 use crate::error::{ErrorText, GremlinError, Result};
 
+mod old_pack; // ONE-TIME (OT-8): the pack's shape test (16 S279)
+pub use old_pack::wires_are_old_layout;
+
 fn bad(what: &str, why: &str) -> GremlinError {
     // UNLOGGED: Rust's reader of the store files; the old program read these with its own
     // ValueError/returned reasons, no GremlinError is made there.
@@ -669,8 +672,10 @@ const TOO_MANY: &str = "This file has too many parts to read.";
 const GMAP_JSON: &str = "gmap.json";
 const GMAP_FORMAT: &str = "gremlin-device";
 /// The device file's version: written in its `gmap.json`, and a file with a higher one is
-/// refused as made by a newer program (08 S60). The one number for the Device Pack.
-pub const GMAP_VERSION: i64 = 2;
+/// refused as made by a newer program (08 S60). The one number for the Device Pack: 3 from the
+/// Binding Flow Editor on (08 S55), whose wires hold boxes, connections and places; a pack in the
+/// layout before it is found by its shape, not by this number ([`wires_are_old_layout`]).
+pub const GMAP_VERSION: i64 = 3;
 const MODULE_JSON: &str = "module.json";
 const PACK_PICTURES: &str = "pictures/";
 const PACK_WIRES: &str = "bindings/wires.json";
@@ -888,26 +893,8 @@ impl DevicePack {
                 "its gmap.json is not one",
             )));
         }
-        // Too new: `int(head.get("version") or 1)`, 1 when it is no number.
-        let version = match gmap.get("version") {
-            Some(Value::Number(n)) => n
-                .as_i64()
-                .or_else(|| n.as_f64().map(|f| f.trunc() as i64))
-                .unwrap_or(1),
-            Some(Value::String(t)) => t.trim().parse().unwrap_or(1),
-            _ => 1,
-        };
-        let version = if version == 0 { 1 } else { version };
-        if version > GMAP_VERSION {
-            let app = gmap.get("app").and_then(Value::as_str).unwrap_or("").trim();
-            let by = if app.is_empty() {
-                String::new()
-            } else {
-                format!(" (version {app})")
-            };
-            return Err(pack_reason(format!(
-                "This file was made by a newer Gremlin-Platforms{by}. Update the program to import it."
-            )));
+        if let Some(newer) = newer_than(&gmap, GMAP_VERSION) {
+            return Err(pack_reason(newer));
         }
         let has_folder = lenient
             || match gmap.get("parts") {
@@ -946,6 +933,11 @@ impl DevicePack {
         } else {
             None
         };
+        // ONE-TIME (OT-8): a pack in the old layout, whatever its number (16 S279, S303; 08
+        // S151): every reader (Import, the Device Library) gets the old-layout sentence.
+        if wires.as_ref().is_some_and(wires_are_old_layout) {
+            return Err(GremlinError::old_layout());
+        }
         let mut outputs = BTreeMap::new();
         let mut pictures = BTreeMap::new();
         let mut output_pictures: BTreeMap<String, BTreeMap<String, Vec<u8>>> = BTreeMap::new();
@@ -992,6 +984,33 @@ impl DevicePack {
             bytes: bytes.len(),
         })
     }
+}
+
+/// Why a reader of format `reader` refuses a pack with this `gmap.json` as a newer program's
+/// (08 S60), None when it reads it: `int(head.get("version") or 1)`, 1 when it is no number. The
+/// released 2.0.7 is a reader of 2, so it refuses this program's packs (3) with this line.
+fn newer_than(gmap: &Value, reader: i64) -> Option<String> {
+    let version = match gmap.get("version") {
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .or_else(|| n.as_f64().map(|f| f.trunc() as i64))
+            .unwrap_or(1),
+        Some(Value::String(t)) => t.trim().parse().unwrap_or(1),
+        _ => 1,
+    };
+    let version = if version == 0 { 1 } else { version };
+    if version <= reader {
+        return None;
+    }
+    let app = gmap.get("app").and_then(Value::as_str).unwrap_or("").trim();
+    let by = if app.is_empty() {
+        String::new()
+    } else {
+        format!(" (version {app})")
+    };
+    Some(format!(
+        "This file was made by a newer Gremlin-Platforms{by}. Update the program to import it."
+    ))
 }
 
 /// The `UnicodeDecodeError` text for `data` as UTF-8, the way `bytes.decode` words it.

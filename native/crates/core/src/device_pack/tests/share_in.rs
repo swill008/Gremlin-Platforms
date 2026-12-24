@@ -31,13 +31,24 @@ fn action(n: usize, tag: &str, inside: &str) -> String {
     format!("<action id=\"{}\" type=\"{tag}\">{inside}</action>", id(n))
 }
 
-/// An action that holds others.
+/// The box that the inputs' starts connect to and that passes a press on: a Smart Toggle.
+const HOLDER: &str = "smart-toggle";
+
+/// A box with a connection to each of `below`, from its first point (a Tempo's `short`, any
+/// other kind's `out`).
 fn holds(n: usize, tag: &str, below: &[usize]) -> String {
-    let ids: String = below
+    let point = if tag == "tempo" { "short" } else { "out" };
+    let connects: String = below
         .iter()
-        .map(|b| format!("<action-id>{}</action-id>", id(*b)))
+        .enumerate()
+        .map(|(k, b)| {
+            format!(
+                "<connect id=\"c3333333-{k:04}-4333-8333-{n:012}\" point=\"{point}\" to=\"{}\"/>",
+                id(*b)
+            )
+        })
         .collect();
-    action(n, tag, &ids)
+    action(n, tag, &connects)
 }
 
 fn play(n: usize, path: &str) -> String {
@@ -53,13 +64,15 @@ fn load(n: usize, path: &str) -> String {
     action(n, "load-profile", &prop("string", "load-profile", path))
 }
 
-/// A button's input over the root action `root`.
-fn on_button(number: i64, mode: &str, root: usize) -> String {
+/// A button's input whose one binding start connects to the box `first`.
+fn on_button(number: i64, mode: &str, first: usize) -> String {
+    let code = mode.bytes().map(u32::from).sum::<u32>() & 0xffff;
     format!(
         "<input><device-id>{OWN}</device-id><input-type>button</input-type><mode>{mode}</mode>\
-         <input-id>{number}</input-id><action-configuration><root-action>{}</root-action>\
-         <behavior>button</behavior></action-configuration></input>",
-        id(root)
+         <input-id>{number}</input-id><binding id=\"5{number:07}-{code:04x}-4333-8333-{first:012}\">\
+         <behavior>button</behavior><connect id=\"c{number:07}-{code:04x}-4333-8333-{first:012}\" \
+         to=\"{}\"/></binding></input>",
+        id(first)
     )
 }
 
@@ -76,7 +89,7 @@ fn file(wires: &Value, sounds: &[(&str, &[u8])]) -> Vec<u8> {
 /// Button 1 in Default over these actions (1, 2...).
 fn on_one_button(actions: &[String]) -> Value {
     let below: Vec<usize> = (1..=actions.len()).collect();
-    let mut blocks = vec![holds(0, "root", &below)];
+    let mut blocks = vec![holds(0, HOLDER, &below)];
     blocks.extend(actions.iter().cloned());
     serde_json::json!({
         "modes": [{"name": "Default", "inputs": [on_button(1, "Default", 0)]}],
@@ -87,7 +100,7 @@ fn on_one_button(actions: &[String]) -> Value {
 
 fn empty_profile() -> ProfileModel {
     ProfileModel::load(
-        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )
@@ -376,7 +389,7 @@ fn restore_import_leaves_a_sound_that_is_played_now() {
     onto_right(&imp, &mut undo, &bytes, &wires_only(), &mut profile);
     // The user plays the same sound on Button 2.
     let own = on_button(2, "Default", 8).replace(OWN, RIGHT_ID);
-    let actions = [holds(8, "root", &[9]), play(9, &right_sound("beep.wav"))];
+    let actions = [holds(8, HOLDER, &[9]), play(9, &right_sound("beep.wav"))];
     profile
         .add_inputs(RIGHT_ID, &[own], &actions, false)
         .unwrap();
@@ -568,15 +581,15 @@ fn the_question_says_what_the_file_does_here() {
         prop("int", "input-id", "1")
     );
     let mut actions = vec![
-        holds(0, "root", &[1]),
+        holds(0, HOLDER, &[1]),
         run(1, hello, "--quiet"),
         // The same program below a Tempo on another input.
-        holds(2, "root", &[3]),
+        holds(2, HOLDER, &[3]),
         holds(3, "tempo", &[1, 4]),
         load(4, r"<profiles>\fly.xml"),
-        holds(5, "root", &[6]),
+        holds(5, HOLDER, &[6]),
         action(6, "map-to-keyboard", ""),
-        holds(7, "root", &[8, 9, 10, 11]),
+        holds(7, HOLDER, &[8, 9, 10, 11]),
         play(8, BEEP),
         play(9, r"<device>\sounds\gone.wav"),
         action(
@@ -585,7 +598,7 @@ fn the_question_says_what_the_file_does_here() {
             &(prop("string", "target", "t1") + &prop("string", "target-name", "Panel")),
         ),
         action(11, "macro", &step),
-        holds(20, "root", &(21..=29).collect::<Vec<_>>()),
+        holds(20, HOLDER, &(21..=29).collect::<Vec<_>>()),
     ];
     // The vJoy 2 here has 3 buttons, an X Axis and no hat.
     actions.extend((1..=8).map(|n| vjoy(20 + n as usize, "button", n)));

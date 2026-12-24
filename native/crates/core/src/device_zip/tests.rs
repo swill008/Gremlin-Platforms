@@ -635,36 +635,31 @@ impl WireEnv for IdEnv {
 fn small_profile() -> ProfileModel {
     let text = format!(
         r#"<?xml version="1.0" ?>
-<profile version="14">
+<profile version="17">
     <inputs>
         <input>
             <device-id>11111111-2222-3333-4444-555555555555</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>5</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa</root-action>
+            <binding id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="c1c1c1c1-aaaa-4aaa-8aaa-aaaaaaaaaaaa" to="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"/>
+            </binding>
         </input>
         <input>
             <device-id>{osc}</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>2</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa</root-action>
+            <binding id="a2a2a2a2-aaaa-4aaa-8aaa-aaaaaaaaaaaa">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="c2c2c2c2-aaaa-4aaa-8aaa-aaaaaaaaaaaa" to="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"/>
+            </binding>
         </input>
     </inputs>
     <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
     <library>
-        <action id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" type="root">
-            <actions><action-id>bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb</action-id></actions>
-            <property type="string"><name>action-label</name><value>Root</value></property>
-            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
-        </action>
         <action id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" type="map-to-logical-device">
             <property type="int"><name>logical-input-id</name><value>7</value></property>
             <property type="input_type"><name>logical-input-type</name><value>button</value></property>
@@ -682,7 +677,7 @@ fn small_profile() -> ProfileModel {
 fn the_export_carries_the_logical_devices_permanent_id() {
     let model = small_profile();
     let wires = collect_wires(&model, "11111111-2222-3333-4444-555555555555", None, &IdEnv);
-    let action = wires["actions"][1].as_str().unwrap();
+    let action = wires["actions"][0].as_str().unwrap();
     assert!(action.contains("<property type=\"string\"><name>logical-input-uid</name><value>u-seven</value></property></action>"), "{action}");
     // An action that has its id already is left alone.
     let mut with_id = parse_element(action).unwrap();
@@ -739,8 +734,10 @@ fn small_pure_helpers_match_python() {
 
 #[test]
 fn actions_are_written_as_python_writes_them() {
-    // Hand-edited XML: the Condition's lists and its label and mode out of order, a Map to
-    // Xbox with " Left-Stick-X ", pad 9 and a numeric bool, a Chain numbered 1 and 5.
+    // Hand-edited XML: the Condition's connections and its label and mode out of order, a Map
+    // to Xbox with " Left-Stick-X ", pad 9 and a numeric bool, a Chain with steps left empty.
+    // The settings come as Python wrote them, then the place and the connections grouped by
+    // point in the kind's point order (3.1).
     let model = ProfileModel::load(
         include_str!("testdata/profile_norm.xml"),
         Some(PathBuf::from("profile_norm.xml")),
@@ -761,7 +758,7 @@ fn actions_are_written_as_python_writes_them() {
         assert_eq!(a, b);
     }
     assert_eq!(got, want);
-    // The walk follows get_actions(): the true list before the false one.
+    // The walk follows the points in order: the true point's boxes before the false one's.
     let actions: Vec<&str> = got["actions"]
         .as_array()
         .unwrap()

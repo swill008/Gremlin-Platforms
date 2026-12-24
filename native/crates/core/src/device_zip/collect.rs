@@ -3,7 +3,9 @@
 //! Collecting the wires of a profile (`_collect_wires`).
 
 use super::*;
+use crate::action_registry::shown_name;
 use crate::device_pack::{base_name, mouse_word};
+use crate::flow::xml::{connections_of, remove_connection};
 
 /// [`WireEnv`] as the actions' write hooks see it (`WriteEnv`), with the key tables
 /// the old program keeps in `keyboard`'s globals (one set for the whole build).
@@ -38,10 +40,12 @@ impl crate::profile_model::WriteEnv for HookEnv<'_> {
     }
 }
 
-/// A mode's collected wires while they are built.
+/// A mode's collected wires while they are built: its inputs as they are, and as the file writes
+/// them once every input is walked (only their connections into written boxes).
 struct Bucket {
     name: String,
     lines: Vec<String>,
+    held: Vec<Input>,
     inputs: Vec<Element>,
 }
 
@@ -73,24 +77,78 @@ pub(super) fn input_word(input: &Input, env: &dyn WireEnv) -> String {
     }
 }
 
-/// The action elements below (and including) `root`, depth first, each once; ids in the
-/// XML order. `seen` is shared by the walks that must see an action once.
+/// The box `id` and the boxes its connections lead to, depth first in the order of its
+/// connections, each once: `seen` is shared by the walks that must see a box once, so a looped
+/// flow ends (06 S200). A box `stop` says yes to is listed, but the walk doesn't go past it (16
+/// S124: what lies behind an unfinished box). Ids are matched in any spelling of the uuid; an id
+/// that is no box of `library` leads nowhere.
 pub(super) fn walk<'a>(
     library: &'a HashMap<String, Element>,
-    root: &'a Element,
+    id: &str,
+    stop: &dyn Fn(&str) -> bool,
     seen: &mut HashSet<String>,
     out: &mut Vec<&'a Element>,
 ) {
-    let key = normalize_uuid(root.attribute("id").unwrap_or(""));
-    if !seen.insert(key) {
+    let key = normalize_uuid(id);
+    let Some(found) = library.get(&key) else {
+        return;
+    };
+    if !seen.insert(key.clone()) {
         return;
     }
-    out.push(root);
-    for child in child_ids(root) {
-        if let Some(found) = library.get(&normalize_uuid(&child)) {
-            walk(library, found, seen, out);
+    out.push(found);
+    if stop(&key) {
+        return;
+    }
+    for connection in connections_of(found) {
+        walk(library, &connection.to, stop, seen, out);
+    }
+}
+
+/// The boxes reached from these first boxes (the `to` of a binding start's connections, in
+/// order), each once, in the order a press first reaches them ([`walk`]).
+fn walk_from<'a, 'b>(
+    library: &'a HashMap<String, Element>,
+    first: impl IntoIterator<Item = &'b str>,
+    stop: &dyn Fn(&str) -> bool,
+) -> Vec<&'a Element> {
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut out: Vec<&Element> = Vec::new();
+    for id in first {
+        walk(library, id, stop, &mut seen, &mut out);
+    }
+    out
+}
+
+/// The first boxes of an input's binding starts: each start's connections, in order (16 S2).
+fn start_targets(input: &Input) -> impl Iterator<Item = &str> {
+    input
+        .bindings
+        .iter()
+        .flat_map(|binding| binding.connections.iter().map(|c| c.to.as_str()))
+}
+
+/// The box (or a start's connections) as the file writes it: without its connections into boxes
+/// the file doesn't get (16 S124), so nothing in the file leads to a box that isn't there.
+fn only_written(action: &Element, written: &HashSet<String>) -> Element {
+    let mut out = action.clone();
+    for connection in connections_of(action) {
+        if !written.contains(&normalize_uuid(&connection.to)) {
+            remove_connection(&mut out, &connection.id);
         }
     }
+    out
+}
+
+/// The input as the file writes it: each start keeps only its connections into written boxes.
+fn input_written(input: &Input, written: &HashSet<String>) -> Element {
+    let mut input = input.clone();
+    for binding in &mut input.bindings {
+        binding
+            .connections
+            .retain(|c| written.contains(&normalize_uuid(&c.to)));
+    }
+    input_element(&input)
 }
 
 /// `device_pack._mode_tree`: each mode's parent ("" at the top), for these modes and
@@ -136,9 +194,18 @@ pub(super) fn with_logical_uids(action: &mut Element, env: &dyn WireEnv) {
         _ => None,
     };
     if let Some(uid) = uid.filter(|u| !u.is_empty()) {
-        action
+        // A setting: after the others, before the box's place and connections (3.1).
+        let at = action
             .children
-            .push(Node::Element(property("string", "logical-input-uid", &uid)));
+            .iter()
+            .position(|n| {
+                matches!(n, Node::Element(e) if matches!(e.tag.as_str(), "place" | "connect" | "lane"))
+            })
+            .unwrap_or(action.children.len());
+        action.children.insert(
+            at,
+            Node::Element(property("string", "logical-input-uid", &uid)),
+        );
     }
 }
 
@@ -272,10 +339,13 @@ pub fn collect_wires(
     collect_wires_report(profile, guid, only, env).wires
 }
 
-/// [`collect_wires`] with what was left out. An action whose write hook says no (unfinished) is
-/// not written; an input none of whose actions is written is left out whole, so an import never
-/// replaces a working wire with an empty one (D-XI-FIXES 8). The outputs, OSC rows and OSC
-/// targets come from every action that is written, whatever its kind (08 S117-S120).
+/// [`collect_wires`] with what was left out. The wires carry, for each chosen mode, the boxes
+/// and connections the device's controls start, with the box places (08 S148). A box whose write
+/// hook says no (unfinished) is not written, and neither is a box reached only through one, with
+/// the connections into them (08 S124); an input none of whose boxes is written is left out
+/// whole, so an import never replaces a working wire with an empty one (D-XI-FIXES 8). The
+/// outputs, OSC rows and OSC targets come from every box that is written, whatever its kind (08
+/// S117-S120).
 pub fn collect_wires_report(
     profile: &ProfileModel,
     guid: &str,
@@ -308,8 +378,8 @@ pub fn collect_wires_report(
         has_action: &has_action,
         env: &hook_env,
     };
-    // Every action object is walked but only those whose `to_xml()` gives a node are written;
-    // the others (unfinished, or failing to load) are left out and said.
+    // Every box is walked but only those whose `to_xml()` gives a node are written; the others
+    // (unfinished, or failing to load) are left out and said, and the walk stops at them.
     let mut dropped: HashSet<String> = HashSet::new();
     let library: HashMap<String, Element> = profile
         .library()
@@ -330,6 +400,9 @@ pub fn collect_wires_report(
     let mut unfinished: Vec<String> = Vec::new();
     let mut unfinished_seen: HashSet<String> = HashSet::new();
     let mut unwritten_inputs: Vec<String> = Vec::new();
+    // Boxes reached only through a left-out box (08 S124): id, and the box on its control.
+    let mut behind: Vec<(String, String)> = Vec::new();
+    let stop_at_dropped = |id: &str| dropped.contains(id);
     for input in profile.inputs() {
         if guid_hex(&input.device_id).as_deref() != Some(want.as_str()) {
             continue;
@@ -345,34 +418,36 @@ pub fn collect_wires_report(
         if only.is_some_and(|m| !m.contains(&mode)) {
             continue;
         }
-        // Every action the input reaches, each once, in the order the old program walks them.
-        let mut reached: Vec<&Element> = Vec::new();
-        let mut shared: HashSet<String> = HashSet::new();
-        for binding in &input.bindings {
-            let Some(root) = library.get(&normalize_uuid(&binding.root_action)) else {
-                continue;
-            };
-            walk(&library, root, &mut shared, &mut reached);
-        }
+        // Every box the input's starts reach, each once, in the order a press first reaches
+        // them, stopping at a left-out box; and every box behind those.
+        let reached = walk_from(&library, start_targets(input), &stop_at_dropped);
+        let every = walk_from(&library, start_targets(input), &|_| false);
         let control = input_word(input, env);
         let place = if mode == "Default" {
             String::new()
         } else {
             format!(" in {mode}")
         };
-        let real: Vec<&Element> = reached
+        let named = |action: &Element| {
+            let name = shown_name(action.attribute("type").unwrap_or(""));
+            format!("{name} on {control}{place}")
+        };
+        for action in reached
             .iter()
             .copied()
-            .filter(|a| a.attribute("type") != Some("root"))
-            .collect();
-        for action in real.iter().copied().filter(|a| dropped.contains(&id_of(a))) {
+            .filter(|a| dropped.contains(&id_of(a)))
+        {
             if unfinished_seen.insert(id_of(action)) {
-                let tag = action.attribute("type").unwrap_or("");
-                let name = profile.rules().and_then(|r| r.name_of(tag)).unwrap_or(tag);
-                unfinished.push(format!("{name} on {control}{place}"));
+                unfinished.push(named(action));
             }
         }
-        if !real.is_empty() && real.iter().all(|a| dropped.contains(&id_of(a))) {
+        let alive: HashSet<String> = reached.iter().map(|a| id_of(a)).collect();
+        for action in every.iter().copied().filter(|a| !alive.contains(&id_of(a))) {
+            if !behind.iter().any(|(id, _)| *id == id_of(action)) {
+                behind.push((id_of(action), named(action)));
+            }
+        }
+        if !reached.is_empty() && reached.iter().all(|a| dropped.contains(&id_of(a))) {
             unwritten_inputs.push(format!("{control}{place}"));
             continue;
         }
@@ -400,24 +475,41 @@ pub fn collect_wires_report(
                 buckets.push(Bucket {
                     name: mode.clone(),
                     lines: Vec::new(),
+                    held: Vec::new(),
                     inputs: Vec::new(),
                 });
                 buckets.len() - 1
             }
         };
         buckets[at].lines.push(line);
-        buckets[at].inputs.push(input_element(input));
+        buckets[at].held.push(input.clone());
         for action in reached {
             if action_seen.insert(id_of(action)) {
                 actions.push(action);
             }
         }
     }
+    // What the file gets: the boxes some start reaches with no left-out box on the way, and the
+    // connections between them (and from the starts) only.
+    let written: HashSet<String> = actions
+        .iter()
+        .map(|a| id_of(a))
+        .filter(|id| !dropped.contains(id))
+        .collect();
+    behind.retain(|(id, _)| !action_seen.contains(id));
+    let behind: Vec<String> = behind.into_iter().map(|(_, text)| text).collect();
+    for bucket in &mut buckets {
+        bucket.inputs = bucket
+            .held
+            .iter()
+            .map(|input| input_written(input, &written))
+            .collect();
+    }
     let mut action_blocks: Vec<Element> = actions
         .iter()
         .copied()
-        .filter(|a| !dropped.contains(&id_of(a)))
-        .cloned()
+        .filter(|a| written.contains(&id_of(a)))
+        .map(|a| only_written(a, &written))
         .collect();
     let texts: Vec<String> = action_blocks.iter().map(et_tostring).collect();
     let refs: Vec<PackRef> = texts.iter().flat_map(|text| refs_of(text)).collect();
@@ -490,6 +582,13 @@ pub fn collect_wires_report(
             &unfinished,
             "unfinished action",
             "unfinished actions",
+        ));
+    }
+    if !behind.is_empty() {
+        left_out.push(left_out_text(
+            &behind,
+            "action after an unfinished action",
+            "actions after an unfinished action",
         ));
     }
     if !unwritten_inputs.is_empty() {

@@ -13,38 +13,37 @@ use super::*;
 use crate::profile_model::{ActionRules, LoadContext, ProfileModel};
 
 const STICK: &str = "22222222-3333-4444-5555-666666666666";
-const ROOT: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-const SECOND_ROOT: &str = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 const CHILD: &str = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 const SECOND_CHILD: &str = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+const THIRD_CHILD: &str = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 
-/// A profile with these inputs and library actions (XML text of each).
-fn small(inputs: &[(&str, &str, &str)], library: &[String]) -> ProfileModel {
+/// A profile with these inputs and library boxes (XML text of each): each input has one binding
+/// start (id `5000000n-…`), with one connection (id `c000000n-…`) to the box named, if any.
+fn small(inputs: &[(&str, &str, Option<&str>)], library: &[String]) -> ProfileModel {
     let inputs: String = inputs
         .iter()
-        .map(|(kind, number, root)| {
+        .enumerate()
+        .map(|(n, (kind, number, first))| {
+            let connect = first
+                .map(|to| {
+                    format!("<connect id=\"c{n:07}-0000-4000-8000-000000000000\" to=\"{to}\"/>")
+                })
+                .unwrap_or_default();
             format!(
                 "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
-                 <mode>Default</mode><input-id>{number}</input-id><action-configuration>\
-                 <root-action>{root}</root-action><behavior>button</behavior>\
-                 </action-configuration></input>"
+                 <mode>Default</mode><input-id>{number}</input-id>\
+                 <binding id=\"5{n:07}-0000-4000-8000-000000000000\"><behavior>button</behavior>\
+                 {connect}</binding></input>"
             )
         })
         .collect();
     let text = format!(
-        "<?xml version=\"1.0\" ?><profile version=\"14\"><inputs>{inputs}</inputs>\
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs>\
          <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
          <library>{}</library><modes><mode>Default</mode></modes><devices/></profile>",
         library.concat()
     );
     ProfileModel::load(&text, None, &LoadContext::default()).unwrap()
-}
-
-fn root_of(id: &str, child: Option<&str>) -> String {
-    let child = child
-        .map(|c| format!("<action-id>{c}</action-id>"))
-        .unwrap_or_default();
-    format!("<action id=\"{id}\" type=\"root\"><actions>{child}</actions></action>")
 }
 
 /// What the wires read outside the profile: every vJoy has a module, one OSC row and one Send
@@ -135,11 +134,16 @@ fn picture_names_are_free_and_never_a_windows_device() {
 
 // ---- unfinished actions (22: A5-6) ----
 
-fn drop_vjoy_rules() -> Arc<ActionRules> {
+/// Rules whose write hook leaves out every box of this kind (as an unfinished one is).
+fn dropping(tag: &str, name: &'static str) -> Arc<ActionRules> {
     let mut rules = ActionRules::new();
-    rules.register("map-to-vjoy", "Map to vJoy", |_| Vec::new());
-    rules.register_writer("map-to-vjoy", |_, _| None);
+    rules.register(tag, name, |_| Vec::new());
+    rules.register_writer(tag, |_, _| None);
     Arc::new(rules)
+}
+
+fn drop_vjoy_rules() -> Arc<ActionRules> {
+    dropping("map-to-vjoy", "Map to vJoy")
 }
 
 #[test]
@@ -147,13 +151,14 @@ fn unfinished_actions_are_said_and_an_input_with_none_written_is_left_out() {
     // Old code kept the input (so an import replaced a working wire with an empty one) and
     // said nothing.
     let library = [
-        root_of(ROOT, Some(CHILD)),
         format!("<action id=\"{CHILD}\" type=\"map-to-vjoy\"></action>"),
-        root_of(SECOND_ROOT, Some(SECOND_CHILD)),
         format!("<action id=\"{SECOND_CHILD}\" type=\"play-sound\"></action>"),
     ];
     let mut model = small(
-        &[("button", "1", ROOT), ("button", "2", SECOND_ROOT)],
+        &[
+            ("button", "1", Some(CHILD)),
+            ("button", "2", Some(SECOND_CHILD)),
+        ],
         &library,
     );
     model.set_rules(Some(drop_vjoy_rules()));
@@ -171,16 +176,118 @@ fn unfinished_actions_are_said_and_an_input_with_none_written_is_left_out() {
     );
 }
 
+/// 08 S124: a box reached only through an unfinished box is left out too and counted; one that
+/// another control still reaches is written, without the connection from the box left out. Old
+/// code: the walk followed lists, so the boxes behind a Tempo's `<connect>`s were never reached.
+#[test]
+fn a_box_reached_only_through_an_unfinished_box_is_left_out_and_counted() {
+    let library = [
+        format!(
+            "<action id=\"{CHILD}\" type=\"tempo\">\
+             <connect id=\"c1000000-0000-4000-8000-000000000000\" point=\"short\" to=\"{SECOND_CHILD}\"/>\
+             <connect id=\"c2000000-0000-4000-8000-000000000000\" point=\"long\" to=\"{THIRD_CHILD}\"/>\
+             </action>"
+        ),
+        format!("<action id=\"{SECOND_CHILD}\" type=\"description\"></action>"),
+        format!("<action id=\"{THIRD_CHILD}\" type=\"description\"></action>"),
+    ];
+    let mut model = small(
+        &[
+            ("button", "1", Some(CHILD)),
+            ("button", "2", Some(THIRD_CHILD)),
+        ],
+        &library,
+    );
+    model.set_rules(Some(dropping("tempo", "Tempo")));
+    let got = collect_wires_report(&model, STICK, None, &Outside);
+    assert_eq!(
+        got.left_out,
+        vec![
+            "1 unfinished action (Tempo on Button 1)".to_owned(),
+            "1 action after an unfinished action (Description on Button 1)".to_owned(),
+            "1 control with no finished action (Button 1)".to_owned(),
+        ]
+    );
+    let actions: Vec<&str> = got.wires["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(actions.len(), 1, "{actions:?}");
+    assert!(actions[0].contains(THIRD_CHILD), "{actions:?}");
+    let inputs = got.wires["modes"][0]["inputs"].as_array().unwrap();
+    assert_eq!(inputs.len(), 1, "{inputs:?}");
+    assert!(inputs[0]
+        .as_str()
+        .unwrap()
+        .contains(&format!("to=\"{THIRD_CHILD}\"")));
+}
+
+/// 08 S148, 16 S97: the wires carry each box once with its place and its connections, grouped
+/// by point in the kind's point order (a Tempo's short before its long), and the inputs' blocks
+/// carry their binding starts with their connections; a box two connections reach (a join) is
+/// written once. Old code: the walk followed lists, so no box after the start was written.
+#[test]
+fn the_wires_carry_boxes_connections_and_places() {
+    let library = [
+        format!(
+            "<action id=\"{CHILD}\" type=\"tempo\"><place x=\"40\" y=\"120\"/>\
+             <connect id=\"c2000000-0000-4000-8000-000000000000\" point=\"long\" to=\"{THIRD_CHILD}\"/>\
+             <connect id=\"c1000000-0000-4000-8000-000000000000\" point=\"short\" to=\"{SECOND_CHILD}\"/>\
+             </action>"
+        ),
+        format!(
+            "<action id=\"{SECOND_CHILD}\" type=\"description\"><place x=\"220\" y=\"80\"/></action>"
+        ),
+        format!("<action id=\"{THIRD_CHILD}\" type=\"description\"></action>"),
+    ];
+    let model = small(
+        &[
+            ("button", "1", Some(CHILD)),
+            ("button", "2", Some(THIRD_CHILD)),
+        ],
+        &library,
+    );
+    let got = collect_wires_report(&model, STICK, None, &Outside);
+    assert!(got.left_out.is_empty(), "{:?}", got.left_out);
+    let actions: Vec<&str> = got.wires["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(actions.len(), 3, "{actions:?}");
+    assert!(actions[0].contains(CHILD), "{actions:?}");
+    let tempo = actions[0];
+    let place = tempo
+        .find("<place x=\"40\" y=\"120\" />")
+        .expect("its place");
+    let short = tempo.find("point=\"short\"").expect("the short connection");
+    let long = tempo.find("point=\"long\"").expect("the long connection");
+    assert!(place < short && short < long, "{tempo}");
+    assert!(
+        actions[1].contains("<place x=\"220\" y=\"80\" />"),
+        "{actions:?}"
+    );
+    let inputs = got.wires["modes"][0]["inputs"].as_array().unwrap();
+    assert_eq!(inputs.len(), 2);
+    let first = inputs[0].as_str().unwrap();
+    assert!(
+        first.contains(&format!(
+            "<binding id=\"50000000-0000-4000-8000-000000000000\"><behavior>button</behavior>\
+             <connect id=\"c0000000-0000-4000-8000-000000000000\" to=\"{CHILD}\" /></binding>"
+        )),
+        "{first}"
+    );
+}
+
 // ---- named controls (G11) ----
 
 #[test]
 fn a_key_and_a_mouse_input_are_named_never_control_n() {
     // Old code wrote "Control 30" and "Control 1".
-    let library = [root_of(ROOT, None), root_of(SECOND_ROOT, None)];
-    let model = small(
-        &[("key", "30", ROOT), ("mouse", "1", SECOND_ROOT)],
-        &library,
-    );
+    let model = small(&[("key", "30", None), ("mouse", "1", None)], &[]);
     let wires = collect_wires(&model, STICK, None, &Outside);
     let lines = wires["modes"][0]["lines"].as_array().unwrap().clone();
     assert_eq!(lines, vec![json!("Key 30"), json!("Mouse Left")]);
@@ -189,10 +296,9 @@ fn a_key_and_a_mouse_input_are_named_never_control_n() {
 // ---- outputs, OSC rows and Send OSC targets named by any action (17, 20, 21) ----
 
 fn macro_with(step: &str) -> Vec<String> {
-    vec![
-        root_of(ROOT, Some(CHILD)),
-        format!("<action id=\"{CHILD}\" type=\"macro\">{step}</action>"),
-    ]
+    vec![format!(
+        "<action id=\"{CHILD}\" type=\"macro\">{step}</action>"
+    )]
 }
 
 #[test]
@@ -204,7 +310,7 @@ fn a_macro_vjoy_step_puts_its_output_in_the_list() {
                 <value>button</value></property><property type=\"int\"><name>input-id</name>\
                 <value>7</value></property><property type=\"bool\"><name>value</name>\
                 <value>True</value></property></macro-action>";
-    let model = small(&[("button", "1", ROOT)], &macro_with(step));
+    let model = small(&[("button", "1", Some(CHILD))], &macro_with(step));
     let wires = collect_wires(&model, STICK, None, &Outside);
     assert_eq!(wires["outputs"], json!(["vJoy 3"]));
 }
@@ -216,7 +322,7 @@ fn an_osc_step_of_a_macro_brings_its_osc_row() {
     let step = "<macro-action type=\"osc\" uid=\"osc-row-9\"><property type=\"input_type\">\
                 <name>input-type</name><value>button</value></property><property type=\"bool\">\
                 <name>value</name><value>True</value></property></macro-action>";
-    let model = small(&[("button", "1", ROOT)], &macro_with(step));
+    let model = small(&[("button", "1", Some(CHILD))], &macro_with(step));
     let wires = collect_wires(&model, STICK, None, &Outside);
     let rows = wires["osc"].as_array().unwrap();
     assert_eq!(rows.len(), 1, "{rows:?}");
@@ -224,21 +330,21 @@ fn an_osc_step_of_a_macro_brings_its_osc_row() {
 }
 
 fn send_osc(target: &str, name: &str) -> Vec<String> {
-    vec![
-        root_of(ROOT, Some(CHILD)),
-        format!(
-            "<action id=\"{CHILD}\" type=\"send-osc\"><property type=\"string\"><name>target</name>\
-             <value>{target}</value></property><property type=\"string\"><name>target-name</name>\
-             <value>{name}</value></property></action>"
-        ),
-    ]
+    vec![format!(
+        "<action id=\"{CHILD}\" type=\"send-osc\"><property type=\"string\"><name>target</name>\
+         <value>{target}</value></property><property type=\"string\"><name>target-name</name>\
+         <value>{name}</value></property></action>"
+    )]
 }
 
 #[test]
 fn a_send_osc_target_travels_with_its_name_host_and_port() {
     // Old code carried the target's id only, which means nothing on another PC.
     // (Needs `pack_refs::refs_of` from the merge.)
-    let model = small(&[("button", "1", ROOT)], &send_osc("t-1", "Lighting PC"));
+    let model = small(
+        &[("button", "1", Some(CHILD))],
+        &send_osc("t-1", "Lighting PC"),
+    );
     let wires = collect_wires(&model, STICK, None, &Outside);
     assert_eq!(
         wires["oscTargets"],
@@ -248,7 +354,10 @@ fn a_send_osc_target_travels_with_its_name_host_and_port() {
 
 #[test]
 fn a_send_osc_target_osc_does_not_have_is_said() {
-    let model = small(&[("button", "1", ROOT)], &send_osc("t-gone", "Old PC"));
+    let model = small(
+        &[("button", "1", Some(CHILD))],
+        &send_osc("t-gone", "Old PC"),
+    );
     let got = collect_wires_report(&model, STICK, None, &Outside);
     assert!(got.wires.get("oscTargets").is_none());
     assert_eq!(
@@ -263,13 +372,13 @@ fn the_chosen_modes_keep_the_osc_rows_and_targets_their_actions_use() {
     // targets were never filtered.
     let block = format!(
         "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>A</mode>\
-         <input-id>1</input-id><action-configuration><root-action>{ROOT}</root-action>\
-         </action-configuration></input>"
+         <input-id>1</input-id><binding id=\"50000000-0000-4000-8000-000000000000\">\
+         <behavior>button</behavior><connect id=\"c0000000-0000-4000-8000-000000000000\" to=\"{CHILD}\"/>\
+         </binding></input>"
     );
     let wires = json!({
         "modes": [{"name": "A", "lines": ["Button 1"], "inputs": [block]}],
         "actions": [
-            root_of(ROOT, Some(CHILD)),
             format!("<action id=\"{CHILD}\" type=\"macro\"><macro-action type=\"osc\" uid=\"osc-row-9\"></macro-action>\
                      <property type=\"string\"><name>target</name><value>t-1</value></property></action>"),
         ],

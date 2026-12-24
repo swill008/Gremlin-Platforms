@@ -27,12 +27,18 @@ fn action(n: usize, tag: &str, inside: &str) -> String {
     format!("<action id=\"{}\" type=\"{tag}\">{inside}</action>", id(n))
 }
 
-/// The root of `input_block`'s inputs over the first `count` actions.
+/// The box `input_block`'s starts connect to (a Smart Toggle), with a connection from its one
+/// point to each of the first `count` boxes.
 fn root_of(count: usize) -> String {
     let below: String = (0..count)
-        .map(|n| format!("<action-id>{}</action-id>", id(n)))
+        .map(|n| {
+            format!(
+                "<connect id=\"c3333333-3333-4333-8333-{n:012}\" point=\"out\" to=\"{}\"/>",
+                id(n)
+            )
+        })
         .collect();
-    format!("<action id=\"{ROOT}\" type=\"root\">{below}</action>")
+    format!("<action id=\"{ROOT}\" type=\"smart-toggle\">{below}</action>")
 }
 
 fn kind_and_number(kind: &str, number: i64) -> String {
@@ -44,7 +50,7 @@ fn condition(n: usize, kind: &str, inside: &str) -> String {
         n,
         "condition",
         &format!(
-            "<condition>{}{inside}</condition><true-actions/><false-actions/>",
+            "<condition>{}{inside}</condition>",
             prop("string", "condition-type", kind)
         ),
     )
@@ -89,7 +95,8 @@ fn send_osc(n: usize, target: &str, name: &str) -> String {
     action(n, "send-osc", &inside)
 }
 
-/// wires.json: Button 1 in each mode, all on one root over `actions` (0, 1, 2...).
+/// wires.json: Button 1 in each mode, all on one box ([`root_of`]) that connects to `actions`
+/// (0, 1, 2...).
 fn wires_in(modes: &[&str], actions: &[String]) -> Value {
     let mut blocks = vec![root_of(actions.len())];
     blocks.extend(actions.iter().cloned());
@@ -535,7 +542,7 @@ fn a_wires_import_that_fails_leaves_nothing_behind() {
             serde_json::json!([{"id": "new", "name": "Panel", "host": "h", "port": 1}]);
         sent
     };
-    // A wire whose root is not in the file: the inputs can't be added.
+    // A wire whose first box is not in the file: the inputs can't be added.
     let mut bad_input = full(&["Default", "Combat"]);
     bad_input["modes"][1]["inputs"] =
         serde_json::json!([input_block("button", 2, "Combat", OWN).replace(ROOT, &id(99))]);
@@ -579,7 +586,7 @@ fn change_mode_goes_to_the_modes_here() {
     let names = ["Landing", "Takeoff", "Taxi"];
     let actions = [0, 1, 2].map(|n| change_mode(n, names[n]));
     let mut profile = ProfileModel::load(
-        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode><mode>landing</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode><mode>landing</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )
@@ -630,9 +637,11 @@ fn modes_imported_one_by_one_share_the_actions_they_share_in_the_file() {
             &mut profile,
         );
         assert!(out.ok, "{}", out.error);
+        // The boxes the starts connect to first.
         let roots: HashSet<String> = profile
             .inputs()
-            .flat_map(|i| i.bindings.iter().map(|b| b.root_action.clone()))
+            .flat_map(|i| &i.bindings)
+            .flat_map(|b| b.connections.iter().map(|c| c.to.clone()))
             .collect();
         (roots.len(), profile.library().len(), named(&profile))
     };

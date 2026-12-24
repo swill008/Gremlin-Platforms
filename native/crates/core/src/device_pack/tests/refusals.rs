@@ -202,7 +202,7 @@ fn modes_are_made_under_their_parent_and_look_alikes_are_matched() {
     })
     .to_string();
     let mut profile = ProfileModel::load(
-        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode><mode parent=\"Default\">Test Mode</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode><mode parent=\"Default\">Test Mode</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )

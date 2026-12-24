@@ -144,22 +144,23 @@ fn selection(path: &str, wires: bool) -> Map<String, Value> {
         .unwrap()
 }
 
-/// A profile whose button `number` of `guid` sends an OSC message; with no button it has none.
+/// A profile whose button `number` of `guid` sends an OSC message (its binding start connects to
+/// a Send OSC box); with no button it has none.
 fn profile_xml(guid: &str, button: Option<(i64, &str)>) -> String {
-    let root = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    let start = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     let (input, library) = button.map_or_else(Default::default, |(number, extra)| {
         (
             format!(
-                "<input><device-id>{guid}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{number}</input-id>{extra}<action-configuration><root-action>{root}</root-action><behavior>button</behavior></action-configuration></input>"
+                "<input><device-id>{guid}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{number}</input-id>{extra}<binding id=\"{start}\"><behavior>button</behavior><connect id=\"cccccccc-aaaa-4aaa-8aaa-aaaaaaaaaaaa\" to=\"{ACTION}\"/></binding></input>"
             ),
             format!(
-                r#"<action id="{root}" type="root"><actions><action-id>{ACTION}</action-id></actions><property type="string"><name>action-label</name><value>Root</value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="{ACTION}" type="send-osc"><property type="string"><name>target</name><value>{}</value></property><property type="string"><name>target-name</name><value>Default</value></property><property type="string"><name>address</name><value>/x</value></property><property type="string"><name>action-label</name><value>Send OSC</value></property><property type="activation-mode"><name>activation-mode</name><value>press</value></property></action>"#,
+                r#"<action id="{ACTION}" type="send-osc"><property type="string"><name>target</name><value>{}</value></property><property type="string"><name>target-name</name><value>Default</value></property><property type="string"><name>address</name><value>/x</value></property><property type="string"><name>action-label</name><value>Send OSC</value></property><property type="activation-mode"><name>activation-mode</name><value>press</value></property></action>"#,
                 gremlin_core::osc_files::default_target()["id"].as_str().unwrap()
             ),
         )
     });
     format!(
-        r#"<?xml version="1.0" ?><profile version="14"><inputs>{input}</inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>{library}</library><modes><mode>Default</mode></modes><devices/></profile>"#
+        r#"<?xml version="1.0" ?><profile version="17"><inputs>{input}</inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>{library}</library><modes><mode>Default</mode></modes><devices/></profile>"#
     )
 }
 

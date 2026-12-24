@@ -301,14 +301,17 @@ pub(super) fn wire_vjoys(input_block: &str, library: &HashMap<String, Element>) 
         .collect()
 }
 
-/// Every action an input block reaches in a file's wires, each once, in walk order.
+/// Every box an input block's binding starts reach in a file's wires, through their
+/// connections, each once, in the order a press first reaches them (16 S2, S19).
 fn reached<'a>(input_block: &str, library: &'a HashMap<String, Element>) -> Vec<&'a Element> {
+    let Ok(input) = crate::profile_xml::parse_element(input_block) else {
+        return Vec::new();
+    };
     let mut out: Vec<&Element> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    for id in uuid_matches(input_block) {
-        if let Some(root) = library.get(&normalize_uuid(&id)) {
-            walk(library, root, &mut seen, &mut out);
-        }
+    let starts = input.elements().filter(|e| e.tag == "binding");
+    for connection in starts.flat_map(crate::flow::xml::connections_of) {
+        walk(library, &connection.to, &|_| false, &mut seen, &mut out);
     }
     out
 }
