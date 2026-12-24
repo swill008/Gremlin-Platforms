@@ -1402,13 +1402,7 @@
      "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "shared_with",
      "args": [],
-     "answer": [
-      [
-       "Device 11111111",
-       "button 4",
-       "Landing"
-      ]
-     ],
+     "answer": [],
      "log": [],
      "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
     },
@@ -3960,7 +3954,7 @@
       false
      ],
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -3970,7 +3964,7 @@
      ],
      "answer": 3,
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -3980,7 +3974,7 @@
      ],
      "answer": "Change Mode",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -3990,7 +3984,7 @@
      ],
      "answer": "file:///core_plugins:change_mode/ChangeModeAction.qml",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4000,7 +3994,7 @@
      ],
      "answer": "",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4010,7 +4004,7 @@
      ],
      "answer": [],
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4020,7 +4014,7 @@
      ],
      "answer": true,
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4028,9 +4022,9 @@
      "args": [
       "id"
      ],
-     "answer": "18ab5d14-88e9-5e8a-b667-25f1885a0912",
+     "answer": "a81c09e4-6726-890b-9a1e-adf012f6c331",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4040,21 +4034,15 @@
      ],
      "answer": "button",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
      "name": "shared_with",
      "args": [],
-     "answer": [
-      [
-       "Device 11111111",
-       "button 1",
-       "Default"
-      ]
-     ],
+     "answer": [],
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4075,7 +4063,7 @@
       "first_mode": "Default"
      },
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     }
    ]
   },
@@ -4549,7 +4537,7 @@
       false
      ],
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4559,7 +4547,7 @@
      ],
      "answer": 2,
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4569,7 +4557,7 @@
      ],
      "answer": "Map to Mouse",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4579,7 +4567,7 @@
      ],
      "answer": "file:///core_plugins:map_to_mouse/MapToMouseAction.qml",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4589,7 +4577,7 @@
      ],
      "answer": "",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4599,7 +4587,7 @@
      ],
      "answer": [],
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4609,7 +4597,7 @@
      ],
      "answer": true,
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4617,9 +4605,9 @@
      "args": [
       "id"
      ],
-     "answer": "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+     "answer": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4629,7 +4617,7 @@
      ],
      "answer": "axis",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4637,7 +4625,7 @@
      "args": [],
      "answer": [],
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4664,7 +4652,7 @@
       "first_mode": "Default"
      },
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#6",
