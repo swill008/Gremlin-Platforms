@@ -13,3 +13,4 @@ section: 10
 page: 16
 section: 11
 - `test/qml/gremlin_style/tst_flow_chart_marks.qml` (new, 3 cases; branch pf9/chart; Spec: 16 S68, S70, S71, S81): the order number clear of the point name; each gate has a line into it; a control's connection leaves the last gate.
+- `test/qml/test_qml_pieces.py` (shared file, one line): `_AT_LEAST` gains `gremlin_style/tst_flow_chart_marks.qml: 3` (the guard `test_every_qml_file_has_a_minimum` needs every tst file listed).
