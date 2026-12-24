@@ -1,25 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The reason record and the run observers (06 S196, 13 S147).
+//! The reason record and the run observers (06 S196, S201, S203; 13 S147; 16 S108).
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use super::records_built;
+use super::{note_step_begin, note_step_end, note_taken, records_built, PathStep, TakenConnection};
 use crate::clock::VirtualClock;
 use crate::error::Result;
 use crate::event::{Event, InputId, InputType, InputValue, Value};
+use crate::flow::OUT;
+use crate::input_thread::InputThread;
 use crate::modules::TraceTap;
 use crate::output::{Outputs, VJoyWrite};
 use crate::profile_xml::{read, Element, Profile};
+use crate::run_scope::AtStop;
 use crate::sync::lock;
 use crate::trace::{self, Row, Tracer};
+use crate::wiring::actions::Explain;
+use crate::wiring::context::BoxIndex;
 use crate::wiring::observe::Observers;
 use crate::wiring::{
     note_reason, observers, Action, ActionContext, ActionFactory, BindingId, BuildContext,
-    ClaimStep, EventSeen, InputState, PathRecord, Reason, RunObserver, Wiring,
+    ClaimStep, EventSeen, InputState, LogicalDevice, ObserverSet, PathRecord, Reason, RunObserver,
+    Wiring,
 };
 
 // ---- Counting allocations on this thread ------------------------------------------------
@@ -60,13 +66,16 @@ fn allocations(f: impl FnOnce()) -> u64 {
     ALLOCATIONS.with(Cell::get)
 }
 
-// ---- A profile on one stick --------------------------------------------------------------
+// ---- The boxes -------------------------------------------------------------------------------
 
 const STICK: &str = "22222222-2222-4222-8222-222222222222";
 /// The observer test's own stick, so other tests' wirings are told apart.
 const WATCHED: &str = "33333333-3333-4333-8333-333333333333";
+/// The stick of a wiring with observers of its own.
+const OWN: &str = "8c8c8c8c-8c8c-4c8c-8c8c-8c8c8c8c8c8c";
 
-/// Writes vJoy 1 button 1 with the button's state (a stand-in for Map to vJoy).
+/// Map to vJoy's stand-in: writes vJoy 1 button 1 with the button's state (the record reads
+/// where it sends from the profile). A leaf: nothing leaves it.
 struct Press;
 
 impl Action for Press {
@@ -78,7 +87,8 @@ impl Action for Press {
     }
 }
 
-/// A Condition whose test is false: it says so while a record is built, and to `explain`.
+/// A Condition whose test is false and that has nothing on false: it says so while a record is
+/// built, and to `explain`.
 struct FalseCondition;
 
 fn button_9() -> Reason {
@@ -93,8 +103,36 @@ impl Action for FalseCondition {
         true
     }
 
-    fn explain(&self, _: &Value, _: &dyn InputState) -> Option<Reason> {
-        Some(button_9())
+    fn explain(&self, _: &Value, _: &dyn InputState, _: &str) -> Explain {
+        Explain::Stop(button_9())
+    }
+}
+
+/// A Condition whose test is true: it sends on from `true`.
+struct TrueCondition;
+
+impl Action for TrueCondition {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        ctx.emit("true", event, value);
+        true
+    }
+
+    fn explain(&self, _: &Value, _: &dyn InputState, _: &str) -> Explain {
+        Explain::Points(vec!["true".into()])
+    }
+}
+
+/// A Tempo held long: it sends on from `long` at once.
+struct LongTempo;
+
+impl Action for LongTempo {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        ctx.emit("long", event, value);
+        true
+    }
+
+    fn explain(&self, _: &Value, _: &dyn InputState, _: &str) -> Explain {
+        Explain::Points(vec!["long".into()])
     }
 }
 
@@ -108,6 +146,36 @@ impl Action for Quiet {
     }
 }
 
+/// A Wait box that repeats `ROUNDS` times: on a press it sends on from `out` every 10 ms from
+/// its Run timer, one round each time.
+struct Rounds;
+
+const ROUNDS: u32 = 3;
+const ROUND_MS: u64 = 10;
+
+fn arm(ctx: &ActionContext<'_>, from: BoxIndex, event: Event, value: Value, left: u32) {
+    let _ = ctx.timer(
+        "test-rounds",
+        Duration::from_millis(ROUND_MS),
+        AtStop::Cancel,
+        move |ctx| {
+            ctx.emit_from(from, OUT, &event, &value);
+            if left > 1 {
+                arm(ctx, from, event, value, left - 1);
+            }
+        },
+    );
+}
+
+impl Action for Rounds {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if value.current == InputValue::Button(true) {
+            arm(ctx, ctx.current_box(), event.clone(), *value, ROUNDS);
+        }
+        true
+    }
+}
+
 fn factory() -> ActionFactory {
     fn press(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
         Ok(Some(Box::new(Press)))
@@ -115,42 +183,84 @@ fn factory() -> ActionFactory {
     fn false_condition(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
         Ok(Some(Box::new(FalseCondition)))
     }
+    fn true_condition(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(TrueCondition)))
+    }
+    fn long_tempo(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(LongTempo)))
+    }
     fn quiet(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
         Ok(Some(Box::new(Quiet)))
     }
+    fn rounds(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Rounds)))
+    }
     let mut f = ActionFactory::new();
-    f.register("press", press);
+    f.register("map-to-vjoy", press);
     f.register("false-condition", false_condition);
+    f.register("condition", true_condition);
+    f.register("tempo", long_tempo);
     f.register("map-to-xbox", quiet);
+    f.register("wait", rounds);
     f
 }
+
+// ---- Profiles (version 17) -------------------------------------------------------------------
 
 fn prop(name: &str, value: &str) -> String {
     format!("<property type=\"string\"><name>{name}</name><value>{value}</value></property>")
 }
 
-fn action(id: &str, tag: &str, props: &[(&str, &str)]) -> String {
-    let body: String = props.iter().map(|(n, v)| prop(n, v)).collect();
-    format!("<action id=\"{id}\" type=\"{tag}\">{body}</action>")
+/// A box of `tag` with these settings, then its connections (`point`, connection id, to).
+fn action(id: &str, tag: &str, props: &[(&str, &str)], connects: &[(&str, &str, &str)]) -> String {
+    let settings: String = props.iter().map(|(n, v)| prop(n, v)).collect();
+    let out: String = connects
+        .iter()
+        .map(|(point, c, to)| format!("<connect id=\"{c}\" point=\"{point}\" to=\"{to}\"/>"))
+        .collect();
+    format!("<action id=\"{id}\" type=\"{tag}\">{settings}{out}</action>")
 }
 
-fn root(id: &str, child: &str) -> String {
-    format!(
-        "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{}</action>",
-        prop("activation-mode", "disallowed")
+/// Map to vJoy to vJoy 1 button 1.
+fn vjoy_button(id: &str) -> String {
+    action(
+        id,
+        "map-to-vjoy",
+        &[
+            ("vjoy-device-id", "1"),
+            ("vjoy-input-type", "button"),
+            ("vjoy-input-id", "1"),
+        ],
+        &[],
     )
 }
 
-/// Bindings on `stick`: (mode, button, root id).
-fn profile(stick: &str, inputs: &[(&str, u32, &str)], library: &[String]) -> Profile {
-    let mut xml = String::from("<profile version=\"16\"><inputs>");
-    for (mode, id, root) in inputs {
+/// One input of `stick`: (type, mode, id, its starts: (start id, [(connection id, box)])).
+type In<'a> = (
+    &'a str,
+    &'a str,
+    u32,
+    &'a [(&'a str, &'a [(&'a str, &'a str)])],
+);
+
+fn profile(stick: &str, inputs: &[In<'_>], library: &[String]) -> Profile {
+    let mut xml = String::from("<profile version=\"17\"><inputs>");
+    for (kind, mode, id, starts) in inputs {
         xml.push_str(&format!(
-            "<input><device-id>{stick}</device-id><input-type>button</input-type>\
-             <mode>{mode}</mode><input-id>{id}</input-id><action-configuration>\
-             <root-action>{root}</root-action><behavior>button</behavior>\
-             </action-configuration></input>"
+            "<input><device-id>{stick}</device-id><input-type>{kind}</input-type>\
+             <mode>{mode}</mode><input-id>{id}</input-id>"
         ));
+        let behavior = if *kind == "axis" { "axis" } else { "button" };
+        for (start, to) in *starts {
+            xml.push_str(&format!(
+                "<binding id=\"{start}\"><behavior>{behavior}</behavior>"
+            ));
+            for (c, b) in *to {
+                xml.push_str(&format!("<connect id=\"{c}\" to=\"{b}\"/>"));
+            }
+            xml.push_str("</binding>");
+        }
+        xml.push_str("</input>");
     }
     xml.push_str("</inputs><library>");
     for a in library {
@@ -169,21 +279,32 @@ fn test_profile() -> Profile {
     profile(
         STICK,
         &[
-            ("Default", 1, "r1"),
-            ("Other", 1, "r2"),
-            ("Default", 2, "r3"),
+            ("button", "Default", 1, &[("s1", &[("c1", "f1")])]),
+            ("button", "Other", 1, &[("s2", &[("c2", "p1")])]),
+            ("button", "Default", 2, &[("s3", &[("c3", "x1")])]),
         ],
         &[
-            root("r1", "c1"),
-            root("r2", "p1"),
-            root("r3", "x1"),
-            action("c1", "false-condition", &[]),
-            action("p1", "press", &[]),
+            action("f1", "false-condition", &[], &[]),
+            vjoy_button("p1"),
             action(
                 "x1",
                 "map-to-xbox",
                 &[("xbox-device-id", "1"), ("xbox-target", "a")],
+                &[],
             ),
+        ],
+    )
+}
+
+/// Button 1 of `stick`: its start into a Condition (true) into a Tempo (long) into Map to vJoy.
+fn condition_tempo(stick: &str) -> Profile {
+    profile(
+        stick,
+        &[("button", "Default", 1, &[("s1", &[("c1", "cond")])])],
+        &[
+            action("cond", "condition", &[], &[("true", "c2", "tempo")]),
+            action("tempo", "tempo", &[], &[("long", "c3", "out")]),
+            vjoy_button("out"),
         ],
     )
 }
@@ -194,6 +315,15 @@ fn button(stick: &str, id: u32, pressed: bool) -> Event {
         InputId::Index(id),
         stick,
         InputValue::Button(pressed),
+    )
+}
+
+fn axis(stick: &str, id: u32, v: f64) -> Event {
+    Event::new(
+        InputType::JoystickAxis,
+        InputId::Index(id),
+        stick,
+        InputValue::Axis(v),
     )
 }
 
@@ -231,10 +361,28 @@ fn path_lines(tracer: &Tracer) -> Vec<(String, String)> {
 #[derive(Default)]
 struct Watch {
     device: String,
+    /// It wants a reason record for every event.
+    wants: bool,
+    /// Its axis rate (06 S203).
+    rate: Option<f64>,
     events: Mutex<Vec<EventSeen>>,
     ran: Mutex<Vec<BindingId>>,
     records: Mutex<Vec<PathRecord>>,
     stops: Mutex<u32>,
+}
+
+impl Watch {
+    fn of(device: &str, wants: bool) -> Arc<Self> {
+        Arc::new(Self {
+            device: crate::event::normalize_guid(device),
+            wants,
+            ..Self::default()
+        })
+    }
+
+    fn records(&self) -> Vec<PathRecord> {
+        lock(&self.records).clone()
+    }
 }
 
 impl RunObserver for Watch {
@@ -259,31 +407,69 @@ impl RunObserver for Watch {
     fn run_stopped(&self) {
         *lock(&self.stops) += 1;
     }
+
+    fn wants_path(&self) -> bool {
+        self.wants
+    }
+
+    fn axis_rate(&self) -> Option<f64> {
+        self.rate
+    }
 }
+
+/// A wiring of `p` that reports only to `own`, started in Default, with its Run timers on a
+/// started input thread under a virtual clock.
+fn own_on_input_thread(
+    p: &Profile,
+    own: &Arc<Observers>,
+) -> (Arc<Mutex<Wiring>>, VirtualClock, InputThread<u32>) {
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
+    let t: InputThread<u32> = InputThread::new(Arc::new(clock.clone()));
+    t.start().unwrap();
+    let mut w = Wiring::build_with_observers(
+        p,
+        &factory(),
+        LogicalDevice::default(),
+        ObserverSet::Own(Arc::clone(own)),
+    )
+    .unwrap();
+    w.start("Default");
+    let scope = w.run_scope().clone();
+    let w = Arc::new(Mutex::new(w));
+    scope.set_host(Arc::new(t.clone()));
+    let weak = Arc::downgrade(&w);
+    scope.set_runner(Arc::new(move || {
+        if let Some(w) = weak.upgrade() {
+            lock(&w).run_due_timers();
+        }
+    }));
+    (w, clock, t)
+}
+
+const LONG: Duration = Duration::from_secs(5);
 
 // ---- 06 S196: the Path row -----------------------------------------------------------------
 
 /// 06 S196: with the Path row and the control selected, a button whose binding's condition is
-/// false writes one PATH line, and its record says "condition false" for that binding and
-/// "another mode" for the binding in the other mode; the control column is the device's
-/// name. Fails on the old code: there is no Path row, no PATH point and no record.
+/// false writes one PATH line, and its record says "condition false" for that binding, with the
+/// Condition as the box where the press stopped, and "another mode" for the binding in the
+/// other mode; the control column is the device's name. Fails on the old code: the record had
+/// no boxes (`steps`), and its words for another mode named the mode again.
 #[test]
 fn a_false_condition_gives_condition_false_in_the_path_record() {
     let (mut w, tracer) = traced("Default", true);
-    let watch = Arc::new(Watch {
-        device: STICK.to_owned(),
-        ..Watch::default()
-    });
+    let watch = Watch::of(STICK, false);
     let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
     w.process_event(button(STICK, 1, true));
     observers().remove(id);
-    let records = lock(&watch.records).clone();
+    let records = watch.records();
     assert_eq!(records.len(), 1, "{records:?}");
     let record = &records[0];
     assert_eq!(record.control, "button 1");
     assert_eq!(record.device_name, "Test Stick");
     assert_eq!(record.mode, "Default");
     assert_eq!(record.raw, 1.0);
+    assert_eq!(record.round, None);
     let why: Vec<(String, Reason)> = record
         .bindings
         .iter()
@@ -292,12 +478,7 @@ fn a_false_condition_gives_condition_false_in_the_path_record() {
     assert_eq!(
         why,
         [
-            (
-                "Default".to_owned(),
-                Reason::ConditionFalse {
-                    condition: "button 9 is pressed".into()
-                }
-            ),
+            ("Default".to_owned(), button_9()),
             (
                 "Other".to_owned(),
                 Reason::AnotherMode {
@@ -307,22 +488,34 @@ fn a_false_condition_gives_condition_false_in_the_path_record() {
         ]
     );
     assert!(record.bindings.iter().all(|b| !b.ran));
+    let stopped: Vec<(&str, Option<&Reason>)> = record
+        .steps
+        .iter()
+        .map(|s| (s.box_id.as_str(), s.stop.as_ref()))
+        .collect();
+    assert_eq!(stopped, [("f1", Some(&button_9()))]);
+    assert!(record.outputs.is_empty(), "{:?}", record.outputs);
     assert!(record.steps_us.iter().any(|(step, _)| step == "total"));
     let lines = path_lines(&tracer);
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert_eq!(lines[0].0, "Test Stick");
+    let detail = &lines[0].1;
     assert!(
-        lines[0]
-            .1
-            .starts_with("button 1 = 1 · claim free · mode Default · binding 1 (Default) not run: condition false (button 9 is pressed)"),
-        "{}",
-        lines[0].1
+        detail.starts_with(
+            "button 1 = 1 · claim free · mode Default · binding 1 (Default) not run: condition \
+             false (button 9 is pressed) · binding 1 (Other) not run: another mode · "
+        ),
+        "{detail}"
+    );
+    assert!(
+        detail.contains("false-condition (stopped here: condition false (button 9 is pressed))"),
+        "{detail}"
     );
 }
 
 /// 06 S196: a binding that sends to an Xbox pad has no claim step (Xbox outputs have no
-/// claims); its record lists the action and the output it sends to. Fails on the old code:
-/// no record.
+/// claims); its record lists the box and the output it sends to. Fails on the old code: the
+/// record had no boxes (`steps`).
 #[test]
 fn an_xbox_output_has_no_claim_step() {
     let (mut w, tracer) = traced("Default", true);
@@ -331,18 +524,29 @@ fn an_xbox_output_has_no_claim_step() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     let detail = &lines[0].1;
     assert!(
-        detail.starts_with("button 2 = 1 · no claim step · mode Default · binding 1 (Default) ran"),
+        detail.starts_with(
+            "button 2 = 1 · no claim step · mode Default · binding 1 (Default) ran · Map to Xbox · \
+             Xbox 1 a"
+        ),
         "{detail}"
     );
-    assert!(detail.contains("Xbox 1 a"), "{detail}");
     let record = w.explain(STICK, "button 2", None).unwrap();
     assert_eq!(record.claim, ClaimStep::NoClaimStep);
     assert_eq!(record.outputs, ["Xbox 1 a"]);
+    assert_eq!(record.steps.len(), 1);
+    assert_eq!(
+        (
+            record.steps[0].box_id.as_str(),
+            record.steps[0].kind.as_str(),
+            record.steps[0].name.as_str()
+        ),
+        ("x1", "map-to-xbox", "Map to Xbox")
+    );
 }
 
-/// 06 S196: with the Path row cleared (tracing on, the control selected) the wiring's check
-/// allocates nothing and no record is built for an event; selected, one is. Fails on the old
-/// code: there is no Path row or record to count.
+/// 06 S196, kept pin: with the Path row cleared (tracing on, the control selected) the wiring's
+/// check allocates nothing and no record is built for an event; selected, one is. The engine's
+/// box notes are one check each while no record is built and allocate nothing.
 #[test]
 fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
     let (mut w, tracer) = traced("Default", false);
@@ -352,6 +556,9 @@ fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
     let made = allocations(|| {
         let none = w.dispatch.path_begin(ticked);
         assert!(none.is_none());
+        note_step_begin("x1", Some("c3"), Some(0.5));
+        note_taken("true", "c4");
+        note_step_end(Some(0.25), 7);
     });
     assert_eq!(made, 0, "the cleared check allocated");
     let before = records_built();
@@ -365,11 +572,141 @@ fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
     assert_eq!(path_lines(&tracer).len(), 1);
 }
 
+/// 06 S196, 16 S109, 13 S147: a press through a Condition and a Tempo records each box that
+/// ran, in run order, with the connection it came in on and the one it took out ("Condition →
+/// true", "Tempo → long"), the output written, and each box's count; `binding.explain` gives
+/// the same boxes and connections. Fails on the old code: the record was flat strings (the
+/// actions' names), with no box, connection or point.
+#[test]
+fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
+    let own = Arc::new(Observers::new());
+    let watch = Watch::of(OWN, true);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, _clock, t) = own_on_input_thread(&condition_tempo(OWN), &own);
+    lock(&w).process_event(button(OWN, 1, true));
+    let records = watch.records();
+    assert_eq!(records.len(), 1, "{records:?}");
+    let record = &records[0];
+    let taken = |connection: &str, point: &str| TakenConnection {
+        connection: connection.into(),
+        point: point.into(),
+    };
+    let steps: Vec<(&str, &str, Option<&str>, Vec<TakenConnection>, u32, u32)> = record
+        .steps
+        .iter()
+        .map(|s: &PathStep| {
+            (
+                s.box_id.as_str(),
+                s.name.as_str(),
+                s.came_in_on.as_deref(),
+                s.took.clone(),
+                s.binding,
+                s.runs,
+            )
+        })
+        .collect();
+    assert_eq!(
+        steps,
+        [
+            ("cond", "Condition", None, vec![taken("c2", "true")], 1, 1),
+            (
+                "tempo",
+                "Tempo",
+                Some("c2"),
+                vec![taken("c3", "long")],
+                1,
+                1
+            ),
+            ("out", "Map to vJoy", Some("c3"), Vec::new(), 1, 1),
+        ]
+    );
+    assert!(record.steps.iter().all(|s| s.stop.is_none()));
+    assert_eq!(record.actions, ["Condition", "Tempo", "Map to vJoy"]);
+    assert_eq!(record.outputs, ["vJoy 1 button 1"]);
+    assert!(record.bindings[0].ran);
+    assert!(
+        record
+            .line_text()
+            .contains("binding 1 (Default) ran · Condition → true, Tempo → long, Map to vJoy · vJoy 1 button 1"),
+        "{}",
+        record.line_text()
+    );
+    let explained = lock(&w).explain(OWN, "button 1", None).unwrap();
+    let walked: Vec<(&str, Option<&str>, Vec<TakenConnection>)> = explained
+        .steps
+        .iter()
+        .map(|s| (s.box_id.as_str(), s.came_in_on.as_deref(), s.took.clone()))
+        .collect();
+    assert_eq!(
+        walked,
+        [
+            ("cond", None, vec![taken("c2", "true")]),
+            ("tempo", Some("c2"), vec![taken("c3", "long")]),
+            ("out", Some("c3"), Vec::new()),
+        ]
+    );
+    assert!(explained.steps.iter().all(|s| s.us == 0));
+    assert_eq!(explained.outputs, ["vJoy 1 button 1"]);
+    assert!(t.stop(LONG).unwrap());
+}
+
+/// 06 S196, 16 S108: each round of a Wait loop is its own record, marked "round N", for the
+/// binding the loop belongs to, with the Wait box sending on and the box after it; the press
+/// itself is a record with no round. Fails on the old code: there was no Wait box and no round.
+#[test]
+fn a_wait_loop_gives_one_record_per_round() {
+    let p = profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "wait")])])],
+        &[
+            action("wait", "wait", &[], &[("out", "c2", "out")]),
+            vjoy_button("out"),
+        ],
+    );
+    let own = Arc::new(Observers::new());
+    let watch = Watch::of(OWN, true);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, clock, t) = own_on_input_thread(&p, &own);
+    lock(&w).process_event(button(OWN, 1, true));
+    for _ in 0..ROUNDS {
+        clock.step(Duration::from_millis(ROUND_MS));
+        assert!(t.wait_idle(LONG));
+    }
+    let records = watch.records();
+    let rounds: Vec<Option<u32>> = records.iter().map(|r| r.round).collect();
+    assert_eq!(rounds, [None, Some(1), Some(2), Some(3)], "{records:?}");
+    for record in &records[1..] {
+        let boxes: Vec<(&str, Vec<&str>)> = record
+            .steps
+            .iter()
+            .map(|s| {
+                (
+                    s.box_id.as_str(),
+                    s.took.iter().map(|c| c.connection.as_str()).collect(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            boxes,
+            [("wait", vec!["c2"]), ("out", Vec::new())],
+            "{record:?}"
+        );
+        assert_eq!(record.bindings.len(), 1, "{record:?}");
+        assert_eq!(record.bindings[0].binding.n, 1);
+        assert!(
+            record.line_text().contains(" · round "),
+            "{}",
+            record.line_text()
+        );
+    }
+    assert!(t.stop(LONG).unwrap());
+}
+
 // ---- 13 S147: binding.explain --------------------------------------------------------------
 
 /// 13 S147: `explain` on a control whose binding is in another mode answers "another mode"
 /// and changes no output; the device may be named by the profile's name; an unknown device or
-/// control is an error. Fails on the old code: there is no `explain`.
+/// control is an error. Kept pin, rewritten for the version 17 file.
 #[test]
 fn explain_answers_another_mode_and_changes_no_output() {
     let (outputs, recorder) = Outputs::recording();
@@ -403,6 +740,7 @@ fn explain_answers_another_mode_and_changes_no_output() {
         .unwrap();
     assert!(own.ran);
     assert_eq!(own.why, Reason::Ran);
+    assert_eq!(record.outputs, ["vJoy 1 button 1"]);
     assert!(recorder.writes().is_empty(), "explain wrote an output");
     assert!(w.explain("No Such Stick", "button 1", None).is_err());
     assert!(w.explain(STICK, "lever 1", None).is_err());
@@ -410,8 +748,7 @@ fn explain_answers_another_mode_and_changes_no_output() {
 
 /// 13 S147: a control of a known device that no mode of the running profile binds is refused,
 /// as an unknown device is (the call answers `not_found`); a control bound only in another mode
-/// is the profile's and is answered. Fails on the old code: `explain` answered a record with no
-/// bindings for button 77.
+/// is the profile's and is answered. Kept pin, rewritten for the version 17 file.
 #[test]
 fn explain_refuses_a_control_no_mode_binds() {
     let mut w = Wiring::build(&test_profile(), &factory()).unwrap();
@@ -432,12 +769,13 @@ fn explain_refuses_a_control_no_mode_binds() {
     );
 }
 
-/// 13 S147 with 06 S196 (FT-PATH-REASONS 2): `explain` asks the binding's actions, so a binding
-/// whose Condition is false answers "not run: condition false" with the Condition's words, and
-/// lists no action; a binding with no such action still answers "ran". Fails on the old code:
-/// `Action` has no `explain`, and `explain` answered "ran" for the conditional binding.
+/// 13 S147 with 06 S196: `explain` asks each box what it would do, so a binding whose Condition
+/// stops the press answers "not run: condition false" with the Condition's words, the Condition
+/// as the box where it stopped and no output; a binding with no such box still answers "ran".
+/// Fails on the old code: `Action::explain` answered an `Option<Reason>`, and the record had no
+/// boxes.
 #[test]
-fn explain_asks_the_actions_so_a_false_condition_does_not_run() {
+fn explain_asks_the_boxes_so_a_false_condition_does_not_run() {
     let mut w = Wiring::build(&test_profile(), &factory()).unwrap();
     w.start("Default");
     let record = w.explain(STICK, "button 1", None).unwrap();
@@ -448,7 +786,9 @@ fn explain_asks_the_actions_so_a_false_condition_does_not_run() {
         .unwrap();
     assert!(!own.ran);
     assert_eq!(own.why, button_9());
-    assert!(record.actions.is_empty(), "{:?}", record.actions);
+    assert_eq!(record.steps.len(), 1, "{:?}", record.steps);
+    assert_eq!(record.steps[0].stop, Some(button_9()));
+    assert!(record.outputs.is_empty(), "{:?}", record.outputs);
     assert!(
         record
             .line_text()
@@ -462,8 +802,7 @@ fn explain_asks_the_actions_so_a_false_condition_does_not_run() {
 
 /// 13 S147 with 06 S196: the Run is given the program's device names when it is built, so
 /// `explain` takes the name the screens show for a device the profile stores no name for, and
-/// the record names the device so. Fails on the old code: the Run knew only the names the
-/// profile stores, so with none `explain` answered "No device 'Program Stick'".
+/// the record names the device so. Kept pin, rewritten for the version 17 file.
 #[test]
 fn explain_takes_the_programs_name_for_a_device_the_profile_does_not_name() {
     let mut p = test_profile();
@@ -493,10 +832,11 @@ fn explain_takes_the_programs_name_for_a_device_the_profile_does_not_name() {
     );
 }
 
-/// 06 S196 with 01 S225 ("Cleared means off"): an action's note while no record is built
-/// makes no text and allocates nothing; while one is built it is kept. A false condition with
-/// no words of its own has no bracket. Fails on the old code: `note_reason` took a ready
-/// `Reason`, so the action made its text before the check, and an empty condition gave "()".
+/// 06 S196 with 01 S225 ("Cleared means off") and 16 S109: an action's note while no record is
+/// built makes no text and allocates nothing. A reason's words carry no "not run:" or "stopped
+/// here:", so the Path row and the chart say the same words; a false condition with no words of
+/// its own has no bracket. Fails on the old code: there was no `words` (the text had "not run:"
+/// in it and named the other mode again), and no left-out or failed reason.
 #[test]
 fn a_note_makes_no_text_while_no_record_is_built() {
     let called = Cell::new(false);
@@ -513,35 +853,50 @@ fn a_note_makes_no_text_while_no_record_is_built() {
         !called.get(),
         "the note's text was made while no record is built"
     );
+    let words = |reason: Reason| reason.words();
     assert_eq!(
-        Reason::ConditionFalse {
+        words(Reason::ConditionFalse {
             condition: String::new()
-        }
-        .text(),
-        "not run: condition false"
+        }),
+        "condition false"
     );
     assert_eq!(
-        Reason::ConditionFalse {
+        words(Reason::ConditionFalse {
             condition: "Condition: Throttle Button 3".into()
-        }
-        .text(),
-        "not run: condition false (Condition: Throttle Button 3)"
+        }),
+        "condition false (Condition: Throttle Button 3)"
+    );
+    assert_eq!(
+        words(Reason::AnotherMode {
+            mode: "Other".into()
+        }),
+        "another mode"
+    );
+    assert_eq!(words(Reason::Paused), "paused");
+    assert_eq!(
+        words(Reason::LeftOut {
+            boxes: vec!["Tempo".into(), "Smart Toggle".into()]
+        }),
+        "left out (Tempo, Smart Toggle)"
+    );
+    assert_eq!(
+        words(Reason::Failed {
+            text: "no vJoy device 3".into()
+        }),
+        "failed: no vJoy device 3"
     );
 }
 
-// ---- The run observers ---------------------------------------------------------------------
+// ---- The run observers (06 S201, S203) -------------------------------------------------------
 
-/// The observers hear each event the wiring takes, each binding that ran and the Run's stop;
-/// none is added at first, and one added does not ask for records. Fails on the old code:
-/// there are no run observers.
+/// The Run's observers hear each event the wiring takes, each binding that ran and the Run's
+/// stop; none is added at first, and one added does not ask for records. Kept pin, rewritten
+/// for the version 17 file.
 #[test]
 fn observers_hear_events_bindings_and_the_stop() {
     let registry = Observers::new();
     assert!(!registry.active());
-    let watch = Arc::new(Watch {
-        device: WATCHED.to_owned(),
-        ..Watch::default()
-    });
+    let watch = Watch::of(WATCHED, false);
     let local = registry.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
     assert!(registry.active());
     assert!(!registry.wants_path());
@@ -550,8 +905,8 @@ fn observers_hear_events_bindings_and_the_stop() {
 
     let p = profile(
         WATCHED,
-        &[("Default", 1, "r1")],
-        &[root("r1", "p1"), action("p1", "press", &[])],
+        &[("button", "Default", 1, &[("s1", &[("c1", "p1")])])],
+        &[vjoy_button("p1")],
     );
     let mut w = Wiring::build(&p, &factory()).unwrap();
     w.start("Default");
@@ -570,15 +925,137 @@ fn observers_hear_events_bindings_and_the_stop() {
     assert_eq!(
         lock(&watch.ran).clone(),
         [BindingId {
-            device: WATCHED.to_owned(),
+            device: crate::event::normalize_guid(WATCHED),
             control: "button 1".into(),
             mode: "Default".into(),
             n: 1,
         }]
     );
     assert!(*lock(&watch.stops) >= 1);
-    assert!(
-        lock(&watch.records).is_empty(),
-        "no record without the Path row"
+    assert!(watch.records().is_empty(), "no record without the Path row");
+}
+
+/// 06 S201: each run has its own observers. An observer added to a wiring's own list hears that
+/// wiring and never the Run; the Run's observers never hear a wiring with a list of its own.
+/// Fails on the old code: every wiring reported to the one program-wide list (`Observers::new`
+/// was private and there was no `ObserverSet`).
+#[test]
+fn an_observer_of_a_second_list_never_hears_the_run() {
+    let p = profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "p1")])])],
+        &[vjoy_button("p1")],
     );
+    let own = Arc::new(Observers::new());
+    let mine = Watch::of(OWN, true);
+    own.add(Arc::clone(&mine) as Arc<dyn RunObserver>);
+    let mut preview = Wiring::build_with_observers(
+        &p,
+        &factory(),
+        LogicalDevice::default(),
+        ObserverSet::Own(Arc::clone(&own)),
+    )
+    .unwrap();
+    preview.start("Default");
+    // The Run's observer listens for the same stick.
+    let runs = Watch::of(OWN, true);
+    let id = observers().add(Arc::clone(&runs) as Arc<dyn RunObserver>);
+    preview.process_event(button(OWN, 1, true));
+    preview.stop();
+    // And a Run on another stick is never heard by the wiring's own list.
+    let watched = profile(
+        WATCHED,
+        &[("button", "Default", 1, &[("s1", &[("c1", "p1")])])],
+        &[vjoy_button("p1")],
+    );
+    let mut run = Wiring::build(&watched, &factory()).unwrap();
+    run.start("Default");
+    let other = Watch::of(WATCHED, true);
+    own.add(Arc::clone(&other) as Arc<dyn RunObserver>);
+    run.process_event(button(WATCHED, 1, true));
+    observers().remove(id);
+    assert_eq!(lock(&mine.events).len(), 1);
+    assert_eq!(mine.records().len(), 1);
+    assert_eq!(lock(&mine.ran).len(), 1);
+    assert!(*lock(&mine.stops) >= 1);
+    assert!(
+        lock(&runs.events).is_empty(),
+        "the Run's list heard Preview"
+    );
+    assert!(
+        runs.records().is_empty(),
+        "the Run's list got Preview's record"
+    );
+    assert!(lock(&runs.ran).is_empty(), "the Run's list counted Preview");
+    assert!(lock(&other.events).is_empty(), "the own list heard the Run");
+    assert!(
+        other.records().is_empty(),
+        "the own list got the Run's record"
+    );
+    assert!(std::ptr::eq(run.observers(), observers()));
+    assert!(std::ptr::eq(preview.observers(), &*own));
+}
+
+/// 06 S203, 16 S110: a path observer with an axis rate of 10 a second gets at most one record
+/// per 0.1 s however fast the axis moves, then, once the window ends with no newer move, one
+/// record for the last value; a button event is never held back. Fails on the old code: a path
+/// observer was given a record for every axis event, and `RunObserver` had no `axis_rate`.
+#[test]
+fn a_path_observer_with_an_axis_rate_gets_one_record_per_window_and_the_last_value() {
+    let p = profile(
+        OWN,
+        &[
+            ("axis", "Default", 1, &[("s1", &[("c1", "x1")])]),
+            ("button", "Default", 1, &[("s2", &[("c2", "p1")])]),
+        ],
+        &[
+            action(
+                "x1",
+                "map-to-xbox",
+                &[("xbox-device-id", "1"), ("xbox-target", "left-x")],
+                &[],
+            ),
+            vjoy_button("p1"),
+        ],
+    );
+    let own = Arc::new(Observers::new());
+    let watch = Arc::new(Watch {
+        device: crate::event::normalize_guid(OWN),
+        wants: true,
+        rate: Some(10.0),
+        ..Watch::default()
+    });
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, clock, t) = own_on_input_thread(&p, &own);
+    // 300 moves 1 ms apart: 0.3 s at 1000 a second.
+    let mut last = 0.0;
+    for i in 0..300u32 {
+        last = f64::from(i) / 300.0;
+        lock(&w).process_event(axis(OWN, 1, last));
+        clock.step(Duration::from_millis(1));
+        assert!(t.wait_idle(LONG));
+    }
+    let during = watch.records().len();
+    assert!(
+        (1..=4).contains(&during),
+        "{during} records for 0.3 s at 10 a second"
+    );
+    // The window ends with no newer move: the last value arrives.
+    clock.step(Duration::from_millis(150));
+    assert!(t.wait_idle(LONG));
+    let records = watch.records();
+    let newest = records.last().unwrap();
+    assert_eq!(newest.control, "axis 1");
+    assert!((newest.raw - last).abs() < 1e-9, "{} != {last}", newest.raw);
+    assert!(records.len() <= during + 1, "{records:?}");
+    // A button right after a move is never held back.
+    lock(&w).process_event(axis(OWN, 1, 0.5));
+    let before = watch.records().len();
+    lock(&w).process_event(button(OWN, 1, true));
+    let records = watch.records();
+    assert!(
+        records[before..].iter().any(|r| r.control == "button 1"),
+        "the button's record was held back"
+    );
+    assert!(t.stop(LONG).unwrap());
 }

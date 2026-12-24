@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{CallError, Code, ControlApi};
-use gremlin_core::wiring::{BindingId, BindingReason, ClaimStep, PathRecord, Reason};
+use gremlin_core::wiring::{
+    BindingId, BindingReason, ClaimStep, PathRecord, PathStep, Reason, TakenConnection,
+};
 use serde_json::json;
 
 use super::{register, Explain};
@@ -31,15 +33,33 @@ fn record() -> PathRecord {
                 mode: "Default".into(),
             },
         }],
-        actions: Vec::new(),
+        steps: vec![PathStep {
+            binding: 1,
+            box_id: "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112".into(),
+            kind: "condition".into(),
+            name: "Condition".into(),
+            came_in_on: None,
+            took: vec![TakenConnection {
+                connection: "0b7e".into(),
+                point: "true".into(),
+            }],
+            stop: None,
+            value_in: None,
+            value_out: None,
+            runs: 1,
+            us: 0,
+        }],
+        round: None,
+        actions: vec!["Condition".into()],
         outputs: Vec::new(),
         steps_us: Vec::new(),
     }
 }
 
-/// The call answers the Run's record as JSON, with the reasons tagged by kind, and passes the
-/// arguments on as given; the Run's errors keep their codes; it is a read. Fails on the old
-/// code: there is no `binding.explain` (`unknown_call`).
+/// The call answers the Run's record as JSON, with the reasons tagged by kind and each box with
+/// its connections (13 S147), and passes the arguments on as given; the Run's errors keep their
+/// codes; it is a read. Fails on the old code: the record had no `steps` (no box, connection or
+/// point).
 #[test]
 fn binding_explain_answers_the_runs_record_and_its_errors() {
     let asked = Arc::new(Mutex::new(Vec::new()));
@@ -76,6 +96,20 @@ fn binding_explain_answers_the_runs_record_and_its_errors() {
         json!({"kind": "another_mode", "mode": "Default"})
     );
     assert_eq!(result["bindings"][0]["ran"], json!(false));
+    // 13 S147: each box with the connection it came in on and the ones it took.
+    let step = &result["steps"][0];
+    assert_eq!(
+        step["box_id"],
+        json!("1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112")
+    );
+    assert_eq!(step["name"], json!("Condition"));
+    assert_eq!(step["came_in_on"], json!(null));
+    assert_eq!(
+        step["took"],
+        json!([{"connection": "0b7e", "point": "true"}])
+    );
+    assert_eq!(step["stop"], json!(null));
+    assert_eq!(result["round"], json!(null));
     assert_eq!(
         asked.lock().unwrap()[0],
         ("Test Stick".to_owned(), "button 1".to_owned(), Some(0.0))

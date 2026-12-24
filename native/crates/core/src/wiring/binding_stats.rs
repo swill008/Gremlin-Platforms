@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The binding counters (06 S197): after `start`, how often each binding ran and when it last
-//! ran, and per device the events heard and dropped; the bindings that never ran are listed.
+//! ran, and per device the events heard and dropped; the bindings that never ran are listed. A
+//! binding is one start of a control in a mode, so a control with two bindings in one mode counts
+//! each; a box several controls share counts for the binding whose connection reached it.
 //!
-//! A [`BindingStats`] is a [`RunObserver`] that is registered with the run observers only
+//! A [`BindingStats`] is a [`RunObserver`] that is registered with the Run's observers only
 //! while counting, so before `start` (and after the end) nothing in the wiring calls it: at
-//! most the one check the observers' own `active()` already makes. Counting ends at `stop`,
-//! when the profile stops (`run_stopped`), or after [`LIMIT`].
+//! most the one check the observers' own `active()` already makes. A wiring with observers of
+//! its own (Preview, 06 S201) never reports to it. Counting ends at `stop`, when the profile
+//! stops (`run_stopped`), or after [`LIMIT`].
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};

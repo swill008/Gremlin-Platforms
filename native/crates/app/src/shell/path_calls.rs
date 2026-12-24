@@ -2,7 +2,7 @@
 
 //! `binding.explain` (13 S147): whether an input would run each binding now and what stops
 //! the others, without running anything; the same reason record as the Trace tab's Path row
-//! (06 S196). This file declares the call and checks its arguments; the record comes from the
+//! (06 S196): the boxes, with the connections each came in on and took, and where a press stops. This file declares the call and checks its arguments; the record comes from the
 //! Run's wiring on the input thread ([`Explain`], the engine's).
 
 use std::sync::Arc;
@@ -22,8 +22,10 @@ pub(crate) fn register(api: &ControlApi, explain: Explain) {
         "binding.explain",
         CallSpec::new(
             "Whether an input would run each of its bindings now, and why not (another mode, a \
-             false condition, paused, out of range), with the actions and outputs of those that \
-             would run. Runs nothing. Needs the profile to be running.",
+             false condition, paused, out of range): each box that would run, with the \
+             connection it came in on and the connections it would take (\"Condition → true\"), \
+             where the press would stop and why, and the outputs. Runs nothing. Needs the \
+             profile to be running.",
         )
         .reads()
         .arg(

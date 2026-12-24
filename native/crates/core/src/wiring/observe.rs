@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The run observer (06 S196, 13 S147): who hears what the wiring does with each input, for
-//! every input-path feature (the Path row, binding counters, recordings). Off means off:
-//! with no observer added the wiring makes one check per event ([`Observers::active`], one
-//! `Relaxed` load) and builds nothing.
+//! every input-path feature (the Path row, binding counters, recordings, the Binding Flow
+//! Editor's lights). Off means off: with no observer added the wiring makes one check per event
+//! ([`Observers::active`], one `Relaxed` load) and builds nothing.
+//!
+//! Each run has its own observers (06 S201): the Run's are [`observers`], the program's one
+//! list, which every feature that watches input uses; a wiring built with a list of its own (a
+//! test, Preview in stage 3) reports only to that list, so its presses are never traced, counted
+//! or recorded.
 //!
 //! Observers are called on the input thread, with no lock held: [`Observers::each`] takes a
 //! copy of the list (one shared pointer) and lets go of the lock first, so an observer may add
@@ -34,6 +39,13 @@ pub trait RunObserver: Send + Sync {
     fn wants_path(&self) -> bool {
         false
     }
+    /// Records a second at most for an axis, read for every axis event by an observer that
+    /// wants paths (06 S203: the live layer gives Trace's axis rate). The wiring builds this
+    /// observer no record inside the rate window, and one for the last value when the window
+    /// ends; a button or hat event is never held back. None: every axis event.
+    fn axis_rate(&self) -> Option<f64> {
+        None
+    }
 }
 
 /// An added observer's number, for [`Observers::remove`].
@@ -42,7 +54,7 @@ pub struct ObserverId(u64);
 
 type Entry = (ObserverId, Arc<dyn RunObserver>, bool);
 
-/// The observers of the run; one for the program ([`observers`]).
+/// The observers of one run: the Run's ([`observers`]), or a wiring's own.
 pub struct Observers {
     list: Mutex<Option<Arc<[Entry]>>>,
     count: AtomicUsize,
@@ -52,13 +64,20 @@ pub struct Observers {
 
 static OBSERVERS: Observers = Observers::new();
 
-/// The program's run observers.
+/// The Run's observers: the program's one list.
 pub fn observers() -> &'static Observers {
     &OBSERVERS
 }
 
+impl Default for Observers {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Observers {
-    pub(super) const fn new() -> Self {
+    /// An empty list, for a wiring of its own (06 S201).
+    pub const fn new() -> Self {
         Self {
             list: Mutex::new(None),
             count: AtomicUsize::new(0),
@@ -121,6 +140,22 @@ impl Observers {
             f(observer.as_ref());
         }
     }
+
+    /// Calls `f` with each observer that wants paths and its id, in the order they were added,
+    /// with no lock held: the wiring keeps each one's axis rate window by its id (06 S203).
+    pub fn each_wanting_path(&self, mut f: impl FnMut(ObserverId, &dyn RunObserver)) {
+        if !self.wants_path() {
+            return;
+        }
+        let Some(entries) = lock(&self.list).clone() else {
+            return;
+        };
+        for (id, observer, wants) in entries.iter() {
+            if *wants {
+                f(*id, observer.as_ref());
+            }
+        }
+    }
 }
 
 /// An event the wiring took. `value`: an axis -1..1, a button or key 1 or 0, a hat its
@@ -140,8 +175,8 @@ pub struct EventSeen {
     pub keyboard: bool,
 }
 
-/// One binding of the profile: its input, its mode and its place among that input's
-/// bindings (from 1).
+/// One binding of the profile: a start of a control in a mode (16 S70): its input, its mode and
+/// its place among that input's starts (from 1, the start's `n`; 06 S197).
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct BindingId {
     pub device: String,
