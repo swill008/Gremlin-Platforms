@@ -17,3 +17,6 @@ FIX-LIST item 46; writer LIGHTS2 after GATES-MOVE.
    fade." Lead's detail: a check item **View › Fade Highlights** in the editor's menu bar (on by default, saved with the
    editor's settings like Follow Presses); off, a lit path stays lit until that control's next event. 16 S107's "with no
    setting for the time" changes. Joins LIGHTS2.
+4. The user (~14:50, with a picture of the Setup tree): "when I press a button the list should go to the button here". The
+   Setup tree scrolls the found control's row into view; 16 S105 adds "and scroll the tree to show it". Joins LIGHTS2
+   (FIX-LIST item 51).
