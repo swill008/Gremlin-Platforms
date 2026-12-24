@@ -13,16 +13,17 @@
 //! saved one; [`tidy`] answers saved places.
 //!
 //! Parts: `lanes` which lanes and bindings a view draws and what a lane inherits, `order`
-//! which band each box is drawn in and how deep it sits, `arrange` the rows of a band, Align
-//! and Distribute.
+//! which band each box is drawn in, how deep it sits and which connections lead back round a
+//! loop (the chart's and History's loop mark, 16 S79), `arrange` the rows of a band, Align and
+//! Distribute.
 
 mod arrange;
 mod lanes;
 mod order;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use crate::flow::{self, BoxId, FlowGraph, Lane, Place, StartRef};
+use crate::flow::{self, BoxId, ConnectionId, FlowGraph, Lane, Place, StartRef};
 use crate::profile_xml::{Mode, Profile};
 
 pub use arrange::{align, distribute};
@@ -94,6 +95,12 @@ pub struct Laid {
     pub gates: HashMap<BoxId /* start */, (Place, Place)>,
     /// Where every shown box and start is drawn: its lane, its binding and its band.
     pub members: HashMap<BoxId, Member>,
+    /// The connections drawn going back round a loop (16 S79: dashed with a loop mark): each
+    /// connection this view's walk meets that leads into a box on the way it came, when that
+    /// stretch of the way has a Wait box in it. So the mark is on the connection the view draws
+    /// right to left, whichever box the shown bindings enter a loop at; a loop without a Wait
+    /// box has none (Health and the Run name it).
+    pub loop_backs: HashSet<ConnectionId>,
 }
 
 /// One mode's lane.
@@ -223,12 +230,41 @@ pub fn lanes_of(profile: &Profile) -> HashMap<BoxId, Lane> {
         .collect()
 }
 
+/// The loop marks (16 S79, [`Laid::loop_backs`]) of a graph drawn with no modes: History's one
+/// input, whose starts are walked in their order as one lane, then the lane boxes, then the
+/// rest, as the view of everything walks them.
+pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
+    let lanes: HashMap<BoxId, Lane> = graph
+        .boxes()
+        .iter()
+        .filter_map(|id| Some((id.clone(), graph.lane(id)?.clone())))
+        .collect();
+    let placed = HashMap::new();
+    let input = LayoutInput {
+        graph,
+        modes: &[],
+        shown: Shown::Everything,
+        placed: &placed,
+        lanes: &lanes,
+    };
+    let lane = lanes::ShownLane {
+        mode: String::new(),
+        starts: graph.starts().to_vec(),
+        inherited: Vec::new(),
+    };
+    order::plan(&input, &[lane]).loop_backs
+}
+
 /// The chart, and every shown box and start in the order it was placed.
 fn lay_out_in_order(input: &LayoutInput) -> (Laid, Vec<BoxId>) {
     let lanes = lanes::shown_lanes(input);
     let plan = order::plan(input, &lanes);
-    arrange::place(input, &lanes, &plan)
+    let (mut laid, order) = arrange::place(input, &lanes, &plan);
+    laid.loop_backs = plan.loop_backs;
+    (laid, order)
 }
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_loop_backs;

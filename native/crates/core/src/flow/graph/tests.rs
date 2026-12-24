@@ -19,7 +19,7 @@ fn start(id: &str, n: u32) -> StartRef {
 }
 
 /// A start with one connection to each of `to`, numbered in order.
-pub(super) fn start_to(id: &str, n: u32, to: &[&str]) -> (StartRef, Vec<BoxConnection>) {
+fn start_to(id: &str, n: u32, to: &[&str]) -> (StartRef, Vec<BoxConnection>) {
     let connections = to
         .iter()
         .enumerate()
@@ -36,7 +36,7 @@ pub(super) fn start_to(id: &str, n: u32, to: &[&str]) -> (StartRef, Vec<BoxConne
 
 /// A box of `kind` with a connection from point `out` to each of `to`; a connection's id is
 /// `<from>-<to>`.
-pub(super) fn node(id: &str, kind: &str, to: &[&str]) -> String {
+fn node(id: &str, kind: &str, to: &[&str]) -> String {
     let connects: String = to
         .iter()
         .map(|to| format!(r#"<connect id="{id}-{to}" point="out" to="{to}"/>"#))
@@ -49,7 +49,7 @@ fn boxes(nodes: &[String]) -> Vec<Element> {
     library.elements().cloned().collect()
 }
 
-pub(super) fn graph(starts: Vec<(StartRef, Vec<BoxConnection>)>, nodes: &[String]) -> FlowGraph {
+fn graph(starts: Vec<(StartRef, Vec<BoxConnection>)>, nodes: &[String]) -> FlowGraph {
     FlowGraph::from_parts(starts, &boxes(nodes))
 }
 
@@ -57,7 +57,7 @@ fn ids(list: &[&str]) -> Vec<BoxId> {
     list.iter().map(|id| (*id).to_owned()).collect()
 }
 
-pub(super) fn set(list: &[&str]) -> HashSet<String> {
+fn set(list: &[&str]) -> HashSet<String> {
     list.iter().map(|id| (*id).to_owned()).collect()
 }
 
