@@ -154,7 +154,7 @@ impl FakeBin {
         let name = path
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let kept = folder.join(format!("{} {name}", sent.len() + 1));
+        let kept = folder.join(format!("{} {name}", next_number(&folder, sent.len())));
         fs::rename(path, &kept).map_err(|e| {
             format!(
                 "{} could not go to the test's Recycle Bin: {e}",
@@ -172,6 +172,23 @@ impl FakeBin {
         });
         Ok(())
     }
+}
+
+/// The number of the next item in the fake's `folder`: one more than the highest `<n> <name>`
+/// already there, so a later start over the same test home (its count begins again) never
+/// replaces an earlier item, and never less than this start's own count.
+fn next_number(folder: &Path, sent: usize) -> usize {
+    let highest = fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.ok()?.file_name();
+            let (number, _) = name.to_str()?.split_once(' ')?;
+            number.parse::<usize>().ok()
+        })
+        .max()
+        .unwrap_or(0);
+    highest.max(sent) + 1
 }
 
 /// The fake over one marked home per test process, switched on: what the tests of the Recycle

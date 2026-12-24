@@ -106,6 +106,29 @@ fn what_is_inside_the_home_moves_into_its_recycle_bin_and_is_recorded() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A later start over the same test home (its count begins again at 1) numbers on from what is
+/// already in the fake's folder, so an item of the same name never replaces an earlier one.
+/// Fails on the old code: the second start's `system.log` was kept as `1 system.log` too, over the
+/// first start's.
+#[test]
+fn a_later_start_over_the_same_home_never_replaces_an_earlier_item() {
+    let dir = temp("restart");
+    let home = marked(&dir);
+    let log = home.join("system.log");
+    fs::write(&log, b"first start").unwrap();
+    FakeBin::over(&home).unwrap().recycle(&log).unwrap();
+    // The program started again over the same home: a new fake, counting from nothing.
+    fs::write(&log, b"second start").unwrap();
+    let again = FakeBin::over(&home).unwrap();
+    again.recycle(&log).unwrap();
+    let first = home.join(FOLDER).join("1 system.log");
+    let second = home.join(FOLDER).join("2 system.log");
+    assert_eq!(fs::read(&first).unwrap(), b"first start");
+    assert_eq!(fs::read(&second).unwrap(), b"second start");
+    assert_eq!(again.sent()[0].kept, second);
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// The switch is one-way and keeps its home: switching on again over it is a no-op, over another
 /// marked home it is refused and the first stays.
 #[test]

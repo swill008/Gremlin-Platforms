@@ -82,6 +82,10 @@ ALLOWED: dict[str, str] = {
     "native/crates/app/src/test_mode.rs": (
         "test mode only: the fake devices' files in the test home"
     ),
+    "native/crates/app/src/test_mode/fake_bin.rs": (
+        "test mode only: moves what the program sends to the Recycle Bin into the test "
+        "home's own Recycle Bin folder (a rename, 13 S189), and the tests' marker file"
+    ),
     "native/crates/app/src/tool_hosts/update_tool.rs": _DOWNLOAD,
     "native/crates/os_win/src/http.rs": _DOWNLOAD,
     "native/crates/os_win/src/voice_downloads.rs": _DOWNLOAD,
