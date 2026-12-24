@@ -3,6 +3,7 @@
 //! `profile.state`, `profile.get`, `profile.export` and `profile.import`.
 
 use gremlin_core::error::OLD_LAYOUT_SENTENCE;
+use gremlin_core::profile_model::InputSnapshot;
 
 use super::*;
 

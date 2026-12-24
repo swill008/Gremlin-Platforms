@@ -698,4 +698,6 @@ mod undo;
 #[cfg(test)]
 mod parts_tests;
 #[cfg(test)]
+mod profile_tests;
+#[cfg(test)]
 mod tests;

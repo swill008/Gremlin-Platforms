@@ -55,7 +55,7 @@ mod devices;
 mod highlight;
 mod host;
 mod open_ids;
-mod profile_files;
+pub mod profile_files;
 mod run;
 mod state;
 mod texts;

@@ -10,6 +10,7 @@
 use super::profile::per_device;
 use super::tests::desk;
 use super::*;
+use gremlin_core::profile_model::InputSnapshot;
 
 /// 13 S68: `profile.state` answers `settings_open` (a box's settings dialog has edits not
 /// applied) and no longer `pane_open`; with nothing open it is false.

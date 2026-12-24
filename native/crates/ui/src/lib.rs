@@ -28,6 +28,7 @@ pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
 pub mod backends; // J2: the Rust screen backends (one file per screen)
 pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
+pub mod convert_window;
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
 pub mod device_map; // H23: Device Mapping Editor rules
@@ -187,6 +188,8 @@ pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS
 pub mod action_registry_model;
 #[cfg(feature = "qt_base")]
 pub mod box_form_model;
+#[cfg(feature = "qt_base")]
+pub mod convert_window_model;
 #[cfg(feature = "qt_base")]
 pub mod flow_editor_model; // the Binding Flow Editor's Qt object
 #[cfg(feature = "qt_base")]

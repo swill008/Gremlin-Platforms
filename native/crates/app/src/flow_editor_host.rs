@@ -8,19 +8,21 @@
 pub(crate) mod env;
 pub(crate) mod live;
 
+#[cfg(feature = "qt")]
 use std::sync::Arc;
 
+#[cfg(feature = "qt")]
 use gremlin_core::config::Config;
+#[cfg(feature = "qt")]
 use gremlin_core::notices::NoticeHub;
 
+#[cfg(feature = "qt")]
 use crate::profile_host::ProfileHost;
+#[cfg(feature = "qt")]
 use crate::runtime::Runtime;
 
 /// Installs the editor's env (3.15: called from `install_screens` beside the Log Files host).
-#[cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "the Qt program's screens install it (feature qt)")
-)]
+#[cfg(feature = "qt")]
 pub(crate) fn install(
     profile: &Arc<ProfileHost>,
     config: &Arc<Config>,

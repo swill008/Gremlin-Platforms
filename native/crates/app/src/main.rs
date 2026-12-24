@@ -35,6 +35,8 @@ mod binding_builder; // 15 S9, control API batch 1: the one maker of a new bindi
 #[cfg(feature = "qt")]
 mod context; // the program's mode (normal or test)
 #[cfg(feature = "qt")]
+mod converter_host;
+#[cfg(feature = "qt")]
 mod device_history; // 02 S154, 13 S141: the device history file and devices.history
 #[cfg(feature = "qt")]
 mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
@@ -242,6 +244,8 @@ mod qml_debug; // 01 S220: the QML debug server, its state and the freeze note
     allow(dead_code, reason = "the Qt program's start wires it (feature qt)")
 )]
 mod qt_categories; // 01 S219: the Qt categories row's logging rules
+#[cfg(feature = "qt")]
+mod recycle_bin;
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
