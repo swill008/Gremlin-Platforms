@@ -404,6 +404,12 @@ fn axis(stick: &str, id: u32, v: f64) -> Event {
 /// A wiring in `mode` whose Trace tab is on with buttons 1 and 2 selected; the Path row as
 /// `path` says.
 fn traced(mode: &str, path: bool) -> (Wiring, Tracer) {
+    traced_with(mode, path, ObserverSet::Run)
+}
+
+/// [`traced`] reporting to `set`: a test that listens gives the wiring a list of its own, so
+/// the other tests' wirings on the same stick are never heard.
+fn traced_with(mode: &str, path: bool, set: ObserverSet) -> (Wiring, Tracer) {
     let clock = VirtualClock::new(
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
         Duration::from_secs(1000),
@@ -416,7 +422,9 @@ fn traced(mode: &str, path: bool) -> (Wiring, Tracer) {
     tracer.set_row(Row::Path, path);
     let tap = TraceTap::default();
     tap.set_tracer(tracer.clone());
-    let mut w = Wiring::build(&test_profile(), &factory()).unwrap();
+    let mut w =
+        Wiring::build_with_observers(&test_profile(), &factory(), LogicalDevice::default(), set)
+            .unwrap();
     w.start(mode);
     w.set_trace_tap(tap);
     (w, tracer)
@@ -540,11 +548,11 @@ const LONG: Duration = Duration::from_secs(5);
 /// no boxes (`steps`), and its words for another mode named the mode again.
 #[test]
 fn a_false_condition_gives_condition_false_in_the_path_record() {
-    let (mut w, tracer) = traced("Default", true);
+    let own = Arc::new(Observers::new());
     let watch = Watch::of(STICK, false);
-    let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (mut w, tracer) = traced_with("Default", true, ObserverSet::Own(own));
     w.process_event(button(STICK, 1, true));
-    observers().remove(id);
     let records = watch.records();
     assert_eq!(records.len(), 1, "{records:?}");
     let record = &records[0];
@@ -1265,8 +1273,11 @@ fn observers_hear_events_bindings_and_the_stop() {
 
 /// 06 S201: each run has its own observers. An observer added to a wiring's own list hears that
 /// wiring and never the Run; the Run's observers never hear a wiring with a list of its own.
-/// Fails on the old code: every wiring reported to the one program-wide list (`Observers::new`
-/// was private and there was no `ObserverSet`).
+/// Both wirings here report to lists of their own, so the program-wide list (other tests' Runs)
+/// is never heard or fed; that `Wiring::build` reports to the program-wide list and Preview never
+/// does is checked by which list each wiring holds (every report goes through it). Fails on the
+/// old code: every wiring reported to the one program-wide list (`Observers::new` was private
+/// and there was no `ObserverSet`).
 #[test]
 fn an_observer_of_a_second_list_never_hears_the_run() {
     let p = profile(
@@ -1286,8 +1297,9 @@ fn an_observer_of_a_second_list_never_hears_the_run() {
     .unwrap();
     preview.start("Default");
     // The Run's observer listens for the same stick.
+    let run_list = Arc::new(Observers::new());
     let runs = Watch::of(OWN, true);
-    let id = observers().add(Arc::clone(&runs) as Arc<dyn RunObserver>);
+    run_list.add(Arc::clone(&runs) as Arc<dyn RunObserver>);
     preview.process_event(button(OWN, 1, true));
     preview.stop();
     // And a Run on another stick is never heard by the wiring's own list.
@@ -1296,12 +1308,17 @@ fn an_observer_of_a_second_list_never_hears_the_run() {
         &[("button", "Default", 1, &[("s1", &[("c1", "p1")])])],
         &[vjoy_button("p1")],
     );
-    let mut run = Wiring::build(&watched, &factory()).unwrap();
+    let mut run = Wiring::build_with_observers(
+        &watched,
+        &factory(),
+        LogicalDevice::default(),
+        ObserverSet::Own(Arc::clone(&run_list)),
+    )
+    .unwrap();
     run.start("Default");
     let other = Watch::of(WATCHED, true);
     own.add(Arc::clone(&other) as Arc<dyn RunObserver>);
     run.process_event(button(WATCHED, 1, true));
-    observers().remove(id);
     assert_eq!(lock(&mine.events).len(), 1);
     assert_eq!(mine.records().len(), 1);
     assert_eq!(lock(&mine.ran).len(), 1);
@@ -1320,8 +1337,10 @@ fn an_observer_of_a_second_list_never_hears_the_run() {
         other.records().is_empty(),
         "the own list got the Run's record"
     );
-    assert!(std::ptr::eq(run.observers(), observers()));
+    let plain = Wiring::build(&watched, &factory()).unwrap();
+    assert!(std::ptr::eq(plain.observers(), observers()));
     assert!(std::ptr::eq(preview.observers(), &*own));
+    assert!(!std::ptr::eq(preview.observers(), observers()));
 }
 
 /// 06 S203, 16 S110: a path observer with an axis rate of 10 a second gets at most one record

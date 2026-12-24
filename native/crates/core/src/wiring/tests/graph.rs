@@ -90,7 +90,9 @@ impl RunObserver for Heard {
 /// registry. Fails on the old code: one program-wide registry.
 #[test]
 fn a_wiring_with_its_own_observers_reports_nothing_to_the_runs() {
-    const OWN: &str = "22222222-2222-4222-8222-222222222222";
+    // A stick no other test uses: the Run's observer below is on the program-wide list, which
+    // every other test's Run reports to.
+    const OWN: &str = "9d9d9d9d-9d9d-4d9d-8d9d-9d9d9d9d9d9d";
     let p = read(&format!(
         "<profile version=\"17\"><inputs><input><device-id>{OWN}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
