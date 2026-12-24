@@ -1,4 +1,4 @@
-# Deferred fixes from the 2026-12-24 night (one list, DF-1 to DF-85)
+# Deferred fixes from the 2026-12-24 night (one list, DF-1 to DF-86)
 
 Written 2026-12-24 about 10:40 by DEFER-MERGE from three readers' lists (the PC checks, the helper box's findings, the map gaps and lead notes). Records only: nothing here is fixed by this file and nothing was committed.
 
@@ -23,7 +23,7 @@ Written 2026-12-24 about 10:40 by DEFER-MERGE from three readers' lists (the PC 
 | Library and flows (Stage 2) | 8 | DF-40 to DF-47 |
 | Stage 2 in-place editing | 3 | DF-48 to DF-50 |
 | Stage 2 central box and gates | 5 | DF-51 to DF-54, DF-84 |
-| Program internals (tray, threads, registry, texts) | 7 | DF-55 to DF-60, DF-85 |
+| Program internals (tray, threads, registry, texts) | 8 | DF-55 to DF-60, DF-85, DF-86 |
 | Tests and guards | 12 | DF-61 to DF-72 |
 | Spec and map records | 8 | DF-73 to DF-80 |
 | Help and words | 3 | DF-81 to DF-83 |
@@ -634,6 +634,14 @@ FIXED in e2ebef595 on pf8/histflush (HIST-FLUSH-3, checked clean 10:46): can_und
 - Why deferred: unreachable in the shipped program; a test-only hazard.
 - Suggested fix: put each under the same build turn as ACTIVE (one guard owns all four), with a test that starts several Runs together.
 - Effort: rough guess 15-30 min (no timing data).
+
+**DF-86 · The scripts' Python stub names a Logical Device control its own way**
+
+- What's wrong: native/crates/scripting/src/stubs/logical_device.py:74 builds a control's name from `_WORD[..].capitalize()`, a second owner of the control word. The Rust side now has one owner, InputType::control_word() in core/src/event.rs (the box's V2e, post-c-v2e 62bdc0d4f). For the four kinds a Logical Device file can't hold today, the stub would give code spellings such as "Virtual_button".
+- Where: scripting/src/stubs/logical_device.py:74; found by the box at V2e (findings\post-c-v2e.md, 2026-12-24 ~11:12).
+- Why deferred: unreachable today (a Logical Device file accepts only axis, button and hat).
+- Suggested fix: the stub reads the words the Rust side exports (one owner), with a test over every kind.
+- Effort: rough guess 10-20 min (no timing data).
 
 # Area 10: Tests and guards
 
