@@ -48,7 +48,8 @@ pub(crate) struct PreviousExit {
     pub clean: bool,
     /// When the last run started (ISO, local time), when the marker said.
     pub last_start: Option<String>,
-    /// The newest `crash-*.dmp` in the logs folder.
+    /// The newest `crash-*.dmp` in the logs folder written since the last run started (any
+    /// dump, when the marker held no start time).
     pub dump: Option<String>,
     /// The last `crash.log` line written since the last run started.
     pub crash_line: Option<String>,
@@ -61,6 +62,16 @@ impl PreviousExit {
             last_start: None,
             dump: None,
             crash_line: None,
+        }
+    }
+
+    /// The dump as the Warning and the doctor line say it: its name, or that there is none
+    /// since the unclean run started.
+    fn dump_text(&self) -> &str {
+        match (&self.dump, &self.last_start) {
+            (Some(dump), _) => dump,
+            (None, Some(_)) => "none since then",
+            (None, None) => "none",
         }
     }
 
@@ -107,6 +118,9 @@ pub(crate) struct Record {
     marker: Mutex<Option<PathBuf>>,
     previous: Mutex<PreviousExit>,
     state: Mutex<MarkerState>,
+    /// Why the last run's marker could not be read (it was there, but unreadable): the last
+    /// run's end is then not known (01 S233).
+    unreadable: Mutex<Option<String>>,
 }
 
 static GLOBAL: Record = Record::new();
@@ -146,6 +160,7 @@ impl Record {
             marker: Mutex::new(None),
             previous: Mutex::new(PreviousExit::clean()),
             state: Mutex::new(MarkerState::Written),
+            unreadable: Mutex::new(None),
         }
     }
 
@@ -174,6 +189,8 @@ impl Record {
         let mut shared = None;
         // Whether a marker is there to be replaced (also one that could not be read).
         let mut stale = false;
+        // Why the marker is there but could not be read: only "not found" means clean.
+        let mut unreadable = None;
         match fs::read_to_string(&path) {
             Ok(text) => {
                 let (start, pid) = marker_fields(&text);
@@ -186,14 +203,23 @@ impl Record {
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => stale = true,
+            Err(error) => {
+                unreadable = Some(error.to_string());
+                stale = true;
+            }
+        }
+        if let Some(why) = &unreadable {
+            ::log::warn!(
+                target: "system",
+                "Could not read the last run's previous-run marker ({why}): the last run's state is not known"
+            );
         }
         if !previous.clean {
             ::log::warn!(
                 target: "system",
                 "The last run did not end cleanly (started {}; newest crash dump {}; crash.log: {})",
                 previous.last_start.as_deref().unwrap_or("at an unknown time"),
-                previous.dump.as_deref().unwrap_or("none"),
+                previous.dump_text(),
                 previous.crash_line.as_deref().unwrap_or("no line"),
             );
         }
@@ -214,6 +240,7 @@ impl Record {
         };
         *held(&self.marker) = owned;
         *held(&self.state) = state;
+        *held(&self.unreadable) = unreadable;
         *held(&self.previous) = previous.clone();
         previous
     }
@@ -272,6 +299,15 @@ impl Record {
     /// What this run did about the marker.
     pub(crate) fn state(&self) -> MarkerState {
         held(&self.state).clone()
+    }
+
+    /// The doctor's line for what the last start found.
+    pub(crate) fn result(&self) -> CheckResult {
+        check_result_with(
+            &self.previous(),
+            &self.state(),
+            held(&self.unreadable).as_deref(),
+        )
     }
 }
 
@@ -369,7 +405,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
         page: "01",
         area: "previous-run",
         name: "previous-run",
-        run: Arc::new(|_scope: &Scope| vec![check_result_for(&GLOBAL.previous(), &GLOBAL.state())]),
+        run: Arc::new(|_scope: &Scope| vec![GLOBAL.result()]),
     }]
 }
 
@@ -383,7 +419,24 @@ pub(crate) fn check_result(previous: &PreviousExit) -> CheckResult {
 /// marker that could not be written is a Warning of its own (a crash of this run would not be
 /// noticed at the next start), also after a clean last run.
 pub(crate) fn check_result_for(previous: &PreviousExit, marker: &MarkerState) -> CheckResult {
-    let (mut result, mut detail, mut fix) = if previous.clean {
+    check_result_with(previous, marker, None)
+}
+
+/// [`check_result_for`] with why the last run's marker could not be read, when it could not:
+/// the last run's end is then not known, which is a Warning and not "ended cleanly".
+pub(crate) fn check_result_with(
+    previous: &PreviousExit,
+    marker: &MarkerState,
+    unreadable: Option<&str>,
+) -> CheckResult {
+    let (mut result, mut detail, mut fix) = if let Some(why) = unreadable {
+        (
+            Outcome::Warning,
+            format!("The last run's state is not known. Its marker could not be read ({why})."),
+            "Make sure nothing else holds the logs folder's running.marker open, then restart the program."
+                .to_owned(),
+        )
+    } else if previous.clean {
         (
             Outcome::Ok,
             "The last run ended cleanly.".to_owned(),
@@ -395,7 +448,7 @@ pub(crate) fn check_result_for(previous: &PreviousExit, marker: &MarkerState) ->
             format!(
                 "The last run did not end cleanly (started {}; newest crash dump {}; crash.log: {}).",
                 previous.last_start.as_deref().unwrap_or("at an unknown time"),
-                previous.dump.as_deref().unwrap_or("none"),
+                previous.dump_text(),
                 previous.crash_line.as_deref().unwrap_or("no line"),
             ),
             "Save Diagnostics lists the crash dumps and lines; send a dump only if you choose to."
@@ -436,9 +489,16 @@ pub(crate) fn check_result_for(previous: &PreviousExit, marker: &MarkerState) ->
 /// `crash.log` line written since that start.
 fn unclean(logs: &Path, start: &str) -> PreviousExit {
     let last_start = (!start.is_empty()).then(|| start.to_owned());
+    // Only a dump written since that start is from this crash (01 S233): an older one belongs
+    // to an earlier crash. Both times are in the same ISO form, so they compare as text.
     let dump = files_matching(logs, is_crash_dump)
         .into_iter()
         .next()
+        .filter(|f| {
+            last_start
+                .as_deref()
+                .is_none_or(|start| f.time.as_str() >= start)
+        })
         .map(|f| f.file);
     // The marker's time in the log's own stamp form, to compare with each line's stamp.
     let since = last_start.as_deref().map(|s| s.replacen('T', " ", 1));
