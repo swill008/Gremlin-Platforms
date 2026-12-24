@@ -61,4 +61,28 @@ TestCase {
         var barLeft = bar.mapToItem(view, 0, 0).x
         verify(right <= barLeft, "the keys end at " + right + ", the bar starts at " + barLeft)
     }
+
+    // A long key text wraps in a column of at most 55% of the row and its row grows; a short
+    // one keeps the usual height. Fails on the old code: one unbroken line ran past the row.
+    function test_a_long_key_text_wraps_and_the_row_grows() {
+        var win = createTemporaryObject(harness, testCase)
+        var view = find("shortcutsList", win.contentItem)
+        tryVerify(function() { return find("shortcutKeys", view.contentItem) !== null })
+        var longRow = null
+        var shortRow = null
+        for (var i = 0; i < view.contentItem.children.length; i++) {
+            var row = view.contentItem.children[i]
+            var k = find("shortcutKeys", row)
+            if (!k || k.text === "")
+                continue
+            if (k.text.indexOf("Drag") === 0)
+                longRow = { row: row, keys: k }
+            else if (!shortRow)
+                shortRow = { row: row, keys: k }
+        }
+        verify(longRow !== null && shortRow !== null)
+        verify(longRow.keys.width <= longRow.row.width * 0.55 + 1)
+        verify(longRow.keys.contentHeight > shortRow.keys.contentHeight)
+        verify(longRow.row.height > shortRow.row.height)
+    }
 }

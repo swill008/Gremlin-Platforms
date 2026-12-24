@@ -13,3 +13,11 @@ section: 11
 page: 16
 section: 11
 - `test/qml/gremlin_style/tst_shortcut_list_bar.qml` (new; key column ends before the bar) and `tst_flow_canvas.qml` `test_bring_into_view_leaves_out_the_part_under_a_panel` (S105); `options_window/tests.rs` the Add Action Menu write sends ConfigChanged, `flow_editor_model.rs` `the_window_follows_the_options` (S135); branch pf9-panels.
+
+page: 16
+section: 2
+- `qml/FlowCanvas.qml` (branch pf9-panels): `coveredLeft` / `coveredRight`, `_visibleWidth()`; Zoom to Fit and Zoom to Selection use the visible width (16 S105).
+
+page: 07
+section: 2
+- `qml/ShortcutList.qml` (branch pf9-panels): rows stop at the scroll bar; a long key text wraps in at most 55% of the row (S133).
