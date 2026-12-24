@@ -12,8 +12,9 @@
 //! box is still the last one on its row, else on the first free row below; so the first way out
 //! of a box goes straight on and every other starts a row of its own, and the connections of a
 //! tree never cross. A cell is free when nothing on the world plane covers it: no item with a
-//! place (of any band, a start's gate moved off its column, a free control box and a moved
-//! inherited chip included) and no item laid out before it (D-16-MOVE-ANY).
+//! place (of any band, a start's gate moved off its column, a free control box and an inherited
+//! chip with a place included; never a place kept for an item since deleted) and no item laid
+//! out before it (D-16-MOVE-ANY).
 
 use std::collections::{HashMap, HashSet};
 
@@ -38,10 +39,26 @@ pub(super) fn place(
     plan: &Plan,
     bands: Option<&Laid>,
 ) -> (Laid, Vec<BoxId>) {
+    // The modes whose inherited chip the world draws: `bands`' lanes', else these (the view of
+    // everything's).
+    let chips: HashSet<String> = match bands {
+        Some(laid) => laid
+            .lanes
+            .iter()
+            .filter(|lane| !lane.inherited.is_empty())
+            .map(|lane| lane.mode.clone())
+            .collect(),
+        None => lanes
+            .iter()
+            .filter(|lane| !lane.inherited.is_empty())
+            .map(|lane| lane.mode.clone())
+            .collect(),
+    };
     let mut sheet = Sheet {
         laid: Laid::default(),
         order: Vec::new(),
         taken: None,
+        chips,
     };
     // A lane `bands` doesn't have (none does when it is None) goes below the ones it has.
     let mut top = bands
@@ -101,6 +118,8 @@ struct Sheet {
     order: Vec<BoxId>,
     /// What covers the world plane, made when the first item with no place is laid out.
     taken: Option<Taken>,
+    /// The modes whose inherited chip the world draws.
+    chips: HashSet<String>,
 }
 
 impl Sheet {
@@ -167,7 +186,8 @@ impl Sheet {
                     } else {
                         GATES + plan.depth.get(&visit.id).copied().unwrap_or(1)
                     };
-                    let taken = self.taken.get_or_insert_with(|| Taken::of(input));
+                    let chips = &self.chips;
+                    let taken = self.taken.get_or_insert_with(|| Taken::of(input, chips));
                     let cells = |row: i32| cells_of(band_top, row, col, width);
                     let straight_on = visit
                         .parent
@@ -284,8 +304,11 @@ struct Taken {
 
 impl Taken {
     /// The items of `input` with a place: boxes and starts (a start with its two gate columns),
-    /// a start's moved gates, inherited chips and free control boxes.
-    fn of(input: &LayoutInput) -> Self {
+    /// a start's moved gates, the inherited chips the world draws (`chips`, their modes) and
+    /// free control boxes. A place kept for an item the profile no longer has covers nothing:
+    /// the model keeps a deleted item's first place (`ProfileModel::first_places`), so its Undo
+    /// brings it back where it was.
+    fn of(input: &LayoutInput, chips: &HashSet<String>) -> Self {
         let mut taken = Taken {
             by_row: HashMap::new(),
         };
@@ -295,19 +318,18 @@ impl Taken {
             .iter()
             .map(|start| start.start.as_str())
             .collect();
+        let boxes: HashSet<&str> = input.graph.boxes().iter().map(String::as_str).collect();
         for (id, place) in input.placed {
             let place = near(*place);
             match flow::item_of(id) {
-                Item::Box(id) => {
-                    let is_start = starts.contains(id);
-                    taken.add(box_rect(place, span(is_start)));
-                    if is_start {
-                        for gate in moved_gates(input, id, place) {
-                            taken.add(box_rect(gate, 1));
-                        }
+                Item::Box(id) if starts.contains(id) => {
+                    taken.add(box_rect(place, span(true)));
+                    for gate in moved_gates(input, id, place) {
+                        taken.add(box_rect(gate, 1));
                     }
                 }
-                Item::Chip { .. } => taken.add(Rect {
+                Item::Box(id) if boxes.contains(id) => taken.add(box_rect(place, 1)),
+                Item::Chip { mode } if chips.contains(mode) => taken.add(Rect {
                     x: place.x,
                     y: place.y,
                     w: CHIP.w,
@@ -315,7 +337,7 @@ impl Taken {
                 }),
                 Item::Free { .. } => taken.add(box_rect(place, 1)),
                 // A gate with a place is taken with its start, from the start's place.
-                Item::Gate { .. } => {}
+                _ => {}
             }
         }
         taken

@@ -160,3 +160,87 @@ fn tidy_puts_a_moved_item_back_in_its_own_bands_row() {
     assert!(tidied[0].1.y >= default.top && tidied[0].1.y < default.top + default.height);
     assert_eq!(tidied[0].1.y, home.places["s1"].y, "on its control's row");
 }
+
+/// 16 S99, S100: a place kept for an item the profile no longer has covers nothing (the model
+/// keeps a deleted item's first place, `ProfileModel::first_places`, so its Undo brings it back
+/// there): a binding or a box since deleted, the chip of a lane that draws none, a chip of a mode
+/// that is gone. Default's Button 1 is laid out on its band's first row past each. Fails on the
+/// old code: every kept place covered its cell, so Button 1 went a row lower.
+#[test]
+fn a_place_kept_for_an_item_the_profile_no_longer_has_covers_nothing() {
+    let profile = profile_of(false);
+    let home = laid(&profile).places["s1"];
+    for gone in ["s9", "w", "inherited/Default", "inherited/Gone"] {
+        let placed = HashMap::from([(gone.to_owned(), home)]);
+        assert_eq!(
+            laid_with(&profile, &placed).places["s1"],
+            home,
+            "{gone} covered it"
+        );
+    }
+}
+
+/// 16 S121 (D-16-WORLD-CANVAS): a row's hover picture is drawn in the chart's bands, one world:
+/// Combat's Button 3, its control box placed where the chart drew it and its box with no place,
+/// keeps them straight on one row, each where the view of everything draws it, in its own lane
+/// only; the same with the bands made once (`lay_out_in`, as a page's pictures share them).
+/// Fails on the old code: the picture laid its box out in its own bands (its lane's top at 0),
+/// rows away from its placed control box.
+#[test]
+fn a_hover_picture_draws_placed_and_unplaced_boxes_in_one_frame() {
+    let profile = profile_of(false);
+    let world = laid(&profile);
+    let placed = HashMap::from([("s3".to_owned(), world.places["s3"])]);
+    let graph = FlowGraph::of(&profile);
+    let lanes = lanes_of(&profile);
+    let input = LayoutInput {
+        graph: &graph,
+        modes: &profile.modes,
+        shown: Shown::Binding {
+            start: "s3".to_owned(),
+        },
+        placed: &placed,
+        lanes: &lanes,
+    };
+    let bands = Bands::of(&graph, &profile.modes, &lanes);
+    for hover in [lay_out(&input), lay_out_in(&input, &bands)] {
+        assert_eq!(hover.places["s3"], world.places["s3"]);
+        assert_eq!(hover.places["y"], world.places["y"], "one frame");
+        assert_eq!(hover.places["y"].y, hover.places["s3"].y, "straight on");
+        let modes: Vec<&str> = hover.lanes.iter().map(|l| l.mode.as_str()).collect();
+        assert_eq!(modes, ["Combat"]);
+        assert_eq!(hover.lanes[0].top, lane(&world, "Combat").top);
+    }
+}
+
+/// 16 S100 (D-16-FREE-CONTROL: Tidy leaves free boxes where they are): Tidy Everything lays
+/// nothing over a free control box. Default's Button 1, moved away, goes back to the first row
+/// of its band that the free box (on its old cell) leaves free, and the free box gets no place
+/// from Tidy. Fails on the old code: a shown free box was left out of what Tidy keeps, so Button
+/// 1 was laid on top of it.
+#[test]
+fn tidy_everything_lays_nothing_over_a_free_control_box() {
+    let profile = profile_of(false);
+    let home = laid(&profile).places["s1"];
+    let free = format!("free/{DEV}/button/5/Default");
+    let mut placed = places_of(&profile);
+    placed.insert(free.clone(), home);
+    placed.insert("s1".to_owned(), Place { x: LEFT, y: 5000 });
+    let graph = FlowGraph::of(&profile);
+    let lanes = lanes_of(&profile);
+    let input = LayoutInput {
+        graph: &graph,
+        modes: &profile.modes,
+        shown: Shown::Everything,
+        placed: &placed,
+        lanes: &lanes,
+    };
+    let tidied: HashMap<BoxId, Place> = tidy(&input, None).into_iter().collect();
+    assert!(!tidied.contains_key(&free), "the free box stays where it is");
+    let s1 = tidied["s1"];
+    assert_eq!(s1.x, LEFT);
+    assert!(
+        s1.y >= home.y + BOX.h,
+        "Button 1 is laid over the free box at {s1:?}"
+    );
+}

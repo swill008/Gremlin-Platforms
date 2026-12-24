@@ -13,8 +13,9 @@
 //! moves it. The bands are where the items are laid out when none has a place (Tidy's layout):
 //! a band is its title row, its inherited chip's row and those rows, so a move never changes a
 //! band. An item with no place is laid out once in its band (16 S99), never over an item that
-//! has one. The view of one control is the view of everything with the rest left out: the same
-//! bands, the same places. A gate's saved place is measured from its start's drawn place, so the
+//! has one. The view of one control and a row's hover picture are the view of everything with
+//! the rest left out: the same bands ([`Bands`]), the same places, one world. A gate's saved
+//! place is measured from its start's drawn place, so the
 //! gates follow their control box (D-16-MOVE-ANY); [`Laid::saved_place`] turns a drawn place
 //! into the saved one (the same point for every other item); [`tidy`] answers saved places.
 //!
@@ -85,7 +86,8 @@ pub enum Shown {
     /// `BindingId` writes it, "<input type> <input id>" from the file ("button 3", "axis 1",
     /// "key 285"); "" shows every control of the device ("Showing: T.16000M (4 controls)").
     Control { device: String, control: String },
-    /// One binding, in its own mode's lane only: a row's hover picture (16 S121).
+    /// One binding, in its own mode's lane only, where the view of everything has that lane: a
+    /// row's hover picture (16 S121).
     Binding { start: BoxId },
 }
 
@@ -262,7 +264,34 @@ pub const LANE_GAP: i32 = 24;
 /// goes in its binding's band, by its depth from the control, a box's first way out on the row it
 /// came from and every other on a new row below, never over an item that has a place.
 pub fn lay_out(input: &LayoutInput) -> Laid {
-    lay_out_in_order(input).0
+    lay_out_in_order(input, None).0
+}
+
+/// [`lay_out`] in `bands` made before from the same profile ([`Bands::of`]): many layouts of one
+/// profile (a page's hover pictures, 16 S121) share one making of its bands.
+pub fn lay_out_in(input: &LayoutInput, bands: &Bands) -> Laid {
+    lay_out_in_order(input, Some(bands)).0
+}
+
+/// The bands of a profile's chart (16 S69, D-16-WORLD-CANVAS): the view of everything laid out
+/// with no places. Every view draws its lanes where these have them, so every view is one world.
+pub struct Bands(Laid);
+
+impl Bands {
+    /// The bands of the profile whose graph, modes and `<lane>`s these are.
+    pub fn of(graph: &FlowGraph, modes: &[Mode], lanes: &HashMap<BoxId, Lane>) -> Self {
+        let none = HashMap::new();
+        let bare = LayoutInput {
+            graph,
+            modes,
+            shown: Shown::Everything,
+            placed: &none,
+            lanes,
+        };
+        let shown = lanes::shown_lanes(&bare);
+        let plan = order::plan(&bare, &shown);
+        Bands(arrange::place(&bare, &shown, &plan, None).0)
+    }
 }
 
 /// Arrange › Tidy Everything (`which` None) and Tidy Selection (16 S100): the saved places that
@@ -271,22 +300,23 @@ pub fn lay_out(input: &LayoutInput) -> Laid {
 /// place, and nothing is laid over it). A start's gates follow it; a gate goes back to its home
 /// ([`gate_home`]) and a lane's inherited chip to the left of its row: every shown one with Tidy
 /// Everything, the named ones with Tidy Selection (D-16-MOVE-ANY). Free control boxes stay
-/// where they are.
+/// where they are (D-16-FREE-CONTROL), and nothing is laid over them.
 pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> {
+    let stays = |id: &str| matches!(flow::item_of(id), Item::Free { .. });
     let kept: HashMap<BoxId, Place> = match which {
         None => {
             let shown = lay_out(input);
             input
                 .placed
                 .iter()
-                .filter(|(id, _)| !shows(&shown, id))
+                .filter(|(id, _)| stays(id.as_str()) || !shows(&shown, id))
                 .map(|(id, place)| (id.clone(), *place))
                 .collect()
         }
         Some(ids) => input
             .placed
             .iter()
-            .filter(|(id, _)| !ids.contains(&id.as_str()))
+            .filter(|(id, _)| stays(id.as_str()) || !ids.contains(&id.as_str()))
             .map(|(id, place)| (id.clone(), *place))
             .collect(),
     };
@@ -297,7 +327,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         placed: &kept,
         lanes: input.lanes,
     };
-    let (laid, order) = lay_out_in_order(&fresh);
+    let (laid, order) = lay_out_in_order(&fresh, None);
     let named = |id: &str| which.is_none_or(|ids| ids.contains(&id));
     let mut out: Vec<(BoxId, Place)> = Vec::new();
     for id in order {
@@ -403,34 +433,35 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
     order::plan(&input, &[lane]).loop_backs
 }
 
-/// The chart, and every shown box and start in the order it was placed. The bands come from the
-/// layout with no places: the view of everything's for it and for the view of one control (one
-/// world: a box laid out there is where the view of everything lays it), a row's hover picture's
-/// own (one binding drawn alone).
-fn lay_out_in_order(input: &LayoutInput) -> (Laid, Vec<BoxId>) {
+/// The chart, and every shown box and start in the order it was placed. Every view is drawn in
+/// the view of everything's [`Bands`] (`bands`, else made here), one world: a box laid out in
+/// the view of one control or in a row's hover picture is where the view of everything lays it,
+/// beside the items that have places (16 S121: a hover picture's placed and laid-out boxes in one
+/// frame).
+fn lay_out_in_order(input: &LayoutInput, bands: Option<&Bands>) -> (Laid, Vec<BoxId>) {
     let lanes = lanes::shown_lanes(input);
     let plan = order::plan(input, &lanes);
-    let none = HashMap::new();
-    let bare = |shown: Shown| LayoutInput {
-        graph: input.graph,
-        modes: input.modes,
-        shown,
-        placed: &none,
-        lanes: input.lanes,
-    };
-    let (mut laid, order) = match &input.shown {
-        Shown::Control { .. } => {
-            let everything = bare(Shown::Everything);
-            let all = lanes::shown_lanes(&everything);
-            let all_plan = order::plan(&everything, &all);
-            let bands = arrange::place(&everything, &all, &all_plan, None).0;
-            arrange::place(input, &lanes, &plan, Some(&bands))
-        }
-        _ if input.placed.is_empty() => arrange::place(input, &lanes, &plan, None),
-        shown => {
-            let bands = arrange::place(&bare(shown.clone()), &lanes, &plan, None).0;
-            arrange::place(input, &lanes, &plan, Some(&bands))
-        }
+    let everything = input.shown == Shown::Everything;
+    let (mut laid, order) = if everything && input.placed.is_empty() {
+        // The view of everything with no places is its bands.
+        arrange::place(input, &lanes, &plan, None)
+    } else if let Some(bands) = bands {
+        arrange::place(input, &lanes, &plan, Some(&bands.0))
+    } else if everything {
+        // Its bands are its own layout with no places: the same lanes and plan.
+        let none = HashMap::new();
+        let bare = LayoutInput {
+            graph: input.graph,
+            modes: input.modes,
+            shown: Shown::Everything,
+            placed: &none,
+            lanes: input.lanes,
+        };
+        let bands = arrange::place(&bare, &lanes, &plan, None).0;
+        arrange::place(input, &lanes, &plan, Some(&bands))
+    } else {
+        let bands = Bands::of(input.graph, input.modes, input.lanes);
+        arrange::place(input, &lanes, &plan, Some(&bands.0))
     };
     laid.loop_backs = plan.loop_backs;
     (laid, order)

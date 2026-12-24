@@ -49,8 +49,8 @@ impl ProfileModel {
     }
 
     /// The document as it is saved: an OSC input's uid worked out from its type and number
-    /// (`InputItem.to_xml`) and the first places of items with no place of their own (16 S99)
-    /// are applied on a copy.
+    /// (`InputItem.to_xml`) and the first places of items with no place of their own (16 S99:
+    /// boxes, starts and inherited chips, a chip's with its lane) are applied on a copy.
     pub(super) fn writable(&self) -> Cow<'_, Profile> {
         let osc_fill = self.osc.is_some()
             && self.doc.inputs.iter().any(|i| {
@@ -74,6 +74,11 @@ impl ProfileModel {
                     (crate::flow::place_of(action), self.first_places.get(&id))
                 {
                     crate::flow::set_place(action, Some(*place));
+                }
+            }
+            for (id, place) in &self.first_places {
+                if let crate::flow::Item::Chip { mode } = crate::flow::item_of(id) {
+                    doc.lane_places.entry(mode.to_owned()).or_insert(*place);
                 }
             }
         }

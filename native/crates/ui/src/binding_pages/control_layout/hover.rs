@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{gates_in, Gates};
 use gremlin_core::flow::{BoxId, FlowGraph, Lane, Place, StartRef};
-use gremlin_core::flow_layout::{lanes_of, lay_out, places_of, Laid, LayoutInput, Shown};
+use gremlin_core::flow_layout::{lanes_of, lay_out_in, places_of, Bands, Laid, LayoutInput, Shown};
 use gremlin_core::health::Facts;
 use gremlin_core::profile_model::{box_name, normalize_uuid};
 use gremlin_core::profile_xml::{Element, Profile};
@@ -29,6 +29,9 @@ pub struct PictureSource<'a> {
     pub paused: bool,
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
+    /// The chart's bands, made once for every picture: each binding is drawn where the view of
+    /// everything draws it, its placed and laid-out boxes in one frame (D-16-WORLD-CANVAS).
+    bands: Bands,
 }
 
 impl<'a> PictureSource<'a> {
@@ -39,6 +42,7 @@ impl<'a> PictureSource<'a> {
         active_mode: &'a str,
         paused: bool,
     ) -> Self {
+        let lanes = lanes_of(profile);
         Self {
             profile,
             graph,
@@ -46,7 +50,8 @@ impl<'a> PictureSource<'a> {
             active_mode,
             paused,
             placed: places_of(profile),
-            lanes: lanes_of(profile),
+            bands: Bands::of(graph, &profile.modes, &lanes),
+            lanes,
         }
     }
 
@@ -56,10 +61,11 @@ impl<'a> PictureSource<'a> {
         json!({"bindings": starts.iter().map(|s| self.binding_picture(s)).collect::<Vec<_>>()})
     }
 
-    /// One binding's picture: its chart laid out alone (`Shown::Binding`), its gates (Claim
-    /// left out on an Xbox-only path, 3.9) and the boxes and connections it reaches.
+    /// One binding's picture: its chart laid out alone (`Shown::Binding`) in the chart's bands,
+    /// its gates (Claim left out on an Xbox-only path, 3.9) and the boxes and connections it
+    /// reaches.
     pub fn binding_picture(&self, start: &StartRef) -> Value {
-        let laid = lay_out(&LayoutInput {
+        let input = LayoutInput {
             graph: self.graph,
             modes: &self.profile.modes,
             shown: Shown::Binding {
@@ -67,7 +73,8 @@ impl<'a> PictureSource<'a> {
             },
             placed: &self.placed,
             lanes: &self.lanes,
-        });
+        };
+        let laid = lay_out_in(&input, &self.bands);
         let gates = gates_in(
             self.graph,
             self.profile,

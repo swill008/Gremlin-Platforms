@@ -318,3 +318,119 @@ fn the_chart_json_has_bands_with_world_rects_and_every_item_a_world_point() {
         "{bounds}"
     );
 }
+
+/// 16 S99, S100: Tidy Everything after the first binding of a band is deleted puts the next
+/// binding back on its band's first row. The model still keeps the deleted binding's first
+/// places, so its Undo brings it back where it was, but a place kept for an item the profile no
+/// longer has covers nothing. Fails on the old code: the deleted binding's kept places covered
+/// Default's first rows, so Tidy laid X Axis's binding below them.
+#[test]
+fn tidy_everything_after_deleting_a_bands_first_binding_uses_its_first_row() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let first = drawn(&ed, &["s1"])["s1"];
+    assert_eq!(ed.delete_box("s1"), "");
+    assert_eq!(ed.undo(), "");
+    assert_eq!(
+        drawn(&ed, &["s1"])["s1"],
+        first,
+        "Undo brings it back where it was"
+    );
+    assert_eq!(ed.delete_box("s1"), "");
+    assert_eq!(ed.tidy_everything(), "");
+    let s2 = doc(&ed)
+        .inputs
+        .iter()
+        .flat_map(|i| &i.bindings)
+        .find(|b| b.id == "s2")
+        .unwrap()
+        .place;
+    assert_eq!(s2, Some(first), "X Axis's binding is on Default's first row");
+}
+
+/// 16 S96, S99 (an inherited chip is an item: laid out once, it stays): Combat's chip, never
+/// moved, keeps the place it was first drawn at when Default's band gains a row (a new binding
+/// of Button 3), so it is not drawn over Combat's Button 2, which keeps its place too; the
+/// chip's place is written with Combat's lane at the next save. Fails on the old code: a chip
+/// had no first place and followed its band's row, a row lower, onto Button 2's control box.
+#[test]
+fn an_unmoved_inherited_chip_stays_when_a_band_above_gains_a_row() {
+    use gremlin_core::flow_layout::{BOX, CHIP};
+    let env = fake();
+    let mut ed = editor(&env);
+    let ids = ["inherited/Combat", "s3"];
+    let first = drawn(&ed, &ids);
+    let made = parsed(&ed.add_binding(
+        super::tests::STICK,
+        "button 3",
+        "Default",
+        "",
+        "map-to-keyboard",
+    ));
+    assert!(made["binding"].is_string(), "{made}");
+    let after = drawn(&ed, &ids);
+    assert_eq!(after, first, "an item laid out once moved");
+    let (chip, start) = (after["inherited/Combat"], after["s3"]);
+    let meets = chip.x < start.x + BOX.w
+        && start.x < chip.x + CHIP.w
+        && chip.y < start.y + BOX.h
+        && start.y < chip.y + CHIP.h;
+    assert!(!meets, "the chip is drawn over Button 2 at {chip:?}");
+    let saved = gremlin_core::profile_xml::read(&ed.read(|m| m.xml_text()).unwrap()).unwrap();
+    assert_eq!(
+        saved.lane_places.get("Combat"),
+        Some(&first["inherited/Combat"])
+    );
+}
+
+/// 16 S104 (D-16-WORLD-CANVAS: the per-lane counts and scrolling removed): a band shows all its
+/// bindings. With 40 bindings in Default and 5 in Combat, each is in its lane's `bindings`, and
+/// each title is the band's own words with no count. Fails on the old code: each lane had a
+/// `total` for the count the canvas put in its title, and the lane scrolled.
+#[test]
+fn a_band_lists_every_binding_and_its_title_has_no_count() {
+    use super::tests::{fake_on, STICK};
+    let input = |n: u32| {
+        let mode = if n <= 40 { "Default" } else { "Combat" };
+        format!(
+            "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
+             <mode>{mode}</mode><input-id>{n}</input-id><binding id=\"s{n}\">\
+             <behavior>button</behavior><connect id=\"c{n}\" to=\"b{n}\"/></binding></input>"
+        )
+    };
+    let action = |n: u32| {
+        format!(
+            "<action id=\"b{n}\" type=\"smart-toggle\"><property type=\"activation-mode\">\
+             <name>activation-mode</name><value>both</value></property></action>"
+        )
+    };
+    let text = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{}</inputs><settings>\
+         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings><library>{}</library>\
+         <modes><mode>Default</mode><mode parent=\"Default\">Combat</mode></modes></profile>",
+        (1..=45).map(input).collect::<String>(),
+        (1..=45).map(action).collect::<String>()
+    );
+    let env = fake_on(&text, Vec::new(), None);
+    let ed = editor(&env);
+    let chart = parsed(&ed.chart_json());
+    let lanes = chart["lanes"].as_array().unwrap();
+    assert_eq!(lanes.len(), 2);
+    for (lane, (mode, count, title)) in lanes.iter().zip([
+        ("Default", 40, "Mode Default"),
+        ("Combat", 5, "Mode Combat · inherits from Default"),
+    ]) {
+        assert_eq!(lane["mode"], mode);
+        assert_eq!(lane["title"], title, "{mode}");
+        assert!(lane.get("total").is_none(), "{mode}");
+        let starts: Vec<&str> = lane["bindings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|b| b["start"].as_str())
+            .filter(|start| !start.is_empty())
+            .collect();
+        assert_eq!(starts.len(), count, "{mode}: {starts:?}");
+    }
+}

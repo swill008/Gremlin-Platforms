@@ -295,10 +295,11 @@ fn a_placed_box_keeps_its_place_and_the_others_stay() {
 }
 
 /// 16 S96, S99 (D-16-WORLD-CANVAS): a saved place is a point on the world plane: when a binding
-/// above it gets another row, the moved box stays at its point (only its control, which has no
-/// place, is laid out a row lower), and the view of its control alone draws it at the same
-/// point. Fails on the old code: the place was measured from its binding's band, so the box
-/// went down a row with it.
+/// above it gets another row, the moved box stays at its world point while its control, which
+/// has no place, is laid out a row lower (the name is from the band-relative places, kept while
+/// page 16's section 11 tags it), and the view of its control alone draws it at the same point.
+/// Fails on the old code: the place was measured from its binding's band, so the box went down
+/// a row with it.
 #[test]
 fn a_moved_box_keeps_its_place_beside_its_control_when_a_binding_above_grows() {
     let with = |above: &[&str]| {
@@ -370,7 +371,8 @@ fn tidy_everything_saves_places_that_draw_the_automatic_layout() {
 }
 
 /// 16 S121: a row's hover picture (`Shown::Binding`) lays out one binding's boxes only, in its
-/// own mode's lane, with its gates.
+/// own mode's lane, with its gates, each where the view of everything draws it (one world,
+/// D-16-WORLD-CANVAS; it was its own bands, its lane at 0).
 #[test]
 fn a_hover_picture_lays_out_one_bindings_boxes_only() {
     let chart = Chart::new(profile(
@@ -392,12 +394,15 @@ fn a_hover_picture_lays_out_one_bindings_boxes_only() {
     let mut ids: Vec<&str> = laid.places.keys().map(String::as_str).collect();
     ids.sort_unstable();
     assert_eq!(ids, ["kept", "s2", "vj"]);
+    let world = chart.laid();
     assert_eq!(laid.lanes.len(), 1);
     assert_eq!(laid.lanes[0].mode, "Combat");
-    assert_eq!(laid.lanes[0].top, 0);
+    assert_eq!(laid.lanes[0].top, world.lanes[1].top);
     assert!(laid.lanes[0].inherited.is_empty());
     assert_eq!(laid.lanes[0].inherited_top, None);
-    assert_eq!(at(&laid, "s2"), place(LEFT, LANE_HEAD));
+    for id in ["s2", "vj", "kept"] {
+        assert_eq!(at(&laid, id), at(&world, id), "{id}");
+    }
     assert!(laid.gates.contains_key("s2"));
     let none = lay_out(&chart.input(Shown::Binding {
         start: "missing".to_owned(),
@@ -678,10 +683,9 @@ fn places_and_lanes_are_read_from_the_profile() {
 /// boxes each, in two modes, are laid out within this many milliseconds in a test build.
 const LAYOUT_500_BINDINGS_MS: u128 = 250;
 
-/// 16 S103: a profile of 500 bindings (2,000 boxes) lays out within the proposed figure, every
-/// box drawn once.
-#[test]
-fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
+/// 500 bindings of four boxes each (a Tempo, a Smart Toggle, Map to vJoy and Map to Keyboard),
+/// 400 in Default and 100 in Combat.
+fn five_hundred_bindings() -> Chart {
     let mut inputs = Vec::new();
     let mut boxes = Vec::new();
     for n in 1..=500u32 {
@@ -703,7 +707,14 @@ fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
         boxes.push(node(&vj, "map-to-vjoy", &[]));
         boxes.push(node(&k, "map-to-keyboard", &[]));
     }
-    let chart = Chart::new(profile(&inputs, &boxes, TWO_MODES));
+    Chart::new(profile(&inputs, &boxes, TWO_MODES))
+}
+
+/// 16 S103: a profile of 500 bindings (2,000 boxes) lays out within the proposed figure, every
+/// box drawn once.
+#[test]
+fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
+    let chart = five_hundred_bindings();
     let input = chart.input(Shown::Everything);
     let began = SystemClock.monotonic();
     let laid = lay_out(&input);
@@ -715,4 +726,44 @@ fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
         took <= LAYOUT_500_BINDINGS_MS,
         "500 bindings took {took} ms to lay out (the proposed figure is {LAYOUT_500_BINDINGS_MS} ms)"
     );
+}
+
+/// 16 S103 on the path a chart opened again takes (D-16-WORLD-CANVAS): every item of the 500
+/// bindings has its place but the last binding's (just added), so the view of everything lays
+/// out its bands with no places, then the items in them, the last binding's round every placed
+/// item; and the view of one control does the same. Each within the proposed figure, every
+/// item drawn where it was. The figure was only measured with no places before (one pass).
+#[test]
+fn five_hundred_placed_bindings_lay_out_within_the_proposed_figure() {
+    let mut chart = five_hundred_bindings();
+    let first = chart.laid();
+    let added = ["s500", "t500", "st500", "vj500", "k500"];
+    chart.placed = first
+        .places
+        .iter()
+        .filter(|(id, _)| !added.contains(&id.as_str()))
+        .map(|(id, drawn)| (id.clone(), first.saved_place(id, *drawn).unwrap()))
+        .collect();
+    assert_eq!(chart.placed.len(), 2495);
+    for shown in [
+        Shown::Everything,
+        Shown::Control {
+            device: DEV.to_owned(),
+            control: "button 7".to_owned(),
+        },
+    ] {
+        let input = chart.input(shown.clone());
+        let began = SystemClock.monotonic();
+        let laid = lay_out(&input);
+        let took = SystemClock.monotonic().saturating_sub(began).as_millis();
+        for (id, at) in &laid.places {
+            if chart.placed.contains_key(id) {
+                assert_eq!(*at, first.places[id], "{id} moved, {shown:?}");
+            }
+        }
+        assert!(
+            took <= LAYOUT_500_BINDINGS_MS,
+            "{shown:?} took {took} ms (the proposed figure is {LAYOUT_500_BINDINGS_MS} ms)"
+        );
+    }
 }

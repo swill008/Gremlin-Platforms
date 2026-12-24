@@ -111,8 +111,9 @@ pub struct Chart {
     pub drawn: HashSet<String>,
     /// Each drawn item's drawn place and size, in the order drawn (select_area, Align).
     pub items: Vec<(String, Place, Size)>,
-    /// The boxes and starts the chart laid out for the first time (no saved place and none the
-    /// model kept before), each with the saved place it was drawn at (16 S99: laid out once).
+    /// The boxes, starts and inherited chips the chart laid out for the first time (no saved
+    /// place and none the model kept before), each with the saved place it was drawn at (16 S99:
+    /// laid out once).
     pub fresh: Vec<(String, Place)>,
     /// The drawn starts, in the profile's order.
     pub starts: Vec<StartRef>,
@@ -522,11 +523,15 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         });
         if !lane.inherited.is_empty() {
             entry["inherited"] = inherited_json(&names, &lane.inherited);
-            // The chip is an item (D-16-MOVE-ANY): its id and its place.
+            // The chip is an item (D-16-MOVE-ANY): its id and its place. Laid out once, it stays
+            // there as the boxes do (16 S99), whatever the bands above it gain.
             if let Some(place) = lane.inherited_place {
                 let id = flow::chip_id(&lane.mode);
                 entry["inherited"]["id"] = json!(id);
                 entry["inherited"]["place"] = place_json(place);
+                if !saved.contains_key(&id) && !first.contains_key(&id) {
+                    fresh.push((id.clone(), place));
+                }
                 drawn.insert(id.clone());
                 items.push((id, place, CHIP));
             }
