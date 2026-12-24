@@ -377,7 +377,8 @@ rust::String windows_json()
         out.append(QJsonObject{{QStringLiteral("ptr"), QString::number(reinterpret_cast<quintptr>(quick))},
                                {QStringLiteral("title"), quick->title()},
                                {QStringLiteral("visible"), quick->isVisible()},
-                               {QStringLiteral("main"), is_main}});
+                               {QStringLiteral("main"), is_main},
+                               {QStringLiteral("key"), quick->property("windowKey").toString()}});
     }
     return compact(out);
 }

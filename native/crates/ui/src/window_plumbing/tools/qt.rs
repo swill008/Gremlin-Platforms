@@ -38,6 +38,7 @@ impl Seam for QtSeam {
                 title: w["title"].as_str().unwrap_or("").to_owned(),
                 visible: w["visible"].as_bool().unwrap_or(false),
                 main: w["main"].as_bool().unwrap_or(false),
+                key: w["key"].as_str().unwrap_or("").to_owned(),
             })
             .collect()
     }

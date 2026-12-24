@@ -310,11 +310,13 @@ ApplicationWindow {
 
     // ---- the action list (13 S118-S127, S161) ------------------------------------------------
 
+    // The key its actions are declared under (window_tools.cpp reads it for the window calls).
+    property string windowKey: "flowEditor"
     property string _actions: ""
     property bool _allowClose: false
 
     Component.onCompleted: {
-        _actions = Commands.openWindow(_win, "flowEditor")
+        _actions = Commands.openWindow(_win, _win.windowKey)
         Commands.defineActions(_actions, FlowActions.list(_win))
         _panels.restore()
         _restoreView()

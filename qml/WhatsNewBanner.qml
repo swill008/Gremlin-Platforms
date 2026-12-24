@@ -29,14 +29,14 @@ Item {
     Layout.fillWidth: true
     implicitHeight: shown ? _row.implicitHeight + Style.dp(16) + Style.dp(16) : 0
 
-    // Fade and slide in once, when the card first appears.
+    // Fade and slide in once, when the card first shows: not while Main holds it back (the
+    // update window is open), so the intro plays when the hold ends.
     function _playIn() {
-        if (_animated || !shown)
+        if (_animated || !visible)
             return
         _animated = true
         _intro.restart()
     }
-    onShownChanged: _playIn()
     onVisibleChanged: if (visible) _playIn()
     Component.onCompleted: _playIn()
 

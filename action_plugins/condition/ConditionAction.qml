@@ -169,10 +169,10 @@ Item {
 
                 conditionItem: RowLayout {
                     // An untyped box (nothing reaches it) offers the test kinds to
-                    // pick from; a typed box has none to pick (comparatorKinds empty).
+                    // pick from; a typed box has one kind, so there is nothing to pick.
                     Compact.ComboBox {
                         objectName: "condition" + index + "ComparatorKind"
-                        visible: modelData.comparatorKinds.length > 0
+                        visible: modelData.comparatorKinds.length > 1
                         model: modelData.comparatorKinds
                         currentIndex: modelData.comparator
                             ? modelData.comparatorKinds.indexOf(modelData.comparator.typeName) : -1
