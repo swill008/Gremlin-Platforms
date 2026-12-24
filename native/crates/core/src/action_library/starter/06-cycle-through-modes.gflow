@@ -1,0 +1,44 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Cycle through modes</name>
+    <description>Each press switches the profile to the next mode in the list (Default, then Shift), then starts over.</description>
+    <level>advanced</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="change-mode">
+            <property type="string">
+                <name>change-type</name>
+                <value>Cycle</value>
+            </property>
+            <target-mode>
+                <property type="string">
+                    <name>name</name>
+                    <value>Default</value>
+                </property>
+            </target-mode>
+            <target-mode>
+                <property type="string">
+                    <name>name</name>
+                    <value>Shift</value>
+                </property>
+            </target-mode>
+            <property type="string">
+                <name>action-label</name>
+                <value>Change Mode</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
+            </property>
+            <place x="0" y="0"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>A button that steps through your modes, for example flying, landing and combat. Not for an axis or a hat.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">goes to the next mode at each press (pick your modes)</note>
+        </how-it-flows>
+        <settings-to-change>The modes (Default and Shift) in Change Mode. Make the ones you're missing in Manage Modes or pick your own.</settings-to-change>
+    </texts>
+</gremlin-flow>

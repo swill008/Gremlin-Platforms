@@ -1,0 +1,109 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Axis curve (gentle center)</name>
+    <description>Makes the axis gentler near the center for fine control, while a full move still reaches the ends. The axis goes to vJoy 1's X axis.</description>
+    <level>simple</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="response-curve">
+            <deadzone>
+                <property type="float">
+                    <name>low</name>
+                    <value>-1.0</value>
+                </property>
+                <property type="float">
+                    <name>center-low</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>center-high</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>high</name>
+                    <value>1.0</value>
+                </property>
+            </deadzone>
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,-1.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-0.5,-0.25</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>0.0,0.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>0.5,0.25</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,1.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>PiecewiseLinear</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Response Curve</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <place x="0" y="0"/>
+            <connect id="c1" point="out" to="b2"/>
+        </action>
+        <action id="b2" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="260" y="0"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>A stick or rudder axis you want steadier around the middle. Not for a button or a hat.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">softens the middle of the axis (change the curve)</note>
+            <note box="b2">sends to vJoy 1's X axis (change it)</note>
+        </how-it-flows>
+        <settings-to-change>The curve in Response Curve; the axis (vJoy 1, X axis) in Map to vJoy.</settings-to-change>
+    </texts>
+</gremlin-flow>

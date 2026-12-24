@@ -1,0 +1,94 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Short / long press</name>
+    <description>A short press sends vJoy 1 button 1; holding the button past half a second sends button 2 instead.</description>
+    <level>simple</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="tempo">
+            <property type="float">
+                <name>threshold</name>
+                <value>0.5</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>release</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Tempo</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <place x="0" y="0"/>
+            <connect id="c1" point="short" to="b2"/>
+            <connect id="c2" point="long" to="b3"/>
+        </action>
+        <action id="b2" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="260" y="0"/>
+        </action>
+        <action id="b3" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="260" y="120"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>One button that does two jobs: a tap for one thing, a hold for another. Not for an axis or a hat.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">tells a short press from a long one (0.5 s)</note>
+            <note box="b2">a short press: vJoy 1 button 1 (change it)</note>
+            <note box="b3">a long press: vJoy 1 button 2 (change it)</note>
+        </how-it-flows>
+        <settings-to-change>The time that counts as long (0.5 s) in Tempo; the two buttons (vJoy 1, buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
+    </texts>
+</gremlin-flow>

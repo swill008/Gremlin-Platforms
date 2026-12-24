@@ -1,0 +1,61 @@
+<?xml version="1.0" ?>
+<gremlin-flow format="1" program="2.0.7">
+    <name>Toggle on press</name>
+    <description>Each press turns vJoy 1 button 1 on, the next turns it off. Holding the button past half a second holds it on only while held.</description>
+    <level>simple</level>
+    <open-end n="1" to="b1"/>
+    <boxes>
+        <action id="b1" type="smart-toggle">
+            <property type="float">
+                <name>delay</name>
+                <value>0.5</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Smart Toggle</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+            <place x="0" y="0"/>
+            <connect id="c1" point="out" to="b2"/>
+        </action>
+        <action id="b2" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+            <place x="260" y="0"/>
+        </action>
+    </boxes>
+    <texts>
+        <where-to-use>A button that should stay on after you let go: lights, gear, a mode you leave on. Not for an axis or a hat.</where-to-use>
+        <how-it-flows>
+            <note open-end="1">your control connects here</note>
+            <note box="b1">turns on or off at each press; held, it holds</note>
+            <note box="b2">presses vJoy 1 button 1 (change it)</note>
+        </how-it-flows>
+        <settings-to-change>The vJoy device and button (vJoy 1, button 1) in Map to vJoy; the hold time (0.5 s) in Smart Toggle.</settings-to-change>
+    </texts>
+</gremlin-flow>
