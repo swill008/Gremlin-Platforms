@@ -36,6 +36,9 @@ ApplicationWindow {
     color: Style.background
     U.Universal.theme: Style.theme
     title: qsTr("Update your files for the Binding Flow Editor")
+    // Nothing else is used while it is open: a profile opened or edited meanwhile would be
+    // replaced when the held start goes on, and a second file's window would lose its answer.
+    modality: Qt.ApplicationModal
 
     // The Rust ConvertFiles (Gremlin.Backend); it lives as long as this window.
     readonly property ConvertFiles _files: ConvertFiles {}
@@ -56,6 +59,7 @@ ApplicationWindow {
         const q = JSON.parse(text)
         Confirm.ask(_win, {
             title: q.title, text: q.text, action: q.action,
+            onCancel: function() { _files.cancelDelete() },
             onAccept: function() {
                 const line = String(_files.deleteOldFiles())
                 if (line !== "")

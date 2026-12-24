@@ -346,8 +346,11 @@ fn delete_asks_the_second_question_first_and_cancel_changes_nothing() {
          They also stay in the zip at D:/Docs/old.zip."
     );
     assert_eq!(question["action"], "Delete");
-    // Cancel: no call. The window is as it was.
+    // Cancel: the window is as it was, and Delete must be asked for again.
+    window.cancel_delete();
+    assert!(window.delete_old_files().is_err(), "Delete after Cancel");
     assert_eq!(window.phase(), Phase::Cleanup);
+    window.delete_question().expect("asks again");
     assert!(!window.closing());
     assert!(env.seen().iter().all(|s| !s.starts_with("delete")));
     // Delete.
@@ -442,8 +445,12 @@ fn a_zip_that_could_not_be_saved_leaves_the_window_as_it_was() {
     assert_eq!(window.zip_problem(), "The zip couldn't be saved: disk full");
     assert!(!window.ran());
     assert!(window.report_json().is_null());
+    // The buttons are as they were: the same path can be tried again at once (16 S288).
+    assert!(window.can_convert(), "Save Zip and Convert stays on");
+    // A new path takes the line away.
     window.choose_zip(&dir.join("other.zip").display().to_string());
-    assert!(window.can_convert(), "the path box is live again");
+    assert_eq!(window.zip_problem(), "");
+    assert!(window.can_convert());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

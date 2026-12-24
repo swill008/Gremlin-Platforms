@@ -153,8 +153,12 @@ pub struct ConvertFiles {
     only: Option<PathBuf>,
     phase: Phase,
     zip: String,
-    /// The line saying why the zip can't be used (16 S284, S285, S288); "" when it can.
+    /// The line saying why the zip can't be used (16 S284, S285); "" when it can. It greys the
+    /// button.
     problem: String,
+    /// Why the last run couldn't save or read back the zip (16 S287, S288): said with the zip
+    /// line, but the button stays as it was. Gone with the next path or try.
+    run_problem: String,
     progress: Option<Progress>,
     report: Option<Report>,
     /// A job is out.
@@ -177,6 +181,7 @@ impl ConvertFiles {
             phase: Phase::List,
             zip: String::new(),
             problem: String::new(),
+            run_problem: String::new(),
             progress: None,
             report: None,
             busy: false,
@@ -206,7 +211,7 @@ impl ConvertFiles {
         if self.phase == Phase::Converting {
             self.phase = Phase::List;
         }
-        self.problem = format!("The work couldn't be started: {why}");
+        self.run_problem = format!("The work couldn't be started: {why}");
     }
 
     /// What a job did.
@@ -235,7 +240,7 @@ impl ConvertFiles {
             // The zip couldn't be saved or read back: nothing moved, the buttons as they were
             // (16 S287, S288).
             self.phase = Phase::List;
-            self.problem = why;
+            self.run_problem = why;
             self.report = None;
             return;
         }
@@ -245,6 +250,7 @@ impl ConvertFiles {
             Phase::Report
         };
         self.problem.clear();
+        self.run_problem.clear();
         self.report = Some(report);
     }
 
@@ -283,6 +289,7 @@ impl ConvertFiles {
             return;
         }
         self.zip = path.trim().to_owned();
+        self.run_problem.clear();
         self.recheck();
     }
 
@@ -294,8 +301,14 @@ impl ConvertFiles {
         &self.zip
     }
 
+    /// The line under the zip box: why the path can't be used, else why the last run couldn't
+    /// save the zip.
     pub fn zip_problem(&self) -> &str {
-        &self.problem
+        if self.problem.is_empty() {
+            &self.run_problem
+        } else {
+            &self.problem
+        }
     }
 
     /// **Save Zip and Convert** can be chosen (16 S284).
@@ -322,6 +335,7 @@ impl ConvertFiles {
         self.phase = Phase::Converting;
         self.busy = true;
         self.progress = None;
+        self.run_problem.clear();
         Ok(Job::Convert {
             plan: self.plan.clone(),
             zip: PathBuf::from(&self.zip),
@@ -586,6 +600,11 @@ impl ConvertFiles {
         });
         self.asked = true;
         Some(question)
+    }
+
+    /// **Cancel** at the second question: the window is as it was and Delete must be asked again.
+    pub fn cancel_delete(&mut self) {
+        self.asked = false;
     }
 
     /// **Delete**, after the second question: the job. Err: no clean-up is offered, the question

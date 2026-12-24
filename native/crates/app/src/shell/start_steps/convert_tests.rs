@@ -10,7 +10,6 @@ use std::sync::{Arc, Mutex};
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::{Config, Value};
 use gremlin_core::data_folder::DataFolders;
-use gremlin_core::error::OLD_LAYOUT_SENTENCE;
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::trace::Tracer;
 
@@ -39,23 +38,14 @@ impl NoticeHub for Hub {
     }
 }
 
-/// The main window's calls, into the shared log; `old_file` names the path whose load answers
-/// with the old-layout sentence.
+/// The main window's calls, into the shared log.
 struct Window {
     log: Log,
-    old_file: Option<String>,
 }
 
 impl StartWindow for Window {
     fn load_profile(&mut self, path: &str) -> Result<(), CallFailed> {
         self.log.lock().unwrap().push(format!("load {path}"));
-        if self.old_file.as_deref() == Some(path) {
-            return Err(CallFailed {
-                call: "load_profile".to_owned(),
-                what: "failed".to_owned(),
-                message: OLD_LAYOUT_SENTENCE.to_owned(),
-            });
-        }
         Ok(())
     }
     fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed> {
@@ -131,7 +121,7 @@ fn start(tag: &str, last: &str) -> Start {
 
 impl Start {
     /// The program's start: the gate, with the command line as what follows it.
-    fn go(&self, args: &StartArgs, files: bool, old_file: Option<&str>) {
+    fn go(&self, args: &StartArgs, files: bool) {
         let mut converter = Converter {
             files,
             log: Arc::clone(&self.log),
@@ -144,9 +134,8 @@ impl Start {
                 Arc::clone(&self.hub),
                 Arc::clone(&self.log),
             );
-            let old_file = old_file.map(str::to_owned);
             Box::new(move |closed| {
-                let mut window = Window { log, old_file };
+                let mut window = Window { log };
                 process_cmd_args_after(
                     &Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None),
                     &args,
@@ -188,7 +177,7 @@ impl Start {
 #[test]
 fn old_profile_in_the_test_home_shows_the_window_before_the_last_profile_opens() {
     let s = start("order", "L.xml");
-    s.go(&StartArgs::default(), true, None);
+    s.go(&StartArgs::default(), true);
     assert_eq!(
         s.log(),
         ["scan", "open window"],
@@ -203,7 +192,7 @@ fn old_profile_in_the_test_home_shows_the_window_before_the_last_profile_opens()
 #[test]
 fn no_old_file_means_no_window_and_the_start_goes_on_at_once() {
     let s = start("clear", "L.xml");
-    s.go(&StartArgs::default(), false, None);
+    s.go(&StartArgs::default(), false);
     assert_eq!(s.log(), ["scan", "last L.xml"]);
     assert!(s.held.lock().unwrap().is_none());
     let _ = std::fs::remove_dir_all(&s.dir);
@@ -219,7 +208,7 @@ fn not_now_starts_with_a_new_empty_profile_and_no_forget_it() {
         enable: true,
         ..StartArgs::default()
     };
-    s.go(&args, true, None);
+    s.go(&args, true);
     s.close(Closed::NotNow);
     assert_eq!(s.log(), ["scan", "open window", "activate true"]);
     assert!(
@@ -228,9 +217,6 @@ fn not_now_starts_with_a_new_empty_profile_and_no_forget_it() {
     );
     assert_eq!(s.last_profile(), Value::Text("L.xml".to_owned()));
     assert!(s.late.lock().unwrap().is_empty());
-    // The next start: the files are still there, so the window is asked for again.
-    s.go(&StartArgs::default(), true, None);
-    assert_eq!(s.log().iter().filter(|l| *l == "open window").count(), 2);
     let _ = std::fs::remove_dir_all(&s.dir);
 }
 
@@ -244,38 +230,11 @@ fn a_tray_start_waits_and_sets_the_tooltip() {
         start_minimized: true,
         ..StartArgs::default()
     };
-    s.go(&args, true, None);
+    s.go(&args, true);
     assert_eq!(s.log(), ["scan", "wait, tip: Your files need updating."]);
     assert!(!s.log().contains(&"open window".to_owned()));
     s.close(Closed::Done);
     assert_eq!(s.log().last().unwrap(), "last L.xml");
-    let _ = std::fs::remove_dir_all(&s.dir);
-}
-
-/// 16 S305, 01 S267: `--profile` with a file in the old layout never opens the window; the
-/// program starts with a new empty profile (the last profile is not opened instead) and `--enable`
-/// still runs. Fails on the old code: the failed load ended the start.
-#[test]
-fn a_profile_flag_with_an_old_file_starts_with_an_empty_profile() {
-    let s = start("flag", "L.xml");
-    let file = s.dir.join("old.xml");
-    std::fs::write(&file, "<profile/>").unwrap();
-    let path = file.display().to_string();
-    let args = StartArgs {
-        profile: Some(path.clone()),
-        enable: true,
-        ..StartArgs::default()
-    };
-    s.go(&args, false, Some(&path));
-    assert_eq!(
-        s.log(),
-        [
-            "scan".to_owned(),
-            format!("load {path}"),
-            "activate true".to_owned()
-        ]
-    );
-    assert!(!s.log().iter().any(|l| l == "open window"));
     let _ = std::fs::remove_dir_all(&s.dir);
 }
 

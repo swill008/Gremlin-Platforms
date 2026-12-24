@@ -21,6 +21,8 @@ QtObject {
     // The update window while it is open (one at a time), and whether the start waits for the
     // main window to be opened.
     property var _window: null
+    // What to do when the open window closes, from every convertOne that asked while it was open.
+    property var _thens: []
     property bool _waiting: false
 
     // The program's way to open the window: now, or when the main window is opened.
@@ -55,10 +57,15 @@ QtObject {
     // then(false).
     function _open(path, then) {
         if (_window) {
+            // One window at a time: this caller is answered when it closes (it is modal, so only
+            // the control API can get here).
+            if (then)
+                _thens.push(then)
             _window.raise()
             _window.requestActivate()
             return _window
         }
+        _thens = then ? [then] : []
         var win = Helpers.createHere("ConvertFilesWindow.qml", { "onlyFile": path })
         if (!win)
             return null
@@ -67,9 +74,11 @@ QtObject {
         win.x = _root.x + Math.round((_root.width - win.width) / 2)
         win.y = _root.y + Math.round((_root.height - win.height) / 2)
         win.finished.connect(function(ran, all) {
+            var waiting = _convert._thens
             _convert._window = null
-            if (then)
-                then(all)
+            _convert._thens = []
+            for (var i = 0; i < waiting.length; ++i)
+                waiting[i](all)
         })
         return win
     }
@@ -99,9 +108,11 @@ QtObject {
 
     // File > Load Profile and a Search result in another profile (16 S303): an old file goes
     // through the window and then opens; any other opens as before. Not Now says it once.
-    function loadByPerson(path) {
+    function loadByPerson(url) {
+        // The picker hands over a file: address; the file is read by its local path.
+        var path = String(backend.toLocalPath(url))
         if (!backend.isOldLayoutProfile(path)) {
-            backend.loadProfile(path)
+            backend.loadProfile(url)
             return
         }
         convertOne(path, function(done) {
@@ -115,6 +126,9 @@ QtObject {
     // The last profile didn't open at start: true when it is one in the old layout (waiting to be
     // converted, 16 Q69): no Forget It question, and it stays the last profile (01 S266).
     function lastProfileFailed(path, reason) {
-        return String(reason).indexOf("This file uses the old layout") >= 0
+        // By the file itself, so a change of the sentence can't bring Forget It back; the
+        // sentence too, for a file that can't be read again.
+        return !!backend.isOldLayoutProfile(path)
+            || String(reason).indexOf("This file uses the old layout") >= 0
     }
 }

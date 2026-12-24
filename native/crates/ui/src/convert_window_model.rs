@@ -4,8 +4,9 @@
 //! Editor** (16 S277-S301, S303, S304; `ConvertFiles {}` in `ConvertFilesWindow.qml`,
 //! `ConvertGate {}` in `MainConvert.qml`, `import Gremlin.Backend`). The rules are
 //! [`crate::convert_window::ConvertFiles`]; the files, the zip, the Recycle Bin and File Explorer
-//! are the installed [`ConvertEnv`]. The Qt thread never touches the files: the scan, the run and
-//! the delete are jobs on a worker ([`rules::start`]) and what each did comes back to this thread
+//! are the installed [`ConvertEnv`]. The Qt thread never touches the files in the window: the scan, the run and
+//! the delete are jobs on a worker (the start's gate scans once on the start thread, to know
+//! whether to open the window at all) ([`rules::start`]) and what each did comes back to this thread
 //! ([`rules::ConvertFiles::apply`]), the progress file by file.
 //!
 //! `ConvertGate` is how the program opens the window by itself: at a start with files to update
@@ -90,6 +91,10 @@ pub mod qobject {
         /// clean-up is offered (16 S299).
         #[qinvokable]
         fn delete_question(self: Pin<&mut ConvertFiles>) -> QString;
+
+        /// **Cancel** at the second question.
+        #[qinvokable]
+        fn cancel_delete(self: Pin<&mut ConvertFiles>);
 
         /// **Delete**, after the question: "" when the folder is on its way to the Recycle Bin,
         /// else the line saying why not.
@@ -350,6 +355,10 @@ impl qobject::ConvertFiles {
             Some(Err(line)) => qs(&line),
             None => qs("The window has nothing to delete."),
         }
+    }
+
+    fn cancel_delete(self: Pin<&mut Self>) {
+        self.step(rules::ConvertFiles::cancel_delete);
     }
 
     fn keep_them(self: Pin<&mut Self>) -> bool {

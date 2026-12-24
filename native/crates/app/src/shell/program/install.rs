@@ -259,7 +259,10 @@ impl AppProgram {
             return rest(start_steps::Closed::Clear);
         };
         let mut gate = crate::converter_host::StartGate {
-            host: crate::converter_host::ConverterHost::install(Arc::clone(folders)),
+            host: crate::converter_host::ConverterHost::install(
+                Arc::clone(folders),
+                Arc::clone(&self.clock),
+            ),
             last_profile: start_steps::last_profile(config, Some(&**folders)),
         };
         let hub = Arc::clone(notices);

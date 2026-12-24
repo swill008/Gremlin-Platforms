@@ -35,7 +35,6 @@ use ::log::{error, info, warn};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::{Config, Notice as ConfigNotice, Value};
 use gremlin_core::data_folder::DataFolders;
-use gremlin_core::error::OLD_LAYOUT_SENTENCE;
 use gremlin_core::notices::{Notice, NoticeHub, Origin};
 use gremlin_core::trace::Tracer;
 use gremlin_core::trace_response::{self, Part};
@@ -370,6 +369,7 @@ pub(crate) fn last_profile(config: &Config, folders: Option<&DataFolders>) -> St
 /// The window is not shown or minimized here: `--start-minimized` is the show step's
 /// ([`start_show`], S194). A call that fails ends the steps and the start (`Err`), as an exception
 /// does.
+#[cfg(test)]
 pub(crate) fn process_cmd_args(
     args: &StartArgs,
     launch_dir: &Path,
@@ -391,6 +391,7 @@ pub(crate) fn process_cmd_args(
 
 /// [`process_cmd_args`] with the tracer that gets the `startup.profile` and `startup.run` steps
 /// (01 S230).
+#[cfg(test)]
 pub(crate) fn process_cmd_args_on(
     tracer: &Tracer,
     args: &StartArgs,
@@ -436,7 +437,7 @@ pub(crate) fn process_cmd_args_after(
             let path = path.display().to_string();
             warn!(target: "system", "--profile not found: {path}");
             // No last profile: the new one stays open (04 Q16).
-            let instead = if last().is_empty() {
+            let instead = if last().is_empty() || closed == Closed::NotNow {
                 "A new profile is open."
             } else {
                 "The program opened the last profile you used instead."
@@ -451,16 +452,9 @@ pub(crate) fn process_cmd_args_after(
         }
     }
     match profile {
-        Some(path) => {
-            match startup_step(tracer, "startup.profile", || window.load_profile(&path)) {
-                // A file in the old layout never opens the update window: the program starts
-                // with a new empty profile and says it once in the log (16 S305, 01 S267).
-                Err(failed) if failed.message.contains(OLD_LAYOUT_SENTENCE) => {
-                    warn!(target: "system", "--profile {path}: {OLD_LAYOUT_SENTENCE}");
-                }
-                other => other?,
-            }
-        }
+        // A file in the old layout never opens the update window: the window's own load says the
+        // sentence, logs it once and leaves a new empty profile open (16 S305, 01 S267).
+        Some(path) => startup_step(tracer, "startup.profile", || window.load_profile(&path))?,
         None if closed == Closed::NotNow => {
             info!(target: "system", "Start: Not Now in the update window; a new empty profile");
         }

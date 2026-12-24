@@ -305,8 +305,6 @@ impl RustLibraryBackend {
         object(map)
     }
 
-    /// A Copy, Restore, Undo or Change vJoy Output answer: `autosaves`, `changed` and
-    /// `failed` when it got as far as keeping them.
     /// ONE-TIME (OT-8): a configuration in the old layout is refused with the program's one
     /// sentence (10 S85); the answer then also says `old_layout: true` and the configuration's
     /// file (16 S303), so the page runs `mainWindow.convertOne(path, then)` and the update window
@@ -321,6 +319,8 @@ impl RustLibraryBackend {
         answer
     }
 
+    /// A Copy, Restore, Undo or Change vJoy Output answer: `autosaves`, `changed` and
+    /// `failed` when it got as far as keeping them.
     fn done(out: &OpResult) -> Value {
         let mut map = out.json();
         let reached = out.ok
@@ -621,15 +621,22 @@ impl RustLibraryBackend {
                 o.set_settings(&change)?;
                 Value::Null
             }
-            "plan_copy" => Self::plan_of_copy(&o.plan_copy(
-                &text(args, 0),
-                &text(args, 1),
-                &text(args, 2),
-                &texts(args, 3),
-                &texts(args, 4),
-                &texts(args, 5),
-                &Choices::of(args.get(6)),
-            )),
+            "plan_copy" => {
+                let planned = o.plan_copy(
+                    &text(args, 0),
+                    &text(args, 1),
+                    &text(args, 2),
+                    &texts(args, 3),
+                    &texts(args, 4),
+                    &texts(args, 5),
+                    &Choices::of(args.get(6)),
+                );
+                Self::with_old_layout(
+                    &planned,
+                    o.pack_path(&text(args, 0)),
+                    Self::plan_of_copy(&planned),
+                )
+            }
             "copy" => {
                 // Copy and Restore share this path (10 S69): a source in the old layout answers
                 // with the flag and its file (16 S303).

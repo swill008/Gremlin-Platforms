@@ -36,6 +36,8 @@ struct Rig {
     bin: Arc<FakeBin>,
     host: Arc<ConverterHost>,
     shown: Arc<Mutex<Vec<PathBuf>>>,
+    /// Every tip the host asked the tray for (true: "Your files need updating.").
+    tips: Arc<Mutex<Vec<bool>>>,
 }
 
 fn rig(tag: &str) -> Rig {
@@ -49,16 +51,22 @@ fn rig(tag: &str) -> Rig {
     });
     let shown = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&shown);
+    let tips = Arc::new(Mutex::new(Vec::new()));
+    let tip_log = Arc::clone(&tips);
+    let documents = dir.join("Documents elsewhere");
     let host = ConverterHost::with_ports(
         folders,
         Arc::clone(&bin) as Arc<dyn ConvertPorts + Send + Sync>,
         Arc::new(move |path: &Path| seen.lock().unwrap().push(path.to_path_buf())),
+        Arc::new(move || Some(documents.clone())),
+        Arc::new(move |on| tip_log.lock().unwrap().push(on)),
     );
     Rig {
         dir,
         bin,
         host,
         shown,
+        tips,
     }
 }
 
@@ -187,15 +195,20 @@ fn closing_the_window_runs_the_held_start_once() {
     let _ = std::fs::remove_dir_all(&rig.dir);
 }
 
-/// 16 S283: the suggested zip is `Gremlin Platforms old layout <date>.zip` in Documents; Show Zip
-/// File asks File Explorer for exactly that file.
+/// 16 S283: the suggested zip is `Gremlin Platforms old layout <date>.zip` in the person's own
+/// Documents folder (the one Windows names, not a folder under the data folder); with no
+/// Documents folder the box stays empty. Show Zip File asks File Explorer for exactly that file.
 #[test]
 fn the_suggested_zip_is_in_documents_and_show_goes_to_explorer() {
     let rig = rig("name");
     let suggested = PathBuf::from(rig.host.suggested_zip());
     assert_eq!(
         suggested.parent().unwrap(),
-        rig.host.folders.userprofile_path().join("Documents")
+        rig.dir.join("Documents elsewhere")
+    );
+    assert!(
+        !suggested.starts_with(rig.host.folders.userprofile_path()),
+        "{suggested:?} is under the data folder"
     );
     let name = suggested
         .file_name()
@@ -208,5 +221,58 @@ fn the_suggested_zip_is_in_documents_and_show_goes_to_explorer() {
     );
     rig.host.show(&suggested);
     assert_eq!(rig.shown.lock().unwrap().clone(), vec![suggested]);
+    let none = ConverterHost::with_ports(
+        Arc::clone(&rig.host.folders),
+        Arc::clone(&rig.bin) as Arc<dyn ConvertPorts + Send + Sync>,
+        Arc::new(|_: &Path| {}),
+        Arc::new(|| None),
+        Arc::new(|_| {}),
+    );
+    assert_eq!(none.suggested_zip(), "");
+    let _ = std::fs::remove_dir_all(&rig.dir);
+}
+
+/// 01 S264, 16 S281: a start that waits sets the tray's tip, the window's own scan takes it back,
+/// and so does closing; a start that never waited asks for no tip. Fails on the old code: no
+/// path set or cleared a tip.
+#[test]
+fn waiting_sets_the_tip_and_opening_or_closing_takes_it_back() {
+    let rig = rig("tip");
+    let mut gate = StartGate {
+        host: Arc::clone(&rig.host),
+        last_profile: String::new(),
+    };
+    gate.wait_for_main_window(Box::new(|_| {}));
+    assert_eq!(rig.tips.lock().unwrap().clone(), vec![true]);
+    // The window opens and lists its files: the tip goes back to the program's name, once.
+    rig.host.plan(None);
+    rig.host.plan(None);
+    assert_eq!(rig.tips.lock().unwrap().clone(), vec![true, false]);
+    // A wait that ends by closing without ever opening.
+    gate.wait_for_main_window(Box::new(|_| {}));
+    rig.host.closed(false, false);
+    assert_eq!(
+        rig.tips.lock().unwrap().clone(),
+        vec![true, false, true, false]
+    );
+    let _ = std::fs::remove_dir_all(&rig.dir);
+}
+
+/// 16 S280: Not Now changes no file, so the next start's scan lists the same file again.
+/// (The earlier test of the gate could only say what its fake said.)
+#[test]
+fn not_now_leaves_the_file_listed_for_the_next_start() {
+    let rig = rig("again");
+    let profile = rig.host.folders.profiles_dir().join("old one.xml");
+    std::fs::create_dir_all(profile.parent().unwrap()).unwrap();
+    std::fs::write(&profile, OLD_PROFILE).unwrap();
+    let mut gate = StartGate {
+        host: Arc::clone(&rig.host),
+        last_profile: String::new(),
+    };
+    assert!(gate.files_to_update());
+    rig.host.closed(false, false);
+    assert_eq!(std::fs::read_to_string(&profile).unwrap(), OLD_PROFILE);
+    assert!(gate.files_to_update(), "the next start lists it again");
     let _ = std::fs::remove_dir_all(&rig.dir);
 }

@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
+use gremlin_core::clock::Clock;
 use gremlin_core::converter::{
     self, flush_to_disk, ConvertFs, ConvertPlan, ConvertPorts, Progress, Report,
 };
@@ -68,7 +69,10 @@ impl ConvertFs for RealFs {
 }
 
 /// The real ports: the files, and the Recycle Bin (guarded, [`crate::recycle_bin::recycle`]).
-pub(crate) struct RealPorts;
+pub(crate) struct RealPorts {
+    /// The program's clock (test mode's shifted clock too), for the zip's date.
+    pub(crate) clock: Arc<dyn Clock>,
+}
 
 impl ConvertPorts for RealPorts {
     fn fs(&self) -> &dyn ConvertFs {
@@ -78,7 +82,7 @@ impl ConvertPorts for RealPorts {
         crate::recycle_bin::recycle(folder)
     }
     fn now(&self) -> SystemTime {
-        SystemTime::now()
+        self.clock.now()
     }
 }
 
@@ -91,11 +95,24 @@ pub(crate) struct ConverterHost {
     ports: Arc<dyn ConvertPorts + Send + Sync>,
     /// File Explorer with the zip selected.
     show: Arc<dyn Fn(&Path) + Send + Sync>,
+    /// The person's Documents folder (the zip's suggested place); None when Windows has none.
+    documents: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>,
+    /// The tray icon's tip: true while the update window waits for the main window (01 S264).
+    tip: Arc<dyn Fn(bool) + Send + Sync>,
     /// The last profile, scanned too wherever it is (16 S303).
     last: Mutex<Option<PathBuf>>,
     held: Mutex<Option<Held>>,
     /// The start waits for the main window (01 S264).
     waiting: Mutex<bool>,
+}
+
+/// Windows' own Documents folder (where the person keeps it, moved or not): the zip's suggested
+/// place (16 S283). `%USERPROFILE%\Gremlin Platforms` is not it.
+fn real_documents() -> Option<PathBuf> {
+    gremlin_os_win::diagnostics::known_folders()
+        .into_iter()
+        .find(|(_, mark)| *mark == "<Documents>")
+        .map(|(path, _)| PathBuf::from(path))
 }
 
 /// `YYYY-MM-DD` in local time, for the zip's suggested name.
@@ -114,11 +131,15 @@ impl ConverterHost {
         folders: Arc<DataFolders>,
         ports: Arc<dyn ConvertPorts + Send + Sync>,
         show: Arc<dyn Fn(&Path) + Send + Sync>,
+        documents: Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>,
+        tip: Arc<dyn Fn(bool) + Send + Sync>,
     ) -> Arc<Self> {
         Arc::new(Self {
             folders,
             ports,
             show,
+            documents,
+            tip,
             last: Mutex::new(None),
             held: Mutex::new(None),
             waiting: Mutex::new(false),
@@ -127,11 +148,13 @@ impl ConverterHost {
 
     /// The program's own: the real files, Recycle Bin and File Explorer, and the window's
     /// program side installed.
-    pub(crate) fn install(folders: Arc<DataFolders>) -> Arc<Self> {
+    pub(crate) fn install(folders: Arc<DataFolders>, clock: Arc<dyn Clock>) -> Arc<Self> {
         let host = Self::with_ports(
             folders,
-            Arc::new(RealPorts),
+            Arc::new(RealPorts { clock }),
             Arc::new(crate::log_files_host::show),
+            Arc::new(real_documents),
+            Arc::new(crate::tray_host::update_waiting),
         );
         gremlin_ui::convert_window_model::set_backend(Arc::clone(&host) as Arc<dyn ConvertEnv>);
         host
@@ -155,7 +178,7 @@ impl ConverterHost {
     fn stop_waiting(&self) {
         let was = std::mem::take(&mut *Self::lock(&self.waiting));
         if was {
-            crate::tray_host::update_waiting(false);
+            (self.tip)(false);
         }
     }
 
@@ -183,12 +206,10 @@ impl ConvertEnv for ConverterHost {
             "Gremlin Platforms old layout {}.zip",
             local_date(self.ports.now())
         );
-        self.folders
-            .userprofile_path()
-            .join("Documents")
-            .join(name)
-            .display()
-            .to_string()
+        // No Documents folder: the box stays empty and its line says to choose a place.
+        (self.documents)()
+            .map(|folder| folder.join(name).display().to_string())
+            .unwrap_or_default()
     }
 
     fn zip_problem(&self, plan: &ConvertPlan, zip: &Path) -> Option<String> {
@@ -200,7 +221,12 @@ impl ConvertEnv for ConverterHost {
     }
 
     fn delete_old(&self, report: &Report) -> Result<(), String> {
-        converter::delete_old(report, &*self.ports)
+        let done = converter::delete_old(report, &*self.ports);
+        // The window may have closed while this ran; then the line below is all that tells.
+        if let Err(why) = &done {
+            ::log::warn!(target: "system", "Update files: the old files were not deleted: {why}");
+        }
+        done
     }
 
     fn show(&self, path: &Path) {
@@ -236,7 +262,8 @@ impl StartConvert for StartGate {
     fn open_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>) {
         *ConverterHost::lock(&self.host.held) = Some(then);
         if !gremlin_ui::convert_window_model::request_open(None) {
-            if let Some(held) = ConverterHost::lock(&self.host.held).take() {
+            let held = ConverterHost::lock(&self.host.held).take();
+            if let Some(held) = held {
                 self.host.cannot_open(held);
             }
         }
@@ -245,9 +272,10 @@ impl StartConvert for StartGate {
     fn wait_for_main_window(&mut self, then: Box<dyn FnOnce(Closed) + Send>) {
         *ConverterHost::lock(&self.host.held) = Some(then);
         *ConverterHost::lock(&self.host.waiting) = true;
-        crate::tray_host::update_waiting(true);
+        (self.host.tip)(true);
         if !gremlin_ui::convert_window_model::request_wait() {
-            if let Some(held) = ConverterHost::lock(&self.host.held).take() {
+            let held = ConverterHost::lock(&self.host.held).take();
+            if let Some(held) = held {
                 self.host.cannot_open(held);
             }
         }

@@ -614,6 +614,16 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             ));
         }
         match self.backend.describe_zip(&src)? {
+            // ONE-TIME (OT-8): the dialog reads a file before it imports it, so an old-layout
+            // pack is met here first: the failure says so with the file (10 S86, 16 S303).
+            Value::String(error) if error.contains(gremlin_core::error::OLD_LAYOUT_SENTENCE) => {
+                Ok(dumps(&json!({
+                    "ok": false,
+                    "error": error,
+                    "old_layout": true,
+                    "path": src,
+                })))
+            }
             Value::String(error) => Ok(fail(error)),
             described => Ok(dumps(&described)),
         }

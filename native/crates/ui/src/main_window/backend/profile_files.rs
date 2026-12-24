@@ -28,16 +28,17 @@ pub fn is_old_layout_file(path: &str) -> bool {
     use gremlin_core::converter::{
         is_old_layout_pack, is_old_layout_profile, is_old_layout_recovery,
     };
-    let Ok(bytes) = std::fs::read(path) else {
+    // The page may hand over the picked `file:` address.
+    let path = crate::backends::scripts::to_local_path(path);
+    let Ok(bytes) = std::fs::read(&path) else {
         return false;
     };
     if is_old_layout_pack(&bytes) {
         return true;
     }
-    let Ok(text) = std::str::from_utf8(&bytes) else {
-        return false;
-    };
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    // As the converter reads it: a stray byte doesn't hide an old profile.
+    let text = String::from_utf8_lossy(&bytes);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     is_old_layout_profile(text) || is_old_layout_recovery(text)
 }
 
@@ -532,6 +533,9 @@ mod old_layout_tests {
         std::fs::write(&other, "not a profile").unwrap();
         std::fs::write(&empty, "").unwrap();
         assert!(is_old_layout_file(&old.display().to_string()));
+        // The picked address (File > Load Profile hands over a `file:` URL).
+        let url = format!("file:///{}", old.display().to_string().replace('\\', "/"));
+        assert!(is_old_layout_file(&url), "{url}");
         assert!(!is_old_layout_file(&other.display().to_string()));
         assert!(!is_old_layout_file(&empty.display().to_string()));
         assert!(!is_old_layout_file(
