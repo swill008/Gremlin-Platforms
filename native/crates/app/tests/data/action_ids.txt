@@ -459,6 +459,13 @@ flowEditor.flow.insert
 flowEditor.flow.save
 flowEditor.followPresses
 flowEditor.gate.open
+flowEditor.grid.show
+flowEditor.grid.size
+flowEditor.guide.add
+flowEditor.guide.move
+flowEditor.guide.remove
+flowEditor.guides.clear
+flowEditor.guides.show
 flowEditor.help
 flowEditor.insert.cancel
 flowEditor.insert.create
@@ -486,6 +493,8 @@ flowEditor.setup.select
 flowEditor.shortcuts.open
 flowEditor.show.control
 flowEditor.show.everything
+flowEditor.snap.entities
+flowEditor.snap.grid
 flowEditor.tidy.everything
 flowEditor.tidy.selection
 flowEditor.undo

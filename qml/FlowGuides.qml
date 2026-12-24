@@ -124,9 +124,10 @@ Item {
     function _worldX(vx) { return (vx + view.contentX) / zoom }
     function _worldY(vy) { return (vy + view.contentY) / zoom }
 
+    // A declared id, run as the canvas runs its own (its `act`, R2).
     function _run(id, args) {
-        if (canvas)
-            canvas.run(id, args)
+        if (canvas && canvas.act)
+            canvas.act(id, args)
     }
 
     // Let go: a new guide off its ruler is added; a moved guide back on its ruler goes, else moves.
