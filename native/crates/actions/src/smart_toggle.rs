@@ -489,9 +489,10 @@ mod tests {
     /// the output only on the event that sends it: the tap that switches the toggle on sends its
     /// press to Map to vJoy (vJoy 1 button 5 on) and its release stops at the Smart Toggle, which
     /// holds the output and sends nothing on; the tap that switches it off sends only its release
-    /// on. So the record is right on both taps; the live view shows only the newest record (16
-    /// S107: a new event replaces the lights of the earlier one), so the switch-on tap's release
-    /// replaces the lights of its press within a millisecond.
+    /// on. So the record is right on both taps; the live view keeps a quick tap's press lit
+    /// beside its release (16 S107, S112; `ui::flow_editor_window::lights::tests::
+    /// a_quick_tap_keeps_the_presss_path_lit_beside_the_releases`), so the switch-on tap shows
+    /// Map to vJoy too.
     #[test]
     fn a_smart_toggle_tap_records_the_output_on_the_event_that_sends_it() {
         use gremlin_core::event::{Event, InputId, InputType, InputValue};

@@ -5,7 +5,9 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, UNIX_EPOCH};
 
+use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, FlowGraph, Lane};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
@@ -137,6 +139,21 @@ pub(super) struct Fake {
     panels: Mutex<Map<String, Value>>,
     observers: Observers,
     paused: AtomicBool,
+    facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
+    /// The live view's clock (16 S107's quick tap): moved only by `step`.
+    clock: VirtualClock,
+}
+
+impl Fake {
+    /// The profile runs (or not).
+    pub(super) fn set_running(&self, running: bool) {
+        self.running.store(running, Ordering::SeqCst);
+    }
+
+    /// Moves the live view's clock on.
+    pub(super) fn step(&self, by: Duration) {
+        self.clock.step(by);
+    }
 }
 
 /// A Run observer that hears nothing (the rules are handed news directly).
@@ -153,7 +170,7 @@ impl FlowEditorEnv for Fake {
         "Flight.xml".to_owned()
     }
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
-        None
+        self.facts.clone()
     }
     fn run_state(&self) -> FlowRunState {
         FlowRunState {
@@ -199,6 +216,9 @@ impl FlowEditorEnv for Fake {
     fn unwatch(&self, id: ObserverId) {
         self.observers.remove(id);
     }
+    fn clock(&self) -> Arc<dyn Clock> {
+        Arc::new(self.clock.clone())
+    }
 }
 
 /// The address the tests give the control box dialog's model (no Qt object is made).
@@ -221,9 +241,18 @@ fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
 }
 
 fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
+    fake_on(PROFILE, controls, None)
+}
+
+/// The program side with `profile` open and these facts.
+pub(super) fn fake_on(
+    profile: &str,
+    controls: Vec<SetupControl>,
+    facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
+) -> Arc<Fake> {
     gremlin_actions::registry::install();
     let running = Arc::new(AtomicBool::new(false));
-    let mut model = ProfileModel::load(PROFILE, None, &LoadContext::default()).expect("loads");
+    let mut model = ProfileModel::load(profile, None, &LoadContext::default()).expect("loads");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
     let lock = Arc::clone(&running);
     model.set_edit_lock(Some(Box::new(move || lock.load(Ordering::SeqCst))));
@@ -245,6 +274,8 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
         panels: Mutex::new(Map::new()),
         observers: Observers::new(),
         paused: AtomicBool::new(false),
+        facts,
+        clock: VirtualClock::new(UNIX_EPOCH + Duration::from_secs(1_000_000), Duration::ZERO),
     })
 }
 
@@ -727,7 +758,8 @@ fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
     }
 }
 
-/// 16 S107, S108, S111-S113: the newest record replaces the lights; a box run three times
+/// 16 S107, S108, S111-S113: the newest record replaces the lights (a release too, half a
+/// second or more after its press: the quick tap is `lights::tests`); a box run three times
 /// says "×3"; a lit connection's tip names its step and time; a stop clears the lights, and
 /// nothing lights while the profile is stopped.
 #[test]
@@ -762,6 +794,7 @@ fn lights_keep_only_the_newest_record() {
         "Last press: Button 1 in 0.004 ms end to end"
     );
 
+    env.step(Duration::from_millis(600));
     ed.live(LiveNews::Path(record(0.0, "t1", 1)));
     let lights = parsed(&ed.lights_json());
     assert_eq!(lights["event"], "release");

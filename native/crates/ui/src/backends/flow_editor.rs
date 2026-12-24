@@ -9,6 +9,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::clock::Clock;
 use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::ProfileModel;
@@ -46,6 +47,11 @@ pub trait FlowEditorEnv: Send + Sync {
     fn watch(&self, sink: LiveSink) -> ObserverId;
     /// Removes the observer `watch` added; an id not added does nothing.
     fn unwatch(&self, id: ObserverId);
+    /// The clock the live view times its events on (16 S107's quick tap): the program clock,
+    /// which times the reason records too. A test's env gives its own.
+    fn clock(&self) -> Arc<dyn Clock> {
+        gremlin_core::clock::program()
+    }
 }
 
 /// R8: whether the profile runs, whether it is paused, and the mode the gates read (the Run's

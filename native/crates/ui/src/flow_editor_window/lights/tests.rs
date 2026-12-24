@@ -6,9 +6,12 @@
 //! on the status line. Each record is as the core makes it: every box with the connection it
 //! came in on, the start's own for a box reached straight from the start (06 S196), and none
 //! only for the Wait box that begins a later send; one test takes its record from a real Run.
+//! The quick tap's tests (16 S107, S112) hand a real Run's records to the window's `live`,
+//! timed on the window's test clock.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use gremlin_core::binding_summary;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
@@ -26,8 +29,10 @@ use gremlin_core::wiring::{
 use serde_json::{json, Value};
 
 use super::super::chart::{Known, Names};
-use super::{lights_json, status_line};
-use crate::backends::flow_editor::FlowRunState;
+use super::super::tests::{editor, fake_on, parsed, Fake};
+use super::super::FlowEditor;
+use super::{lights_json, status_line, QUICK_TAP};
+use crate::backends::flow_editor::{FlowRunState, LiveNews};
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -367,14 +372,18 @@ impl RunObserver for Watch {
 
 /// The records a Run of the profile builds for `events` (its outputs go nowhere).
 fn run_records(events: Vec<Event>) -> Vec<PathRecord> {
-    let profile = profile();
+    run_records_on(&profile(), events)
+}
+
+/// The records a Run of `profile` builds for `events` (its outputs go nowhere).
+fn run_records_on(profile: &Profile, events: Vec<Event>) -> Vec<PathRecord> {
     let mut factory = ActionFactory::new();
     gremlin_actions::register_all(&mut factory);
     let own = Arc::new(Observers::new());
     let watch = Arc::new(Watch::default());
     own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
     let mut wiring = Wiring::build_with_observers(
-        &profile,
+        profile,
         &factory,
         LogicalDevice::default(),
         ObserverSet::Own(own),
@@ -673,4 +682,234 @@ fn the_status_line_keeps_the_chips_warning_when_vjoy_cant_send() {
         binding_summary::summarize_action(off.facts(), action).1,
         "\u{26a0} vJoy 1 X Axis"
     );
+}
+
+/// Button 3 → Tempo (on press; short → Smart Toggle → Map to vJoy Button 5) and Button 4 →
+/// Map to vJoy Button 5, for the quick tap (16 S107, S112). The Tempo's threshold and the
+/// Smart Toggle's delay are 1 s, so a press held 0.6 s is a short tap of the toggle too.
+const TAP_PROFILE: &str = r#"<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>3</input-id>
+            <binding id="s3">
+                <behavior>button</behavior>
+                <connect id="c1" to="t3"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>4</input-id>
+            <binding id="s4">
+                <behavior>button</behavior>
+                <connect id="c4" to="p5"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library>
+        <action id="t3" type="tempo">
+            <property type="float"><name>threshold</name><value>1.0</value></property>
+            <property type="string"><name>activate-on</name><value>press</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c2" point="short" to="st3"/>
+        </action>
+        <action id="st3" type="smart-toggle">
+            <property type="float"><name>delay</name><value>1.0</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c3" to="v5"/>
+        </action>
+        <action id="v5" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>5</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="p5" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>5</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+    </devices>
+</profile>
+"#;
+
+/// The records a Run of [`TAP_PROFILE`] builds for these presses (true) and releases (false)
+/// of Stick buttons, one record each, in order.
+fn tap_records(events: &[(u32, bool)]) -> Vec<PathRecord> {
+    let profile = profile_xml::read(TAP_PROFILE).expect("reads");
+    let events = events
+        .iter()
+        .map(|&(button, pressed)| {
+            Event::new(
+                InputType::JoystickButton,
+                InputId::Index(button),
+                STICK,
+                InputValue::Button(pressed),
+            )
+        })
+        .collect::<Vec<_>>();
+    let count = events.len();
+    let records = run_records_on(&profile, events);
+    assert_eq!(records.len(), count, "{records:?}");
+    records
+}
+
+/// The Binding Flow Editor over [`TAP_PROFILE`], vJoy 1 there and the profile running.
+fn tap_window() -> (Arc<Fake>, FlowEditor) {
+    let facts = Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>;
+    let env = fake_on(TAP_PROFILE, Vec::new(), Some(facts));
+    env.set_running(true);
+    let ed = editor(&env);
+    (env, ed)
+}
+
+/// The ids of the lit boxes, in order.
+fn lit_boxes(lit: &Value) -> Vec<String> {
+    lit["boxes"]
+        .as_array()
+        .expect("boxes")
+        .iter()
+        .map(|b| b["id"].as_str().unwrap_or_default().to_owned())
+        .collect()
+}
+
+/// The status line of `lit`, checked to name the control, where it went and end to end.
+fn status_of<'v>(lit: &'v Value, head: &str) -> &'v str {
+    let status = lit["status"].as_str().unwrap_or_default();
+    assert!(
+        status.starts_with(head) && status.ends_with(" ms end to end"),
+        "{head}: {status}"
+    );
+    status
+}
+
+/// 16 S107, S112 (PF8-TAPLIGHT): a real Run's records of a tap that switches a Smart Toggle
+/// on: its press goes on to Map to vJoy, its release stops at the toggle. With the release 60
+/// ms after the press on the window's clock, the press's path stays lit beside the release's,
+/// Map to vJoy included, each box once; the time is the release's, so the fade runs from it,
+/// and the status line names where the press went: "Last press and release: Button 3 → vJoy 1
+/// Button 5 in … ms end to end". Fails on 4e03530e3: the release replaced the press's lights,
+/// so Map to vJoy was dark and the line read "Last release: Button 3 in … ms end to end".
+#[test]
+fn a_quick_tap_keeps_the_presss_path_lit_beside_the_releases() {
+    let records = tap_records(&[(3, true), (3, false)]);
+    let (press, release) = (records[0].clone(), records[1].clone());
+    assert!(press.steps.iter().any(|s| s.box_id == "v5"), "{press:?}");
+    assert!(
+        !release.steps.iter().any(|s| s.box_id == "v5"),
+        "{release:?}"
+    );
+
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(press));
+    env.step(Duration::from_millis(60));
+    ed.live(LiveNews::Path(release));
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
+    assert_eq!(lit_ids(&lit), ["c1", "c2", "c3"], "{lit}");
+    assert_eq!(lit["event"], "release");
+    assert_eq!(lit["at_ms"], 1_000_000_060_u64, "the release's time");
+    let status = status_of(
+        &lit,
+        "Last press and release: Button 3 \u{2192} vJoy 1 Button 5 in ",
+    );
+    assert_eq!(parsed(&ed.status_json())["last"], status);
+}
+
+/// 16 S107: a release half a second or more after its press replaces the press's lights, as
+/// any newer event does: the switch-on tap's release 0.6 s (and exactly 0.5 s) after its press
+/// lights only its own path, and the status line is its own. A guard: it passes on 4e03530e3
+/// too, and fails on a join that ignores the time.
+#[test]
+fn a_release_half_a_second_after_its_press_replaces_the_lights() {
+    let records = tap_records(&[(3, true), (3, false)]);
+    for after in [Duration::from_millis(600), QUICK_TAP] {
+        let (env, mut ed) = tap_window();
+        ed.live(LiveNews::Path(records[0].clone()));
+        env.step(after);
+        ed.live(LiveNews::Path(records[1].clone()));
+        let lit = parsed(&ed.lights_json());
+        assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{after:?}: {lit}");
+        assert_eq!(lit_ids(&lit), ["c1", "c2"], "{after:?}");
+        status_of(&lit, "Last release: Button 3 in ");
+    }
+}
+
+/// 16 S107, S112: a plain binding's quick tap (Button 4 → Map to vJoy Button 5, which its
+/// press and its release both reach) lights what its release alone lights; only the status
+/// line's words change, to "Last press and release". Fails on 4e03530e3: the line read "Last
+/// release".
+#[test]
+fn a_plain_bindings_quick_tap_changes_only_the_words() {
+    let records = tap_records(&[(4, true), (4, false)]);
+    let (_, mut alone) = tap_window();
+    alone.live(LiveNews::Path(records[1].clone()));
+    let alone = parsed(&alone.lights_json());
+
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(records[0].clone()));
+    env.step(Duration::from_millis(60));
+    ed.live(LiveNews::Path(records[1].clone()));
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s4", "p5"], "{lit}");
+    for key in ["event", "boxes", "connections", "gates"] {
+        assert_eq!(lit[key], alone[key], "{key}");
+    }
+    let words = status_of(
+        &alone,
+        "Last release: Button 4 \u{2192} vJoy 1 Button 5 in ",
+    );
+    assert_eq!(
+        lit["status"],
+        words.replacen("Last release", "Last press and release", 1)
+    );
+}
+
+/// 16 S107: a press and a release of different controls never join, however close: Button
+/// 3's press, then Button 4's release 60 ms later, lights only that release. Nor does a
+/// release join a press whose lights another event replaced: Button 3's press, Button 4's
+/// press, then Button 3's release lights only Button 3's release. A guard: it passes on
+/// 4e03530e3 too, and fails on a join by time alone.
+#[test]
+fn a_press_and_a_release_of_different_controls_never_join() {
+    let records = tap_records(&[(3, true), (4, true), (3, false), (4, false)]);
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(records[0].clone()));
+    env.step(Duration::from_millis(60));
+    ed.live(LiveNews::Path(records[3].clone()));
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s4", "p5"], "{lit}");
+    status_of(&lit, "Last release: Button 4 \u{2192} vJoy 1 Button 5 in ");
+
+    let (env, mut ed) = tap_window();
+    for record in &records[..3] {
+        ed.live(LiveNews::Path(record.clone()));
+        env.step(Duration::from_millis(40));
+    }
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{lit}");
+    status_of(&lit, "Last release: Button 3 in ");
 }
