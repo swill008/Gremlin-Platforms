@@ -413,7 +413,8 @@ fn a_control_with_no_claim_gate_is_named_by_its_mode_gate() {
 
 /// S178, S179, S180: Save adds one Mine item with its boxes, connection and open end, and the
 /// profile has no new Undo step, no changed mark and no `announce`. Fails on the old code: no
-/// `save_flow`.
+/// `save_flow`. The edits counted are the profile's own (`own_edit_count`): `edit_count` adds
+/// the program-wide outside edits, which other tests running at the same time move.
 #[test]
 fn saving_adds_one_flow_to_mine_and_changes_nothing_in_the_profile() {
     let env = world();
@@ -421,7 +422,7 @@ fn saving_adds_one_flow_to_mine_and_changes_nothing_in_the_profile() {
     select(&mut ed, &["t1", "k1"]);
     let (edits, label) = {
         let m = env.model.lock().unwrap();
-        (m.edit_count(), m.binding_undo_label())
+        (m.own_edit_count(), m.binding_undo_label())
     };
     let undo = ed.can_undo();
     let answer = parsed(&ed.save_flow("Tempo flow", "A short press.", "simple", "ask"));
@@ -437,7 +438,7 @@ fn saving_adds_one_flow_to_mine_and_changes_nothing_in_the_profile() {
     assert_eq!(item.flow.open_ends.len(), 1);
     let (edits_after, label_after) = {
         let m = env.model.lock().unwrap();
-        (m.edit_count(), m.binding_undo_label())
+        (m.own_edit_count(), m.binding_undo_label())
     };
     assert_eq!(edits_after, edits, "no changed mark");
     assert_eq!(label_after, label, "no new Undo step");
