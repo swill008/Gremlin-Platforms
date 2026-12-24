@@ -67,3 +67,10 @@ pub struct InsertedFlow {
     pub connected_from: Option<BoxId>,
     pub made_modes: Vec<String>,
 }
+
+pub mod lacks;
+pub mod plan;
+pub mod plan_facts;
+
+#[cfg(test)]
+mod tests;
