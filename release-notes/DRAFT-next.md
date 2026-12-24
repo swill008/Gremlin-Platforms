@@ -64,7 +64,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Gates show who may run.** Each path starts with its control, then a **Mode** gate (**active**, **active (inherited by `<child>`)** or **not active**) and a **Claim** gate. While the profile is paused a **Pause** gate shows too. A mode that inherits shows its inherited bindings as one dashed chip.
 
-- **Follow a press.** Press a control on a device and the editor finds it in the Setup tree and in every lane. **View › Follow Presses** also switches the chart to that control.
+- **Follow a press.** Press a control on a device and the editor finds it in the Setup tree and on the map. **View › Follow Presses** also switches the chart to that control.
 
 - **Tidy and arrange.** **Tidy Everything**, **Tidy Selection**, Align, Distribute, **Zoom to Selection** and **Zoom to Fit** are in the **Arrange** menu. A box keeps the place you gave it, in the profile and when a binding is copied. The canvas zooms from 10% to 400%, and a profile with hundreds of bindings opens and scrolls without freezing.
 
@@ -94,11 +94,11 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Make a Central Box.** Right-click a Mode or Claim gate and choose **Make a Central Box** to join every path that passes the same gate into one dashed box with numbered points. Right-click the central box and choose **Split into Gates** to put them back. A central box can be selected and moved like any box, and Delete splits it back into gates. Nothing combines on its own. While the profile is paused, a joined Claim box gets a Pause central box right after it.
 
-- **Free control boxes.** Drop a control from the Setup tree on an empty part of the map and it becomes a control box where you dropped it, with no connection. It is saved in the layout and becomes a binding when you make its first connection, in one Undo step.
+- **Free control boxes.** Drop a control from the Setup tree on an empty part of the map and it becomes a control box where you dropped it, with no connection. It belongs to the mode shown in the status bar, is saved in the layout, and becomes a binding in that mode when you make its first connection, in one Undo step. [CHECK: free control box]
 
 - **Move any box and keep it.** Everything on the map can be moved and the place is stored. **Arrange › Tidy Everything** and **Tidy Selection** lay items in rows only when you choose them. Adding, connecting or deleting other boxes never moves an item. Tidy Selection starts from the selection's own top left, and Tidy leaves one empty row between modes.
 
-- **Items from another profile keep their shape.** A Device Pack or Device Library configuration brought in lands as one block on the first free rows below everything. Restore and a whole-profile import keep their places, and so does a Swap's automatic backup of the same profile when you Make it Active. [CHECK: world2 reworded for no bands; the backup line needs the answer 36 change]
+- **Items from another profile keep their shape.** A Device Pack or Device Library configuration brought in lands as one block on the first free rows below everything. Restore and a whole-profile import keep their places, and so does a Swap's automatic backup of the same profile when you Make it Active. [CHECK: Swap backup, answer 36]
 
 - **The Action Library.** Ready-made actions and saved **flows** (groups of boxes with open ends) are listed in a window and docked beside the chart, in four groups: **Built-in**, **Mine**, **Imported** and **Plain actions**. A flow is one `.gflow` file in the Action Library folder, named from the flow's name. **Save as Flow…** keeps the selected boxes. **Export Flow…** and **Import Flow…** share a flow as a file, and you can drop a `.gflow` file from File Explorer. **Rename…**, **Edit Description…** and **Show in Folder** are on a flow's menu. Nine starter flows come with the program. [CHECK: Stage 2 merge; confirm the starter flows' names against the built program]
 
