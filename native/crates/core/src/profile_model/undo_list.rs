@@ -356,10 +356,10 @@ impl ProfileModel {
         } else {
             list.redo.pop()
         };
-        let Some(step) = popped else {
+        let Some(mut step) = popped else {
             return Ok(None);
         };
-        let played = match &step.change {
+        let played = match &mut step.change {
             Change::Model { change, page, .. } => {
                 self.play_model_step(step.place, change, page.as_ref(), back)
             }
@@ -389,11 +389,13 @@ impl ProfileModel {
     }
 
     /// A model step: its profile part put back, then its page part, if any, through the restore
-    /// of `place` (one step, both halves). Nothing is played when either can't be.
+    /// of `place` (one step, both halves). Nothing is played when either can't be. A box the
+    /// play lets go of (held before it, held by nothing after it) goes too, and the step keeps it
+    /// as one of its parts, so the other play puts it back (16 S91).
     fn play_model_step(
         &mut self,
         place: StepPlace,
-        change: &ModelChange,
+        change: &mut ModelChange,
         page: Option<&PagePart>,
         back: bool,
     ) -> Result<UndoOutcome, NotPlayed> {
@@ -401,7 +403,11 @@ impl ProfileModel {
         if page.is_some() && !self.binding_undo.restores.contains_key(&place) {
             return Err(no_restore(place));
         }
+        let held_before = self.held_boxes();
         self.put_back_change(change, back, Play::UndoRedo);
+        // 16 S91: a box nothing holds after the play goes too, and the step keeps it (Redo puts
+        // it back).
+        self.let_go_of_unheld(change, &held_before, back);
         match page {
             Some(part) => self.restore_page(place, part.side(back)),
             None => Ok(UndoOutcome::Model),

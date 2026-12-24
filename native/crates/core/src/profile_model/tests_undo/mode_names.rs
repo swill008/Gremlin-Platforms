@@ -300,14 +300,16 @@ fn a_change_mode_retargeted_to_a_deleted_mode_loses_its_step_to_the_delete() {
     });
 }
 
-/// Blocker 1, shape (b): a Change Mode box targeting Fight is added after box d (d's connection
-/// to it in the same step), then Fight is deleted; the box stays (the Default binding reaches it
-/// through d). The Undo puts back nothing that names Fight, so the whole step stays and takes
-/// the box away with d's connection: no half step, no box left that nothing holds. Fails on the
-/// old rule: the Change Mode part went, and the Undo left it in the library with nothing
-/// holding it.
+/// Blocker 1, shape (b), under 04 S46 as approved: a Change Mode box targeting Fight is added
+/// after box d (d's connection to it in the same step), then Fight is deleted. The delete takes
+/// the Fight target out of the box, which stays (the Default binding reaches it through d), so
+/// the box's part is one the delete changed and goes; d's part stays. The Undo takes d's
+/// connection away, and the box, which nothing holds after that, goes too (16 S91, the user:
+/// "a box nothing holds after the play goes"): the gesture is undone in full and no box is left
+/// that nothing holds. Redo puts both back. Fails on the code before: the Undo left the box,
+/// held by nothing.
 #[test]
-fn an_added_change_mode_box_to_a_deleted_mode_is_taken_away_by_its_undo() {
+fn an_added_change_mode_box_to_a_deleted_mode_goes_with_its_undo_and_comes_back_on_redo() {
     with_mode_kinds(|| {
         let mut m = ProfileModel::new();
         m.add_mode("Fight").unwrap();
@@ -325,14 +327,29 @@ fn an_added_change_mode_box_to_a_deleted_mode_is_taken_away_by_its_undo() {
         })
         .unwrap();
         m.delete_mode("Fight").unwrap();
-        assert!(
-            m.doc.action("cm").is_some(),
-            "the Default binding reaches it"
-        );
+        let emptied = m
+            .doc
+            .action("cm")
+            .cloned()
+            .expect("the Default binding reaches it");
+        assert!(crate::action_registry::modes_named(&emptied).is_empty());
+        let to = |m: &ProfileModel| -> Vec<String> {
+            connections_of(m.doc.action("d").unwrap())
+                .into_iter()
+                .map(|c| c.to)
+                .collect()
+        };
         assert_eq!(m.binding_undo_label().as_deref(), Some("Add cm"));
         assert_eq!(m.binding_undo(), MODEL);
-        assert!(m.doc.action("cm").is_none());
-        assert!(connections_of(m.doc.action("d").unwrap()).is_empty());
+        assert!(to(&m).is_empty(), "d's connection is taken away");
+        assert!(m.doc.action("cm").is_none(), "nothing holds it: it goes");
+        assert_eq!(m.binding_redo(), MODEL);
+        assert_eq!(to(&m), ["cm"]);
+        assert_eq!(
+            m.doc.action("cm").cloned(),
+            Some(emptied),
+            "as the delete left it"
+        );
     });
 }
 

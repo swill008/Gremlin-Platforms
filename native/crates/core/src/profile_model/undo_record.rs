@@ -925,6 +925,66 @@ impl ProfileModel {
         Ok(())
     }
 
+    /// The boxes the profile holds now ([`FlowGraph::held`]).
+    pub(super) fn held_boxes(&mut self) -> HashSet<String> {
+        self.sync();
+        FlowGraph::of(&self.doc).held().into_iter().collect()
+    }
+
+    /// 16 S91 (the user, spec pass 6: "a box nothing holds after the play goes"): after one side
+    /// of `change` was played, every box the play let go of (in `held_before`, held by nothing
+    /// now, not one of the change's own boxes) goes too, and the change keeps it as a part
+    /// (`back`, an Undo: its `before` is none, its `after` the box as it was), so the other play
+    /// puts it back with its side tables.
+    pub(super) fn let_go_of_unheld(
+        &mut self,
+        change: &mut ModelChange,
+        held_before: &HashSet<String>,
+        back: bool,
+    ) {
+        let held = self.held_boxes();
+        let own: HashSet<&str> = change.boxes.iter().map(|c| c.key.as_str()).collect();
+        let gone: Vec<(String, Held<Element>)> = self
+            .doc
+            .library
+            .iter()
+            .enumerate()
+            .filter_map(|(at, b)| {
+                let id = b.attribute("id")?;
+                let let_go = held_before.contains(id) && !held.contains(id) && !own.contains(id);
+                let_go.then(|| {
+                    let item = b.clone();
+                    (id.to_owned(), Held { at, item })
+                })
+            })
+            .collect();
+        if gone.is_empty() {
+            return;
+        }
+        let tables = SideTables {
+            obj_gen: &self.obj_gen,
+            made_types: &self.made_types,
+            bound_types: &self.bound_types,
+        };
+        for (key, held) in &gone {
+            let had = tables.of(key);
+            let (before, after, sides) = if back {
+                (None, Some(held.clone()), (BoxTables::default(), had))
+            } else {
+                (Some(held.clone()), None, (had, BoxTables::default()))
+            };
+            change.tables.insert(key.clone(), sides);
+            change.boxes.push(Changed {
+                key: key.clone(),
+                before,
+                after,
+            });
+        }
+        let ids: HashSet<String> = gone.into_iter().map(|(key, _)| key).collect();
+        self.remove_boxes(&ids);
+        self.note_edit();
+    }
+
     /// Puts one side of the change back (`back`: before): the changed inputs and boxes go, then
     /// that side's come back in their places, lowest first, so the lists read as they did. Each
     /// changed box's side tables (U-12: the input type it was made with, the one its binding
