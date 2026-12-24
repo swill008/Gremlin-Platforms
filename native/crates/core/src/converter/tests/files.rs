@@ -15,10 +15,23 @@ use crate::converter::{
     Progress, Report, OLD_FOLDER,
 };
 use crate::data_folder::DataFolders;
+use crate::profile_model::{LoadContext, ProfileModel};
 use crate::stores::RecoveryCopy;
 
+/// An old profile with the settings the program needs to open it once converted (H9): the
+/// builder's `<settings/>` is itself one the program refuses ("Element settings has no
+/// subelement with name startup-mode").
+fn profile_that_opens(version: u32, inputs: &[String], actions: &[String]) -> String {
+    profile(version, inputs, actions).replacen(
+        "<settings/>",
+        "<settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings>",
+        1,
+    )
+}
+
 fn good_profile() -> String {
-    profile(
+    profile_that_opens(
         16,
         &[input("button", "1", "Default", &["r1"])],
         &[
@@ -303,7 +316,7 @@ fn a_second_conversion_of_the_same_place_keeps_the_earlier_original() {
     let (first, _) = world.run(&plan, &ports);
     assert!(first.converted.iter().any(|(i, _)| i.shown == "good.xml"));
     // Another old copy of good.xml (its button maps to vJoy button 2) put back in its place.
-    let older = profile(
+    let older = profile_that_opens(
         16,
         &[input("button", "1", "Default", &["r1"])],
         &[
@@ -509,6 +522,169 @@ fn a_failed_part_write_leaves_the_file_in_its_place() {
     assert!(part_files(&world.data.profiles_dir()).is_empty());
 }
 
+/// H9 (Q3), 16 S292, S296: the smallest old files whose conversion passed the check but which the
+/// program then refused to open, kept as found in `converter/testdata/`: an old action with no
+/// type (`cases/hand/H9-old-action-with-no-type.xml`) and old settings with nothing in them
+/// (`cases/conv_refused-output-002.xml`).
+const H9_NO_TYPE: &str = "h9_action_no_type_v16.xml";
+const H9_EMPTY_SETTINGS: &str = "h9_empty_settings_v16.xml";
+
+/// A data folder with the two H9 profiles and one good profile, run through Save Zip and Convert.
+fn h9_run(ports: &TestPorts) -> (Dir, DataFolders, Report) {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let profiles = data.profiles_dir();
+    std::fs::create_dir_all(&profiles).expect("folder");
+    std::fs::write(profiles.join("no type.xml"), fixture(H9_NO_TYPE)).expect("written");
+    std::fs::write(profiles.join("no settings.xml"), fixture(H9_EMPTY_SETTINGS)).expect("written");
+    write(&profiles.join("good.xml"), &good_profile());
+    let plan = scan(&data, ports);
+    let shown: Vec<&str> = plan.profiles.iter().map(|i| i.shown.as_str()).collect();
+    assert_eq!(shown, ["good.xml", "no settings.xml", "no type.xml"]);
+    let out = dir.0.join("Documents");
+    std::fs::create_dir_all(&out).expect("folder");
+    let report = run(&plan, &out.join("old layout.zip"), ports, &|_| {});
+    assert_eq!(report.zip_problem, None);
+    (dir, data, report)
+}
+
+fn opens(text: &str) -> Result<(), String> {
+    ProfileModel::load_python(text, None, &LoadContext::default())
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// H9, 16 S296: a converted file the program's own reader refuses is not swapped in: the original
+/// stays in its place byte for byte, nothing of it goes to the Old layout folder, no part file is
+/// left, and the report lists it with the reader's reason. The good file is still swapped in.
+#[test]
+fn a_converted_file_the_program_wont_open_is_not_swapped_in() {
+    let ports = TestPorts::default();
+    let (_dir, data, report) = h9_run(&ports);
+    let profiles = data.profiles_dir();
+    let why = |shown: &str| {
+        report
+            .failed
+            .iter()
+            .find(|(i, _)| i.shown == shown)
+            .map(|(_, why)| why.clone())
+            .unwrap_or_else(|| panic!("{shown} is listed as failed: {report:?}"))
+    };
+    let no_type = why("no type.xml");
+    assert!(
+        no_type.contains("Incomplete library action specification"),
+        "the reader's reason: {no_type}"
+    );
+    let no_settings = why("no settings.xml");
+    assert!(
+        no_settings.contains("Element settings has no subelement with name startup-mode"),
+        "the reader's reason: {no_settings}"
+    );
+    assert_eq!(
+        std::fs::read(profiles.join("no type.xml")).expect("in its place"),
+        fixture(H9_NO_TYPE),
+        "the original stays byte for byte"
+    );
+    assert_eq!(
+        std::fs::read(profiles.join("no settings.xml")).expect("in its place"),
+        fixture(H9_EMPTY_SETTINGS),
+        "the original stays byte for byte"
+    );
+    let kept = PathBuf::from(data.data_folder())
+        .join(OLD_FOLDER)
+        .join("profiles");
+    assert!(!kept.join("no type.xml").exists());
+    assert!(!kept.join("no settings.xml").exists());
+    assert!(part_files(&profiles).is_empty());
+
+    let converted: Vec<&str> = report
+        .converted
+        .iter()
+        .map(|(i, _)| i.shown.as_str())
+        .collect();
+    assert_eq!(converted, ["good.xml"]);
+    let good = read(&profiles.join("good.xml"));
+    assert!(!is_old_layout_profile(&good));
+    opens(&good).expect("the good file is swapped in and opens");
+    assert_eq!(read(&kept.join("good.xml")), good_profile());
+}
+
+/// H9: the old fixtures (the app's converter tests use `raw_xml_v16.xml`) are still converted and
+/// swapped in, and each opens with the program's own reader.
+#[test]
+fn the_old_fixtures_are_still_swapped_in_and_open() {
+    let names = [
+        "actions_all_v16.xml",
+        "devices_mixed_v16.xml",
+        "empty_v16.xml",
+        "raw_xml_v16.xml",
+    ];
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let profiles = data.profiles_dir();
+    std::fs::create_dir_all(&profiles).expect("folder");
+    for name in names {
+        std::fs::write(profiles.join(name), fixture(name)).expect("written");
+    }
+    let ports = TestPorts::default();
+    let plan = scan(&data, &ports);
+    let out = dir.0.join("Documents");
+    std::fs::create_dir_all(&out).expect("folder");
+    let report = run(&plan, &out.join("old layout.zip"), &ports, &|_| {});
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert_eq!(report.converted.len(), names.len());
+    for name in names {
+        let text = read(&profiles.join(name));
+        assert!(!is_old_layout_profile(&text), "{name} is swapped in");
+        opens(&text).unwrap_or_else(|e| panic!("{name} opens: {e}"));
+    }
+}
+
+/// H9, 16 S296: the next start lists the refused files again, still old, and only them.
+#[test]
+fn a_refused_file_is_listed_again_at_the_next_start() {
+    let ports = TestPorts::default();
+    let (_dir, data, _) = h9_run(&ports);
+    let again = scan(&data, &ports);
+    let shown: Vec<&str> = again.profiles.iter().map(|i| i.shown.as_str()).collect();
+    assert_eq!(shown, ["no settings.xml", "no type.xml"]);
+}
+
+/// H9, 16 S296: a recovery copy whose profile the program's reader refuses (Restore reads it as a
+/// profile) is not swapped in either, with the reader's reason.
+#[test]
+fn a_recovery_copy_the_program_wont_open_is_not_swapped_in() {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let root = PathBuf::from(data.data_folder());
+    let copy = RecoveryCopy {
+        path: data
+            .profiles_dir()
+            .join("no type.xml")
+            .display()
+            .to_string(),
+        saved_at: "2026-12-23T10:00:00".to_owned(),
+        xml: String::from_utf8(fixture(H9_NO_TYPE)).expect("text"),
+    };
+    let at = root.join("recovery").join("one.json");
+    write(&at, &copy.write());
+    let before = std::fs::read(&at).expect("written");
+    let ports = TestPorts::default();
+    let plan = scan(&data, &ports);
+    assert_eq!(plan.recovery.len(), 1);
+    let out = dir.0.join("Documents");
+    std::fs::create_dir_all(&out).expect("folder");
+    let report = run(&plan, &out.join("old layout.zip"), &ports, &|_| {});
+    assert!(report.converted.is_empty(), "{report:?}");
+    let (_, why) = report.failed.first().expect("listed as failed");
+    assert!(
+        why.contains("Incomplete library action specification"),
+        "the reader's reason: {why}"
+    );
+    assert_eq!(std::fs::read(&at).expect("in its place"), before);
+    assert!(part_files(&root.join("recovery")).is_empty());
+}
+
 /// E-2, 16 S291: every part file, the zip's too, is flushed to the disk before it is renamed.
 #[test]
 fn every_part_file_is_flushed_before_its_rename() {
@@ -587,7 +763,7 @@ fn osc_world() -> (World, PathBuf) {
     let world = World::new();
     let profiles = world.data.profiles_dir();
     for (name, button) in [("shared.xml", 1), ("shared copy.xml", 5)] {
-        let text = profile(
+        let text = profile_that_opens(
             16,
             &[
                 input("button", "1", "Default", &["r1"]),
