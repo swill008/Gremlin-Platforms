@@ -109,9 +109,7 @@ impl HostWorld for ProgramWorld {
     }
 
     fn to_recycle_bin(&self, folder: &Path) -> Result<(), String> {
-        crate::recycle_bin::recycle(folder).map_err(|error| {
-            format!("The plugin's folder could not go to the Recycle Bin: {error}")
-        })
+        folder_to_recycle_bin(folder)
     }
 
     fn say(&self, text: &str) {
@@ -248,6 +246,13 @@ impl ProgramWorld {
             .map(|d| d.joystick_devices())
             .unwrap_or_default()
     }
+}
+
+/// A plugin's **Remove…**: its folder to the one Recycle Bin owner ([`crate::recycle_bin`]), with
+/// the plugin's own words around a refusal.
+pub(crate) fn folder_to_recycle_bin(folder: &Path) -> Result<(), String> {
+    crate::recycle_bin::recycle(folder)
+        .map_err(|error| format!("The plugin's folder could not go to the Recycle Bin: {error}"))
 }
 
 /// One device for a plugin (`HostWorld::devices`): `{guid, name, vid, pid, plugged, isVjoy,
