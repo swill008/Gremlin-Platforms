@@ -273,6 +273,7 @@ fn factory() -> ActionFactory {
     f.register("condition", true_condition);
     f.register("tempo", long_tempo);
     f.register("map-to-xbox", quiet);
+    f.register("map-to-keyboard", quiet);
     f.register("wait", rounds);
     f.register("hold", hold);
     f.register("unfinished", unfinished);
@@ -602,6 +603,33 @@ fn a_false_condition_gives_condition_false_in_the_path_record() {
         detail.contains("false-condition (stopped here: button 9 is pressed (nothing on false))"),
         "{detail}"
     );
+}
+
+/// 13 S147, 06 S196: a press through a Map to vJoy and a Map to Keyboard lists both outputs in
+/// the order the boxes ran. Fails on the old code: the list named vJoy and Xbox outputs only,
+/// so the key was left out (`["vJoy 1 button 1"]`).
+#[test]
+fn the_outputs_list_every_output_box_that_ran_in_walk_order() {
+    let key = "<action id=\"kb\" type=\"map-to-keyboard\"><input>\
+        <property type=\"int\"><name>scan-code</name><value>118</value></property>\
+        <property type=\"bool\"><name>is-extended</name><value>False</value></property>\
+        </input></action>";
+    let p = profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "out"), ("c2", "kb")])])],
+        &[vjoy_button("out"), key.to_owned()],
+    );
+    let own = Arc::new(Observers::new());
+    let watch = Watch::of(OWN, true);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, _clock, t) = own_on_input_thread(&p, &own);
+    lock(&w).process_event(button(OWN, 1, true));
+    let records = watch.records();
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].outputs, ["vJoy 1 button 1", "Keyboard F24"]);
+    let explained = lock(&w).explain(OWN, "button 1", None).unwrap();
+    assert_eq!(explained.outputs, ["vJoy 1 button 1", "Keyboard F24"]);
+    assert!(t.stop(LONG).unwrap());
 }
 
 /// 06 S196: a binding that sends to an Xbox pad has no claim step (Xbox outputs have no
