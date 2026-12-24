@@ -392,3 +392,26 @@ fn several_cut_off_boxes_and_a_loop_of_them_are_kept_with_one_lane_each_part() {
     );
     assert_stable(&model.xml_text());
 }
+
+/// F1-F3, the lead's call: two boxes with one id stay refused, even when a start has that id
+/// too (the repair leaves such an id alone, so the load still refuses it).
+#[test]
+fn two_boxes_with_one_id_are_still_refused_even_when_a_start_has_it() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let text = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{stick}\
+         </device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"s\"><behavior>button</behavior><connect id=\"c\" to=\"s\"/></binding>\
+         </input></inputs><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><library>\
+         <action id=\"s\" type=\"zz\"/><action id=\"s\" type=\"zz\"/></library><modes>\
+         <mode>Default</mode></modes><scripts/><devices/></profile>"
+    );
+    let error = ProfileModel::load(&text, None, &LoadContext::default())
+        .err()
+        .map(|e| e.to_string());
+    assert_eq!(
+        error.as_deref(),
+        Some("Duplicate library action entry with id 's'")
+    );
+}

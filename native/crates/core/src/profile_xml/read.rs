@@ -4,7 +4,7 @@
 //! 17 is read (04 S25); the older layouts are refused with [`GremlinError::old_layout`].
 
 use crate::error::{already_new_layout_sentence, ErrorText, GremlinError, Result};
-use crate::flow::xml::{connections_of, for_each_id, place_of};
+use crate::flow::xml::{connections_of, for_each_id, fresh_duplicate_ids, place_of, FreshIds};
 use crate::profile_model::normalize_uuid;
 
 use super::{
@@ -36,13 +36,31 @@ pub fn read(text: &str) -> Result<Profile> {
 /// modes, a parent that isn't in the profile or makes a loop (gripe 87: said on screen, and
 /// also written to the system log).
 pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
+    read_mended(text, None).map(|(profile, warnings, _)| (profile, warnings))
+}
+
+/// [`read_with_warnings`] for the load: the duplicate-id repair ([`fresh_duplicate_ids`], the
+/// one owner on every way in) runs on the blocks as read, with fresh ids from `new_id`, and what
+/// it did comes back for the load report (post-C batch 1, F1-F3).
+pub fn read_with_fresh_ids(
+    text: &str,
+    new_id: &mut dyn FnMut() -> String,
+) -> Result<(Profile, Vec<String>, FreshIds)> {
+    read_mended(text, Some(new_id))
+}
+
+fn read_mended(
+    text: &str,
+    new_id: Option<&mut dyn FnMut() -> String>,
+) -> Result<(Profile, Vec<String>, FreshIds)> {
     let root = parse_element(text)?;
     let version = readable_version(&root)?;
     let warnings = mode_warnings(&root);
     for warning in &warnings {
         log::warn!(target: "system", "{warning}");
     }
-    Ok((read_root(&root, version)?, warnings))
+    let (profile, fresh) = read_root(&root, version, new_id)?;
+    Ok((profile, warnings, fresh))
 }
 
 /// The warnings of reading the mode list.
@@ -137,14 +155,26 @@ pub fn is_new_layout(root: &Element) -> bool {
             .any(|action| action.child("connect").is_some() || action.child("lane").is_some())
 }
 
-fn read_root(root: &Element, version: u32) -> Result<Profile> {
+fn read_root(
+    root: &Element,
+    version: u32,
+    new_id: Option<&mut dyn FnMut() -> String>,
+) -> Result<(Profile, FreshIds)> {
     let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
     let mut library: Vec<Element> = sections("library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action").cloned())
         .collect();
     library.iter_mut().for_each(canonical_ids);
+    let mut nodes: Vec<Element> = sections("inputs")
+        .flat_map(|s| s.elements().filter(|e| e.tag == "input").cloned())
+        .collect();
+    nodes.iter_mut().for_each(canonical_ids);
+    let fresh = match new_id {
+        Some(new_id) => fresh_duplicate_ids(&mut nodes, &mut library, new_id),
+        None => FreshIds::default(),
+    };
     let mut inputs = Vec::new();
-    for node in sections("inputs").flat_map(|s| s.elements().filter(|e| e.tag == "input")) {
+    for node in &nodes {
         inputs.push(read_input(node)?);
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
@@ -157,7 +187,7 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
             })
         })
         .collect::<Result<Vec<_>>>()?;
-    Ok(Profile {
+    let profile = Profile {
         version,
         inputs,
         settings: root
@@ -171,7 +201,8 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
             .cloned()
             .unwrap_or_else(|| Element::new("scripts")),
         devices,
-    })
+    };
+    Ok((profile, fresh))
 }
 
 /// RF-5, the one owner: every id of a box, a start or a connection is made canonical

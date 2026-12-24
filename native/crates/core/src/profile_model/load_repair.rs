@@ -6,94 +6,23 @@
 
 use super::*;
 
-/// F1, F2, F3 (the lead: "keep both"): an id that two holders have gets a fresh one for the
-/// later holder, in file order, through the one list of ids ([`crate::flow::xml`]). A second
-/// start with a start's id; a box with a start's id (the connections that name the box follow
-/// it, as a `to` names only a box; a `<lane binding>` names a start and stays); a second
-/// connection with the same id inside one box or one start. Two boxes with one id stay
-/// refused by the load ("Duplicate library action entry"). The one line of the load report,
-/// naming the controls whose bindings hold them (a box no input reaches by its label); None
-/// when no id was given twice.
-pub(super) fn fresh_duplicate_ids(
-    doc: &mut Profile,
-    new_id: &mut dyn FnMut() -> String,
-) -> Option<String> {
-    let mut total = 0;
+/// F1, F2, F3: the load report's line for what the reader's duplicate-id repair did
+/// ([`crate::flow::fresh_duplicate_ids`], the one owner on every way in): the lead's words
+/// ([`crate::flow::fresh_ids_line`]), naming the controls whose bindings hold the starts and
+/// boxes it touched (a box no input reaches by its label), as the missing-connection line
+/// names them. None when no id was given anew.
+pub(super) fn fresh_ids_report(doc: &Profile, fresh: &crate::flow::FreshIds) -> Option<String> {
+    if fresh.count == 0 {
+        return None;
+    }
     let mut names: Vec<String> = Vec::new();
-    let mut starts: HashSet<String> = HashSet::new();
-    for input in &mut doc.inputs {
-        let mut moved = 0;
-        for binding in &mut input.bindings {
-            if !starts.insert(binding.id.clone()) {
-                let fresh = new_id();
-                binding.id.clone_from(&fresh);
-                for connection in &mut binding.connections {
-                    connection.from.clone_from(&fresh);
-                }
-                starts.insert(fresh);
-                moved += 1;
-            }
-            let mut seen: HashSet<String> = HashSet::new();
-            for connection in &mut binding.connections {
-                if !seen.insert(connection.id.clone()) {
-                    connection.id = new_id();
-                    seen.insert(connection.id.clone());
-                    moved += 1;
-                }
-            }
-        }
-        if moved > 0 {
-            total += moved;
+    for input in &doc.inputs {
+        if input.bindings.iter().any(|b| fresh.starts.contains(&b.id)) {
             push_once(&mut names, missing_input_name(input));
         }
     }
-    let mut renamed: HashMap<String, String> = HashMap::new();
-    let mut holders: Vec<String> = Vec::new();
-    for action in &mut doc.library {
-        let Some(id) = action.attribute("id").map(str::to_owned) else {
-            continue;
-        };
-        let mut moved = crate::flow::fresh_repeated_connection_ids(action, new_id);
-        let mut own = id.clone();
-        if starts.contains(&id) {
-            own = new_id();
-            action.set_attribute("id", &own);
-            renamed.insert(id, own.clone());
-            moved += 1;
-        }
-        if moved > 0 {
-            total += moved;
-            holders.push(own);
-        }
-    }
-    if !renamed.is_empty() {
-        for action in &mut doc.library {
-            crate::flow::remap_box_names(action, &renamed);
-        }
-        for binding in doc.inputs.iter_mut().flat_map(|i| &mut i.bindings) {
-            for connection in &mut binding.connections {
-                if let Some(new) = renamed.get(&connection.to) {
-                    connection.to.clone_from(new);
-                }
-            }
-        }
-    }
-    if total == 0 {
-        return None;
-    }
-    name_boxes(doc, &holders, &mut names);
-    Some(if total == 1 {
-        format!(
-            "1 box or connection had the same id as another; it was given a new id and kept: {}.",
-            names.join(", ")
-        )
-    } else {
-        format!(
-            "{total} boxes or connections had the same id as others; they were given new ids \
-             and kept: {}.",
-            names.join(", ")
-        )
-    })
+    name_boxes(doc, &fresh.boxes, &mut names);
+    crate::flow::fresh_ids_line(fresh.count, &names)
 }
 
 /// F4 (the lead: "follow 04 S14 ('written too')"): every box the file holds that nothing reaches

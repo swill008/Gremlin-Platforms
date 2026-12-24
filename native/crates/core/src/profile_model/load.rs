@@ -74,8 +74,13 @@ impl ProfileModel {
                 .ok_or_else(|| profile_error("Missing settings node in profile."))?;
             Settings::check_element(settings)?;
         }
-        let (mut doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
         let mut model = Self::new_in(ctx);
+        // F1, F2, F3 (post-C batch 1): the reader gives an id that two starts, a start and a
+        // box, or two connections of one box or start have anew to the later one (the one
+        // owner, flow::fresh_duplicate_ids), so nothing is lost and the leave-out below takes
+        // only the dangling connection; it is said in one line.
+        let (mut doc, mode_warnings, fresh) =
+            profile_xml::read_with_fresh_ids(text, &mut *model.new_id)?;
         model.fpath = fpath;
         model.settings = Settings::from_element(&doc.settings);
         let entries: Vec<&Element> = doc.library.iter().collect();
@@ -103,10 +108,7 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
-        // F1, F2, F3 (post-C batch 1): an id that two starts, a start and a box, or two
-        // connections of one box have is given anew to the later one, said in one line, so
-        // nothing is lost and the leave-out below takes only the dangling connection.
-        if let Some(text) = load_repair::fresh_duplicate_ids(&mut doc, &mut *model.new_id) {
+        if let Some(text) = load_repair::fresh_ids_report(&doc, &fresh) {
             model.load_warnings.push(text);
         }
         // 05 S67, 04 S26: a connection to a box the file doesn't have is left out and told once;

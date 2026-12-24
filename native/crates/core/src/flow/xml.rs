@@ -290,7 +290,8 @@ pub struct FreshIds {
 ///   start and stays;
 /// - a second `<connect>` with the same id inside one box or one start.
 ///
-/// Two boxes with one id are not mended here: every way in refuses them as before.
+/// Two boxes with one id are not mended here (not even when a start has it too): every way in
+/// refuses them as before.
 pub fn fresh_duplicate_ids(
     starts: &mut [Element],
     boxes: &mut [Element],
@@ -327,11 +328,16 @@ pub fn fresh_duplicate_ids(
             }
         }
     }
+    // A box id that two boxes have is left as it is, so the way in still refuses it.
+    let mut box_ids: HashMap<String, usize> = HashMap::new();
+    for id in boxes.iter().filter_map(|a| a.attribute("id")) {
+        *box_ids.entry(id.to_owned()).or_default() += 1;
+    }
     let mut renamed: HashMap<String, String> = HashMap::new();
     for action in boxes.iter_mut() {
         let mut moved = fresh_repeated_connection_ids(action, new_id);
         let id = action.attribute("id").map(str::to_owned);
-        if let Some(id) = id.filter(|id| seen.contains(id)) {
+        if let Some(id) = id.filter(|id| seen.contains(id) && box_ids.get(id) == Some(&1)) {
             let fresh = new_id();
             action.set_attribute("id", &fresh);
             renamed.insert(id, fresh);
