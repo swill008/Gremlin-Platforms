@@ -19,6 +19,9 @@ pub(super) enum LoadRefusal {
     Gremlin(crate::error::ErrorText),
     /// A `ValueError` with a text made for the row.
     Text(String),
+    /// A uid (in the canonical case) an earlier row has: `from_rows` names the reason
+    /// (`logical_rows::same_uid_reason`).
+    SameUid(String),
 }
 
 impl LoadRefusal {
@@ -26,6 +29,7 @@ impl LoadRefusal {
         match self {
             Self::Value(t) => (*t).to_owned(),
             Self::Text(t) => t.clone(),
+            Self::SameUid(_) => crate::logical_rows::SAME_UID_REASON.to_owned(),
             // The note says the reason in plain words, as the OSC note does.
             Self::Gremlin(t) => t.as_str().to_owned(),
         }
@@ -108,9 +112,7 @@ pub(super) fn load_row(
     }
     let [label, user_label, _, uid] = texts;
     if !uid.is_empty() && kept.iter().any(|c| c.uid == uid) {
-        return Err(LoadRefusal::Value(
-            "a control with the same uid is already there",
-        ));
+        return Err(LoadRefusal::SameUid(uid));
     }
     if !label.is_empty() && labels.contains_key(&label) {
         return Err(LoadRefusal::Gremlin(crate::error::ErrorText::made(
@@ -290,15 +292,22 @@ impl LogicalDevice {
         let mut labels: HashMap<String, (InputType, u32)> = HashMap::new();
         let mut names = HashMap::new();
         let mut warnings = Vec::new();
+        let mut kept = Vec::new();
         for (index, row) in rows.iter().enumerate() {
             match load_row(row, &controls, &mut labels, &mut names) {
-                Ok(control) => controls.push(control),
+                Ok(control) => {
+                    controls.push(control);
+                    kept.push(index);
+                }
                 Err(error) => {
-                    let warning = format!(
-                        "Logical Device control {} skipped: {}. It is kept in the file as it is.",
-                        crate::logical_rows::skipped_name(index, row),
-                        error.shown()
-                    );
+                    use crate::logical_rows::{first_with_uid, same_uid_reason, skipped_line};
+                    let reason = match &error {
+                        LoadRefusal::SameUid(uid) => {
+                            same_uid_reason(row, first_with_uid(rows, &kept, uid))
+                        }
+                        other => other.shown(),
+                    };
+                    let warning = skipped_line(index, row, &reason);
                     log::warn!(target: "system", "{warning}");
                     warnings.push(warning);
                 }

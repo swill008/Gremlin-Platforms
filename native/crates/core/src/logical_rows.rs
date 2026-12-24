@@ -85,6 +85,49 @@ pub(crate) fn skipped_name(index: usize, entry: &Value) -> String {
     }
 }
 
+/// The one note for a control a load of the Logical Device file skips, from both loads (the
+/// editor's rows, [`LogicalRows::load_dict`], and the Run's, `wiring::LogicalDevice::from_rows`):
+/// "Logical Device control Button 8 skipped: <reason>. It is kept in the file as it is."
+pub(crate) fn skipped_line(index: usize, entry: &Value, reason: &str) -> String {
+    format!(
+        "Logical Device control {} skipped: {reason}. It is kept in the file as it is.",
+        skipped_name(index, entry)
+    )
+}
+
+/// Today's reason for a control whose uid an earlier control already has.
+pub(crate) const SAME_UID_REASON: &str = "a control with the same uid is already there";
+
+/// Why a control whose uid (in the canonical case, `pack_refs::canonical_logical_uid`) an
+/// earlier control of the file has is skipped, for both loads: `first` is that earlier
+/// control's place and entry. Its uid as written differs only in capitals: the reason names
+/// it ("its uid differs from Button 7's only in capitals, so it is the same uid"); the same
+/// text, or no earlier control of the file (a fresh uid made at load), is today's reason.
+pub(crate) fn same_uid_reason(entry: &Value, first: Option<(usize, &Value)>) -> String {
+    let written = |e: &Value| e.get("uid").and_then(Value::as_str).map(str::to_owned);
+    match first {
+        Some((at, earlier)) if written(earlier) != written(entry) => format!(
+            "its uid differs from {}'s only in capitals, so it is the same uid",
+            skipped_name(at, earlier)
+        ),
+        _ => SAME_UID_REASON.to_owned(),
+    }
+}
+
+/// The earlier control of the file, of those a load kept (`kept`: their places), whose uid is
+/// `uid` in the canonical case.
+pub(crate) fn first_with_uid<'a>(
+    rows: &'a [Value],
+    kept: &[usize],
+    uid: &str,
+) -> Option<(usize, &'a Value)> {
+    kept.iter().map(|&at| (at, &rows[at])).find(|(_, e)| {
+        e.get("uid")
+            .and_then(Value::as_str)
+            .is_some_and(|u| crate::pack_refs::canonical_logical_uid(u) == uid)
+    })
+}
+
 /// `InputType.to_string(kind).capitalize()`.
 fn kind_title(kind: InputType) -> &'static str {
     match kind {
@@ -259,6 +302,9 @@ pub type RowsResult<T> = Result<T, RowsError>;
 enum LoadFail {
     Value(String),
     Gremlin(RowError),
+    /// A uid (in the canonical case) an earlier control has: the load names the reason
+    /// ([`same_uid_reason`]).
+    SameUid(String),
 }
 
 /// What a layout's control holds, read but not made.
@@ -278,6 +324,7 @@ impl LoadFail {
             Self::Value(text) => text.clone(),
             // The note says the reason in plain words, as the OSC note does.
             Self::Gremlin(e) => e.value.clone(),
+            Self::SameUid(_) => SAME_UID_REASON.to_owned(),
         }
     }
 }
@@ -1010,17 +1057,22 @@ impl LogicalRows {
         let mut skipped = Vec::new();
         let mut warnings = Vec::new();
         let mut moved = Vec::new();
+        let mut kept = Vec::new();
         for (index, entry) in controls.iter().enumerate() {
             match self.load_entry(entry, &claimed) {
-                Ok(Some(line)) => moved.push(line),
-                Ok(None) => {}
+                Ok(line) => {
+                    kept.push(index);
+                    moved.extend(line);
+                }
                 Err(error) => {
                     skipped.push((index, entry.clone()));
-                    warnings.push(format!(
-                        "Logical Device control {} skipped: {}. It is kept in the file as it is.",
-                        skipped_name(index, entry),
-                        error.shown()
-                    ));
+                    let reason = match &error {
+                        LoadFail::SameUid(uid) => {
+                            same_uid_reason(entry, first_with_uid(controls, &kept, uid))
+                        }
+                        other => other.shown(),
+                    };
+                    warnings.push(skipped_line(index, entry, &reason));
                 }
             }
         }
@@ -1044,9 +1096,7 @@ impl LogicalRows {
     ) -> Result<Option<String>, LoadFail> {
         let read = Self::read_control(entry)?;
         if !read.uid.is_empty() && self.by_uid(&read.uid).is_some() {
-            return Err(LoadFail::Value(
-                "a control with the same uid is already there".to_owned(),
-            ));
+            return Err(LoadFail::SameUid(read.uid));
         }
         let taken =
             |rows: &Self, n: i64| rows.inputs.iter().any(|r| r.kind == read.kind && r.id == n);

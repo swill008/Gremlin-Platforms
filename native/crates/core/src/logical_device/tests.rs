@@ -735,6 +735,38 @@ fn every_renumbered_control_is_named_in_one_line() {
     take_logs();
 }
 
+/// V2b (the lead's b): two controls whose uids differ only in capitals are one uid (C3's
+/// canonical case), so the second is skipped, and the note names the first; a true duplicate
+/// (the same text) keeps today's note. The editor's load; the Run's is
+/// `wiring::tests::logical::a_uid_that_differs_only_in_capitals_is_named_with_the_first_row`.
+#[test]
+fn a_uid_that_differs_only_in_capitals_is_named_with_the_first_control() {
+    let mut rows = bare_rows();
+    rows.load_dict(
+        &json!({"controls": [
+            {"type": "button", "id": 7, "label": "Button 7", "uid": "AAAAAAAA-0000-4000-8000-00000000000B"},
+            {"type": "button", "id": 8, "label": "Button 8", "uid": "aaaaaaaa-0000-4000-8000-00000000000b"},
+            {"type": "button", "id": 9, "label": "Button 9", "uid": "AAAAAAAA-0000-4000-8000-00000000000B"},
+        ], "groups": []}),
+        false,
+    );
+    assert_eq!(saved_numbers(&rows), [("Button 7".to_owned(), 7)]);
+    assert_eq!(
+        rows.load_warnings,
+        [
+            "Logical Device control Button 8 skipped: its uid differs from Button 7's only in \
+             capitals, so it is the same uid. It is kept in the file as it is.",
+            "Logical Device control Button 9 skipped: a control with the same uid is already \
+             there. It is kept in the file as it is.",
+        ]
+    );
+    assert_eq!(
+        rows.unreadable.iter().map(|(i, _)| *i).collect::<Vec<_>>(),
+        [1, 2]
+    );
+    take_logs();
+}
+
 /// 06 S78: sorting compares names by number, so "Button 2" comes before "Button 10" (a text
 /// sort would put 10, 11 and 12 between 1 and 2), and the same holds for the user's names.
 #[test]

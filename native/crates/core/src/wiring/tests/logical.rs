@@ -117,6 +117,27 @@ fn a_refused_logical_row_logs_its_error_once() {
     );
 }
 
+/// V2b (the lead's b): the Run's load names a uid that differs from an earlier row's only in
+/// capitals with that first row, in the editor's words (one builder,
+/// `logical_rows::same_uid_reason`); a true duplicate keeps today's note.
+#[test]
+fn a_uid_that_differs_only_in_capitals_is_named_with_the_first_row() {
+    use InputType::JoystickButton as B;
+    let (ld, warnings) = load_rows(serde_json::json!([
+        {"type": "button", "id": 7, "label": "Button 7", "uid": "AAAAAAAA-0000-4000-8000-00000000000B"},
+        {"type": "button", "id": 8, "label": "Button 8", "uid": "aaaaaaaa-0000-4000-8000-00000000000b"},
+        {"type": "button", "id": 9, "label": "Button 9", "uid": "AAAAAAAA-0000-4000-8000-00000000000B"}
+    ]));
+    assert_eq!(kept(&ld), vec![(B, 7)]);
+    assert_eq!(
+        warnings,
+        vec![
+            "Logical Device control Button 8 skipped: its uid differs from Button 7's only in capitals, so it is the same uid. It is kept in the file as it is.",
+            "Logical Device control Button 9 skipped: a control with the same uid is already there. It is kept in the file as it is.",
+        ]
+    );
+}
+
 #[test]
 fn load_refuses_duplicate_labels_and_uids_and_renumbers_used_numbers() {
     use InputType::JoystickButton as B;
