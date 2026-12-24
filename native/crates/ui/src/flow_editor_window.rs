@@ -26,7 +26,6 @@ mod tests_items;
 mod tests_library;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -197,11 +196,6 @@ pub struct FlowEditor {
     press: Option<(PathRecord, Duration)>,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
-    /// The places the chart gave the boxes and starts it laid out for the first time (16 S99:
-    /// an item with no place is laid out once and then stays), with the open profile's model
-    /// they are for (`ProfileModel::id`). The next step of this window saves them in the
-    /// profile ([`edit`](Self::edit)); they never mark it changed by themselves.
-    given: RefCell<(u64, HashMap<String, Place>)>,
     out: Vec<Out>,
 }
 
@@ -236,7 +230,6 @@ impl FlowEditor {
             press: None,
             dialog: None,
             chart: RefCell::new(None),
-            given: RefCell::new((0, HashMap::new())),
             out: Vec::new(),
         }
     }
@@ -298,29 +291,15 @@ impl FlowEditor {
         if stale {
             let picked = self.shown_mode(&known.run);
             let built = self.read(|m| {
-                let mut given = self.given.borrow_mut();
-                if given.0 != m.id() {
-                    *given = (m.id(), HashMap::new());
-                }
-                let chart = chart::build(m, &known, &self.view, &picked, &given.1);
-                // Laid out once (16 S99): what was drawn for the first time stays there.
-                given.1.extend(chart.fresh.iter().cloned());
+                let chart = chart::build(m, &known, &self.view, &picked);
+                // Laid out once (16 S99): what was drawn for the first time stays there, kept by
+                // the profile's model whether or not this window stays open.
+                m.keep_first_places(&chart.fresh);
                 chart
             });
             *self.chart.borrow_mut() = built;
         }
         self.chart.borrow().as_ref().map(f)
-    }
-
-    /// The places given to items laid out once ([`given`](Self::given)), for the open profile.
-    fn given_places(&self) -> HashMap<String, Place> {
-        let id = self.read(|m| m.id());
-        let given = self.given.borrow();
-        if id == Some(given.0) {
-            given.1.clone()
-        } else {
-            HashMap::new()
-        }
     }
 
     /// The mode the status bar shows (R8), else the profile's first mode.
@@ -851,34 +830,14 @@ impl FlowEditor {
     // ---- edits: the one step and its answer ------------------------------------------------
 
     /// One named step (16 S77, S86) and its announcement (R6); a refusal sets `refusal` (R3).
-    /// When the edit changes the profile, the places the chart gave items it laid out once (16
-    /// S99) are saved in the same step, so no edit moves them and Undo of the step leaves them
-    /// where they are drawn; an edit that changes nothing makes no step for them.
     fn edit<R>(
         &mut self,
         kind: StepKind,
         label: &str,
         f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
     ) -> Result<R, Refusal> {
-        let given = self.given_places();
         let result = self
-            .read(|m| {
-                m.record_step(StepPlace::FlowEditor, kind, label, |m| {
-                    let edits = m.own_edit_count();
-                    let out = f(m)?;
-                    if m.own_edit_count() != edits {
-                        let saved = gremlin_core::flow_layout::places_of(m.document());
-                        let mut kept: Vec<(&str, Place)> = given
-                            .iter()
-                            .filter(|(id, _)| !saved.contains_key(*id))
-                            .map(|(id, place)| (id.as_str(), *place))
-                            .collect();
-                        kept.sort_by(|a, b| a.0.cmp(b.0));
-                        m.move_boxes(&kept)?;
-                    }
-                    Ok(out)
-                })
-            })
+            .read(|m| m.record_step(StepPlace::FlowEditor, kind, label, f))
             .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())));
         match &result {
             Ok(_) => {

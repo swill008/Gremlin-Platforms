@@ -145,6 +145,11 @@ pub(super) struct Fake {
 }
 
 impl Fake {
+    /// `f` over the open profile's model, as the program does with no editor window open.
+    pub(super) fn with_model<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+        f(&mut self.model.lock().unwrap())
+    }
+
     /// The profile runs (or not).
     pub(super) fn set_running(&self, running: bool) {
         self.running.store(running, Ordering::SeqCst);
@@ -596,8 +601,7 @@ fn moving_a_selected_box_moves_the_selection_as_one_step() {
             y: k2.y + 8
         })
     );
-    // Not selected, not moved: kept where it was first laid out (16 S99), saved with the step.
-    assert_eq!(place("t1"), Some(t1), "not selected, not moved");
+    assert_eq!(place("t1"), None, "not selected, not moved");
     drop(model);
     // The chart's origin turns a drawn place into these numbers (drawn - origin).
     let chart = parsed(&ed.chart_json());

@@ -112,7 +112,7 @@ pub struct Chart {
     /// Each drawn item's drawn place and size, in the order drawn (select_area, Align).
     pub items: Vec<(String, Place, Size)>,
     /// The boxes and starts the chart laid out for the first time (no saved place and none the
-    /// window gave before), each with the saved place it was drawn at (16 S99: laid out once).
+    /// model kept before), each with the saved place it was drawn at (16 S99: laid out once).
     pub fresh: Vec<(String, Place)>,
     /// The drawn starts, in the profile's order.
     pub starts: Vec<StartRef>,
@@ -174,25 +174,21 @@ pub fn shown_of(profile: &Profile, view: &View) -> Shown {
     }
 }
 
-/// The places a layout keeps (16 S96, S99): the saved ones, then those the window gave the items
-/// it laid out once (`given`) for the items still without one.
-pub fn kept_places(doc: &Profile, given: &HashMap<String, Place>) -> HashMap<String, Place> {
-    let mut placed = flow_layout::places_of(doc);
-    for (id, place) in given {
+/// The places a layout keeps (16 S96, S99): the saved ones, then the places items were first
+/// laid out at (the model's, `ProfileModel::first_places`) for the items still without one.
+pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
+    let mut placed = flow_layout::places_of(model.document());
+    for (id, place) in model.first_places() {
         placed.entry(id.clone()).or_insert(*place);
     }
     placed
 }
 
-/// The layout of what the window shows; `given` as [`kept_places`].
-pub fn lay_out(
-    model: &ProfileModel,
-    view: &View,
-    given: &HashMap<String, Place>,
-) -> (FlowGraph, Laid) {
+/// The layout of what the window shows.
+pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
     let doc = model.document();
     let graph = FlowGraph::of(doc);
-    let placed = kept_places(doc, given);
+    let placed = kept_places(model);
     let lanes = flow_layout::lanes_of(doc);
     let laid = flow_layout::lay_out(&LayoutInput {
         graph: &graph,
@@ -435,17 +431,11 @@ fn place_json(place: Place) -> Value {
 }
 
 /// The chart of `view` (2.1's `chart_json`). `picked` is the mode a picked control with no
-/// binding is drawn in (16 S63): its box with an empty out point, `pending`. `given`: the places
-/// the window gave the items it laid out before ([`kept_places`]).
-pub fn build(
-    model: &ProfileModel,
-    known: &Known,
-    view: &View,
-    picked: &str,
-    given: &HashMap<String, Place>,
-) -> Chart {
+/// binding is drawn in (16 S63): its box with an empty out point, `pending`.
+pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
     let doc = model.document();
-    let (graph, laid) = lay_out(model, view, given);
+    let (graph, laid) = lay_out(model, view);
+    let first = model.first_places();
     let names = Names::new(doc, known.facts());
     let usage = known.facts();
     let saved = flow_layout::places_of(doc);
@@ -459,7 +449,7 @@ pub fn build(
     members.sort_by(|a, b| a.0.cmp(b.0));
     for (id, place) in members {
         items.push((id.clone(), *place, BOX));
-        if !saved.contains_key(id) && !given.contains_key(id) {
+        if !saved.contains_key(id) && !first.contains_key(id) {
             if let Some(kept) = laid.saved_place(id, *place) {
                 fresh.push((id.clone(), kept));
             }

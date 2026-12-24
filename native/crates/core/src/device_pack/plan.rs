@@ -53,6 +53,9 @@ pub struct Plan {
     pub osc_target_moves: BTreeMap<String, String>,
     /// The Send OSC targets neither here nor in the file, by name.
     pub lost_osc_targets: Vec<String>,
+    /// The file's free control boxes in the selected modes (16 S63, S97; D-16-FREE-CONTROL), each
+    /// with no device: the import puts them on the device it imports onto.
+    pub free: Vec<crate::flow::FreeControl>,
 }
 
 impl Plan {
@@ -210,6 +213,9 @@ pub(super) fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (
         matched.set_count(&key, now + count);
     }
     matched.inputs = inputs;
+    for free in &mut matched.free {
+        free.mode = map(&free.mode);
+    }
     let new_tree = tree
         .iter()
         .map(|(name, parent)| {
@@ -254,6 +260,9 @@ pub struct WiresUndo {
     pub osc_targets: Vec<String>,
     /// The import put the device in the profile's device list: it wasn't there.
     pub remembered: bool,
+    /// The profile's free control boxes before the import replaced the device's (None: it
+    /// didn't get that far).
+    pub free: Option<Vec<crate::flow::FreeControl>>,
 }
 
 /// What Restore Import needs to put a replaced input back.

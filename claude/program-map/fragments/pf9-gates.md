@@ -23,14 +23,6 @@ section: 10
 - **MOVE-ANY-BAND** (open, 2026-12-24, pf9/gates; 16 S99): saved places are measured from their binding's band, so a new binding whose band comes before others in its lane (a control earlier in the profile's order) pushes the bands below it down by its height; nothing in those bands moves within its band. "Next free row in the lane" for every new binding needs places measured from the lane's top or bands ordered by when they were made: a question for the user.
 
 page: 16
-section: 10
-- **MOVE-ANY-GIVEN** (open, 2026-12-24, pf9/gates; 16 S99): the places an item is first laid out at live in the open Binding Flow Editor until its next change saves them in the profile; an edit made elsewhere (a row, the control API's `bindings.*`) while the window is closed can still re-flow an item that was never saved with a place.
-
-page: 16
-section: 10
-- **MOVE-ANY-13** (open, 2026-12-24, pf9/gates; spec wording): 13 S170 and S171 name boxes and connections only; one sentence naming the gate and chip ids (`<start>/mode`, `<start>/claim`, `inherited/<mode>`) is left for the map owner's approval.
-
-page: 16
 section: 11
 - `native/crates/core/src/flow_layout/tests_items.rs` (new, 3 tests; branch pf9/gates): gate and chip places drawn, a gate follows its start and keeps boxes off it, items moved together, Tidy puts gates and chips home. `flow_layout/tests.rs` `tidy_everything_saves_places_that_draw_the_automatic_layout` now lists the gates.
 - `native/crates/core/src/profile_model/tests_items.rs` (new, 3 tests): a gate move is one Undo step saved with its binding; a chip move saved with its lane follows a mode rename, delete and restore; History and `profile.diff` skip both.
@@ -47,13 +39,21 @@ section: 4
 - `flowEditor.control.place {device, control, x, y}` (new declared id, `N/app/tests/data/action_ids.txt`; branch pf9/gates; D-16-FREE-CONTROL): a Setup control let go on empty chart; greyed while the profile runs.
 
 page: 16
-section: 10
-- **FREE-CONTROL-CARRY** (open, 2026-12-24, pf9/gates; 16 S97): a free control box travels with the whole profile file (Export, Restore, recovery copies) but not yet in a Device Library configuration or a Device Pack, which carry `<input>` blocks only (`core/device_pack/plan.rs`, `core/device_zip/collect.rs`, other owners).
+section: 11
+- Free control boxes (branch pf9/gates; D-16-FREE-CONTROL): `profile_xml/tests_v17.rs` `a_free_control_box_round_trips_as_a_layout_entry`; `profile_model/tests_items.rs` `a_free_control_box_is_one_step_saved_with_no_binding`; `ui/flow_editor_window/tests_items.rs` `a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection`.
 
 page: 16
-section: 10
-- **FREE-CONTROL-13** (open, 2026-12-24, pf9/gates; spec wording): page 13 has no statement for `flowEditor.control.place`; one line beside 13 S172 is left for the map owner's approval.
+section: 2
+- `core/profile_model/{mod,load,saved}.rs` `first_places`, `keep_first_places`, `writable` (branch pf9/gates; 16 S99, D-16-MOVE-ANY): the places the chart first laid out items at are the model's, kept outside the document (no Undo step or comparison sees them), written at the next save, and they keep an unchanged profile unchanged; `ui/flow_editor_window.rs` hands it `Chart::fresh`, and `chart::kept_places` reads them for every layout (the window's own copy and its pins in each step are gone).
+
+page: 16
+section: 2
+- `core/device_zip/collect.rs` (`Bucket::free`, `bucket_of`), `core/device_pack/{plan,wires,undo}.rs` (`Plan::free`, `WiresUndo::free`), `core/profile_model/flow_edit.rs` `replace_free_controls_of`, `set_free_controls` (branch pf9/gates; 16 S63, S97, D-16-FREE-CONTROL): a device's free control boxes travel in its wires (each mode's `free`: `{inputType, inputId, x, y}`), in Device Packs and Device Library configurations alike; an import puts them on the device it imports onto, and Restore Import and a failed import put them back.
 
 page: 16
 section: 11
-- Free control boxes (branch pf9/gates; D-16-FREE-CONTROL): `profile_xml/tests_v17.rs` `a_free_control_box_round_trips_as_a_layout_entry`; `profile_model/tests_items.rs` `a_free_control_box_is_one_step_saved_with_no_binding`; `ui/flow_editor_window/tests_items.rs` `a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection`.
+- `native/crates/ui/src/flow_editor_window/tests_items.rs` `an_edit_with_the_editor_closed_moves_nothing_already_shown` (branch pf9/gates; 16 S99); `native/crates/core/src/device_pack/tests/connections.rs` `a_free_control_box_travels_with_its_device` (16 S63, S97).
+
+page: 13
+section: 11
+- 13 S190, S191 (branch pf9/gates; D-16-MOVE-ANY, D-16-FREE-CONTROL): `native/crates/ui/src/flow_editor_window/tests_items.rs` (gates, chips and free control boxes by id; `place_control`), `test/unit/test_flow_editor_ids.py` (`control.place` among the declared ids).
