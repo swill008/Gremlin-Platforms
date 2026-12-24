@@ -464,6 +464,47 @@ Window {
     });
 }
 
+/// 13 S61: a shown window without a `busyReason()` function gives no reason, and asking it
+/// logs nothing (Qt warns "No such method" when a missing function is invoked, once per such
+/// window at each `program.exit`). Fails on the old code: the warning was logged.
+#[test]
+fn a_window_without_busy_reason_gives_none_and_logs_nothing() {
+    const QML: &str = r#"
+import QtQuick
+import QtQuick.Window
+
+Window {
+    width: 100; height: 100; visible: true
+    title: "Plain"
+}
+"#;
+    with_app(|| {
+        assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
+        let file = std::env::temp_dir().join(format!("gremlin-plain-{}.qml", std::process::id()));
+        std::fs::write(&file, QML).unwrap();
+        let engine = engine_create(&Vec::new(), "", &Vec::new());
+        assert_ne!(engine, 0);
+        let mut errors = String::new();
+        assert_eq!(
+            engine_load(engine, &file.to_string_lossy(), &mut errors),
+            1,
+            "{errors}"
+        );
+        let seen: std::sync::Arc<std::sync::Mutex<Vec<String>>> = Default::default();
+        let sink = std::sync::Arc::clone(&seen);
+        crate::app_ffi::install_message_handler(Box::new(move |line| {
+            sink.lock().unwrap().push(line.to_owned())
+        }));
+        let answer = busy_windows_json();
+        crate::app_ffi::remove_message_handler();
+        assert_eq!(answer, "[]");
+        assert_eq!(*seen.lock().unwrap(), Vec::<String>::new(), "nothing logged");
+        object_delete_later(engine);
+        app_send_deferred_deletes();
+        let _ = std::fs::remove_file(&file);
+    });
+}
+
 /// 12a: the real Help book comes out of the QML engine as JSON: chapters, topics with their
 /// HTML bodies, and each topic's visible text. Fails on the old code: `help_book_json` did not
 /// exist.

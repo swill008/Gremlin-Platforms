@@ -414,6 +414,9 @@ rust::String busy_windows_json()
         auto* quick = qobject_cast<QQuickWindow*>(top);
         if (quick == nullptr || !quick->isVisible())
             continue;
+        // Asked only where the function exists: invokeMethod on a missing one logs a warning.
+        if (quick->metaObject()->indexOfMethod("busyReason()") < 0)
+            continue;
         QVariant answer;
         if (!QMetaObject::invokeMethod(quick, "busyReason", Q_RETURN_ARG(QVariant, answer)))
             continue;
