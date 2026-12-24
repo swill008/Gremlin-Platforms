@@ -671,6 +671,6 @@ fn the_status_line_keeps_the_chips_warning_when_vjoy_cant_send() {
     let action = profile.action("v1").expect("box");
     assert_eq!(
         binding_summary::summarize_action(off.facts(), action).1,
-        "\u{26a0} vJoy 1 X Axis"
+        "\u{26a0} vJoy 1 \u{b7} X Axis"
     );
 }

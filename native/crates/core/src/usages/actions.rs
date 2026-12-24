@@ -10,11 +10,11 @@ use crate::action_registry::shown_name;
 use crate::event::InputType;
 use crate::file_refs;
 use crate::health::{osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
-use crate::modules::{guid_key, kind_of, Kind, UUID_OSC};
+use crate::modules::{guid_key, kind_of, UUID_OSC};
 use crate::profile_xml::{Element, Profile};
 use crate::references::{
-    self as refs, axis_long_name, basename, device_name, in_condition, in_step, input_label,
-    input_to_ui_string, IdKey, Reference,
+    self as refs, basename, device_name, in_condition, in_step, input_label, input_to_ui_string,
+    IdKey, Reference,
 };
 
 /// A property's value text exactly as stored (`util.read_property`); None when the
@@ -800,9 +800,6 @@ fn vjoy_dest(
         return String::new();
     };
     let claim = facts.vjoy_claim(device_id);
-    if crate::health::vjoy_cant_send(facts, device, kind, id).is_some() {
-        return format!("\u{26a0} vJoy {device} {}", control_label(&claim, kind, id));
-    }
     let name = facts.vjoy_module_name(device_id);
     let name = if name.is_empty() {
         format!("vJoy {device}")
@@ -815,25 +812,16 @@ fn vjoy_dest(
     let named = u32::try_from(id)
         .map(|n| claim.friendly(kind, n))
         .unwrap_or_default();
-    if named.is_empty() {
+    let label = if named.is_empty() {
         text
     } else {
         format!("{text} ({named})")
-    }
-}
-
-/// `output.control_label`: a vJoy control as the Map to vJoy drop-down names it.
-fn control_label(claim: &crate::modules::Claim, kind: Kind, control: i64) -> String {
-    let custom = u32::try_from(control)
-        .map(|id| claim.friendly(kind, id))
-        .unwrap_or_default();
-    if !custom.is_empty() {
-        return custom;
-    }
-    match kind {
-        Kind::Axis => axis_long_name(&IdKey::Num(control)),
-        Kind::Hat => format!("Hat {control}"),
-        _ => format!("Button {control}"),
+    };
+    // A target that can't be sent keeps the same label, marked (16 S122): one label owner.
+    if vjoy_cant_send(facts, device, kind, id).is_some() {
+        format!("\u{26a0} {label}")
+    } else {
+        label
     }
 }
 
