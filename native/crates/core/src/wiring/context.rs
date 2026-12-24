@@ -161,6 +161,18 @@ impl<'a> ActionContext<'a> {
         (u64::from(own) << 32) | u64::from(start)
     }
 
+    /// The device of the binding this run belongs to (its id, as the record names it): the one
+    /// whose start the event came through, for a release and a Run timer too; None for a run no
+    /// binding started. A box reached by bindings of two devices is one run object (06 S198), so
+    /// what it says about a device asks this (16 S109: a Condition's words leave it out).
+    pub fn binding_device(&self) -> Option<&str> {
+        let start = self.walk.start?;
+        self.dispatch
+            .binding_ids
+            .get(start)
+            .map(|binding| binding.device.as_str())
+    }
+
     /// The mode the program is in now (16 S42), not the mode of the binding's lane.
     pub fn current_mode(&self) -> &str {
         self.dispatch.modes.current()

@@ -456,23 +456,65 @@ fn condition_entries(
 }
 
 /// What each `condition` of a Condition says when it is false, in file order (the order the
-/// Condition action tests them): [`ConditionTest::when_false`] ("Throttle Button 3 isn't
-/// held"; "Button 5 isn't held" for a control of `own_device`, the binding's own); "" for one
-/// that reads only the binding's own input or of an unknown type. The Path row, the chart's
-/// stop reason and `binding.explain` name a false test with them (16 S109, 06 S196).
+/// Condition action tests them), for a binding of any device: [`ConditionTest::when_false`]
+/// with every device named, and again with each device it reads left out. The Path row, the
+/// chart's stop reason and `binding.explain` name a false test with them (16 S109, 06 S196),
+/// picked by the binding that ran ([`ConditionWords::for_binding`]): one box can be reached by
+/// bindings of two devices.
 pub(crate) fn condition_words(
     facts: &dyn Facts,
     action: &Element,
     held: Option<&Profile>,
-    own_device: Option<&str>,
-) -> Vec<String> {
-    condition_tests(facts, action, held, own_device)
+) -> Vec<ConditionWords> {
+    let mut entries = Vec::new();
+    collect(action, "condition", &mut entries);
+    entries
         .into_iter()
-        .map(|test| test.map(|t| t.when_false).unwrap_or_default())
+        .map(|entry| {
+            let when_false = |own: Option<&str>| {
+                test_words(facts, entry, held, own).map_or_else(String::new, |t| t.when_false)
+            };
+            let mut own: Vec<(String, String)> = Vec::new();
+            if prop(entry, "condition-type").as_deref() == Some("joystick") {
+                for (guid, _, _) in joystick_states(facts, entry) {
+                    let key = guid_key(&guid);
+                    if !own.iter().any(|(seen, _)| *seen == key) {
+                        own.push((key, when_false(Some(guid.as_str()))));
+                    }
+                }
+            }
+            ConditionWords {
+                words: when_false(None),
+                own,
+            }
+        })
         .collect()
 }
 
 // ---- A Condition's tests in words ----------------------------------------------------------
+
+/// What one test of a Condition says when it is false, for whichever binding runs it (16 S109,
+/// 06 S196): every control with its device ("Throttle Button 3 isn't held"), and for each device
+/// the test reads, the same with that device left out ("Button 3 isn't held"), the words a
+/// binding of that device says. Empty for a test that reads only the binding's own input, or of
+/// an unknown type. Made by [`condition_words`] from [`ConditionTest`]'s words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ConditionWords {
+    words: String,
+    /// (the device's [`guid_key`], the words without it), one for each device the test reads.
+    own: Vec<(String, String)>,
+}
+
+impl ConditionWords {
+    /// The words for a binding of `device` (its id; None: a run no binding started): a control
+    /// of that device named alone, as the binding's control box names it already.
+    pub fn for_binding(&self, device: Option<&str>) -> &str {
+        device
+            .map(guid_key)
+            .and_then(|key| self.own.iter().find(|(seen, _)| *seen == key))
+            .map_or(self.words.as_str(), |(_, words)| words.as_str())
+    }
+}
 
 /// One test of a Condition in words (16 S67, S109): what it asks ("Button 5 held?") and what
 /// is so when it is false ("Button 5 isn't held"). The one owner of these words: the chart's

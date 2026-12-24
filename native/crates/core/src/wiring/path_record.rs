@@ -30,6 +30,7 @@ use super::runtime::Dispatch;
 use crate::clock::Clock;
 use crate::event::Event;
 use crate::trace;
+use crate::usages::ConditionWords;
 
 mod explain;
 mod line;
@@ -154,6 +155,22 @@ pub enum Reason {
 }
 
 impl Reason {
+    /// A false Condition's reason (06 S196) for a binding of `device` (None: a run no binding
+    /// started): the words of its false tests, `false_tests`, with that device's controls named
+    /// alone (16 S109); a test that reads only the binding's own input says nothing.
+    pub fn condition_false<'w>(
+        false_tests: impl IntoIterator<Item = &'w ConditionWords>,
+        device: Option<&str>,
+    ) -> Self {
+        let condition = false_tests
+            .into_iter()
+            .map(|test| test.for_binding(device))
+            .filter(|words| !words.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        Self::ConditionFalse { condition }
+    }
+
     /// The reason in words, with no "not run:" or "stopped here:" in front.
     pub fn words(&self) -> String {
         match self {

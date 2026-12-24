@@ -28,7 +28,7 @@ use crate::profile_xml::{Binding, Element, Input, Profile};
 use crate::pytext::casefold;
 use crate::references::{self as refs, IdKey, Reference, Target};
 
-pub use actions::{condition_tests, ConditionTest};
+pub use actions::{condition_tests, ConditionTest, ConditionWords};
 pub use ask_once::AskOnce;
 
 /// Group order of the results (`ROLES`).
