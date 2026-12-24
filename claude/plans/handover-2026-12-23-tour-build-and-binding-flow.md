@@ -611,3 +611,35 @@ Next, in order:
    FIXTURES, GUARDS, MAP; box's W3-ADDENDUM-FINAL.md with L1-L4 all a), checkpoint D.
 4. End: one build, every suite, window audit, picture compare; then install overnight (answer 10 a) and the
    check-every-function loop; morning list for the user (overnight decisions; Q7 held: Run keeps its prompt).
+
+## 16. State at 22:30: wave 2 written and reviewed; checkpoint B round 2 running
+
+**Read this first after a compaction** (then section 15 for the overnight rules). The user is asleep (overnight
+authority, memory overnight-authority-2026-12-23); question 7 was answered by them at 21:30 (Run just runs).
+
+Lead records (E:\Claude\claude\s\386170182178\scratchpad\stage1\): WAVE1-PC-BLOCKERS.md (every wave 1 decision, Rounds
+2-5), W2-SYNC.md (every wave 2 merge item, C cleanup list), MERGE-ONLY-LINES.md (the box's ordered 205-line merge list),
+SEAM-B1.md (the page-restore seam), SPEC-PENDING.md (spec edits for the next spec pass), W2-ANSWERS-OVERNIGHT.md, the
+reports (PC-W2-REPORTS.md, w2box/*.md, REV-W2-*.md, COMPILE-B-REPORT.md, ...).
+
+Branches (all fetched into act-stage2):
+- bf/stage1 (E:\RustBuild\wt\bf-stage1): wave 0+1, the wave 1 fixes, COMPILE-B's round (002901326: clippy clean but
+  one rename, 130 fixtures converted, answers regenerated, 19 failures left). MERGE-B2 is merging bf/fx-flow, fx-holds,
+  fx-lib, fx-tests, fx-conv into it now (workflow wywbwbj0j, run wf_d66f9778-1f8), then B2-MODEL and B2-FIXTURES.
+- bf/fx-engine3 (FX-ENGINE3, workflow wgm3ko5md): one rate-window deadline, nested Wait rounds, reset_point; merge after.
+- bf/w2-core 6703d0f87: W2-CORE synced to the final addendum plus PagePart.device; merges FIRST at the wave 2 merge.
+- Box wave 2 heads (all review-fixed): osc 179c6dfae, appread a41820ce4, controlbox a14c11fcb, forms-a 529307ffb,
+  forms-b f4cf7a98b, convwin 798e47c2d, api dfef71619, edback bc0b9baf6, rows-rust 9b2bad314, pageback bb61489f2.
+- PC wave 2: bf/edframe, edcanvas, forms-qml, shell, rows-qml, rows-bridge, now in their SYNC pass (workflow w507r07uq);
+  test groups bf/e2e, bf/carry, bf/pins (written earlier).
+- mem/tools: records, spec answers merged (85084600b), plug fix merged (5bf2ead12), the wave 2 addendum committed (1e4d077f2).
+
+Next, in order:
+1. When checkpoint B round 2 ends: merge B2-MODEL, B2-FIXTURES and FX-ENGINE3 into bf/stage1; core+actions clippy and
+   tests clean = checkpoint B; bundle bf/stage1 to the box (src\bf-stage1.bundle) for its run 6 and job 61 (wave 0 fixes
+   round 2, LEAD-CHECK "Job 57"); the box gates checkpoint B.
+2. The wave 2 merge into bf/stage1: W2-CORE first, then contract section 9's batches with MERGE-ONLY-LINES.md and W2-SYNC.md;
+   then the C cleanup fixer (W2-SYNC "C cleanup" items 1-10); checkpoint C = the whole workspace compiles (VM).
+3. A spec pass (SPEC-PENDING.md) and a MAP pass (bf/map-w1 + CHECK-MAP-W1.md + every report's map lines).
+4. Wave 3 (W3-ADDENDUM-FINAL.md, L1-L4 a), checkpoint D, the end-of-stage build, suites, picture compare; then the
+   overnight install (answer 10 a) and the check-every-function loop; the morning list in the questions file.
