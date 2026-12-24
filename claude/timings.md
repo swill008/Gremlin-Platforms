@@ -3524,3 +3524,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | XTHREAD (106 off-Qt-thread API calls audited, 1 unsafe fixed: tray.set; tray_trayed gated) + CHECK | agent audit + fix | 30-45 min (no data before; guess) | 47 min + check 6 min | 06:37-07:31 |
 | 2026-12-24 | API-SAVE (profile.save / program.exit ask about unfinished boxes; 2 app builds of ~8 min) + CHECK | agent fix + check | 20-30 min | 39 min + check 4 min | 06:47-07:31 |
 | 2026-12-24 | Trial build 5 (release, warm j3, pf/trial2 b4eef1928) | lead build | 3-6 min | about 5 min | 07:25-07:30 |
+| 2026-12-24 | T5-CHECKS (trial 5: window audit 227 s + open-all 31 s, picture compare 37 shots, behaviour 71 s, parity 578 s; waits included) | agent checks | 40 min | 39 min | 07:27-08:06 |
+| 2026-12-24 | RUST-SUITES-T5 (workspace + Qt features, a new worktree path in pf-text) | agent test run | 30 min | 17 min | 07:28-07:45 |
+| 2026-12-24 | CHAIN-REFUSE + CHECK (the last converter change) | agent fix + check | 10-20 min | 11 min + 3 min | 07:42-07:57 |
+| 2026-12-24 | LIVEFIX round 1 + CHECK | agent fix + check | 20-25 min | 14 min + 6 min | 07:27-07:48 |
