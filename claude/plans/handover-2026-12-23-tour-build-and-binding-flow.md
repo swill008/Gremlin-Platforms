@@ -984,3 +984,49 @@ c4bf5e746; lightsc (early compile of pf9/lights); maxis waits for a quiet VM. VM
 
 **Monitors:** PC UTILISATION (util_monitor.sh, re-arm every 30 min); status window (DISPLAY6) and the agent log window
 (DISPLAY5) are open (scratch E:/Claude/claude/s/919146358888/scratchpad/log_window.ps1).
+
+## 26. COMPACTION HAND-OVER, PC clock ~14:30 (2026-12-24): read this first
+
+**The user's open item:** "install trial 8b when the checks pass" (their word). Trial 8b = pf9/batch e4b1c5eb3 (the fix
+batch + BUILD-FIX2's test fixes), deploy E:/RustBuild/stage1-trial8b-deploy, installer
+E:/RustBuild/installers/trial8b/Gremlin-Platforms-R2-2.0.7-Setup-trial8b-e4b1c5eb3.exe (sha256 0764ccd95d47...).
+Its checks: Rust all lines 10,413 passed, 1 failed (profile_qml warnings: OLD, fails on trial 7's base too); QML 36/36.
+The post-build program checks on trial 8 (log E:/RustBuild/tmp/postbuild-trial8-run1.log, steps 2-5 and 7) just finished:
+open every window PASS, future_calls PASS, parity_ui FAIL, unit FAIL, picture compare FAIL (4 diag tour shots: test_01
+diag scanning, 02 suggested, 03 tree, 05 show zip). NEXT: read each failure, decide NEW (from the fix round) vs OLD
+(trial 7's known: unit 10 incl. Wait Help sentence and ActionNode.qml; parity 199 = 198 + 1 flake), fix any NEW one, then
+install 8b (runbook section 6: backup E:/RustBuild/stage1-backup.ps1; the user's program is CLOSED now (it ended normally
+at 13:36); Setup /SILENT /LOG; wait for "Installation process succeeded"; start via explorer.exe on
+E:/RustBuild/tmp/gremlin-start-min.lnk; Not Now; windows off the main OLED), then fill
+claude/audits/2026-12-24-trial8-what-to-check.md's Result column and send it to the user.
+
+**The user's rules today (memory):** plan with the user before any NEW change (plan-only-until-told, updated twice today);
+discussion never pauses approved work; keep both machines loaded with approved work at once; the box's VM cleanup:
+the box sends the lead the list, the lead checks nothing needs it, then it deletes (box-vm-build-output-cleanup).
+Answers today: claude/plans/2026-12-24-questions-*.md (1235 check loop, 1350 fix round, 1325 gates, 1340 replaced
+characters, 1350 lights (items 1-6), 1425 wheel, 1540 central box (+ Pause after Claim), 1615 world canvas (+ zoom to fit
+far paths)), approvals restated: 2026-12-24-approvals-confirmed-1420.md. Items taken as recommended: scratch
+E:/Claude/claude/s/386170182178/scratchpad/stage1/SPEC-PENDING.md (13:20 onward). The lead's time labels after ~13:30
+in some records ran ~2 h ahead (clock note added).
+
+**Trial 9 = everything for "move to stage 2" (the user):**
+- Stage 1 line pieces on the PC (worktrees E:/RustBuild/wt/pf9-*), all written and checked unless noted:
+  pf9/gatesfix (GATES-MOVE 62bc0bd9a, 6c4001246, follow-up 990b03ac1 (NOT the held 3a0fc617b) + pf9/libdrag 7a98c62fb;
+  BUILD-FIX3 (agent, cargo in j3b) is making it compile with pf9/batch merged in); pf9/lightsa 2fe051651 (LIGHTS: per-
+  control lights, bright ends, held stays lit, Setup scroll, Fade Highlights) + AXISMOVE (agent, running: axis active at
+  5%/1 s from controller-movement-pct); pf9/canvasb 4e8f8592c (wheel zooms, no empty menu); pf9/worldview 9fcebd70d (the
+  Flow Editor's own copy of the map editor's world view: pan, margin, no lane scroll, S338; zoom out to fit far paths);
+  pf9/world (WORLD-CORE workflow wf_4bbc4282-dc5 running: places on one world plane, bands, S69/S96/S99/S100/S104).
+  pf9/postc4 (MERGE-PC4 workflow wf_976d2c79-0cf running: post-C 4 onto pf/trial2, a second independent resolution).
+- The box: box/trial9-merge 1ce012665 (src/box-trial9-merge.bundle, sha 557f9eb3...) = pf9/batch e4b1c5eb3 + post-C 4
+  f6b7d0171 + s2/batch (0ad3b98ff + 2e24e2d6e), compiles no-Qt; its VM Qt lines and QML running; ctl (central box opt-in:
+  only when chosen; Pause central box after a joined Claim; place = a world point) goes in last; ocp (old-code proofs for
+  s2/batch); s2int item 6 (release + behaviour/E2E on D:\deploy-s2b).
+- Assembly plan: take box/trial9-merge as the base, merge the PC's Stage 1 line pieces above (gatesfix, lightsa,
+  canvasb, worldview, world), resolve, compile (all four lines), Rust + QML suites, post-build checks, installer; install
+  after the user checks trial 8b. The S104/S336 "tall lane first" wording must follow the world canvas at that merge.
+- FIX-LIST: E:/RustBuild/tmp/check-stage1/FIX-LIST.md (items 1-55). Converter frozen items are named there, not fixed.
+
+**Running now (never stop them):** agents BUILD-FIX3, AXISMOVE; workflows WORLD-CORE (wf_4bbc4282-dc5), MERGE-PC4
+(wf_976d2c79-0cf); Monitor PC UTILISATION (util_monitor.sh; re-arm on expiry; it reports UNDER-USED: fill the PC with
+approved heavy work when it does). The status window (DISPLAY6) and the agent log window (DISPLAY5) are open.
