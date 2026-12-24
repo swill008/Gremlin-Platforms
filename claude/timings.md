@@ -3513,3 +3513,11 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Compile check pf/trial2 b17566b56 (texts + pf7 live + Q1 merges; fmt + 4 clippy, pf-text folder) | compile check | 5-10 min | 11 min, clean | 06:23-06:34 |
 | 2026-12-24 | Trial build 3 chain (compile check + release build 2m12s + window audit/open-all 37 ok + dry run on the copy) | lead build + checks | 20-30 min | 10 min | 06:43-06:52 |
 | 2026-12-24 | Trial build 4 (release, warm j3, pf/trial2 cebc16fc2) | lead build | 3-6 min | about 6 min | 07:03-07:09 |
+| 2026-12-24 | Compile check of pf/trial2 cebc16fc2 (fmt + 4 clippy, j3 dev side) | lead compile check | 4-8 min | 8 min | 07:15-07:23 |
+| 2026-12-24 | PY-SUITES-T3 (unit 55 s, parity 10 min, behaviour 94 s, against trial build 3) | agent test run | 20-30 min | 19 min | 06:53-07:12 |
+| 2026-12-24 | RUST-SUITES-T3 (workspace + Qt features, pf-text warm) | agent test run | 25-35 min | 28 min | 06:53-07:21 |
+| 2026-12-24 | DRYRUN-FIX-4 (compare tool learns the S314 carry) | agent fix | 5-10 min | 2 min | 06:53-06:55 |
+| 2026-12-24 | PICCMP-T3 (picture compare on trial build 3, 40 shots) | agent picture compare | 10-15 min | 11 min | 06:56-07:07 |
+| 2026-12-24 | QUICKTAP-3 + RECHECK (once_each two-pass, press-time test, Qt-feature clippy) | agent fix + check | 20-30 min | 26 min | 06:52-07:18 |
+| 2026-12-24 | SPEC-S2-FIX + RECHECK (docs, 4 should-fix + 9 nits) | agent docs + check | 15-20 min | 19 min | 06:59-07:18 |
+| 2026-12-24 | Hand-over section 22 + memory pointer | lead records | 3-5 min | 3 min | 07:17-07:20 |
