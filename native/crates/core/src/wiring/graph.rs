@@ -29,7 +29,8 @@ use crate::flow::{BoxId, ConnectionId};
 pub(super) struct Link {
     pub(super) connection: ConnectionId,
     pub(super) to: Option<BoxIndex>,
-    /// It comes back round a loop into its Wait box (16 S79).
+    /// It leaves a Wait box and its target can reach that Wait box again: the loop's return
+    /// (16 S79; `FlowGraph::loop_returns`).
     pub(super) around_loop: bool,
 }
 
@@ -50,11 +51,14 @@ pub(super) struct RunBox {
     /// Never runs: unfinished (05 S99), in a loop without a Wait box (16 S26), or reached by
     /// no binding. A connection into it brings it nothing.
     pub(super) left_out: bool,
+    /// A kind this program doesn't know (16 S5): it runs nothing and passes nothing on, so no
+    /// walk of the Run goes on past it.
+    pub(super) unknown: bool,
     pub(super) points: Vec<RunPoint>,
     /// What the Input Monitor and the WIRING line call it.
     pub(super) monitor: MonitorAction,
-    /// A Wait box: the round of the last arrival round its loop, since it last acted on an
-    /// arrival from outside the loop (its next timer round is this plus one, 16 S108).
+    /// A Wait box in a loop: the last round its timer numbered (the next is this plus one,
+    /// 16 S108); 0 again when it acts on a fresh arrival while no loop of it runs.
     pub(super) round: u32,
 }
 
@@ -65,6 +69,14 @@ impl RunBox {
             .iter()
             .find(|p| p.name == point)
             .map(|p| Arc::clone(&p.links))
+    }
+
+    /// A connection leaving it is a loop's return (16 S79): a Wait box with a loop through it,
+    /// whose sends are rounds; without one it is a plain delay (16 S31).
+    pub(super) fn loops_back(&self) -> bool {
+        self.points
+            .iter()
+            .any(|p| p.links.iter().any(|l| l.around_loop))
     }
 }
 

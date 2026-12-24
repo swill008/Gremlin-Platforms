@@ -31,7 +31,8 @@ impl BoxIndex {
 pub struct Arrival {
     /// The connection it came in on; None from a start.
     pub connection: Option<ConnectionId>,
-    /// That connection comes back round a loop into its Wait box (16 S79).
+    /// That connection leaves a Wait box and its target can reach that Wait box again: the
+    /// loop's return (16 S79).
     pub around_loop: bool,
     /// The round of a Wait loop it belongs to, from 1; 0 outside a round (16 S108, 06 S196).
     pub round: u32,
@@ -47,6 +48,9 @@ pub struct ActionContext<'a> {
     pub(super) live: bool,
     /// What the boxes before this one set around their emit (16 S10: it travels with it).
     pub(super) properties: Vec<ActionProperty>,
+    /// In a Run timer: the properties passed down when it was set, which its
+    /// [`emit_from`](Self::emit_from) sends on (contract 3.6). None outside a timer.
+    pub(super) saved: Option<Vec<ActionProperty>>,
     /// The box running now ([`BoxIndex::NONE`] outside one).
     pub(super) current: BoxIndex,
     pub(super) arrival: Arrival,
@@ -61,6 +65,7 @@ impl<'a> ActionContext<'a> {
             dispatch,
             live,
             properties: Vec::new(),
+            saved: None,
             current: BoxIndex::NONE,
             arrival: Arrival::default(),
             walk: Walk::default(),
@@ -76,19 +81,22 @@ impl<'a> ActionContext<'a> {
     }
 
     /// [`emit`](Self::emit) from a Run timer the box set: `from` is what
-    /// [`current_box`](Self::current_box) gave when the timer was set. A Wait box's timer
-    /// starts a round of its loop (16 S108).
+    /// [`current_box`](Self::current_box) gave when the timer was set. What it sends carries
+    /// the properties passed down when the timer was set (contract 3.6: an Axis Delta's release
+    /// keeps a Smart Toggle's DisableAutoRelease). A Wait box's send is a record of its own, a
+    /// round of its loop when it has one (16 S108).
     pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
         if !self.live {
             return false;
         }
+        let properties = self.saved.as_deref().unwrap_or(&self.properties);
         self.dispatch.emit_round(
             self.outputs,
             from,
             point,
             event,
             value,
-            &self.properties,
+            properties,
             &self.walk,
         )
     }
@@ -107,6 +115,15 @@ impl<'a> ActionContext<'a> {
             round,
             self.live,
         )
+    }
+
+    /// Resets ([`Action::reset`](super::Action::reset)) each box the connections leaving `point`
+    /// of the box running now reach, and the boxes after them, each once: what they left running
+    /// stops (05 S145, a Condition on an axis whose point changed). A box left out or of an
+    /// unknown kind is skipped, with what lies only past it.
+    pub fn reset_point(&mut self, point: &str) {
+        let from = self.current;
+        self.dispatch.reset_from(from, point);
     }
 
     /// The box running now; [`BoxIndex::NONE`] in a timer or outside a box.
@@ -148,7 +165,9 @@ impl<'a> ActionContext<'a> {
     }
 
     /// The properties the boxes before this one set around their emit; a binding starts with
-    /// none, and so does a timer (but [`timer_keeping_properties`](Self::timer_keeping_properties)).
+    /// none, and a timer's own code sees only OneEnd (but
+    /// [`timer_keeping_properties`](Self::timer_keeping_properties)); its
+    /// [`emit_from`](Self::emit_from) sends on all of them.
     pub fn properties(&self) -> &[ActionProperty] {
         &self.properties
     }
@@ -200,9 +219,14 @@ impl<'a> ActionContext<'a> {
         // S94a: a macro step or a delayed send continues its event's chain).
         let path = self.dispatch.ld_path.clone();
         // A one-end box before this one (a press-only Condition) stays one-end when its timer
-        // fires: no release would end a hold the timer's press started. Nothing else is
-        // carried but the binding the timer belongs to (its rounds' record, 16 S108).
-        let one_end = self.has_property(ActionProperty::OneEnd);
+        // fires: no release would end a hold the timer's press started. What its emit_from
+        // sends carries every property passed down now (a timer set in a timer: the first
+        // one's), and the binding the timer belongs to goes on (its rounds' record, 16 S108).
+        let saved = self
+            .saved
+            .clone()
+            .unwrap_or_else(|| self.properties.clone());
+        let one_end = saved.contains(&ActionProperty::OneEnd);
         let walk = self.walk.timer_walk();
         self.dispatch
             .run_scope
@@ -212,6 +236,7 @@ impl<'a> ActionContext<'a> {
                 if one_end {
                     ctx.properties.push(ActionProperty::OneEnd);
                 }
+                ctx.saved = Some(saved);
                 f(ctx);
             })
     }

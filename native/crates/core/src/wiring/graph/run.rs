@@ -14,7 +14,7 @@ use crate::action_registry::WAIT;
 use crate::event::{Event, InputValue, ModeType, Value};
 use crate::log::panic_text;
 use crate::output::Outputs;
-use crate::wiring::actions::Explain;
+use crate::wiring::actions::{is_end_value, Explain};
 use crate::wiring::context::{ActionContext, ActionProperty, Arrival, BoxIndex};
 use crate::wiring::path_record::{self, Reason};
 use crate::wiring::runtime::Dispatch;
@@ -99,9 +99,11 @@ impl Dispatch {
         acted
     }
 
-    /// [`ActionContext::emit_from`]: a timer's emit. From a Wait box it is the next round of
-    /// its loop (16 S108): the round is numbered and, while a record is wanted, gets a record of
-    /// its own marked with it (06 S196), so a held loop never builds one record without end.
+    /// [`ActionContext::emit_from`]: a timer's emit. A Wait box's send is a record of its own
+    /// while one is wanted (06 S196), so a held loop never builds one record without end. Only a
+    /// Wait box in a loop (a connection leaving it is a loop return, 16 S79) numbers its sends,
+    /// and only the presses: each is the next round of its loop (16 S108). A plain delay's send
+    /// and a loop's closing release are not rounds.
     #[allow(
         clippy::too_many_arguments,
         reason = "the emit's whole context, passed on as is"
@@ -116,7 +118,7 @@ impl Dispatch {
         properties: &[ActionProperty],
         walk: &Walk,
     ) -> bool {
-        let Some(b) = self.boxes.get(from.0 as usize) else {
+        let Some(b) = self.boxes.get_mut(from.0 as usize) else {
             return false;
         };
         if b.kind != WAIT {
@@ -124,8 +126,14 @@ impl Dispatch {
                 outputs, from, point, event, value, properties, walk, 0, true,
             );
         }
-        let round = b.round.saturating_add(1);
-        let builder = self.round_record(event, round);
+        let round = if b.loops_back() && !is_end_value(value.current, false) {
+            b.round = b.round.saturating_add(1);
+            Some(b.round)
+        } else {
+            None
+        };
+        let builder = self.later_record(event, round);
+        let round = round.unwrap_or(0);
         let before = std::mem::replace(&mut self.recording, builder.is_some());
         let acted = match builder {
             None => self.emit_point(
@@ -133,8 +141,8 @@ impl Dispatch {
             ),
             Some(mut builder) => {
                 let probe = walk.start.map(|_| builder.call_begin());
-                // The round's record starts with the Wait box, so the connections it takes are
-                // noted (06 S196).
+                // The record starts with the Wait box, so the connections it takes are noted
+                // (06 S196).
                 let started = self.run_scope.clock().monotonic();
                 if probe.is_some() {
                     path_record::note_step_begin(
@@ -199,6 +207,7 @@ impl Dispatch {
             }
             return false;
         }
+        let is_wait = slot.kind == WAIT;
         let Some(mut action) = slot.action.take() else {
             self.reentered.push(Reentry {
                 index,
@@ -221,8 +230,9 @@ impl Dispatch {
             );
             self.run_scope.clock().monotonic()
         });
-        let around_loop = arrival.around_loop;
-        let came_round = arrival.round;
+        // A fresh arrival that a Wait box acts on while no loop of it runs starts its count
+        // again; one that came round the loop, or meets a running loop, keeps it (16 S108).
+        let fresh = is_wait && arrival.round == 0 && !action.waits_for_end();
         let path = self.ld_path.clone();
         let outcome = {
             let mut ctx = ActionContext {
@@ -230,6 +240,7 @@ impl Dispatch {
                 dispatch: self,
                 live,
                 properties: properties.to_vec(),
+                saved: None,
                 current: index,
                 arrival,
                 walk: walk.clone(),
@@ -252,12 +263,8 @@ impl Dispatch {
         };
         let slot = &mut self.boxes[i];
         slot.action = Some(action);
-        if slot.kind == WAIT {
-            if around_loop {
-                slot.round = came_round;
-            } else if acted {
-                slot.round = 0;
-            }
+        if fresh && acted {
+            slot.round = 0;
         }
         if let Some(started) = started {
             let took = self.run_scope.clock().monotonic().saturating_sub(started);
@@ -310,6 +317,38 @@ impl Dispatch {
         }
     }
 
+    /// [`ActionContext::reset_point`]: each box the connections leaving `point` of `from` reach,
+    /// and the boxes after them, is reset ([`Action::reset`](crate::wiring::Action::reset)) once,
+    /// in connection order (05 S145). A box left out and an unknown box are skipped, and so is
+    /// what lies only past them; so is `from` itself (a loop back to it).
+    pub(in crate::wiring) fn reset_from(&mut self, from: BoxIndex, point: &str) {
+        let Some(links) = self.boxes.get(from.0 as usize).and_then(|b| b.links(point)) else {
+            return;
+        };
+        let mut seen: HashSet<BoxIndex> = HashSet::new();
+        let mut stack: Vec<BoxIndex> = links.iter().rev().filter_map(|l| l.to).collect();
+        while let Some(index) = stack.pop() {
+            if index == from || !seen.insert(index) {
+                continue;
+            }
+            let Some(slot) = self.boxes.get_mut(index.0 as usize) else {
+                continue;
+            };
+            if slot.left_out || slot.unknown {
+                continue;
+            }
+            if let Some(action) = &mut slot.action {
+                action.reset();
+            }
+            let next = slot
+                .points
+                .iter()
+                .rev()
+                .flat_map(|p| p.links.iter().rev().filter_map(|l| l.to));
+            stack.extend(next);
+        }
+    }
+
     /// The unplug (05 S105): from a start, the first box on each way that reads an axis of the
     /// stick works out again (it passes its output on itself); nothing else runs.
     pub(in crate::wiring) fn centre_from(
@@ -329,7 +368,8 @@ impl Dispatch {
             let Some(slot) = self.boxes.get_mut(index.0 as usize) else {
                 continue;
             };
-            if slot.left_out {
+            // A box left out gets nothing, and an unknown box passes nothing on (16 S5).
+            if slot.left_out || slot.unknown {
                 continue;
             }
             let reads = slot.action.as_ref().is_some_and(|a| a.reads_axes_of(guid));
@@ -352,6 +392,7 @@ impl Dispatch {
                     dispatch: self,
                     live: true,
                     properties: Vec::new(),
+                    saved: None,
                     current: index,
                     arrival: Arrival::default(),
                     walk: walk.clone(),
@@ -371,16 +412,16 @@ impl Dispatch {
         }
     }
 
-    /// `binding.explain` (13 S147) at one box, running nothing: what box `id` would do with
+    /// `binding.explain` (13 S147) at one box, running nothing: what box `index` would do with
     /// `value` in `mode` ([`Action::explain`](crate::wiring::Action::explain)). None when the box
     /// is not in the Run (left out, 16 S26, 05 S99); the reason record walks the connections.
     pub(in crate::wiring) fn explain_box(
         &self,
-        id: &str,
+        index: BoxIndex,
         value: &Value,
         mode: &str,
     ) -> Option<Explain> {
-        let slot = self.boxes.get(self.box_index.get(id)?.0 as usize)?;
+        let slot = self.boxes.get(index.0 as usize)?;
         if slot.left_out {
             return None;
         }

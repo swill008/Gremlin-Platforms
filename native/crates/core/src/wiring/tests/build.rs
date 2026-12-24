@@ -4,14 +4,17 @@
 //! type each box works as, and the properties that travel with an emit.
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 
 use super::{
     action, button, connects, factory, linked, profile, recorder, root, seen, wiring, In, MODES,
     SEEN,
 };
 use crate::error::Result;
-use crate::event::{Event, Value};
+use crate::event::{Event, InputType, Value};
+use crate::flow::FlowGraph;
 use crate::profile_xml::{read, Element};
+use crate::wiring::graph::build::{box_types, TypeClash};
 use crate::wiring::{
     Action, ActionContext, ActionFactory, ActionProperty, BuildContext, LeftOut, LeftOutWhy, Wiring,
 };
@@ -44,6 +47,53 @@ fn unknown_and_unfinished_actions_are_skipped() {
             why: LeftOutWhy::Unfinished
         }]
     );
+}
+
+/// Reads the axes of every stick: on an unplug it says "centred <id>".
+struct AxisReader(String);
+
+impl Action for AxisReader {
+    fn process(&mut self, _: &Event, _: &mut Value, _: &mut ActionContext<'_>) -> bool {
+        true
+    }
+
+    fn reads_axes_of(&self, _: &str) -> bool {
+        true
+    }
+
+    fn work_out_centred(&mut self, _: &str, _: &Event, _: &mut Value, _: &mut ActionContext<'_>) {
+        SEEN.with(|s| s.borrow_mut().push(format!("centred {}", self.0)));
+    }
+}
+
+/// 16 S5, 05 S105 (A-9): an unknown box passes nothing on to any walk of the Run: the unplug
+/// works out again only the reader its start reaches directly, not the one past the unknown
+/// box. Fails on today's code: the unplug walk went on past the unknown box.
+#[test]
+fn an_unknown_box_passes_nothing_on_to_the_unplug() {
+    fn reader(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        let id = e.attribute("id").unwrap_or_default().to_owned();
+        Ok(Some(Box::new(AxisReader(id))))
+    }
+    let p = profile(
+        &[("axis", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["u", "near"]),
+            linked(
+                action("u", "from-the-future", &[]),
+                &connects("u", "out", &["past"]),
+            ),
+            action("past", "reader", &[]),
+            action("near", "reader", &[]),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("reader", reader);
+    let mut w = Wiring::build(&p, &f).unwrap();
+    w.start("Default");
+    w.centre_readers(super::STICK);
+    assert_eq!(seen(), ["centred near"]);
 }
 
 #[test]
@@ -214,6 +264,54 @@ fn a_shared_action_keeps_the_first_bindings_type() {
         ],
     );
     assert_eq!(built, ["t:axis", "k:axis"]);
+}
+
+/// 05 S164, 16 S6 (B-9): the one rule of a box's input type, the Run's and a load's, lists a box
+/// reached by starts of two types once, keeping the first type, and its warning names the box
+/// by its label and both types. Fails on today's code: the rule only logged, by the box's id and
+/// with one type, so a load had nothing to warn with.
+#[test]
+fn a_box_two_types_reach_is_one_clash_naming_the_box_and_both_types() {
+    let p = profile(
+        &[
+            ("axis", "Default", "1", "r1", ""),
+            ("hat", "Default", "1", "r2", ""),
+        ],
+        &[
+            root("r1", &["t"]),
+            root("r2", &["t"]),
+            linked(
+                action("t", "typed", &[("action-label", "Throttle curve")]),
+                &connects("t", "out", &["k"]),
+            ),
+            typed("k", &[]),
+        ],
+        MODES,
+    );
+    let graph = FlowGraph::of(&p);
+    let brings = |start: &str| match start {
+        "r1" => Some(InputType::JoystickAxis),
+        "r2" => Some(InputType::JoystickHat),
+        _ => None,
+    };
+    let (types, clashes) = box_types(&graph, brings, &HashSet::new());
+    let type_of = |id: &str| types.get(id).map(|&(kind, start)| (kind, start));
+    assert_eq!(type_of("t"), Some((InputType::JoystickAxis, "r1")));
+    assert_eq!(type_of("k"), Some((InputType::JoystickAxis, "r1")));
+    assert_eq!(
+        clashes,
+        [TypeClash {
+            box_id: "t".to_owned(),
+            kept: InputType::JoystickAxis,
+            other: InputType::JoystickHat,
+            start: "r2".to_owned(),
+        }]
+    );
+    assert_eq!(
+        clashes[0].line(&p, "Test Stick hat 1 (Default)"),
+        "Action 'Throttle curve' is used by inputs of different types (axis and hat); at Test \
+         Stick hat 1 (Default) it keeps working as axis."
+    );
 }
 
 /// A virtual-button binding on an axis works as a button.

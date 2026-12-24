@@ -146,8 +146,9 @@ impl Action for Quiet {
     }
 }
 
-/// A Wait box that repeats `ROUNDS` times: on a press it sends on from `out` every 10 ms from
-/// its Run timer, one round each time.
+/// A Wait box that repeats `ROUNDS` times: on a press from outside its loop it sends on from
+/// `out` every 10 ms from its Run timer, one send each time (a round when it is in a loop; what
+/// comes back round the loop starts nothing).
 struct Rounds;
 
 const ROUNDS: u32 = 3;
@@ -169,9 +170,23 @@ fn arm(ctx: &ActionContext<'_>, from: BoxIndex, event: Event, value: Value, left
 
 impl Action for Rounds {
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
-        if value.current == InputValue::Button(true) {
+        if value.current == InputValue::Button(true) && ctx.arrival().round == 0 {
             arm(ctx, ctx.current_box(), event.clone(), *value, ROUNDS);
         }
+        true
+    }
+}
+
+/// A Wait box's Hold loop as far as the pause goes: a press keeps its control's release
+/// reaching the box while paused (16 S39). It passes on what reaches it.
+struct HoldLoop;
+
+impl Action for HoldLoop {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if value.current == InputValue::Button(true) {
+            ctx.keep_release_while_paused();
+        }
+        ctx.emit(OUT, event, value);
         true
     }
 }
@@ -195,6 +210,12 @@ fn factory() -> ActionFactory {
     fn rounds(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
         Ok(Some(Box::new(Rounds)))
     }
+    fn hold(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(HoldLoop)))
+    }
+    fn unfinished(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(None)
+    }
     let mut f = ActionFactory::new();
     f.register("map-to-vjoy", press);
     f.register("false-condition", false_condition);
@@ -202,6 +223,8 @@ fn factory() -> ActionFactory {
     f.register("tempo", long_tempo);
     f.register("map-to-xbox", quiet);
     f.register("wait", rounds);
+    f.register("hold", hold);
+    f.register("unfinished", unfinished);
     f
 }
 
@@ -552,9 +575,10 @@ fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
     let (mut w, tracer) = traced("Default", false);
     let device = trace::parse_uuid(STICK).unwrap();
     let ticked = Some((device, trace::Kind::Button, 2));
-    assert!(w.dispatch.path_begin(ticked).is_none());
+    let pressed = button(STICK, 2, true);
+    assert!(w.dispatch.path_begin(ticked, &pressed).is_none());
     let made = allocations(|| {
-        let none = w.dispatch.path_begin(ticked);
+        let none = w.dispatch.path_begin(ticked, &pressed);
         assert!(none.is_none());
         note_step_begin("x1", Some("c3"), Some(0.5));
         note_taken("true", "c4");
@@ -650,47 +674,72 @@ fn a_press_through_condition_and_tempo_records_each_box_with_its_connections() {
     assert!(t.stop(LONG).unwrap());
 }
 
-/// 06 S196, 16 S108: each round of a Wait loop is its own record, marked "round N", for the
-/// binding the loop belongs to, with the Wait box sending on and the box after it; the press
-/// itself is a record with no round. Fails on the old code: there was no Wait box and no round.
+/// The boxes of each record after the first: (box, the connections it took).
+fn later_boxes(records: &[PathRecord]) -> Vec<Vec<(String, Vec<String>)>> {
+    records[1..]
+        .iter()
+        .map(|record| {
+            record
+                .steps
+                .iter()
+                .map(|s| {
+                    (
+                        s.box_id.clone(),
+                        s.took.iter().map(|c| c.connection.clone()).collect(),
+                    )
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Presses button 1 of `p` and lets `ROUNDS` sends of its Wait box go; what the observer got.
+fn press_and_play(p: &Profile) -> Vec<PathRecord> {
+    let own = Arc::new(Observers::new());
+    let watch = Watch::of(OWN, true);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, clock, t) = own_on_input_thread(p, &own);
+    lock(&w).process_event(button(OWN, 1, true));
+    for _ in 0..ROUNDS {
+        clock.step(Duration::from_millis(ROUND_MS));
+        assert!(t.wait_idle(LONG));
+    }
+    assert!(t.stop(LONG).unwrap());
+    watch.records()
+}
+
+/// 06 S196, 16 S108, S79: each round of a Wait loop (a Wait box a connection leaving it comes
+/// back to) is its own record, marked "round N", counting on from 1, for the binding the loop
+/// belongs to, with the Wait box sending on, the boxes of the loop and the box after it; the
+/// press itself is a record with no round. Fails on today's code: the round coming back to
+/// the Wait box set its count back, so every round was "round 1".
 #[test]
 fn a_wait_loop_gives_one_record_per_round() {
     let p = profile(
         OWN,
         &[("button", "Default", 1, &[("s1", &[("c1", "wait")])])],
         &[
-            action("wait", "wait", &[], &[("out", "c2", "out")]),
+            action("wait", "wait", &[], &[("out", "c2", "back")]),
+            action(
+                "back",
+                "condition",
+                &[],
+                &[("true", "c3", "wait"), ("true", "c4", "out")],
+            ),
             vjoy_button("out"),
         ],
     );
-    let own = Arc::new(Observers::new());
-    let watch = Watch::of(OWN, true);
-    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
-    let (w, clock, t) = own_on_input_thread(&p, &own);
-    lock(&w).process_event(button(OWN, 1, true));
-    for _ in 0..ROUNDS {
-        clock.step(Duration::from_millis(ROUND_MS));
-        assert!(t.wait_idle(LONG));
-    }
-    let records = watch.records();
+    let records = press_and_play(&p);
     let rounds: Vec<Option<u32>> = records.iter().map(|r| r.round).collect();
     assert_eq!(rounds, [None, Some(1), Some(2), Some(3)], "{records:?}");
+    let one_round = vec![
+        ("wait".to_owned(), vec!["c2".to_owned()]),
+        ("back".to_owned(), vec!["c3".to_owned(), "c4".to_owned()]),
+        ("wait".to_owned(), Vec::new()),
+        ("out".to_owned(), Vec::new()),
+    ];
+    assert_eq!(later_boxes(&records), vec![one_round; 3]);
     for record in &records[1..] {
-        let boxes: Vec<(&str, Vec<&str>)> = record
-            .steps
-            .iter()
-            .map(|s| {
-                (
-                    s.box_id.as_str(),
-                    s.took.iter().map(|c| c.connection.as_str()).collect(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            boxes,
-            [("wait", vec!["c2"]), ("out", Vec::new())],
-            "{record:?}"
-        );
         assert_eq!(record.bindings.len(), 1, "{record:?}");
         assert_eq!(record.bindings[0].binding.n, 1);
         assert!(
@@ -699,6 +748,72 @@ fn a_wait_loop_gives_one_record_per_round() {
             record.line_text()
         );
     }
+}
+
+/// 06 S196, 16 S31, S108: a Wait box with no loop through it is a plain delay: each later send
+/// is a record of its own, for the binding it belongs to, with no round number. Fails on
+/// today's code: every send of a Wait box was numbered as a round ("round 1").
+#[test]
+fn a_plain_delays_later_send_is_its_own_record_with_no_round() {
+    let p = profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "wait")])])],
+        &[
+            action("wait", "wait", &[], &[("out", "c2", "out")]),
+            vjoy_button("out"),
+        ],
+    );
+    let records = press_and_play(&p);
+    let rounds: Vec<Option<u32>> = records.iter().map(|r| r.round).collect();
+    assert_eq!(rounds, [None; 4], "{records:?}");
+    let one_send = vec![
+        ("wait".to_owned(), vec!["c2".to_owned()]),
+        ("out".to_owned(), Vec::new()),
+    ];
+    assert_eq!(later_boxes(&records), vec![one_send; 3]);
+    for record in &records[1..] {
+        assert_eq!(record.bindings.len(), 1, "{record:?}");
+        assert!(record.bindings[0].ran, "{record:?}");
+        assert!(
+            !record.line_text().contains(" · round "),
+            "{}",
+            record.line_text()
+        );
+    }
+}
+
+/// 16 S26, S109, 05 S99: a press that reaches an unfinished box stops there: the live record
+/// marks the box "left out" with its name, the binding did not run for that reason, and
+/// `binding.explain` says the same words. Fails on today's code: the live record knew only a
+/// loop's left-out boxes, so the step had no stop and the binding "ran".
+#[test]
+fn an_unfinished_box_is_a_left_out_stop_in_the_live_record() {
+    let p = profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "u")])])],
+        &[action("u", "unfinished", &[], &[])],
+    );
+    let own = Arc::new(Observers::new());
+    let watch = Watch::of(OWN, true);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, _clock, t) = own_on_input_thread(&p, &own);
+    lock(&w).process_event(button(OWN, 1, true));
+    let records = watch.records();
+    assert_eq!(records.len(), 1, "{records:?}");
+    let left_out = Reason::LeftOut {
+        boxes: vec![crate::action_registry::shown_name("unfinished")],
+    };
+    let stops: Vec<(&str, Option<&Reason>)> = records[0]
+        .steps
+        .iter()
+        .map(|s| (s.box_id.as_str(), s.stop.as_ref()))
+        .collect();
+    assert_eq!(stops, [("u", Some(&left_out))]);
+    assert!(!records[0].bindings[0].ran);
+    assert_eq!(records[0].bindings[0].why, left_out);
+    let explained = lock(&w).explain(OWN, "button 1", None).unwrap();
+    assert_eq!(explained.bindings[0].why, left_out);
+    assert_eq!(explained.steps[0].stop, Some(left_out));
     assert!(t.stop(LONG).unwrap());
 }
 
@@ -798,6 +913,98 @@ fn explain_asks_the_boxes_so_a_false_condition_does_not_run() {
     );
     let record = w.explain(STICK, "button 2", None).unwrap();
     assert_eq!(record.bindings[0].why, Reason::Ran);
+}
+
+/// 16 S39, S109, 13 S147: while the profile is paused, the release that ends a Hold loop still
+/// reaches its Wait box, so `binding.explain` says the release runs (as the live walk lets it)
+/// and a press does not. Fails on today's code: explain answered "not run: paused" from whether
+/// the binding leads to a box that runs while paused, alone.
+#[test]
+fn explain_says_a_hold_loops_release_runs_while_paused() {
+    let p = profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "hold")])])],
+        &[
+            action("hold", "hold", &[], &[("out", "c2", "out")]),
+            vjoy_button("out"),
+        ],
+    );
+    let mut w = Wiring::build(&p, &factory()).unwrap();
+    w.start("Default");
+    w.process_event(button(OWN, 1, true));
+    w.set_active(false);
+    let press = w.explain(OWN, "button 1", Some(1.0)).unwrap();
+    assert_eq!(press.bindings[0].why, Reason::Paused, "{press:?}");
+    let release = w.explain(OWN, "button 1", Some(0.0)).unwrap();
+    assert!(release.bindings[0].ran, "{release:?}");
+    let walked: Vec<(&str, Vec<TakenConnection>)> = release
+        .steps
+        .iter()
+        .map(|s| (s.box_id.as_str(), s.took.clone()))
+        .collect();
+    // The release reaches the Wait box; the box after it is not on the way the pause keeps.
+    assert_eq!(
+        walked,
+        [(
+            "hold",
+            vec![TakenConnection {
+                connection: "c2".into(),
+                point: OUT.into(),
+            }]
+        )]
+    );
+}
+
+/// 06 S196, S200, 16 S109, 05 S67 (A-19): `binding.explain` walks the Run's own boxes and
+/// connections, so it names the boxes the live record names: a connection to a box the profile
+/// doesn't have runs nothing in either. Fails on today's code: explain walked a graph of its own
+/// and listed the missing box as a step "left out", which the live record has not.
+#[test]
+fn explain_walks_the_runs_own_connections_as_the_live_record_does() {
+    let p = profile(
+        OWN,
+        &[(
+            "button",
+            "Default",
+            1,
+            &[("s1", &[("c1", "cond"), ("c9", "gone")])],
+        )],
+        &[
+            action(
+                "cond",
+                "condition",
+                &[],
+                &[("true", "c2", "gone"), ("true", "c3", "out")],
+            ),
+            vjoy_button("out"),
+        ],
+    );
+    let own = Arc::new(Observers::new());
+    let watch = Watch::of(OWN, true);
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, _clock, t) = own_on_input_thread(&p, &own);
+    lock(&w).process_event(button(OWN, 1, true));
+    let live = watch.records();
+    let explained = lock(&w).explain(OWN, "button 1", None).unwrap();
+    let walk = |record: &PathRecord| -> Vec<(String, Option<String>, Vec<TakenConnection>)> {
+        record
+            .steps
+            .iter()
+            .map(|s| (s.box_id.clone(), s.came_in_on.clone(), s.took.clone()))
+            .collect()
+    };
+    let taken = |connection: &str| TakenConnection {
+        connection: connection.into(),
+        point: "true".into(),
+    };
+    let expected = vec![
+        ("cond".to_owned(), None, vec![taken("c2"), taken("c3")]),
+        ("out".to_owned(), Some("c3".to_owned()), Vec::new()),
+    ];
+    assert_eq!(walk(&live[0]), expected);
+    assert_eq!(walk(&explained), expected);
+    assert_eq!(live[0].bindings[0].why, explained.bindings[0].why);
+    assert!(t.stop(LONG).unwrap());
 }
 
 /// 13 S147 with 06 S196: the Run is given the program's device names when it is built, so
