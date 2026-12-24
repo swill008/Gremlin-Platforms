@@ -4,8 +4,9 @@
 //! else, goes to the Recycle Bin. The originals of the converted files are the only files in it:
 //! a failed file stays in its place, and one left there by a run that stopped is put back in its
 //! place first, so the next start lists it again (16 S280). Before anything goes, every converted
-//! file whose original is in the folder is read back and checked against it again; one that
-//! doesn't read back or pass keeps the whole folder (box review E-2).
+//! file whose original is in the folder is read back, checked against it again and opened with
+//! the program's own reader (H9); one that doesn't read back, pass or open keeps the whole folder
+//! with its reason (box review E-2), so an original goes only when its converted file opens.
 
 use super::run::check_again;
 use super::{ConvertPorts, Report};

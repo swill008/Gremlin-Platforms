@@ -3,9 +3,9 @@
 //! ONE-TIME (OT-8): **Save Zip and Convert** (16 S286-S297). In this order, so a crash never
 //! leaves a file half written and a failed file stays in its place (16 S291, S296): the zip of
 //! every original, read back; then for each file: its conversion into a part file beside it, the
-//! part file read back and checked (16 S292); only when the check passes is the original moved
-//! into the Old layout folder (keeping its place) and the part file renamed to the old name
-//! (16 S289). A file outside the data folder is converted in its own place (16 S303). Files are
+//! part file read back, checked (16 S292) and opened with the program's own reader (H9); only
+//! when both pass is the original moved into the Old layout folder (keeping its place) and the
+//! part file renamed to the old name (16 S289). A file outside the data folder is converted in its own place (16 S303). Files are
 //! written only through the ports, never through History (16 S293).
 
 use std::collections::HashMap;
@@ -21,6 +21,9 @@ use super::originals_zip::{self, part_path};
 use super::plan::{store_copies, stored_copies};
 use super::{ids_from, ConvertPlan, ConvertPorts, KeptByHand, PlanItem, Unused, OLD_FOLDER};
 use crate::device_zip::{GMAP_JSON, WIRES_ENTRY};
+use crate::profile_model::actions::et_tostring;
+use crate::profile_model::{settings, LoadContext, ProfileModel, Settings};
+use crate::profile_xml::{self, Node};
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
 /// ONE-TIME (OT-8): the file being done, "n of m" (16 S294).
@@ -168,8 +171,51 @@ fn check(carrier: Carrier, old: &[u8], new: &[u8]) -> Result<(), String> {
     }
 }
 
+/// H9 (Q3), 16 S296: the program's own reader opens the converted file read back, as the program
+/// opens that kind of file: a profile as Open does ([`ProfileModel::load_python`]), a recovery
+/// copy's profile as Restore does, a pack with the device-file reader
+/// ([`readable_pack`](crate::library_build::readable_pack)) and then the profile inside it with
+/// the profile reader (the lead, 2026-12-24). OSC's file is read by its own reader in [`check`]
+/// already. `Err` is the reader's reason.
+fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
+    let refused = |e: &dyn std::fmt::Display| format!("The converted file can't be read: {e}");
+    let profile = |text: &str| {
+        ProfileModel::load_python(text, None, &LoadContext::default())
+            .map(|_| ())
+            .map_err(|e| refused(&e))
+    };
+    match carrier {
+        Carrier::Profile => profile(&text_of(new)?),
+        Carrier::Recovery => {
+            let copy = RecoveryCopy::read(&text_of(new)?).map_err(|e| refused(&e))?;
+            profile(&copy.xml)
+        }
+        Carrier::Pack => {
+            crate::library_build::readable_pack(new).map_err(|e| refused(&e))?;
+            profile(&pack_profile(new)?)
+        }
+        Carrier::Osc => Ok(()),
+    }
+}
+
+/// The profile inside a pack: its wires' inputs and boxes (the root the check reads) as a
+/// version 17 profile, with the settings a new profile has, as a pack carries none.
+fn pack_profile(pack: &[u8]) -> Result<String, String> {
+    let (wires, _) = wires_of(pack)?;
+    let mut root = wires_root(&wires).map_err(|e| e.to_string())?;
+    root.attributes.push((
+        "version".to_owned(),
+        profile_xml::CURRENT_VERSION.to_string(),
+    ));
+    let settings = Settings::default().to_element(settings::FALLBACK_MACRO_DELAY);
+    root.children.push(Node::Element(settings));
+    Ok(et_tostring(&root))
+}
+
 /// ONE-TIME (OT-8): the check of a converted file against its original (16 S292), the kind of
-/// file told by the original: Delete Old Files runs it again first (box review E-2).
+/// file told by the original, then the program's own reader on the converted file (H9): Delete
+/// Old Files runs it again first, so an original goes only when its converted file opens (box
+/// review E-2; the lead, 2026-12-24).
 pub(super) fn check_again(old: &[u8], new: &[u8]) -> Result<(), String> {
     let carrier = if is_old_layout_pack(old) {
         Carrier::Pack
@@ -183,11 +229,12 @@ pub(super) fn check_again(old: &[u8], new: &[u8]) -> Result<(), String> {
             Carrier::Osc
         }
     };
-    check(carrier, old, new)
+    check(carrier, old, new)?;
+    opens(carrier, new)
 }
 
 /// Writes the converted bytes as a part file, flushes it to the disk (box review E-2), reads it
-/// back and checks it, then puts it in place: the original into the Old layout folder first,
+/// back, checks it and opens it with the program's own reader (H9), then puts it in place: the original into the Old layout folder first,
 /// unless it is converted in its own place. When the last rename fails the original goes back in
 /// its place, so the place is never left empty (16 S296; box review E-3).
 fn put_in_place(
@@ -205,7 +252,11 @@ fn put_in_place(
         .and_then(|()| fs.sync(&part))
         .map_err(saved)
         .and_then(|()| fs.read(&part).map_err(saved))
-        .and_then(|back| check(original.carrier, &original.bytes, &back));
+        .and_then(|back| {
+            check(original.carrier, &original.bytes, &back)?;
+            // H9: a file the program wouldn't open is not swapped in; the original stays.
+            opens(original.carrier, &back)
+        });
     if let Err(why) = checked {
         let _ = fs.remove(&part);
         return Err(why);
