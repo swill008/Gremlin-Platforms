@@ -1032,3 +1032,94 @@ fn an_insert_on_a_control_tests_that_controls_stick_where_open_end_1s_did() {
     let text = crate::profile_model::actions::et_tostring(m.action(&ids[0]).unwrap());
     assert!(text.contains(own) && !text.contains(STICK), "{text}");
 }
+
+/// The lead's Q4 b: an insert run inside a capture (the control API's journal, the plugin Applier) takes its outside
+/// part (place FlowEditor) into the captured change, so the journal's Undo hands the restore `before` and its Redo
+/// `after`, as the person's Undo does. Fails on f8c8078d3: inside a capture `record` dropped the page part.
+#[test]
+fn a_captured_insert_takes_its_outside_part_with_the_journals_undo_and_redo() {
+    let mut m = model();
+    let seen: Arc<std::sync::Mutex<Vec<serde_json::Value>>> = Arc::default();
+    let into = Arc::clone(&seen);
+    m.set_page_restore(
+        StepPlace::FlowEditor,
+        Some(Box::new(move |state: &serde_json::Value| {
+            into.lock().unwrap().push(state.clone());
+        })),
+    );
+    let part = super::PagePart {
+        device: None,
+        modes: Vec::new(),
+        before: serde_json::json!({"made": false, "logical": [{"uid": "u3"}]}),
+        after: serde_json::json!({"made": true, "logical": [{"uid": "u3"}]}),
+    };
+    let at = InsertAt::Control {
+        key: key(4, DEFAULT),
+    };
+    let (done, mut change) = m.capture_change(|m| {
+        m.record_step_with_page(
+            StepPlace::FlowEditor,
+            StepKind::Wiring,
+            "Insert Press",
+            part.clone(),
+            |m| {
+                let copied =
+                    m.copy_for_insert(&press(1), &InsertChoices::default(), &BTreeMap::new(), &at);
+                m.insert_flow(copied, &at)
+            },
+        )
+    });
+    done.unwrap();
+    assert_eq!(
+        m.binding_undo_label(),
+        None,
+        "the journal's change, no step"
+    );
+    assert!(seen.lock().unwrap().is_empty());
+    m.play_journal_change(&mut change, true).unwrap();
+    assert_eq!(*seen.lock().unwrap(), [part.before.clone()]);
+    m.play_journal_change(&mut change, false).unwrap();
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [part.before.clone(), part.after.clone()]
+    );
+}
+
+/// The lead's Q4 b keeps Stage 1's rule for every other place: a binding page's layout part inside a capture is
+/// still no part of the captured change (a pin; it passes on f8c8078d3 too).
+#[test]
+fn a_captured_page_step_of_another_place_still_keeps_no_page_part() {
+    let mut m = model();
+    let seen: Arc<std::sync::Mutex<Vec<serde_json::Value>>> = Arc::default();
+    let into = Arc::clone(&seen);
+    m.set_page_restore(
+        StepPlace::DeviceBindings,
+        Some(Box::new(move |state: &serde_json::Value| {
+            into.lock().unwrap().push(state.clone());
+        })),
+    );
+    let part = super::PagePart {
+        device: None,
+        modes: Vec::new(),
+        before: serde_json::json!({"order": 1}),
+        after: serde_json::json!({"order": 2}),
+    };
+    let at = on_chart(DEFAULT, 0, 0);
+    let (done, mut change) = m.capture_change(|m| {
+        m.record_step_with_page(
+            StepPlace::DeviceBindings,
+            StepKind::Wiring,
+            "Delete",
+            part,
+            |m| {
+                let copied =
+                    m.copy_for_insert(&press(1), &InsertChoices::default(), &BTreeMap::new(), &at);
+                m.insert_flow(copied, &at)
+            },
+        )
+    });
+    done.unwrap();
+    m.play_journal_change(&mut change, true).unwrap();
+    m.play_journal_change(&mut change, false).unwrap();
+    assert!(seen.lock().unwrap().is_empty());
+}
