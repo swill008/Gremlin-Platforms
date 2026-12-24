@@ -3626,3 +3626,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | frames-compile-fix workflow: FRAMESFIX (Sonnet, cargo in j3, 5 min: Result alias + fixture settings) + check | batch compile fix | 10-20 min | 5 min + check | 16:17-16:23 |
 | 2026-12-24 | frames-insert-running workflow: FRAMES31 (Sonnet, 5 min: Insert > Frame while running; S60/S92/S338; QML fail-first) + check | agent fix + check | 3-8 min | 5 min + check | 16:30-16:36 |
 | 2026-12-24 | OCP-T9 (box, Sonnet): old-code proofs of 50 new trial 9 tests | old-code proofs | rough guess 20-30 min | ~12 min | 16:38-16:50 |
+| 2026-12-24 | trial9-final-b-early workflow: FINALB (Sonnet, 20 min: 4 merges, 1 QML seam fix, compile, suites) + FINALB-C (Sonnet: no merge defect) | merge + suites + check | 30-50 min | 21 min | 16:37-16:58 |
