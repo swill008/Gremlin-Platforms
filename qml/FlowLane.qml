@@ -156,6 +156,9 @@ Item {
                     zoom: _lane.canvas.zoom
                     ownLine: _lane.ownLine
                     pathHover: _lane.canvas.hoverStart === modelData.id
+                    // Edit on the chart (16 S83): the values take a click while stopped.
+                    editable: !!_lane.canvas.editor && !_lane.canvas.editor.running
+                    valueOpen: _lane.canvas.valueOpen
                 }
             }
 

@@ -24,7 +24,7 @@ import "treat_as.js" as TreatAs
 // New Mode... depends on question 4 a (contract section 9): the owner makes the mode at the top level
 // and refuses a taken name with "That name is taken."; this list only shows the sentence it is given.
 //
-// `editor` is the FlowEditor: valueSet(box, key, to[, confirm]) answers "" when done, else the
+// `editor` is the FlowEditor: valueSet(box, key, to, confirm) answers "" when done, else the
 // sentence (R3); valueCancel(). A control box's Treat as that would remove connections is refused
 // with the 05 S46 question's text: this asks it (treat_as.js, the window's words) and sends the
 // pick again with `confirm` true on Change and Remove. The window opens it with box.value.edit's
@@ -123,7 +123,7 @@ FocusScope {
     function _set(to, confirmed) {
         if (!editor)
             return false
-        var r = confirmed ? editor.valueSet(boxId, key, JSON.stringify(to), true) : editor.valueSet(boxId, key, JSON.stringify(to))
+        var r = editor.valueSet(boxId, key, JSON.stringify(to), !!confirmed)
         var sentence = Values.refusalOf(r)
         if (sentence === "") {
             var b = boxId

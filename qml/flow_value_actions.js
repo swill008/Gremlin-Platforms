@@ -132,8 +132,8 @@ function list(w) {
               return FlowActions._withBox(w, args.box, function(id) {
                   var key = String(args.value)
                   // `confirm` is a control box's Treat as that removes connections: 05 S46's yes.
-                  var r = args.confirm ? w.editor.valueSet(id, key, JSON.stringify(args.to), true)
-                                       : w.editor.valueSet(id, key, JSON.stringify(args.to))
+                  // The invokable takes all four arguments (a Qt invokable has one arity).
+                  var r = w.editor.valueSet(id, key, JSON.stringify(args.to), !!args.confirm)
                   var sentence = Values.refusalOf(r)
                   if (sentence === "")
                       closeValues()

@@ -18,7 +18,7 @@ import "flow_values.js" as Values
 // changes (C-2), or why the text is refused (a red frame, C-3). One Undo step at Enter.
 //
 // `editor` is the FlowEditor: valueCheck(box, key, text) answers "" or the sentence;
-// valueSet(box, key, to) answers "" when done, else the sentence (R3); valueCancel(). The
+// valueSet(box, key, to, confirm) answers "" when done, else the sentence (R3); valueCancel(). The
 // window opens it with box.value.edit's answer ({value, editor, text, shared?}) through
 // `beginWith`; the window places `valueEditor` over the canvas (merge-only lines, contract 2.3).
 Item {
@@ -99,7 +99,7 @@ Item {
             return false
         if (!_ed.editor)
             return false
-        var sentence = Values.refusalOf(_ed.editor.valueSet(boxId, key, JSON.stringify(_to())))
+        var sentence = Values.refusalOf(_ed.editor.valueSet(boxId, key, JSON.stringify(_to()), false))
         if (sentence !== "") {
             error = sentence
             return false

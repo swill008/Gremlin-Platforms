@@ -97,7 +97,11 @@ function list(w) {
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
     var panelArg = arg("panel", "choice", true, "The side panel.", ["setup", "library"])
+    // The several-box window (FlowBoxesSettings, contract edit-on-the-chart 3.9) is a settings
+    // window too: OK and Cancel go to it while it is open.
+    function boxesOpen() { return !!w.boxesDialog && w.boxesDialog.isOpen }
     function dialogOpen() { return w.boxDialog.isOpen }
+    function settingsOpen() { return dialogOpen() || boxesOpen() }
     function dialogWhy() {
         return w.editor.running ? RUNNING : "No box's settings are open."
     }
@@ -304,10 +308,14 @@ function list(w) {
           },
           { args: [ boxArg, arg("on", "bool", true, "On or off.") ],
             enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
-        a("box.ok", "OK", function() { var r = w.boxDialog.ok(); return r === "" ? undefined : r },
-          { enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
-        a("box.cancel", "Cancel", function() { w.boxDialog.cancel() },
-          { enabled: dialogOpen, reason: function() { return "No box's settings are open." } }),
+        a("box.ok", "OK", function() {
+              if (boxesOpen())
+                  return answer(w.boxesDialog.ok())
+              var r = w.boxDialog.ok(); return r === "" ? undefined : r
+          },
+          { enabled: function() { return settingsOpen() && stopped() }, reason: dialogWhy }),
+        a("box.cancel", "Cancel", function() { if (boxesOpen()) w.boxesDialog.cancel(); else w.boxDialog.cancel() },
+          { enabled: settingsOpen, reason: function() { return "No box's settings are open." } }),
 
     ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _place))
 }

@@ -85,13 +85,14 @@ def test_the_window_adds_the_value_actions_to_its_list() -> None:
 
 def test_the_several_box_menu_row_carries_boxes_edit() -> None:
     menu = _code("FlowCanvasMenu.qml")
+    # The row runs to its own options' actionId (its text may take the count with .arg(n)).
     row = re.search(
-        r'MenuModel\.action\(\s*qsTr\("Edit Settings of [^"]*Boxes[^"]*"\).*?\)\s*[,\]]',
+        r'MenuModel\.action\(\s*qsTr\("Edit Settings of [^"]*Boxes[^"]*"\).*?actionId:\s*"([^"]+)"',
         menu,
         re.S,
     )
     assert row, "the box menu has no 'Edit Settings of N Boxes...' row"
-    assert 'actionId: "flowEditor.boxes.edit"' in row.group(0)
+    assert row.group(1) == "flowEditor.boxes.edit"
     assert '_run("boxes.edit"' in row.group(0), "the row runs the declared action"
     # The single-box row stays for one box (16 S83).
     assert 'actionId: "flowEditor.box.edit"' in menu

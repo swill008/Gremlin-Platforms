@@ -97,9 +97,15 @@ ContextMenu {
             var pts = b.points || []
             var point = ctx.point !== undefined && ctx.point !== null ? ctx.point
                       : (pts.length === 1 ? pts[0].name : null)
+            var picked = _selection().boxes || []
+            // With 2 or more boxes selected, their one settings window first (16 S83; 3.9).
+            var several = picked.length >= 2 && picked.indexOf(b.id) >= 0
             var rows = [
-                MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
-                                 { hint: "Enter", actionId: "flowEditor.box.edit" }),
+                several ? MenuModel.action(qsTr("Edit Settings of %1 Boxes…").arg(picked.length),
+                                           _run("boxes.edit", {}), on,
+                                           { actionId: "flowEditor.boxes.edit" })
+                        : MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
+                                           { hint: "Enter", actionId: "flowEditor.box.edit" }),
                 MenuModel.action(qsTr("Duplicate"), _run("box.duplicate", { box: b.id }), on,
                                  { hint: "Ctrl+D", actionId: "flowEditor.box.duplicate" }),
                 MenuModel.action(qsTr("Delete"), _run("box.delete", { box: b.id }), on,

@@ -10,6 +10,7 @@ import "flow_zoom.js" as Zoom
 import "flow_drag.js" as FlowDrag
 import "library_drag.js" as LibraryDrag
 import "flow_lights.js" as Lights
+import "flow_values.js" as Values
 
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203):
 // the rulers, the mode lanes, the boxes, gates and connections, the right-click
@@ -261,6 +262,43 @@ Item {
                    || Lights.gateText(shownLights, start, "pause")
         return Lights.gateText(shownLights, start, gate)
     }
+    // ---- Edit on the chart (16 S83-S92; contract edit-on-the-chart 2.3) ----------------------
+    // The value open in place now, "<box id>:<key>" (the window gives it), or "".
+    property string valueOpen: ""
+    FontMetrics {
+        id: _valueFont
+        font.pixelSize: Values.FONT
+    }
+    function _measureValue(text) {
+        return Math.ceil(_valueFont.advanceWidth(text)) + 1
+    }
+    // The value part under a world point (wx, wy), or null: {box, key, rect}.
+    function valueHit(hit, wx, wy) {
+        if (!hit || !hit.node || (hit.kind !== "box" && hit.kind !== "start") || !layout || chips)
+            return null
+        var d = Cull.toDrawn(frames, _scrolls(), wx, wy)
+        return Values.valueAt(hit.node, d.x, d.y, layout, _measureValue)
+    }
+    // A value's place in this item's pixels (the in-place editor sits there, in screen pixels,
+    // so it follows scroll and zoom); the box's own place for a value it doesn't draw (an empty
+    // text); null when the box isn't drawn.
+    function valueRect(box, key) {
+        var n = nodes[box]
+        if (!n || !layout || n.lane === undefined || !frames[n.lane])
+            return null
+        var parts = Values.partRects(n, layout, _measureValue)
+        var r = { x: 0, y: 0, w: layout.box.w, h: layout.box.h }
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i].key === key) {
+                r = parts[i]
+                break
+            }
+        }
+        var wy = Cull.screenY(frames[n.lane], scrollOf(n.lane), n.y + r.y)
+        return Qt.rect(_view.x + (n.x + r.x) * zoom - _view.contentX, _view.y + wy * zoom - _view.contentY,
+                       r.w * zoom, r.h * zoom)
+    }
+
     // The path under the pointer (16 S102, S109): its start lights in the selection colour.
     property string hoverStart: ""
     // A hit's path and tip: a central gate's point or a path's piece names its start (and the
@@ -312,6 +350,10 @@ Item {
         var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.lanes, add, wx, wy, zoom)
         _setDrag = p.drag
         _runCall(p.call)
+        // A press on a value while stopped edits it in place, after the select (16 S83).
+        var v = add || !editor || editor.running ? null : valueHit(hit, wx, wy)
+        if (v)
+            run("box.value.edit", { box: v.box, value: v.key })
     }
 
     function dragTo(wx, wy) {
@@ -354,7 +396,12 @@ Item {
 
     function doubleAt(wx, wy) {
         _setDrag = FlowDrag.idle()
-        _runCall(FlowDrag.doubleClick(hitAt(wx, wy)))
+        var hit = hitAt(wx, wy)
+        // A double-click on a value edits it in place (the press did); away from the values it
+        // opens the settings window (16 S83).
+        if (valueHit(hit, wx, wy))
+            return
+        _runCall(FlowDrag.doubleClick(hit))
     }
 
     function menuAt(wx, wy, item, ix, iy) {
@@ -492,6 +539,11 @@ Item {
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             if (selection.boxIds.length === 1)
                 run("box.edit", { box: selection.boxIds[0] })
+            event.accepted = true
+        } else if (event.key === Qt.Key_F2) {
+            // F2 edits the one selected box's first value in place (16 S83).
+            if (selection.boxIds.length === 1)
+                run("box.value.edit", { box: selection.boxIds[0] })
             event.accepted = true
         }
     }

@@ -69,6 +69,11 @@ INSERT_IDS = {
 }
 # Making flows (13 S178; C-UI's `flow_make_actions.js`): Save as Flow…, Import Flow…, Export Flow….
 MAKE_IDS = {"flowEditor.flow.save", "flowEditor.flow.import", "flowEditor.flow.export"}
+# Edit on the chart (13 S190; contract edit-on-the-chart 4, `qml/flow_value_actions.js`).
+VALUE_IDS = {
+    "flowEditor." + i
+    for i in "box.value.edit box.value.choices box.value.check box.value.set box.value.cancel boxes.edit boxes.set".split()
+}
 
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
@@ -173,7 +178,7 @@ def _declared() -> list[str]:
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
-    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS
+    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "

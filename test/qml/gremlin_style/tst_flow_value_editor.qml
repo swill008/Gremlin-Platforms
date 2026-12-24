@@ -419,7 +419,7 @@ TestCase {
         Confirm.autoYes(l, "yes")
         l.pick(1)
         compare(h.edObj.of("set").length, 2)
-        compare(h.edObj.of("set")[0][4], undefined)
+        compare(h.edObj.of("set")[0][4], false)
         compare(h.edObj.of("set")[1].slice(1, 5), ["b2", "treat_as", "button", true])
         // No: the question is asked and stays open; nothing is sent again, the list stays.
         h = make()
@@ -428,7 +428,7 @@ TestCase {
         h.edObj.setAnswer = removes
         compare(l.pick(1), false)
         compare(h.edObj.of("set").length, 1)
-        compare(h.edObj.of("set")[0][4], undefined)
+        compare(h.edObj.of("set")[0][4], false)
         compare(l.isOpen, true)
         verify(Confirm.isOpen(l))
     }
