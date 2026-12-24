@@ -230,11 +230,12 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     assert!(find.contains("_bar.layout.settingsOpen ? Style.closeSettingsToUndo : \"\""));
     assert!(find.contains("_bar.layout.settingsOpen ? Style.closeSettingsToRedo : \"\""));
     let editor = src(include_str!("../../../../qml/WindowBindingFlowEditor.qml"));
+    // A value open in place holds Undo as a settings window does (16 S84; edit on the chart).
     assert!(editor.contains(
-        "_editor.settingsOpen ? Style.closeSettingsToUndo : \"There is nothing to undo.\""
+        "_editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToUndo : \"There is nothing to undo.\""
     ));
     assert!(editor.contains(
-        "_editor.settingsOpen ? Style.closeSettingsToRedo : \"There is nothing to redo.\""
+        "_editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToRedo : \"There is nothing to redo.\""
     ));
     assert!(find.contains("undoOffTip: _bar.locked ? Style.stopToEdit"));
     assert!(find.contains("redoOffTip: _bar.locked ? Style.stopToEdit"));
