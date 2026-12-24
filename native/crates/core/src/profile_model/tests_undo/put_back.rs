@@ -236,14 +236,14 @@ fn a_box_put_back_as_another_type_is_a_new_object() {
     assert_ne!(m.object_generation("a"), curve);
 }
 
-/// 13 S70, S188; 16 S91 ("a box nothing holds after the play goes"): the control API journal's
-/// Undo and Redo (`play_journal_change`, as `api_journal.rs` plays a step) never leave a box held
-/// by nothing either: the one owner of the rule, as for the person's list. The API step connects
-/// d to c, a box from outside the step (in the profile, held by nothing before it). Its Undo
-/// takes the connection away and c, which nothing holds then, goes too; its Redo puts both back.
-/// Fails on the code before: the journal's Undo (`play_change`) left c, held by nothing.
+/// 13 S70, S188; 16 S91, as the lead scoped it (B1): the control API journal's Undo and Redo
+/// (`play_journal_change`, as `api_journal.rs` plays a step) take away only what the step
+/// itself took away, or a box a mode delete pruned out of it. The API step connects d to c, a box
+/// from outside the step (in the profile, held by nothing before it): its Undo takes the
+/// connection away and leaves c as it was before the step; its Redo puts the connection back.
+/// Fails on 96dcbbfb3's let-go: the Undo took c away too.
 #[test]
-fn an_api_undo_leaves_no_box_held_by_nothing_and_its_redo_puts_it_back() {
+fn an_api_undo_leaves_a_box_from_outside_the_step_as_it_was() {
     let mut m = ProfileModel::new();
     m.doc.library.push(a_box("d"));
     let one = Input {
@@ -265,13 +265,52 @@ fn an_api_undo_leaves_no_box_held_by_nothing_and_its_redo_puts_it_back() {
     };
     assert_eq!(m.play_journal_change(&mut change, true), Ok(()));
     assert!(to(&m).is_empty());
-    assert!(
-        m.doc.action("c").is_none(),
-        "nothing holds it after the Undo: it goes"
+    assert_eq!(
+        m.doc.action("c").cloned(),
+        Some(a_box("c")),
+        "as before the step"
     );
     assert_eq!(m.play_journal_change(&mut change, false), Ok(()));
     assert_eq!(to(&m), ["c"]);
-    assert_eq!(m.doc.action("c").cloned(), Some(a_box("c")));
+}
+
+/// B1, the API variant of the regression (review-undo-four F2b): the person connects d to c,
+/// then the API disconnects s2 from c (one journal step). The person's Undo takes d's connection
+/// away and leaves c (no mode delete pruned it), so the API's Undo, which puts s2's connection
+/// back, plays. Fails on 96dcbbfb3's let-go: the person's Undo took c, and the API's Undo was
+/// refused for good.
+#[test]
+fn an_api_step_that_reconnects_a_box_still_plays_after_the_person_s_undo() {
+    let mut m = ProfileModel::new();
+    m.doc.library.extend([a_box("d"), a_box("c")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["d"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["c"])],
+        ..an_input(2, "Default", "two")
+    };
+    m.group_mut(STICK).extend([one, two]);
+    m.sync();
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Connect d to c",
+        |m| {
+            add_connection(&mut m.doc.library[0], "d-c", OUT, "c", None);
+            Ok(())
+        },
+    )
+    .unwrap();
+    let (done, mut api) = m.capture_change(|m| m.disconnect("s2-c"));
+    done.unwrap();
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(m.doc.action("c").is_some(), "c stays");
+    assert_eq!(m.play_journal_change(&mut api, true), Ok(()));
+    let start = &m.inputs().nth(1).unwrap().bindings[0];
+    let to: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(to, ["c"], "s2 connects to c again");
 }
 
 /// The lead's shape (an API bindings.add of d -> c plus c, then undo with scope api): the step

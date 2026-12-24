@@ -485,3 +485,69 @@ fn a_step_not_naming_the_mode_loses_a_connection_to_a_box_the_delete_took() {
     assert!(!m.can_binding_undo(), "its one part would connect to s");
     assert_eq!(m.binding_undo(), Ok(None));
 }
+
+// ---- review-undo-four (round 2): the let-go's scope, B1 ---------------------------------------
+
+/// B1, the regression probe (review-undo-four F2a): Default I1 leads to x, x to c; Fight I2 to c;
+/// Default I3 to d. Step O disconnects x from c (c keeps no lane: I2 holds it); step N connects
+/// d to c. Fight is deleted: c stays (d holds it). Undo N takes d's connection away and leaves c
+/// (no mode delete pruned it out of N), so Undo O, which puts x's connection to c back, plays.
+/// Fails on 9ee50905f (the let-go took every box the play let go of): c went, and O was refused
+/// on every try.
+#[test]
+fn an_older_step_plays_after_a_newer_undo_leaves_its_box() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    let mut x = a_box("x");
+    add_connection(&mut x, "x-c", OUT, "c", None);
+    m.doc.library.extend([x, a_box("d"), a_box("c")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["x"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["c"])],
+        ..an_input(2, "Fight", "two")
+    };
+    let three = Input {
+        bindings: vec![a_start("s3", &["d"])],
+        ..an_input(3, "Default", "three")
+    };
+    m.group_mut(STICK).extend([one, two, three]);
+    m.sync();
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Disconnect x-c",
+        |m| m.disconnect("x-c"),
+    )
+    .unwrap();
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Connect d to c",
+        |m| {
+            let at = m
+                .doc
+                .library
+                .iter()
+                .position(|b| b.attribute("id") == Some("d"));
+            add_connection(&mut m.doc.library[at.unwrap()], "d-c", OUT, "c", None);
+            Ok(())
+        },
+    )
+    .unwrap();
+    m.delete_mode("Fight").unwrap();
+    assert!(m.doc.action("c").is_some(), "d reaches c");
+    assert_eq!(m.binding_undo(), MODEL, "Connect d to c");
+    assert!(
+        m.doc.action("c").is_some(),
+        "no mode delete pruned it: it stays"
+    );
+    assert_eq!(m.binding_undo(), MODEL, "Disconnect x-c plays");
+    let to: Vec<String> = connections_of(m.doc.action("x").unwrap())
+        .into_iter()
+        .map(|c| c.to)
+        .collect();
+    assert_eq!(to, ["c"]);
+}

@@ -419,11 +419,13 @@ impl ProfileModel {
         if page.is_some() && !self.binding_undo.restores.contains_key(&place) {
             return Err(no_restore(place));
         }
-        let held_before = self.held_boxes();
+        let held_before = change.lets_go(back).then(|| self.held_boxes());
         self.put_back_change(change, back, Play::UndoRedo);
-        // 16 S91: a box nothing holds after the play goes too, and the step keeps it (Redo puts
-        // it back).
-        self.let_go_of_unheld(change, &held_before, back);
+        // 16 S91: a box a mode delete pruned out of the step, which nothing holds after the play,
+        // goes too, and the step keeps it (the other play puts it back).
+        if let Some(held_before) = held_before {
+            self.let_go_of_unheld(change, &held_before, back);
+        }
         match page {
             Some(part) => self.restore_page(place, part.side(back)),
             None => Ok(UndoOutcome::Model),

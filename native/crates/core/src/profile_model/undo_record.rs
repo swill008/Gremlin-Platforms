@@ -65,6 +65,10 @@ pub struct ModelChange {
     marked: Vec<InputKey>,
     /// U-12: what the model keeps beside the library for each box it changed, before and after.
     tables: HashMap<String, (BoxTables, BoxTables)>,
+    /// The boxes a mode delete pruned out of the change whose play would take them away, each
+    /// with the play that would (true: its Undo): the one scope of the let-go (16 S91, "a box
+    /// nothing holds after the play goes", sits in its mode-delete sentence; the lead, B1).
+    pruned: Vec<(String, bool)>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -438,7 +442,14 @@ impl ModelChange {
             modes: each_once(found),
             marked: each_once(marked),
             tables,
+            pruned: Vec::new(),
         }
+    }
+
+    /// A play in this direction (`back`: Undo) has boxes a mode delete pruned out of the change
+    /// to let go of ([`ProfileModel::let_go_of_unheld`]); without, the play needs no graph.
+    pub(super) fn lets_go(&self, back: bool) -> bool {
+        self.pruned.iter().any(|(_, by_undo)| *by_undo == back)
     }
 
     /// Nothing changed.
@@ -498,6 +509,13 @@ impl ModelChange {
         let exists = |id: &str| met.action(id).is_some();
         let names = self.modes.iter().any(|m| m == mode);
         let count = self.inputs.len() + self.boxes.len();
+        // The boxes the play would take away: one pruned out below is the let-go's to take.
+        let takes_away: Vec<String> = self
+            .boxes
+            .iter()
+            .filter(|c| c.side(put).is_none())
+            .map(|c| c.key.clone())
+            .collect();
         let mut dropped: HashSet<String> = HashSet::new();
         if names {
             let taken = self
@@ -529,6 +547,14 @@ impl ModelChange {
         // that name the mode are dropped).
         let kept: HashSet<&str> = self.boxes.iter().map(|c| c.key.as_str()).collect();
         self.tables.retain(|id, _| kept.contains(id.as_str()));
+        for key in takes_away
+            .into_iter()
+            .filter(|k| !kept.contains(k.as_str()))
+        {
+            if !self.pruned.iter().any(|(k, b)| *k == key && *b == put) {
+                self.pruned.push((key, put));
+            }
+        }
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
         !self.is_empty()
@@ -712,10 +738,10 @@ impl ProfileModel {
     }
 
     /// The control API journal's and the plugin Applier's own Undo and Redo of a captured change
-    /// (13 S70, S188): [`play_change`](Self::play_change), then a box the play lets go of (held
-    /// before it, held by nothing after it) goes too, and `change` keeps it, so the other play
-    /// puts it back (16 S91: "a box nothing holds after the play goes"; the one owner of that
-    /// rule, `let_go_of_unheld`, as for the person's Undo list). A refused write's rollback stays
+    /// (13 S70, S188): [`play_change`](Self::play_change), then a box a mode delete pruned out of
+    /// the change that the play lets go of goes too, and `change` keeps it (16 S91: "a box
+    /// nothing holds after the play goes"; the one owner of that rule, `let_go_of_unheld`, as for
+    /// the person's Undo list; its scope, the lead's B1). A refused write's rollback stays
     /// [`play_change`](Self::play_change): the edit never happened, so it puts back exactly what
     /// was and takes nothing else away.
     pub fn play_journal_change(
@@ -723,9 +749,11 @@ impl ProfileModel {
         change: &mut ModelChange,
         back: bool,
     ) -> Result<(), Refusal> {
-        let held_before = self.held_boxes();
+        let held_before = change.lets_go(back).then(|| self.held_boxes());
         self.play_change(change, back)?;
-        self.let_go_of_unheld(change, &held_before, back);
+        if let Some(held_before) = held_before {
+            self.let_go_of_unheld(change, &held_before, back);
+        }
         Ok(())
     }
 
@@ -956,18 +984,38 @@ impl ProfileModel {
         FlowGraph::of(&self.doc).held().into_iter().collect()
     }
 
-    /// 16 S91 (the user, spec pass 6: "a box nothing holds after the play goes"): after one side
-    /// of `change` was played, every box the play let go of (in `held_before`, held by nothing
-    /// now, not one of the change's own boxes) goes too, and the change keeps it as a part
-    /// (`back`, an Undo: its `before` is none, its `after` the box as it was), so the other play
-    /// puts it back with its side tables.
+    /// 16 S91 (the user, spec pass 6: "a box nothing holds after the play goes", in its
+    /// mode-delete sentence): after one side of `change` was played, a box a mode delete pruned
+    /// out of the change (one this play would have taken away), or one only such a box holds, goes
+    /// too when the play let go of it (held in `held_before`, held by nothing now, not one of the
+    /// change's own boxes). The change keeps it as a part (`back`, an Undo: its `before` is none,
+    /// its `after` the box as it was), so the other play puts it back with its side tables.
+    /// Nothing else is taken (the lead, B1): a box that was there before the step, or that
+    /// another list's step reconnects, stays.
     pub(super) fn let_go_of_unheld(
         &mut self,
         change: &mut ModelChange,
         held_before: &HashSet<String>,
         back: bool,
     ) {
+        let pruned: Vec<String> = change
+            .pruned
+            .iter()
+            .filter(|(_, by_undo)| *by_undo == back)
+            .map(|(key, _)| key.clone())
+            .collect();
+        change.pruned.retain(|(_, by_undo)| *by_undo != back);
+        if pruned.is_empty() {
+            return;
+        }
         let held = self.held_boxes();
+        // B1: only the boxes a mode delete pruned out of the change, and what only they hold.
+        let from: Vec<&str> = pruned.iter().map(String::as_str).collect();
+        let scope: HashSet<String> = FlowGraph::of(&self.doc)
+            .reach(&from)
+            .into_iter()
+            .chain(pruned.iter().cloned())
+            .collect();
         let own: HashSet<&str> = change.boxes.iter().map(|c| c.key.as_str()).collect();
         let gone: Vec<(String, Held<Element>)> = self
             .doc
@@ -976,7 +1024,10 @@ impl ProfileModel {
             .enumerate()
             .filter_map(|(at, b)| {
                 let id = b.attribute("id")?;
-                let let_go = held_before.contains(id) && !held.contains(id) && !own.contains(id);
+                let let_go = scope.contains(id)
+                    && held_before.contains(id)
+                    && !held.contains(id)
+                    && !own.contains(id);
                 let_go.then(|| {
                     let item = b.clone();
                     (id.to_owned(), Held { at, item })
