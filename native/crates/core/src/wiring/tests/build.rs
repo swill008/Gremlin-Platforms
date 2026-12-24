@@ -7,8 +7,8 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 use super::{
-    action, button, connects, factory, linked, profile, recorder, root, seen, wiring, In, MODES,
-    SEEN,
+    action, button, connects, echo, factory, linked, profile, recorder, root, seen, wiring, In,
+    MODES, SEEN,
 };
 use crate::error::Result;
 use crate::event::{Event, InputType, Value};
@@ -47,6 +47,28 @@ fn unknown_and_unfinished_actions_are_skipped() {
             why: LeftOutWhy::Unfinished
         }]
     );
+}
+
+/// RF-5 (job 61 item 1): ids that differ only in braces or case are one id for the Run too,
+/// because the file's ids are made canonical as it is read: the start reaches the box and the box
+/// the next one. Fails on the old code: the Run's box index compared raw, so neither connection
+/// found its box and nothing ran.
+#[test]
+fn ids_that_differ_only_in_braces_or_case_run_as_one_id() {
+    const ECHO: &str = "aaaaaaaa-0000-4111-8222-333344445555";
+    const LAST: &str = "bbbbbbbb-0000-4111-8222-333344445555";
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &[&format!("{{{}}}", ECHO.to_uppercase())]),
+            echo(ECHO, "e", &[&LAST.to_uppercase()]),
+            recorder(&format!("{{{LAST}}}"), "r", "both"),
+        ],
+        MODES,
+    );
+    let mut w = wiring(&p, "Default");
+    w.process_event(button(1, true));
+    assert_eq!(seen(), ["e true", "r true Native"]);
 }
 
 /// Reads the axes of every stick: on an unplug it says "centred <id>".
