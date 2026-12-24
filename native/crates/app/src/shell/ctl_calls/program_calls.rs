@@ -10,7 +10,9 @@
 //! batch's answer. Unsaved profile changes are never lost
 //! silently: the call answers `busy`, naming the profile and every window with unsaved edits,
 //! unless it is given `discard: true`; `save: true` saves the open profile first (the "(by
-//! API)" save) but never other windows' edits. The quit doesn't ask the windows to close (the
+//! API)" save) but never other windows' edits. A window that can't let the program end now
+//! (the update window while it converts) makes it `busy` with its own words even with
+//! `discard: true`. The quit doesn't ask the windows to close (the
 //! API has asked its own question), so the main window's close question never shows; the main
 //! window's position and size are saved by its `aboutToQuit` handler (`Main.qml`, 01 S79),
 //! which the queued exit reaches. `program.restart` is the
@@ -43,16 +45,20 @@ pub(crate) struct Unsaved {
     /// The titles of the shown windows with unsaved edits (tool windows; the main window's
     /// open page or editor).
     pub windows: Vec<String>,
+    /// Why a shown window can't let the program end now, which `discard: true` doesn't
+    /// override (the update window while it converts: "The files are being converted.").
+    pub busy: Vec<String>,
 }
 
 /// [`ProgramParts::unsaved`] in the program: the profile through the `Backend`, the windows
-/// through their own `hasUnsavedWork()` questions.
+/// through their own `hasUnsavedWork()` and `busyReason()` questions.
 pub(crate) fn real_unsaved(backend: usize) -> Result<Unsaved, CallError> {
     let profile =
         super::backend_call_at(backend, "contains_unsaved", &json!([]))?.as_bool() == Some(true);
     Ok(Unsaved {
         profile,
         windows: gremlin_ui::window_plumbing::tools::qt::unsaved_windows(),
+        busy: gremlin_ui::window_plumbing::tools::qt::busy_reasons(),
     })
 }
 
@@ -237,6 +243,11 @@ fn end_program(
         );
     }
     let found = (prog.unsaved)(p.backend)?;
+    if !found.busy.is_empty() {
+        // A window that can't let the program end now (13 S61): busy whatever the flags,
+        // with its own words, and nothing is saved or closed.
+        return Err(CallError::new(found.busy.join(" "), Code::Busy));
+    }
     let unsaved = found.profile || !found.windows.is_empty();
     let mut saved = false;
     if !discard {

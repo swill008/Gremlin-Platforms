@@ -69,8 +69,9 @@ ApplicationWindow {
     }
 
     // program.exit asks this (13 S61): while it converts the window can't close (16 S294), so the
-    // quit answers busy naming it instead of ending the program mid-run.
-    function hasUnsavedWork() { return !_files.canClose }
+    // quit answers busy with these words, even with discard: true, instead of ending the
+    // program mid-run.
+    function busyReason() { return _files.canClose ? "" : "The files are being converted." }
 
     // A refused close (it converts, 16 S294) or the one close: the program goes on.
     onClosing: function(close) {

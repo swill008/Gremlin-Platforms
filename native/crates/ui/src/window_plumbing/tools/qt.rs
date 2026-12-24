@@ -25,7 +25,18 @@ impl QtSeam {
 
 /// The titles of the shown windows with unsaved edits (`program.exit`); main thread.
 pub fn unsaved_windows() -> Vec<String> {
-    parse(&ffi::unsaved_windows_json())
+    texts(&ffi::unsaved_windows_json())
+}
+
+/// Why the shown windows can't let the program end now, which discard doesn't override (their
+/// `busyReason()` sentences; `program.exit`, 13 S61); main thread.
+pub fn busy_reasons() -> Vec<String> {
+    texts(&ffi::busy_windows_json())
+}
+
+/// A JSON array of texts (anything else: none).
+fn texts(json: &str) -> Vec<String> {
+    parse(json)
         .and_then(|v| v.as_array().cloned())
         .unwrap_or_default()
         .iter()

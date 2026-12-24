@@ -800,6 +800,7 @@ fn the_program_calls_answer_and_check_before_quitting() {
     *unsaved.lock().unwrap() = Unsaved {
         profile: false,
         windows: vec!["Calibrate".into()],
+        busy: Vec::new(),
     };
     let got = api.dispatch("program.exit", None);
     assert_eq!(got["code"], "busy");
@@ -811,6 +812,7 @@ fn the_program_calls_answer_and_check_before_quitting() {
     *unsaved.lock().unwrap() = Unsaved {
         profile: true,
         windows: vec!["Calibrate".into()],
+        busy: Vec::new(),
     };
     let got = api.dispatch("program.exit", None);
     assert_eq!(got["code"], "busy");
@@ -826,6 +828,45 @@ fn the_program_calls_answer_and_check_before_quitting() {
     // Without the program's facts the calls answer not ready.
     let (bare, _) = batch_api(&dir, None, Vec::new(), false);
     assert_eq!(bare.dispatch("program.version", None)["code"], "not_ready");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// 13 S61 (changed 2026-12-24): while a window can't let the program end (the update window
+// converting, 16 S294), program.exit and program.restart are busy with its own words even with
+// discard: true, and nothing quits; once it is done, discard ends the program. Fails on the old
+// code: program.exit asked only hasUnsavedWork(), so discard: true ended the program in the
+// middle of a conversion, and without discard the words were "Unsaved changes in ..." (gap
+// Q1-CONV-S61).
+#[test]
+fn a_busy_window_keeps_the_program_from_ending_even_with_discard() {
+    let dir = temp_dir("program-busy");
+    let quits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unsaved = Arc::new(std::sync::Mutex::new(Unsaved {
+        profile: false,
+        windows: vec!["Update your files for the Binding Flow Editor".into()],
+        busy: vec!["The files are being converted.".into()],
+    }));
+    let (api, _) = batch_api(
+        &dir,
+        Some(facts(&dir, Arc::clone(&quits), Arc::clone(&unsaved))),
+        Vec::new(),
+        false,
+    );
+    for (call, args) in [
+        ("program.exit", None),
+        ("program.exit", Some(json!({"discard": true}))),
+        ("program.exit", Some(json!({"save": true}))),
+        ("program.restart", Some(json!({"discard": true}))),
+    ] {
+        let got = api.dispatch(call, args.as_ref());
+        assert_eq!(got["code"], "busy", "{call} {args:?}: {got}");
+        assert_eq!(got["error"], "The files are being converted.", "{got}");
+    }
+    assert_eq!(quits.load(Ordering::SeqCst), 0);
+    *unsaved.lock().unwrap() = Unsaved::default();
+    let got = api.dispatch("program.exit", Some(&json!({"discard": true})));
+    assert_eq!(got["result"]["exiting"], true, "{got}");
+    assert_eq!(quits.load(Ordering::SeqCst), 1);
     let _ = std::fs::remove_dir_all(dir);
 }
 

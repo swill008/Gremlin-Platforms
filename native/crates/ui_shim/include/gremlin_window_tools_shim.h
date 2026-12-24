@@ -73,6 +73,10 @@ bool close_window(std::size_t window);
 // answers through hasUnsavedWork() (tool windows), displayUnsaved() or
 // deviceMappingEditorNeedsLeave() (the main window), the QML functions its close asks with.
 rust::String unsaved_windows_json();
+// program.exit: why the shown windows can't let the program end now, as a JSON array of
+// sentences, which discard doesn't override (13 S61). A window answers through its QML
+// busyReason(): the sentence, or "" when it isn't busy.
+rust::String busy_windows_json();
 // window.press: holds item `id` of the last walk for a queued click; its handle.
 std::int32_t hold_item(std::int32_t id);
 // Clicks a held item as the user's click would (its click(), else a press and release at its
