@@ -133,4 +133,4 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     Settings"; "Add a Guide", "Move a Guide", "Delete a Guide"; "Grid Size" stays), 42 a (the rest of WORDS-T9b approved
     as written; into the glossary with the trial 9 merge).
 43. (chat 43, 17:45 PC clock) OPEN-WORD-1, the inherited chip's second line with no bands ("they run Default's paths above"; nothing is above now):
-    a) (rec) "they run Default's paths" / b) "they use Default's bindings" / c) keep. OPEN.
+    a) (rec) "they run Default's paths" / b) "they use Default's bindings" / c) keep. ANSWERED: "approved as recommended" = 43 a.
