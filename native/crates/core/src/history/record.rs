@@ -263,11 +263,17 @@ impl History {
 
     /// Whether the run's entry can still be taken back: it is in History, can be restored to
     /// before, and no Restore to before it has been made yet (here or in the History window).
-    /// [`StillWriting`] as [`Self::run_entry`]: never "can't" while that isn't known.
+    /// [`StillWriting`] as [`Self::run_entry`]: never "can't" while that isn't known, and never
+    /// "can" while an earlier Restore may still be queued.
     pub fn can_undo_run(&self, run: &str) -> Result<bool, StillWriting> {
         let Some(entry) = self.run_entry(run)? else {
             return Ok(false);
         };
+        // The run's entry may be read before the writer is done: a Restore of it still queued
+        // can't be seen, so what is queued is written first; never "yes" while that isn't known.
+        if !self.flush() {
+            return Err(StillWriting);
+        }
         let id = str_of(&entry, "id").to_string();
         if !self.describe(&entry).can_restore_before {
             return Ok(false);

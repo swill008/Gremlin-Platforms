@@ -103,6 +103,7 @@ impl History {
             // `popped` reaches the mark (they leave the queue first in, first out).
             let done = lock(&self.queue).popped >= mark;
             let more = !done && self.write_next();
+            let done = done || lock(&self.queue).popped >= mark;
             self.release_handle(guard);
             if done || !more {
                 return true;
