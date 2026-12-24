@@ -17,11 +17,14 @@
 //! (`editing_locked`, `run_scope.running()`) is the run state's: the profile owner's env
 //! answers it.
 
+mod central;
 mod gates;
 mod path;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_central;
 #[cfg(test)]
 mod tests_paths;
 
@@ -38,6 +41,7 @@ use crate::usages::actions::{label_of, prop, prop_bool, prop_int, prop_type, tag
 use crate::usages::UsageFacts;
 
 pub use crate::usages::actions::{CHIP_JOINER, LINE_JOINER};
+pub use central::{central_words, holding_gate, CentralTop, CentralWords, GateKind};
 pub use gates::{gates, gates_in, GateText, Gates};
 pub use path::{row_paths, PathBranch, PathTag, RowPaths, SmallPath};
 
