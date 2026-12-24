@@ -10,8 +10,8 @@ use crate::flow::xml::{connections_of, for_each_id, fresh_duplicate_ids, place_o
 use crate::profile_model::normalize_uuid;
 
 use super::{
-    default_settings, Binding, Device, Element, Input, Mode, Node, Profile, BOM, CURRENT_VERSION,
-    READABLE_VERSIONS,
+    default_settings, Binding, Device, Element, Input, LoadWarning, Mode, Node, Profile,
+    WarningKind, BOM, CURRENT_VERSION, READABLE_VERSIONS,
 };
 
 /// ONE-TIME (OT-8): the versions of the layout before the Binding Flow Editor, each binding a
@@ -57,17 +57,21 @@ fn read_mended(text: &str, mend: bool) -> Result<(Profile, Vec<String>, FreshIds
 }
 
 /// The warnings of reading the mode list.
-pub fn mode_warnings(root: &Element) -> Vec<String> {
+pub fn mode_warnings(root: &Element) -> Vec<LoadWarning> {
     let mut out = Vec::new();
     let mut names: Vec<String> = Vec::new();
     for modes in root.elements().filter(|e| e.tag == "modes") {
         for node in modes.elements().filter(|e| e.tag == "mode") {
             let name = node.text().unwrap_or_default();
             if name.split_whitespace().next().is_none() {
-                out.push("A mode with no name was left out.".to_owned());
+                out.push(LoadWarning::new(
+                    WarningKind::Dropped,
+                    "A mode with no name was left out.",
+                ));
             } else if names.contains(&name) {
-                out.push(format!(
-                    "The mode '{name}' is listed more than once; it is kept once."
+                out.push(LoadWarning::new(
+                    WarningKind::Dropped,
+                    format!("The mode '{name}' is listed more than once; it is kept once."),
                 ));
             } else {
                 names.push(name);
@@ -75,7 +79,10 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
         }
     }
     if names.is_empty() {
-        out.push("This profile has no modes; the mode Default was added.".to_owned());
+        out.push(LoadWarning::new(
+            WarningKind::Repaired,
+            "This profile has no modes; the mode Default was added.",
+        ));
     }
     let (_, parents) = read_modes(
         root.elements()
@@ -351,8 +358,8 @@ fn read_binding(
 /// missing parent or a loop of parents makes a top-level mode; listed
 /// depth-first, roots and children in file order.
 /// Also the sentences for a parent that isn't in the profile and for a loop of parents.
-fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<String>) {
-    let mut said: Vec<String> = Vec::new();
+fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<LoadWarning>) {
+    let mut said: Vec<LoadWarning> = Vec::new();
     let mut listed: Vec<Mode> = Vec::new();
     for node in nodes.filter(|n| n.tag == "mode") {
         let name = node.text().unwrap_or_default();
@@ -373,10 +380,13 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<S
             continue;
         };
         if !listed.iter().any(|m| m.name == parent) {
-            said.push(format!(
-                "Mode '{}' names a parent mode '{parent}' that isn't in the profile; \
+            said.push(LoadWarning::new(
+                WarningKind::Repaired,
+                format!(
+                    "Mode '{}' names a parent mode '{parent}' that isn't in the profile; \
                  it is kept as a top-level mode.",
-                listed[i].name
+                    listed[i].name
+                ),
             ));
             continue;
         }
@@ -394,10 +404,13 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<S
                 .and_then(|p| accepted[p].clone());
         }
         if looped {
-            said.push(format!(
-                "Mode '{}' names a parent mode '{parent}' that makes a loop of parents; \
+            said.push(LoadWarning::new(
+                WarningKind::Repaired,
+                format!(
+                    "Mode '{}' names a parent mode '{parent}' that makes a loop of parents; \
                  it is kept as a top-level mode.",
-                listed[i].name
+                    listed[i].name
+                ),
             ));
         } else {
             accepted[i] = Some(parent);

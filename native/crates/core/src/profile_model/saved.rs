@@ -177,7 +177,8 @@ impl ProfileModel {
         );
         log::warn!(target: "system", "{said}");
         // Said on screen too (gripe 87).
-        self.load_warnings.push(said);
+        self.load_warnings
+            .push(LoadWarning::new(WarningKind::Repaired, said));
         self.settings.startup_mode = LAST_ACTIVE.to_owned();
     }
 
@@ -195,10 +196,13 @@ impl ProfileModel {
             .iter()
             .map(|(mode, n)| format!("{mode} ({n} input{})", if *n == 1 { "" } else { "s" }))
             .collect();
-        self.load_warnings.push(format!(
-            "Some bindings are in modes this profile doesn't list, so they don't show or run: \
-             {}.",
-            listed.join(", ")
+        self.load_warnings.push(LoadWarning::new(
+            WarningKind::Note,
+            format!(
+                "Some bindings are in modes this profile doesn't list, so they don't show or \
+                 run: {}.",
+                listed.join(", ")
+            ),
         ));
     }
 }

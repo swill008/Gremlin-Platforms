@@ -22,7 +22,7 @@ use super::plan::{store_copies, stored_copies};
 use super::{ids_from, ConvertPlan, ConvertPorts, KeptByHand, PlanItem, Unused, OLD_FOLDER};
 use crate::device_zip::{GMAP_JSON, WIRES_ENTRY};
 use crate::profile_model::actions::et_tostring;
-use crate::profile_model::{settings, LoadContext, ProfileModel, Settings};
+use crate::profile_model::{settings, LoadContext, LoadWarning, ProfileModel, Settings};
 use crate::profile_xml::{self, Element, Node};
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
@@ -176,18 +176,23 @@ fn check(carrier: Carrier, old: &[u8], new: &[u8]) -> Result<(), String> {
 /// copy's profile as Restore does, a pack with the device-file reader
 /// ([`readable_pack`](crate::library_build::readable_pack)) and then the profile inside it with
 /// the profile reader (the lead, 2026-12-24). OSC's file is read by its own reader in [`check`]
-/// already. A load that gives any load warning (a file the reader has to repair) fails too, so
-/// nothing changes silently (the lead, post-C review N2). `Err` is the reader's reason, or its
-/// warnings.
-fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
+/// already. A load warning that says the reader repaired or dropped something fails too, so
+/// nothing changes silently; a note passes and is given back for the report (the lead, post-C
+/// review N2). `Err` is the reader's reason, or its repairs and drops.
+fn opens(carrier: Carrier, new: &[u8]) -> Result<Vec<String>, String> {
     let refused = |e: &dyn std::fmt::Display| format!("The converted file can't be read: {e}");
     let profile = |text: &str| {
         let model = ProfileModel::load_python(text, None, &LoadContext::default())
             .map_err(|e| refused(&e))?;
-        match model.load_warnings() {
-            [] => Ok(()),
-            warnings => Err(refused(&warnings.join(" "))),
+        let (changed, notes): (Vec<LoadWarning>, Vec<LoadWarning>) = model
+            .load_warnings_with_kinds()
+            .into_iter()
+            .partition(LoadWarning::changes_what_was_read);
+        if !changed.is_empty() {
+            let said: Vec<&str> = changed.iter().map(LoadWarning::text).collect();
+            return Err(refused(&said.join(" ")));
         }
+        Ok(notes.iter().map(|n| n.text().to_owned()).collect())
     };
     match carrier {
         Carrier::Profile => profile(&text_of(new)?),
@@ -199,7 +204,7 @@ fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
             crate::library_build::readable_pack(new).map_err(|e| refused(&e))?;
             profile(&pack_profile(new)?)
         }
-        Carrier::Osc => Ok(()),
+        Carrier::Osc => Ok(Vec::new()),
     }
 }
 
@@ -245,19 +250,20 @@ pub(super) fn check_again(old: &[u8], new: &[u8]) -> Result<(), String> {
         }
     };
     check(carrier, old, new)?;
-    opens(carrier, new)
+    opens(carrier, new).map(|_notes| ())
 }
 
 /// Writes the converted bytes as a part file, flushes it to the disk (box review E-2), reads it
-/// back, checks it and opens it with the program's own reader (H9), then puts it in place: the original into the Old layout folder first,
-/// unless it is converted in its own place. When the last rename fails the original goes back in
-/// its place, so the place is never left empty (16 S296; box review E-3).
+/// back, checks it and opens it with the program's own reader (H9), then puts it in place: the
+/// original into the Old layout folder first, unless it is converted in its own place. `Ok` is
+/// whether the original moved, and the reader's notes. When the last rename fails the original
+/// goes back in its place, so the place is never left empty (16 S296; box review E-3).
 fn put_in_place(
     ports: &dyn ConvertPorts,
     original: &Original<'_>,
     new: &[u8],
     old_folder: &Path,
-) -> Result<bool, String> {
+) -> Result<(bool, Vec<String>), String> {
     let fs = ports.fs();
     let item = original.item;
     let part = part_path(&item.path);
@@ -272,15 +278,21 @@ fn put_in_place(
             // H9: a file the program wouldn't open is not swapped in; the original stays.
             opens(original.carrier, &back)
         });
-    if let Err(why) = checked {
-        let _ = fs.remove(&part);
-        return Err(why);
-    }
-    if item.in_place {
-        return fs.rename(&part, &item.path).map(|()| false).map_err(|e| {
+    let notes = match checked {
+        Ok(notes) => notes,
+        Err(why) => {
             let _ = fs.remove(&part);
-            saved(e)
-        });
+            return Err(why);
+        }
+    };
+    if item.in_place {
+        return fs
+            .rename(&part, &item.path)
+            .map(|()| (false, notes))
+            .map_err(|e| {
+                let _ = fs.remove(&part);
+                saved(e)
+            });
     }
     let kept = old_folder.join(&item.zip_name);
     if original.at != kept {
@@ -297,7 +309,7 @@ fn put_in_place(
     // The original is safe in the Old layout folder; a crash here lists it again, as its part
     // file is still beside its place (16 S280, box review E-8).
     let Err(e) = fs.rename(&part, &item.path) else {
-        return Ok(true);
+        return Ok((true, notes));
     };
     if fs.rename(&kept, &item.path).is_ok() {
         let _ = fs.remove(&part);
@@ -419,12 +431,15 @@ pub fn run(
             let moved = match &new {
                 Some(bytes) => put_in_place(ports, original, bytes, &old_folder),
                 // Nothing to change (an OSC file whose rows name no split action).
-                None => Ok(false),
+                None => Ok((false, Vec::new())),
             };
             if moved.is_err() && keep {
                 let _ = store_copies(fs, &old_folder, &copies);
             }
-            Ok((kept, with, moved?, unused))
+            let (moved, notes) = moved?;
+            let mut unused = unused;
+            unused.notes = notes;
+            Ok((kept, with, moved, unused))
         });
         match done {
             Ok((kept, with, moved, unused)) => {

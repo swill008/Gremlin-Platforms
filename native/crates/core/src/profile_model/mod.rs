@@ -59,6 +59,7 @@ use crate::error::{GremlinError, Result};
 use crate::event::InputType;
 use crate::profile_xml::{self, input_element, parse_element, Element, Input, Node, Profile};
 
+pub use crate::profile_xml::{LoadWarning, WarningKind};
 pub use flow_edit::{box_name, box_name_or};
 pub use library_ops::{DraftId, ItemRef, VjoyInput, DRAFT_OUTDATED};
 pub use load_error::ProfileLoadError;
@@ -153,6 +154,40 @@ pub struct SwapResult {
     pub action_swaps: usize,
     pub input_swaps: usize,
     pub user_script_swaps: usize,
+}
+
+/// The load warnings of a model, in the order they were said (H9). A warning goes in only as a
+/// [`LoadWarning`], so each one is made with its [`WarningKind`]; its text is what the window
+/// shows ([`ProfileModel::load_warnings`]).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct LoadWarnings {
+    texts: Vec<String>,
+    kinds: Vec<WarningKind>,
+}
+
+impl LoadWarnings {
+    pub(crate) fn push(&mut self, warning: LoadWarning) {
+        self.texts.push(warning.text().to_owned());
+        self.kinds.push(warning.kind());
+    }
+
+    pub(crate) fn extend(&mut self, warnings: impl IntoIterator<Item = LoadWarning>) {
+        for warning in warnings {
+            self.push(warning);
+        }
+    }
+
+    pub(crate) fn texts(&self) -> &[String] {
+        &self.texts
+    }
+
+    pub(crate) fn all(&self) -> Vec<LoadWarning> {
+        self.kinds
+            .iter()
+            .zip(&self.texts)
+            .map(|(kind, text)| LoadWarning::new(*kind, text.clone()))
+            .collect()
+    }
 }
 
 /// The controls a stick has, by kind (`button`, `axis`, `hat`).
@@ -432,7 +467,7 @@ pub struct ProfileModel {
     outside: Arc<OutsideEdits>,
     saved_snapshot: Option<String>,
     unsaved_seen: Option<(u64, bool)>,
-    load_warnings: Vec<String>,
+    load_warnings: LoadWarnings,
     unknown_types: Vec<String>,
     bound_types: HashMap<String, InputType>,
     /// The input type a box was made with (`Library.create`) or a copy took from its

@@ -19,7 +19,7 @@ impl ProfileModel {
             outside: OutsideEdits::program(),
             saved_snapshot: None,
             unsaved_seen: None,
-            load_warnings: Vec::new(),
+            load_warnings: LoadWarnings::default(),
             unknown_types: Vec::new(),
             bound_types: HashMap::new(),
             made_types: HashMap::new(),
@@ -101,10 +101,13 @@ impl ProfileModel {
                  kept as they are.",
                 model.unknown_types.join(", ")
             );
-            model.load_warnings.push(format!(
-                "This profile has actions of a type this program doesn't have: {}. They are \
-                 kept as they are and saved with the profile, but do nothing.",
-                model.unknown_types.join(", ")
+            model.load_warnings.push(LoadWarning::new(
+                WarningKind::Note,
+                format!(
+                    "This profile has actions of a type this program doesn't have: {}. They are \
+                     kept as they are and saved with the profile, but do nothing.",
+                    model.unknown_types.join(", ")
+                ),
             ));
         }
         model.load_warnings.extend(mode_warnings);
@@ -281,10 +284,13 @@ impl ProfileModel {
             .count();
         if count > 0 {
             let plural = count != 1;
-            self.load_warnings.push(format!(
-                "{count} binding{} in this profile {} on OSC inputs that no longer exist; they are kept but do nothing.",
-                if plural { "s" } else { "" },
-                if plural { "are" } else { "is" },
+            self.load_warnings.push(LoadWarning::new(
+                WarningKind::Note,
+                format!(
+                    "{count} binding{} in this profile {} on OSC inputs that no longer exist; they are kept but do nothing.",
+                    if plural { "s" } else { "" },
+                    if plural { "are" } else { "is" },
+                ),
             ));
         }
     }
@@ -333,7 +339,13 @@ impl ProfileModel {
 
     /// What to tell the user after the load.
     pub fn load_warnings(&self) -> &[String] {
-        &self.load_warnings
+        self.load_warnings.texts()
+    }
+
+    /// The load warnings with what each says the reader did (H9): the converter's read-back
+    /// fails on a repair or a drop and lists a note.
+    pub fn load_warnings_with_kinds(&self) -> Vec<LoadWarning> {
+        self.load_warnings.all()
     }
 
     /// Action types in the file this program doesn't have.
