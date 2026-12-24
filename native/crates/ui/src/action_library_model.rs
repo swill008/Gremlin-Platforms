@@ -84,19 +84,32 @@ pub mod qobject {
         fn delete_row(self: Pin<&mut ActionLibrary>, row: &QString) -> QString;
         #[qinvokable]
         fn show_in_folder(self: Pin<&mut ActionLibrary>, row: &QString) -> QString;
+        /// C's shared FlowFileBoxes (16 S184-S187): the paths as a JSON list; answers
+        /// `action_library_files::import_json`'s JSON, the last added row selected (S185).
+        #[qinvokable]
+        fn import_flows(self: Pin<&mut ActionLibrary>, paths_json: &QString) -> QString;
+        /// `{path}` or `{refused}` (`action_library_files::export_json`).
+        #[qinvokable]
+        fn export_flow(self: &ActionLibrary, key: &QString, path: &QString) -> QString;
+        /// The Save box's `<name>.gflow`.
+        #[qinvokable]
+        fn export_name(self: &ActionLibrary, key: &QString) -> QString;
     }
 
     impl cxx_qt::Initialize for ActionLibrary {}
     impl cxx_qt::Threading for ActionLibrary {}
 }
 
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
+use serde_json::{json, Value};
 
+use crate::action_library_files::{export_file_name, export_json, import_json};
 use crate::action_library_window::menu::MenuPlace;
 use crate::action_library_window::LibraryWindow;
 use crate::backends::action_library::{self as env_mod, ActionLibraryEnv};
@@ -318,6 +331,59 @@ impl qobject::ActionLibrary {
         let row = row.to_string();
         self.step(|r| r.show_in_folder(&row))
     }
+
+    /// Import Flow… (16 S185-S187) through C's one answer shape; the last added row is selected
+    /// and its group opened (S185, detail 3.8 i).
+    fn import_flows(mut self: Pin<&mut Self>, paths_json: &QString) -> QString {
+        let Some(env) = self.env.clone() else {
+            return qs("{}");
+        };
+        let answer = match paths_of(&paths_json.to_string()) {
+            Ok(paths) => import_json(&env.store(), &paths),
+            Err(error) => error,
+        };
+        if let Some(key) = last_added(&answer) {
+            if let Some(rules) = self.as_mut().rust_mut().rules.as_mut() {
+                rules.select(&key);
+            }
+        }
+        self.changed();
+        qs(&answer.to_string())
+    }
+
+    /// Export Flow… (16 S184): the item with this key text written to `path`.
+    fn export_flow(&self, key: &QString, path: &QString) -> QString {
+        let Some(env) = self.env.as_ref() else {
+            return qs("{}");
+        };
+        let path = path.to_string();
+        qs(&export_json(&env.store(), &key.to_string(), Path::new(&path)).to_string())
+    }
+
+    fn export_name(&self, key: &QString) -> QString {
+        qs(&self
+            .env
+            .as_ref()
+            .map(|env| export_file_name(&env.store(), &key.to_string()))
+            .unwrap_or_default())
+    }
+}
+
+/// The paths of `importFlows` (a JSON list of strings), or the API's `bad_args` in C's words.
+fn paths_of(paths_json: &str) -> Result<Vec<PathBuf>, Value> {
+    serde_json::from_str::<Vec<String>>(paths_json)
+        .map(|paths| paths.into_iter().map(PathBuf::from).collect())
+        .map_err(|_| json!({"error": "The files to import must be a list of paths.", "code": "bad_args"}))
+}
+
+/// The key of the last row an import added, if any.
+fn last_added(answer: &Value) -> Option<String> {
+    answer["added"]
+        .as_array()?
+        .last()?
+        .get("key")?
+        .as_str()
+        .map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -335,5 +401,23 @@ mod tests {
         ] {
             assert!(super::TOPICS.contains(&topic), "{topic:?}");
         }
+    }
+
+    /// 16 S185: Import Flow… takes a list of paths (the API's one path is a list of one) and
+    /// selects the last row it added. Fails on the old code: no importFlows.
+    #[test]
+    fn import_takes_a_list_of_paths_and_names_the_last_added() {
+        use std::path::PathBuf;
+        assert_eq!(
+            super::paths_of(r#"["E:\\a.gflow", "b.gflow"]"#).unwrap(),
+            [PathBuf::from(r"E:\a.gflow"), PathBuf::from("b.gflow")]
+        );
+        let bad = super::paths_of("\"a.gflow\"").unwrap_err();
+        assert_eq!(bad["code"], "bad_args");
+        let answer = serde_json::json!({"added": [{"key": "file:A.gflow", "name": "A"},
+                                                  {"key": "file:B.gflow", "name": "B"}],
+                                        "refused": [], "message": ""});
+        assert_eq!(super::last_added(&answer).as_deref(), Some("file:B.gflow"));
+        assert_eq!(super::last_added(&serde_json::json!({"added": []})), None);
     }
 }

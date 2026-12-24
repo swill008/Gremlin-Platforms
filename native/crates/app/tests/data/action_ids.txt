@@ -9,7 +9,9 @@ about.openUpstream
 actionLibrary.delete
 actionLibrary.describe
 actionLibrary.duplicateToMine
+actionLibrary.export
 actionLibrary.filter
+actionLibrary.importFlow
 actionLibrary.rename
 actionLibrary.select
 actionLibrary.showInFolder
