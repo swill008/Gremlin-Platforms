@@ -163,7 +163,7 @@ impl Chart {
         self.gathered_in(Shown::Everything, xbox, paused)
     }
 
-    fn gathered_in(&self, shown: Shown, xbox: &[&str], paused: bool) -> Laid {
+    pub(super) fn gathered_in(&self, shown: Shown, xbox: &[&str], paused: bool) -> Laid {
         let mut laid = lay_out(&self.input(shown));
         let rows = rows_of(&self.graph, &laid, xbox);
         central::gather(&mut laid, &rows, &self.joined, paused);

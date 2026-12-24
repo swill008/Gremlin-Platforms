@@ -285,3 +285,52 @@ impl Joined {
         self
     }
 }
+
+/// One plane for the whole canvas (the lead's ruling): a joined box saved at a world point is
+/// drawn at the same place whatever the view: the view of everything, one control's view, and
+/// a chart whose first lane is another mode with an inherited chip (Combat, a child of Default,
+/// handed to the layout first). Fails on the code that measured the origin from the drawn
+/// chart's first lane: there the chip's row moved every saved box down by `ROW`.
+#[test]
+fn a_saved_box_is_drawn_at_the_same_place_in_every_view() {
+    let world = place(600, 140);
+    let drawn = place(600 + LEFT, 140 + LANE_HEAD);
+    let mut chart = chart_of(
+        &[of(DEV, "s", 1, 3)],
+        "<mode>Default</mode><mode parent=\"Default\">Combat</mode>",
+    );
+    chart.joined = vec![mode_gate("Default", Some(world))];
+    for combat_first in [false, true] {
+        if combat_first {
+            chart.profile.modes.reverse();
+        }
+        let shown = [
+            Shown::Everything,
+            Shown::Control {
+                device: DEV.to_owned(),
+                control: String::new(),
+            },
+        ];
+        for view in shown {
+            let laid = chart.gathered_in(view.clone(), &[], false);
+            assert_eq!(
+                laid.lanes[0].mode,
+                if combat_first { "Combat" } else { "Default" }
+            );
+            assert_eq!(
+                laid.lanes[0].inherited_top.is_some(),
+                combat_first,
+                "{:?}",
+                laid.lanes[0]
+            );
+            let lane = laid
+                .lanes
+                .iter()
+                .position(|l| l.mode == "Default")
+                .expect("a Default lane");
+            let mode = only(&laid, lane, GateKind::Mode);
+            assert_eq!(mode.place, drawn, "Combat first {combat_first}, {view:?}");
+            assert_eq!(joined::world_of_drawn(&laid, mode.place), world);
+        }
+    }
+}
