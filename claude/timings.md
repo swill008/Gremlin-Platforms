@@ -3532,3 +3532,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Trial build 6 (release, warm j3, pf/trial2 e4d511223) | lead build | 3-6 min | 5 min | 08:13-08:18 |
 | 2026-12-24 | Dry run 6 on a copy of the user's data (trial build 6; waited for a quiet minute, run 11 s, compare 2 s) | lead dry run | 5-10 min | 1 min after the wait (08:18 build end -> 08:19:53) | 08:18-08:20 |
 | 2026-12-24 | AFTER-QT: the five after-Stage-1 branches' Qt parts (clippy + ui/app tests) in ONE shared target folder | agent test run | 30-45 min | 2h11m (a full rebuild per branch: worktrees sharing one folder rebuild or go stale) | 06:55-09:06 |
+| 2026-12-24 | Compile check pf/trial2 f7d017d8f (+ app clippy rerun after an sccache C++ step failure) | compile check | 4-8 min | 9 min + 2.5 min rerun | 09:04-09:14, 09:17-09:20 |
+| 2026-12-24 | MOCK-KIT: the reusable drawing kit (mockkit.py, KIT.md, a 17-line demo) | agent: tool build | rough guess 10-15 min | 3.5 min | 09:13-09:16 |
+| 2026-12-24 | DESIGN-MOCK round 1+2: proposal D-1..D-4 (gates once per lane, View menu, shared box, split) without the kit | mock-up round (Opus) | rough guess | 11 min (4 pictures, ~2.7 min each) | 09:02-09:13 |
+| 2026-12-24 | DESIGN-MOCK round 3: D-5, D-6 central box WITH the kit | mock-up round (Opus, kit) | 2-4 min per picture | 2.5 min (2 pictures, ~1 min each) | 09:19-09:21 |
+| 2026-12-24 | Compile check pf/trial2 1e106de14 (rowsperf merge); fmt fix 6745ac055 | compile check | 4-8 min | 5 min | 09:17-09:22 |
