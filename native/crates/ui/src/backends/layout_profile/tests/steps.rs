@@ -46,7 +46,13 @@ fn input_text(id: i64, mode: &str, first: usize, boxes: usize) -> (String, Strin
     (input, library)
 }
 
-fn profile_text(inputs: &[(i64, &str, usize)]) -> String {
+/// The controls of a test profile: `(control number, mode, bindings)`.
+type Inputs<'a> = &'a [(i64, &'a str, usize)];
+
+/// What a restore was given.
+type Seen = Arc<Mutex<Vec<serde_json::Value>>>;
+
+fn profile_text(inputs: Inputs<'_>) -> String {
     let (mut all_inputs, mut all_library, mut next) = (String::new(), String::new(), 1);
     for (id, mode, boxes) in inputs {
         let (input, library) = input_text(*id, mode, next, *boxes);
@@ -62,7 +68,7 @@ fn profile_text(inputs: &[(i64, &str, usize)]) -> String {
     )
 }
 
-fn open(inputs: &[(i64, &str, usize)]) -> (Arc<TestWorld>, RustLayoutProfile) {
+fn open(inputs: Inputs<'_>) -> (Arc<TestWorld>, RustLayoutProfile) {
     gremlin_actions::registry::install();
     let world = TestWorld::from_xml(&profile_text(inputs));
     let layout = world.profile(STICK);
@@ -227,7 +233,7 @@ fn a_step_announces_once_and_a_refused_one_not_at_all() {
 #[test]
 fn a_page_step_is_put_back_by_the_backend_when_its_page_is_gone() {
     let (world, layout) = open(&[(1, "Default", 1)]);
-    let seen: Arc<Mutex<Vec<serde_json::Value>>> = Arc::default();
+    let seen: Seen = Arc::default();
     let notice = RedrawNotice::new();
     let told = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let count = Arc::clone(&told);
@@ -356,9 +362,12 @@ fn paths_of_returns_row_paths_for_a_batch_under_one_lock() {
     assert!(pictures[0].paths["paths"].as_array().unwrap().len() >= 1);
 }
 
+/// The Map to Logical Device boxes of a test profile: `(id, saved control number, uid)`.
+type Links<'a> = &'a [(&'a str, i64, &'a str)];
+
 /// A button start of `STICK` button 1 with a connection to each Map to Logical Device box:
 /// `(id, saved control number, uid it names)`.
-fn linked_profile(links: &[(&str, i64, &str)]) -> String {
+fn linked_profile(links: Links<'_>) -> String {
     let mut start = String::new();
     let mut library = String::new();
     for (n, (id, saved, uid)) in links.iter().enumerate() {
