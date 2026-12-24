@@ -239,7 +239,7 @@ use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
 /// The notices the window follows (2.1's env).
-pub(crate) const TOPICS: [Topic; 11] = [
+pub(crate) const TOPICS: [Topic; 12] = [
     Topic::ProfileChanged,
     Topic::BindingsChanged,
     Topic::ActionsChanged,
@@ -252,6 +252,9 @@ pub(crate) const TOPICS: [Topic; 11] = [
     Topic::RunStopped,
     Topic::DevicePlugged,
     Topic::DeviceUnplugged,
+    // The Action Library's list changed (the window, a file in its folder): the open panel
+    // shows the same items (16 S157).
+    Topic::ActionLibraryChanged,
 ];
 
 /// Rust state behind `FlowEditor`: no rules without an installed env.
@@ -735,5 +738,12 @@ mod tests {
     #[test]
     fn the_window_follows_the_mode_the_main_window_shows() {
         assert!(super::TOPICS.contains(&Topic::ModeShown));
+    }
+
+    /// S157 (S2-B-PANEL-CHANGES-LIST): a change made in the Action Library window shows in
+    /// the open panel at once. Fails on the old code: the topic is not followed.
+    #[test]
+    fn the_panel_follows_the_action_librarys_changes() {
+        assert!(super::TOPICS.contains(&Topic::ActionLibraryChanged));
     }
 }
