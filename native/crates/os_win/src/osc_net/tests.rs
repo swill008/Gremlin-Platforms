@@ -62,7 +62,7 @@ fn message_round_trip_and_reply_target() {
     let mut sender = UdpOscSender::new(l.shared().clone(), OscRoutes::default());
     let request = request("reply", "/back", vec![number(2.0, OscType::Int)]);
     assert!(!sender.send(request.clone()), "not running yet");
-    assert_eq!(sender.last_refusal(), Some("the profile isn't running"));
+    assert_eq!(sender.last_refusal(), Some(NOT_RUNNING_REFUSAL));
     sender.set_running(true);
     assert!(sender.send(request));
     c.set_read_timeout(Some(WAIT)).expect("timeout");
@@ -750,7 +750,7 @@ fn sender_writes_the_output_lines() {
             row(
                 "OSC Output",
                 "BLOCKED",
-                "send refused: the profile isn't running",
+                "send refused: the profile isn't running. Start the profile, then try again.",
                 false
             ),
             row(
@@ -1034,4 +1034,15 @@ fn nan_and_infinity_go_the_way_python_sends_them() {
         )),
         "{lines:?}"
     );
+}
+
+/// 13 S147 (CA-8): a send while no Run is going tells the caller what to do; the old text
+/// stopped at "the profile isn't running".
+#[test]
+fn osc_refusal_says_start_the_profile() {
+    let l = listener();
+    let mut sender = UdpOscSender::new(l.shared().clone(), OscRoutes::default());
+    assert!(!sender.send(request("reply", "/back", vec![number(2.0, OscType::Int)])));
+    let why = sender.last_refusal().expect("a refusal");
+    assert!(why.ends_with("Start the profile, then try again."), "{why}");
 }

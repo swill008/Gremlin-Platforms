@@ -139,7 +139,7 @@ impl OscSender for Host {
     /// `osc_output.refusal`: no Run is the refusal every program has; else the sender's.
     fn refusal(&self) -> Option<String> {
         if !self.running() {
-            return Some("the profile isn't running".to_owned());
+            return Some(gremlin_os_win::osc_net::NOT_RUNNING_REFUSAL.to_owned());
         }
         (self.hosts.osc)().refusal()
     }
