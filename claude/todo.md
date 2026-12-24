@@ -110,6 +110,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 254. AFTER STAGE 1 (user 2026-12-24 04:50) View > Device Bindings with no INPUT card: open the Logical Device page instead, and showPage("bindings") answers false (a spec line, a QML test). About 5-10 min.
 255. AFTER STAGE 1 (user 2026-12-24 04:50) A kind lookup on an empty kinds table fails loudly (tests first; the program installs the table first since 2026-12-24's start-order fix), and the tests that go red get the shared install. About 15-60 min plus a full run.
 256. AFTER STAGE 1 (user 2026-12-24 04:50) One "describe" per box kind feeding the chart line, the row chips and the summary (four per-kind word lists become one); new words for the 12 kinds with no line need the user's approval. About 30-60 min.
+257. AFTER STAGE 1 (lead, 2026-12-24; for the user's next list) A box whose settings can't be read names the reason in Health and the Run's log (e.g. "A property named 'button-inverted' is missing"): the kinds' WriteHook returns Result<Element, String> instead of Option<Element>, in every kind's registration. Tonight it is a fixed text (D3b).
 
 
 234. PLANNED (checked 2026-12-22) Future debugging tools: the picked diagnostic and memory tools not in the current build, to choose from later.
