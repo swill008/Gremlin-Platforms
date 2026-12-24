@@ -652,8 +652,19 @@ impl ProfileHost {
                 });
             }
         };
-        let text = String::from_utf8_lossy(&bytes).into_owned();
-        let model = self.read_text(&text, path, Some(path.to_path_buf()))?;
+        let decoded = match encoding::decode(&bytes) {
+            Ok(decoded) => decoded,
+            Err(error) => {
+                self.env.trace("READ", "Profile", "from_xml", path, "error");
+                return Err(error);
+            }
+        };
+        let mut model = self.read_text(&decoded.text, path, Some(path.to_path_buf()))?;
+        if decoded.replaced {
+            // Said with the other load warnings, never silently (F8).
+            ::log::warn!(target: "system", "{}: {}", path.display(), gremlin_core::error::CHARACTERS_REPLACED_SENTENCE);
+            model.add_load_warning(gremlin_core::error::CHARACTERS_REPLACED_SENTENCE.to_owned());
+        }
         self.with_slots(|slots| slots.pending = Some(model));
         Ok(())
     }
@@ -1358,6 +1369,9 @@ impl ProfileFiles for AppProfileFiles {
     }
 }
 
+mod encoding;
+#[cfg(test)]
+mod encoding_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]

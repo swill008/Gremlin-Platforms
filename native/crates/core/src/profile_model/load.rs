@@ -318,6 +318,11 @@ impl ProfileModel {
         self.fpath = fpath;
     }
 
+    /// Adds a sentence to what the load tells the user (the reader's own, e.g. replaced characters).
+    pub fn add_load_warning(&mut self, said: String) {
+        self.load_warnings.push(said);
+    }
+
     /// What to tell the user after the load.
     pub fn load_warnings(&self) -> &[String] {
         &self.load_warnings
