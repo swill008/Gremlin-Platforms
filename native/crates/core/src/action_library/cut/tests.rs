@@ -457,11 +457,11 @@ fn a_cut_saved_and_read_back_is_the_same_flow() {
             to: "b1".to_owned()
         }]
     );
-    // An exported file keeps no host (A's rule); the row's id, name and port come back.
+    // An exported file keeps each OSC target's address and port (the user's Q4 a); the row comes back whole.
     assert_eq!(back.osc_targets.len(), 1);
     assert_eq!(back.osc_targets[0].id, "a1");
     assert_eq!(back.osc_targets[0].name, "Mixer");
     assert_eq!(back.osc_targets[0].port, 9000);
-    assert_eq!(back.osc_targets[0].host, "");
+    assert_eq!(back.osc_targets[0].host, "192.168.1.9");
     assert_eq!(back.name, "Short and long");
 }

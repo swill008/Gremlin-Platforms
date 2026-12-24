@@ -52,6 +52,10 @@ fn the_golden_flow_round_trips_byte_for_byte() {
     assert_eq!(flow.name, "Short / long press");
     assert_eq!(flow.boxes.len(), 3);
     assert!(flow.osc_targets.is_empty());
+    assert_eq!(
+        flow.stick.as_deref(),
+        Some("11111111-1111-4111-8111-111111111111")
+    );
     // A file the program itself writes: in normal form (the lead 2026-12-24).
     assert_eq!(flow.normalized(&places()), flow);
     assert_eq!(write_gflow(&flow, FileUse::Export, "2.0.7"), GOLDEN);
@@ -217,10 +221,9 @@ fn osc_target_rows_round_trip_and_a_flow_with_none_writes_no_osc_targets_part() 
     assert_eq!(read_gflow(&folder).unwrap().0, flow);
 
     let exported = write_gflow(&flow, FileUse::Export, "2.0.7");
-    assert!(exported.contains(r#"<osc-target id="a1b2c3" name="Mixer" host="" port="8001"/>"#));
-    let (back, _) = read_gflow(&exported).unwrap();
-    assert_eq!(back.osc_targets[0].name, "Mixer");
-    assert_eq!(back.osc_targets[0].port, 8001);
+    assert!(exported
+        .contains(r#"<osc-target id="a1b2c3" name="Mixer" host="192.168.1.20" port="8001"/>"#));
+    assert_eq!(read_gflow(&exported).unwrap().0, flow);
 
     assert!(!GOLDEN.contains("osc-targets"));
     let plain = write_gflow(&press("x"), FileUse::Export, "2.0.7");
@@ -250,9 +253,9 @@ fn osc_target_rows_round_trip_and_a_flow_with_none_writes_no_osc_targets_part() 
 }
 
 #[test]
-fn an_exported_file_never_holds_an_osc_targets_host() {
-    // The lead's rule (2026-12-24): an export keeps the name and port and blanks the host
-    // (16 S184: nothing of where it came from); a folder file in Mine keeps everything.
+fn an_exported_file_keeps_each_osc_targets_address_and_port() {
+    // The user's Q4 a (2026-12-24): "A flow exported with Export Flow... then carries those
+    // network addresses and ports to whoever gets the file"; a folder file keeps them too.
     let mut flow = osc_flow();
     flow.osc_targets.push(FlowOscTarget {
         id: "d4e5".to_owned(),
@@ -261,21 +264,62 @@ fn an_exported_file_never_holds_an_osc_targets_host() {
         port: 9000,
     });
     let exported = write_gflow(&flow, FileUse::Export, "2.0.7");
-    assert!(!exported.contains("192.168.1.20") && !exported.contains("lights.local"));
     let (back, _) = read_gflow(&exported).unwrap();
-    assert!(back.osc_targets.iter().all(|t| t.host.is_empty()));
-    let names: Vec<(&str, u16)> = back
+    let rows: Vec<(&str, &str, u16)> = back
         .osc_targets
         .iter()
-        .map(|t| (t.name.as_str(), t.port))
+        .map(|t| (t.name.as_str(), t.host.as_str(), t.port))
         .collect();
-    assert_eq!(names, vec![("Mixer", 8001), ("Lights", 9000)]);
+    assert_eq!(
+        rows,
+        vec![
+            ("Mixer", "192.168.1.20", 8001),
+            ("Lights", "lights.local", 9000)
+        ]
+    );
     let mine = write_gflow(
         &flow,
         FileUse::Folder(ItemOrigin::Mine, SavedAt(1)),
         "2.0.7",
     );
     assert!(mine.contains("192.168.1.20") && mine.contains("lights.local"));
+}
+
+#[test]
+fn open_end_ones_stick_round_trips_and_a_flow_with_none_has_no_stick_part() {
+    // The user's Q3 a (A-Q10 d): the file keeps open end 1's stick id, in folder files and
+    // exports alike; normalized() keeps it, in its one form.
+    let mut flow = press("Toggle");
+    flow.stick = Some("{11111111-1111-4111-8111-11111111ABCD}".to_owned());
+    let flow = flow.normalized(&places());
+    assert_eq!(
+        flow.stick.as_deref(),
+        Some("11111111-1111-4111-8111-11111111abcd")
+    );
+    assert_eq!(flow.normalized(&places()), flow, "idempotent");
+    for used in [
+        FileUse::Export,
+        FileUse::Folder(ItemOrigin::Mine, SavedAt(3)),
+    ] {
+        let text = write_gflow(&flow, used, "2.0.7");
+        assert!(
+            text.contains(
+                "    <open-end n=\"1\" to=\"b1\"/>\n    <stick id=\"11111111-1111-4111-8111-11111111abcd\"/>\n    <boxes>"
+            ),
+            "{text}"
+        );
+        assert_eq!(read_gflow(&text).unwrap().0, flow);
+    }
+
+    let none = write_gflow(&press("Toggle"), FileUse::Export, "2.0.7");
+    assert!(!none.contains("<stick"), "{none}");
+    assert_eq!(read_gflow(&none).unwrap().0.stick, None);
+
+    let bad =
+        file_with("1", "", ONE_TEMPO).replace("<boxes>", r#"<stick id="not a stick"/><boxes>"#);
+    assert!(matches!(read_gflow(&bad), Err(FlowFileError::Damaged(_))));
+    let no_id = file_with("1", "", ONE_TEMPO).replace("<boxes>", "<stick/><boxes>");
+    assert!(matches!(read_gflow(&no_id), Err(FlowFileError::Damaged(_))));
 }
 
 #[test]
