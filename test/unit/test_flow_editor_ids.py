@@ -64,7 +64,9 @@ STAGE1_IDS = {
         # D-16-FREE-CONTROL (user, 2026-12-24): a Setup control let go on empty chart.
         "control.place "
         # D-16-LIGHTS-PER-CONTROL (user, 2026-12-24): View › Fade Highlights.
-        "fadeHighlights"
+        "fadeHighlights "
+        # D-16-FRAMES (user, 2026-12-24): the labelled frames (flow_frames.js, 16 S345).
+        "frame.add frame.select frame.move frame.resize frame.rename frame.delete"
     ).split()
 }
 # Stage 2's insert ids (contract D 4; 13 S172, S177): declared with the library insert.
@@ -172,8 +174,8 @@ def _actions_src() -> str:
 
 
 def _declared() -> list[str]:
-    """Every id declared in qml/flow_actions.js (with the insert actions it adds) and in each
-    qml/flow_*actions.js beside it."""
+    """Every id declared in qml/flow_actions.js (with the insert actions it adds), in each
+    qml/flow_*actions.js beside it and in qml/flow_frames.js."""
     out: list[str] = []
     files = sorted(p.name for p in QML.glob("flow_*actions.js"))
     assert {"flow_actions.js", "flow_insert_actions.js", "flow_library_actions.js", "flow_make_actions.js"} <= set(files)
@@ -182,6 +184,9 @@ def _declared() -> list[str]:
         src = _code(_text(name))
         assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"
         out += ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    # D-16-FRAMES: the frames' specs (flow_frames.js), which list() puts in the same one list.
+    assert "FlowFrames.actions(w, answer)" in _code(_text("flow_actions.js"))
+    out += re.findall(r'\bid:\s*"(flowEditor\.[A-Za-z.]+)"', _code(_text("flow_frames.js")))
     return out
 
 

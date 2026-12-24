@@ -4,7 +4,6 @@
 import QtQuick
 import Gremlin.Style
 import "flow_cull.js" as Cull
-import "flow_drag.js" as FlowDrag
 
 // Every item of the Binding Flow Editor's chart, on one blank world plane with
 // no mode bands (16 S69, S74, S338; D-16-NO-BANDS): one layer at the world's
@@ -14,7 +13,8 @@ import "flow_drag.js" as FlowDrag
 // with a tag when the profile has two or more modes (FlowModeTag.qml). Only
 // what the canvas culled is made (16 S103): `made` is flow_cull.js visible()'s
 // answer. A found control's path is outlined here (16 S105), over the lines,
-// under the boxes and their mode tags.
+// under the boxes and their mode tags. Every item is drawn at the canvas's
+// movedPlace, so a drag (its own or a labelled frame's, 16 S342) draws it moved.
 Item {
     id: _items
     objectName: "flowItems"
@@ -99,9 +99,10 @@ Item {
         delegate: FlowCentralGate {
             required property var modelData
             gate: modelData
-            // A central box being moved is drawn where the pointer takes it (16 S70).
-            readonly property var place: FlowDrag.movedPlace(_items.canvas.drag, "central:" + modelData.id,
-                                                             modelData.x, modelData.y)
+            // A central box being moved is drawn where the pointer takes it (16 S70); the
+            // canvas's movedPlace, as every item here (FRAMES hook, pf9/frames, 16 S342), so
+            // a frame's drag would carry it on screen if Rust's `inside` listed it.
+            readonly property var place: _items.canvas.movedPlace("central:" + modelData.id, modelData.x, modelData.y)
             x: place.x
             y: place.y
             chip: _items.chips
@@ -168,8 +169,9 @@ Item {
             layout: _items.layout
             chip: _items.chips
             paused: _items.canvas.paused
-            readonly property var place: FlowDrag.movedPlace(_items.canvas.drag, modelData.id,
-                                                             modelData.x, modelData.y)
+            // FRAMES hook (pf9/frames, 16 S342): the canvas's movedPlace, so a frame's drag
+            // carries the box on screen too, as it does the gates and the chips.
+            readonly property var place: _items.canvas.movedPlace(modelData.id, modelData.x, modelData.y)
             x: place.x
             y: place.y
             selected: _items.canvas.isBoxSelected(modelData.id)

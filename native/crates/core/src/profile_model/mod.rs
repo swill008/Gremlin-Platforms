@@ -32,6 +32,7 @@ mod undo_record;
 mod unfinished_ask;
 
 pub mod actions;
+pub mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames' edits
 pub mod library_ops;
 pub mod modes;
 pub mod scripts;
@@ -48,6 +49,8 @@ mod tests_damaged;
 mod tests_flow_edit;
 #[cfg(test)]
 mod tests_flow_insert;
+#[cfg(test)]
+mod tests_frames; // FRAMES (pf9/frames)
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]

@@ -460,6 +460,12 @@ flowEditor.flow.import
 flowEditor.flow.insert
 flowEditor.flow.save
 flowEditor.followPresses
+flowEditor.frame.add
+flowEditor.frame.delete
+flowEditor.frame.move
+flowEditor.frame.rename
+flowEditor.frame.resize
+flowEditor.frame.select
 flowEditor.gate.joinCentral
 flowEditor.gate.open
 flowEditor.help

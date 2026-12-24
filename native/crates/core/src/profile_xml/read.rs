@@ -188,6 +188,8 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         .filter_map(free_control_of)
         .filter(|free| modes.iter().any(|m| m.name == free.mode))
         .collect();
+    // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames.
+    let frames = crate::flow::frames::frames_of(sections(crate::flow::frames::SECTION));
     let devices = sections("devices")
         .flat_map(|s| s.elements().filter(|e| e.tag == "device"))
         .map(|d| {
@@ -208,6 +210,7 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         modes,
         lane_places,
         free_controls,
+        frames,
         scripts: root
             .child("scripts")
             .cloned()

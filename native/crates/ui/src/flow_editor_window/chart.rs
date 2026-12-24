@@ -520,6 +520,7 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   index into `lanes`, wherever it is drawn), `binding`?, `place`, `placed`, `points`,
 ///   `keeps_running_while_paused`, `mark`?, `shared`?.
 /// - `connections`: `id`, `from`, `point`, `to`, `order`, `loop_back`, `number`?.
+/// - `frames` (D-16-FRAMES): `id`, `label`, `rect {x, y, w, h}`, `inside` (`frames.rs`).
 ///
 /// No item carries an `origin`: `flowEditor.box.move` takes an item's drawn `place` as it is, and
 /// a gate's less its start's (13 S125, answer 3a). While paused every action box is drawn one
@@ -725,7 +726,8 @@ pub fn build_with(
         }
     }
 
-    let bounds = bounds_of(&laid, &items);
+    // FRAMES hook (pf9/frames, D-16-FRAMES): the canvas holds every frame too.
+    let bounds = super::frames::grow_bounds(bounds_of(&laid, &items), &doc.frames);
     for (entry, lane) in lanes_json.iter_mut().zip(&laid.lanes) {
         entry["rect"] = json!({"x": bounds.0, "y": lane.top, "w": bounds.2, "h": lane.height});
     }
@@ -739,6 +741,8 @@ pub fn build_with(
         "lanes": lanes_json,
         "boxes": boxes,
         "connections": connections,
+        // FRAMES hook (pf9/frames): the labelled frames, drawn behind everything.
+        "frames": super::frames::chart_frames(&doc.frames, &items),
     });
     Chart {
         json,

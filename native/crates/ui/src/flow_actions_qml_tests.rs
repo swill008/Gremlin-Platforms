@@ -79,7 +79,10 @@ Item {
     readonly property var ids: ["flowEditor.delete", "flowEditor.box.duplicate",
                                 "flowEditor.tidy.selection", "flowEditor.align"]
 
-    function listed() {
+    // The Insert menu's rows while running: Frame works (a frame is layout), Action… doesn't.
+    readonly property var insertIds: ["flowEditor.box.add", "flowEditor.frame.add"]
+
+    function listed(ids) {
         var l = Commands.listActions("Binding Flow Editor")
         var out = []
         for (var i = 0; i < ids.length; i++) {
@@ -99,20 +102,25 @@ Item {
         var token = Commands.openWindow(_w, "flowEditor")
         Commands.defineActions(token, FlowActions.list(_w))
         var lines = []
-        lines.push("none " + listed())
+        lines.push("none " + listed(ids))
         var ran = Commands.runAction("Binding Flow Editor", "flowEditor.delete", {})
         lines.push("run delete " + JSON.stringify(ran))
         lines.push("row " + alignRow)
         select(["b1"], [])
-        lines.push("one " + listed())
+        lines.push("one " + listed(ids))
         select(["b1", "b2"], [])
-        lines.push("two " + listed())
+        lines.push("two " + listed(ids))
         lines.push("row " + alignRow)
         select([], ["c1"])
-        lines.push("connection " + listed())
+        lines.push("connection " + listed(ids))
         select(["b1"], [])
         _editor.running = true
-        lines.push("running " + listed())
+        lines.push("running " + listed(ids))
+        // FRAMES (pf9/frames, 16 S343): a selection of frames alone is deleted while running.
+        _editor.selectionJson = JSON.stringify({ boxes: [], connections: [], frames: ["f1"] })
+        lines.push("running frame " + listed(ids))
+        // FRAMES (16 S60, S92, S343; question 31 a): Insert › Frame works while running.
+        lines.push("running insert " + listed(insertIds))
         Commands.closeWindow(token)
         return lines.join("\n")
     }
@@ -337,7 +345,8 @@ fn in_own_process(name: &str) {
 /// With nothing selected `action.list` gives Delete, Duplicate, Tidy Selection and Align as
 /// disabled, as the menus grey them, and `action.run` refuses with the shared reason; each
 /// follows the selection as its menu row does, and Delete and Duplicate are greyed while the
-/// profile runs ("The profile is running.") while Tidy and Align are not (16 S93, S100, S101).
+/// profile runs ("The profile is running.") while Tidy and Align are not (16 S93, S100, S101),
+/// except that Delete takes a selection of frames alone then (a frame is layout, 16 S343).
 #[test]
 fn action_list_reads_the_menus_rule() {
     if std::env::var_os(CHILD).is_none() {
@@ -352,9 +361,9 @@ fn action_list_reads_the_menus_rule() {
 
     let got = qml_check(&scenario_qml(), &[]);
     let want = [
-        "none delete=off:Select a box or a connection to delete. box.duplicate=off:Select one box to duplicate. \
+        "none delete=off:Select a box, a connection or a frame to delete. box.duplicate=off:Select one box to duplicate. \
          tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
-        r#"run delete {"ran":false,"reason":"Select a box or a connection to delete."}"#,
+        r#"run delete {"ran":false,"reason":"Select a box, a connection or a frame to delete."}"#,
         "row false",
         "one delete=on box.duplicate=on tidy.selection=on align=off:Select two or more boxes to align.",
         "two delete=on box.duplicate=off:Select one box to duplicate. tidy.selection=on align=on",
@@ -363,6 +372,9 @@ fn action_list_reads_the_menus_rule() {
          tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
         "running delete=off:The profile is running. box.duplicate=off:The profile is running. \
          tidy.selection=on align=off:Select two or more boxes to align.",
+        "running frame delete=on box.duplicate=off:The profile is running. \
+         tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
+        "running insert box.add=off:The profile is running. frame.add=on",
     ]
     .join("\n");
     assert_eq!(got, want);

@@ -4,6 +4,7 @@
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
 .import "flow_insert_actions.js" as InsertActions
+.import "flow_frames.js" as FlowFrames
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -80,11 +81,12 @@ function _pointAnswer(text) {
     return answer(t)
 }
 
-// The selection's counts, from the editor's selectionJson ({boxes, connections}).
+// The selection's counts, from the editor's selectionJson ({boxes, connections, frames}).
 function _selected(w) {
     var s = _json(String(w.editor.selectionJson || "{}")) || {}
     var boxes = (s.boxes || []).length
-    return { boxes: boxes, all: boxes + (s.connections || []).length }
+    // FRAMES hook (pf9/frames): selected frames count for Delete only (16 S342).
+    return { boxes: boxes, all: boxes + (s.connections || []).length, frames: (s.frames || []).length }
 }
 
 // When the rows that work on the selection can be used: the one rule that both the menus
@@ -94,7 +96,12 @@ function _selected(w) {
 // and work while it is running (16 S93, S100, S101). A duplicate of a named box (the box's
 // right-click menu) needs no selection.
 function canDelete(w) {
-    return !w.editor.running && _selected(w).all > 0
+    var s = _selected(w)
+    // FRAMES hook (pf9/frames, 16 S343): a frame is layout, so a selection of frames alone is
+    // deleted while the profile is running too, as a move is (16 S93).
+    if (s.all === 0)
+        return s.frames > 0
+    return !w.editor.running
 }
 function canDuplicate(w, box) {
     return !w.editor.running && (box !== undefined || _selected(w).boxes === 1)
@@ -116,7 +123,12 @@ function canZoomToSelection(w) {
 // The reason each selection row is greyed, from the one rule above (13 S121: it says what is
 // missing). The running sentence comes first for the rows that change the profile.
 function whyDelete(w) {
-    return w.editor.running ? RUNNING : "Select a box or a connection to delete."
+    // FRAMES (pf9/frames, 16 S343): with nothing selected the missing thing is a selection (a
+    // frame can be deleted while running); a box or a connection selected is greyed by the Run.
+    var s = _selected(w)
+    if (s.all === 0 && s.frames === 0)
+        return "Select a box, a connection or a frame to delete."
+    return RUNNING
 }
 function whyTidySelection() { return "Select a box to tidy." }
 function whyAlign() { return "Select two or more boxes to align." }
@@ -442,4 +454,6 @@ function list(w) {
           { enabled: settingsOpen, reason: function() { return "No box's settings are open." } }),
 
     ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint))
+        // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames' actions (flow_frames.js).
+        .concat(FlowFrames.actions(w, answer))
 }

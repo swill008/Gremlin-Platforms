@@ -3,8 +3,9 @@
 
 // The Binding Flow Editor's menu bar (16 S57-S60, S101; 01 S66): File, Edit, View, Insert,
 // Arrange and Help, each row with its key beside it (the keys themselves are FlowKeys.qml).
-// What can't be used now is greyed, as in the Device Mapping Editor (07 S135): Insert,
-// Delete and Duplicate while the profile is running, Undo and Redo while a box's settings
+// What can't be used now is greyed, as in the Device Mapping Editor (07 S135): Insert ›
+// Action…, Delete and Duplicate while the profile is running (Insert › Frame works then: a
+// frame is layout, 16 S343), Undo and Redo while a box's settings
 // are open or the newest step can't be undone now. Save as Flow… (16 S58, S177) is greyed
 // until a box is selected and works while the profile runs; Import Flow… is not in this menu
 // (it is the Action Library's). Insert › Flow… is the Insert group's row (01 S66). Every row
@@ -178,14 +179,15 @@ ThemedMenuBar {
         objectName: "flowMenuInsert"
         title: "Insert"
         compact: false
-        // Greyed while the profile is running (16 S60, S92; 01 S66).
-        enabled: _menuBar._stopped
+        // The menu stays open while the profile is running for its Frame row alone: a frame is
+        // layout (16 S60, S92, S343, question 31 a); Action… is greyed then (16 S60, S92; 01 S66).
         // Action… (wave 2 question 12 a): the kinds that fit the shown control, the first
         // three and then the Add Action Menu's headings (05 S6; 16 S135).
         ThemedMenu {
             id: _actionMenu
             objectName: "flowMenuInsertAction"
             title: "Action…"
+            enabled: _menuBar._stopped
             property var offered: ({ quick: [], groups: [] })
             beforeShow: function() { _actionMenu.offered = _win.offeredKinds() }
             Instantiator {
@@ -222,6 +224,14 @@ ThemedMenuBar {
                     (_actionMenu.offered.quick || []).length + 1 + index, object)
                 onObjectRemoved: (index, object) => _actionMenu.removeMenu(object)
             }
+        }
+        // FRAMES hook (pf9/frames, 16 S341): Frame draws a labelled frame with the next drag on
+        // the chart; it works while the profile is running (16 S60, S92).
+        ThemedMenuItem {
+            objectName: "flowMenuInsertFrame"
+            property string noAction: "Starts drawing a frame on the chart; letting go of the drag runs flowEditor.frame.add."
+            text: "Frame"
+            onTriggered: _win.canvas.startFrame()
         }
     }
     ThemedMenu {

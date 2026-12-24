@@ -2,15 +2,19 @@
 
 //! Places are not part of what is compared (16 S97, S98; 08 S141, S146, S147): History's
 //! compare, `profile.diff`, the Device Library's same-configuration text and the fingerprint of
-//! an open settings editor all strip them first, so a box that only moved never differs.
+//! an open settings editor all strip them first, so a box that only moved never differs. The
+//! profile's labelled frames are layout too (16 S343, D-16-FRAMES): its `<frames>` section goes
+//! with the places.
 
 use crate::profile_model::actions::et_tostring;
 use crate::profile_xml::{parse_element, Element, Node};
 
 const PLACE: &str = "place";
 
-/// A deep copy of `element` with every `<place>` removed, at any depth.
+/// A deep copy of `element` with every `<place>` removed, at any depth, and a profile's
+/// `<frames>` section (FRAMES, pf9/frames).
 pub fn strip_places(element: &Element) -> Element {
+    let profile = element.tag == "profile";
     Element {
         tag: element.tag.clone(),
         attributes: element.attributes.clone(),
@@ -19,6 +23,7 @@ pub fn strip_places(element: &Element) -> Element {
             .iter()
             .filter_map(|node| match node {
                 Node::Element(child) if child.tag == PLACE => None,
+                Node::Element(child) if profile && child.tag == super::frames::SECTION => None,
                 Node::Element(child) => Some(Node::Element(strip_places(child))),
                 Node::Text(text) => Some(Node::Text(text.clone())),
             })

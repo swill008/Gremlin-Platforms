@@ -12,6 +12,7 @@ import "library_drag.js" as LibraryDrag
 import "flow_lights.js" as Lights
 import "flow_values.js" as Values
 import "flow_world.js" as Wld
+import "flow_frames.js" as Frames // FRAMES hook (pf9/frames)
 
 // Copied from the Device Mapping Editor's world view (rig_coords.js,
 // RigPointerArea.qml, RigGrid.qml) by the user's choice, 2026-12-24
@@ -171,6 +172,11 @@ Item {
 
     // ---- what the window's actions call -------------------------------------
 
+    // FRAMES hook (pf9/frames, 16 S341): Insert › Frame; the next drag on the chart draws it.
+    function startFrame() {
+        _frames.startDrawing()
+    }
+
     function zoomStep(sign) {
         _zoomTo(Zoom.step(percent, sign, layout), _view.width / 2, _view.height / 2)
     }
@@ -305,7 +311,8 @@ Item {
 
     function isBoxSelected(id) { return Select.hasBox(selection, id) }
     // Where an item a drag moves is drawn now (a box, a gate, a chip: D-16-MOVE-ANY).
-    function movedPlace(id, x, y) { return FlowDrag.movedPlace(drag, id, x, y) }
+    // FRAMES hook (pf9/frames): a frame's drag carries what is inside it (16 S342).
+    function movedPlace(id, x, y) { return _frames.movedPlace(id, x, y) || FlowDrag.movedPlace(drag, id, x, y) }
     function isConnectionSelected(id) { return Select.hasConnection(selection, id) }
     function boxLight(id) { return Lights.boxState(shownLights, id) }
     function boxNote(id) { return Lights.boxNote(shownLights, id) }
@@ -647,7 +654,8 @@ Item {
 
     Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape) {
-            if (!cancelDrag())
+            // FRAMES hook (pf9/frames): Esc drops a frame's drawing, drag or rename first.
+            if (!_frames.cancel() && !cancelDrag())
                 run("select.none", {})
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -655,8 +663,9 @@ Item {
                 run("box.edit", { box: selection.boxIds[0] })
             event.accepted = true
         } else if (event.key === Qt.Key_F2) {
-            // F2 edits the one selected box's first value in place (16 S83).
-            if (selection.boxIds.length === 1)
+            // F2 renames the selected frame (FRAMES hook, pf9/frames, 16 S342), else edits the
+            // one selected box's first value in place (16 S83).
+            if (!_frames.renameSelected() && selection.boxIds.length === 1)
                 run("box.value.edit", { box: selection.boxIds[0] })
             event.accepted = true
         } else if (event.key === Qt.Key_Space) {
@@ -773,8 +782,21 @@ Item {
             scale: _canvas.zoom
             transformOrigin: Item.TopLeft
 
-            // Every item, at its world point (FlowItems.qml). A layer drawn under
-            // the items goes before it.
+            // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames, the world's first
+            // child, so every item FlowItems draws is drawn over them. FlowItems draws at
+            // world points from the world's (0, 0) (D-16-NO-BANDS), and so do the frames. A
+            // frame is never dimmed (the coming Show Only a Mode).
+            FlowFrames {
+                id: _frames
+                anchors.fill: parent
+                canvas: _canvas
+                frames: Frames.framesOf(_canvas.chart)
+                selectedIds: Frames.selectedOf(_canvas.editor ? _canvas.editor.selectionJson : "")
+                zoom: _canvas.zoom
+                minSize: _canvas.layout.box
+            }
+
+            // Every item, at its world point (FlowItems.qml), over the frames.
             FlowItems {
                 canvas: _canvas
                 modes: _canvas.chart.modes
