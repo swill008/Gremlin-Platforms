@@ -56,6 +56,8 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
+                // The box Before you insert is open (the chart takes no insert meanwhile).
+                property bool insertOpen: false
                 // What checkConnection and checkInsert answer.
                 property string refuse: ""
                 property string insertRefuse: ""
@@ -481,21 +483,45 @@ TestCase {
         compare(callsOf("flow.insert").length, 0)
     }
 
-    // The library row's drag stays inside the window (Drag.Internal), which
-    // carries no mime data: the drop reads the row's name from the dragged
-    // item's `flowItem` (EDFRAME's FlowLibraryPanel.qml).
-    function test_a_dragged_library_row_drops_by_its_name() {
-        var row = createTemporaryQmlObject("import QtQuick\nItem { property string flowItem: \"Map to vJoy\";"
-                                           + " width: 10; height: 10;"
-                                           + " Drag.keys: [\"application/x-gremlin-flow-item\"] }",
-                                           win.contentItem)
-        var at = find("flowCanvasView").mapToItem(win.contentItem, 500, 300)
-        row.x = at.x
-        row.y = at.y
-        row.Drag.active = true
-        row.Drag.drop()
-        compare(callsOf("flow.insert").length, 1)
-        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    // A library row's drag is one system drag (16 S202, D-Q3 a): the drop reads the row's key
+    // from the payload under the program's own data type, never from the dragged item, so a
+    // row from the panel and from the Action Library window are one drag. A system drag can't
+    // be driven offscreen (contract D risk 1): the event is a stand-in with the DragEvent
+    // calls the DropArea makes. Fails on f8c8078d3: dragName read `source.flowItem` ("").
+    function test_a_dragged_library_row_drops_by_its_payload() {
+        var mime = "application/x-gremlin-library-item"
+        compare(win.canvas.dragKey, mime)
+        var payload = JSON.stringify({ key: "builtIn:3", name: "Short / long press", kind: "flow",
+                                       fits: ["button"] })
+        var event = { source: null,
+                      hasFormat: function(f) { return f === mime },
+                      getDataAsString: function(f) { return f === mime ? payload : "" } }
+        compare(win.canvas.dragName(event), "builtIn:3")
+        // Anything else carries no row: no name, no drop.
+        compare(win.canvas.dragName({ source: { flowItem: "Map to vJoy" },
+                                      hasFormat: function(f) { return false },
+                                      getDataAsString: function(f) { return "" } }), "")
+        verify(win.canvas.dropAt(win.canvas.dragName(event), 500, 300))
+        compare(callsOf("flow.insert")[0].args, { item: "builtIn:3", x: 420, y: 272, onto: "" })
+    }
+
+    // 16 S192, detail 3.10 b: a library row dropped on a box's way in counts as empty chart
+    // there: inserted at that point, nothing connected. Fails on f8c8078d3: an in-point took
+    // no drop.
+    function test_a_library_drop_on_an_in_point_connects_nothing() {
+        verify(win.canvas.dropAt("builtIn:3", 824, 168))
+        var ins = callsOf("flow.insert")
+        compare(ins.length, 1)
+        compare(ins[0].args.onto, "")
+        verify(ins[0].args.x >= 0 && ins[0].args.y >= 0)
+    }
+
+    // Detail 3.10 g: while the box Before you insert is open the chart takes no other insert.
+    function test_no_drop_while_the_before_box_is_open() {
+        win.ed.insertOpen = true
+        verify(!win.canvas.dropAt("builtIn:3", 500, 300))
+        verify(!win.canvas.dropAt("builtIn:3", 104, 68))
+        compare(callsOf("flow.insert").length, 0)
     }
 
     // ---- the live layer (16 S105, S107-S113) ----------------------------------

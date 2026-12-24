@@ -45,6 +45,7 @@ ApplicationWindow {
     readonly property alias canvas: _canvas
     readonly property alias panels: _panels
     readonly property alias boxDialog: _boxDialog
+    readonly property alias insertBefore: _insertBefore
     readonly property alias libraryPanel: _libraryPanel
     readonly property alias setupSide: _setupSide
     readonly property alias librarySide: _librarySide
@@ -108,6 +109,13 @@ ApplicationWindow {
     function showEverything() {
         _raise()
         return ""
+    }
+
+    // Inserts an Action Library item as Use in Flow Editor does (16 S189; contract D 3.7): the
+    // declared flowEditor.flow.insert, so the gesture and the API take one path (13 S119, S180).
+    function insertLibraryItem(item) {
+        _raise()
+        return act("flow.insert", { item: String(item) })
     }
 
     // Runs one of the window's declared actions (R2); kind is what the user used (01 S227).
@@ -297,6 +305,9 @@ ApplicationWindow {
                 _boxDialog.openWith(j)
         }
         function onCloseSettings() { _boxDialog.closeNow() }
+        // The box Before you insert "<name>" (16 S194): opened, shown again or closed by Rust.
+        function onOpenInsertBefore(json) { _insertBefore.show(json) }
+        function onCloseInsertBefore() { _insertBefore.hide() }
         // With Follow Presses on, a press shows its control (16 S106): kept as shown.
         function onFound() {
             var f = _win._parse(_editor.foundJson)
@@ -488,5 +499,11 @@ ApplicationWindow {
         id: _boxDialog
         parent: _win.contentItem
         z: 200
+    }
+
+    // Before you insert "<name>" (16 S194-S197): modal on the chart.
+    FlowInsertBefore {
+        id: _insertBefore
+        parent: _win.contentItem
     }
 }
