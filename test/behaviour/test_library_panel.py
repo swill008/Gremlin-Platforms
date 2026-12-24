@@ -306,16 +306,14 @@ def test_duplicate_to_mine_copies_an_imported_flow(
     assert len(files_of(program.home, "imported")) == imported
     assert count_of(ui, editor, "Mine") == mine + 1
     assert count_of(ui, editor, "Imported") == imported
-    # The copy is the selected row: the panel's row label reports `selected`.
+    # The copy is the selected row: the panel's row label reports `selected`, a state field that
+    # only `window.read {details: true}` gives (13 S15, S116; the plain rows have none).
     (copy,) = sorted(set(after) - set(before))
     shown = re.search(r"<name>(.*?)</name>", (folder / copy).read_text("utf-8"))
     assert shown, copy
-    picked = [
-        i
-        for i in ui.read(editor)
-        if i.get("text") == shown.group(1) and i.get("selected") is True
-    ]
-    assert len(picked) == 1, [i for i in ui.read(editor) if "selected" in i]
+    rows = ui.call("window.read", window=editor, details=True)["items"]
+    picked = [i for i in rows if i.get("text") == shown.group(1) and i.get("selected") is True]
+    assert len(picked) == 1, [(i.get("text"), i.get("selected")) for i in rows if "selected" in i]
 
 
 def test_rename_changes_a_mine_flow_and_refuses_a_name_in_use(
