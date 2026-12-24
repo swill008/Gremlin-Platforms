@@ -3631,3 +3631,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | nobands-qml workflow: NBQML (Opus, 20 min: FlowLane -> FlowItems, FlowModeTag, 15 QML files, tests), NBQML-C (Opus: 1 defect, the tag vs the found frame), NBQML-A (Opus, 10 min) | QML write + check + apply | 40-70 min | 40 min | 16:32-17:11 |
 | 2026-12-24 | Lead: behaviour suite on part B's deploy (t9b-deploy) | behaviour suite | 3-8 min | 2 min | 17:11-17:13 |
 | 2026-12-24 | Lead: trial 9 build, installer and post-build scripts (from trial 8b's; + behaviour step) | lead scripts | ~10 min | 6 min | 17:21-17:27 |
+| 2026-12-24 | Lead: release build + deploy of pf9/t9 22d5692b0 (pf-conv) + behaviour suite | release build + behaviour | 10-20 min | 8 min | 17:19-17:27 |
