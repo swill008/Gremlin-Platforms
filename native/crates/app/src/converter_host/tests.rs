@@ -60,6 +60,9 @@ fn rig(tag: &str) -> Rig {
         Arc::new(move |path: &Path| seen.lock().unwrap().push(path.to_path_buf())),
         Arc::new(move || Some(documents.clone())),
         Arc::new(move |on| tip_log.lock().unwrap().push(on)),
+        // The window model has a gate that takes the open and the wait.
+        Arc::new(|| true),
+        Arc::new(|| true),
     );
     Rig {
         dir,
@@ -227,6 +230,8 @@ fn the_suggested_zip_is_in_documents_and_show_goes_to_explorer() {
         Arc::new(|_: &Path| {}),
         Arc::new(|| None),
         Arc::new(|_| {}),
+        Arc::new(|| true),
+        Arc::new(|| true),
     );
     assert_eq!(none.suggested_zip(), "");
     let _ = std::fs::remove_dir_all(&rig.dir);
@@ -274,5 +279,36 @@ fn not_now_leaves_the_file_listed_for_the_next_start() {
     rig.host.closed(false, false);
     assert_eq!(std::fs::read_to_string(&profile).unwrap(), OLD_PROFILE);
     assert!(gate.files_to_update(), "the next start lists it again");
+    let _ = std::fs::remove_dir_all(&rig.dir);
+}
+
+/// 01 S264: a wait the main window can't take (no gate) sets no tip, and the start goes on at
+/// once (`Closed::Clear`) instead of hanging. Fails on the old code: the tip was set and cleared
+/// again in the same step.
+#[test]
+fn a_wait_that_cannot_open_sets_no_tip_and_the_start_goes_on() {
+    let rig = rig("nowait");
+    let tips = Arc::clone(&rig.tips);
+    let refused = ConverterHost::with_ports(
+        Arc::clone(&rig.host.folders),
+        Arc::clone(&rig.bin) as Arc<dyn ConvertPorts + Send + Sync>,
+        Arc::new(|_: &Path| {}),
+        Arc::new(|| None),
+        Arc::new(move |on| tips.lock().unwrap().push(on)),
+        Arc::new(|| false),
+        Arc::new(|| false),
+    );
+    let heard = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&heard);
+    let mut gate = StartGate {
+        host: refused,
+        last_profile: String::new(),
+    };
+    gate.wait_for_main_window(Box::new(move |c| sink.lock().unwrap().push(c)));
+    assert!(
+        rig.tips.lock().unwrap().is_empty(),
+        "no tip was set or cleared"
+    );
+    assert_eq!(heard.lock().unwrap().clone(), vec![Closed::Clear]);
     let _ = std::fs::remove_dir_all(&rig.dir);
 }
