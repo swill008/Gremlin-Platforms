@@ -15,14 +15,12 @@ import Gremlin.UI
 import Gremlin.Menus
 
 // The main window's questions and file pickers: the save-changes question, the
-// Run and action-pane gates, and the profile Save As and Open pickers.
+// unfinished-actions and last-profile questions, and the profile Save As and Open pickers.
 Item {
     // The main window: saving, quitting and leaving the open page.
     required property var mainWindow
 
     readonly property alias saveBeforeContinueDialog: _saveBeforeContinueDialog
-    readonly property alias runGate: _runGate
-    readonly property alias actionPaneGate: _actionPaneGate
     readonly property alias unfinishedGate: _unfinishedGate
     readonly property alias lastProfileGate: _lastProfileGate
     readonly property alias noModuleGate: _noModuleGate
@@ -85,21 +83,6 @@ Item {
             if (quitting)
                 mainWindow.cancelQuitRequest()
         }
-    }
-
-    // toggleRun(): Save / Discard / Cancel for an action pane with changes.
-    DismissibleDialog {
-        id: _runGate
-        onSaveChosen: {
-            if (mainWindow._saveChangedPanes())
-                mainWindow._closeActionPanesThenRun()
-        }
-        onDiscardChosen: mainWindow._closeActionPanesThenRun()
-    }
-
-    // closeActionPanes(): Discard / Cancel for an action pane with changes.
-    DismissibleDialog {
-        id: _actionPaneGate
     }
 
     // Asks before a save leaves out unfinished actions (saveProfileChecked).
@@ -191,7 +174,7 @@ Item {
         onPicked: (file) => {
             if (backend)
                 mainWindow.leaveDisplayThen(function() {
-                    mainWindow.guardUnsavedChanges(function() { backend.loadProfile(file) })
+                    mainWindow.guardUnsavedChanges(function() { mainWindow.loadProfileByPerson(file) })
                 })
         }
     }

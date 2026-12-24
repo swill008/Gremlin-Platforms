@@ -583,7 +583,7 @@ fn backend_matches_python_op_by_op() {
                 keep(r.map(rows_json), &mut result, &mut error);
             }
             "runCommand" => {
-                let r = rules.run_command_id(&mut host, args[0].as_str().unwrap());
+                let r = rules.run_command_id(&mut host, args[0].as_str().unwrap(), "");
                 keep(r.map(Value::Bool), &mut result, &mut error);
             }
             "apiRegister" => {
@@ -1482,4 +1482,5 @@ fn after_the_queued_answers_a_single_run_shows_its_answer() {
     assert!(!rules.starting());
 }
 
+mod commands_run;
 mod run_queue;

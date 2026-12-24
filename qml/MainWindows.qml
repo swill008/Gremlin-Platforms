@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The main window's other windows: Module Setup (one at a time), the Device Mapping Editor,
+// the Binding Flow Editor,
 // Device Library and its row menus, Xbox Setup, Drivers, the Input Tester, Options pages and
 // the tool windows; also closing a deleted device's windows.
 // Part of Main.qml (_mainWindows); names it uses are the window's, found through the window's context.
@@ -357,6 +358,19 @@ QtObject {
             "targetName": "",
             "targetGuid": ""
         })
+    }
+
+    // The Binding Flow Editor (16 S141, S142): one window, made when it is closed and raised
+    // when it is open. A control (device guid, "<type> <id>", mode) shows that control, none
+    // shows the window as it was left. Answers "" when done, else the editor's {error, code} text.
+    function openBindingFlowEditor(device, control, mode) {
+        var win = Helpers.createHere("WindowBindingFlowEditor.qml", {})
+        if (!win)
+            return JSON.stringify({ error: "The Binding Flow Editor could not be opened.", code: "not_ready" })
+        if (String(control || "").length > 0)
+            return String(win.showControl(String(device || ""), String(control), String(mode || "")) || "")
+        win.showEverything()
+        return ""
     }
 
     function deviceMappingEditorNeedsLeave() {

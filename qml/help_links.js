@@ -15,7 +15,8 @@ var _allowedOpen = [
     "tools.calibration", "tools.hidhide", "tools.drivers", "tools.configureInput",
     "tools.configureOutput", "tools.deviceInfo", "tools.deviceLibrary",
     "tools.devicePack",
-    "tools.logical", "tools.deviceMappingEditor", "tools.autoMappingTool", "tools.manageModes",
+    "tools.logical", "tools.deviceMappingEditor", "tools.bindingFlowEditor", "tools.autoMappingTool",
+    "tools.manageModes",
     "tools.history", "tools.screenSaverMode", "tools.options",
     "debug.liveLog",
     "help.about"

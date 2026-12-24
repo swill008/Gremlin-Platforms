@@ -11,7 +11,6 @@ import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
-import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
@@ -163,28 +162,20 @@ ApplicationWindow {
             "Restore",
             function() {
                 var entryId = selected
-                var put = function() {
-                    var result = JSON.parse(_model.restore(entryId, which))
-                    // 08 S45a (AD6): a profile copy outside the usual
-                    // folders is asked about first; nothing is written yet.
-                    if (result.ask === true) {
-                        Qt.callLater(function() {
-                            _gate.confirmThen("Restore?", result.message, "Write Here",
-                                function() {
-                                    var done = JSON.parse(_model.restoreOutside(entryId, which))
-                                    _root.restored(done.message)
-                                }, null, true)
-                        })
-                        return
-                    }
-                    _root.restored(result.message)
+                var result = JSON.parse(_model.restore(entryId, which))
+                // 08 S45a (AD6): a profile copy outside the usual
+                // folders is asked about first; nothing is written yet.
+                if (result.ask === true) {
+                    Qt.callLater(function() {
+                        _gate.confirmThen("Restore?", result.message, "Write Here",
+                            function() {
+                                var done = JSON.parse(_model.restoreOutside(entryId, which))
+                                _root.restored(done.message)
+                            }, null, true)
+                    })
+                    return
                 }
-                // An input's actions go back into the profile: the action
-                // panes close first, asking when one has changes (05 Q8).
-                if (shown.closesPanes === true)
-                    Helpers.closeActionPanes(put)
-                else
-                    put()
+                _root.restored(result.message)
             }, null, false)
     }
 

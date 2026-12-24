@@ -67,7 +67,8 @@ QtObject {
         }
         leaveDisplayThen(function() {
             guardUnsavedChanges(function() {
-                backend.loadProfile(path)
+                // An old-layout file goes to the update window first (16 Q69).
+                loadProfileByPerson(path)
                 // Only once that file is the open profile (a file that
                 // didn't load leaves the old one, and its error).
                 if (_mainSearch.samePath(path, backend.profilePath()))
@@ -77,6 +78,7 @@ QtObject {
         return true
     }
 
+    // title: the row's name (kept for the callers; the row is shown and flashed, not opened).
     // deviceName (optional): the result's device name, for a device with no
     // card on Home (stub cards hidden, so it has no input module).
     function goToBinding(deviceGuid, mode, inputType, inputId, bindingIndex, title, deviceName) {
@@ -111,7 +113,7 @@ QtObject {
                 return
             }
             _goTo = { key: _mainSearch.rowKeyOf(inputType, inputId), mode: name,
-                      title: String(title || ""), tries: 0, shown: 0 }
+                      tries: 0, shown: 0 }
             _goToTimer.restart()
         })
     }

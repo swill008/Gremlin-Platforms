@@ -514,12 +514,8 @@ ApplicationWindow {
     function _save() {
         if (!_model.canSave || _model.running)
             return
-        // S31: an action pane open on these inputs closes first (asks when
-        // it has changes); Cancel there keeps the window as it is.
-        Helpers.closeActionPanes(function() {
-            if (_model.save())
-                _root._closeNow()
-        })
+        if (_model.save())
+            _root._closeNow()
     }
 
     // S159 (round 4, A27): a short question, no body text.
@@ -530,10 +526,8 @@ ApplicationWindow {
             undoable: true,
             action: "Remove Settings",
             onAccept: function() {
-                Helpers.closeActionPanes(function() {
-                    if (_model.remove())
-                        _root._closeNow()
-                })
+                if (_model.remove())
+                    _root._closeNow()
             }
         })
     }

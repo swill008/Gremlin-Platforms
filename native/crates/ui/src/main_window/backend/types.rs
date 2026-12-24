@@ -103,6 +103,8 @@ pub struct CommandRow {
     pub text: String,
     pub group: String,
     pub window: bool,
+    /// The arguments the command may be given (`window.open`'s `args`, 13 S162).
+    pub optional: Vec<String>,
 }
 
 /// One page or editor open id (`open_id_list`, 13 S143): never a menu command.

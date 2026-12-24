@@ -34,6 +34,7 @@ ApplicationWindow {
     // functions; the same method as the Device Mapping Editor's parts).
     MainDevices { id: _mainDevices }
     MainPanes { id: _mainPanes }
+    MainConvert { id: _mainConvert }
     MainProfile { id: _mainProfile }
     MainQuit { id: _mainQuit }
     MainPlugins { id: _mainPlugins }
@@ -174,15 +175,27 @@ ApplicationWindow {
     function _apiCommandList() {
         return Commands.all().filter(function(c) { return c.owner === "main" || c.owner === "plugins" })
             .map(function(c) {
-                return { id: c.id, text: c.text, group: c.group || "", window: c.window === true }
+                return { id: c.id, text: c.text, group: c.group || "", window: c.window === true,
+                         optional: c.optional || [] }
             })
     }
 
-    function _apiRunCommand(id) {
-        var c = Commands.get(id)
+    // text: the command's id, or {"id", "args"} as JSON text when the call gives arguments (only
+    // a command that declares `optional` ones takes them). Answers whether it ran, or the
+    // command's own {error, code} (the Binding Flow Editor's "no such control").
+    function _apiRunCommand(text) {
+        var asked = String(text).charAt(0) === "{" ? JSON.parse(String(text)) : { id: String(text) }
+        var c = Commands.get(asked.id)
         if (!c || (c.owner !== "main" && c.owner !== "plugins"))
             return false
-        return Commands.trigger(id)
+        if (!asked.args || !c.optional)
+            return Commands.trigger(asked.id)
+        if (!Commands.isAvailable(asked.id))
+            return false
+        // trigger() hands the run no arguments, so the run is called here.
+        var answer = c.run(asked.args)
+        var refusal = typeof answer === "string" && answer.length > 0 ? JSON.parse(answer) : null
+        return refusal && typeof refusal.error === "string" ? refusal : true
     }
 
     // For the control API (Backend.setOpenIdBridge, 13 S143): the page and editor open ids
@@ -258,7 +271,7 @@ ApplicationWindow {
         _windowPlacement.restore(_root)
         Qt.callLater(function() { _placementTracked = true })
         refreshSourceModuleCount()
-        // Tool windows reach closeActionPanes() through Helpers.
+        // Tool windows reach the main window through Helpers.
         Helpers.setMainWindow(_root)
         _helpLinksBridge = { check: _mainHelp.linkCheck, reveal: _mainHelp.linkReveal }
         Style.helpLinks = _helpLinksBridge
@@ -388,12 +401,6 @@ ApplicationWindow {
 
     function openOscMonitor() { return _mainPages.openOscMonitor() }
 
-    // What answers the leave / pane calls for a page: its shared ActionPane
-    // (`property alias actionPane`), or the page itself (Output View).
-    function _paneOf(page) {
-        return page ? (page.actionPane || page) : null
-    }
-
     function continueDisplayLeave() {
         var output = _mainPanes.outputPane()
         if (output)
@@ -408,17 +415,18 @@ ApplicationWindow {
         }
         var next = _afterDisplayLeave
         _afterDisplayLeave = null
-        if (next)
+        if (!next)
+            return
+        // Box settings with changes not applied ask last (05 S26): Save or
+        // Discard goes on, Cancel stays where it was.
+        var editor = Helpers.windowOf("WindowBindingFlowEditor.qml")
+        if (editor && typeof editor.guardSettings === "function")
+            editor.guardSettings(next, cancelDisplayLeave)
+        else
             next()
     }
 
-    function closeActionPanes(then) { return _mainRun.closeActionPanes(then) }
-
     function toggleRun() { return _mainRun.toggleRun() }
-
-    function _closeActionPanesThenRun() { return _mainRun._closeActionPanesThenRun() }
-
-    function _saveChangedPanes() { return _mainRun._saveChangedPanes() }
 
     function cancelDisplayLeave() {
         _afterDisplayLeave = null
@@ -432,8 +440,7 @@ ApplicationWindow {
         }
     }
 
-    // Unsaved Output View display options or an edited action pane on the
-    // Device Bindings, Keyboard, Logical or OSC page.
+    // Unsaved Output View display options.
     function displayUnsaved() {
         var pages = _mainPanes.leavePages()
         for (var i = 0; i < pages.length; ++i) {
@@ -602,6 +609,19 @@ ApplicationWindow {
 
     function openBlankDeviceMappingEditor() { return _mainWindows.openBlankDeviceMappingEditor() }
 
+    // The Binding Flow Editor (16 S142): control "" shows the window as it was left;
+    // otherwise shows that control. Answers "" or the editor's {error, code} text.
+    function convertOne(path, then) { return _mainConvert.convertOne(path, then) }
+
+    function sayOldLayout(path, host) { return _mainConvert.sayOldLayout(path, host) }
+
+    // Loads a profile the person chose: an old-layout file goes to the update window first.
+    function loadProfileByPerson(path) { return _mainConvert.loadByPerson(path) }
+
+    function openBindingFlowEditor(device, control, mode) {
+        return _mainWindows.openBindingFlowEditor(device, control, mode)
+    }
+
     function deviceMappingEditorNeedsLeave() { return _mainWindows.deviceMappingEditorNeedsLeave() }
 
     // Set once the quit has asked everything: the close the quit makes
@@ -649,8 +669,8 @@ ApplicationWindow {
     function goToSearchRow(row) { return _mainGoTo.goToSearchRow(row) }
 
     // A Search result (D-01-SEARCH): that mode, the device's own page
-    // (Device Bindings, Keyboard, Logical Device or OSC) and its row shown,
-    // flashed and opened in the pane. The Search window stays open.
+    // (Device Bindings, Keyboard, Logical Device or OSC) and its row shown
+    // and flashed. The Search window stays open.
     property var _goTo: null
 
     function goToBinding(deviceGuid, mode, inputType, inputId, bindingIndex, title, deviceName) {
@@ -685,8 +705,6 @@ ApplicationWindow {
                 return
             }
             go.shown = go.tries
-            if (page.actionPane)
-                page.actionPane.openAt(go.key, -1, go.title)
         }
     }
 
@@ -706,7 +724,7 @@ ApplicationWindow {
     }
 
     // The one locked-while-running rule (B5a, 06 S13): Run asks about
-    // open action panes only when it starts a Run.
+    // open box settings only when it starts a Run.
     readonly property EditLock _editLock: EditLock {}
 
     MainDialogs {
@@ -808,6 +826,9 @@ ApplicationWindow {
         target: backend
 
         function onLastProfileFailed(path, why) {
+            // An old-layout profile gets the update window's answer, not Forget It (16 Q69).
+            if (_mainConvert.lastProfileFailed(path, why))
+                return
             _dialogs.lastProfileGate.confirmThen(
                 "Last Profile Didn't Open",
                 "The profile used last didn't open:\n" + path + "\n\n" + why
@@ -816,17 +837,6 @@ ApplicationWindow {
                 "Forget It",
                 function() { backend.forgetProfile(path) })
             _dialogs.lastProfileGate.cancelText = "Keep"
-        }
-
-        // Open action panes belong to the old profile; nothing unsaved is left by now.
-        function onProfileChanged() {
-            var pages = [_root.deviceBindingsPane(), _mainPanes.keyboardPane(),
-                         _mainPanes.logicalPane(), _mainPanes.oscPane()]
-            for (var i = 0; i < pages.length; ++i) {
-                var pane = _root._paneOf(pages[i])
-                if (pane && pane.closePaneNow)
-                    pane.closePaneNow()
-            }
         }
 
         function onQuitRequested() {

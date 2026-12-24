@@ -195,6 +195,10 @@ pub mod qobject {
         fn load_profile(self: &Backend, fpath: &QString);
         #[qinvokable]
         fn forget_profile(self: &Backend, fpath: &QString);
+        /// Whether the file is a profile in the old layout (16 S279, S303): MainConvert.qml asks
+        /// before a person's Load, Search or Device Pack import loads it.
+        #[qinvokable]
+        fn is_old_layout_profile(self: &Backend, path: &QString) -> bool;
 
         // ---- calls the program makes (answers are JSON text: {"ok": value} or {"error": ...}) ----
         #[qinvokable]
@@ -211,7 +215,9 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList, QVariant};
 use serde_json::{json, Value};
 
-use crate::main_window::backend::{ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult};
+use crate::main_window::backend::{
+    is_old_layout_file, ActionJs, BackendHost, BackendRules, HighlightEvent, JsResult,
+};
 use crate::main_window::hosts::{facts, BackendLink, BackendObject};
 use crate::main_window::ui_state::UiStateRules;
 use crate::main_window::MainError;
@@ -756,6 +762,11 @@ impl qobject::Backend {
         });
     }
 
+    fn is_old_layout_profile(&self, path: &QString) -> bool {
+        // CONVWIN's reader of the file (`profile_files.rs`): false for a file that can't be read.
+        is_old_layout_file(&path.to_string())
+    }
+
     /// The calls the program makes: `{"ok": value}` or `{"error": {"what", "message", "code"}}`
     /// ([`MainError::from_answer`] reads it back).
     fn call(&self, name: &QString, args_json: &QString) -> QString {
@@ -934,11 +945,19 @@ fn dispatch(
         "command_list" => rules.command_list(host).map(|rows| {
             Value::Array(
                 rows.into_iter()
-                    .map(|r| json!({"id": r.id, "text": r.text, "group": r.group, "window": r.window}))
+                    .map(|r| {
+                        let mut row =
+                            json!({"id": r.id, "text": r.text, "group": r.group, "window": r.window});
+                        // Only a command that takes arguments says which (13 S162).
+                        if !r.optional.is_empty() {
+                            row["optional"] = json!(r.optional);
+                        }
+                        row
+                    })
                     .collect(),
             )
         }),
-        "run_command_id" => rules.run_command_id(host, &text(0)).map(Value::Bool),
+        "run_command_id" => rules.run_command_id(host, &text(0), &text(1)).map(Value::Bool),
         "api_command_run" => rules
             .api_command_run(host, args.get(0))
             .map(|ran| json!({ "ran": ran })),

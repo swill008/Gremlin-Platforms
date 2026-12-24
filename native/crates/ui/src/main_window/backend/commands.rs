@@ -19,7 +19,7 @@ impl BackendRules {
         host.js_callable("list") && host.js_callable("run")
     }
 
-    /// `command_list()`: [{id, text, group, window}] in menu order.
+    /// `command_list()`: [{id, text, group, window, optional}] in menu order.
     pub fn command_list(&self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, MainError> {
         host.assert_main("Backend.command_list");
         if !self.command_bridge(host) {
@@ -42,17 +42,25 @@ impl BackendRules {
                 text: text("text"),
                 group: text("group"),
                 window: row.get("window").is_some_and(py_truthy),
+                optional: row
+                    .get("optional")
+                    .and_then(Value::as_array)
+                    .map(|names| names.iter().map(value_str).collect())
+                    .unwrap_or_default(),
             });
         }
         Ok(out)
     }
 
-    /// `run_command_id(command_id)`: runs a menu command by its id; false when it can't be
-    /// used now.
+    /// `run_command_id(command_id, args)`: runs a menu command by its id; false when it can't be
+    /// used now. `args` is the arguments as JSON text ("" for none: the command's own `optional`
+    /// ones, 13 S162). A command that answers `{error, code}` of its own (the Binding Flow
+    /// Editor's "no such control") comes back as that error.
     pub fn run_command_id(
         &self,
         host: &mut dyn BackendHost,
         command_id: &str,
+        args: &str,
     ) -> Result<bool, MainError> {
         host.assert_main("Backend.run_command_id");
         if !self.command_bridge(host) {
@@ -61,7 +69,22 @@ impl BackendRules {
         // Only the control API reaches here (the menus and shortcuts call the command list
         // in QML): it is not the user, so no USER line (01 S227).
         let _api = gremlin_core::trace_user::api_scope();
-        let value = host.js_call_run(command_id);
+        // The QML side takes the id alone, or {"id", "args"} as JSON text when there are arguments.
+        let request = if args.trim().is_empty() {
+            command_id.to_owned()
+        } else {
+            let given: Value = serde_json::from_str(args)
+                .map_err(|_| MainError::call("The arguments aren't JSON.", "bad_args"))?;
+            serde_json::json!({"id": command_id, "args": given}).to_string()
+        };
+        let value = host.js_call_run(&request);
+        if let Some(Value::Object(refusal)) = &value.variant {
+            if let (Some(Value::String(text)), Some(Value::String(code))) =
+                (refusal.get("error"), refusal.get("code"))
+            {
+                return Err(MainError::call(text, code));
+            }
+        }
         if value.is_error {
             let text = value.text.trim().trim_end_matches('.').to_owned();
             return Err(MainError::call(
@@ -110,6 +133,6 @@ impl BackendRules {
                 "not_found",
             ));
         }
-        self.run_command_id(host, &command_id)
+        self.run_command_id(host, &command_id, "")
     }
 }

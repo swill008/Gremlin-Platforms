@@ -3,9 +3,8 @@
 
 // The open ids of the main window's pages and editors (13 S143, setting 28 a): the list beside
 // main_commands.js's one command list. Each page (Home, the Keyboard, Output View, Logical Device,
-// OSC and Device Bindings pages and the Xbox Output View) and each editor (a binding's action
-// editor, Sensitivity) has one entry: its id, what it is, the arguments it needs and how to
-// open it. The menu, the shortcuts and the command palette never read this list; only the
+// OSC and Device Bindings pages and the Xbox Output View) and each editor (Sensitivity)
+// has one entry: its id, what it is, the arguments it needs and how to open it. The menu, the shortcuts and the command palette never read this list; only the
 // control API does, through its own two Backend calls (Main.qml's _apiOpenIdList /
 // _apiOpenIdRun, handed to backend.setOpenIdBridge; `commands` lists the ids as open_ids,
 // `window.open {id, args?}` opens one and answers when it shows). They are never menu
@@ -65,9 +64,6 @@ var _entries = [
     { id: "page.xboxOutputView", kind: "page", file: "XboxDevice.qml", args: [],
       open: function(a) { _mainPages.showPage("xboxView") },
       shows: function(a) { return _onTab("xbox") } },
-    { id: "editor.bindingAction", kind: "editor", file: "", args: ["device", "binding"],
-      open: function(a) { return _openBindingAction(a) },
-      shows: function(a) { return _bindingActionShows(a) } },
     { id: "editor.sensitivity", kind: "editor", file: "", args: ["device"],
       open: function(a) { _openSensitivity(a) },
       shows: function(a) { return _sensitivityShows() } }
@@ -86,38 +82,6 @@ function list() {
     return _entries.map(function(e) {
         return { id: e.id, kind: e.kind, args: e.args.slice() }
     })
-}
-
-// A binding's action editor: the device's page first, then the input's row opened in the
-// page's action pane. A page that is not showing yet answers false (the caller may try again).
-function _openBindingAction(a) {
-    var card = _deviceCard("source", a.device)
-    if (!card)
-        return false
-    if (!_cardShows(card)) {
-        _mainPages.openDeviceBindingsForCard(card)
-        if (!_cardShows(card))
-            return false
-    }
-    var page = currentPageItem
-    var tree = page ? _mainSearch.treeIn(page) : null
-    if (!tree || !page.actionPane)
-        return false
-    var found = tree.rowsNamed(a.binding, ["parent"])
-    if (found.length !== 1)
-        return false
-    page.actionPane.openAt(found[0].key, -1, found[0].title)
-    return true
-}
-
-function _bindingActionShows(a) {
-    var card = _deviceCard("source", a.device)
-    var page = currentPageItem
-    if (!_cardShows(card) || !page || !page.actionPane)
-        return false
-    var tree = _mainSearch.treeIn(page)
-    var found = tree ? tree.rowsNamed(a.binding, ["parent"]) : []
-    return found.length === 1 && page.actionPane.paneKey === found[0].key
 }
 
 // Sensitivity for every axis of the device (sensitivity_open.js; one window, re-used).

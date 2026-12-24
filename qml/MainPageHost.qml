@@ -156,13 +156,6 @@ ColumnLayout {
             if (uiState)
                 item.setMode(uiState.currentMode)
         }
-
-        Connections {
-            target: mainWindow._paneOf(_logicalLoader.item)
-            ignoreUnknownSignals: true
-            function onLeaveResolved() { mainWindow.continueDisplayLeave() }
-            function onLeaveCancelled() { mainWindow.cancelDisplayLeave() }
-        }
     }
 
     // The OSC page (09 S129): built like the Logical Device page.
@@ -185,13 +178,6 @@ ColumnLayout {
                 item.showMonitor()
             }
         }
-
-        Connections {
-            target: mainWindow._paneOf(_oscPageLoader.item)
-            ignoreUnknownSignals: true
-            function onLeaveResolved() { mainWindow.continueDisplayLeave() }
-            function onLeaveCancelled() { mainWindow.cancelDisplayLeave() }
-        }
     }
 
     // The joystick Device Bindings page (05 S121-S131): built like the
@@ -208,13 +194,6 @@ ColumnLayout {
         visible: active
         source: "DeviceBindingsPage.qml"
         onLoaded: mainWindow.syncDeviceBindingsPage()
-
-        Connections {
-            target: mainWindow._paneOf(_deviceBindingsPageLoader.item)
-            ignoreUnknownSignals: true
-            function onLeaveResolved() { mainWindow.continueDisplayLeave() }
-            function onLeaveCancelled() { mainWindow.cancelDisplayLeave() }
-        }
     }
 
     // The Keyboard page (CF-Q7): the same layout.
@@ -229,13 +208,6 @@ ColumnLayout {
                 && mainWindow._configLive
         visible: active
         source: "KeyboardPage.qml"
-
-        Connections {
-            target: mainWindow._paneOf(_keyboardPageLoader.item)
-            ignoreUnknownSignals: true
-            function onLeaveResolved() { mainWindow.continueDisplayLeave() }
-            function onLeaveCancelled() { mainWindow.cancelDisplayLeave() }
-        }
     }
 
     PageLoader {

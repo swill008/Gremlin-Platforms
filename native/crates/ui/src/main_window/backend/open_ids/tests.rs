@@ -84,7 +84,7 @@ fn the_list_gives_each_open_id_with_its_kind_and_arguments() {
     let (rules, mut js) = ready(FakeOpenIds {
         list: json!([
             {"id": "page.keyboard", "kind": "page", "args": []},
-            {"id": "editor.bindingAction", "kind": "editor", "args": ["device", "binding"]},
+            {"id": "editor.sensitivity", "kind": "editor", "args": ["device"]},
             {"id": "", "kind": "page", "args": []},
             {"id": "tools.options", "kind": "menu", "args": []},
         ]),
@@ -100,7 +100,7 @@ fn the_list_gives_each_open_id_with_its_kind_and_arguments() {
         rows,
         vec![
             row("page.keyboard", "page", &[]),
-            row("editor.bindingAction", "editor", &["device", "binding"]),
+            row("editor.sensitivity", "editor", &["device"]),
         ]
     );
     assert_eq!(js.calls, vec![("open_id_list".to_owned(), json!({}))]);

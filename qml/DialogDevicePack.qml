@@ -643,48 +643,51 @@ ApplicationWindow {
         chosen.createLogical = (preview.missingLogical || []).length > 0 && _warn.createLogical.checked
         var target = _importPage.saveAs.text
         var url = fileUrl
-        // The action panes close first (asking when one has changes), or a
-        // later OK would write a pane's old copy back (05 Q8, GL-098).
-        Helpers.closeActionPanes(function() {
-            _importStarted = true
-            var info = _parse(_hw.importPack(url, target, JSON.stringify(chosen)))
-            // An import that wrote nothing keeps the one before it undoable.
-            canUndo = _hw.canUndoPackImport()
+        _importStarted = true
+        var info = _parse(_hw.importPack(url, target, JSON.stringify(chosen)))
+        // A profile in the old layout is updated first (16 Q69): the import runs again once it is.
+        if (info.old_layout === true) {
+            _importStarted = false
             _importing = false
-            // The profile runs (04 S49): nothing was done; say why.
-            if (info.silent) {
-                sayResult("The profile is running. Stop the profile to import.", true)
-                return
-            }
-            if (info.ok && info.partial) {
-                // The files are in and the wires are not: a failure, with the way back.
-                _importedUrl = String(url)
-                sayResult(info.report || "The files were imported, but the actions weren't.",
-                          true, canUndo)
-                reloadDevices()
-                return
-            }
-            sayResult(info.ok ? (info.report || "Imported.") : (info.error || "Import failed."),
-                      !info.ok, info.ok && canUndo)
-            if (info.ok) {
-                _importedUrl = String(url)
-                reloadDevices()
-            }
-        })
+            var main = Helpers.mainWindow()
+            if (main)
+                main.convertOne(String(info.path || ""), function(done) { if (done) runImport() })
+            return
+        }
+        // An import that wrote nothing keeps the one before it undoable.
+        canUndo = _hw.canUndoPackImport()
+        _importing = false
+        // The profile runs (04 S49): nothing was done; say why.
+        if (info.silent) {
+            sayResult("The profile is running. Stop the profile to import.", true)
+            return
+        }
+        if (info.ok && info.partial) {
+            // The files are in and the wires are not: a failure, with the way back.
+            _importedUrl = String(url)
+            sayResult(info.report || "The files were imported, but the actions weren't.",
+                      true, canUndo)
+            reloadDevices()
+            return
+        }
+        sayResult(info.ok ? (info.report || "Imported.") : (info.error || "Import failed."),
+                  !info.ok, info.ok && canUndo)
+        if (info.ok) {
+            _importedUrl = String(url)
+            reloadDevices()
+        }
     }
 
     function undoImport() {
-        Helpers.closeActionPanes(function() {
-            var info = _parse(_hw.undoPackImport(false))
-            if (info.ask) {
-                // A file saved again since the import (08 Q5): ask first.
-                _undoGate.confirmThen("Restore Import?", info.error || "", "Restore Import",
-                                      function() { _showUndo(_parse(_hw.undoPackImport(true))) },
-                                      null, true)
-                return
-            }
-            _showUndo(info)
-        })
+        var info = _parse(_hw.undoPackImport(false))
+        if (info.ask) {
+            // A file saved again since the import (08 Q5): ask first.
+            _undoGate.confirmThen("Restore Import?", info.error || "", "Restore Import",
+                                  function() { _showUndo(_parse(_hw.undoPackImport(true))) },
+                                  null, true)
+            return
+        }
+        _showUndo(info)
     }
 
     function _showUndo(info) {

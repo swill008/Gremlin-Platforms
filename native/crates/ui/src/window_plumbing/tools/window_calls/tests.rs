@@ -36,6 +36,15 @@ fn menu(id: &str, window: bool) -> Command {
         window,
         kind: String::new(),
         args: Vec::new(),
+        optional: Vec::new(),
+    }
+}
+
+/// A menu window command that may be given arguments (the Binding Flow Editor, 13 S162).
+fn menu_with_optional(id: &str, optional: &[&str]) -> Command {
+    Command {
+        optional: optional.iter().map(|a| (*a).to_owned()).collect(),
+        ..menu(id, true)
     }
 }
 
@@ -45,6 +54,7 @@ fn open_id(id: &str, kind: &str, args: &[&str]) -> Command {
         window: false,
         kind: kind.into(),
         args: args.iter().map(|a| (*a).to_owned()).collect(),
+        optional: Vec::new(),
     }
 }
 
@@ -53,9 +63,10 @@ fn commands(usable: bool) -> FakeCommands {
         rows: vec![
             menu("tools.options", true),
             menu("file.save", false),
+            menu_with_optional("tools.bindingFlowEditor", &["device", "control", "mode"]),
             open_id("page.keyboard", "page", &[]),
             open_id("page.deviceBindings", "page", &["device"]),
-            open_id("editor.bindingAction", "editor", &["device", "binding"]),
+            open_id("editor.sensitivity", "editor", &["device"]),
         ],
         runs: RefCell::new(Vec::new()),
         usable,
@@ -145,16 +156,45 @@ fn window_open_hands_an_editor_its_arguments() {
     let c = commands(true);
     let done = open(
         &c,
-        json!({"id": "editor.bindingAction", "args": {"device": "Stick", "binding": "Button 1"}}),
+        json!({"id": "editor.sensitivity", "args": {"device": "Stick"}}),
     )
     .unwrap();
     assert_eq!(
         done.result,
-        json!({"opened": "editor.bindingAction", "kind": "editor"})
+        json!({"opened": "editor.sensitivity", "kind": "editor"})
     );
+    assert_eq!(c.runs.borrow()[0].1, json!({"device": "Stick"}));
+}
+
+/// Fails on the old code (13 S162): a menu command "takes no args", so the Binding Flow Editor
+/// could not be asked to show a control. Does not compile on the old code (`Command` has no
+/// `optional`).
+#[test]
+fn window_open_hands_a_menu_window_its_optional_arguments() {
+    let c = commands(true);
+    let done = open(
+        &c,
+        json!({"id": "tools.bindingFlowEditor", "args": {"device": "Stick", "control": "button 3"}}),
+    )
+    .unwrap();
+    assert_eq!(done.result, json!({"ran": true}));
     assert_eq!(
         c.runs.borrow()[0].1,
-        json!({"device": "Stick", "binding": "Button 1"})
+        json!({"device": "Stick", "control": "button 3"})
+    );
+    // None of them is needed: the window opens as it was left.
+    open(&c, json!({"id": "tools.bindingFlowEditor"})).unwrap();
+    assert_eq!(c.runs.borrow()[1].1, json!({}));
+    // A name it does not take is refused, naming the ones it does.
+    assert_eq!(
+        fail(
+            &c,
+            json!({"id": "tools.bindingFlowEditor", "args": {"box": "1"}})
+        ),
+        (
+            "'tools.bindingFlowEditor' takes device, control, mode, not 'box'.".to_owned(),
+            "bad_args"
+        )
     );
 }
 
@@ -207,9 +247,9 @@ fn window_open_names_both_lists_for_an_unknown_id() {
     assert_eq!(
         fail(&c, json!({"id": "nope"})),
         (
-            "No window, page or editor called 'nope'. Menu windows: tools.options. Pages and \
-             editors: page.keyboard, page.deviceBindings (device), editor.bindingAction \
-             (device, binding)."
+            "No window, page or editor called 'nope'. Menu windows: tools.options, \
+             tools.bindingFlowEditor (device?, control?, mode?). Pages and editors: \
+             page.keyboard, page.deviceBindings (device), editor.sensitivity (device)."
                 .to_owned(),
             "not_found"
         )
