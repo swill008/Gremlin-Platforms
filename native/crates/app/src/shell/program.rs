@@ -359,6 +359,14 @@ impl Program for AppProgram {
                     why,
                 ));
             }
+            // W-13: from here on every Recycle Bin call goes to test mode's own, never the real
+            // one, whatever a test presses.
+            if let Err(why) = crate::test_mode::fake_bin::switch_on(&self.user_profile) {
+                return Some(StartupError::new(
+                    "Test mode needs a marked test home.",
+                    why,
+                ));
+            }
         }
         if let Err(error) = std::fs::create_dir_all(&self.user_folder) {
             return Some(StartupError::new(

@@ -506,6 +506,14 @@ impl HotPlugSink for EngineHotPlug {
 }
 
 mod drill_calls; // 13 S144: fire drills
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the program's test mode (`crate::shell::program`, feature qt) switches it on"
+    )
+)]
+pub(crate) mod fake_bin; // W-13: test mode's Recycle Bin (never the real one) and `test.recycle_bin`
 mod live; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
 #[cfg_attr(
     not(feature = "qt"),

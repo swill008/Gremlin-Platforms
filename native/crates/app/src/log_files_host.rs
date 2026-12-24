@@ -83,6 +83,13 @@ pub(crate) fn show(path: &Path) {
 
 /// Installs the Log Files window's backend over the program's folders and owners.
 pub(crate) fn install(folders: &DataFolders, activity: Option<Arc<ActivityLog>>) {
+    let ports = ports(folders, activity);
+    gremlin_ui::backends::log_files::install(Arc::new(RustLogFilesBackend::new(ports)));
+}
+
+/// The Log Files window's ports over the program's folders and owners: what [`install`] installs
+/// (a test reaches the program's own Recycle Bin call through them).
+pub(crate) fn ports(folders: &DataFolders, activity: Option<Arc<ActivityLog>>) -> LogFilesPorts {
     let logs_dir = folders.logs_dir();
     let data_dir = PathBuf::from(folders.data_folder());
     let records = vec![
@@ -92,7 +99,7 @@ pub(crate) fn install(folders: &DataFolders, activity: Option<Arc<ActivityLog>>)
     ];
     let live_logs_dir = logs_dir.clone();
     let empty_logs_dir = logs_dir.clone();
-    let ports = LogFilesPorts {
+    LogFilesPorts {
         logs_dir,
         tester_dir: Some(crate::diag_source::tester_dir(&data_dir)),
         live_logs: Arc::new(move || live_logs(&live_logs_dir)),
@@ -105,8 +112,7 @@ pub(crate) fn install(folders: &DataFolders, activity: Option<Arc<ActivityLog>>)
                 app_shim::open_local_folder(&folder.display().to_string());
             }
         }),
-    };
-    gremlin_ui::backends::log_files::install(Arc::new(RustLogFilesBackend::new(ports)));
+    }
 }
 
 #[cfg(test)]

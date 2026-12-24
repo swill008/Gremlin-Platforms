@@ -314,7 +314,17 @@ fn with_no_profile_given_the_last_profile_opens_and_enable_follows() {
         enable: true,
         start_minimized: true,
     };
-    process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap();
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
+        &args,
+        &dir,
+        &config,
+        None,
+        &hub,
+        &mut window,
+        Closed::Clear,
+    )
+    .unwrap();
     // The order is: the profile, then Run; nothing of the window's.
     assert_eq!(window.seen, ["last L.xml", "activate true"]);
     assert!(hub.all().is_empty());
@@ -344,25 +354,29 @@ fn a_last_profile_outside_the_test_home_is_not_opened() {
     let hub = Sent::default();
     set(&outside);
     let mut window = Calls::default();
-    process_cmd_args(
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
         &StartArgs::default(),
         &dir,
         &config,
         Some(&folders),
         &hub,
         &mut window,
+        Closed::Clear,
     )
     .unwrap();
     assert!(window.seen.is_empty(), "{:?}", window.seen);
     set(&inside);
     let mut window = Calls::default();
-    process_cmd_args(
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
         &StartArgs::default(),
         &dir,
         &config,
         Some(&folders),
         &hub,
         &mut window,
+        Closed::Clear,
     )
     .unwrap();
     assert_eq!(window.seen, [format!("last {inside}")]);
@@ -375,13 +389,15 @@ fn with_no_last_profile_nothing_opens() {
     let (config, _) = registered(&dir);
     let hub = Sent::default();
     let mut window = Calls::default();
-    process_cmd_args(
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
         &StartArgs::default(),
         &dir,
         &config,
         None,
         &hub,
         &mut window,
+        Closed::Clear,
     )
     .unwrap();
     assert!(window.seen.is_empty());
@@ -408,7 +424,17 @@ fn a_profile_path_is_read_from_the_launch_folder_and_opens_in_place_of_the_last_
         profile: Some("sub/../p.xml".to_owned()),
         ..StartArgs::default()
     };
-    process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap();
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
+        &args,
+        &dir,
+        &config,
+        None,
+        &hub,
+        &mut window,
+        Closed::Clear,
+    )
+    .unwrap();
     assert_eq!(
         window.seen,
         [format!("load {}", dir.join("p.xml").display())]
@@ -435,7 +461,17 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
         profile: Some("gone.xml".to_owned()),
         ..StartArgs::default()
     };
-    process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap();
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
+        &args,
+        &dir,
+        &config,
+        None,
+        &hub,
+        &mut window,
+        Closed::Clear,
+    )
+    .unwrap();
     assert_eq!(window.seen, ["last L.xml"]);
     let path = dir.join("gone.xml").display().to_string();
     assert_eq!(
@@ -456,7 +492,17 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
         .unwrap();
     let hub = Sent::default();
     let mut window = Calls::default();
-    process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap();
+    process_cmd_args_after(
+        gremlin_core::trace::global(),
+        &args,
+        &dir,
+        &config,
+        None,
+        &hub,
+        &mut window,
+        Closed::Clear,
+    )
+    .unwrap();
     assert!(window.seen.is_empty());
     assert_eq!(
         hub.all(),
@@ -493,7 +539,17 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         start_minimized: true,
         ..StartArgs::default()
     };
-    let error = process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap_err();
+    let error = process_cmd_args_after(
+        gremlin_core::trace::global(),
+        &args,
+        &dir,
+        &config,
+        None,
+        &hub,
+        &mut window,
+        Closed::Clear,
+    )
+    .unwrap_err();
     // The box's summary is the message alone; the kind of error is in the details.
     assert_eq!(error.summary, "boom");
     assert_eq!(
@@ -507,7 +563,17 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         fail: Some("activate_gremlin"),
         ..Calls::default()
     };
-    assert!(process_cmd_args(&args, &dir, &config, None, &hub, &mut window).is_err());
+    assert!(process_cmd_args_after(
+        gremlin_core::trace::global(),
+        &args,
+        &dir,
+        &config,
+        None,
+        &hub,
+        &mut window,
+        Closed::Clear
+    )
+    .is_err());
     assert_eq!(window.seen, ["last L.xml", "activate true"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -883,8 +949,8 @@ fn start_steps_are_written_in_order_with_their_times() {
 }
 
 /// 01 S230: the command line's profile load and `--enable` are the `startup.profile` and
-/// `startup.run` steps, written only while Startup is selected. Fails on the old code:
-/// `process_cmd_args_on` does not exist.
+/// `startup.run` steps, written only while Startup is selected. Fails on the old code: the
+/// command line wrote no start steps.
 #[test]
 fn the_command_lines_profile_and_run_are_start_steps() {
     for (startup, expected) in [(true, 2), (false, 0)] {
@@ -906,7 +972,7 @@ fn the_command_lines_profile_and_run_are_start_steps() {
             start_minimized: false,
         };
         let mut window = Calls::default();
-        process_cmd_args_on(
+        process_cmd_args_after(
             &tracer,
             &args,
             &dir,
@@ -914,6 +980,7 @@ fn the_command_lines_profile_and_run_are_start_steps() {
             None,
             &Sent::default(),
             &mut window,
+            Closed::Clear,
         )
         .unwrap();
         assert_eq!(window.seen, ["last L.xml", "activate true"]);
@@ -955,7 +1022,7 @@ fn the_programs_start_places_each_startup_step_in_order() {
             "{id} is not a Response Times step"
         );
     }
-    // Written by `restore_trace` (settings, the figure), `process_cmd_args_on` (profile, run),
+    // Written by `restore_trace` (settings, the figure), `process_cmd_args_after` (profile, run),
     // `startup::run` (services) and `build_app` (the rest).
     for id in [
         "startup.qt_app",

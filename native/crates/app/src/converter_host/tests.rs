@@ -312,3 +312,52 @@ fn a_wait_that_cannot_open_sets_no_tip_and_the_start_goes_on() {
     assert_eq!(heard.lock().unwrap().clone(), vec![Closed::Clear]);
     let _ = std::fs::remove_dir_all(&rig.dir);
 }
+
+/// W-13, 16 S299: in test mode **Delete Old Files…** over the program's own ports
+/// ([`RealPorts`], what `install` gives the window) sends exactly the Old layout folder to test
+/// mode's Recycle Bin, which records it and moves it into the test home's Recycle Bin folder; the
+/// real Recycle Bin is never reached. Fails on 3c6f96331: test mode's Recycle Bin was the real
+/// port, so Delete ended with "real ports are off ...".
+#[test]
+fn in_test_mode_delete_old_files_sends_the_old_layout_folder_to_the_test_bin() {
+    let bin = crate::test_mode::fake_bin::test_bin();
+    let dir = bin.folder().parent().unwrap().join("converter-delete");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let folders = Arc::new(DataFolders::new(dir.join("home"), None));
+    folders.ensure_data_folders();
+    let host = ConverterHost::with_ports(
+        Arc::clone(&folders),
+        Arc::new(RealPorts {
+            clock: Arc::new(gremlin_core::clock::SystemClock),
+        }),
+        Arc::new(|_: &Path| {}),
+        Arc::new(|| None),
+        Arc::new(|_| {}),
+        // The window model has a gate that takes the open and the wait.
+        Arc::new(|| true),
+        Arc::new(|| true),
+    );
+    let profile = folders.profiles_dir().join("old one.xml");
+    std::fs::create_dir_all(profile.parent().unwrap()).unwrap();
+    std::fs::write(&profile, OLD_PROFILE).unwrap();
+    let plan = host.plan(None);
+    assert_eq!(plan.profiles.len(), 1);
+    let report = host.run(&plan, &dir.join("old layout.zip"), &|_| {});
+    assert_eq!(done(&report), 1, "{:?}", report.failed);
+    let old = PathBuf::from(folders.data_folder()).join(OLD_FOLDER);
+    assert_eq!(report.old_folder.as_deref(), Some(old.as_path()));
+    assert!(old.is_dir());
+    host.delete_old(&report)
+        .expect("the test's Recycle Bin took it");
+    let sent: Vec<PathBuf> = bin
+        .sent()
+        .into_iter()
+        .map(|s| s.path)
+        .filter(|p| p.starts_with(&dir))
+        .collect();
+    assert_eq!(sent, vec![old.clone()], "exactly the Old layout folder");
+    assert!(!old.exists(), "the folder went to the test's Recycle Bin");
+    assert!(profile.is_file(), "the converted file stays in its place");
+    let _ = std::fs::remove_dir_all(&dir);
+}
