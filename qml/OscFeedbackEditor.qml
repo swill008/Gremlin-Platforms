@@ -8,11 +8,14 @@ import QtQuick.Layouts
 import Gremlin.Style
 import "control_menu.js" as ControlMenu
 
-// One Feedback row's editor, shown in the OSC page's action pane (09 S153,
-// S155): source, target, address, Min/Max, type, off/on values and where the
-// row is shown. It edits the model's draft (OscLayoutModel.feedbackEditor);
-// the pane's OK writes it as one page Undo step. Stays editable while a
-// profile runs.
+// One Feedback row's editor, the content of the OSC page's Feedback form
+// (OscFeedbackForm.qml, 09 S153, S155, S198): source, target, address,
+// Min/Max, type, off/on values and where the row is shown. It edits the
+// model's draft (OscLayoutModel.feedbackEditor); the form's OK writes it as
+// one step on the one Undo list (09 S131, S198). Stays editable while a
+// profile runs. A row that names several copies of a box (16 S311) shows the
+// first copy's box and "(+n copies)"; picking another action replaces the
+// list with that one box.
 Item {
     id: _root
     objectName: "oscFeedbackEditor"
@@ -59,7 +62,9 @@ Item {
         Component.onCompleted: _sync()
         onSavedChanged: _sync()
         onModelChanged: _sync()
-        onActivated: _root._set(field, currentValue)
+        // Picking the box already shown changes nothing (a row of copies keeps its list:
+        // 16 S311, only another action replaces it).
+        onActivated: if (currentValue !== saved) _root._set(field, currentValue)
     }
 
     // A text box for one draft field, sent when typing ends.
@@ -155,6 +160,13 @@ Item {
                         ? (count > 0 ? "Pick an action" : "No Smart Toggle or Tempo in this profile")
                         : currentText
                     Layout.fillWidth: true
+                }
+                Label {
+                    objectName: "oscFeedbackCopies"
+                    visible: _root.kind === "action_state" && copies > 0
+                    readonly property int copies: _root.draft && _root.draft.copies ? Number(_root.draft.copies) : 0
+                    text: copies === 1 ? "(+1 copy)" : "(+" + copies + " copies)"
+                    color: Style.fgSoft
                 }
                 Item {
                     visible: _root.kind === "mode" || _root.kind === "paused"
