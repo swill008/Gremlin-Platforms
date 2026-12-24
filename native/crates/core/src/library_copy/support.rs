@@ -43,6 +43,9 @@ impl Drop for Dir {
     }
 }
 
+/// A built-in input with a real id, as the Keyboard's (its bindings can be put into a profile).
+pub const BUILT_IN_GUID: &str = "{BB000000-0000-4000-8000-000000000001}";
+
 pub struct FakeEnv {
     pub built_in: Vec<String>,
 }
@@ -112,6 +115,33 @@ pub fn keep(
     module_file: &str,
     profiles: &[String],
 ) -> String {
+    keep_as(
+        lib,
+        name,
+        guid,
+        setup_name,
+        (autosave, !autosave),
+        holds,
+        covers,
+        module_file,
+        profiles,
+    )
+}
+
+/// [`keep`] with its origin and its "own" flag apart (`(autosave, own)`): an autosave the user
+/// kept for good is `(true, true)`.
+#[allow(clippy::too_many_arguments)]
+pub fn keep_as(
+    lib: &Library,
+    name: &str,
+    guid: &str,
+    setup_name: &str,
+    (autosave, own): (bool, bool),
+    holds: &[&str],
+    covers: Option<&[&str]>,
+    module_file: &str,
+    profiles: &[String],
+) -> String {
     let draft = SetupDraft {
         name: setup_name.to_owned(),
         description: String::new(),
@@ -123,7 +153,7 @@ pub fn keep(
             "user"
         }
         .to_owned(),
-        own: !autosave,
+        own,
         reason: if autosave {
             setup_name.to_owned()
         } else {
@@ -541,7 +571,9 @@ impl StickPort for FakeSticks {
             .any(|g| stored_guid_key(g) == stored_guid_key(guid))
     }
     fn is_built_in_guid(&self, guid: &str) -> bool {
-        stored_guid_key(guid) == stored_guid_key("{BUILT-IN}")
+        ["{BUILT-IN}", BUILT_IN_GUID]
+            .iter()
+            .any(|g| stored_guid_key(guid) == stored_guid_key(g))
     }
     /// The one rule over this fake program: its own name for the device, else the name
     /// the profile stored, else the id.

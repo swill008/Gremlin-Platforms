@@ -594,6 +594,8 @@ impl Copier<'_> {
             choices: choices.clone(),
             keep_links: keeps_links(setup),
             others_stay: true,
+            // Its own profiles, as the setup holds them (`narrowed` holds where they go).
+            keep_places: super::plan::backup_places(setup),
             ..PutBack::default()
         };
         let mut out = self.restore_one(dev, &narrowed, &how);
