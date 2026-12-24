@@ -208,7 +208,12 @@ _CASES.update(
         "gremlin_profile_state": ({}, "profile.state", {}),
         "gremlin_profile_get": ({}, "profile.get", {"part": "summary"}),
         "gremlin_profile_export": _same(
-            "profile.export", {"path": "C:/p/copy.xml", "overwrite": True}
+            "profile.export",
+            {
+                "path": "C:/p/copy.xml",
+                "overwrite": True,
+                "without_unfinished": True,
+            },
         ),
         "gremlin_profile_import": (
             {"path": "C:/p/o.xml"},

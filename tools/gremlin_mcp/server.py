@@ -1094,10 +1094,18 @@ def gremlin_profile_export(
     overwrite: Annotated[
         bool | None, Field(description="Replace a file that already exists.")
     ] = None,
+    without_unfinished: _WithoutUnfinished = None,
 ) -> str:
     """Write a copy of the open profile to a file. An existing file is
-    refused unless overwrite is true."""
-    return _call("profile.export", path=path, overwrite=overwrite)
+    refused unless overwrite is true. A profile with unfinished boxes is
+    busy, naming them, and nothing is written, unless without_unfinished is
+    true: then the copy leaves them out and the answer's left_out names them."""
+    return _call(
+        "profile.export",
+        path=path,
+        overwrite=overwrite,
+        without_unfinished=without_unfinished,
+    )
 
 
 @_tool(_DESTRUCTIVE)

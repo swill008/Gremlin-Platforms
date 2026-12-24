@@ -835,7 +835,7 @@ pub(crate) fn save_checked(
         .unwrap_or_default();
     if !left_out.is_empty() && !without {
         return Err(CallError::new(
-            unfinished_text(&left_out, refused, other),
+            unfinished_text(&left_out, refused, other, "save"),
             Code::Busy,
         ));
     }
@@ -866,7 +866,7 @@ pub(crate) fn save_checked(
 }
 
 /// The busy answer naming the unfinished boxes a save would leave out (13 S61).
-fn unfinished_text(boxes: &[String], refused: &str, other: &str) -> String {
+pub(crate) fn unfinished_text(boxes: &[String], refused: &str, other: &str, verb: &str) -> String {
     let (count, them) = if boxes.len() == 1 {
         (
             "1 box isn't finished and would be left out".to_owned(),
@@ -886,7 +886,7 @@ fn unfinished_text(boxes: &[String], refused: &str, other: &str) -> String {
         .map(|b| b.trim().trim_end_matches('.'))
         .collect();
     format!(
-        "{refused}: {count}: {}. Finish {them} first, or give without_unfinished: true to save \
+        "{refused}: {count}: {}. Finish {them} first, or give without_unfinished: true to {verb} \
          without {them}{other}.",
         list.join("; ")
     )

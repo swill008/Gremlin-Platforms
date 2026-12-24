@@ -145,7 +145,8 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
             Code::Refused,
         ));
     }
-    let (text, devices) = with_model(w, |model| {
+    let without = flag(args, "without_unfinished");
+    let (text, devices, left_out) = with_model(w, |model| {
         // Writing over the open profile's own file would be a Save without History.
         if model.fpath().is_some_and(|own| folded(own) == target) {
             return Err(CallError::new(
@@ -153,7 +154,22 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
                 Code::Refused,
             ));
         }
-        Ok((model.xml_text(), model.document().devices.len()))
+        // The save's rule (13 S20, S69; 04 S11): unfinished boxes would be left out of the copy,
+        // so the call is busy, naming them, and writes nothing, unless the caller says so. The
+        // open profile keeps them either way.
+        let left_out = model.unfinished_boxes();
+        if !left_out.is_empty() && !without {
+            return Err(CallError::new(
+                crate::shell::ctl_calls::unfinished_text(
+                    &left_out,
+                    "The copy wasn't written",
+                    "",
+                    "export",
+                ),
+                Code::Busy,
+            ));
+        }
+        Ok((model.xml_text(), model.document().devices.len(), left_out))
     })?;
     // As a Save writes it: UTF-8 with a byte order mark.
     let mut bytes = "\u{feff}".as_bytes().to_vec();
@@ -165,7 +181,12 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
         ))
     })?;
     ::log::info!(target: "system", "API: the open profile was copied to {}", path.display());
-    Ok(json!({"path": path.display().to_string(), "bytes": bytes.len(), "devices": devices}))
+    Ok(json!({
+        "path": path.display().to_string(),
+        "bytes": bytes.len(),
+        "devices": devices,
+        "left_out": left_out,
+    }))
 }
 
 /// A path as one spelling: full, backslashes, lower case (Windows paths ignore case).
