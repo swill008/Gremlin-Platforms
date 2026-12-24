@@ -1,0 +1,388 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""View > Show Only a Mode, end to end (MODEFILTER-E2E; Spec: 16 S59, S63, S66,
+S100, S106, S337 and the new S-next of D-16-MODE-DIM; 13 S169; the contract
+review/MODEFILTER-CONTRACT.md; row 28 of WORDS-T9.md).
+
+NOT YET BUILT: nothing of the mode filter exists anywhere (no `dim`, no
+`modeFocus`, no `flowEditor.show.mode`). Every test is written from the contract.
+The user: ~16:01 "approved as recommended" (question 24 a: the other modes are
+dimmed, not hidden); ~16:31 "approved as recommended" to question 32 a, so the
+off choice is the menu row "All Modes" (View > Show Only a Mode > All Modes).
+The questions of contract 3 are taken as recommended (a): the choice is kept like
+Follow Presses (question 1 a), the control API may act on a dim box (2 a), Tidy
+Everything tidies dim items too (3 a), a frame drag carries only the normal boxes
+fully inside (4 a). If the user answers one differently, its test changes.
+
+The program in test mode on a test copy, driven only through the control API.
+The profile: two modes, Default (the Test Stick's Button 1 and Button 2) and
+Combat (no parent; the stick's Button 3, bound in Combat), each binding a vJoy
+button. With Combat chosen, Default's items are dim and Combat's are not.
+Nothing here imports the program's code.
+
+Reading what is dim: contract 1 says Rust writes `"dim": true` on the chart
+entries and `modeFocus` in the chart JSON, read through `window.read`. The
+contract names no object or key for it, so ONE seam, `chart()`, reads it (assumed
+a top-level `flowEditor` key of the `window.read` answer holding the chart JSON;
+asked of main, option a). Frames are read from `chart["frames"]` entries
+`{id, rect {x, y, w, h}, inside [item ids]}` (pf9/frames 918c1ba89
+flow_frames.js).
+
+Needs:
+- NOT YET BUILT: ids `flowEditor.show.mode {mode}` and `flowEditor.show.allModes {}`
+  (qml/flow_actions.js, contract 4); chart JSON `modeFocus` and `dim` on bindings,
+  boxes, central entries and connections (contract 1, 3); the kept `modeFocus` in the
+  `binding-flow-editor` tool-row state (contract 3).
+- NOT YET MERGED: `flowEditor.frame.add {x, y, width, height, label}` and
+  `flowEditor.frame.move {frame, x, y, alone}` (pf9/frames 918c1ba89);
+  `chart["frames"]` (assumed shape above).
+- ASSUMED (asked of main): the `window.read` key `flowEditor` of the seam `chart()`.
+- Not here, the QML tests' (a click cannot be sent through the control API): a faint
+  box cannot be clicked, selected or dragged; area select and Select All take no
+  dim item (contract 7, test 6).
+
+Every test fails on a build without the feature: `flowEditor.show.mode` is not
+declared (the act is refused), and the chart has no `modeFocus` or `dim`.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need
+
+from .harness import STICK_ID, AnotherCopyOpen, Program
+
+EDITOR = "Binding Flow Editor"
+SHOW_MODE = "flowEditor.show.mode"  # NOT YET BUILT
+SHOW_ALL = "flowEditor.show.allModes"  # NOT YET BUILT
+FRAME_ADD = "flowEditor.frame.add"  # NOT YET MERGED: pf9/frames 918c1ba89
+FRAME_MOVE = "flowEditor.frame.move"  # NOT YET MERGED: pf9/frames 918c1ba89
+
+BASE = """<?xml version="1.0" ?>
+<profile version="17">
+    <inputs/>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library/>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
+</profile>
+"""
+
+# (button, mode): Default has Buttons 1 and 2, Combat has Button 3.
+BINDINGS = [(1, "Default"), (2, "Default"), (3, "Combat")]
+
+
+# -- fixtures -----------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
+    started = Program(tmp_path_factory.mktemp("mode-filter-home"))
+    try:
+        try:
+            started.start()
+        except AnotherCopyOpen as e:
+            pytest.skip(str(e))
+        yield started
+    finally:
+        if started.client is not None:
+            exit_program(started)
+        started.stop()
+
+
+@pytest.fixture
+def ui(program: Program) -> Iterator[Ui]:
+    view = Ui(program)
+    yield view
+    try:
+        need(program, "run.stop")
+    finally:
+        view.close_all()
+
+
+class Rig:
+    """The loaded profile: the start id of each binding, by button number."""
+
+    def __init__(self, path: Path, starts: dict[int, str]) -> None:
+        self.path = path
+        self.starts = starts
+
+
+@pytest.fixture
+def rig(program: Program, tmp_path: Path) -> Iterator[Rig]:
+    path = tmp_path / "Mode Filter.xml"
+    path.write_text(BASE, encoding="utf-8")
+    need(program, "run.stop")
+    if need(program, "state").get("unsaved"):
+        need(program, "profile.save")
+    need(program, "profile.load", path=str(path))
+    need(program, "modes.add", name="Combat")
+    starts: dict[int, str] = {}
+    for button, mode in BINDINGS:
+        need(
+            program,
+            "bindings.add",
+            device=STICK_ID,
+            input={"type": "button", "id": button},
+            mode=mode,
+            action={
+                "type": "map-to-vjoy",
+                "settings": {"vjoy-device-id": 1, "vjoy-input-id": button},
+            },
+        )
+        rows = need(
+            program,
+            "bindings.list",
+            device=STICK_ID,
+            input={"type": "button", "id": button},
+        )["bindings"]
+        assert len(rows) == 1, rows
+        starts[button] = str(rows[0]["id"])
+    need(program, "modes.switch", mode="Default", wait=True)
+    need(program, "profile.save")
+    try:
+        yield Rig(path, starts)
+    finally:
+        need(program, "run.stop")
+
+
+# -- small helpers ------------------------------------------------------------
+
+
+def open_editor(ui: Ui) -> str:
+    """The editor, opened on Button 1 as `window.open` does, then Show Everything
+    (opened on one control it shows only that control's path, 16 S63); its title."""
+    ui.call(
+        "window.open",
+        id="tools.bindingFlowEditor",
+        args={"device": STICK_ID, "control": "button 1", "mode": "Default"},
+    )
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        found = [t for t in ui.shown_titles() if EDITOR in t]
+        if found:
+            title = found[0]
+            break
+        assert time.monotonic() < deadline, f"no shown window titled '{EDITOR}'"
+        time.sleep(POLL_S)
+    ui.act(title, "flowEditor.show.everything")
+    return title
+
+
+def chart(ui: Ui, title: str) -> dict[str, Any]:
+    """The chart JSON. THE ONE SEAM (assumed, asked of main): the `flowEditor`
+    key of the `window.read` answer. NOT YET BUILT for `modeFocus` and `dim`."""
+    answer = ui.call("window.read", window=title, details=True)
+    assert "flowEditor" in answer, f"window.read has no chart: {sorted(answer)}"
+    return dict(answer["flowEditor"])
+
+
+def mode_name(c: dict[str, Any], entry: dict[str, Any]) -> str:
+    return str(c["modes"][int(entry["mode"])]["mode"])
+
+
+def boxes_by_mode(c: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = {}
+    for box in c["boxes"]:
+        out.setdefault(mode_name(c, box), []).append(box)
+    return out
+
+
+def wait_for(ui: Ui, title: str, focus: str) -> dict[str, Any]:
+    """Waits (bounded) until the chart's `modeFocus` reads `focus`."""
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        c = chart(ui, title)
+        if c.get("modeFocus") == focus:
+            return c
+        assert time.monotonic() < deadline, (
+            f"modeFocus reads {c.get('modeFocus')!r}, not {focus!r}"
+        )
+        time.sleep(POLL_S)
+
+
+def assert_dim(c: dict[str, Any], dim_mode: str | None) -> None:
+    """Every binding, box and connection of `dim_mode` is dim, all the others are
+    not; None: nothing is dim. A connection is dim when its end box is."""
+    for entry in [*c["bindings"], *c["boxes"]]:
+        want = dim_mode is not None and mode_name(c, entry) == dim_mode
+        assert bool(entry.get("dim", False)) is want, (dim_mode, entry)
+    by_id = {str(b["id"]): b for b in c["boxes"]}
+    for line in c["connections"]:
+        end = by_id.get(str(line["to"]))
+        if end is not None:
+            assert bool(line.get("dim", False)) is bool(end.get("dim", False)), line
+
+
+def box_of(c: dict[str, Any], box_id: object) -> dict[str, Any]:
+    return next(b for b in c["boxes"] if b["id"] == box_id)
+
+
+def place(entry: dict[str, Any]) -> tuple[int, int]:
+    return int(entry["place"]["x"]), int(entry["place"]["y"])
+
+
+# -- the tests ----------------------------------------------------------------
+
+
+def test_show_only_a_mode_dims_the_other_modes(ui: Ui, rig: Rig) -> None:
+    """16 S-next, contract 1 and 7 test 1: choosing Combat dims Default's control
+    boxes, boxes and connections, and only those; Combat's stay normal; nothing is
+    hidden (all three paths are still in the chart) and places are those of All
+    Modes. Fails on a build without it: `flowEditor.show.mode` is not declared, and
+    the chart has no `modeFocus` or `dim`."""
+    title = open_editor(ui)
+    before = chart(ui, title)
+    assert before.get("modeFocus", "") == ""
+    assert_dim(before, None)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    c = wait_for(ui, title, "Combat")
+    assert_dim(c, "Default")
+    assert any(b.get("dim") for b in c["bindings"]), (
+        "no dim entry: the filter is absent"
+    )
+    assert len(c["bindings"]) == len(before["bindings"]), "dim must not hide"
+    assert [place(b) for b in c["bindings"]] == [place(b) for b in before["bindings"]]
+    assert c["bounds"] == before["bounds"]
+
+
+def test_all_modes_clears_the_dim(ui: Ui, rig: Rig) -> None:
+    """Row 28 (the off choice, question 32 a "approved as recommended"): View >
+    Show Only a Mode > All Modes. Choosing it after a mode leaves `modeFocus` ""
+    and nothing dim. Fails on a build without it: `flowEditor.show.allModes` is not
+    declared."""
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    assert_dim(wait_for(ui, title, "Combat"), "Default")
+    ui.act(title, SHOW_ALL)
+    assert_dim(wait_for(ui, title, ""), None)
+    # Choosing the other mode dims the first: the choice is one mode at a time.
+    ui.act(title, SHOW_MODE, mode="Default")
+    assert_dim(wait_for(ui, title, "Default"), "Combat")
+
+
+def test_the_choice_is_kept_program_wide(ui: Ui, rig: Rig) -> None:
+    """Contract 3, question 1 a (kept like Follow Presses; the `binding-flow-editor`
+    state has `modeFocus`): after the editor is closed and opened again, Combat
+    is still the chosen mode; and Show Everything leaves it alone. Fails on a
+    build without it: no `modeFocus` is kept or restored, the reopened chart has
+    none."""
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    wait_for(ui, title, "Combat")
+    ui.act(title, "flowEditor.show.everything")
+    assert_dim(wait_for(ui, title, "Combat"), "Default")
+    ui.close_all()
+    reopened = open_editor(ui)  # open_editor ends with Show Everything again
+    assert_dim(wait_for(ui, reopened, "Combat"), "Default")
+
+
+def test_the_api_can_still_act_on_a_dimmed_box(ui: Ui, rig: Rig) -> None:
+    """Contract 3, question 2 a: the API is not a click; `flowEditor.box.move` on a
+    dim box works, and the box stays dim. Fails on a build without it: nothing is
+    dim (the assertion on `dim` first), so the move proves nothing there."""
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    c = wait_for(ui, title, "Combat")
+    dim_box = boxes_by_mode(c)["Default"][0]
+    assert dim_box.get("dim") is True, dim_box
+    x, y = place(dim_box)
+    answer = ui.act(title, "flowEditor.box.move", box=dim_box["id"], x=x + 480, y=y)
+    assert not (isinstance(answer, dict) and answer.get("ran") is False), answer
+    moved = box_of(chart(ui, title), dim_box["id"])
+    assert place(moved) == (x + 480, y), moved
+    assert moved.get("dim") is True
+
+
+def test_tidy_everything_includes_dimmed_items(ui: Ui, rig: Rig) -> None:
+    """Contract 1, question 3 a, 16 S100: with Combat chosen, a dim Default box that
+    was moved far away is brought back by Tidy Everything with the rest. Fails on
+    a build without it: nothing is dim, so the first assertion fails; a build that
+    tidies only the chosen mode leaves the dim box where it was moved."""
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    c = wait_for(ui, title, "Combat")
+    dim_box = boxes_by_mode(c)["Default"][0]
+    assert dim_box.get("dim") is True, dim_box
+    x, y = place(dim_box)
+    ui.act(title, "flowEditor.box.move", box=dim_box["id"], x=x + 1600, y=y + 900)
+    ui.act(title, "flowEditor.tidy.everything")
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        tidy = box_of(chart(ui, title), dim_box["id"])
+        if place(tidy) != (x + 1600, y + 900):
+            break
+        assert time.monotonic() < deadline, (
+            "Tidy Everything left the dim box where it was"
+        )
+        time.sleep(POLL_S)
+    assert tidy.get("dim") is True
+
+
+def test_a_frame_drag_carries_only_the_normal_boxes(ui: Ui, rig: Rig) -> None:
+    """Contract 1, question 4 a (pf9/frames 12 a: boxes fully inside move with the
+    frame): a frame around a Default (dim) box and a Combat (normal) box, dragged
+    by (+0, +300), carries the Combat box and leaves the dim one. Fails on a build
+    without it: no `dim` (first assertion), and one without the rule moves both."""
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    c = wait_for(ui, title, "Combat")
+    by_mode = boxes_by_mode(c)
+    dim_box, normal_box = by_mode["Default"][0], by_mode["Combat"][0]
+    assert dim_box.get("dim") is True and not normal_box.get("dim"), c["boxes"]
+    w, h = int(c["layout"]["box"]["w"]), int(c["layout"]["box"]["h"])
+    xs = [place(dim_box)[0], place(normal_box)[0]]
+    ys = [place(dim_box)[1], place(normal_box)[1]]
+    left, top = min(xs) - 20, min(ys) - 40
+    ui.act(
+        title,
+        FRAME_ADD,
+        x=left,
+        y=top,
+        width=max(xs) + w + 20 - left,
+        height=max(ys) + h + 20 - top,
+        label="Both modes",
+    )
+    frames = chart(ui, title)["frames"]
+    assert len(frames) == 1, frames
+    inside = {str(i) for i in frames[0]["inside"]}
+    assert {str(dim_box["id"]), str(normal_box["id"])} <= inside, frames
+    ui.act(title, FRAME_MOVE, frame=frames[0]["id"], x=left, y=top + 300)
+    after = chart(ui, title)
+    new = {str(b["id"]): b for b in after["boxes"]}
+    assert place(new[str(normal_box["id"])]) == (
+        place(normal_box)[0],
+        place(normal_box)[1] + 300,
+    ), "the normal box was not carried"
+    assert place(new[str(dim_box["id"])]) == place(dim_box), "the dim box was carried"
+    assert all(not f.get("dim") for f in after["frames"]), "a frame is never dim"
+
+
+def test_the_choice_writes_nothing(ui: Ui, program: Program, rig: Rig) -> None:
+    """16 S-next: dim is a view state: no change to the saved profile, no Undo step,
+    no History entry. Fails on a build without it: the first chart assertion (no
+    `modeFocus` after the choice)."""
+    before = rig.path.read_bytes()
+    entries = len(need(program, "history.list", limit=500)["entries"])
+    title = open_editor(ui)
+    ui.act(title, SHOW_MODE, mode="Combat")
+    wait_for(ui, title, "Combat")
+    ui.act(title, SHOW_ALL)
+    wait_for(ui, title, "")
+    need(program, "profile.save")
+    assert rig.path.read_bytes() == before, "the mode choice changed the profile"
+    assert len(need(program, "history.list", limit=500)["entries"]) == entries
+    assert need(program, "state").get("unsaved") is not True
