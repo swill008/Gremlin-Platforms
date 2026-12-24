@@ -7,8 +7,6 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
-mod common;
-
 use gremlin_core::health::device_references;
 use gremlin_core::profile_model::{LoadContext, ProfileModel};
 use serde_json::Value;
@@ -77,7 +75,7 @@ const PROFILES: [(&str, &str); 14] = [
 
 #[test]
 fn the_references_match_what_python_finds() {
-    common::install_registry();
+    gremlin_actions::registry::install();
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let mut mismatches = Vec::new();
     for (name, text) in PROFILES {
@@ -111,7 +109,7 @@ fn the_references_match_what_python_finds() {
 /// (`int(UUID("12345678-1234-5678-1234-567812345678"))`, run in the old program).
 #[test]
 fn an_axis_id_saved_as_a_uuid_is_its_128_bit_number() {
-    common::install_registry();
+    gremlin_actions::registry::install();
     let (_, text) = PROFILES
         .iter()
         .find(|(n, _)| *n == "action_merge_axis.xml")
