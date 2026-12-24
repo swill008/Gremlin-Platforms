@@ -150,11 +150,11 @@ impl LeftHeld {
     }
 
     /// A reset (16 S10, S14): what the sequence under way held (`held`) stays held by its
-    /// source, and the event goes along `points` in order. A press by another source than the
-    /// one whose sequence it resets (a second control on the box) holds what it presses for
-    /// its own source, kept here so that its release lets it go (06 S191: the button lets go
-    /// with the last source). A release, or a press of the sequence's own source (its release
-    /// was lost, a Pause), only sets the buttons: no hold that nothing would end (06 S191).
+    /// source, and the event goes along `points` in order. Every reset's press (another
+    /// control's, a lost release's, or the second arrival of one press, 16 S12) holds what it
+    /// presses for its own source, kept here so that its next release lets it go (06 S191: the
+    /// button lets go with the last source). A reset by a release only sets the buttons: no
+    /// hold that nothing would end (06 S191).
     pub(crate) fn reset(
         &mut self,
         held: Option<Held>,
@@ -164,12 +164,11 @@ impl LeftHeld {
         value: &Value,
         ctx: &mut ActionContext<'_>,
     ) {
-        let another = matches!(value.current, InputValue::Button(true))
-            && held.as_ref().is_some_and(|held| held.source != source);
+        let press = matches!(value.current, InputValue::Button(true));
         if let Some(held) = held {
             self.keep(held);
         }
-        if another {
+        if press {
             self.keep(Held {
                 source,
                 points,
