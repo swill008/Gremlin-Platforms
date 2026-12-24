@@ -777,7 +777,6 @@ impl PackOs for ProgramPackOs {
 
 /// The owners the Device Library window and Export / Import Device read through.
 pub(crate) struct ProgramLibrary {
-    #[cfg_attr(not(test), allow(dead_code, reason = "the tests read it"))]
     pub(crate) owners: Arc<ProgramOwners>,
     #[cfg_attr(not(test), allow(dead_code, reason = "the tests read it"))]
     pub(crate) store: Arc<LibraryStore>,
