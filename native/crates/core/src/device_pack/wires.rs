@@ -788,7 +788,9 @@ fn keep_fresh_boxes(
         .filter(|id| keys.contains(&id_key(id)))
         .map(str::to_owned)
         .collect();
-    profile.keep_unreached_added_boxes(&ids)
+    profile
+        .keep_unreached_added_boxes(&ids)
+        .map(|warning| warning.text().to_owned())
 }
 
 /// The report's line for the boxes [`fresh_box_id`] moved, in the lead's shape (2026-12-24

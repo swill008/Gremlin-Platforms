@@ -167,7 +167,7 @@ impl ProfileModel {
     /// is touched. Returns the kept-box line in the load's words ([`kept_boxes_report`]: "1 box
     /// that nothing reaches was kept: ..."), None when no box needed it. The Device Pack import
     /// (P1, the lead's W3c) calls it for the boxes it gave new ids.
-    pub fn keep_unreached_added_boxes(&mut self, ids: &HashSet<String>) -> Option<String> {
+    pub fn keep_unreached_added_boxes(&mut self, ids: &HashSet<String>) -> Option<LoadWarning> {
         let kept = keep_unreached_boxes_among(&mut self.doc, Some(ids));
         if kept.is_empty() {
             return None;
