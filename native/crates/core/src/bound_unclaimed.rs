@@ -3,14 +3,14 @@
 //! 03 S158 (D-03-OUTPUT-NOT-CLAIMED): the outputs a binding sends to on one vJoy that its
 //! output module does not claim, so they are not sent. The Output View lists them (greyed,
 //! with a Claim button) and the Home vJoy card counts them. Every binding of every mode is
-//! read, with the actions each one reaches (a macro's or a container's children too).
+//! read, with the boxes each one's connections reach.
 //!
 //! Layer note: this reads the profile document only; nothing here touches vJoy.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 
+use crate::flow::FlowGraph;
 use crate::modules::{Claim, Kind};
-use crate::profile_model::actions::child_ids;
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Profile};
 
@@ -59,23 +59,6 @@ fn target_of(action: &Element) -> Option<(i64, Kind, u32)> {
     Some((id, kind, number))
 }
 
-fn walk<'a>(
-    library: &'a HashMap<String, &'a Element>,
-    root: &'a Element,
-    seen: &mut HashSet<String>,
-    out: &mut Vec<&'a Element>,
-) {
-    if !seen.insert(normalize_uuid(root.attribute("id").unwrap_or(""))) {
-        return;
-    }
-    out.push(root);
-    for child in child_ids(root) {
-        if let Some(found) = library.get(&normalize_uuid(&child)) {
-            walk(library, found, seen, out);
-        }
-    }
-}
-
 fn sender_name(profile: &Profile, input: &crate::profile_xml::Input) -> String {
     let device = profile
         .devices
@@ -96,20 +79,16 @@ fn sender_name(profile: &Profile, input: &crate::profile_xml::Input) -> String {
 /// name it by number, so the number is the key here (the Home card and the Output View both
 /// know it).
 pub fn bound_unclaimed(profile: &Profile, vjoy_id: i64, claim: Option<&Claim>) -> Vec<Unclaimed> {
-    let library: HashMap<String, &Element> = profile
-        .library
-        .iter()
-        .map(|a| (normalize_uuid(a.attribute("id").unwrap_or("")), a))
-        .collect();
+    let graph = FlowGraph::of(profile);
     let mut found: BTreeMap<(u8, u32), (Kind, Vec<String>)> = BTreeMap::new();
     for input in &profile.inputs {
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut reached: Vec<&Element> = Vec::new();
-        for binding in &input.bindings {
-            if let Some(root) = library.get(&normalize_uuid(&binding.root_action)) {
-                walk(&library, root, &mut seen, &mut reached);
-            }
-        }
+        // Each box once per input, whichever of its starts reaches it (06 S200).
+        let starts: Vec<&str> = input.bindings.iter().map(|b| b.id.as_str()).collect();
+        let reached: Vec<&Element> = graph
+            .reach(&starts)
+            .iter()
+            .filter_map(|id| profile.action(id))
+            .collect();
         for action in reached {
             let Some((id, kind, number)) = target_of(action) else {
                 continue;
@@ -188,6 +167,7 @@ pub fn claim_unclaimed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flow::BoxConnection;
     use crate::profile_model::actions::property;
     use crate::profile_xml::{Binding, Device, Input, Node};
 
@@ -217,9 +197,18 @@ mod tests {
             input_id: id.into(),
             osc_uid: None,
             bindings: vec![Binding {
-                root_action: root.into(),
+                id: format!("start-{mode}-{id}"),
                 behavior: "button".into(),
                 virtual_button: None,
+                note: String::new(),
+                place: None,
+                connections: vec![BoxConnection {
+                    id: format!("connect-{mode}-{id}"),
+                    from: format!("start-{mode}-{id}"),
+                    point: "out".into(),
+                    to: root.into(),
+                    order: 1,
+                }],
             }],
             action_name: String::new(),
         }
@@ -285,15 +274,12 @@ mod tests {
     }
 
     #[test]
-    fn an_output_reached_through_a_child_action_counts() {
+    fn an_output_reached_through_a_connected_box_counts() {
         let mut p = profile();
         let mut parent = Element::new("action");
         parent.set_attribute("id", "44444444-4444-4444-4444-444444444444");
         parent.set_attribute("type", "condition");
-        let mut list = Element::new("true-actions");
-        list.children
-            .push(Node::Element(Element::with_text("action-id", A3)));
-        parent.children.push(Node::Element(list));
+        crate::flow::add_connection(&mut parent, "link-1", "true", A3, None);
         p.library.push(parent);
         p.inputs = vec![input(
             "Default",

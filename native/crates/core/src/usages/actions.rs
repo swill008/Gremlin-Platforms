@@ -8,7 +8,8 @@
 use super::UsageFacts;
 use crate::event::InputType;
 use crate::file_refs;
-use crate::health::{action_name, osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
+use crate::action_registry::shown_name;
+use crate::health::{osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
 use crate::modules::{guid_key, kind_of, Kind, UUID_OSC};
 use crate::profile_xml::{Element, Profile};
 use crate::references::{
@@ -53,7 +54,7 @@ pub(crate) fn label_of(action: &Element) -> String {
     if tag.is_empty() {
         "Action".to_owned()
     } else {
-        action_name(tag)
+        shown_name(tag)
     }
 }
 

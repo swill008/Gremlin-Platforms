@@ -139,7 +139,7 @@ pub trait EditEnv {
         if tag.is_empty() {
             "Action".to_owned()
         } else {
-            crate::health::action_name(tag)
+            crate::action_registry::shown_name(tag)
         }
     }
 

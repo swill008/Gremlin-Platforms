@@ -4,6 +4,7 @@
 //! today's code: the module does not exist there.
 
 use super::*;
+use crate::flow::BoxConnection;
 use crate::profile_xml::{parse_element, Binding, Input, Mode};
 
 const STICK: &str = "{4DCB3090-97EC-11EB-8003-444553540000}";
@@ -14,17 +15,6 @@ fn element(text: &str) -> Element {
 
 fn prop_xml(kind: &str, name: &str, value: &str) -> String {
     format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
-}
-
-/// A root action holding the given child ids.
-fn root(id: &str, children: &[&str]) -> Element {
-    let ids: String = children
-        .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
-        .collect();
-    element(&format!(
-        "<action id=\"{id}\" type=\"root\"><actions>{ids}</actions></action>"
-    ))
 }
 
 fn change_mode(id: &str, kind: &str, targets: &[&str]) -> Element {
@@ -53,7 +43,20 @@ fn action(id: &str, kind: &str, props: &[(&str, &str)]) -> Element {
     ))
 }
 
-fn bind(profile: &mut Profile, mode: &str, input_id: &str, root_id: &str) {
+/// One binding start on the input, connected to each box of `to`, in order.
+fn bind(profile: &mut Profile, mode: &str, input_id: &str, to: &[&str]) {
+    let start = format!("start-{mode}-{input_id}");
+    let connections = to
+        .iter()
+        .zip(1u32..)
+        .map(|(id, order)| BoxConnection {
+            id: format!("{start}-{order}"),
+            from: start.clone(),
+            point: "out".to_owned(),
+            to: (*id).to_owned(),
+            order,
+        })
+        .collect();
     profile.inputs.push(Input {
         device_id: STICK.to_owned(),
         input_type: "button".to_owned(),
@@ -61,9 +64,12 @@ fn bind(profile: &mut Profile, mode: &str, input_id: &str, root_id: &str) {
         input_id: input_id.to_owned(),
         osc_uid: None,
         bindings: vec![Binding {
-            root_action: root_id.to_owned(),
+            id: start,
             behavior: "button".to_owned(),
             virtual_button: None,
+            note: String::new(),
+            place: None,
+            connections,
         }],
         action_name: String::new(),
     });
@@ -83,11 +89,8 @@ fn modes(profile: &mut Profile, names: &[&str]) {
 fn switching_profile() -> Profile {
     let mut p = Profile::default();
     modes(&mut p, &["Default", "Combat", "Landing"]);
-    p.library = vec![
-        root("r1", &["c1"]),
-        change_mode("c1", "Switch", &["Combat"]),
-    ];
-    bind(&mut p, "Default", "1", "r1");
+    p.library = vec![change_mode("c1", "Switch", &["Combat"])];
+    bind(&mut p, "Default", "1", &["c1"]);
     p
 }
 
@@ -107,9 +110,9 @@ fn first_mode_and_startup_mode_count_as_reached() {
 #[test]
 fn cycle_reaches_each_mode_it_lists_and_previous_reaches_none() {
     let mut p = switching_profile();
-    p.library[1] = change_mode("c1", "Cycle", &["Default", "Combat", "Landing"]);
+    p.library[0] = change_mode("c1", "Cycle", &["Default", "Combat", "Landing"]);
     assert!(unreachable_modes(&p).is_empty());
-    p.library[1] = change_mode("c1", "Previous", &["Landing"]);
+    p.library[0] = change_mode("c1", "Previous", &["Landing"]);
     assert_eq!(
         unreachable_modes(&p),
         vec!["Combat".to_owned(), "Landing".to_owned()]
@@ -127,12 +130,13 @@ fn a_change_mode_action_no_binding_uses_does_not_reach_its_mode() {
 fn a_change_mode_below_another_action_reaches_its_mode() {
     let mut p = switching_profile();
     p.library = vec![
-        root("r1", &["t1"]),
         element(
-            "<action id=\"t1\" type=\"tempo\"><short-actions><action-id>c1</action-id></short-actions></action>",
+            "<action id=\"t1\" type=\"tempo\"><connect id=\"k1\" point=\"short\" to=\"c1\"/></action>",
         ),
         change_mode("c1", "Switch", &["Landing"]),
     ];
+    p.inputs.clear();
+    bind(&mut p, "Default", "1", &["t1"]);
     assert_eq!(unreachable_modes(&p), vec!["Combat".to_owned()]);
 }
 
@@ -150,7 +154,6 @@ fn a_script_mode_variable_reaches_its_mode() {
 fn actions_with_nothing_chosen_are_found() {
     let mut p = Profile {
         library: vec![
-            root("r1", &["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]),
             action("m1", "map-to-vjoy", &[("vjoy-device-id", "1")]),
             change_mode("m2", "Switch", &[]),
             action("m3", "map-to-keyboard", &[]),
@@ -162,7 +165,12 @@ fn actions_with_nothing_chosen_are_found() {
         ],
         ..Profile::default()
     };
-    bind(&mut p, "Default", "1", "r1");
+    bind(
+        &mut p,
+        "Default",
+        "1",
+        &["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"],
+    );
     let found = actions_without_target(&p);
     let kinds: Vec<&str> = found.iter().map(|f| f.kind.as_str()).collect();
     assert_eq!(
@@ -186,7 +194,6 @@ fn actions_with_nothing_chosen_are_found() {
 fn actions_with_a_target_and_unused_actions_are_not_found() {
     let mut p = Profile {
         library: vec![
-            root("r1", &["m1", "m2", "m3"]),
             action(
                 "m1",
                 "map-to-vjoy",
@@ -203,23 +210,20 @@ fn actions_with_a_target_and_unused_actions_are_not_found() {
         ],
         ..Profile::default()
     };
-    bind(&mut p, "Default", "1", "r1");
+    bind(&mut p, "Default", "1", &["m1", "m2", "m3"]);
     assert!(actions_without_target(&p).is_empty());
 }
 
 #[test]
 fn a_label_is_carried_to_the_finding() {
     let mut p = Profile {
-        library: vec![
-            root("r1", &["m1"]),
-            element(&format!(
-                "<action id=\"m1\" type=\"run-command\">{}</action>",
-                prop_xml("string", "action-label", "Start tool")
-            )),
-        ],
+        library: vec![element(&format!(
+            "<action id=\"m1\" type=\"run-command\">{}</action>",
+            prop_xml("string", "action-label", "Start tool")
+        ))],
         ..Profile::default()
     };
-    bind(&mut p, "Default", "1", "r1");
+    bind(&mut p, "Default", "1", &["m1"]);
     let found = actions_without_target(&p);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].label, "Start tool");
