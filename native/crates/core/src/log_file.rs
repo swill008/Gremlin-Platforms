@@ -333,7 +333,7 @@ mod tests {
         // `RETRY` after the refusal: the next line rotates.
         clock.step(Duration::from_secs(1));
         log.emit("line 11").unwrap_or_default();
-        assert_eq!(copies(&path), [blocker.clone()]);
+        assert_eq!(copies(&path), std::slice::from_ref(&blocker));
         assert_eq!(read(&blocker).lines().count(), 11);
         assert_eq!(read(&path), eol("line 11\n"));
         let _ = std::fs::remove_dir_all(&dir);

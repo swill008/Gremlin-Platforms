@@ -459,7 +459,7 @@ pub(crate) mod tests {
         // `RETRY` after the refusal: the next line rotates.
         clock.step(Duration::from_secs(1));
         log.write(Level::Info, "line 7");
-        assert_eq!(copies(&path), [blocker.clone()]);
+        assert_eq!(copies(&path), std::slice::from_ref(&blocker));
         assert_eq!(lines(&blocker), 7);
         assert_eq!(lines(&path), 1);
         drop(log);
