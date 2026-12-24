@@ -167,6 +167,7 @@ fn flow(name: &str, boxes: Vec<Element>, open_ends: &[(u32, &str)]) -> SavedFlow
             .collect(),
         stick: None,
         osc_targets: Vec::new(),
+        osc_inputs: Vec::new(),
         texts: None,
     }
 }
