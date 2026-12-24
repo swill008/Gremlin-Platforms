@@ -161,7 +161,7 @@
    },
    "device": {
     "choices": null,
-    "help": "The device's id.",
+    "help": "The device's id or shown name.",
     "max": null,
     "min": null,
     "required": true,
@@ -305,7 +305,7 @@
   "args": {
    "device": {
     "choices": null,
-    "help": "A device id.",
+    "help": "A device id or shown name.",
     "max": null,
     "min": null,
     "required": false,

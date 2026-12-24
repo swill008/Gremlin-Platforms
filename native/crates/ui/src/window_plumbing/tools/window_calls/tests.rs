@@ -321,3 +321,28 @@ fn window_open_refuses_a_missing_device_as_not_found() {
     }
     assert!(c.runs.borrow().is_empty());
 }
+
+/// 13 S143: two devices share a shown name ("Test Stick" and its twin). Each one's id opens
+/// that device, never the first; the shared name is `bad_args` listing both ids. The id of a
+/// twin was the case that stayed on the other device. Fails on the old code: the page looked
+/// the name up among the cards and took the first, and the id was only tried second.
+#[test]
+fn window_open_by_a_twins_id_opens_the_twin_and_a_shared_name_is_bad_args() {
+    let twin = "bbbbbbbb-2222-3333-4444-555555555555";
+    let mut c = commands(true);
+    c.devices = vec![
+        Candidate::new(STICK_ID, &["Test Stick"]),
+        Candidate::new(twin, &["Test Stick"]),
+    ];
+    open(&c, json!({"id": "page.deviceBindings", "args": {"device": twin}})).unwrap();
+    open(&c, json!({"id": "page.deviceBindings", "args": {"device": STICK_ID}})).unwrap();
+    let ids: Vec<Value> = c.runs.borrow().iter().map(|r| r.1["device"].clone()).collect();
+    assert_eq!(ids, vec![json!(twin), json!(STICK_ID)]);
+    let (text, code) = fail(
+        &c,
+        json!({"id": "page.deviceBindings", "args": {"device": "test stick"}}),
+    );
+    assert_eq!(code, "bad_args");
+    assert!(text.contains(twin) && text.contains(STICK_ID), "{text}");
+    assert_eq!(c.runs.borrow().len(), 2, "the shared name ran nothing");
+}

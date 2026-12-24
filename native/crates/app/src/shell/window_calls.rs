@@ -274,7 +274,7 @@ impl Commands for BackendCommands {
 
 /// The devices of the `devices` call's rows as the one device match reads them: each id with
 /// its name and label, then the Keyboard and the Logical Device, which have no row there.
-fn candidates_of(rows: &[Value]) -> Vec<Candidate> {
+pub(crate) fn candidates_of(rows: &[Value]) -> Vec<Candidate> {
     let text = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
     let mut out: Vec<Candidate> = rows
         .iter()

@@ -19,7 +19,7 @@ fn control_of(key: &InputKey) -> (String, InputType, i64) {
 /// some (the engine's lookup, 16 S73), each with `inherited_from: <that mode>`; without a mode,
 /// every binding is listed once, in its own mode (USER 10 a).
 pub(super) fn bindings_list(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
-    let device = text_arg(args, "device").map(gremlin_core::profile_model::normalize_uuid);
+    let device = device_arg(w, args)?;
     let mode = text_arg(args, "mode").map(str::to_owned);
     let input: InputFilter = match args.get("input") {
         Some(i) => Some((

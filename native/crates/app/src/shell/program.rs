@@ -760,7 +760,14 @@ impl Program for AppProgram {
                 }
                 // Control API batch 1: the profile's data, the program's information and the
                 // live values.
-                super::data_calls::register(api, Arc::clone(engine), backend);
+                super::data_calls::register(
+                    api,
+                    Arc::clone(engine),
+                    backend,
+                    self.library_store
+                        .get()
+                        .map(|s| Arc::clone(s) as Arc<dyn super::ctl_calls::DeviceSource>),
+                );
                 super::info_calls::register(
                     api,
                     super::info_calls::Parts::program(
