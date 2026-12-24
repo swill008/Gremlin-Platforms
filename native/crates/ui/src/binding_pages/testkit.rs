@@ -1010,6 +1010,15 @@ impl ProfileAccess for FakePage {
 }
 
 impl FakePage {
+    /// The program's wiring when this fake answers a real backend's profile questions (B1): the
+    /// list plays a page step through the place's backend restore, which the program keeps on
+    /// the profile questions before it installs the backend (app `layout_pages/install.rs`,
+    /// `<backend>::keep_restore`).
+    pub(crate) fn keep_backend_restore(&self, make: &crate::backends::layout_profile::MakeRestore) {
+        let mut restore = make();
+        *self.restore_hook.borrow_mut() = Some(Box::new(move |layout: &Value| restore(layout)));
+    }
+
     /// Plays the newest Undo (`back`) or Redo step as the real list does.
     fn play(&mut self, back: bool) -> Res<Option<UndoOutcome>> {
         if self.undo.settings_open {

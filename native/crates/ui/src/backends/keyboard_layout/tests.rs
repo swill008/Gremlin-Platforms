@@ -148,6 +148,11 @@ fn profile_of(codes: Option<&[Code]>) -> FakePage {
 }
 
 fn backend(w: &World, profile: FakePage) -> RustKeyboardBackend<FakePage> {
+    // The program's wiring (app install.rs): the place's restore is the backend's (B1).
+    profile.keep_backend_restore(&super::restore_maker(
+        Arc::clone(&w.parts.held),
+        w.parts.redraw.clone(),
+    ));
     install(
         &w.parts,
         profile,
@@ -488,12 +493,10 @@ mod walks {
 
     fn page_over(w: &World, tw: &Arc<TestWorld>) -> Page {
         let notes = ProfileNotes::new(Rc::new(Open(Arc::clone(tw))), Rc::new(NoFacts));
-        let b = install(
-            &w.parts,
-            tw.profile(KEYBOARD_GUID),
-            Box::new(notes),
-            EventQueue::new(),
-        );
+        // The program's wiring (app install.rs): the backend's restore is kept first (B1).
+        let profile = tw.profile(KEYBOARD_GUID);
+        crate::backends::keyboard_layout::keep_restore(&profile, &w.parts);
+        let b = install(&w.parts, profile, Box::new(notes), EventQueue::new());
         let mut m = ControlLayout::new(KeyboardPage::new(b));
         m.page.load();
         m

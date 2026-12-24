@@ -69,7 +69,10 @@ fn random_walk_osc_over_the_real_layout_profile() {
         || {
             let world = TestWorld::from_xml(&xml);
             let rig = Rig::walking();
-            let backend = rig.backend_over(world.profile(UUID_OSC));
+            // The program's wiring (app install.rs): the backend's restore is kept first (B1).
+            let profile = world.profile(UUID_OSC);
+            crate::backends::osc_layout::keep_restore(&profile, &rig.parts);
+            let backend = rig.backend_over(profile);
             ControlLayout::new(OscPage::new(backend))
         },
         |m, rng| {

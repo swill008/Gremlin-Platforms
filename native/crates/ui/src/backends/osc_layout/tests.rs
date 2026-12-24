@@ -260,6 +260,7 @@ pub(super) struct Rig {
 impl Rig {
     /// The same page over another profile (PG-P's `RustLayoutProfile` over its test world).
     pub fn backend_over<P: ProfileAccess>(&self, profile: P) -> RustOscBackend<P> {
+        // The caller keeps the backend's restore on `profile` first, as the program does (B1).
         install(
             &self.parts,
             profile,
@@ -376,6 +377,12 @@ impl Rig {
         let notices: Notices = Rc::default();
         let log: Log = Rc::default();
         let page = FakePage::new(page, log);
+        // The program's wiring (app install.rs): the place's restore is the backend's (B1).
+        page.keep_backend_restore(&restore_maker(
+            Arc::clone(&parts.device),
+            Arc::clone(&parts.files),
+            parts.redraw.clone(),
+        ));
         let backend = install(&parts, page, queue.clone(), notices.clone());
         Self {
             backend,

@@ -25,6 +25,9 @@ fn random_walk_hardware() {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&setup, log)));
             m.page.b.base.state.strict_library = true;
+            // The page shows the scenario's device, as the golden's first step does: a layout
+            // is held for a device, and an Undo reads it back from there (B1).
+            m.set_device(DEV, "Stick A");
             m.rebuild();
             m
         },

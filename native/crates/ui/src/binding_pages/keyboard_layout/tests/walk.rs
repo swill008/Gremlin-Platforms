@@ -20,7 +20,11 @@ fn random_walk_keyboard() {
         .unwrap()["setup"]
         .clone();
     // A key only the profile lists stays on the page, empty, after its last action's Delete,
-    // Undo and Redo (KBD-REDO-LAST-ACTION): the setup is the golden's as it is.
+    // Undo and Redo (KBD-REDO-LAST-ACTION): the setup is the golden's as it is, but for its
+    // module file's layout, read as the program reads it (`HeldLayouts::layout_for`
+    // normalises), since an Undo reads the held layout back (B1).
+    let mut setup = setup;
+    setup["layout"] = gremlin_core::held_layouts::normalize_layout(&setup["layout"]).to_value();
     let counts = run_all(
         "Keyboard",
         || {

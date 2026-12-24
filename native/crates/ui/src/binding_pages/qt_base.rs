@@ -70,6 +70,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::event::InputType;
 use serde_json::{json, Value};
@@ -698,8 +699,8 @@ pub struct MemoryPage<A: ProfileAccess> {
     pub groups: Vec<String>,
     pub items: Vec<Item>,
     /// Its backend's saved layouts (B1): what the profile's restore wrote back, read on
-    /// [`Page::reload_saved`], newest last.
-    pub saved: Rc<RefCell<Vec<Value>>>,
+    /// [`Page::reload_saved`], newest last. Shared by `Arc`, as a restore is `Send`.
+    pub saved: Arc<Mutex<Vec<Value>>>,
 }
 
 impl<A: ProfileAccess> MemoryPage<A> {
@@ -722,7 +723,7 @@ impl<A: ProfileAccess> MemoryPage<A> {
             guid: guid.to_owned(),
             groups: groups.to_vec(),
             items,
-            saved: Rc::default(),
+            saved: Arc::default(),
         }
     }
 
@@ -781,8 +782,15 @@ impl<A: ProfileAccess> Page for MemoryPage<A> {
         gremlin_core::profile_model::StepPlace::DeviceBindings
     }
     fn reload_saved(&mut self) -> Res<()> {
-        let saved = self.saved.borrow_mut().pop();
-        self.saved.borrow_mut().clear();
+        let saved = {
+            let mut held = self
+                .saved
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let newest = held.pop();
+            held.clear();
+            newest
+        };
         match saved {
             Some(layout) => self.restore_memento(&layout),
             None => Ok(()),
