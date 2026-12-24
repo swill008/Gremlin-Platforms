@@ -344,10 +344,7 @@ impl FlowGraph {
         let mut path: Vec<&'a str> = vec![root];
         let mut on_path: HashMap<&'a str, usize> = HashMap::from([(root, 0)]);
         let mut calls: Vec<(Vec<&'a BoxConnection>, usize)> = vec![(self.outs(root), 0)];
-        loop {
-            let Some((connections, next)) = calls.last_mut() else {
-                break;
-            };
+        while let Some((connections, next)) = calls.last_mut() {
             let Some(connection) = connections.get(*next).copied() else {
                 calls.pop();
                 if let Some(id) = path.pop() {
