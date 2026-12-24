@@ -552,7 +552,8 @@ impl gremlin_core::library_profiles::OpenProfile for Holder {
 /// notice, so the new rows are waiting out the 300 ms.
 pub(crate) fn pending_notice_over(facts: &Arc<FakeFacts>) -> (Made, impl Fn()) {
     let holder = Arc::new(Holder::default());
-    let folder = std::env::temp_dir().join(format!("gp-main-health-pending-{}", std::process::id()));
+    let folder =
+        std::env::temp_dir().join(format!("gp-main-health-pending-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a temporary profiles folder");
     let mut config = IndexConfig::new(
         move || folder.clone(),
@@ -600,7 +601,10 @@ fn the_count_settles_a_waiting_notice_first() {
     let (made, open_new_profile) = pending_notice_over(&facts);
     assert_eq!(made.count.count(), 0, "no profile is open yet");
     open_new_profile();
-    assert!(made.count.count() > 0, "the new profile's finding, not the old 0");
+    assert!(
+        made.count.count() > 0,
+        "the new profile's finding, not the old 0"
+    );
 }
 
 /// `health.list` right after a notice lists the new profile's rows, as `count` does.

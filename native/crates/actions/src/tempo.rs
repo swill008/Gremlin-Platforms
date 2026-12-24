@@ -1004,8 +1004,7 @@ mod tests {
         );
         let mut run = Run::new(&p).on(LONG_PRESSED);
         let watch = std::sync::Arc::new(DeviceRecords(std::sync::Mutex::default(), LONG_PRESSED));
-        let id =
-            observers().add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
+        let id = observers().add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
         run.press(3);
         run.step(400);
         observers().remove(id);

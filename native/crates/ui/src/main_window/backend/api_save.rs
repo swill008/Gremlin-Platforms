@@ -105,10 +105,7 @@ pub fn api_save(steps: &mut dyn SaveSteps, args: Option<&Value>) -> Result<Value
         ));
     }
     // 04 S110: a profile read with replaced characters is written only on `confirm: true`.
-    let confirm = args
-        .and_then(|a| a.get("confirm"))
-        .and_then(Value::as_bool)
-        == Some(true);
+    let confirm = args.and_then(|a| a.get("confirm")).and_then(Value::as_bool) == Some(true);
     if !confirm && steps.characters_replaced() {
         return Ok(refusal(
             gremlin_core::error::CHARACTERS_REPLACED_SAVE_QUESTION.to_owned(),

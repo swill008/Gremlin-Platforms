@@ -30,6 +30,7 @@ const NAME: &str = "flow_actions_qml_tests::action_list_reads_the_menus_rule";
 const DISTRIBUTE: &str = "flow_actions_qml_tests::distribute_reads_the_menus_rule";
 const MOVES: &str = "flow_actions_qml_tests::a_connection_already_first_or_last_cant_move";
 const ZOOM: &str = "flow_actions_qml_tests::zoom_to_selection_reads_the_menus_rule";
+const MISSING: &str = "flow_actions_qml_tests::a_run_names_every_missing_required_argument";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
 /// A folder of the repository (from its root).
@@ -393,7 +394,9 @@ fn a_connection_already_first_or_last_cant_move() {
 
     let got = qml_check(&moves_qml(), &[]);
     assert!(
-        got.contains(r#"moveEarlier c1 {"ran":false,"reason":"It is already the first connection."}"#),
+        got.contains(
+            r#"moveEarlier c1 {"ran":false,"reason":"It is already the first connection."}"#
+        ),
         "{got}"
     );
     assert!(

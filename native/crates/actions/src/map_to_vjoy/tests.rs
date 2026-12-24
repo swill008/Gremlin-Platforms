@@ -689,7 +689,10 @@ fn two_controls_on_one_smart_toggle_let_go_of_the_vjoy_button() {
         tap(on_with);
         assert!(on(&live.rec), "{on_with} switched it on");
         tap(off_with);
-        assert!(!on(&live.rec), "{off_with} switched it off: nobody holds it");
+        assert!(
+            !on(&live.rec),
+            "{off_with} switched it off: nobody holds it"
+        );
     }
 }
 

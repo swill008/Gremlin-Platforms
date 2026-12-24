@@ -268,7 +268,9 @@ impl Commands for BackendCommands {
             text: "The program's window isn't ready yet. Wait a moment, then try again.".to_owned(),
             code: Code::NotReady.as_str(),
         })?;
-        Ok(candidates_of(&super::ctl_calls::device_rows(source.as_ref())))
+        Ok(candidates_of(&super::ctl_calls::device_rows(
+            source.as_ref(),
+        )))
     }
 }
 
@@ -767,7 +769,7 @@ mod tests {
     #[test]
     fn screenshot_takes_item_and_margin() {
         let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
-        register(&api, "Program", true, 0);
+        register(&api, "Program", true, 0, None);
         let answer = api.dispatch(
             "window.screenshot",
             Some(&json!({"window": "Nothing", "path": "x.png", "item": "Save", "margin": 4})),
@@ -790,7 +792,7 @@ mod tests {
     #[test]
     fn window_wait_is_a_waiting_call_with_looks_clipped_to_the_time_left() {
         let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
-        register(&api, "Program", true, 0);
+        register(&api, "Program", true, 0, None);
         assert!(api.is_waiting_call("window.wait"));
         // M18: window.open and window.close take `wait: true` (13 S64).
         let help = api.calls_list();
@@ -890,7 +892,7 @@ mod tests {
     #[test]
     fn window_open_takes_args() {
         let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
-        register(&api, "Program", true, 0);
+        register(&api, "Program", true, 0, None);
         let help = api.calls_list();
         let call = help
             .as_array()

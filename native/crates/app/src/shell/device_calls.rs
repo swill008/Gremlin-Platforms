@@ -987,8 +987,8 @@ fn devices_info(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
         match gremlin_core::device_match::find(&candidates, asked) {
             gremlin_core::device_match::Found::One(guid) => Some(guid),
             other => {
-                let (text, code) = gremlin_core::device_match::refusal(&other, asked)
-                    .unwrap_or_default();
+                let (text, code) =
+                    gremlin_core::device_match::refusal(&other, asked).unwrap_or_default();
                 return Err(CallError::new(text, Code::from_text(code)));
             }
         }

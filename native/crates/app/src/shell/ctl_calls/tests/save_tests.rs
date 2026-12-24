@@ -480,6 +480,9 @@ fn profile_save_of_a_file_with_replaced_characters_asks_until_confirmed() {
     assert!(!saved.contains(&0xE9), "the stray byte is not written back");
     assert!(!world.host.characters_replaced(), "the flag cleared");
     let got = api.dispatch("profile.save", Some(&json!({})));
-    assert_eq!(got["result"]["saved"], true, "a second save asks nothing: {got}");
+    assert_eq!(
+        got["result"]["saved"], true,
+        "a second save asks nothing: {got}"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }

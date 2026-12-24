@@ -1536,7 +1536,11 @@ fn a_profile_read_with_replaced_characters_is_saved_only_when_confirmed() {
         rules.last_save_problem(),
         "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?"
     );
-    assert!(!host.log.iter().any(|l| l.starts_with("to_xml:")), "{:?}", host.log);
+    assert!(
+        !host.log.iter().any(|l| l.starts_with("to_xml:")),
+        "{:?}",
+        host.log
+    );
     assert!(rules.save_profile_confirmed(&mut host, Some("a.xml")));
     assert!(host.log.iter().any(|l| l == "to_xml:a.xml"));
 }

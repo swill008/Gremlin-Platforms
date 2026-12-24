@@ -331,8 +331,6 @@ mod flow_actions_qml_tests; // checkpoint C F1: the flow editor's selection rows
 mod gg4_x4_gripes_tests; // GRIPES 74/71/38/32/111: check-fix QML wiring
 #[cfg(all(test, feature = "qt_base"))]
 mod gg4c_qml_tests; // GG4-C: Screen Saver status wrap, Calibration captions, Scripts rows
-#[cfg(test)]
-mod page_undo_chip_tests; // Stage 1 check CP-10, CP-19: page Undo reasons, one red mark on a chip
 #[cfg(all(test, feature = "qt_base"))]
 mod gg4g_qml_tests; // GG4-G: reasons on greyed controls, light grey tabs, larger small text, scroll bars only when needed
 #[cfg(test)]
@@ -362,6 +360,8 @@ mod one_card_qml_tests; // ONE-CARD: one map card per device change, as QML runs
 #[cfg(feature = "qt_base")]
 pub mod osc_device_model_qt;
 pub mod osc_model_host;
+#[cfg(test)]
+mod page_undo_chip_tests; // Stage 1 check CP-10, CP-19: page Undo reasons, one red mark on a chip
 #[cfg(test)]
 mod print_export_gripes_tests; // GRIPES 32/34/72: picture refusal, print-area restore, export failure in Print & Export
 #[cfg(feature = "qt_base")]

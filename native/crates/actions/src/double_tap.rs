@@ -730,10 +730,8 @@ mod tests {
             ONE_MODE,
         );
         let mut run = Run::new(&p).on(SINGLE_TAPPED);
-        let watch =
-            std::sync::Arc::new(DeviceRecords(std::sync::Mutex::default(), SINGLE_TAPPED));
-        let id =
-            observers().add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
+        let watch = std::sync::Arc::new(DeviceRecords(std::sync::Mutex::default(), SINGLE_TAPPED));
+        let id = observers().add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
         run.press(3);
         run.step(30);
         run.release(3);

@@ -64,7 +64,10 @@ fn other_output(element: &Element, tag: &str, keys: &KeyTables) -> Option<(Strin
             } else {
                 action_property(element, "button").unwrap_or_default()
             };
-            Some((format!("Mouse {what}").trim_end().to_owned(), OutputKind::Other))
+            Some((
+                format!("Mouse {what}").trim_end().to_owned(),
+                OutputKind::Other,
+            ))
         }
         _ => None,
     }

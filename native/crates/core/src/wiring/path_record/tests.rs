@@ -616,7 +616,12 @@ fn the_outputs_list_every_output_box_that_ran_in_walk_order() {
         </input></action>";
     let p = profile(
         OWN,
-        &[("button", "Default", 1, &[("s1", &[("c1", "out"), ("c2", "kb")])])],
+        &[(
+            "button",
+            "Default",
+            1,
+            &[("s1", &[("c1", "out"), ("c2", "kb")])],
+        )],
         &[vjoy_button("out"), key.to_owned()],
     );
     let own = Arc::new(Observers::new());

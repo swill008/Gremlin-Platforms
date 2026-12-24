@@ -889,6 +889,10 @@ impl ProfileHost {
 
     /// Whether the open profile was read with replaced characters and not saved since: its
     /// Save asks first (04 S110).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the main window's Save question (feature qt)")
+    )]
     pub fn characters_replaced(&self) -> bool {
         self.with_open(|open| open.characters_replaced())
     }

@@ -199,11 +199,7 @@ fn shared_note(
         .iter()
         .filter(|start| titled.is_none_or(|t| t.start != start.start))
         .map(|start| {
-            let device = device_name(
-                known.facts(),
-                &start.device,
-                &held_name(doc, &start.device),
-            );
+            let device = device_name(known.facts(), &start.device, &held_name(doc, &start.device));
             let control = parse_control(&chart::start_control(start))
                 .map(|(k, n)| control_label(known.facts(), &start.device, k, n))
                 .unwrap_or_default();

@@ -202,7 +202,7 @@ fn replaced_characters_make_the_save_refused_until_confirmed() {
 /// goes to the confirmed save. Fails on the old code: `saveProfileChecked` never asked.
 #[test]
 fn the_window_asks_the_replaced_characters_question_before_its_save() {
-    let qml = crate::qml_text_tests::src(include_str!("../../../../../../../qml/MainProfileSave.qml"));
+    let qml = crate::qml_text_tests::src(include_str!("../../../../../../qml/MainProfileSave.qml"));
     assert!(qml.contains(gremlin_core::error::CHARACTERS_REPLACED_SAVE_QUESTION));
     assert!(qml.contains("backend.charactersReplaced()"));
     assert!(qml.contains("backend.saveProfileConfirmed(path)"));

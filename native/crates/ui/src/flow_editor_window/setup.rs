@@ -449,10 +449,7 @@ pub fn find_control(
         .collect();
     match named.as_slice() {
         [] => not_found(),
-        [one] => Lookup::One(
-            guid,
-            control_text(one.input_type, i64::from(one.index)),
-        ),
+        [one] => Lookup::One(guid, control_text(one.input_type, i64::from(one.index))),
         several => {
             let texts: Vec<String> = several
                 .iter()

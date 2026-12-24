@@ -726,7 +726,11 @@ fn a_first_or_last_connection_says_why_and_makes_no_undo_step() {
     assert_eq!(ed.connection_move_reason("nope", true), "");
     let before = undo_label(&env);
     assert_eq!(ed.move_earlier("c1"), "It is already the first connection.");
-    assert_eq!(undo_label(&env), before, "no Undo step for a move that moves nothing");
+    assert_eq!(
+        undo_label(&env),
+        before,
+        "no Undo step for a move that moves nothing"
+    );
     assert_eq!(ed.move_later("c1"), "");
     assert_ne!(undo_label(&env), before);
     assert_eq!(

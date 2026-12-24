@@ -51,7 +51,9 @@ fn is_change_mode(a: &crate::profile_xml::Element) -> bool {
 #[test]
 fn an_unreadable_box_and_a_change_mode_with_no_mode_are_one_line_each() {
     let model = model(|_| Vec::new());
-    let lines = box_lines_of(model.document(), model.rules(), &is_change_mode, &|_| Vec::new());
+    let lines = box_lines_of(model.document(), model.rules(), &is_change_mode, &|_| {
+        Vec::new()
+    });
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert_eq!(lines[0].check, UNREADABLE);
     assert_eq!(lines[0].start.input_id, "1");

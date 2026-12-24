@@ -687,7 +687,13 @@ impl Program for AppProgram {
                 .library_store
                 .get()
                 .map(|s| Arc::clone(s) as Arc<dyn super::ctl_calls::DeviceSource>);
-            window_calls::register(api, &self.program_title(), self.test_mode(), backend, devices);
+            window_calls::register(
+                api,
+                &self.program_title(),
+                self.test_mode(),
+                backend,
+                devices,
+            );
             // 13 S142: window.move, window.state, screens.list over Qt's windows and screens.
             super::window_place_calls::register(
                 api,

@@ -417,7 +417,10 @@ pub const SWITCH_INPUTS: [(u32, &str, &str); 2] =
 
 /// The reason records of one stick (each event's, 06 S196), for the live view's tests. Each test
 /// names its own stick, so the tests running beside it add none of its records.
-pub struct DeviceRecords(pub Mutex<Vec<gremlin_core::wiring::PathRecord>>, pub &'static str);
+pub struct DeviceRecords(
+    pub Mutex<Vec<gremlin_core::wiring::PathRecord>>,
+    pub &'static str,
+);
 
 impl gremlin_core::wiring::RunObserver for DeviceRecords {
     fn path(&self, record: &gremlin_core::wiring::PathRecord) {

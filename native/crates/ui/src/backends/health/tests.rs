@@ -551,7 +551,9 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
     };
     let start = gremlin_core::flow::StartRef {
         device: row.device_guid.clone(),
-        input_type: input_type_name(row.input_type).expect("a known type").to_owned(),
+        input_type: input_type_name(row.input_type)
+            .expect("a known type")
+            .to_owned(),
         input_id: id.to_string(),
         mode: row.mode.clone(),
         start: "s1".to_owned(),
@@ -564,13 +566,12 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
         .expect("an open row")
         .text
         .clone();
-    m.results.set_loops(Arc::new(OneLoop(
-        gremlin_core::health::loops::LoopLine {
+    m.results
+        .set_loops(Arc::new(OneLoop(gremlin_core::health::loops::LoopLine {
             start,
             boxes: vec!["b1".to_owned(), "b2".to_owned()],
             names: vec!["Tempo".to_owned(), "Map to vJoy".to_owned()],
-        },
-    )));
+        })));
     let shown = m.backend.rows();
     let after = shown
         .iter()
@@ -580,6 +581,9 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
     assert_ne!(after.text, before);
     // Its findings and its handle are the row's own.
     assert_eq!(m.backend.findings(&[after.clone()])[0][0].check, "loop");
-    let others = shown.iter().filter(|r| r.text == "Tempo, Map to vJoy").count();
+    let others = shown
+        .iter()
+        .filter(|r| r.text == "Tempo, Map to vJoy")
+        .count();
     assert_eq!(others, 1, "only the carrying row changes");
 }

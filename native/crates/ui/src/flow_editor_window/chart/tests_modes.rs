@@ -43,7 +43,10 @@ fn mark_of_box(target: &str) -> Value {
     };
     let chart = build(&model, &known, &View::Everything, "").json;
     let boxes = chart["boxes"].as_array().expect("boxes");
-    boxes.iter().find(|b| b["id"] == "cm").unwrap_or_else(|| panic!("no box cm: {chart}"))["mark"]
+    boxes
+        .iter()
+        .find(|b| b["id"] == "cm")
+        .unwrap_or_else(|| panic!("no box cm: {chart}"))["mark"]
         .clone()
 }
 

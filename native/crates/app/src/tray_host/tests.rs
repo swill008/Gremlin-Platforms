@@ -395,7 +395,10 @@ fn the_control_view_of_a_missing_tray_shows_no_icon_and_takes_no_request() {
 fn the_icon_tip_is_the_one_the_program_set() {
     assert_eq!(icon_tip(None, true), "Your files need updating.");
     assert_eq!(icon_tip(None, false), "Gremlin-Platforms");
-    assert_eq!(icon_tip(Some(String::new()), true), "Your files need updating.");
+    assert_eq!(
+        icon_tip(Some(String::new()), true),
+        "Your files need updating."
+    );
     assert_eq!(icon_tip(Some("recorded".into()), true), "recorded");
 }
 

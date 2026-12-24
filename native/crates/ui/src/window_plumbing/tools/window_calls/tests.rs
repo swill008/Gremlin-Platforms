@@ -296,16 +296,29 @@ fn window_open_resolves_a_device_by_id_or_shown_name() {
     let c = commands(true);
     for (id, device) in [
         ("page.deviceBindings", "stick"),
-        ("page.deviceBindings", "{11111111-2222-3333-4444-555555555555}"),
+        (
+            "page.deviceBindings",
+            "{11111111-2222-3333-4444-555555555555}",
+        ),
         ("page.deviceBindings", "VKBSim NXT SEM THQ FSM.GA"),
         ("tools.bindingFlowEditor", "vkbsim nxt  sem thq fsm.ga"),
     ] {
         open(&c, json!({"id": id, "args": {"device": device}})).unwrap();
     }
-    let ids: Vec<Value> = c.runs.borrow().iter().map(|r| r.1["device"].clone()).collect();
+    let ids: Vec<Value> = c
+        .runs
+        .borrow()
+        .iter()
+        .map(|r| r.1["device"].clone())
+        .collect();
     assert_eq!(
         ids,
-        vec![json!(STICK_ID), json!(STICK_ID), json!(NXT_ID), json!(NXT_ID)]
+        vec![
+            json!(STICK_ID),
+            json!(STICK_ID),
+            json!(NXT_ID),
+            json!(NXT_ID)
+        ]
     );
 }
 
@@ -334,9 +347,22 @@ fn window_open_by_a_twins_id_opens_the_twin_and_a_shared_name_is_bad_args() {
         Candidate::new(STICK_ID, &["Test Stick"]),
         Candidate::new(twin, &["Test Stick"]),
     ];
-    open(&c, json!({"id": "page.deviceBindings", "args": {"device": twin}})).unwrap();
-    open(&c, json!({"id": "page.deviceBindings", "args": {"device": STICK_ID}})).unwrap();
-    let ids: Vec<Value> = c.runs.borrow().iter().map(|r| r.1["device"].clone()).collect();
+    open(
+        &c,
+        json!({"id": "page.deviceBindings", "args": {"device": twin}}),
+    )
+    .unwrap();
+    open(
+        &c,
+        json!({"id": "page.deviceBindings", "args": {"device": STICK_ID}}),
+    )
+    .unwrap();
+    let ids: Vec<Value> = c
+        .runs
+        .borrow()
+        .iter()
+        .map(|r| r.1["device"].clone())
+        .collect();
     assert_eq!(ids, vec![json!(twin), json!(STICK_ID)]);
     let (text, code) = fail(
         &c,

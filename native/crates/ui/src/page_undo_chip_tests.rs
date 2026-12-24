@@ -40,7 +40,9 @@ fn a_greyed_undo_button_has_no_step_tooltip() {
 #[test]
 fn a_cant_send_chip_is_marked_once() {
     let line = src(include_str!("../../../../qml/BindingPathLine.qml"));
-    assert!(line.contains("cant && label.indexOf(\"\\u26a0\") !== 0 ? \"\\u26a0 \" + label : label"));
+    assert!(
+        line.contains("cant && label.indexOf(\"\\u26a0\") !== 0 ? \"\\u26a0 \" + label : label")
+    );
     assert!(line.contains("text: _chip.shown"));
     assert!(!line.contains("text: (_chip.cant ? \"⚠ \" : \"\") + _chip.label"));
 }
