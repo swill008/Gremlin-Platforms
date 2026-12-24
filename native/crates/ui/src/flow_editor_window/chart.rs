@@ -182,6 +182,7 @@ pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
         shown: shown_of(doc, view),
         placed: &placed,
         lanes: &lanes,
+        heights: &Default::default(),
     });
     (graph, laid)
 }

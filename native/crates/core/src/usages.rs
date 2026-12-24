@@ -14,6 +14,7 @@
 
 pub(crate) mod actions;
 mod ask_once;
+pub mod shared_items;
 #[cfg(test)]
 pub(crate) mod tests;
 

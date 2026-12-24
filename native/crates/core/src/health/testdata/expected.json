@@ -1043,12 +1043,7 @@
      "Stick é & <1> Button 7",
      "Logical Device Button 2"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "smart-toggle",
@@ -1071,12 +1066,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "chain",
@@ -1190,12 +1180,7 @@
      "Stick é & <1> Button 7",
      "Logical Device Button 2"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "smart-toggle",
@@ -1332,12 +1317,7 @@
      "Stick é & <1> Button 7",
      "Logical Device Button 2"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "smart-toggle",
@@ -1360,12 +1340,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "chain",
@@ -1479,12 +1454,7 @@
      "Stick é & <1> Button 7",
      "Logical Device Button 2"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-keyboard",
@@ -1497,12 +1467,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "pause-resume",
@@ -1624,12 +1589,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "pause-resume",
@@ -1826,12 +1786,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -1855,12 +1810,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "axis-sensitivity",
@@ -1936,12 +1886,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -1965,12 +1910,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "axis-sensitivity",
@@ -2056,12 +1996,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -2090,12 +2025,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "axis-sensitivity",
@@ -2171,12 +2101,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -2200,12 +2125,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "dual-axis-deadzone",
@@ -3797,10 +3717,6 @@
       "vJoy 1 is not Found."
      ],
      [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -3833,10 +3749,6 @@
      "Keyboard Right Control"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -3996,10 +3908,6 @@
      [
       "notFound",
       "vJoy 1 is not Found."
-     ],
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
      ],
      [
       "notPlugged",
@@ -4195,10 +4103,6 @@
       "vJoy 1 is not Found."
      ],
      [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -4231,10 +4135,6 @@
      "Keyboard Right Control"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -4396,10 +4296,6 @@
       "vJoy 1 is not Found."
      ],
      [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -4417,10 +4313,6 @@
      "Keyboard Right Control"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -4597,10 +4489,6 @@
      "Keyboard Right Control"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -4896,10 +4784,6 @@
     ],
     "findings": [
      [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -4937,10 +4821,6 @@
      "Mouse Motion"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -5061,10 +4941,6 @@
     ],
     "findings": [
      [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Combat mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -5102,10 +4978,6 @@
      "Mouse Motion"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Combat mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -5234,10 +5106,6 @@
     ],
     "findings": [
      [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -5279,10 +5147,6 @@
      "Mouse Motion"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -5403,10 +5267,6 @@
     ],
     "findings": [
      [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Landing mode."
-     ],
-     [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
      ]
@@ -5444,10 +5304,6 @@
      "Mouse Motion"
     ],
     "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Landing mode."
-     ],
      [
       "notPlugged",
       "Stick é & <1> isn't plugged in."
@@ -7131,10 +6987,6 @@
      [
       "notFound",
       "vJoy 1's Y Axis is not Found (vJoy 1 has Axes 1)."
-     ],
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
      ]
     ]
    },
@@ -7159,12 +7011,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "chain",
@@ -7282,10 +7129,6 @@
      [
       "notFound",
       "vJoy 1's Y Axis is not Found (vJoy 1 has Axes 1)."
-     ],
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
      ]
     ]
    },
@@ -7428,10 +7271,6 @@
      [
       "notFound",
       "vJoy 1's Y Axis is not Found (vJoy 1 has Axes 1)."
-     ],
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
      ]
     ]
    },
@@ -7456,12 +7295,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "chain",
@@ -7579,10 +7413,6 @@
      [
       "notFound",
       "vJoy 1's Y Axis is not Found (vJoy 1 has Axes 1)."
-     ],
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
      ]
     ]
    },
@@ -7597,12 +7427,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "pause-resume",
@@ -7733,12 +7558,7 @@
      "Keyboard A",
      "Keyboard Right Control"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Keyboard A in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "pause-resume",
@@ -7954,12 +7774,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -7983,12 +7798,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Default mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "axis-sensitivity",
@@ -8074,12 +7884,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -8103,12 +7908,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Combat mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "axis-sensitivity",
@@ -8202,12 +8002,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -8236,12 +8031,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Cargo & <bay> mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "axis-sensitivity",
@@ -8327,12 +8117,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "map-to-xbox",
@@ -8356,12 +8141,7 @@
     "targets": [
      "Mouse Motion"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to Mouse Motion in the Landing mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "dual-axis-deadzone",
@@ -9328,12 +9108,7 @@
      "OSC X Axis",
      "OSC Button 1"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to OSC Button 4 in the Default mode."
-     ]
-    ]
+    "findings": []
    },
    {
     "action_tag": "macro",
@@ -9345,12 +9120,7 @@
     "targets": [
      "OSC Button 4"
     ],
-    "findings": [
-     [
-      "usedTwice",
-      "2 inputs send to OSC Button 4 in the Default mode."
-     ]
-    ]
+    "findings": []
    }
   ]
  }
