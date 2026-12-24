@@ -28,7 +28,10 @@ pub use flow::{
     OpenEnd, SavedFlow,
 };
 pub use gflow::{read_gflow, write_gflow, FileUse, FlowFileError, FolderFacts};
-pub use store::{ItemOrigin, SavedAt};
+pub use store::{
+    ActionLibrary, FolderMove, ImportError, ImportReport, ItemKey, ItemOrigin, LibraryItem,
+    NameClash, SavedAt, Skipped, StoreError,
+};
 
 /// The extension of a flow file (16 S170, S187), without the dot.
 pub const GFLOW_EXT: &str = "gflow";
@@ -46,5 +49,7 @@ pub const FOLDER_NAME: &str = "action library";
 mod tests {
     mod flow;
     mod gflow;
+    mod move_with;
+    mod store;
     mod support;
 }
