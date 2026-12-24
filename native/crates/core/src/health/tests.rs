@@ -565,9 +565,11 @@ const EXPECTED: &str = include_str!("testdata/expected.json");
 
 /// Every row of `actions_all.xml` (actions, macro steps, conditions, inherited copies) in
 /// three situations: its findings and texts, and the Health count, are what the old program
-/// computes (the old compute module over `search_index.profile_rows`).
+/// computes (the old compute module over `search_index.profile_rows`). The converted file has
+/// one more row in each mode, the Map to Mouse the converter copied for its second place (16
+/// S307), given by this program (U1 a); every other row is the old program's.
 #[test]
-fn rows_findings_and_count_match_python() {
+fn rows_findings_and_count_match_the_saved_answers() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     for (name, scenario) in expected.as_object().unwrap() {
         let fake = fake_from(&scenario["spec"]);

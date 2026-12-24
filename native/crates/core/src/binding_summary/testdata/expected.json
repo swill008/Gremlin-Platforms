@@ -632,8 +632,8 @@
      "sequences": [
       [
        0,
-       "5 actions",
-       "⚠ vJoy 1 Button 12, Xbox 360 Controller · B, ⚠ vJoy 1 Button 12, Label pause & <15>, Combat"
+       "4 actions",
+       "⚠ vJoy 1 Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
       ]
      ],
      "note": "",
@@ -650,11 +650,6 @@
        "Xbox 360 Controller · B"
       ],
       [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
-      ],
-      [
        "pause-resume",
        "Pause and Resume",
        "Label pause & <15>"
@@ -668,7 +663,6 @@
      "targets": [
       "⚠ vJoy 1 Button 12",
       "Xbox 360 Controller · B",
-      "⚠ vJoy 1 Button 12",
       "Label pause & <15>",
       "Combat"
      ],
@@ -943,8 +937,8 @@
      "sequences": [
       [
        0,
-       "6 actions",
-       "Label dual & <34>, Label merge & <35>, Gremlin vJoy 1 · Z Axis, Label ld-a & <7>, Xbox 360 Controller · Right Trigger, Label delta-leaf-p & <24>"
+       "2 actions",
+       "Label dual & <34>, Label merge & <35>"
       ]
      ],
      "note": "",
@@ -959,43 +953,15 @@
        "merge-axis",
        "Merge Axis",
        "Label merge & <35>"
-      ],
-      [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "Gremlin vJoy 1 · Z Axis"
-      ],
-      [
-       "map-to-logical-device",
-       "Map to Logical Device",
-       "Label ld-a & <7>"
-      ],
-      [
-       "map-to-xbox",
-       "Map to Xbox",
-       "Xbox 360 Controller · Right Trigger"
-      ],
-      [
-       "axis-delta",
-       "Axis Delta",
-       "Label delta-leaf-p & <24>"
       ]
      ],
      "targets": [
       "Label dual & <34>",
-      "Label merge & <35>",
-      "Gremlin vJoy 1 · Z Axis",
-      "Label ld-a & <7>",
-      "Xbox 360 Controller · Right Trigger",
-      "Label delta-leaf-p & <24>"
+      "Label merge & <35>"
      ],
      "types": [
       "Dual Axis Deadzone",
-      "Merge Axis",
-      "Map to vJoy",
-      "Map to Logical Device",
-      "Map to Xbox",
-      "Axis Delta"
+      "Merge Axis"
      ],
      "simple": [
       true,
@@ -1343,62 +1309,6 @@
       "Condition",
       "Label cond & <36>"
      ]
-    },
-    {
-     "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "95f173a3-cffd-5664-9e84-408fa5254307",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "c1fa5804-999e-551d-9458-99666909908e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "4a94f393-8f08-5406-8313-e2162d021c38",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
-     "summary": [
-      "Root",
-      "Root"
-     ]
     }
    ]
   },
@@ -1414,8 +1324,8 @@
      "sequences": [
       [
        0,
-       "5 actions",
-       "⚠ vJoy 1 Button 12, Xbox 360 Controller · B, ⚠ vJoy 1 Button 12, Label pause & <15>, Combat"
+       "4 actions",
+       "⚠ vJoy 1 Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
       ]
      ],
      "note": "",
@@ -1432,11 +1342,6 @@
        "Xbox 360 Controller · B"
       ],
       [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
-      ],
-      [
        "pause-resume",
        "Pause and Resume",
        "Label pause & <15>"
@@ -1450,7 +1355,6 @@
      "targets": [
       "⚠ vJoy 1 Button 12",
       "Xbox 360 Controller · B",
-      "⚠ vJoy 1 Button 12",
       "Label pause & <15>",
       "Combat"
      ],
@@ -1725,8 +1629,8 @@
      "sequences": [
       [
        0,
-       "6 actions",
-       "Label dual & <34>, Label merge & <35>, ⚠ vJoy 1 Z Axis, Label ld-a & <7>, Xbox 360 Controller · Right Trigger, Label delta-leaf-p & <24>"
+       "2 actions",
+       "Label dual & <34>, Label merge & <35>"
       ]
      ],
      "note": "",
@@ -1741,43 +1645,15 @@
        "merge-axis",
        "Merge Axis",
        "Label merge & <35>"
-      ],
-      [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
-      ],
-      [
-       "map-to-logical-device",
-       "Map to Logical Device",
-       "Label ld-a & <7>"
-      ],
-      [
-       "map-to-xbox",
-       "Map to Xbox",
-       "Xbox 360 Controller · Right Trigger"
-      ],
-      [
-       "axis-delta",
-       "Axis Delta",
-       "Label delta-leaf-p & <24>"
       ]
      ],
      "targets": [
       "Label dual & <34>",
-      "Label merge & <35>",
-      "⚠ vJoy 1 Z Axis",
-      "Label ld-a & <7>",
-      "Xbox 360 Controller · Right Trigger",
-      "Label delta-leaf-p & <24>"
+      "Label merge & <35>"
      ],
      "types": [
       "Dual Axis Deadzone",
-      "Merge Axis",
-      "Map to vJoy",
-      "Map to Logical Device",
-      "Map to Xbox",
-      "Axis Delta"
+      "Merge Axis"
      ],
      "simple": [
       true,
@@ -2125,62 +2001,6 @@
       "Condition",
       "Label cond & <36>"
      ]
-    },
-    {
-     "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "95f173a3-cffd-5664-9e84-408fa5254307",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "c1fa5804-999e-551d-9458-99666909908e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "4a94f393-8f08-5406-8313-e2162d021c38",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
-     "summary": [
-      "Root",
-      "Root"
-     ]
     }
    ]
   },
@@ -2196,8 +2016,8 @@
      "sequences": [
       [
        0,
-       "5 actions",
-       "vJoy 1 · Button 12, Xbox 360 Controller · B, vJoy 1 · Button 12, Label pause & <15>, Combat"
+       "4 actions",
+       "vJoy 1 · Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
       ]
      ],
      "note": "",
@@ -2214,11 +2034,6 @@
        "Xbox 360 Controller · B"
       ],
       [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "vJoy 1 · Button 12"
-      ],
-      [
        "pause-resume",
        "Pause and Resume",
        "Label pause & <15>"
@@ -2232,7 +2047,6 @@
      "targets": [
       "vJoy 1 · Button 12",
       "Xbox 360 Controller · B",
-      "vJoy 1 · Button 12",
       "Label pause & <15>",
       "Combat"
      ],
@@ -2507,8 +2321,8 @@
      "sequences": [
       [
        0,
-       "6 actions",
-       "Label dual & <34>, Label merge & <35>, ⚠ vJoy 1 Z Axis, Label ld-a & <7>, Xbox 360 Controller · Right Trigger, Label delta-leaf-p & <24>"
+       "2 actions",
+       "Label dual & <34>, Label merge & <35>"
       ]
      ],
      "note": "",
@@ -2523,43 +2337,15 @@
        "merge-axis",
        "Merge Axis",
        "Label merge & <35>"
-      ],
-      [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
-      ],
-      [
-       "map-to-logical-device",
-       "Map to Logical Device",
-       "Label ld-a & <7>"
-      ],
-      [
-       "map-to-xbox",
-       "Map to Xbox",
-       "Xbox 360 Controller · Right Trigger"
-      ],
-      [
-       "axis-delta",
-       "Axis Delta",
-       "Label delta-leaf-p & <24>"
       ]
      ],
      "targets": [
       "Label dual & <34>",
-      "Label merge & <35>",
-      "⚠ vJoy 1 Z Axis",
-      "Label ld-a & <7>",
-      "Xbox 360 Controller · Right Trigger",
-      "Label delta-leaf-p & <24>"
+      "Label merge & <35>"
      ],
      "types": [
       "Dual Axis Deadzone",
-      "Merge Axis",
-      "Map to vJoy",
-      "Map to Logical Device",
-      "Map to Xbox",
-      "Axis Delta"
+      "Merge Axis"
      ],
      "simple": [
       true,
@@ -2907,62 +2693,6 @@
       "Condition",
       "Label cond & <36>"
      ]
-    },
-    {
-     "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "95f173a3-cffd-5664-9e84-408fa5254307",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "c1fa5804-999e-551d-9458-99666909908e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "4a94f393-8f08-5406-8313-e2162d021c38",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
-     "summary": [
-      "Root",
-      "Root"
-     ]
     }
    ]
   },
@@ -3142,8 +2872,8 @@
      "sequences": [
       [
        0,
-       "4 actions",
-       "Merge Axis, Dual label, S, Gremlin vJoy 1 · Button 1"
+       "Merge Axis",
+       "Merge Axis"
       ]
      ],
      "note": "",
@@ -3153,61 +2883,17 @@
        "merge-axis",
        "Merge Axis",
        "Merge Axis"
-      ],
-      [
-       "dual-axis-deadzone",
-       "Dual Axis Deadzone",
-       "Dual label"
-      ],
-      [
-       "map-to-keyboard",
-       "Map to Keyboard",
-       "S"
-      ],
-      [
-       "map-to-vjoy",
-       "Map to vJoy",
-       "Gremlin vJoy 1 · Button 1"
       ]
      ],
      "targets": [
-      "Merge Axis",
-      "Dual label",
-      "S",
-      "Gremlin vJoy 1 · Button 1"
+      "Merge Axis"
      ],
      "types": [
-      "Merge Axis",
-      "Dual Axis Deadzone",
-      "Map to Keyboard",
-      "Map to vJoy"
+      "Merge Axis"
      ],
      "simple": [
       true,
       false,
-      true
-     ]
-    },
-    {
-     "device": "11111111-1111-4111-8111-111111111111",
-     "type": "button",
-     "id": 3,
-     "mode": "Default",
-     "sequences": [
-      [
-       0,
-       "No actions",
-       "No actions"
-      ]
-     ],
-     "note": "",
-     "note_first": "",
-     "leaves": [],
-     "targets": [],
-     "types": [],
-     "simple": [
-      true,
-      true,
       true
      ]
     },
@@ -3397,7 +3083,7 @@
       [
        0,
        "6 actions",
-       "Xbox 360 Controller · Left Stick X, launcher.exe, The quick brown fox jumps over the lazy , beep.wav, Other.gremlin, Profile"
+       "Xbox 360 Controller · Left Stick X, launcher.exe, beep.wav, The quick brown fox jumps over the lazy , Other.gremlin, Profile"
       ]
      ],
      "note": "",
@@ -3414,14 +3100,14 @@
        "launcher.exe"
       ],
       [
-       "text-to-speech",
-       "Text to Speech",
-       "The quick brown fox jumps over the lazy "
-      ],
-      [
        "play-sound",
        "Play Sound",
        "beep.wav"
+      ],
+      [
+       "text-to-speech",
+       "Text to Speech",
+       "The quick brown fox jumps over the lazy "
       ],
       [
        "load-profile",
@@ -3437,16 +3123,16 @@
      "targets": [
       "Xbox 360 Controller · Left Stick X",
       "launcher.exe",
-      "The quick brown fox jumps over the lazy ",
       "beep.wav",
+      "The quick brown fox jumps over the lazy ",
       "Other.gremlin",
       "Profile"
      ],
      "types": [
       "Map to Xbox",
       "Run Command",
-      "Text to Speech",
       "Play Sound",
+      "Text to Speech",
       "Load Profile"
      ],
      "simple": [
@@ -3794,69 +3480,6 @@
      "summary": [
       "Dual Axis Deadzone",
       "Dual label"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000038",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000039",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000040",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000041",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000042",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000043",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000044",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000045",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "00000000-0000-4000-8000-000000000046",
-     "summary": [
-      "Root",
-      "Root"
      ]
     }
    ]
@@ -4485,7 +4108,7 @@
       [
        0,
        "3 actions",
-       "Axis Sensitivity, Axis Sensitivity, Axis Sensitivity"
+       "Sensitivity · Precision: Button 5 (hold) · Axis Sensitivity"
       ]
      ],
      "note": "",
@@ -4518,29 +4141,6 @@
      "simple": [
       true,
       false,
-      true
-     ]
-    },
-    {
-     "device": "11111111-1111-4111-8111-111111111111",
-     "type": "axis",
-     "id": 17,
-     "mode": "Default",
-     "sequences": [
-      [
-       0,
-       "No actions",
-       "No actions"
-      ]
-     ],
-     "note": "",
-     "note_first": "",
-     "leaves": [],
-     "targets": [],
-     "types": [],
-     "simple": [
-      true,
-      true,
       true
      ]
     },
@@ -4593,13 +4193,6 @@
    ],
    "library": [
     {
-     "id": "b8bf0f56-d12d-4936-901e-17ad206a67e8",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "c76d61fd-9b8b-4c2e-b9ee-e09d0ef8fd93",
      "summary": [
       "Description",
@@ -4618,13 +4211,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "5d340883-16df-4a20-a3f5-c66b23a7fda8",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -4656,13 +4242,6 @@
      ]
     },
     {
-     "id": "e47d038a-33f2-4163-ae42-6ef3aa9e9d41",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "25252120-e5a3-43c2-b989-52d78478d30f",
      "summary": [
       "Condition",
@@ -4681,13 +4260,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "08767b11-917f-45e1-91c1-6ba73bd2c7cb",
-     "summary": [
-      "Root",
-      "Fine aim"
      ]
     },
     {
@@ -4712,13 +4284,6 @@
      ]
     },
     {
-     "id": "4fa205e6-6e57-4692-9bc6-ef06c4ae576f",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "18e4dd51-52c1-4b77-bf60-e5d117b1474e",
      "summary": [
       "Response Curve",
@@ -4726,24 +4291,10 @@
      ]
     },
     {
-     "id": "3c8d7008-9f44-4f6f-a81b-01441323fb9b",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "696fbc7a-20de-4330-8694-07ea14565525",
      "summary": [
       "Map to vJoy",
       "Gremlin vJoy 1 · Z Axis"
-     ]
-    },
-    {
-     "id": "370ace52-597f-4409-bd8c-66015b7460f1",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -4775,13 +4326,6 @@
      ]
     },
     {
-     "id": "82769dea-d956-411d-8e65-3e26a0bf613e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "ff57bdc4-dbf0-41d0-aca3-cc4a4b9367cb",
      "summary": [
       "Condition",
@@ -4803,13 +4347,6 @@
      ]
     },
     {
-     "id": "74ee393a-d7f6-43bd-988c-cf82864d6e92",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "affbcbbd-2348-4082-8375-1a2f68bd6a3f",
      "summary": [
       "Axis Sensitivity",
@@ -4821,13 +4358,6 @@
      "summary": [
       "Map to vJoy",
       "⚠ vJoy 1 Y Rotation"
-     ]
-    },
-    {
-     "id": "e70a0e50-d438-4784-8039-6cbfd4a98971",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -4852,13 +4382,6 @@
      ]
     },
     {
-     "id": "0882c3ff-378e-4c92-9cd9-d675c4b4fcb7",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "271dfcf4-6b4c-4562-a4d4-0b823df0b399",
      "summary": [
       "Condition",
@@ -4877,13 +4400,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "5fe99539-2c3f-450c-abf2-34bca688e351",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -4908,13 +4424,6 @@
      ]
     },
     {
-     "id": "0f0ccc35-9c9f-4c03-a28e-88619a0fb450",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "15f73545-24cc-41e2-ab1e-a8e9adf84ec9",
      "summary": [
       "Condition",
@@ -4933,13 +4442,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "889cda28-813d-449a-bf71-8ddf50ae93c6",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -4964,13 +4466,6 @@
      ]
     },
     {
-     "id": "26aad143-3382-43c6-83f8-94d636477597",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "aea64517-1bf3-49a7-b7e2-bda5e0724ec8",
      "summary": [
       "Condition",
@@ -4992,13 +4487,6 @@
      ]
     },
     {
-     "id": "461bef83-75bb-42ec-a12c-fc20c15bac8b",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "cdb50f9c-1cee-4691-b80a-28f88b4aed35",
      "summary": [
       "Condition",
@@ -5017,13 +4505,6 @@
      "summary": [
       "Map to vJoy",
       "⚠ vJoy 1 Z Rotation"
-     ]
-    },
-    {
-     "id": "cd68fd30-5854-45ee-a271-2f26e822123e",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -5055,31 +4536,10 @@
      ]
     },
     {
-     "id": "6b704738-c1ad-4232-8db7-ef2c8bf60c7e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "2da48076-3236-47e1-a9ad-d8da53faa610",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "0d82bbce-82cb-4a5e-9c1b-8102cff0a98d",
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "a65f1faa-f74f-4fa2-9226-a00a466238cc",
-     "summary": [
-      "Root",
-      "Second"
      ]
     },
     {
@@ -5715,7 +5175,7 @@
       [
        0,
        "3 actions",
-       "Axis Sensitivity, Axis Sensitivity, Axis Sensitivity"
+       "Sensitivity · Precision: Button 5 (hold) · Axis Sensitivity"
       ]
      ],
      "note": "",
@@ -5748,29 +5208,6 @@
      "simple": [
       true,
       false,
-      true
-     ]
-    },
-    {
-     "device": "11111111-1111-4111-8111-111111111111",
-     "type": "axis",
-     "id": 17,
-     "mode": "Default",
-     "sequences": [
-      [
-       0,
-       "No actions",
-       "No actions"
-      ]
-     ],
-     "note": "",
-     "note_first": "",
-     "leaves": [],
-     "targets": [],
-     "types": [],
-     "simple": [
-      true,
-      true,
       true
      ]
     },
@@ -5823,13 +5260,6 @@
    ],
    "library": [
     {
-     "id": "b8bf0f56-d12d-4936-901e-17ad206a67e8",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "c76d61fd-9b8b-4c2e-b9ee-e09d0ef8fd93",
      "summary": [
       "Description",
@@ -5848,13 +5278,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "5d340883-16df-4a20-a3f5-c66b23a7fda8",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -5886,13 +5309,6 @@
      ]
     },
     {
-     "id": "e47d038a-33f2-4163-ae42-6ef3aa9e9d41",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "25252120-e5a3-43c2-b989-52d78478d30f",
      "summary": [
       "Condition",
@@ -5911,13 +5327,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "08767b11-917f-45e1-91c1-6ba73bd2c7cb",
-     "summary": [
-      "Root",
-      "Fine aim"
      ]
     },
     {
@@ -5942,13 +5351,6 @@
      ]
     },
     {
-     "id": "4fa205e6-6e57-4692-9bc6-ef06c4ae576f",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "18e4dd51-52c1-4b77-bf60-e5d117b1474e",
      "summary": [
       "Response Curve",
@@ -5956,24 +5358,10 @@
      ]
     },
     {
-     "id": "3c8d7008-9f44-4f6f-a81b-01441323fb9b",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "696fbc7a-20de-4330-8694-07ea14565525",
      "summary": [
       "Map to vJoy",
       "⚠ vJoy 1 Z Axis"
-     ]
-    },
-    {
-     "id": "370ace52-597f-4409-bd8c-66015b7460f1",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -6005,13 +5393,6 @@
      ]
     },
     {
-     "id": "82769dea-d956-411d-8e65-3e26a0bf613e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "ff57bdc4-dbf0-41d0-aca3-cc4a4b9367cb",
      "summary": [
       "Condition",
@@ -6033,13 +5414,6 @@
      ]
     },
     {
-     "id": "74ee393a-d7f6-43bd-988c-cf82864d6e92",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "affbcbbd-2348-4082-8375-1a2f68bd6a3f",
      "summary": [
       "Axis Sensitivity",
@@ -6051,13 +5425,6 @@
      "summary": [
       "Map to vJoy",
       "⚠ vJoy 1 Y Rotation"
-     ]
-    },
-    {
-     "id": "e70a0e50-d438-4784-8039-6cbfd4a98971",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -6082,13 +5449,6 @@
      ]
     },
     {
-     "id": "0882c3ff-378e-4c92-9cd9-d675c4b4fcb7",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "271dfcf4-6b4c-4562-a4d4-0b823df0b399",
      "summary": [
       "Condition",
@@ -6107,13 +5467,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "5fe99539-2c3f-450c-abf2-34bca688e351",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -6138,13 +5491,6 @@
      ]
     },
     {
-     "id": "0f0ccc35-9c9f-4c03-a28e-88619a0fb450",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "15f73545-24cc-41e2-ab1e-a8e9adf84ec9",
      "summary": [
       "Condition",
@@ -6163,13 +5509,6 @@
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "889cda28-813d-449a-bf71-8ddf50ae93c6",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -6194,13 +5533,6 @@
      ]
     },
     {
-     "id": "26aad143-3382-43c6-83f8-94d636477597",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "aea64517-1bf3-49a7-b7e2-bda5e0724ec8",
      "summary": [
       "Condition",
@@ -6222,13 +5554,6 @@
      ]
     },
     {
-     "id": "461bef83-75bb-42ec-a12c-fc20c15bac8b",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "cdb50f9c-1cee-4691-b80a-28f88b4aed35",
      "summary": [
       "Condition",
@@ -6247,13 +5572,6 @@
      "summary": [
       "Map to vJoy",
       "⚠ vJoy 1 Z Rotation"
-     ]
-    },
-    {
-     "id": "cd68fd30-5854-45ee-a271-2f26e822123e",
-     "summary": [
-      "Root",
-      "Root"
      ]
     },
     {
@@ -6285,31 +5603,10 @@
      ]
     },
     {
-     "id": "6b704738-c1ad-4232-8db7-ef2c8bf60c7e",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
-     "id": "2da48076-3236-47e1-a9ad-d8da53faa610",
-     "summary": [
-      "Root",
-      "Root"
-     ]
-    },
-    {
      "id": "0d82bbce-82cb-4a5e-9c1b-8102cff0a98d",
      "summary": [
       "Axis Sensitivity",
       "Axis Sensitivity"
-     ]
-    },
-    {
-     "id": "a65f1faa-f74f-4fa2-9226-a00a466238cc",
-     "summary": [
-      "Root",
-      "Second"
      ]
     },
     {

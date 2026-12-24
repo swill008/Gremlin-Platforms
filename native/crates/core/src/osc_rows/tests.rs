@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The load rules of `OscRows.load_dict` (the old-checked case is
-//! `health::tests::rows_findings_and_count_match_python`, scenario `macro_osc_steps`).
+//! `health::tests::rows_findings_and_count_match_the_saved_answers`, scenario `macro_osc_steps`).
 
 use serde_json::json;
 

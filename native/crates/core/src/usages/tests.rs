@@ -2,7 +2,10 @@
 
 //! The usages and references owners against the old program: every row the old iter usages module
 //! gives and every `usages.find` answer, over the profile fixtures and the program's
-//! state faked as the saved answers do (`testdata/expected.json`, kept by hand).
+//! state faked as the saved answers do (`testdata/expected.json`, kept by hand). The rows the
+//! conversion changed were given again by this program and checked to differ only in the layout
+//! (U1 a), as the Search index's are; the rows of an input whose binding reached nothing are gone
+//! with it (04 S68).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
@@ -222,7 +225,7 @@ fn query_from(q: &Value) -> Query {
 }
 
 #[test]
-fn rows_and_finds_match_python() {
+fn rows_and_finds_match_the_saved_answers() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     assert!(expected["skipped"].as_array().unwrap().is_empty());
     let mut rows = 0;

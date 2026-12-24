@@ -4,7 +4,9 @@
 //! The old program's `user_feedback()` of every action type in `actions_all.xml` and of variants made
 //! for each warning and error branch (a mode that is gone, no steps, a bad address, a file
 //! that is not there, ...), with the facts outside the profile fixed per case. The same
-//! actions are asked here and must answer the same list of (severity, text).
+//! actions are asked here and must answer the same list of (severity, text). The old program
+//! had no Wait box: its two cases (a finished one, one under 10 ms) are written by hand from the
+//! Wait rule (16 S29).
 
 use std::collections::HashSet;
 use std::sync::Arc;
