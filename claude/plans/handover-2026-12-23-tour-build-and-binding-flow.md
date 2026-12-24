@@ -1030,3 +1030,4 @@ in some records ran ~2 h ahead (clock note added).
 **Running now (never stop them):** agents BUILD-FIX3, AXISMOVE; workflows WORLD-CORE (wf_4bbc4282-dc5), MERGE-PC4
 (wf_976d2c79-0cf); Monitor PC UTILISATION (util_monitor.sh; re-arm on expiry; it reports UNDER-USED: fill the PC with
 approved heavy work when it does). The status window (DISPLAY6) and the agent log window (DISPLAY5) are open.
+- 14:31 AXISMOVE done: pf9/lightsa 317aca8cb (axis active at controller-movement-pct within 1 s; FlowEditor.controllerMovementPct from the Options setting). TRIAGE8 (agent) started: classify trial 8's parity/unit/picture failures NEW vs OLD -> E:/RustBuild/tmp/check-stage1/TRIAGE8.md; install 8b only if no NEW program fault. WORLD-VIEW follow-up done: pf9/worldview 9fcebd70d.
