@@ -193,6 +193,13 @@ pub enum GremlinError {
 /// ONE-TIME (OT-8): what an old-layout file says (04 S25, 16 S304, S305).
 pub const OLD_LAYOUT_SENTENCE: &str = "This file uses the old layout. Update it to open it.";
 
+/// ONE-TIME (OT-8): what a file in the new layout that says version 14, 15 or 16 says, from
+/// the reader and the converter alike (16 S279: old files are found by their shape). Such a
+/// file is not converted and nothing in it changes.
+pub fn already_new_layout_sentence(version: u32) -> String {
+    format!("This file says version {version} but is already in the new layout.")
+}
+
 impl GremlinError {
     /// `GremlinError(value)`: logs when made (unless [`Quiet`]).
     pub fn gremlin(value: impl Into<String>) -> Self {
@@ -309,6 +316,20 @@ mod tests {
         assert!(error.is_old_layout());
         assert!(!error.is_vjoy());
         assert!(!GremlinError::profile("bad profile").is_old_layout());
+    }
+
+    /// 16 S279: the one sentence for a new-layout file that says version 14-16, shared by the
+    /// reader and the converter. Old code: no such sentence.
+    #[test]
+    fn a_new_layout_file_that_says_an_old_version_has_one_sentence() {
+        assert_eq!(
+            already_new_layout_sentence(16),
+            "This file says version 16 but is already in the new layout."
+        );
+        assert_eq!(
+            already_new_layout_sentence(14),
+            "This file says version 14 but is already in the new layout."
+        );
     }
 
     #[test]
