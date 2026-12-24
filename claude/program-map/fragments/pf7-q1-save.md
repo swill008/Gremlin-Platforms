@@ -80,7 +80,7 @@ section: 11
 
 page: 01
 section: 2
-- The shared save flushes before the swap (2026-12-24, SAVE-2, `pf7/q1-save`; Spec: S242, changed 2026-12-24): `core/src/module_file_io.rs` `write_bytes`, `write_bytes_named` and `write_bytes_unnoted` go through `save_steps` over the private `SaveDisk` (the real one, `Disk`: `File::create`, `sync_all` on the same handle, `rename_guarded`): the temporary file is written, flushed to the disk and closed before it is swapped in; a flush that fails is the save's failure, with the old file as it was and no temporary file left. The settings writer (`config/writing.rs`) and History's whole files (`history/files.rs` through `write_bytes_unnoted`) use it, so they are flushed too. History's guarded append (`append_guarded`) has no temporary file and no swap: it adds the lines in place at the end, never rewrites the earlier ones, and is not flushed. SAVE-3 (2026-12-24, S242): `append_guarded` (History's lines) flushes the file after the append too, through `AppendDisk`; test `a_guarded_append_is_flushed_after_the_write`.
+- The shared save flushes before the swap (2026-12-24, SAVE-2, `pf7/q1-save`; Spec: S242, changed 2026-12-24): `core/src/module_file_io.rs` `write_bytes`, `write_bytes_named` and `write_bytes_unnoted` go through `save_steps` over the private `SaveDisk` (the real one, `Disk`: `File::create`, `sync_all` on the same handle, `rename_guarded`): the temporary file is written, flushed to the disk and closed before it is swapped in; a flush that fails is the save's failure, with the old file as it was and no temporary file left. The settings writer (`config/writing.rs`) and History's whole files (`history/files.rs` through `write_bytes_unnoted`) use it, so they are flushed too. History's guarded append (`append_guarded`) has no temporary file and no swap: it adds the lines in place at the end, never rewrites the earlier ones,. SAVE-3 (2026-12-24, S242): `append_guarded` (History's lines) flushes the file after the append too, through `AppendDisk`; test `a_guarded_append_is_flushed_after_the_write`.
 
 page: 01
 section: 10
@@ -89,3 +89,15 @@ section: 10
 page: 01
 section: 11
 - SAVE-2 (2026-12-24, S242): `rs:core::module_file_io::tests::the_shared_save_flushes_the_temporary_file_before_the_swap` (a recording disk over the real one: create, write, flush, swap, the new bytes in place and no temporary file; a failed flush keeps the old file and leaves no temporary file). Old-code proof by mutation (the seam is new): with the flush taken out of `save_steps` the steps are create, write, swap, the old code's order, and the test fails.
+
+page: 13
+section: 2
+- SAVE-4 (2026-12-24, `pf7/q1-save`; Spec: S61): `ui_shim/src/window_tools.cpp` `busy_windows_json()` and `unsaved_windows_json()` ask a window only for the QML functions it has (`indexOfMethod` before each `invokeMethod`: `busyReason`, `hasUnsavedWork`, `displayUnsaved`, `deviceMappingEditorNeedsLeave`), so `program.exit` no longer logs Qt's "No such method" for each window that lacks one (the main window has no `hasUnsavedWork`; the update window has none of the three).
+
+page: 13
+section: 11
+- SAVE-4 (2026-12-24, S61): `rs:ui_shim::window_tools_ffi::tests::a_window_without_busy_reason_gives_none_and_logs_nothing` (a plain window: `busy_windows_json` and `unsaved_windows_json` both "[]" with no Qt message; red on 888207486: three "No such method" lines from `unsaved_windows_json`) and `a_busy_window_gives_its_reason`.
+
+page: 01
+section: 11
+- SAVE-4 (2026-12-24, S242): `rs:core::module_file_io::tests::a_guarded_append_is_flushed_after_the_write` (the failing-flush half also checks the file is `one\ntwo\n`, nothing rewritten).

@@ -859,6 +859,8 @@ fn a_guarded_append_is_flushed_after_the_write() {
     let error = append_steps(&failing, &path, b"two\n", &clock).unwrap_err();
     assert_eq!(*failing.steps.borrow(), ["open", "write", "flush"]);
     assert_eq!(error.error.raw_os_error(), Some(112));
+    // The line was written in place before the flush failed; nothing was rewritten.
+    assert_eq!(fs::read(&path).unwrap(), b"one\ntwo\n");
 }
 
 /// 01 S242 (changed 2026-12-24): the shared save flushes the temporary file to the disk before

@@ -389,6 +389,10 @@ rust::String unsaved_windows_json()
     // tool windows, and on the main window the open page's displayUnsaved() and the Device
     // mapping editor's deviceMappingEditorNeedsLeave() (the questions its close asks).
     auto asks = [](QQuickWindow* w, const char* method) {
+        // Asked only where the function exists: invokeMethod on a missing one logs a warning.
+        const QByteArray signature = QByteArray(method) + "()";
+        if (w->metaObject()->indexOfMethod(signature.constData()) < 0)
+            return false;
         QVariant answer;
         const bool called = QMetaObject::invokeMethod(w, method, Q_RETURN_ARG(QVariant, answer));
         return called && answer.toBool();

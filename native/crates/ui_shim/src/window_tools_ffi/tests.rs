@@ -464,8 +464,8 @@ Window {
     });
 }
 
-/// 13 S61: a shown window without a `busyReason()` function gives no reason, and asking it
-/// logs nothing (Qt warns "No such method" when a missing function is invoked, once per such
+/// 13 S61: a shown window without a `busyReason()` function gives no reason, and asking it (and
+/// `unsaved_windows_json()`, which asks `hasUnsavedWork` and two more) logs nothing (Qt warns "No such method" when a missing function is invoked, once per such
 /// window at each `program.exit`). Fails on the old code: the warning was logged.
 #[test]
 fn a_window_without_busy_reason_gives_none_and_logs_nothing() {
@@ -496,8 +496,10 @@ Window {
             sink.lock().unwrap().push(line.to_owned())
         }));
         let answer = busy_windows_json();
+        let unsaved = unsaved_windows_json();
         crate::app_ffi::remove_message_handler();
         assert_eq!(answer, "[]");
+        assert_eq!(unsaved, "[]");
         assert_eq!(
             *seen.lock().unwrap(),
             Vec::<String>::new(),
