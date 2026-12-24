@@ -26,6 +26,9 @@ use super::logical_layout::{uuid_text, Claim};
 pub const KINDS: [&str; 3] = ["axis", "button", "hat"];
 pub const NO_DEST: [&str; 3] = ["all", "All devices", ""];
 const ZERO_UUID: &str = "00000000-0000-0000-0000-000000000000";
+/// Why the Device Bindings layout can't be changed while the page shows no device (the lead,
+/// checkpoint C, D1 follow-up).
+pub const NO_DEVICE_LAYOUT: &str = "Plug in a device to change its layout.";
 
 /// The Type box's keys (`_TYPE_FILTERS`) and the action tag each picks.
 pub const TYPE_FILTERS: [(&str, &str); 8] = [
@@ -92,6 +95,9 @@ pub trait HardwareEnv {
     fn device_uuid(&self, guid: &str) -> Option<String>;
     /// The module file's claim (`read_claim`); empty when the device has no file.
     fn claim(&self, guid: &str, device_name: &str) -> Claim;
+    /// The device has a module file (the file [`Self::claim`] reads): it has a card on Home
+    /// even while it is unplugged.
+    fn has_module(&self, guid: &str, device_name: &str) -> bool;
     /// The device database's name for an input; `None` where there is none (or it raises).
     fn mapping_name(&self, device_guid: &str, kind: &str, hid: i64) -> Option<String>;
     /// `common.input_to_ui_string`.
@@ -168,6 +174,9 @@ pub struct HardwareStore {
     pub guid: String,
     pub device_name: String,
     pub device: Option<DeviceInfo>,
+    /// The shown device is a known card: a real id, plugged in or with a module file. While it
+    /// is not (the null id the main window shows with no card), the layout can't be changed.
+    pub known: bool,
     /// True while the store itself saves (a held change it made is not "changed elsewhere").
     pub writing: bool,
     /// `(kind, id)` to (device index, system name), claim order.
@@ -195,6 +204,11 @@ impl HardwareStore {
         if !self.guid.is_empty() && pytext::lower(&self.guid) != "unknown" {
             self.device = env.device_info(&self.guid);
         }
+        let real_id = !self.guid.is_empty()
+            && pytext::lower(&self.guid) != "unknown"
+            && normalize_uuid(&self.guid) != ZERO_UUID;
+        self.known =
+            real_id && (self.device.is_some() || env.has_module(&self.guid, &self.device_name));
         let claim = if self.guid.is_empty() {
             Claim::default()
         } else {
@@ -774,6 +788,10 @@ impl<B: HardwareBackend> Page for HardwarePage<B> {
     fn reload_saved(&mut self) -> Res<()> {
         self.store.load(&self.b);
         Ok(())
+    }
+    /// No known device is shown: no layout step, from the rows' menus or the control API.
+    fn layout_refusal(&self) -> Option<String> {
+        (!self.store.known).then(|| NO_DEVICE_LAYOUT.to_owned())
     }
     fn device_guid(&self) -> String {
         self.store.device_uuid(&self.b)

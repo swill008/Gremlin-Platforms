@@ -79,6 +79,7 @@ impl<P: Page> ControlLayout<P> {
         if self.refused_unless(passes_lock) {
             return Ok(false);
         }
+        self.layout_refused()?;
         let before = self.page.memento();
         edit(self)?;
         let after = self.page.memento();
@@ -127,6 +128,16 @@ impl<P: Page> ControlLayout<P> {
         Ok(true)
     }
 
+    /// The page's layout can't be changed now (Device Bindings with no device shown): every
+    /// layout step is refused with the page's sentence, from any caller (the rows' menus and the
+    /// control API call the same slots).
+    fn layout_refused(&self) -> Res<()> {
+        match self.page.layout_refusal() {
+            Some(why) => Err(PageError::Refused(why)),
+            None => Ok(()),
+        }
+    }
+
     /// A profile step with no layout part (Delete actions…, Insert).
     pub fn apply_profile(
         &mut self,
@@ -142,6 +153,10 @@ impl<P: Page> ControlLayout<P> {
     /// The hooks' profile edits are worked out first, from the profile as it is, so no hook runs
     /// inside the profile's lock.
     pub fn delete_items(&mut self, label: &str, items: &[Item]) -> Res<bool> {
+        // A delete also takes the rows out of the layout (the lock's refusal stays the step's).
+        if !self.page.editing_locked() {
+            self.layout_refused()?;
+        }
         let mode = self.mode.clone();
         let mut plan = Planned::new(&self.page);
         for item in items {
