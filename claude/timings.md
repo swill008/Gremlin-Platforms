@@ -3569,3 +3569,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | FIX-API (Sonnet, no cargo): items 7, 8, 10, 15 (9 not a fault) | Rust fix without cargo | 15-20 min | 5 min | 12:46-12:51 |
 | 2026-12-24 | stage1-fix-check-1 workflow: CHECK-SHARP pass, CHECK-PANELS fix-needed (Zoom to Fit/Selection, tests), VERIFY-17 (Opus) 4 tests written | Sonnet checks + Opus test writer | 10-15 min | 9 min | 12:48-12:57 |
 | 2026-12-24 | Lead: VERIFY-17 proof run (cargo test 4 actions tests in warm j3): 3 fail as predicted, 1 passes | targeted cargo test | 2-5 min | 1 min | 12:58-12:59 |
+| 2026-12-24 | SCOUT-REALPRESS (Opus, read only): real vs API press routes identical; cause later found by the user's picture (lit boxes use okFillDeep, gates okFill) | Opus trace | 10-15 min | 9 min | 12:57-13:06 |
+| 2026-12-24 | FIX-FOUND (Sonnet, no cargo): "found: you pressed it" removed, outline kept, 16 S105, 1 new QML test | Sonnet non-cargo fix | 5-10 min | 8 min | 13:00-13:08 |
+| 2026-12-24 | DATA (Sonnet, no cargo): Save asks first for replaced characters (window + API confirm), 5 tests, 04 S110a | Rust/QML fix without cargo | 6-10 min | 5 min | 13:07-13:12 |
