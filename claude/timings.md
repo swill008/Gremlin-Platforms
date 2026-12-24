@@ -22,6 +22,13 @@ a time to the user.
 | Window/module split, pure move with before/after screenshots (to-do 224) | 11 (2026-12-20 SPLIT-*) | about 1/4 of the 60-90 min guesses | 5-15 min a small window or Rust module, 15-35 min a 3,000-6,000-line window |
 | Planning and build chains (re-measured 2026-12-24, work-flow review; replaces the inflated 45-60 min check and 1.9 times chain factor) | J61-FOLLOW, contract fix rounds, wave rows | the earlier rows overstated spans | Sonnet non-cargo fixes and docs 1-4 min; compile check plus the crate suites 10-15 min; a contract with two fix rounds 55-110 min; a wave 50-85 min; a checked item about 2 times its write time on the wall (2026-12-24, work-flow review) |
 | CI on a push | 3 (2026-10-09); 2026-11-23 runs 23-26 min | on target | ~25 min (3 parts, 2026-11-23) |
+**Recheck 2026-12-24 (~40 rows of the trial 8b check and trial 9 assembly):**
+- Agent fix, no cargo (Sonnet): 1-5 min against 3-8 min guesses (about 1/2); a fix + Sonnet check workflow 5-8 min wall.
+- New item kind or design writer (Opus): 20-30 min against 45-90 min guesses (labelled frames 29 min, world core 26 min); with an Opus check + apply round 50-70 min wall.
+- Multi-branch merge with compile + targeted tests + an Opus check + apply (MERGE9, WMERGE, FINALA): 45-75 min wall; a Sonnet merge + suites + Sonnet check (INT9, FINALB): about 20 min.
+- Full four-line Rust suites + QML in a warm folder: 12-15 min; a release build in a warm release folder 4 min, from cold or after big merges 8-15 min; the behaviour suite 2-2.5 min.
+- Live check of a trial build (four checkers + verifiers): 11 min wall; prep docs agents 2-4 min each.
+- Lesson: two cargo test runs at once in one build folder make plugin_elite fail ("Access is denied"): run suites one at a time per folder.
 
 Notes on 2026-12-21 rows: agents' own clock readings were sometimes unreliable
 (several rows say "agent clock unclear" or give a took shorter than the clock
