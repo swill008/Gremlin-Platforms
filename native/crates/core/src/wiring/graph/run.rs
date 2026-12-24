@@ -103,7 +103,8 @@ impl Dispatch {
     /// while one is wanted (06 S196), so a held loop never builds one record without end. Only a
     /// Wait box in a loop (a connection leaving it is a loop return, 16 S79) numbers its sends,
     /// and only the presses: each is the next round of its loop (16 S108). A plain delay's send
-    /// and a loop's closing release are not rounds.
+    /// and a loop's closing release are not rounds. `live` is false for a timer fired at Stop:
+    /// the boxes it reaches write their outputs, and their Logical Device sends are dropped.
     #[allow(
         clippy::too_many_arguments,
         reason = "the emit's whole context, passed on as is"
@@ -117,13 +118,14 @@ impl Dispatch {
         value: &Value,
         properties: &[ActionProperty],
         walk: &Walk,
+        live: bool,
     ) -> bool {
         let Some(b) = self.boxes.get_mut(from.0 as usize) else {
             return false;
         };
         if b.kind != WAIT {
             return self.emit_point(
-                outputs, from, point, event, value, properties, walk, 0, true,
+                outputs, from, point, event, value, properties, walk, 0, live,
             );
         }
         let round = if b.loops_back() && !is_end_value(value.current, false) {
@@ -137,7 +139,7 @@ impl Dispatch {
         let before = std::mem::replace(&mut self.recording, builder.is_some());
         let acted = match builder {
             None => self.emit_point(
-                outputs, from, point, event, value, properties, walk, round, true,
+                outputs, from, point, event, value, properties, walk, round, live,
             ),
             Some(mut builder) => {
                 let probe = walk.start.map(|_| builder.call_begin());
@@ -152,7 +154,7 @@ impl Dispatch {
                     );
                 }
                 let acted = self.emit_point(
-                    outputs, from, point, event, value, properties, walk, round, true,
+                    outputs, from, point, event, value, properties, walk, round, live,
                 );
                 if probe.is_some() {
                     let took = self.run_scope.clock().monotonic().saturating_sub(started);

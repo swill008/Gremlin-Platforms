@@ -44,7 +44,9 @@ pub struct Arrival {
 pub struct ActionContext<'a> {
     pub outputs: &'a mut Outputs,
     pub(super) dispatch: &'a mut Dispatch,
-    /// False for the timers fired at Stop: input is cut, their sends are dropped.
+    /// False for the timers fired at Stop and the boxes their emits reach: input is cut, so
+    /// their requests and Logical Device sends are dropped; their outputs are still written (a
+    /// pulse's release lets go, 06: "fire, or flush_pulses at Stop").
     pub(super) live: bool,
     /// What the boxes before this one set around their emit (16 S10: it travels with it).
     pub(super) properties: Vec<ActionProperty>,
@@ -85,11 +87,10 @@ impl<'a> ActionContext<'a> {
     /// [`current_box`](Self::current_box) gave when the timer was set. What it sends carries
     /// the properties passed down when the timer was set (contract 3.6: an Axis Delta's release
     /// keeps a Smart Toggle's DisableAutoRelease). A Wait box's send is a record of its own, a
-    /// round of its loop when it has one (16 S108).
+    /// round of its loop when it has one (16 S108). From a timer fired at Stop it still reaches
+    /// the outputs (Tempo's, Double Tap's and Axis Delta's pulse release); what the boxes it
+    /// reaches request or send to the Logical Device is dropped.
     pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
-        if !self.live {
-            return false;
-        }
         let properties = self.saved.as_deref().unwrap_or(&self.properties);
         self.dispatch.emit_round(
             self.outputs,
@@ -99,6 +100,7 @@ impl<'a> ActionContext<'a> {
             value,
             properties,
             &self.walk,
+            self.live,
         )
     }
 
@@ -135,6 +137,20 @@ impl<'a> ActionContext<'a> {
     /// How what the box runs for reached it.
     pub fn arrival(&self) -> &Arrival {
         &self.arrival
+    }
+
+    /// Who holds an output through the box running now (06 S191, S193): `own`, the number the
+    /// box's run object holds by, with the binding start the event came through, so each input
+    /// into one shared box (16 S309) holds as a source of its own and the output lets go with
+    /// the last of them. A release comes through its press's start, after a mode change too
+    /// (06 S38), and a Run timer goes on with the start of the event that set it.
+    pub fn hold_source(&self, own: u32) -> u64 {
+        // 0: a run no binding started.
+        let start = self
+            .walk
+            .start
+            .map_or(0, |start| u32::try_from(start + 1).unwrap_or(u32::MAX));
+        (u64::from(own) << 32) | u64::from(start)
     }
 
     /// The mode the program is in now (16 S42), not the mode of the binding's lane.

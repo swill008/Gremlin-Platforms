@@ -545,6 +545,47 @@ fn a_hold_ends_with_its_release_after_a_mode_change() {
     assert!(!on(&rec));
 }
 
+/// Two inputs into ONE shared box (16 S309) are two holders (06 S191), also when one of them
+/// holds from a Run timer: Tempo's long press (on button 1, after its threshold) and button 2
+/// both reach the box "plain", and the button lets go only with the last release, whichever
+/// comes last. The timer's press counts for the start of the event that set it. Fails on
+/// 463e249a6: the box held as one source, so the first release let go.
+#[test]
+fn a_shared_box_held_from_a_timer_and_an_input_lets_go_with_the_last() {
+    use crate::testkit::{action, connects, prop};
+    let tempo = action(
+        "c",
+        "tempo",
+        &format!(
+            "{}{}{}{}",
+            prop("float", "threshold", "0.1"),
+            prop("string", "activate-on", "release"),
+            connects("c", "long", &["plain"]),
+            prop("activation-mode", "activation-mode", "disallowed"),
+        ),
+    );
+    let live = Live::new(&two_inputs("c", &[tempo]), register_containers);
+    live.send(button(1, true));
+    live.advance(200);
+    assert!(on(&live.rec), "the long press holds it");
+    live.send(button(2, true));
+    live.send(button(2, false));
+    assert!(on(&live.rec), "button 1's long press still holds it");
+    live.send(button(1, false));
+    assert!(!on(&live.rec), "nobody holds it");
+
+    live.send(button(2, true));
+    live.send(button(1, true));
+    live.advance(200);
+    live.send(button(2, false));
+    assert!(
+        on(&live.rec),
+        "the long press, set after button 2, still holds it"
+    );
+    live.send(button(1, false));
+    assert!(!on(&live.rec), "nobody holds it at the end");
+}
+
 /// A macro step's release lets go at once; the holder's own release then changes nothing.
 #[test]
 fn a_direct_release_lets_go_and_forgets_the_holds() {
@@ -706,6 +747,65 @@ fn no_hold_outlives_a_pause_or_the_run() {
     w.process_event(button(2, true));
     w.process_event(button(2, false));
     assert!(!on(&rec), "in the next Run");
+}
+
+/// A pulse that Stop's own timers start is let go at Stop too: Axis Delta's pulse waits in a
+/// release-activated Tempo, Stop fires the pulse's release, the Tempo's short pulse presses
+/// vJoy 1 Button 5 and sets its release timer, and Stop fires that one in its next round. The
+/// button ends up and no timer is left for later or for the next Run. Fails on 463e249a6: the
+/// release Stop fired never reached the Tempo (`emit_from` returned at once at Stop), so
+/// nothing was written; and without the rounds (f990eeb2a) the release timer set during Stop
+/// stayed pending and the button stayed down.
+#[test]
+fn a_pulse_started_at_stop_is_let_go_at_stop() {
+    use crate::props::testkit::{profile, root};
+    use crate::testkit::{action, connects, prop};
+    fn register_all(f: &mut ActionFactory) {
+        register_containers(f);
+        crate::axis_delta::register(f);
+    }
+    let both = prop("activation-mode", "activation-mode", "both");
+    let delta = action(
+        "d",
+        "axis-delta",
+        &format!(
+            "{}{}{both}",
+            prop("float", "threshold", "0.3"),
+            connects("d", "positive", &["t"]),
+        ),
+    );
+    let tempo = action(
+        "t",
+        "tempo",
+        &format!(
+            "{}{}{}{}",
+            prop("float", "threshold", "5.0"),
+            prop("string", "activate-on", "release"),
+            connects("t", "short", &["own"]),
+            prop("activation-mode", "activation-mode", "disallowed"),
+        ),
+    );
+    let library = [root("r", "d"), delta, tempo, map("own", "False", "both")];
+    let live = Live::new(&profile(&[("axis", "1", "r")], &library), register_all);
+    live.send(axis(1, 0.0));
+    live.send(axis(1, 0.6));
+    assert!(
+        live.rec.take().is_empty(),
+        "the Tempo waits for the release"
+    );
+    live.stop();
+    assert_eq!(
+        live.rec.take(),
+        [
+            Write::VJoy(1, VJoyWrite::Button(5, true)),
+            Write::VJoy(1, VJoyWrite::Button(5, false)),
+        ],
+        "the short pulse ran at Stop and was let go"
+    );
+    assert!(!on(&live.rec));
+    assert_eq!(lock(&live.wiring).run_scope().pending(), 0);
+    live.advance(200);
+    assert!(live.rec.take().is_empty(), "no timer ran after Stop");
 }
 
 /// The tempo and double tap bodies of the tests below, each with its own slots.

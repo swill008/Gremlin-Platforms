@@ -169,8 +169,12 @@ fn a_property_reaches_two_boxes_on_and_survives_a_timer() {
 }
 
 /// Axis Delta's pulse (`actions/axis_delta.rs`): a press along `out` now, the release 10 ms
-/// later from a plain Run timer with `emit_from`.
+/// later from a plain Run timer with `emit_from`, which Stop fires at once.
 struct Pulse;
+
+pub(super) fn build_pulse(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Pulse)))
+}
 
 impl Action for Pulse {
     fn process(&mut self, event: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
@@ -213,9 +217,6 @@ impl Action for NoAutoReleaseProbe {
 /// plain timer carried only OneEnd, so the release lost DisableAutoRelease.
 #[test]
 fn an_axis_deltas_release_keeps_the_properties_its_press_had() {
-    fn pulse(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
-        Ok(Some(Box::new(Pulse)))
-    }
     fn probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
         Ok(Some(Box::new(NoAutoReleaseProbe)))
     }
@@ -232,7 +233,7 @@ fn an_axis_deltas_release_keeps_the_properties_its_press_had() {
     );
     let mut f = factory();
     f.register("holder", super::build::build_holder);
-    f.register("pulse", pulse);
+    f.register("pulse", build_pulse);
     f.register("probe", probe);
     let (w, clock, t, r) = on_input_thread_with(&p, &f);
     lock(&w).process_event(button(1, true));
