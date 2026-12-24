@@ -12,7 +12,7 @@ use super::*;
 use crate::flow::frames::{self, Frame};
 
 /// Button 1 (Default) → Smart Toggle.
-const PROFILE: &str = r#"<profile version="17"><inputs><input>
+const PROFILE: &str = r#"<profile version="17"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><inputs><input>
 <device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type>
 <mode>Default</mode><input-id>1</input-id>
 <binding id="s1"><behavior>button</behavior><connect id="c1" to="b1"/></binding></input></inputs>
@@ -28,7 +28,7 @@ fn model() -> ProfileModel {
 fn step<R>(
     m: &mut ProfileModel,
     label: &str,
-    f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
+    f: impl FnOnce(&mut ProfileModel) -> std::result::Result<R, Refusal>,
 ) -> R {
     m.record_step(StepPlace::FlowEditor, StepKind::Move, label, f)
         .unwrap()
