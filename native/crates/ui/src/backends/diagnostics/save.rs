@@ -7,7 +7,7 @@
 //! pictures through their bounded hop, the chosen files found by their time, a trace-first save's
 //! trace, then Running now), so the window only shows progress and stays responsive. Then the
 //! zip's texts are read once, checked and written as checked
-//! ([`gremlin_os_win::diagnostics::save_checked`]); the save goes ahead whatever the check finds.
+//! ([`gremlin_os_win::diagnostics::save_checked_files`]); the save goes ahead whatever the check finds.
 
 use std::path::Path;
 

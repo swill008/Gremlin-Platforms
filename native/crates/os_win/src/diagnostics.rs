@@ -12,7 +12,7 @@
 //!
 //! [`collect_parts`] asks the program, through [`DiagSource`], for what the zip holds (its reads
 //! are safe off the window's thread; what that thread owns is read through a bounded hop);
-//! [`write_plan_zip`] and [`save_checked`] read the files and write the zip, on a worker.
+//! [`save_checked_files`] reads the files and writes the zip, on a worker.
 //!
 //! Notes:
 //! * What the running program holds (`util`, `trace`, `window_state`, the open
@@ -71,9 +71,9 @@ pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
 pub use suggest::{entry_estimate, suggested, zip_estimate, ZIP_END_BYTES};
 pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
-pub use zip_write::{
-    save_checked, save_checked_files, write_plan_zip, write_zip_limited, CheckedSave,
-};
+#[cfg(test)]
+use zip_write::{write_plan_zip, write_zip_limited};
+pub use zip_write::{save_checked_files, CheckedSave};
 
 pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
@@ -900,6 +900,18 @@ fn read_error(path: &Path, error: &io::Error, style: OsStyle) -> String {
     format!("{}: {}", shown(path), os_strerror(error, style))
 }
 
+/// At most `max` bytes of `file`, whose size was read as `size`: its last `max` when `size` is
+/// over `max`. A log that grew after the size was read is cut at `max` all the same (01 S251:
+/// a row never holds more than the cap).
+fn read_tail<R: Read + Seek>(file: &mut R, size: u64, max: u64) -> io::Result<Vec<u8>> {
+    if size > max {
+        file.seek(SeekFrom::Start(size - max))?;
+    }
+    let mut data = Vec::new();
+    file.take(max).read_to_end(&mut data)?;
+    Ok(data)
+}
+
 /// The file as text (`errors="replace"`); a file over `max` bytes as its
 /// last `max` bytes with a line saying so.
 fn read_text(path: &Path, max: u64) -> Result<String, (io::Error, OsStyle)> {
@@ -907,13 +919,7 @@ fn read_text(path: &Path, max: u64) -> Result<String, (io::Error, OsStyle)> {
         .map_err(|e| (e, OsStyle::WinError))?
         .len();
     let mut file = std::fs::File::open(path).map_err(|e| (e, OsStyle::Errno))?;
-    if size > max {
-        file.seek(SeekFrom::Start(size - max))
-            .map_err(|e| (e, OsStyle::Errno))?;
-    }
-    let mut data = Vec::new();
-    file.read_to_end(&mut data)
-        .map_err(|e| (e, OsStyle::Errno))?;
+    let data = read_tail(&mut file, size, max).map_err(|e| (e, OsStyle::Errno))?;
     let text = String::from_utf8_lossy(&data).into_owned();
     if size > max {
         let kept = max / 1024;

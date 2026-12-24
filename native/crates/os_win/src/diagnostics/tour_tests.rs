@@ -141,6 +141,7 @@ fn tree() -> Vec<PartFiles> {
             label: "Report",
             fixed: true,
             files: vec![row("README.txt", "Text", 10, false)],
+            problem: None,
         },
         PartFiles {
             id: "logs",
@@ -151,12 +152,14 @@ fn tree() -> Vec<PartFiles> {
                 row("logs/system.log.1", "Older log", 1000, true),
                 row("logs/system-before-2026-12-22.log", "Older log", 1000, true),
             ],
+            problem: None,
         },
         PartFiles {
             id: "screenshots",
             label: "Shots",
             fixed: false,
             files: vec![row("screenshots/a.png", "Picture", 5, false)],
+            problem: None,
         },
     ]
 }
@@ -1062,4 +1065,109 @@ fn a_log_that_vanished_since_the_list_is_left_out_of_the_zip() {
     let texts = entries(&plan, MAX_LOG_BYTES).expect("the save still works");
     assert!(texts.iter().any(|(n, _)| n == "logs/stays.log"));
     assert!(!texts.iter().any(|(n, _)| n == "logs/gone.log"));
+}
+
+/// A-DIAG-1 (01 S251: a row never holds more than 8 MB). Fails on the old code: `read_tail` did
+/// not exist, and the read it was cut from ran `read_to_end` after the seek, so a log that grew
+/// after its size was read came back whole.
+#[test]
+fn a_log_that_grew_after_the_size_read_is_still_cut_at_the_cap() {
+    let grown: Vec<u8> = (0..3000u32).map(|i| (i % 251) as u8).collect();
+    // The size read said 1000; by the read the file was 3000. The last `max` bytes of the 1000.
+    let mut file = std::io::Cursor::new(grown.clone());
+    let data = read_tail(&mut file, 1000, 500).expect("read");
+    assert_eq!(data.len(), 500);
+    assert_eq!(data, grown[500..1000]);
+    // A file under the cap whose size was read short is cut at the cap too.
+    let mut file = std::io::Cursor::new(grown.clone());
+    let data = read_tail(&mut file, 100, 500).expect("read");
+    assert_eq!(data.len(), 500);
+    // A file that did not grow is read whole.
+    let mut file = std::io::Cursor::new(grown[..300].to_vec());
+    assert_eq!(read_tail(&mut file, 300, 500).expect("read"), grown[..300]);
+}
+
+/// A-DIAG-5. Fails on the old code: `PartFiles` had no `problem`, and `logs_rows` turned a
+/// folder that couldn't be read into an empty list with `unwrap_or_default`.
+#[test]
+fn an_unreadable_logs_folder_is_told_by_the_listing() {
+    let dir = Path::new("C:/data/logs");
+    let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+    let why = file_rows::sorted_paths(dir, Err(denied)).expect_err("a problem, not an empty list");
+    assert!(why.contains("C:\\data\\logs"), "{why}");
+    let sorted = file_rows::sorted_paths(
+        dir,
+        Ok(vec![PathBuf::from("b.log"), PathBuf::from("A.log")]),
+    )
+    .expect("sorted");
+    assert_eq!(sorted, [PathBuf::from("A.log"), PathBuf::from("b.log")]);
+    // A folder that reads has no problem.
+    let tmp = temp("readable_logs");
+    let found = files_by_part(&plan_in(&tmp));
+    assert!(found.iter().all(|p| p.problem.is_none()));
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+/// A-DIAG-7 (c): a log over the 8 MB cap lists the cap's size, the part the zip takes. Fails on
+/// the old code only if the cap is dropped from the row; it pins what no test did.
+#[test]
+fn a_log_over_the_cap_lists_the_capped_size() {
+    let dir = temp("over_cap");
+    let big = std::fs::File::create(dir.join("logs").join("big.log")).expect("log");
+    big.set_len(MAX_LOG_BYTES + 1024 * 1024).expect("sparse");
+    drop(big);
+    let found = files_by_part(&plan_in(&dir));
+    let logs = found.iter().find(|p| p.id == "logs").expect("logs");
+    let row = logs
+        .files
+        .iter()
+        .find(|f| f.name == "logs/big.log")
+        .expect("row");
+    assert_eq!(row.bytes, MAX_LOG_BYTES);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A-DIAG-7 (a): the tree's estimate against a real zip. A wrong ratio in `packed` (the old
+/// tests used hand-set sizes and a hand-written answer) fails here: the real zip must be no
+/// bigger than the estimate, and the estimate no more than half as big again.
+#[test]
+fn the_estimate_covers_the_real_zip_for_logs_and_gmaps() {
+    let dir = temp("estimate");
+    let line = "2026-12-23 08:59:12 INFO input: button 3 pressed on device 0, mode Default\n";
+    let log = line.repeat(2 * 1024 * 1024 / line.len());
+    std::fs::write(dir.join("logs").join("system.log"), &log).expect("log");
+    // A device export is a zip already: bytes that do not shrink.
+    let mut seed = 0x1234_5678_u32;
+    let gmap: Vec<u8> = (0..1024 * 1024)
+        .map(|_| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 24) as u8
+        })
+        .collect();
+    let mut plan = plan_in(&dir);
+    plan.exports = vec![("Stick".into(), Ok(gmap))];
+    let rows: Vec<FileRow> = files_by_part(&plan)
+        .into_iter()
+        .flat_map(|p| p.files)
+        .collect();
+    let estimate = zip_estimate(&rows);
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    let dest = dir.join("real.zip");
+    let stamp = crate::process_paths::LocalTime {
+        year: 2026,
+        month: 12,
+        day: 23,
+        hour: 9,
+        minute: 0,
+        second: 0,
+        microsecond: 0,
+    };
+    super::zip_write::write_entries(&plan, &texts, &dest, &stamp).expect("written");
+    let real = std::fs::metadata(&dest).expect("zip").len();
+    assert!(real <= estimate, "real {real} over the estimate {estimate}");
+    assert!(
+        estimate * 2 <= real * 3,
+        "the estimate {estimate} is over 1.5 times the real {real}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

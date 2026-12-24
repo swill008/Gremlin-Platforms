@@ -215,6 +215,12 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
     // On this worker, never on the window's thread.
     plan.read_running_now(backend.source.as_ref());
     let found = diagnostics::files_by_part(&plan);
+    // The logs folder can't be read: the zip can't be written with it either, so the list says
+    // so (A-DIAG-5) rather than showing a tree with no log files.
+    if let Some(why) = found.iter().find_map(|p| p.problem.as_deref()) {
+        log::error!("Diagnostics: list failed: {why}");
+        return Listing::failure(&format!("The files couldn't be listed: {why}."));
+    }
     let (parts, suggested) = tree_parts(backend, &found);
     Listing {
         parts,
