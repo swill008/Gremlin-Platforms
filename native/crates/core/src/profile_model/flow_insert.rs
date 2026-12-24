@@ -333,6 +333,7 @@ impl ProfileModel {
             shown: Shown::Everything,
             placed: &placed,
             lanes: &lanes,
+            heights: &Default::default(),
         });
         let drawn = *laid.places.get(id)?;
         laid.saved_place(id, drawn)

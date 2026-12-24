@@ -67,6 +67,7 @@ impl<'a> PictureSource<'a> {
             },
             placed: &self.placed,
             lanes: &self.lanes,
+            heights: &Default::default(),
         });
         let gates = gates_in(
             self.graph,

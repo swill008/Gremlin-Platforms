@@ -745,6 +745,7 @@ impl FlowEditor {
                 shown: chart::shown_of(doc, &view),
                 placed: &placed,
                 lanes: &lanes,
+                heights: &Default::default(),
             };
             let ids: Option<Vec<&str>> = which
                 .as_ref()

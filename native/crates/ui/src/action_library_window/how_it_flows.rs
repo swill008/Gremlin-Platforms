@@ -67,6 +67,7 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &Default::default(),
     });
 
     let (box_badges, end_badges, notes) = badges(flow);
