@@ -208,6 +208,13 @@ function finishSetupDrop(control, target) {
                                                  target: target.target } }
 }
 
+// Whether a box move hands over to the selection's system drag (16 S205): the move has started,
+// something is selected and the pointer has left the chart (outside), so the drop can land on
+// Mine. Inside the chart a drag keeps moving the boxes (16 S96).
+function handsOver(state, selected, outside) {
+    return state.kind === "move" && state.started && selected > 0 && !!outside
+}
+
 // What a left press on `hit` (flow_cull.js hitAt) starts: {drag, call}, the
 // call a select the press runs at once (or null). A press on a point draws a
 // connection (greyed while the profile runs, 16 S92); on a box or a control's

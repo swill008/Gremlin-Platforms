@@ -40,6 +40,8 @@ Item {
     // A Setup control row's drag (16 S204, D-Q7 a): an in-window drag whose source carries
     // `setupControl` = {device, control} (FlowSetupPanel.qml); the data type is only a key.
     readonly property string setupKey: "application/x-gremlin-setup-control"
+    // The selected boxes' system drag (16 S205), started when a box move leaves the chart.
+    readonly property alias selectionDrag: _selectionDrag
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
     readonly property var layout: Cull.layoutOf(chart)
@@ -306,7 +308,15 @@ Item {
             }
             _setDrag = s
         } else if (drag.kind === "move") {
-            _setDrag = FlowDrag.moveTo(drag, wx, wy)
+            var moved = FlowDrag.moveTo(drag, wx, wy)
+            // Off the chart the selected boxes become a system drag for Mine's headings (16 S205):
+            // no box.move runs, the canvas lets go of its own drag.
+            if (FlowDrag.handsOver(moved, selection.boxIds.length, _outside(wx, wy))) {
+                _setDrag = FlowDrag.idle()
+                _selectionDrag.start(selection.boxIds)
+                return
+            }
+            _setDrag = moved
         } else if (drag.kind === "band") {
             _setDrag = FlowDrag.bandTo(drag, wx, wy)
         }
@@ -442,6 +452,13 @@ Item {
 
     function _toWorld(vx, vy) {
         return { x: (vx + _view.contentX) / zoom, y: (vy + _view.contentY) / zoom }
+    }
+
+    // Whether a chart place (wx, wy) is outside the chart's view.
+    function _outside(wx, wy) {
+        var vx = wx * zoom - _view.contentX
+        var vy = wy * zoom - _view.contentY
+        return vx < 0 || vy < 0 || vx > _view.width || vy > _view.height
     }
 
     function _recull(force) {
@@ -712,6 +729,11 @@ Item {
             if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y))
                 drop.accept()
         }
+    }
+
+    // The selected boxes' drag off the chart (S205); started by dragTo.
+    FlowSelectionDrag {
+        id: _selectionDrag
     }
 
     FlowCanvasTips {

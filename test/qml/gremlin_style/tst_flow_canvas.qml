@@ -569,6 +569,50 @@ TestCase {
         compare(win.calls.length, 0)
     }
 
+    // 16 S205 (source): with boxes selected, pressing one and moving it off the chart starts
+    // FlowSelectionDrag (one system drag, MIME application/x-gremlin-flow-selection, the selected
+    // ids); the boxes are not moved. Inside the chart the same move still moves the boxes (S96),
+    // and with nothing selected no drag starts. The drag runs as Qt's own in this window
+    // (`system` false): a system drag can't be driven offscreen (contract D risk 1).
+    // Fails on f8c8078d3: no FlowSelectionDrag.
+    function test_selected_boxes_start_a_selection_drag() {
+        var mime = "application/x-gremlin-flow-selection"
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        var m = mouse()
+        mousePress(m, 704, 68)                     // Tempo, selected with Smart Toggle
+        mouseMove(m, 720, 80, 0, Qt.LeftButton)
+        mouseMove(m, 760, 90, 0, Qt.LeftButton)
+        verify(!sd.active)                         // still on the chart: it moves the boxes
+        mouseMove(m, 760, -10, 0, Qt.LeftButton)   // off the chart
+        verify(sd.active)
+        compare(sd.Drag.keys, [mime])
+        compare(JSON.parse(sd.Drag.mimeData[mime]), { boxes: ["b1", "b2"] })
+        compare(sd.payload, { boxes: ["b1", "b2"] })
+        mouseRelease(m, 760, -10)
+        sd.stop()
+        compare(callsOf("box.move").length, 0)
+        verify(!win.canvas.drag.kind)
+    }
+
+    function test_no_selection_drag_without_a_selection_or_inside_the_chart() {
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        // Nothing selected: a press on empty chart is a band, which never becomes a drag.
+        dragPath(500, 300, 600, -10, false)
+        verify(!sd.active)
+        mouseRelease(mouse(), 600, -10)
+        // A box moved inside the chart is a move, not a drag.
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        dragPath(704, 68, 740, 100, true)
+        verify(!sd.active)
+        compare(callsOf("box.move").length, 1)
+        // A start with nothing to carry starts none.
+        verify(!sd.start([]))
+        verify(!sd.active)
+    }
+
     // ---- the live layer (16 S105, S107-S113) ----------------------------------
 
     function test_lights_fade_after_2_s_and_a_new_record_replaces_the_old() {
