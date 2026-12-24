@@ -43,7 +43,7 @@ impl MemoryRule {
 /// ONE-TIME (OT-8): true when the old Condition `id` changed the value that the actions after it
 /// got: a value changer anywhere in its lists, also through a Condition inside (a Condition passed
 /// the value it was given on to its list). Connections give every branch its own copy (16 S17),
-/// and a Condition may run neither list, so that can't be kept as connections.
+/// so the actions after such a Condition follow the end of each branch (`carry`, 16 S314).
 pub(super) fn leaks_out_of_condition(library: &OldLibrary<'_>, id: &str, depth: usize) -> bool {
     let Some(action) = library.get(id) else {
         return false;
