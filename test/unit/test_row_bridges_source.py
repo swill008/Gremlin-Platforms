@@ -100,6 +100,24 @@ def test_the_base_declares_the_three_row_calls() -> None:
     assert "self.read(|e| e.can_delete(&key))" in hardware
 
 
+
+def test_the_base_declares_row_input_for_the_row_drop() -> None:
+    """16 S146 (contract D 3.8): the base declares `rowInput(row)`, which RowLibraryDrop's
+    Fits check reads (`tree.layout.rowInput(index)`), as a driver call like the other row
+    calls; the page models inherit it. Fails on the base: no bridge had it, so the row drop
+    refused every item."""
+    base = _read(_BRIDGES[0])
+    line = "fn row_input(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;"
+    assert re.search(r"#\[qinvokable\]\s+" + re.escape(line), base), line
+    assert "BaseCall::RowInput(i64::from(row))" in base
+    for path in _BRIDGES[1:]:
+        assert "row_input" not in _read(path), f"{path} declares row_input again"
+    qt_base = _read(_UI + "src/binding_pages/qt_base.rs")
+    assert 'Self::RowInput(_) => "rowInput"' in qt_base
+    assert "e.row_input(r)" in qt_base
+    drop = (_ROOT / "qml" / "RowLibraryDrop.qml").read_text(encoding="utf-8")
+    assert "tree.layout.rowInput(row.index)" in drop
+
 def test_the_base_wakes_a_page_restore_on_the_qt_thread() -> None:
     """16 S88, B1: an Undo or Redo of a page step writes the layout into the place's
     backend and sends its redraw notice; the driver listens with the base's wake (a

@@ -2,10 +2,12 @@
 
 //! The pages' row calls (3.16; 16 S134, S135, S147, S149): **Edit in Flow Editor** (what
 //! `Main.openBindingFlowEditor` needs), the row menu's **Insert** kinds, and Insert itself (one
-//! step "Insert <action>" on the one Undo list). ROWS-BRIDGE exposes them as `editInFlow`,
-//! `insertKinds` and `insertItem`; each takes a row index.
+//! step "Insert <action>" on the one Undo list), and what the row's control passes for the
+//! Action Library row drop (16 S146). ROWS-BRIDGE exposes them as `editInFlow`, `insertKinds`,
+//! `insertItem` and `rowInput`; each takes a row index.
 
 use gremlin_core::action_registry;
+use gremlin_core::event::InputType;
 use gremlin_core::profile_model::refusal::PROFILE_RUNNING;
 use gremlin_core::profile_model::{normalize_uuid, StepKind};
 use serde_json::json;
@@ -55,6 +57,21 @@ impl<P: Page> ControlLayout<P> {
         serde_json::to_string(&offered).unwrap_or_default()
     }
 
+    /// `rowInput(row)`: what the row's control passes in the shown mode, as an Action Library
+    /// item's `fits` names it (contract D 3.8): `"button"`, `"axis"` or `"hat"`, its first
+    /// binding's Treat as, else the control's own type; a key passes as a button. `""` for a
+    /// group row and for a type outside these three, so the row drop's Fits check refuses
+    /// (16 S146; `flowEditor.flow.insert` makes the final check). Read only.
+    pub fn row_input(&self, row: usize) -> String {
+        let Some(item) = self.row_item(row) else {
+            return String::new();
+        };
+        let passed = self
+            .page
+            .passed_type(&self.guid(), item.kind, item.id, &self.mode);
+        fits_word(passed).to_owned()
+    }
+
     /// `insertItem(row, tag)`: a box of kind `tag` added to the control's binding in the shown
     /// mode, connected from its first binding after its other connections, the binding made
     /// when there is none, as one step "Insert <action>" (16 S134). "" when done, else the
@@ -88,6 +105,17 @@ impl<P: Page> ControlLayout<P> {
                 e.detail().to_owned()
             }
         }
+    }
+}
+
+/// The word an Action Library item's `fits` uses for what a control passes: a key passes as a
+/// button; a type outside button, axis and hat has none ("").
+pub(super) fn fits_word(passed: InputType) -> &'static str {
+    match passed {
+        InputType::JoystickButton | InputType::Keyboard => "button",
+        InputType::JoystickAxis => "axis",
+        InputType::JoystickHat => "hat",
+        InputType::Mouse | InputType::VirtualButton | InputType::Invalid => "",
     }
 }
 

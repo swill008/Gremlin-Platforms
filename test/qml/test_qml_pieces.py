@@ -64,7 +64,7 @@ _AT_LEAST = {
     "gremlin_style/tst_osc_feedback_copies.qml": 3,
     "gremlin_style/tst_rig_delete_spine.qml": 2,
     "gremlin_style/tst_row_clicks.qml": 2,
-    "gremlin_style/tst_row_library_drop.qml": 6,
+    "gremlin_style/tst_row_library_drop.qml": 7,
     "gremlin_style/tst_scroll_bar.qml": 5,
     "gremlin_style/tst_scroll_room.qml": 10,
     "gremlin_style/tst_search_box.qml": 10,

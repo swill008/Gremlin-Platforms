@@ -232,20 +232,6 @@ impl RustLayoutProfile {
         let key = to_core(real?);
         self.run(|model| model.input(&key).is_some().then(|| f(model, &key)))?
     }
-
-    /// The input type what reaches the control's first binding is (its Treat as), else the
-    /// control's own type: what an Insert on the row offers and makes boxes for (16 S134).
-    fn passed_type(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
-        let key = CoreKey::new(guid, kind, core_id(kind, id), mode);
-        self.run(|model| {
-            model
-                .input(&key)
-                .and_then(|i| i.bindings.first())
-                .and_then(|b| InputType::from_name(&b.behavior).ok())
-        })
-        .flatten()
-        .unwrap_or(kind)
-    }
 }
 
 /// The notes the pages show beside the profile questions: the pages' own backends
@@ -399,6 +385,20 @@ impl ProfileAccess for RustLayoutProfile {
         crate::action_editor_backend::installed().map_or_else(CreateEnv::default, |backend| {
             backend.new_box_env(tag, passed)
         })
+    }
+
+    /// The input type what reaches the control's first binding is (its Treat as), else the
+    /// control's own type: what an Insert on the row offers and makes boxes for (16 S134).
+    fn passed_type(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
+        let key = CoreKey::new(guid, kind, core_id(kind, id), mode);
+        self.run(|model| {
+            model
+                .input(&key)
+                .and_then(|i| i.bindings.first())
+                .and_then(|b| InputType::from_name(&b.behavior).ok())
+        })
+        .flatten()
+        .unwrap_or(kind)
     }
 
     fn edit_step(
