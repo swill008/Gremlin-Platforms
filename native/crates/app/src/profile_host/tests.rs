@@ -1393,6 +1393,9 @@ fn a_move_alone_writes_no_recovery_copy_and_no_history_entry() {
     let path = w.dir.0.join("moved.xml");
     std::fs::write(&path, placed_profile()).unwrap();
     w.host.load(&path).unwrap();
+    // A first save puts the hand-written file in the program's own form, so the saves below
+    // differ from the file on disk only by what the test changes.
+    w.host.save(&path).unwrap();
     w.host.keep_recovery_copy();
     assert!(copies(&w).is_empty());
     w.host
