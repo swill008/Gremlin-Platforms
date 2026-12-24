@@ -23,6 +23,7 @@ struct Chart {
     graph: FlowGraph,
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
+    heights: HashMap<BoxId, i32>,
 }
 
 impl Chart {
@@ -32,6 +33,7 @@ impl Chart {
             graph: FlowGraph::of(&profile),
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
+            heights: HashMap::new(),
             profile,
         }
     }
@@ -43,6 +45,7 @@ impl Chart {
             shown: Shown::Everything,
             placed: &self.placed,
             lanes: &self.lanes,
+            heights: &self.heights,
         }
     }
 }

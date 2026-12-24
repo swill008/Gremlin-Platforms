@@ -401,7 +401,11 @@ pub fn found_json(device: &str, control: &str) -> Value {
 /// The key of a record's control, "<device>/<control>": the Setup tree's row id (`setup.rs`), so
 /// the tree lights the row of a lit control (D-16-LIGHTS-PER-CONTROL).
 pub fn control_key(record: &PathRecord) -> String {
-    format!("{}/{}", normalize_uuid(&record.device), record.control.trim())
+    format!(
+        "{}/{}",
+        normalize_uuid(&record.device),
+        record.control.trim()
+    )
 }
 
 /// One control's lights: the records they show (a press, a tap's press and release, and a box's

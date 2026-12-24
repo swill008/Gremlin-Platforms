@@ -436,6 +436,7 @@ fn lay_out_in_order(input: &LayoutInput) -> (Laid, Vec<BoxId>) {
 mod tests;
 #[cfg(test)]
 mod tests_central;
+#[cfg(test)]
 mod tests_items;
 #[cfg(test)]
 mod tests_loop_backs;

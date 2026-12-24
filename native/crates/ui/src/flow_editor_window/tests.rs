@@ -997,7 +997,9 @@ fn lights_keep_only_the_newest_record() {
     assert_eq!(lights["event"], "release");
     assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
     assert_eq!(
-        parsed(&ed.lights_json())["controls"].as_array().map(Vec::len),
+        parsed(&ed.lights_json())["controls"]
+            .as_array()
+            .map(Vec::len),
         Some(1),
         "one control, one set of lights"
     );

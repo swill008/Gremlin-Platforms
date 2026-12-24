@@ -18,8 +18,8 @@ use gremlin_core::binding_summary;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::health::Facts;
-use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::modules::{Claim, Kind};
+use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::profile_xml::{self, Profile};
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::path_record::{
@@ -933,7 +933,10 @@ fn a_press_and_a_release_of_different_controls_never_join() {
     }
     let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
-    status_of(&lit, "Last press and release: Button 3 \u{2192} vJoy 1 Button 5 in ");
+    status_of(
+        &lit,
+        "Last press and release: Button 3 \u{2192} vJoy 1 Button 5 in ",
+    );
     let all = parsed(&ed.lights_json());
     assert_eq!(lit_boxes(&all["controls"][0]), ["s4", "p5"], "{all}");
 }
@@ -1225,8 +1228,16 @@ fn two_controls_pressed_together_both_stay_lit() {
             .map(|c| c["key"].as_str().unwrap_or_default().to_owned())
             .collect()
     };
-    assert_eq!(keys(&all), [key_of("button 3"), key_of("button 4")], "{all}");
-    assert_eq!(lit_boxes(&all["controls"][0]), ["s3", "t3", "st3", "v5"], "{all}");
+    assert_eq!(
+        keys(&all),
+        [key_of("button 3"), key_of("button 4")],
+        "{all}"
+    );
+    assert_eq!(
+        lit_boxes(&all["controls"][0]),
+        ["s3", "t3", "st3", "v5"],
+        "{all}"
+    );
     assert_eq!(lit_boxes(&all["controls"][1]), ["s4", "p5"], "{all}");
     assert!(
         all["controls"][0]["n"].as_u64() < all["controls"][1]["n"].as_u64(),
@@ -1238,8 +1249,16 @@ fn two_controls_pressed_together_both_stay_lit() {
     env.step(Duration::from_millis(600));
     ed.live(LiveNews::Path(records[2].clone()), env.stamp());
     let all = parsed(&ed.lights_json());
-    assert_eq!(keys(&all), [key_of("button 4"), key_of("button 3")], "{all}");
-    assert_eq!(lit_boxes(&all["controls"][0]), ["s4", "p5"], "Button 4's stay: {all}");
+    assert_eq!(
+        keys(&all),
+        [key_of("button 4"), key_of("button 3")],
+        "{all}"
+    );
+    assert_eq!(
+        lit_boxes(&all["controls"][0]),
+        ["s4", "p5"],
+        "Button 4's stay: {all}"
+    );
     assert_eq!(lit_boxes(&all["controls"][1]), ["s3", "t3", "st3"], "{all}");
     status_of(&all, "Last release: Button 3 in ");
 }
@@ -1275,12 +1294,19 @@ fn an_axis_move_names_itself_only_2_s_after_a_press() {
     ed.live(LiveNews::Path(press(vec![tempo])), env.stamp());
     let pressed = parsed(&ed.status_json())["last"].clone();
     assert!(
-        pressed.as_str().unwrap_or_default().starts_with("Last press: Button 1 "),
+        pressed
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("Last press: Button 1 "),
         "{pressed}"
     );
     env.step(Duration::from_secs(1));
     ed.live(LiveNews::Path(moved()), env.stamp());
-    assert_eq!(parsed(&ed.status_json())["last"], pressed, "a move 1 s after the press");
+    assert_eq!(
+        parsed(&ed.status_json())["last"],
+        pressed,
+        "a move 1 s after the press"
+    );
     assert_eq!(parsed(&ed.lights_json())["status"], pressed);
     assert_eq!(newest(&ed)["event"], "move", "the move lights its own path");
     env.step(Duration::from_millis(1100));

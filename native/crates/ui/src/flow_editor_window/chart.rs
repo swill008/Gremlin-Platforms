@@ -542,7 +542,14 @@ pub fn build_with(
     members.sort_by(|a, b| a.0.cmp(b.0));
     for (id, place) in members {
         let height = heights.get(id).copied().unwrap_or(BOX.h);
-        items.push((id.clone(), *place, Size { w: BOX.w, h: height }));
+        items.push((
+            id.clone(),
+            *place,
+            Size {
+                w: BOX.w,
+                h: height,
+            },
+        ));
         if !saved.contains_key(id) && !first.contains_key(id) {
             if let Some(kept) = laid.saved_place(id, *place) {
                 fresh.push((id.clone(), kept));

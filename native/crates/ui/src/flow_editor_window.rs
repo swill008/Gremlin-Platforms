@@ -34,6 +34,7 @@ mod tests_boxes_card;
 mod tests_central;
 #[cfg(test)]
 mod tests_control_values;
+#[cfg(test)]
 mod tests_items;
 #[cfg(test)]
 mod tests_library;
