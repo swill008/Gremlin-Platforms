@@ -298,6 +298,10 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn move_binding(self: Pin<&mut FlowEditor>, start: &QString, earlier: bool) -> QString;
+        /// Why Move Earlier / Move Later can't move the binding among its control's; "" when
+        /// it can.
+        #[qinvokable]
+        fn binding_move_reason(self: &FlowEditor, start: &QString, earlier: bool) -> QString;
         #[qinvokable]
         fn lane_title(self: &FlowEditor, mode: &QString, shown: i32) -> QString;
         #[qinvokable]
@@ -947,6 +951,11 @@ impl qobject::FlowEditor {
     fn move_binding(self: Pin<&mut Self>, start: &QString, earlier: bool) -> QString {
         let start = start.to_string();
         self.step(|r| r.move_binding(&start, earlier))
+    }
+
+    fn binding_move_reason(&self, start: &QString, earlier: bool) -> QString {
+        let start = start.to_string();
+        qs(&self.read(|r| r.binding_move_reason(&start, earlier)))
     }
 
     fn lane_title(&self, mode: &QString, shown: i32) -> QString {

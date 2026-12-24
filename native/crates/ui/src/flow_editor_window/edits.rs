@@ -731,9 +731,47 @@ impl FlowEditor {
         }
     }
 
+    /// Why Move Earlier (or Move Later) can't move the binding (16 S21): it is already the
+    /// first (or last) of its control's bindings in its mode. "" when it can move, or when no
+    /// binding has the start (the move itself answers that). Pure: it makes no Undo step.
+    pub fn binding_move_reason(&self, start: &str, earlier: bool) -> String {
+        self.read(|m| {
+            let graph = FlowGraph::of(m.document());
+            let starts = graph.starts();
+            let Some(s) = starts.iter().find(|s| s.start == start) else {
+                return String::new();
+            };
+            let ns = starts
+                .iter()
+                .filter(|o| {
+                    o.device == s.device
+                        && o.input_type == s.input_type
+                        && o.input_id == s.input_id
+                        && o.mode == s.mode
+                })
+                .map(|o| o.n);
+            let edge = if earlier { ns.min() } else { ns.max() };
+            if edge == Some(s.n) {
+                if earlier {
+                    "It is already the first binding."
+                } else {
+                    "It is already the last binding."
+                }
+                .to_owned()
+            } else {
+                String::new()
+            }
+        })
+        .unwrap_or_default()
+    }
+
     /// The control box's right-click Move Earlier / Move Later (16 S21): among that control's
-    /// bindings in its mode.
+    /// bindings in its mode. At the ends it is refused with the reason and makes no Undo step.
     pub fn move_binding(&mut self, start: &str, earlier: bool) -> String {
+        let reason = self.binding_move_reason(start, earlier);
+        if !reason.is_empty() {
+            return self.refuse(reason);
+        }
         let found = self.read(|m| {
             let graph = FlowGraph::of(m.document());
             graph

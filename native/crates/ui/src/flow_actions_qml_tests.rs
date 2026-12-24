@@ -174,8 +174,9 @@ Item {
     tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
 }
 
-/// Move Earlier / Move Later on a connection (16 S21): the editor's `connectionMoveReason`
-/// says "" or why; the stand-in editor knows c1 (first) and c2 (last) of one point.
+/// Move Earlier / Move Later on a connection and on a control box (16 S21): the editor's
+/// `connectionMoveReason` and `bindingMoveReason` say "" or why; the stand-in editor knows c1
+/// (first) and c2 (last) of one point, and s1 (first) and s2 (last) of one control's bindings.
 fn moves_qml() -> String {
     let tpl = r#"
 import QtQuick
@@ -190,6 +191,14 @@ Item {
         id: _editor
         property bool running: false
         property string selectionJson: '{"boxes":[],"connections":[]}'
+        function bindingMoveReason(start, earlier) {
+            if (start === "s1" && earlier)
+                return "It is already the first binding."
+            if (start === "s2" && !earlier)
+                return "It is already the last binding."
+            return ""
+        }
+        function moveBinding(start, earlier) { return "" }
         function connectionMoveReason(id, earlier) {
             if (id === "c1" && earlier)
                 return "It is already the first connection."
@@ -207,6 +216,10 @@ Item {
 
     Component.onCompleted: result = run()
 
+    function oneBinding(action, s) {
+        var ran = Commands.runAction("Binding Flow Editor", action, { binding: s })
+        return action.replace("flowEditor.", "") + " " + s + " " + JSON.stringify(ran)
+    }
     function one(action, c) {
         var ran = Commands.runAction("Binding Flow Editor", action, { connection: c })
         return action.replace("flowEditor.connection.", "") + " " + c + " "
@@ -218,8 +231,11 @@ Item {
         var lines = []
         lines.push(one("flowEditor.connection.moveEarlier", "c1"))
         lines.push(one("flowEditor.connection.moveLater", "c2"))
+        lines.push(oneBinding("flowEditor.binding.moveEarlier", "s1"))
+        lines.push(oneBinding("flowEditor.binding.moveLater", "s2"))
         _editor.running = true
         lines.push(one("flowEditor.connection.moveEarlier", "c2"))
+        lines.push(oneBinding("flowEditor.binding.moveEarlier", "s2"))
         Commands.closeWindow(token)
         return lines.join("\n")
     }
@@ -405,6 +421,24 @@ fn a_connection_already_first_or_last_cant_move() {
     );
     assert!(
         got.contains(r#"moveEarlier c2 {"ran":false,"reason":"The profile is running."}"#),
+        "{got}"
+    );
+    // A control box's Move Earlier / Move Later (16 S21, changed 2026-12-24: Move Earlier/Later
+    // at the ends a): the same rule with the binding's words. Fails on the old code: both ran.
+    assert!(
+        got.contains(
+            r#"binding.moveEarlier s1 {"ran":false,"reason":"It is already the first binding."}"#
+        ),
+        "{got}"
+    );
+    assert!(
+        got.contains(
+            r#"binding.moveLater s2 {"ran":false,"reason":"It is already the last binding."}"#
+        ),
+        "{got}"
+    );
+    assert!(
+        got.contains(r#"binding.moveEarlier s2 {"ran":false,"reason":"The profile is running."}"#),
         "{got}"
     );
 }
