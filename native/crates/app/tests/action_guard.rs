@@ -302,6 +302,33 @@ fn property(own: &str, key: &str) -> Option<Value> {
     property_in(own, key, false)
 }
 
+/// The `actionId` or `noAction` (`key`) of an element's own text: a binding (`actionId: "a.b"`)
+/// or, on any element, an inline declaration with a value (`property string actionId: "a.b"`,
+/// `property string noAction: "why"`; to-do 219): the form the guard's own failure text asks for,
+/// that a type with no such property (a stock Button, a MouseArea) needs, and that the run time
+/// reads as `item->property(name)`. A `readonly` declaration is not one. With `declared` an
+/// inline declaration with an empty value counts too (a mouse area's). ONE reading for the id
+/// scan and the acting check, so they cannot differ.
+fn own_prop(own: &str, key: &str, declared: bool) -> Option<Value> {
+    property_in(own, key, declared).or_else(|| match property_in(own, key, true) {
+        Some(Value::Literal(v))
+            if !v.trim().is_empty()
+                && !own.contains(&format!("readonly property string {key}")) =>
+        {
+            Some(Value::Literal(v))
+        }
+        _ => None,
+    })
+}
+
+fn own_action_id(own: &str, declared: bool) -> Option<Value> {
+    own_prop(own, "actionId", declared)
+}
+
+fn own_no_action(own: &str, declared: bool) -> Option<Value> {
+    own_prop(own, "noAction", declared)
+}
+
 /// As `property`; with `declared`, a `property string <key>: <value>` declaration with a
 /// value counts too (a mouse area or tap handler has no such property of its own, so it
 /// declares it inline, CONTRACT section 1).
@@ -393,10 +420,10 @@ fn scan_qml(text: &str) -> Scan {
             continue;
         };
         let own = own_text(&masked, e.open, close);
-        let set = matches!(property(&own, "actionId"), Some(Value::Binding))
-            || matches!(property(&own, "actionId"), Some(Value::Literal(ref id)) if !id.trim().is_empty())
+        let set = matches!(own_action_id(&own, false), Some(Value::Binding))
+            || matches!(own_action_id(&own, false), Some(Value::Literal(ref id)) if !id.trim().is_empty())
             || property(&own, "command").is_some()
-            || matches!(property(&own, "noAction"), Some(Value::Literal(ref r)) if words(r) >= 3);
+            || matches!(own_no_action(&own, false), Some(Value::Literal(ref r)) if words(r) >= 3);
         if set {
             local_done.push(name.clone());
         }
@@ -418,16 +445,12 @@ fn scan_qml(text: &str) -> Scan {
         let own = own_text(&masked, el.open, close);
         // A mouse area or a value box (which has no `actionId` of its own) declares one with
         // `property string actionId: "..."`; its id is pinned like any other.
-        let action =
-            property_in(&own, "actionId", link || wide_kind).or_else(|| property(&own, "command"));
+        // Any element may declare its own id inline (`property string actionId: "a.b"`, a find box
+        // that is a custom component, a Button or CheckBox of a window): it is pinned like any
+        // other (to-do 219), and it is the action the acting check below accepts.
+        let action = own_action_id(&own, link || wide_kind).or_else(|| property(&own, "command"));
         if let Some(Value::Literal(id)) = &action {
             scan.ids.push((line_of(text, el.start), id.clone()));
-        } else if action.is_none() {
-            // Any element may declare its own id inline (`property string actionId: "a.b"`,
-            // a find box that is a custom component); it is pinned like any other (to-do 219).
-            if let Some(Value::Literal(id)) = property_in(&own, "actionId", true) {
-                scan.ids.push((line_of(text, el.start), id));
-            }
         }
         // A dialog's stock buttons (`standardButtons: Dialog.Ok | Dialog.Cancel`) are drawn by
         // Qt: they carry no `actionId` and the control API cannot press them (to-do 216).
@@ -461,8 +484,8 @@ fn scan_qml(text: &str) -> Scan {
             continue;
         }
         if local_done.contains(&el.kind)
-            && property(&own, "actionId").is_none()
-            && property(&own, "noAction").is_none()
+            && own_action_id(&own, false).is_none()
+            && own_no_action(&own, false).is_none()
         {
             continue; // its inline component's definition names the action
         }
@@ -481,7 +504,7 @@ fn scan_qml(text: &str) -> Scan {
             why: why.to_owned(),
             wide,
         };
-        match (&action, property_in(&own, "noAction", link)) {
+        match (&action, own_no_action(&own, link)) {
             (Some(Value::Literal(id)), _) if id.trim().is_empty() => {
                 scan.findings.push(finding("empty actionId"));
             }

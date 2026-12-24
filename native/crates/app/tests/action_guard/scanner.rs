@@ -59,8 +59,9 @@ fn a_child_element_does_not_satisfy_its_parent() {
 }
 
 #[test]
-fn a_property_declaration_is_not_an_assignment() {
-    assert_eq!(why("Button { property string actionId: \"a.b\" }").len(), 1);
+fn an_empty_property_declaration_declares_no_action() {
+    // an empty declaration names no action (a non-empty one is the inline form, tested below)
+    assert_eq!(why("Button { property string actionId: \"\" }").len(), 1);
     assert_eq!(
         why("Button { readonly property string noAction: \"x y z\" }").len(),
         1
@@ -317,4 +318,43 @@ fn the_pinned_comparison_names_both_directions() {
     let (gone, new) = compare(&d, &p);
     assert_eq!(gone, vec!["a.gone".to_owned()]);
     assert_eq!(new, vec!["a.c".to_owned()]);
+}
+
+/// Fails on the old check: a Button or CheckBox that declares its action inline
+/// (`property string actionId: "a.b"`, the form the id scan reads and the failure text asks for)
+/// was reported "no actionId and no noAction", though its id was pinned. An empty inline
+/// declaration is still a gap, and the id is pinned.
+#[test]
+fn a_counted_control_with_an_inline_declared_action_id_passes() {
+    for kind in ["Button", "CheckBox"] {
+        let text = format!(
+            "{kind} {{\n    objectName: \"x\"\n    property string actionId: \"flowEditor.box.ok\"\n    onClicked: go()\n}}"
+        );
+        assert!(why(&text).is_empty(), "{kind}: {:?}", why(&text));
+        let ids: Vec<String> = scan_qml(&wrap(&text))
+            .ids
+            .into_iter()
+            .map(|(_, i)| i)
+            .collect();
+        assert_eq!(ids, vec!["flowEditor.box.ok"]);
+    }
+    let empty = "Button { property string actionId: \"\"\n onClicked: go() }";
+    assert_eq!(why(empty).len(), 1, "an empty inline declaration is a gap");
+}
+
+/// Fails on the old check: a MouseArea of a window (no `noAction` of its own) that declares the
+/// reason inline, `property string noAction: "..."` (ActionNode.qml:481), and a Button that
+/// does the same, were reported with no action and no reason. The same helper reads the
+/// binding and the inline form of `noAction`; a short reason is still a gap.
+#[test]
+fn an_inline_declared_no_action_reason_passes_on_a_link_and_a_counted_control() {
+    let reason = "Each gesture on the chart runs its own declared flowEditor action through act().";
+    let mouse = format!(
+        "Item {{\n MouseArea {{ property string noAction: \"{reason}\"; onClicked: x() }}\n}}"
+    );
+    assert!(why(&mouse).is_empty(), "{:?}", why(&mouse));
+    let button = format!("Button {{ property string noAction: \"{reason}\"; onClicked: x() }}");
+    assert!(why(&button).is_empty(), "{:?}", why(&button));
+    let short = "Button { property string noAction: \"too short\"; onClicked: x() }";
+    assert_eq!(why(short).len(), 1);
 }
