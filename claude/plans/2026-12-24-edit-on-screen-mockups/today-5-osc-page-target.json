@@ -1,0 +1,179 @@
+{
+ "window": "OSC Module Setup",
+ "size": [
+  760,
+  740
+ ],
+ "items": [
+  {
+   "kind": "item",
+   "name": "oscTabServer",
+   "text": "Server",
+   "x": 18,
+   "y": 287,
+   "width": 57,
+   "height": 26
+  },
+  {
+   "kind": "item",
+   "name": "oscTabOutput",
+   "text": "Output",
+   "x": 77,
+   "y": 287,
+   "width": 64,
+   "height": 27
+  },
+  {
+   "kind": "check",
+   "name": "oscOutputEnabled",
+   "text": "OSC output (Send OSC actions and feedback)",
+   "x": 27,
+   "y": 361,
+   "width": 340,
+   "height": 32
+  },
+  {
+   "kind": "check",
+   "name": "oscReplyToSender",
+   "text": "Reply to sender",
+   "x": 27,
+   "y": 403,
+   "width": 144,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "oscTargetEdit0",
+   "text": "Edit",
+   "x": 603,
+   "y": 492,
+   "width": 42,
+   "height": 28
+  },
+  {
+   "kind": "button",
+   "name": "oscTargetRemove0",
+   "text": "Remove",
+   "x": 651,
+   "y": 492,
+   "width": 70,
+   "height": 28
+  },
+  {
+   "kind": "field",
+   "name": "oscTargetNameField",
+   "text": "",
+   "x": 35,
+   "y": 531,
+   "width": 140,
+   "height": 32
+  },
+  {
+   "kind": "field",
+   "name": "oscTargetHostField",
+   "text": "",
+   "x": 181,
+   "y": 531,
+   "width": 353,
+   "height": 32
+  },
+  {
+   "kind": "field",
+   "name": "oscTargetPortField",
+   "text": "8000",
+   "x": 540,
+   "y": 531,
+   "width": 90,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "oscTargetSave",
+   "text": "Add Target",
+   "x": 636,
+   "y": 533,
+   "width": 89,
+   "height": 28
+  },
+  {
+   "kind": "button",
+   "name": "",
+   "text": "Module File",
+   "x": 12,
+   "y": 696,
+   "width": 94,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "moduleHistory",
+   "text": "History",
+   "x": 111,
+   "y": 696,
+   "width": 64,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "undoBarUndo",
+   "text": "Undo",
+   "x": 180,
+   "y": 696,
+   "width": 46,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "undoBarRedo",
+   "text": "Redo",
+   "x": 230,
+   "y": 696,
+   "width": 45,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "",
+   "text": "Cancel",
+   "x": 280,
+   "y": 696,
+   "width": 60,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "",
+   "text": "Save Module",
+   "x": 345,
+   "y": 696,
+   "width": 102,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "moduleSelectAll",
+   "text": "Select All",
+   "x": 593,
+   "y": 696,
+   "width": 78,
+   "height": 32
+  },
+  {
+   "kind": "button",
+   "name": "moduleClearAll",
+   "text": "Clear All",
+   "x": 676,
+   "y": 696,
+   "width": 72,
+   "height": 32
+  }
+ ],
+ "boxes": {
+  "send1": "6cbd3b0d-b028-424f-9d70-a9487f262f38",
+  "send2": "ab3cc689-b409-4d19-b7e7-773fc2fc4c01",
+  "send3": "f0d782ff-d12d-44b4-9da2-104948bc5098",
+  "logical": "07e0ba5b-1cd4-4892-be29-5846678fa295",
+  "changemode": "21a32aeb-b8ab-45b6-a8ab-5c4573f85854",
+  "vjoy": "984d6316-a130-4efb-952a-b6167a1ca493"
+ }
+}

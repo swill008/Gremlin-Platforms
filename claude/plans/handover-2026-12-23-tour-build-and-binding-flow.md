@@ -878,3 +878,37 @@ History restore); the page-golden checker. The VM is managed dynamically (add a 
    (scratch stage1/CHECK-EVERY-FUNCTION.md); then Windows Update back on in the box's VM.
 4. Batch lists to the user about every 2 hours (scratch stage1/SPEC-PENDING.md holds the items).
 - (07:20 addendum) spec/stage2-answers is at 15d909410; its recheck found my Before-box-id call wrong: revert 13 S177 to question 28 a) (the editor's own four new ids flowEditor.before.*), and mark the now-approved words table's words as approved (scratch SPEC-PENDING.md 07:2x line, READY-QUEUE "DOCS (now)").
+
+## 23. State at about 10:45 (2026-12-24): Stage 1 merging checkpoint C for trial build 7; Stage 2 written on side branches; the living documents brought up to date
+
+This section is the newest. Read it first, then 22 and 21. Times are Central. Facts not checked again here are labelled.
+
+### Stage 1 (the Binding Flow Editor's first stage)
+- Branch pf/trial2 is the Stage 1 line. Since midnight it has taken 119 first-parent commits, mostly "Merge pfN/xxx into trial 2" for the PF rounds (pf2 to pf8). The last one at 10:24 is 03550c8ff (pf8/filesizes: two test files split by subject, pure moves).
+- What landed this morning, in plain terms: the converter rounds (a value changer inside a Condition, Tempo and Double Tap lists, a Chain whose step changes the value is refused and named; the converter is now frozen by the user's word at 07:45), the live view's words and scrolling (LIVEFIX), one snapshot and one ask per Device Bindings build (ROWS-PERF), the API save rule (every API, gremlin-ctl and MCP way to write the profile asks first through one api_save), the tray crash fix (a second thread read the tray's RefCell; every tray-lock wait is bounded), the quick tap keeping its lights, the Help and What's New draft following the writing guide, the Setup filter reading "No actions", and the file-size splits.
+- Checkpoint C (the box's bf/stage1-c chain) is being merged into pf/trial2 now, for trial build 7. The box's merges into bf/stage1-c reached forms, controlbox, edback, edframe, edcanvas, appread and api (job 69).
+- What follows, in order: the merge settles; compile check (clippy and fmt); trial build 7; the final dry run on a test copy; the picture compare against the approved pictures; every suite; the control API reference refresh; the installer. Then the install on the user's PC (backup first, Not Now at the first start, wait for the setup log). Then the check-every-function loop (scratch stage1/CHECK-EVERY-FUNCTION.md): check, list, fix, rebuild, repeat. Nothing is installed or pushed without the user's word.
+
+### Stage 2 (written on side branches, merged only after Stage 1 is installed and checked)
+- All 56 Stage 2 questions were answered "as recommended" (claude/plans/2026-12-24-binding-flow-stage2-questions-answered.md; the list is 2026-12-24-binding-flow-stage2-questions.md).
+- PC side branches (local, in the main repo): s2/b-libways (694b8d80e) and s2/b-libpanel (17ca54205) for the Action Library; s2/c-ui (9486fd14b); s2/pc-qt-trial (c2e39693d); the in-place editing set s2/edit-values, s2/edit-rules, s2/edit-qml, s2/edit-shared-ui, s2/edit-e2e; the central-box and gates set s2/gates-chart, s2/gates-qml, s2/gates-e2e. GATES-LAYOUT is on s2/gates-layout (9bc4d1ec2, not a local branch here; its known gap is DF-84). Branch tips move; read git for the current ones.
+- The helper box (remote box-s2v3) holds s2/core-stack-v3 at 958b15e2e (merge of s2/d-edit: insert an Action Library flow from the editor, the Before you insert box). A v3b is still to come from the box.
+- The plans: the two contracts (claude/plans/2026-12-24-binding-flow-edit-on-chart-contract.md and ...-central-gates-contract.md), the mock-ups (claude/plans/2026-12-24-edit-on-screen-mockups/), and the central-box ideas the user parked (audits/2026-12-24-central-box-more-places.md, to-do 260). Live axis values on lines are "not now" (to-do 261).
+- Nothing in Stage 2 is merged into pf/trial2.
+
+### The user's answers today
+The records are claude/plans/2026-12-24-questions-0745.md, -0805.md, -0825.md, -0855-editing.md, -0926-central-gate-box.md and -1022-editing-gates-flows.md. In short: edit values right on the chart (proposal C), the central box for shared gates, the starter flows picked at 10:22. The deferred-fixes list (DF-1 to DF-84, to-do 262) and the words round (W1-W92, to-do 263, waits for the user's answer) are the two lists of what is still open; both are linked from claude/README.md and claude/plans/README.md.
+
+### The user's process rules (memory)
+- lean-rounds-and-briefs: short rounds and lean briefs.
+- quote-approval-in-briefs: every brief quotes the user's approval it relies on.
+- Earlier standing rules still hold: no push or CI until the user says, no install without the user's word, agents without cargo, dynamic build limit, side monitor for windows.
+
+### Monitors and notes (all in E:/Claude/claude/s/386170182178/scratchpad)
+- slot_check.py (the 5-minute slot check), queue_watch.py (fires at 2 or fewer open READY-QUEUE items; the queue file is READY-QUEUE.md, with READY-QUEUE-PROPOSED.md for proposals) and util_monitor.sh (CPU and memory; sets E:/RustBuild/tmp/build-limit.txt). Re-arm them in a new session; they stop with the old one.
+- Notes: stage1/LEAD-CHECK.md (the lead's checks) and stage1/SPEC-PENDING.md (items for the next batch list to the user).
+
+### For the next lead session
+- Do not restart, stop or replace any running workflow or agent. A cleared chat keeps its workflows running; read their journal files instead (agent transcript times lag by minutes).
+- Do not start a study or agent run on your own; announcing is not asking.
+- Keep the user's PC data folder (C:/Users/Stacie/Gremlin Platforms) untouched; use test copies on E:.

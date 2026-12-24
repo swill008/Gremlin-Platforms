@@ -3543,3 +3543,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Trial 7 pre-build (release, pf/trial2 a58c97880, warm j3, build only) | release build (warm) | 5-15 min | 4 min | 09:46-09:50 |
 | 2026-12-24 | API-SAVE-5 + CHECK (a real old-code proof, one box-name rule, records) | agent fix + check | 10-15 min | 21 min (17 + 4) | 09:30-09:51 |
 | 2026-12-24 | Compile check pf/trial2 dbf8041a7 (apisave merge): workspace clippy red (unfinished_boxes unused without qt) -> fixed f14f81f0e + rerun clean; pre-build 2 release 3.5 min | compile check + fix | 4-8 min | 5 min + 2 min fix | 09:52-09:59 |
+| 2026-12-24 | T7PRE-RUST (3 suites) + T7PRE-PY (deploy + unit/parity/behaviour) | agent test run | 20-30 / 25-40 min | 20 min / 13 min | 10:03-10:24 |
+| 2026-12-24 | Compile check pf/trial2 03550c8ff (f8 + testmode + filesizes merges) | compile check | 4-8 min | 4 min, clean | 10:25-10:29 |
