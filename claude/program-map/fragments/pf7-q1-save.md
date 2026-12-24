@@ -45,3 +45,15 @@ section: 11
 page: 14
 section: 11
 - Q1FIX-SAVE (2026-12-24, SAFETY-REAL-MODE): `test/unit/test_real_mode_guard.py` `_GUARDED` follows c54ab7bb1 (the Recycle Bin's one owner): `app/src/log_files_host.rs` 2 (File Explorer, open a folder) and `app/src/recycle_bin.rs` 1 (the Recycle Bin). Proof by mutation on 81274781b: with recycle_bin.rs's guard removed the scan fails `{'app/src/recycle_bin.rs': (0, 1)}`.
+
+page: 16
+section: 2
+- Q1FIX-SAVE (2026-12-24, `pf7/q1-save`; Spec: 16 S294; 13 S61): `qml/ConvertFilesWindow.qml` `hasUnsavedWork()` answers `!_files.canClose`, so `program.exit` answers `busy` naming the update window while it converts instead of ending the program mid-run.
+
+page: 16
+section: 11
+- Q1FIX-SAVE (2026-12-24, S294): `test/qml/gremlin_style/tst_convert_files_window.qml` `test_it_tells_program_exit_it_is_busy_only_while_it_converts` (red on 81274781b: "Property 'hasUnsavedWork' ... is not a function"), `test/unit/test_windows_say_unsaved_work.py::test_the_update_window_answers_busy_while_it_converts`; the guard `test_every_window_that_asks_before_closing_tells_program_exit` is green again.
+
+page: 13
+section: 10
+- **Q1-CONV-S61** (open, 2026-12-24; Q1FIX-SAVE; S61, 16 S294; for the lead and the user): `program.exit` while the update window converts now answers `busy`, but in S61's words, "Unsaved changes in ... "Update your files for the Binding Flow Editor"", although the window has no unsaved changes: it is converting. With `discard: true` the quit still goes ahead mid-conversion (16 S291 keeps each file whole or its original in the Old layout folder). The words, and whether discard may end a conversion, are not decided.

@@ -102,6 +102,20 @@ TestCase {
         verify(shown(win, "convertProgress").visible)
     }
 
+    // 16 S294, 13 S61: program.exit asks each window hasUnsavedWork(). This one answers yes only
+    // while it can't close (it converts), so the quit says busy instead of ending the run. Fails
+    // on the old code: the window had no hasUnsavedWork().
+    function test_it_tells_program_exit_it_is_busy_only_while_it_converts() {
+        var win = open()
+        verify(!win.hasUnsavedWork(), "the list can close")
+        win._files.phase = "converting"
+        win._files.canClose = false
+        verify(win.hasUnsavedWork(), "while it converts")
+        win._files.phase = "report"
+        win._files.canClose = true
+        verify(!win.hasUnsavedWork(), "the report can close")
+    }
+
     // The three step 3 texts come from the model (the Rust ConvertFiles), not from this window.
     function test_the_step_texts_are_the_models() {
         var win = open()

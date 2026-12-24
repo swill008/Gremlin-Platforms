@@ -88,6 +88,19 @@ def test_the_sensitivity_window_answers_with_its_models_unsaved() -> None:
     assert body and "_model.unsaved" in body.group(1)
 
 
+def test_the_update_window_answers_busy_while_it_converts() -> None:
+    """16 S294, 13 S61: the update window refuses its close while it converts, so it tells
+    program.exit the same thing. Fails on the old code: ConvertFilesWindow.qml refused
+    its close but defined no hasUnsavedWork(), so program.exit ended the program in the
+    middle of a conversion."""
+    text = (QML / "ConvertFilesWindow.qml").read_text(encoding="utf-8")
+    assert "ConvertFilesWindow.qml" in _asking_windows()
+    body = re.search(r"function hasUnsavedWork\(\)\s*\{([^}]*)\}", text)
+    assert body and body.group(1).strip() == "return !_files.canClose", body
+    refuse = re.search(r"onClosing:[^\n]*\n\s*if \(!_files\.canClose\)", text)
+    assert refuse, "the close is refused on the same rule"
+
+
 def test_the_device_pack_window_does_not_refuse_its_close() -> None:
     # DialogDevicePack's onClosing only keeps the import and drops the preview: it asks
     # nothing,
