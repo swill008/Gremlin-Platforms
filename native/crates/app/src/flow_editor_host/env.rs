@@ -189,6 +189,7 @@ impl FlowEditorEnv for ProgramFlowEnv {
             })
             .unwrap_or_default();
         SetupSource {
+            gate: self.engine().map(|e| e.input_gate()).unwrap_or_default(),
             devices: self.plugged(),
             logical,
             outputs,

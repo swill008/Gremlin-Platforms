@@ -30,6 +30,16 @@ impl Engine {
         lock(&self.state).running
     }
 
+    /// The input modules' claim check as it is now (03 S13): the Binding Flow Editor's Setup
+    /// tree lists only what it allows.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Binding Flow Editor reads it (feature qt)")
+    )]
+    pub(crate) fn input_gate(&self) -> gremlin_core::modules::InputGate {
+        self.modules.gate()
+    }
+
     /// The last position (-1..1) of each axis of a device, by axis number, from the input
     /// state every driver event keeps (the vJoy Viewer's bars start there).
     #[cfg_attr(

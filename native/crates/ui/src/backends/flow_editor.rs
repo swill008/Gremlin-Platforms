@@ -102,9 +102,11 @@ impl Stamp {
 pub type LiveSink = Arc<dyn Fn(LiveNews) + Send + Sync>;
 
 /// The Setup tree's sources (16 S62): the devices with their controls, the Logical Device's
-/// controls and the outputs.
+/// controls and the outputs. `gate` is the input modules' claim check (03 S13, the one owner,
+/// `gremlin_core::modules::InputGate`): the tree lists only the controls it allows.
 #[derive(Clone, Debug, Default)]
 pub struct SetupSource {
+    pub gate: gremlin_core::modules::InputGate,
     pub devices: Vec<SetupDevice>,
     pub logical: Vec<SetupControl>,
     pub outputs: Vec<SetupOutput>,
