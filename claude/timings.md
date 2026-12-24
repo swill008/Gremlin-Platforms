@@ -3567,3 +3567,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | FIX-OPEN (Sonnet, no cargo): one device lookup for window.open + editor + data calls; 2 commits + follow-up | Rust fix without cargo | 10-15 min | 4 + 2 min | 12:46-12:52 |
 | 2026-12-24 | FIX-PANELS (Sonnet, no cargo): items 5, 6, 16 + follow-ups C2-3, CP-22 (not a fault), 2 QML tests | QML/Rust fix without cargo | 10-15 min | 2 + 2 min | 12:45-12:53 |
 | 2026-12-24 | FIX-API (Sonnet, no cargo): items 7, 8, 10, 15 (9 not a fault) | Rust fix without cargo | 15-20 min | 5 min | 12:46-12:51 |
+| 2026-12-24 | stage1-fix-check-1 workflow: CHECK-SHARP pass, CHECK-PANELS fix-needed (Zoom to Fit/Selection, tests), VERIFY-17 (Opus) 4 tests written | Sonnet checks + Opus test writer | 10-15 min | 9 min | 12:48-12:57 |
+| 2026-12-24 | Lead: VERIFY-17 proof run (cargo test 4 actions tests in warm j3): 3 fail as predicted, 1 passes | targeted cargo test | 2-5 min | 1 min | 12:58-12:59 |
