@@ -18,6 +18,7 @@
 #include <QtGui/QWindow>
 
 #include <map>
+#include <mutex>
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -122,6 +123,9 @@ public:
     bool m_auto_quit_off = false;
     bool m_quit_on_last_window = true;
     bool m_quit_lock = true;
+    // The recorded calls: Qt's thread writes them, any thread reads them (the control API's
+    // tray.state), so only under m_calls_lock.
+    std::mutex m_calls_lock;
     QJsonArray m_calls;
     // Test knobs.
     int64_t m_knob_main_hwnd = -1;
@@ -131,7 +135,23 @@ public:
     uint32_t m_knob_fail_create = 0;
     uint32_t m_knob_fail_add = 0;
 
-    void record(QJsonObject call) { m_calls.append(call); }
+    void record(QJsonObject call)
+    {
+        const std::lock_guard<std::mutex> hold(m_calls_lock);
+        m_calls.append(call);
+    }
+
+    QString calls_text()
+    {
+        const std::lock_guard<std::mutex> hold(m_calls_lock);
+        return QString::fromUtf8(QJsonDocument(m_calls).toJson(QJsonDocument::Compact));
+    }
+
+    void clear_calls()
+    {
+        const std::lock_guard<std::mutex> hold(m_calls_lock);
+        m_calls = QJsonArray();
+    }
 
     // Python: the X (a spontaneous close) hides when the option is on and there is an icon;
     // the event is ignored before the hide.
@@ -840,7 +860,7 @@ QString gremlin_ui_st_calls(uint64_t tray)
     if (glue == nullptr) {
         return QStringLiteral("[]");
     }
-    return QString::fromUtf8(QJsonDocument(glue->m_calls).toJson(QJsonDocument::Compact));
+    return glue->calls_text();
 }
 
 void gremlin_ui_st_poke(uint64_t tray, const QString& key, int64_t value)
@@ -875,7 +895,7 @@ void gremlin_ui_st_poke(uint64_t tray, const QString& key, int64_t value)
     } else if (key == QLatin1String("fail_add")) {
         glue->m_knob_fail_add = uint32_t(value);
     } else if (key == QLatin1String("clear_calls")) {
-        glue->m_calls = QJsonArray();
+        glue->clear_calls();
     } else {
         glue->m_tray->_poke(key, value);
     }
