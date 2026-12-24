@@ -38,6 +38,7 @@ impl ProfileModel {
             mode_steps: modes::ModeSteps::default(),
             api_changed: Vec::new(),
             binding_undo: undo_list::BindingUndo::default(),
+            insert_made_modes: Vec::new(),
             settings_open: false,
             doc,
         }

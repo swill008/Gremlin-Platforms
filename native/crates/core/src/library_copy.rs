@@ -405,7 +405,8 @@ pub struct Choices {
     pub profiles: Option<Vec<String>>,
 }
 
-fn output_number(name: &str, word: &str) -> Option<i64> {
+/// "vJoy 2" -> 2 for `word` "vJoy " (the one rule; the insert's copy uses it too).
+pub(crate) fn output_number(name: &str, word: &str) -> Option<i64> {
     name.strip_prefix(word)?.trim().parse().ok()
 }
 

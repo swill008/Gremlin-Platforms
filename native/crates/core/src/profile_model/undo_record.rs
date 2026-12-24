@@ -18,7 +18,7 @@ use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::xml::{connections_of, lane_of};
 use crate::flow::{BoxConnection, FlowGraph};
-use crate::profile_xml::{input_element, Element, Input, Profile};
+use crate::profile_xml::{input_element, Element, Input, Mode, Profile};
 
 use super::refusal::Refusal;
 use super::undo_list::{Change, PagePart, Step, StepKind, StepPlace, CANT_PUT_BACK};
@@ -65,6 +65,12 @@ pub struct ModelChange {
     marked: Vec<InputKey>,
     /// U-12: what the model keeps beside the library for each box it changed, before and after.
     tables: HashMap<String, (BoxTables, BoxTables)>,
+    /// 16 S196, S198 (D-Q2 a): the modes an insert made itself, each with the parent it was put
+    /// under (`make_modes_for_insert`, inside the capture); empty for every other change, so a
+    /// mode made any other way inside a step stays after its Undo, as in Stage 1. Every play of
+    /// the change goes through [`ProfileModel::put_back_change`]: Undo takes them out after the
+    /// boxes (when nothing names them then), Redo puts them back first.
+    made_modes: Vec<Mode>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -438,12 +444,13 @@ impl ModelChange {
             modes: each_once(found),
             marked: each_once(marked),
             tables,
+            made_modes: Vec::new(),
         }
     }
 
     /// Nothing changed.
     pub fn is_empty(&self) -> bool {
-        self.inputs.is_empty() && self.boxes.is_empty()
+        self.inputs.is_empty() && self.boxes.is_empty() && self.made_modes.is_empty()
     }
 
     /// The modes the change names, each once: those of the inputs it changed, and those whose
@@ -469,6 +476,7 @@ impl ModelChange {
             _ => false,
         });
         inputs
+            && self.made_modes.is_empty()
             && self.boxes.iter().all(|c| match (&c.before, &c.after) {
                 (Some(a), Some(b)) => same(&a.item, &b.item),
                 _ => false,
@@ -531,6 +539,8 @@ impl ModelChange {
         self.tables.retain(|id, _| kept.contains(id.as_str()));
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
+        // A made mode deleted since is no longer the change's to take out or put back.
+        self.made_modes.retain(|m| m.name != mode);
         !self.is_empty()
     }
 
@@ -665,6 +675,15 @@ impl ModelChange {
             }
         }
         rename_in(&mut self.modes, old, new);
+        // A made mode renamed since still goes with the Undo (16 S198).
+        for made in &mut self.made_modes {
+            if made.name == old {
+                new.clone_into(&mut made.name);
+            }
+            if made.parent.as_deref() == Some(old) {
+                made.parent = Some(new.to_owned());
+            }
+        }
         for key in self.marked.iter_mut().filter(|k| k.mode == old) {
             new.clone_into(&mut key.mode);
         }
@@ -682,10 +701,18 @@ impl ProfileModel {
         f: impl FnOnce(&mut ProfileModel) -> R,
     ) -> (R, ModelChange) {
         let capturing = Capturing::start(&self.binding_undo.capturing);
+        // The modes an insert makes are the outermost capture's (16 S198, the lead's D-3).
+        let outermost = !capturing.was;
+        if outermost {
+            self.insert_made_modes.clear();
+        }
         let before = Capture::of(self);
         let result = f(self);
         drop(capturing);
-        let change = ModelChange::between(before, self);
+        let mut change = ModelChange::between(before, self);
+        if outermost {
+            change.made_modes = std::mem::take(&mut self.insert_made_modes);
+        }
         (result, change)
     }
 
@@ -840,12 +867,19 @@ impl ProfileModel {
     /// is as it left them, each one it puts back is in a mode the profile has, and no connection
     /// is left to a box or start that isn't there.
     pub(super) fn can_put_back(&self, change: &ModelChange, back: bool) -> Result<(), NotPlayed> {
+        // A mode the change made itself is there for its Redo: the Redo puts it back first.
+        let there = |mode: &str| {
+            self.mode_exists(mode)
+                || (!back
+                    && change.made_modes.iter().any(|m| m.name == mode)
+                    && !self.name_taken(mode, ""))
+        };
         for c in &change.inputs {
             if self.input(&c.key) != c.side(!back).map(|h| &h.item) {
                 let why = format!("{} was changed since", c.key.descriptor());
                 return Err(NotPlayed::changed(why));
             }
-            if let Some(held) = c.side(back).filter(|h| !self.mode_exists(&h.item.mode)) {
+            if let Some(held) = c.side(back).filter(|h| !there(&h.item.mode)) {
                 return Err(NotPlayed::mode_gone(&held.item.mode));
             }
         }
@@ -857,7 +891,7 @@ impl ProfileModel {
                 )));
             }
             let lane = c.side(back).and_then(|h| lane_of(&h.item));
-            if let Some(lane) = lane.filter(|l| !self.mode_exists(&l.mode)) {
+            if let Some(lane) = lane.filter(|l| !there(&l.mode)) {
                 return Err(NotPlayed::mode_gone(&lane.mode));
             }
         }
@@ -1015,8 +1049,14 @@ impl ProfileModel {
     /// changed box's side tables (U-12: the input type it was made with, the one its binding
     /// gave it) are that side's again. Its object generation: a [`Play::Rollback`] gives back the
     /// one it had (the refused edit never happened, U2-1); on an Undo or Redo a box put back where
-    /// none is now, or over one of another type, is a new object, as `put_input` makes it.
+    /// none is now, or over one of another type, is a new object, as `put_input` makes it. The
+    /// modes the change made itself (an insert's, 16 S196, S198) are the one rule every list
+    /// shares (the lead's D-4): a Redo puts them back first, an Undo or a rollback takes them out
+    /// after the boxes, each only when nothing names it then (`take_made_modes_out`).
     pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool, play: Play) {
+        if !back {
+            self.put_made_modes_back(&change.made_modes);
+        }
         let fresh: Vec<&str> = change
             .boxes
             .iter()
@@ -1067,6 +1107,9 @@ impl ProfileModel {
         for held in boxes {
             let at = held.at.min(self.doc.library.len());
             self.doc.library.insert(at, held.item.clone());
+        }
+        if back {
+            self.take_made_modes_out(&change.made_modes);
         }
         self.sync();
         self.note_edit();
