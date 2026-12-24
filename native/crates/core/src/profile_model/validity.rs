@@ -130,8 +130,6 @@ impl WriteEnv for NoWriteEnv {}
 /// action's load) and the
 /// world around it.
 pub struct WriteCtx<'a> {
-    /// Whether the library holds an action with this id (any spelling of the uuid).
-    pub has_action: &'a dyn Fn(&str) -> bool,
     pub env: &'a dyn WriteEnv,
 }
 

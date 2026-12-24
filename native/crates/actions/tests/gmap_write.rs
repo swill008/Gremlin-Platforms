@@ -7,14 +7,14 @@
 //! the action out (unfinished, fails to load, or to xml raises).
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
 use gremlin_actions::gmap_write::tags;
 use gremlin_core::device_zip::OscResolved;
 use gremlin_core::keys::{Key, KeyLayout, KeyTables};
-use gremlin_core::profile_model::{normalize_uuid, WriteCtx, WriteEnv, Written};
+use gremlin_core::profile_model::{WriteCtx, WriteEnv, Written};
 use gremlin_core::profile_xml::{parse_element, Element};
 use serde_json::Value;
 
@@ -205,21 +205,13 @@ fn check(tag: &str) {
     };
     let actions: Vec<&Element> = cases.elements().filter(|e| e.tag == "action").collect();
     assert_eq!(actions.len(), want.len(), "{tag}: case count");
-    // What the old program's library holds when each action loads: the actions before it that
-    // loaded (`loaded` in the golden, unfinished ones included).
-    let mut loaded: HashSet<String> = HashSet::new();
     for (i, (action, expected)) in actions.iter().zip(want).enumerate() {
-        let has_action = |id: &str| loaded.contains(&normalize_uuid(id));
-        let ctx = WriteCtx {
-            has_action: &has_action,
-            env: &golden_env,
-        };
+        let ctx = WriteCtx { env: &golden_env };
         let got = match rules.write(action, &ctx) {
             Written::Node(node) => Some(gremlin_core::profile_model::actions::et_tostring(&node)),
             Written::Dropped => None,
             Written::Unknown => panic!("{tag}: no hook ran"),
         };
-        let expected_loaded = expected["loaded"].as_bool() == Some(true);
         let mut expected = expected["xml"].as_str().map(str::to_owned);
         // On purpose different from the old program (05 S45, decision 2a, full check 2026-12-14): a
         // Condition action holding an unfinished condition (a Keyboard one with no key, a test
@@ -228,9 +220,6 @@ fn check(tag: &str) {
             expected = None;
         }
         assert_eq!(got, expected, "{tag}: case {i} ({})", expected_id(action));
-        if expected_loaded {
-            loaded.insert(normalize_uuid(action.attribute("id").unwrap_or("")));
-        }
     }
 }
 

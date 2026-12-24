@@ -621,10 +621,7 @@ pub fn canonical(
     full: &Element,
 ) -> (Element, Hidden) {
     let env: &dyn WriteEnv = &NoWriteEnv;
-    let ctx = WriteCtx {
-        has_action: &|_| true,
-        env,
-    };
+    let ctx = WriteCtx { env };
     match rules.map(|r| r.write(full, &ctx)) {
         Some(Written::Node(node)) => {
             let names: Vec<String> = node

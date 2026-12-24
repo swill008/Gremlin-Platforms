@@ -13,11 +13,7 @@ use gremlin_core::profile_xml::{parse_element, Element};
 fn written(xml: &str) -> Option<String> {
     let rules = gremlin_actions::validity::rules();
     let action: Element = parse_element(xml).unwrap_or_else(|e| panic!("case parses: {e}"));
-    let has = |_: &str| true;
-    let ctx = WriteCtx {
-        has_action: &has,
-        env: &NoWriteEnv,
-    };
+    let ctx = WriteCtx { env: &NoWriteEnv };
     match rules.write(&action, &ctx) {
         Written::Node(node) => Some(gremlin_core::profile_model::actions::et_tostring(&node)),
         Written::Dropped => None,

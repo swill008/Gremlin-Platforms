@@ -364,20 +364,11 @@ pub fn collect_wires_report(
         return empty();
     };
     // Each action as the old program writes it; the walks below read these.
-    let ids: HashSet<String> = profile
-        .library()
-        .iter()
-        .map(|a| normalize_uuid(a.attribute("id").unwrap_or("")))
-        .collect();
-    let has_action = |id: &str| ids.contains(&normalize_uuid(id));
     let hook_env = HookEnv {
         env,
         keys: std::cell::RefCell::new(crate::keys::KeyTables::new()),
     };
-    let write_ctx = WriteCtx {
-        has_action: &has_action,
-        env: &hook_env,
-    };
+    let write_ctx = WriteCtx { env: &hook_env };
     // Every box is walked but only those whose `to_xml()` gives a node are written; the others
     // (unfinished, or failing to load) are left out and said, and the walk stops at them.
     let mut dropped: HashSet<String> = HashSet::new();

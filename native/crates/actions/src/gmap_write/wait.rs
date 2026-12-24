@@ -46,11 +46,7 @@ mod tests {
         ))
         .unwrap();
         let env = NoWriteEnv;
-        let no_action = |_: &str| false;
-        let ctx = WriteCtx {
-            has_action: &no_action,
-            env: &env,
-        };
+        let ctx = WriteCtx { env: &env };
         write(&action, &ctx).map(|node| et_tostring(&node))
     }
 

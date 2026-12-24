@@ -303,11 +303,7 @@ mod tests {
     /// others (old code: the write failed, so the whole action was reported unwritable).
     #[test]
     fn a_current_input_condition_with_no_test_is_left_out_alone() {
-        let has = |_: &str| true;
-        let ctx = WriteCtx {
-            has_action: &has,
-            env: &NoWriteEnv,
-        };
+        let ctx = WriteCtx { env: &NoWriteEnv };
         let draft = parse_element(
             "<condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property></condition>",
         )
@@ -322,11 +318,7 @@ mod tests {
     /// `current_mode` test.
     #[test]
     fn a_mode_test_is_written_with_its_modes_and_no_lists() {
-        let has = |_: &str| true;
-        let ctx = WriteCtx {
-            has_action: &has,
-            env: &NoWriteEnv,
-        };
+        let ctx = WriteCtx { env: &NoWriteEnv };
         let id = "0000020b-0000-4000-8000-000000abc20c";
         let operator =
             "<property type=\"string\"><name>logical-operator</name><value>any</value></property>";
