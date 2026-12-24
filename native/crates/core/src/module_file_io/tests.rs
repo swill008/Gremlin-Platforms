@@ -817,6 +817,50 @@ impl SaveDisk for Noted {
     }
 }
 
+impl AppendDisk for Noted {
+    type File = NotedFile;
+    fn open_append(&self, path: &Path) -> io::Result<NotedFile> {
+        self.steps.borrow_mut().push("open");
+        Ok(NotedFile {
+            file: Disk.open_append(path)?,
+            steps: std::rc::Rc::clone(&self.steps),
+        })
+    }
+    fn flush_appended(&self, file: &NotedFile) -> io::Result<()> {
+        self.steps.borrow_mut().push("flush");
+        if self.flush_fails {
+            return Err(io::Error::from_raw_os_error(112));
+        }
+        Disk.flush_appended(&file.file)
+    }
+}
+
+/// 01 S242 ("for every data file", the user, 2026-12-24): History's guarded append flushes the
+/// file to the disk after it adds the lines, so a power cut right after can't lose them; a
+/// flush that fails is the append's failure. Fails on the old code: the append wrote and
+/// stopped (open, write).
+#[test]
+fn a_guarded_append_is_flushed_after_the_write() {
+    let temp = Temp::new("append-flushed");
+    let path = temp.0.join("settings.jsonl");
+    let clock = Waits(Mutex::new(Vec::new()));
+    let disk = Noted {
+        steps: std::rc::Rc::default(),
+        flush_fails: false,
+    };
+    append_steps(&disk, &path, b"one\n", &clock).unwrap();
+    assert_eq!(*disk.steps.borrow(), ["open", "write", "flush"]);
+    assert_eq!(fs::read(&path).unwrap(), b"one\n");
+
+    let failing = Noted {
+        steps: std::rc::Rc::default(),
+        flush_fails: true,
+    };
+    let error = append_steps(&failing, &path, b"two\n", &clock).unwrap_err();
+    assert_eq!(*failing.steps.borrow(), ["open", "write", "flush"]);
+    assert_eq!(error.error.raw_os_error(), Some(112));
+}
+
 /// 01 S242 (changed 2026-12-24): the shared save flushes the temporary file to the disk before
 /// it swaps it in, so a power cut right after a save can't leave an empty or damaged file; a
 /// flush that fails is the save's failure, with the old file as it was and no temporary file

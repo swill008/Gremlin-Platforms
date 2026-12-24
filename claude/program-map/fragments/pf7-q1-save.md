@@ -80,11 +80,11 @@ section: 11
 
 page: 01
 section: 2
-- The shared save flushes before the swap (2026-12-24, SAVE-2, `pf7/q1-save`; Spec: S242, changed 2026-12-24): `core/src/module_file_io.rs` `write_bytes`, `write_bytes_named` and `write_bytes_unnoted` go through `save_steps` over the private `SaveDisk` (the real one, `Disk`: `File::create`, `sync_all` on the same handle, `rename_guarded`): the temporary file is written, flushed to the disk and closed before it is swapped in; a flush that fails is the save's failure, with the old file as it was and no temporary file left. The settings writer (`config/writing.rs`) and History's whole files (`history/files.rs` through `write_bytes_unnoted`) use it, so they are flushed too. History's guarded append (`append_guarded`) has no temporary file and no swap: it adds the lines in place at the end, never rewrites the earlier ones, and is not flushed.
+- The shared save flushes before the swap (2026-12-24, SAVE-2, `pf7/q1-save`; Spec: S242, changed 2026-12-24): `core/src/module_file_io.rs` `write_bytes`, `write_bytes_named` and `write_bytes_unnoted` go through `save_steps` over the private `SaveDisk` (the real one, `Disk`: `File::create`, `sync_all` on the same handle, `rename_guarded`): the temporary file is written, flushed to the disk and closed before it is swapped in; a flush that fails is the save's failure, with the old file as it was and no temporary file left. The settings writer (`config/writing.rs`) and History's whole files (`history/files.rs` through `write_bytes_unnoted`) use it, so they are flushed too. History's guarded append (`append_guarded`) has no temporary file and no swap: it adds the lines in place at the end, never rewrites the earlier ones, and is not flushed. SAVE-3 (2026-12-24, S242): `append_guarded` (History's lines) flushes the file after the append too, through `AppendDisk`; test `a_guarded_append_is_flushed_after_the_write`.
 
 page: 01
 section: 10
-- **SAVE-2-APPEND** (open, 2026-12-24; S242; for the lead): History's append-only files (`module_file_io::append_guarded`) are not flushed after the write, so a power cut right after can lose the lines just added; the earlier lines are never rewritten. Whether NTFS can then leave the added length filled with zeros is not verified. S242's flush covers the swap only.
+- **SAVE-2-APPEND** (closed, 2026-12-24, SAVE-3; S242): History's append-only files (`module_file_io::append_guarded`) are now flushed to the disk after the write (`File::sync_all`), the user's "for every data file" answer (01 S242); a flush that fails is the append's failure. Test `module_file_io::tests::a_guarded_append_is_flushed_after_the_write`.
 
 page: 01
 section: 11

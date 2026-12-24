@@ -437,12 +437,13 @@ fn write_bytes_traced(
 /// like a swap: an open Windows refuses for a moment (antivirus, an indexer) is tried again
 /// after each of [`SWAP_WAITS`], then the last refusal is returned. Its failure is not kept as
 /// the last write failure: History is not the user's save (gripe 93). There is no temporary
-/// file and no swap, so nothing to flush before one (01 S242): the lines are added in place,
-/// the earlier ones are never rewritten, and the file is not flushed after the write.
+/// file and no swap (01 S242): the lines are added in place, the earlier ones are never
+/// rewritten, and the file is flushed to the disk after the write, so a power cut right after
+/// can't lose the lines just added ("for every data file", the user's answer).
 #[track_caller]
 pub fn append_guarded(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
     let at = Location::caller();
-    let result = append_steps(path, data, clock);
+    let result = append_steps(&Disk, path, data, clock);
     crate::file_trace::written(
         at,
         path,
@@ -452,7 +453,32 @@ pub fn append_guarded(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(),
     result
 }
 
-fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
+/// The append's steps on the disk, apart so a test can see their order.
+trait AppendDisk {
+    /// The file, open for adding at its end (made when it is not there).
+    type File: Write;
+    /// Opens it ([`fs::OpenOptions`] create and append).
+    fn open_append(&self, path: &Path) -> io::Result<Self::File>;
+    /// Flushes the written file to the disk (`File::sync_all`, FlushFileBuffers on Windows).
+    fn flush_appended(&self, file: &Self::File) -> io::Result<()>;
+}
+
+impl AppendDisk for Disk {
+    type File = fs::File;
+    fn open_append(&self, path: &Path) -> io::Result<fs::File> {
+        fs::OpenOptions::new().create(true).append(true).open(path)
+    }
+    fn flush_appended(&self, file: &fs::File) -> io::Result<()> {
+        file.sync_all()
+    }
+}
+
+fn append_steps<D: AppendDisk>(
+    disk: &D,
+    path: &Path,
+    data: &[u8],
+    clock: &dyn Clock,
+) -> Result<(), WriteError> {
     let parent = match path.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
         _ => Path::new("."),
@@ -462,7 +488,7 @@ fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), Write
         text: os_error_text(&error, &path_arg(path), OsStyle::Errno),
         error,
     };
-    let open = || fs::OpenOptions::new().create(true).append(true).open(path);
+    let open = || disk.open_append(path);
     let mut opened = open();
     for wait in SWAP_WAITS {
         if !opened.as_ref().is_err_and(refused_for_now) {
@@ -471,7 +497,9 @@ fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), Write
         clock.sleep(wait);
         opened = open();
     }
-    opened.map_err(failed)?.write_all(data).map_err(failed)
+    let mut file = opened.map_err(failed)?;
+    file.write_all(data).map_err(failed)?;
+    disk.flush_appended(&file).map_err(failed)
 }
 
 /// Windows refused the file for the moment: access denied (5), sharing (32) or lock (33)
