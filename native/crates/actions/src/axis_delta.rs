@@ -40,8 +40,8 @@ fn pulse(point: &'static str, event: &Event, ctx: &mut ActionContext<'_>) {
     let release_event = press_event;
     let from = ctx.current_box();
     // The timer is Stop's to fire (AtStop::Fire); nothing keeps the handle. The release goes
-    // on from this box, with the properties the box ran with (`emit_from`).
-    let _ = ctx.timer("pulse release", PULSE, AtStop::Fire, move |ctx| {
+    // on from this box, with the properties the box ran with (the keeping timer, contract 3.6).
+    let _ = ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
         let release = Value::new(InputValue::Button(false), press.mode_type());
         ctx.emit_from(from, point, &release_event, &release);
     });

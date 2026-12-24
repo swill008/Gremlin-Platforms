@@ -169,7 +169,7 @@ fn a_property_reaches_two_boxes_on_and_survives_a_timer() {
 }
 
 /// Axis Delta's pulse (`actions/axis_delta.rs`): a press along `out` now, the release 10 ms
-/// later from a plain Run timer with `emit_from`, which Stop fires at once.
+/// later from a Run timer that keeps the properties, with `emit_from`, which Stop fires at once.
 struct Pulse;
 
 pub(super) fn build_pulse(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
@@ -182,7 +182,7 @@ impl Action for Pulse {
         ctx.emit("out", event, &press);
         let from = ctx.current_box();
         let event = event.clone();
-        let _ = ctx.timer(
+        let _ = ctx.timer_keeping_properties(
             "pulse release",
             Duration::from_millis(10),
             AtStop::Fire,
@@ -211,10 +211,10 @@ impl Action for NoAutoReleaseProbe {
     }
 }
 
-/// Contract 3.6 (C-14): `emit_from` restores the properties passed down when its timer was
-/// set, whatever timer it is: the release an Axis Delta sends from its plain timer keeps the
-/// DisableAutoRelease a Smart Toggle before it set, as its press does. Fails on today's code: a
-/// plain timer carried only OneEnd, so the release lost DisableAutoRelease.
+/// Contract 3.6 (C-14): `emit_from` restores the properties passed down when a keeping timer
+/// was set: the release an Axis Delta sends from its timer keeps the DisableAutoRelease a Smart
+/// Toggle before it set, as its press does. Failed on the code before C-14: the timer carried
+/// only OneEnd, so the release lost DisableAutoRelease.
 #[test]
 fn an_axis_deltas_release_keeps_the_properties_its_press_had() {
     fn probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
@@ -241,6 +241,44 @@ fn an_axis_deltas_release_keeps_the_properties_its_press_had() {
     clock.step(Duration::from_millis(20));
     assert!(t.wait_idle(LONG));
     assert_eq!(vjoy_buttons(&r), [(2, true)]);
+    lock(&w).stop();
+    assert!(t.stop(LONG).unwrap());
+}
+
+/// Contract 3.6 (WAVE1 Round 4/6): a plain Run timer keeps no property passed down when it was
+/// set but OneEnd, so what its `emit_from` sends (Double Tap's timeout, Tempo's long press)
+/// carries none: the press a box behind a Smart Toggle sends from its plain timer has no
+/// DisableAutoRelease. Fails on the old code: a plain timer's `emit_from` sent every property
+/// passed down when it was set.
+#[test]
+fn a_plain_timers_send_keeps_no_property_passed_down_when_it_was_set() {
+    fn later(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Later)))
+    }
+    fn probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(NoAutoReleaseProbe)))
+    }
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["t"]),
+            // Smart Toggle's stand-in: it emits with DisableAutoRelease added.
+            linked(action("t", "holder", &[]), &connects("t", "out", &["l"])),
+            linked(action("l", "later", &[]), &connects("l", "out", &["probe"])),
+            action("probe", "probe", &[]),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("holder", super::build::build_holder);
+    f.register("later", later);
+    f.register("probe", probe);
+    let (w, clock, t, r) = on_input_thread_with(&p, &f);
+    lock(&w).process_event(button(1, true));
+    assert!(vjoy_buttons(&r).is_empty());
+    clock.step(Duration::from_millis(20));
+    assert!(t.wait_idle(LONG));
+    assert_eq!(vjoy_buttons(&r), [(1, false)]);
     lock(&w).stop();
     assert!(t.stop(LONG).unwrap());
 }
