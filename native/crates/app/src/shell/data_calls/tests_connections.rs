@@ -106,8 +106,8 @@ fn shape_moved(text: &str, dy: i32) -> Shape {
         }
     }
     for element in &profile.library {
-        let place =
-            place_of(element).map_or_else(|| "@none".to_owned(), |p| format!("@{},{}", p.x, p.y + dy));
+        let place = place_of(element)
+            .map_or_else(|| "@none".to_owned(), |p| format!("@{},{}", p.x, p.y + dy));
         label.insert(
             element.attribute("id").unwrap_or_default().to_owned(),
             format!("{}{place}", element.attribute("type").unwrap_or_default()),

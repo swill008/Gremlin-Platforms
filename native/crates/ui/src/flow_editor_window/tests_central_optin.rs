@@ -149,7 +149,10 @@ fn make_a_central_box_and_split_it_into_gates() {
     let ruled_mode = only(lane(&chart_of(&editor(&ruled)), "Default"), "mode").clone();
     assert_eq!(mode["place"], ruled_mode["place"]);
     let drawn = place(&mode["place"]);
-    assert!(mode.get("origin").is_none(), "a world point needs no origin: {mode}");
+    assert!(
+        mode.get("origin").is_none(),
+        "a world point needs no origin: {mode}"
+    );
     let saved = joined_of(env.model.lock().unwrap().document());
     assert_eq!(saved.len(), 1);
     assert_eq!(saved[0].place, Some(drawn));
