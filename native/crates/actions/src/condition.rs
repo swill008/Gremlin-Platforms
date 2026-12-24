@@ -15,6 +15,7 @@ use gremlin_core::event::{
 use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::output::OscRuntime;
 use gremlin_core::profile_xml::Element;
+use gremlin_core::usages::ConditionWords;
 use gremlin_core::wiring::{
     note_reason, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
     ActivationMode, BuildContext, ControlId, Explain, InputState, LogicalDevice, Reason, Request,
@@ -553,10 +554,11 @@ struct Condition {
     operator: Operator,
     tests: Vec<Test>,
     /// What each test says when it is false, in the same order ("Throttle Button 5 isn't
-    /// held", core's one owner of a Condition's words), taken with the program's device names
-    /// when the Run was built ([`BuildContext::condition_words`]): the input thread never looks
-    /// a name up.
-    words: Vec<String>,
+    /// held", core's one owner of a Condition's words), with each device it reads left out too,
+    /// taken with the program's device names when the Run was built
+    /// ([`BuildContext::condition_words`]): the input thread never looks a name up, and picks
+    /// the words for the binding that ran (16 S109).
+    words: Vec<ConditionWords>,
     logical: LogicalDevice,
     /// OSC's rows (`osc_rows()`), for a test on an OSC input.
     osc: Option<Arc<dyn OscRuntime>>,
@@ -599,26 +601,29 @@ impl Condition {
         }
     }
 
-    /// The false-condition reason: the words of the tests that are false ("Throttle Button 3 isn't
-    /// held"; none for those that read only the binding's input).
-    fn condition_false(&self, outcomes: &[bool]) -> Reason {
-        let condition = self
-            .words
+    /// The words of the tests that `outcomes` has false, in order.
+    fn false_tests<'a>(&'a self, outcomes: &'a [bool]) -> impl Iterator<Item = &'a ConditionWords> {
+        self.words
             .iter()
             .zip(outcomes)
-            .filter(|(words, held)| !**held && !words.is_empty())
-            .map(|(words, _)| words.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
-        Reason::ConditionFalse { condition }
+            .filter(|(_, held)| !**held)
+            .map(|(words, _)| words)
+    }
+
+    /// The false-condition reason for a binding of `device`: the words of the tests that are
+    /// false, that device left out ("Button 3 isn't held" for a binding of the Throttle,
+    /// "Throttle Button 3 isn't held" for any other; none for a test that reads only the
+    /// binding's input).
+    fn condition_false(&self, outcomes: &[bool], device: Option<&str>) -> Reason {
+        Reason::condition_false(self.false_tests(outcomes), device)
     }
 
     /// Every test runs, then All / Any; a `GremlinError` takes no point. Any other error
     /// is raised: the call ends (the core catches the panic and logs
     /// it), no point is taken and the Condition's memory of the last point stays as it was.
-    /// A false test with nothing connected to the false point is the binding's reason while
-    /// the wiring builds a record (06 S196), and the tests' answers come back with the point so
-    /// its release can say the same; with a connection there, the press goes along it.
+    /// A false test with nothing connected to the false point stops the press: the tests'
+    /// answers come back with the point, for the binding's reason (06 S196) and so its release
+    /// can say the same; with a connection there, the press goes along it.
     /// `Err`: a vJoy output's driver fails (the reason).
     fn select(
         &self,
@@ -629,11 +634,7 @@ impl Condition {
         Ok(match self.outcomes(value, inputs, mode) {
             Ok(outcomes) if self.truth(&outcomes) => (Branch::True, None),
             Ok(_) if self.false_connected => (Branch::False, None),
-            Ok(outcomes) => {
-                // Made only while a record is built: one check otherwise.
-                note_reason(|| self.condition_false(&outcomes));
-                (Branch::False, Some(outcomes))
-            }
+            Ok(outcomes) => (Branch::False, Some(outcomes)),
             // `MissingOscInput` was logged (bounded) and traced where it was found.
             Err(Failure::Gremlin(e)) if is_missing_osc(&e) => (Branch::Neither, None),
             Err(Failure::Gremlin(e)) => {
@@ -646,13 +647,21 @@ impl Condition {
     }
 
     /// [`select`](Self::select) for a running binding, in the mode the program is in now
-    /// (16 S42): a failing vJoy driver pauses the profile and takes no point.
+    /// (16 S42): a failing vJoy driver pauses the profile and takes no point. A false test that
+    /// stops the press is the binding's reason while the wiring builds a record (06 S196), in
+    /// the words for its device (16 S109).
     fn pick(&self, value: &Value, ctx: &ActionContext<'_>) -> (Branch, Option<Vec<bool>>) {
-        self.select(value, ctx.inputs(), ctx.current_mode())
+        let picked = self
+            .select(value, ctx.inputs(), ctx.current_mode())
             .unwrap_or_else(|reason| {
                 ctx.request(Request::VJoyFailed(reason));
                 (Branch::Neither, None)
-            })
+            });
+        if let (_, Some(outcomes)) = &picked {
+            // Made only while a record is built: one check otherwise.
+            note_reason(|| self.condition_false(outcomes, ctx.binding_device()));
+        }
+        picked
     }
 
     /// A press's point, kept for its release, with the tests' answers when they stopped it.
@@ -664,12 +673,14 @@ impl Condition {
 
     /// The point the last press took, for its release (taken: the next press picks again). A
     /// press a false test stopped, with nothing on false, stops its release here too, with the
-    /// press's own reason (16 S107, S109). None: no press was seen.
-    fn take_press(&mut self) -> Option<Branch> {
+    /// press's own reason (16 S107, S109). The press memory is shared by every binding that
+    /// reaches this box (06 S198), so the words are picked by the releasing binding's device.
+    /// None: no press was seen.
+    fn take_press(&mut self, ctx: &ActionContext<'_>) -> Option<Branch> {
         let stopped = self.stopped.take();
         let branch = self.cache.take()?;
         if let Some(outcomes) = stopped {
-            note_reason(|| self.condition_false(&outcomes));
+            note_reason(|| self.condition_false(&outcomes, ctx.binding_device()));
         }
         Some(branch)
     }
@@ -696,7 +707,7 @@ impl Condition {
             let branch = self.keep(picked);
             self.send(branch, event, value, ctx);
         } else {
-            let branch = match self.take_press() {
+            let branch = match self.take_press(ctx) {
                 Some(b) => b,
                 None => self.pick(value, ctx).0,
             };
@@ -723,7 +734,7 @@ impl Condition {
     /// changes point first centres the old one.
     fn process_hat(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         if value.current == InputValue::Hat(HatDirection::Center) {
-            let branch = match self.take_press() {
+            let branch = match self.take_press(ctx) {
                 Some(b) => b,
                 None => self.pick(value, ctx).0,
             };
@@ -756,7 +767,7 @@ impl Action for Condition {
             // The press happened in another mode (06 S38, 16 S43): the release goes only
             // along the point that took the press, never a newly picked one, and stops where
             // the press stopped (16 S109).
-            if let Some(branch) = self.take_press() {
+            if let Some(branch) = self.take_press(ctx) {
                 self.send(branch, event, value, ctx);
             }
             return true;
@@ -776,8 +787,9 @@ impl Action for Condition {
     }
 
     /// `binding.explain` (13 S147), the record `process` would make (06 S196), running
-    /// nothing, in `mode`: a false test with nothing connected to the false point is "condition
-    /// false" with the false tests' words; otherwise the point the test picks. A release goes
+    /// nothing, in `mode`: a false test with nothing connected to the false point stops it, with
+    /// the false tests' words for the record to say for the binding asked about (16 S109);
+    /// otherwise the point the test picks. A release goes
     /// along the point its press took, and where a false test stopped the press, stops with the
     /// press's reason (16 S107, S109). As at Run, an error that takes no point gives no reason
     /// and a raised one ends the binding.
@@ -794,7 +806,7 @@ impl Action for Condition {
         };
         if release {
             if let (Some(Branch::False), Some(outcomes)) = (self.cache, &self.stopped) {
-                return Explain::Stop(self.condition_false(outcomes));
+                return Explain::ConditionFalse(self.false_tests(outcomes).cloned().collect());
             }
         }
         let branch = match (release, self.cache) {
@@ -802,7 +814,7 @@ impl Action for Condition {
             _ => match self.outcomes(value, inputs, mode) {
                 Ok(outcomes) if self.truth(&outcomes) => Branch::True,
                 Ok(outcomes) if !self.false_connected => {
-                    return Explain::Stop(self.condition_false(&outcomes))
+                    return Explain::ConditionFalse(self.false_tests(&outcomes).cloned().collect())
                 }
                 Ok(_) => Branch::False,
                 Err(Failure::Raised(text)) => return Explain::Stop(Reason::Other { text }),

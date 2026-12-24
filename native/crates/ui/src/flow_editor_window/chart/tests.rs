@@ -102,6 +102,12 @@ fn profile() -> String {
         condition("cd4", "all", &[mode_is("Combat")], ""),
     ]
     .concat();
+    profile_of(&inputs, &library)
+}
+
+/// A profile of these inputs and library, the Stick and the Throttle named, modes Default and
+/// its child Combat.
+fn profile_of(inputs: &str, library: &str) -> String {
     format!(
         "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs><settings><startup-mode>Last Active</startup-mode>\
          <macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings>\
@@ -113,8 +119,13 @@ fn profile() -> String {
 }
 
 fn chart() -> Value {
+    chart_of(&profile())
+}
+
+/// The chart of the profile `xml`, as the editor builds it.
+fn chart_of(xml: &str) -> Value {
     gremlin_actions::registry::install();
-    let model = ProfileModel::load(&profile(), None, &LoadContext::default()).expect("loads");
+    let model = ProfileModel::load(xml, None, &LoadContext::default()).expect("loads");
     let known = Known {
         facts: None,
         run: FlowRunState::default(),
@@ -308,4 +319,85 @@ fn each_condition_test_says_what_it_asks_and_what_is_so_when_false() {
             None,
         ]
     );
+}
+
+/// Takes every reason record the Run builds, as the editor's observer does.
+#[derive(Default)]
+struct Watch(std::sync::Mutex<Vec<gremlin_core::wiring::path_record::PathRecord>>);
+
+impl gremlin_core::wiring::RunObserver for Watch {
+    fn path(&self, record: &gremlin_core::wiring::path_record::PathRecord) {
+        self.0.lock().expect("records").push(record.clone());
+    }
+    fn wants_path(&self) -> bool {
+        true
+    }
+}
+
+/// 16 S67, S109, 06 S196 (CHECK-PF4-WORDS nit 3): for one Condition, the chart's box line and
+/// the reason the Run gives where a press stopped there name its test the same way, the
+/// binding's own device left out ("Button 5 held?" / "Button 5 isn't held") and another device
+/// named ("Throttle Button 5 held?" / "Throttle Button 5 isn't held"): the real chart, and a
+/// real Run of the same profile pressing the Stick buttons bound to them. A guard: it passes
+/// since b11abe8b1 and fails on the code before it, where the Run said "condition false (Stick
+/// Button 5 isn't held)", naming the binding's own device the line leaves out.
+#[test]
+fn a_conditions_box_line_and_its_run_reason_name_the_test_alike() {
+    use gremlin_core::event::{Event, InputId, InputType, InputValue};
+    use gremlin_core::wiring::{
+        ActionFactory, LogicalDevice, ObserverSet, Observers, RunObserver, Wiring,
+    };
+    // Only the two Conditions, so the Run builds every box (the chart's profile has unfinished
+    // ones).
+    let xml = profile_of(
+        &[
+            input("button", 2, "Default", "s-b2", "cd1"),
+            input("button", 6, "Default", "s-b6", "cd2"),
+        ]
+        .concat(),
+        &[
+            condition("cd1", "all", &[held(STICK, 5)], ""),
+            condition("cd2", "all", &[held(THROTTLE, 5)], ""),
+        ]
+        .concat(),
+    );
+    let chart = chart_of(&xml);
+    let profile = gremlin_core::profile_xml::read(&xml).expect("reads");
+    let mut factory = ActionFactory::new();
+    gremlin_actions::register_all(&mut factory);
+    let own = std::sync::Arc::new(Observers::new());
+    let watch = std::sync::Arc::new(Watch::default());
+    own.add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
+    let mut wiring = Wiring::build_with_observers(
+        &profile,
+        &factory,
+        LogicalDevice::default(),
+        ObserverSet::Own(own),
+    )
+    .expect("builds");
+    wiring.start("Default");
+    for (button, id) in [(2, "cd1"), (6, "cd2")] {
+        let line = line(&chart, id);
+        let control = line
+            .strip_suffix(" held?")
+            .unwrap_or_else(|| panic!("{id}: {line}"));
+        wiring.process_event(Event::new(
+            InputType::JoystickButton,
+            InputId::Index(button),
+            STICK,
+            InputValue::Button(true),
+        ));
+        let records = std::mem::take(&mut *watch.0.lock().expect("records"));
+        let stop = records
+            .iter()
+            .flat_map(|r| &r.steps)
+            .find(|step| step.box_id == id)
+            .and_then(|step| step.stop.as_ref())
+            .unwrap_or_else(|| panic!("{id} did not stop: {records:?}"));
+        assert_eq!(
+            stop.stop_words(),
+            format!("{control} isn't held (nothing on false)"),
+            "{id}"
+        );
+    }
 }

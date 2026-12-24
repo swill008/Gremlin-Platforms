@@ -19,6 +19,7 @@ use crate::modules::{Claim, Kind};
 use crate::output::{Key, OscRuntime, VJoyReader};
 use crate::profile_xml::{Element, Profile};
 use crate::sync::lock;
+use crate::usages::ConditionWords;
 
 // ---- Building --------------------------------------------------------------------------
 
@@ -175,8 +176,8 @@ impl ActionFactory {
         self.osc_runtime = Some(runtime);
     }
 
-    /// Sets the program's device names: a Condition takes its References words with them
-    /// when the Run is built (06 S196), so the input thread never looks a name up.
+    /// Sets the program's device names: a Condition takes its tests' words with them when the
+    /// Run is built (06 S196, 16 S109), so the input thread never looks a name up.
     pub fn set_device_namer(&mut self, namer: DeviceNamer) {
         self.device_namer = Some(namer);
     }
@@ -237,18 +238,14 @@ impl BuildContext<'_> {
     }
 
     /// What is so when each condition of this Condition action is false, in the order it tests
-    /// them ("Throttle Button 3 isn't held"; `usages::condition_tests` is their one owner),
-    /// with the program's device names and the binding's own device left out ("Button 3 isn't
-    /// held"), as the chart's line has it: what the Path row and `binding.explain` name a false
-    /// condition by (16 S109, 06 S196).
-    pub fn condition_words(&self, action: &Element) -> Vec<String> {
-        let own_device = self.source.as_ref().map(|(id, _, _)| id.as_str());
-        crate::usages::actions::condition_words(
-            &BuildFacts(self),
-            action,
-            Some(self.profile),
-            own_device,
-        )
+    /// them ("Throttle Button 3 isn't held"; `usages::condition_tests` is their one owner), with
+    /// the program's device names, and for each device a test reads, the same with it left out
+    /// ("Button 3 isn't held"), as the chart's line has it for a binding of that device. The box
+    /// is built once for every binding that reaches it (06 S198), so the Path row and
+    /// `binding.explain` pick by the binding that ran ([`ConditionWords::for_binding`]; 16 S109,
+    /// 06 S196).
+    pub fn condition_words(&self, action: &Element) -> Vec<ConditionWords> {
+        crate::usages::actions::condition_words(&BuildFacts(self), action, Some(self.profile))
     }
 
     /// The one `T` of this wiring, made on first ask: what is kept once for
@@ -318,9 +315,9 @@ impl BuildContext<'_> {
     }
 }
 
-/// What a Condition's References words read, from the Run's build: the program's device names
-/// (the profile's stored name when the app set none), this build's keyboard layout, OSC's rows
-/// and the Logical Device. Those words ask nothing else, so the rest answers "nothing".
+/// What a Condition's tests' words read, from the Run's build: the program's device names (the
+/// profile's stored name when the app set none), this build's keyboard layout, OSC's rows and
+/// the Logical Device. Those words ask nothing else, so the rest answers "nothing".
 struct BuildFacts<'a, 'b>(&'a BuildContext<'b>);
 
 impl Facts for BuildFacts<'_, '_> {

@@ -795,7 +795,7 @@ fn a_raised_test_ends_the_binding_and_takes_neither_point() {
             comparator: Comparator::Direction(Vec::new()),
             states: Vec::new(),
         })],
-        words: vec![String::new()],
+        words: vec![ConditionWords::default()],
         logical: LogicalDevice::new(Vec::new()),
         osc: None,
         false_connected: false,
@@ -1225,7 +1225,7 @@ fn throttle_button_2() -> Reason {
 /// the Condition noted nothing (the record said "ran"), the factory had no device names and
 /// `Action` had no `explain`.
 #[test]
-fn a_false_condition_gives_its_references_words_live_and_in_explain() {
+fn a_false_condition_names_another_devices_false_test_live_and_in_explain() {
     let (mut w, table) = reasons_wiring(&[stick_check("button", 2, &pressed(true))]);
     let records = recorded(WATCHED, || w.process_event(button(WATCHED, 1, true)));
     assert_eq!(records.len(), 1, "{records:?}");
@@ -1265,9 +1265,9 @@ fn device_check(device: &str, kind: &str, id: u32, comp: &str) -> String {
 /// the binding's own device left out, and the chart's stop and Trace's Path row say the same
 /// words for one press: "stopped here: Button 2 isn't held (nothing on false)" and "not run:
 /// Button 2 isn't held". A test of another device keeps its device name (see
-/// `a_false_condition_gives_its_references_words_live_and_in_explain`). Fails on the old code:
-/// the words were "condition false (Throttle Button 2 isn't held)" and named the binding's own
-/// device.
+/// `a_false_condition_names_another_devices_false_test_live_and_in_explain`). Fails on the old
+/// code: the words were "condition false (Unnamed device Button 2 isn't held)" and named the
+/// binding's own device.
 #[test]
 fn the_chart_stop_and_the_path_row_say_the_same_plain_words_for_one_press() {
     const OWN: &str = "7e570005-0005-7e57-7e57-000000000005";
@@ -1293,6 +1293,68 @@ fn the_chart_stop_and_the_path_row_say_the_same_plain_words_for_one_press() {
     );
     let explained = w.explain(OWN, "button 1", None).unwrap();
     assert_eq!(explained.bindings[0].why.words(), "Button 2 isn't held");
+}
+
+/// 06 S198, 16 S109, 06 S196 (CHECK-PF4-WORDS should-fix 1): one Condition box, reached by a
+/// binding of the Stick and one of the Throttle, tests Throttle Button 3. It is one run object,
+/// so its words are picked by the binding that ran, not by the first start that reached it: a
+/// press on the Stick says "Throttle Button 3 isn't held", a press on the Throttle "Button 3
+/// isn't held", live, for the release too, and in `binding.explain`. Fails on the old code: the
+/// box took the words of the first start's device (the Stick's), so the Throttle's press named
+/// "Throttle Button 3" too.
+#[test]
+fn a_condition_shared_by_two_devices_bindings_names_each_ones_own_device_alone() {
+    const STICK_ID: &str = "7e570007-0007-7e57-7e57-000000000007";
+    const THROTTLE_ID: &str = "7e570008-0008-7e57-7e57-000000000008";
+    let p = profile(
+        &[
+            (STICK_ID, "button", "1", "r"),
+            (THROTTLE_ID, "button", "1", "r"),
+        ],
+        &[
+            rec("t", "true"),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[device_check(THROTTLE_ID, "button", 3, &pressed(true))],
+                &["t"],
+                &[],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let mut f = factory_all();
+    f.set_device_namer(Arc::new(|guid: &str, held: &str| match guid_key(guid) {
+        key if key == guid_key(STICK_ID) => "Stick".to_owned(),
+        key if key == guid_key(THROTTLE_ID) => "Throttle".to_owned(),
+        _ => held.to_owned(),
+    }));
+    let table = InputStateTable::new();
+    table.set_connected(STICK_ID, true);
+    table.set_connected(THROTTLE_ID, true);
+    let (mut w, _) = wiring(&p, &f, LogicalDevice::default());
+    w.set_input_state(Box::new(table.clone()));
+    for (device, words) in [
+        (STICK_ID, "Throttle Button 3 isn't held"),
+        (THROTTLE_ID, "Button 3 isn't held"),
+    ] {
+        let not_run = format!("binding 1 (Default) not run: {words}");
+        for pressed in [true, false] {
+            let records = recorded(device, || w.process_event(button(device, 1, pressed)));
+            assert_eq!(records.len(), 1, "{records:?}");
+            assert_eq!(records[0].bindings[0].why.words(), words);
+            let line = records[0].line_text();
+            assert!(line.contains(&not_run), "{line}");
+            assert!(
+                line.contains(&format!("(stopped here: {words} (nothing on false))")),
+                "{line}"
+            );
+        }
+        let explained = w.explain(device, "button 1", None).unwrap();
+        assert_eq!(explained.bindings[0].why.words(), words);
+    }
+    assert!(seen().is_empty(), "a false test ran the true point");
 }
 
 /// 06 S196: only the false conditions are named; a test of the binding's own input reads

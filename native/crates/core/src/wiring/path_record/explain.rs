@@ -16,6 +16,7 @@ use crate::wiring::actions::Explain;
 use crate::wiring::callbacks::CallbackKind;
 use crate::wiring::context::BoxIndex;
 use crate::wiring::graph::{Link, RunPoint, Walk};
+use crate::wiring::observe::BindingId;
 use crate::wiring::runtime::Dispatch;
 
 impl Dispatch {
@@ -76,7 +77,7 @@ impl Dispatch {
                 }
                 let start = self.start_of(cb);
                 let found = match self.walk_for(start, &asked) {
-                    Some(walk) => self.explain_start(start, &asked, &walk, binding.n, &steps),
+                    Some(walk) => self.explain_start(start, &asked, &walk, binding, &steps),
                     None => {
                         bindings.push(not_run_reason(self, cb, Reason::Paused));
                         continue;
@@ -105,14 +106,15 @@ impl Dispatch {
     /// The boxes start callback `start` would run for `event` as `walk` lets it, in run order,
     /// walking the Run's own boxes and connections as a press goes (16 S19): each box says what
     /// it would do, every connection is followed once (06 S200), and a connection whose box the
-    /// walk does not reach is taken but its box does not run, as in the live record. `earlier`
-    /// are the steps of the bindings asked before, for each box's count.
+    /// walk does not reach is taken but its box does not run, as in the live record; a false
+    /// Condition says its words for `binding`'s device (16 S109). `earlier` are the steps of the
+    /// bindings asked before, for each box's count.
     fn explain_start(
         &self,
         start: usize,
         event: &Event,
         walk: &Walk,
-        binding: u32,
+        binding: &BindingId,
         earlier: &[PathStep],
     ) -> Vec<PathStep> {
         let CallbackKind::Start(run) = &self.callbacks[start].kind else {
@@ -144,7 +146,7 @@ impl Dispatch {
                 .filter(|s| s.box_id == id)
                 .count();
             let mut step = PathStep {
-                binding,
+                binding: binding.n,
                 box_id: id.to_owned(),
                 kind: boxes.kind(id),
                 name: boxes.name(id),
@@ -169,6 +171,10 @@ impl Dispatch {
                 }
                 Some(Explain::Stop(reason)) => {
                     step.stop = Some(reason);
+                    Vec::new()
+                }
+                Some(Explain::ConditionFalse(tests)) => {
+                    step.stop = Some(Reason::condition_false(&tests, Some(&binding.device)));
                     Vec::new()
                 }
                 Some(Explain::Pass) => slot.points.iter().flat_map(point_links).collect(),
