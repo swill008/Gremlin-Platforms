@@ -264,10 +264,10 @@ fn diff_inputs(a: &Profile, b: &Profile, out: &mut Out) {
             ia.and_then(|i| i.osc_uid.clone()),
             ib.and_then(|i| i.osc_uid.clone()),
         );
-        let views = |p: &'_ Profile, g: &FlowGraph, i: Option<&'_ Input>| {
-            i.map_or_else(Vec::new, |i| start_views(p, g, i))
-        };
-        let (va, vb) = (views(a, &graph_a, ia), views(b, &graph_b, ib));
+        let (va, vb) = (
+            ia.map_or_else(Vec::new, |i| start_views(a, &graph_a, i)),
+            ib.map_or_else(Vec::new, |i| start_views(b, &graph_b, i)),
+        );
         for view in &va {
             covered_a.extend(view.boxes.iter().map(|e| std::ptr::from_ref(*e)));
         }
@@ -336,7 +336,9 @@ fn diff_edges(prefix: &str, a: &[(String, String)], b: &[(String, String)], out:
 
 /// One start of an input on both sides: Treat as, its settings, its boxes and connections.
 fn diff_start(config: &str, a: Option<&StartView<'_>>, b: Option<&StartView<'_>>, out: &mut Out) {
-    let start = |v: Option<&StartView<'_>>| v.map(|v| v.start);
+    fn start<'v>(v: Option<&StartView<'v>>) -> Option<&'v Binding> {
+        v.map(|v| v.start)
+    }
     out.leaf(
         format!("{config}.behavior"),
         start(a).map(|s| s.behavior.clone()),
