@@ -193,37 +193,90 @@ fn a_lone_tempo_left_after_its_change_mode_and_input_go_takes_the_step_with_it()
 }
 
 // ---- review-c-cleanup (P1): the side put back, and the profile each step will meet -----------
-// Each test but the first fails on the rules before this pass.
+// Each test fails on the code before it (the fact test, P1's pin, flipped with 04 S46's target rule).
 
-/// The fact the review asked to settle (04 S46 names only the **current mode is …** tests;
-/// BF-G21 the rename): deleting a mode leaves a Change Mode box whose target is that mode as it
-/// is, when another mode's binding still reaches the box: its target still names the deleted
-/// mode. It pins today's behaviour (a separate finding for the lead), so an Undo step on such a
-/// box meets it unchanged.
+/// 04 S46 (as the user approved it, mem/tools 0ad6d2bc8): deleting a mode takes it out of every
+/// Change Mode box's targets, as it takes it out of every **current mode is …** test. The box
+/// is found by its kind's declared modes; a target naming another mode stays. The delete records
+/// the box as one it changed (so the Undo list's rules see it changed). Fails on the code before:
+/// the box kept its target to the deleted mode.
 #[test]
-fn a_mode_delete_leaves_a_change_mode_target_to_it_as_it_is() {
-    let mut m = ProfileModel::new();
-    m.add_mode("Fight").unwrap();
-    m.doc.library.push(change_mode("Fight"));
-    let one = Input {
-        bindings: vec![a_start("s1", &["cm"])],
-        ..an_input(1, "Default", "one")
-    };
-    m.group_mut(STICK).push(one);
-    m.sync();
-    let deleted = m.delete_mode("Fight").unwrap();
-    assert_eq!(m.doc.action("cm").cloned(), Some(change_mode("Fight")));
-    assert!(deleted.boxes.is_empty());
-    assert!(deleted.tests.is_empty(), "the delete changed no box");
+fn a_mode_delete_takes_the_mode_out_of_change_mode_targets() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        m.doc.library.push(two_targets("Fight", "Default"));
+        let one = Input {
+            bindings: vec![a_start("s1", &["cm"])],
+            ..an_input(1, "Default", "one")
+        };
+        m.group_mut(STICK).push(one);
+        m.sync();
+        let deleted = m.delete_mode("Fight").unwrap();
+        let cm = m.doc.action("cm").unwrap();
+        assert_eq!(crate::action_registry::modes_named(cm), ["Default"]);
+        assert_eq!(deleted.tests.len(), 1, "the delete changed the box");
+        assert_eq!(deleted.tests[0].0, two_targets("Fight", "Default"));
+        assert!(deleted.boxes.is_empty());
+    });
 }
 
-/// Blocker 1, shape (a): a Change Mode box a Default binding reaches is retargeted from Landing
-/// to Fight, then Fight is deleted. Only the side the Undo puts back counts: it targets Landing,
-/// which exists, and the delete didn't change the box, so the step stays and its Undo gives
-/// Landing back (the natural fix of the warning). Fails on the old rule: the after side named
-/// Fight, so the part and the step went.
+/// 04 S46: one Undo of Delete Mode (Manage Modes) puts the mode back and the target it took out
+/// of the Change Mode box. Fails on the code before: the delete took no target (the box came out
+/// unchanged), so there was nothing to put back; with the target taken and not put back, the
+/// box would stay without it.
 #[test]
-fn a_change_mode_retargeted_to_a_deleted_mode_keeps_its_undo() {
+fn one_undo_of_a_mode_delete_puts_back_the_mode_and_the_change_mode_target() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        m.doc.library.push(change_mode("Fight"));
+        let one = Input {
+            bindings: vec![a_start("s1", &["cm"])],
+            ..an_input(1, "Default", "one")
+        };
+        m.group_mut(STICK).push(one);
+        m.sync();
+        m.edit_modes(&ModeEdit::Delete {
+            name: "Fight".to_owned(),
+            led_to: None,
+        })
+        .unwrap();
+        let cm = m.doc.action("cm").unwrap();
+        assert!(
+            crate::action_registry::modes_named(cm).is_empty(),
+            "no target left"
+        );
+        m.undo_modes().unwrap().1.unwrap();
+        assert!(m.mode_exists("Fight"));
+        assert_eq!(m.doc.action("cm").cloned(), Some(change_mode("Fight")));
+    });
+}
+
+/// A Change Mode box `cm` with two targets.
+fn two_targets(first: &str, second: &str) -> Element {
+    let target = |mode: &str| {
+        format!(
+            "<target-mode><property type=\"string\"><name>name</name><value>{mode}</value>\
+             </property></target-mode>"
+        )
+    };
+    parse_element(&format!(
+        "<action id=\"cm\" type=\"change-mode\">{}{}</action>",
+        target(first),
+        target(second)
+    ))
+    .unwrap()
+}
+
+/// Blocker 1, shape (a), under 04 S46 as approved (the delete takes the mode out of Change Mode
+/// targets): a Change Mode box a Default binding reaches is retargeted from Landing to Fight,
+/// then Fight is deleted. The delete takes the Fight target out, so the box is no longer as the
+/// step left it: its part is one the delete changed, it goes, and the step with it (its Undo
+/// could only be refused). One Undo of the delete (Manage Modes) puts the target back. Fails on
+/// the code before: the delete left the target, so the step stayed.
+#[test]
+fn a_change_mode_retargeted_to_a_deleted_mode_loses_its_step_to_the_delete() {
     with_mode_kinds(|| {
         let mut m = ProfileModel::new();
         m.add_mode("Landing").unwrap();
@@ -241,9 +294,9 @@ fn a_change_mode_retargeted_to_a_deleted_mode_keeps_its_undo() {
         })
         .unwrap();
         m.delete_mode("Fight").unwrap();
-        assert_eq!(m.binding_undo_label().as_deref(), Some("Retarget"));
-        assert_eq!(m.binding_undo(), MODEL);
-        assert_eq!(m.doc.action("cm").cloned(), Some(change_mode("Landing")));
+        let cm = m.doc.action("cm").unwrap();
+        assert!(crate::action_registry::modes_named(cm).is_empty());
+        assert!(!m.can_binding_undo(), "the delete changed the box");
     });
 }
 

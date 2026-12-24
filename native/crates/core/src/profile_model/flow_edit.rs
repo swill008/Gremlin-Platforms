@@ -13,7 +13,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::actions::{forget_mode_in_box, rename_mode_in_box};
+use super::actions::{forget_mode_in_box, forget_target_mode, rename_mode_in_box};
 use super::refusal::Refusal;
 use super::{CreateEnv, InputKey, ProfileModel};
 use crate::action_registry;
@@ -502,9 +502,10 @@ impl ProfileModel {
         }
     }
 
-    /// A mode deleted (16 S44; 04 S46): it leaves every **current mode is …** test, and the
-    /// boxes in its lane go with it, with the boxes only they reach. Returns the Conditions left
-    /// with a test that names no mode (unfinished, 05 S45).
+    /// A mode deleted (16 S44; 04 S46): it leaves every **current mode is …** test and every
+    /// Change Mode box's targets (a box whose kind's declared modes name it), and the boxes in
+    /// its lane go with it, with the boxes only they reach. Returns the Conditions left with a
+    /// test that names no mode (unfinished, 05 S45).
     pub fn forget_mode_in_mode_tests(&mut self, mode: &str) -> Vec<BoxId> {
         let graph = self.flow_graph();
         let boxes = self.owned_boxes(&graph, &HashSet::new(), Some(mode));
@@ -513,6 +514,12 @@ impl ProfileModel {
         for action in &mut self.doc.library {
             if forget_mode_in_box(action, mode) {
                 emptied.push(action.attribute("id").unwrap_or_default().to_owned());
+            }
+            if action_registry::modes_named(action)
+                .iter()
+                .any(|m| m == mode)
+            {
+                forget_target_mode(action, mode);
             }
         }
         emptied
