@@ -282,6 +282,7 @@ Rectangle {
                 spacing: Style.dp(12)
                 CheckBox {
                     objectName: "flowBoxesPress"
+                    property string actionId: "flowEditor.boxes.set"
                     tristate: true
                     text: "Activate on press"
                     checkState: _dlg._flag("press")
@@ -289,6 +290,7 @@ Rectangle {
                 }
                 CheckBox {
                     objectName: "flowBoxesRelease"
+                    property string actionId: "flowEditor.boxes.set"
                     tristate: true
                     text: "Activate on release"
                     checkState: _dlg._flag("release")

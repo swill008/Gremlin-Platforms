@@ -303,6 +303,7 @@ FocusScope {
 
                     MouseArea {
                         id: _area
+                        property string actionId: "flowEditor.box.value.set"
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: _row.pickable ? Qt.PointingHandCursor : Qt.ArrowCursor
