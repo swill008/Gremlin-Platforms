@@ -448,7 +448,11 @@ fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, String> {
     let Some((_, bytes)) = pack.members.iter_mut().find(|(n, _)| n == GMAP_JSON) else {
         return Err(format!("The file has no {GMAP_JSON}."));
     };
-    let mut head = crate::pyjson::parse(&String::from_utf8_lossy(bytes))?;
+    // Read as it is, never with replaced characters: they would go into the exported file.
+    let text = std::str::from_utf8(bytes).map_err(|_| {
+        crate::file_text::kept_as_it_was(&format!("{GMAP_JSON} in the device file"))
+    })?;
+    let mut head = crate::pyjson::parse(text)?;
     let texts = LabelTexts {
         name: setup.name.clone(),
         made_by: setup.made_by.clone(),

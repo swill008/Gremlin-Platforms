@@ -870,3 +870,13 @@ fn a_batch_never_writes_back_a_closed_profile_whose_read_replaced_characters() {
         "the other was saved"
     );
 }
+
+/// The replaced-characters sentence is logged once per file, not on each re-read (a Search
+/// reads the same closed profile often). Fails on the old code: no such rule (it logged on
+/// every read).
+#[test]
+fn the_replaced_characters_log_line_comes_once_per_file() {
+    assert!(first_replaced_log("profiles/once-a.xml"));
+    assert!(!first_replaced_log("profiles/once-a.xml"));
+    assert!(first_replaced_log("profiles/once-b.xml"));
+}

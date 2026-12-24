@@ -258,16 +258,18 @@ impl Engine {
     /// Opens the profile file at `path`; once it has been read, the Run stops and it
     /// replaces the open profile (a file that can't be read leaves both as they are).
     pub(super) fn open_here(&self, path: &str) -> Result<(), String> {
-        let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
-        let profile =
-            profile_xml::read(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
+        // The window's decoder (04, new encoding statement): a declared encoding honoured.
+        let bytes = fs::read(path).map_err(|e| e.to_string())?;
+        let decoded = gremlin_core::file_text::decode(&bytes).map_err(|e| e.to_string())?;
+        let text = decoded.text.as_ref();
+        let profile = profile_xml::read(text).map_err(|e| e.to_string())?;
         self.stop_here();
         *lock(&self.wiring) = None;
         self.profile_changed(&profile);
         // The scripts start loading at profile load, without waiting for them (the engine's
         // own list; the program's follows its own open profile).
         if let Some(own) = lock(&self.own_scripts).as_ref() {
-            own.open(text.trim_start_matches('\u{feff}'), path);
+            own.open(text, path);
         }
         let mut state = lock(&self.state);
         state.mode = startup_mode(&profile);

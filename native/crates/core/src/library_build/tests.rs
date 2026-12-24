@@ -945,3 +945,35 @@ fn write_problem_words_are_the_shared_ones() {
         "access was refused, because it's read-only or the program isn't allowed to write there"
     );
 }
+
+/// A device file whose gmap.json isn't UTF-8 is refused by Export with the shared sentence and
+/// nothing written (answer 13 a). Fails on the old code: it read the label lossily and wrote
+/// U+FFFD into the exported file.
+#[test]
+fn export_refuses_a_pack_whose_label_has_bad_bytes() {
+    let dir = Dir::new("export-bad-label");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let saved = build.save_configuration(LEFT, BRACED, None, "", "");
+    assert!(saved.ok, "{}", saved.error);
+    let setup = &saved.setups[0];
+    let mut pack = PackMembers::read(&lib.pack_bytes(&setup.key).unwrap()).unwrap();
+    let label = pack
+        .members
+        .iter_mut()
+        .find(|(n, _)| n == GMAP_JSON)
+        .unwrap();
+    label.1 =
+        b"{\"name\": \"caf\xE9\", \"note\": \"\", \"madeBy\": \"\", \"savedAt\": \"\"}".to_vec();
+    let bad = pack.write().unwrap();
+    let why = labelled(&bad, setup).unwrap_err();
+    assert!(
+        why.contains(crate::error::CHARACTERS_REPLACED_SENTENCE) && why.contains(GMAP_JSON),
+        "{why}"
+    );
+}

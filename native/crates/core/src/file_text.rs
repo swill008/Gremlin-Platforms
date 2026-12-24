@@ -42,13 +42,16 @@ impl std::fmt::Display for RefusedEncoding {
 impl std::error::Error for RefusedEncoding {}
 
 /// Windows-1252's characters for the bytes 0x80..=0x9F (the five it leaves unused stay the
-/// control characters of the same number).
+/// control characters of the same number, and `decode` says they were replaced).
 const CP1252_HIGH: [char; 32] = [
     '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}',
     '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}',
     '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}',
     '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
 ];
+
+/// The bytes Windows-1252 leaves unused.
+const CP1252_UNUSED: [u8; 5] = [0x81, 0x8D, 0x8F, 0x90, 0x9D];
 
 enum Declared {
     /// UTF-8, or ASCII (a strict subset of it).
@@ -68,10 +71,9 @@ fn declared(bytes: &[u8]) -> Result<Option<Declared>, String> {
     if !rest.first().is_some_and(|b| b" \t\r\n".contains(b)) {
         return Ok(None);
     }
-    let end = rest
-        .windows(2)
-        .position(|w| w == b"?>")
-        .unwrap_or(rest.len());
+    // The declaration ends at its first '>' (its "?>"): an unclosed one never reaches into the
+    // body.
+    let end = rest.iter().position(|&b| b == b'>').unwrap_or(rest.len());
     let decl = String::from_utf8_lossy(&rest[..end]);
     let Some(at) = decl.find("encoding") else {
         return Ok(None);
@@ -104,6 +106,9 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded<'_>, RefusedEncoding> {
             replaced: false,
         },
         Some(Declared::Cp1252) => Decoded {
+            // The five bytes Windows-1252 leaves unused count as replaced, as Python's cp1252
+            // refuses them: the warning shows and a closed profile isn't written back.
+            replaced: bytes.iter().any(|b| CP1252_UNUSED.contains(b)),
             text: Cow::Owned(
                 bytes
                     .iter()
@@ -113,7 +118,6 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded<'_>, RefusedEncoding> {
                     })
                     .collect(),
             ),
-            replaced: false,
         },
         Some(Declared::Utf8) | None => match std::str::from_utf8(bytes) {
             Ok(text) => Decoded {

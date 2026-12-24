@@ -98,3 +98,27 @@ fn a_closed_profile_kept_as_it_was_names_the_file_with_the_shared_sentence() {
         )
     );
 }
+
+/// Fails on the old code: an unclosed declaration (no `?>`) was searched to the end of the file,
+/// so an `encoding=` in the body was taken as the declared encoding and refused.
+#[test]
+fn an_unclosed_declaration_stops_at_its_first_close_bracket() {
+    let bytes = b"<?xml version=\"1.0\"><a title=\"encoding='Shift_JIS'\">caf\xC3\xA9</a>";
+    let (text, replaced) = text(bytes);
+    assert!(text.ends_with("caf\u{e9}</a>"), "{text}");
+    assert!(!replaced);
+}
+
+/// Fails on the old code: the five bytes Windows-1252 leaves unused were read as controls with
+/// `replaced` false (Python's cp1252 refuses them).
+#[test]
+fn windows_1252_unused_bytes_count_as_replaced() {
+    for byte in [0x81u8, 0x8D, 0x8F, 0x90, 0x9D] {
+        let mut bytes = b"<?xml version=\"1.0\" encoding=\"windows-1252\"?><a>".to_vec();
+        bytes.push(byte);
+        bytes.extend_from_slice(b"</a>");
+        assert!(text(&bytes).1, "{byte:#x}");
+    }
+    let used = b"<?xml version=\"1.0\" encoding=\"cp1252\"?><a>\x80\x9F</a>";
+    assert!(!text(used).1);
+}
