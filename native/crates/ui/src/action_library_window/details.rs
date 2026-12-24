@@ -5,7 +5,7 @@
 //! Plain action shows its heading, what it does, the inputs it fits and its connection points
 //! as lines under its name, and only its box with its points, no chart (S166). Words: B-Q9 a.
 //!
-//! The buttons at S2-2: **Duplicate to Mine** and **Export Flow...** for a flow, none for a
+//! The buttons at S2-2: **Duplicate to Mine** and **Export Flow…** for a flow, none for a
 //! Plain action. **Use in Flow Editor** comes with group D (D2, contract B 2.3).
 
 use gremlin_actions::condition::mode_test;
@@ -28,7 +28,7 @@ pub const SETTINGS: &str = "Settings you'll want to change";
 
 /// The details buttons' words and ids (16 S164; 13 S179).
 pub const DUPLICATE: (&str, &str) = ("Duplicate to Mine", "actionLibrary.duplicateToMine");
-pub const EXPORT: (&str, &str) = ("Export Flow...", "actionLibrary.export");
+pub const EXPORT: (&str, &str) = ("Export Flow…", "actionLibrary.export");
 
 /// "a, b or c".
 pub fn or_list(words: &[&str]) -> String {

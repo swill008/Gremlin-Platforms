@@ -81,12 +81,57 @@ TestCase {
     }
 
     property var win: null
+    // The panel's item menu of a flow of Mine: [text, actionId, enabled, reason].
+    property var menuRows: []
+
+    // What the program's Action Library element answers the panel (the stand-in holds no rule).
+    function _answers() {
+        return {
+            duplicate: "{\"row\":\"My curve (copy)\",\"key\":\"file:My curve (copy).gflow\"}",
+            deleteQuestion: "{\"title\":\"Delete My curve?\",\"text\":\"My curve will be deleted from Mine.\",\"warning\":\"This can't be undone.\",\"yes\":\"Delete\",\"no\":\"Cancel\"}",
+            // A rename with no name: a flow of Mine may be renamed (bad_args, no name); a
+            // built-in or a Plain action is refused with a sentence.
+            rename: function(row, name) {
+                if (name === "" && row.indexOf("builtIn:") === 0)
+                    return "Built-in items are read-only."
+                if (name === "" && row.indexOf("plain:") === 0)
+                    return "A Plain action is part of the program, so it can't be changed."
+                if (name === "")
+                    return "{\"error\":\"A flow needs a name.\",\"code\":\"bad_args\"}"
+                return ""
+            },
+            menuJson: function(row, place) {
+                return JSON.stringify({ row: row, rows: testCase.menuRows.map(function(r) {
+                    return { text: r[0], actionId: r[1], enabled: r[2], reason: r[3] }
+                }) })
+            }
+        }
+    }
 
     function init() {
+        menuRows = [
+            ["Use in Flow Editor", "flowEditor.flow.insert", true, ""],
+            ["Duplicate to Mine", "flowEditor.library.duplicateToMine", true, ""],
+            ["Rename...", "flowEditor.library.rename", true, ""],
+            ["Edit Description...", "flowEditor.library.describe", true, ""],
+            ["Export Flow...", "flowEditor.flow.export", true, ""],
+            ["Show in Folder", "flowEditor.library.showInFolder", true, ""],
+            ["Delete...", "flowEditor.library.delete", false, "The profile is running."]
+        ]
         win = createTemporaryObject(harness, testCase)
         verify(win)
+        win.panel.lib.answers = _answers()
         win.editor.libraryJson = _library(true)
         waitForRendering(win.contentItem)
+    }
+
+    // The item menu of `key` as the panel opens it (ActionLibraryItemMenu's model).
+    function itemMenuOf(key) {
+        verify(win.panel.openItemMenu(key, win.panel, 0, 0))
+        var menu = win.panel.itemMenu
+        var m = menu.modelFor(menu.shownMenu, menu.titleText)
+        menu.close()
+        return m
     }
 
     function texts() {
@@ -171,7 +216,7 @@ TestCase {
     function test_every_flow_row_has_an_info_button_that_opens_the_library_on_it() {
         var item = lineItem("My curve")
         verify(item)
-        mouseClick(findChild(item, "flowLibraryInfo"))
+        mouseClick(findChild(item, "libraryItemInfo"))
         compare(acts("library.open").length, 1)
         compare(acts("library.open")[0].args, { row: "file:My curve.gflow" })
         // A click on the row only selects (S161), and by its key (S124).
@@ -192,7 +237,7 @@ TestCase {
     }
 
     function test_the_item_menu_is_the_programs_rows_each_running_its_declared_id() {
-        var m = win.panel.buildItemMenu("file:My curve.gflow")
+        var m = itemMenuOf("file:My curve.gflow")
         verify(m)
         compare(m.quick.map(function(r) { return r.text }), [
             "Use in Flow Editor", "Duplicate to Mine", "Rename...", "Edit Description...",
@@ -212,8 +257,8 @@ TestCase {
         compare(m.quick[6].shownOff, true)
         // A Plain action's row is inserted by its shown name.
         win.panel.selectKey("plain:Macro")
-        win.panel.lib.menuRows = [["Use in Flow Editor", "flowEditor.flow.insert", true, ""]]
-        win.panel.buildItemMenu("plain:Macro").quick[0].run()
+        testCase.menuRows = [["Use in Flow Editor", "flowEditor.flow.insert", true, ""]]
+        itemMenuOf("plain:Macro").quick[0].run()
         compare(win.calls[3].args, { item: "Macro" })
     }
 
@@ -281,7 +326,7 @@ TestCase {
         compare(win.panel.rename("Macro"), "A Plain action is part of the program, so it can't be changed.")
         win.panel.renaming = ""
         compare(win.panel.rename("My curve", "My curve 2"), "")
-        verify(win.panel.lib.calls.indexOf("rename My curve | My curve 2") >= 0)
+        verify(win.panel.lib.calls.indexOf("rename My curve My curve 2") >= 0)
     }
 
     function test_duplicate_selects_the_copy_and_asks_the_list_again() {
@@ -294,7 +339,7 @@ TestCase {
     function test_edit_description_opens_no_box_here_and_the_foot_line_says_where_more_is() {
         compare(win.panel.describe("Toggle on press"), "Built-in items are read-only.")
         compare(win.panel.describe("My curve", "Longer text"), "")
-        verify(win.panel.lib.calls.indexOf("describe My curve | Longer text") >= 0)
+        verify(win.panel.lib.calls.indexOf("describe My curve Longer text") >= 0)
         compare(findChild(win.contentItem, "flowLibraryFoot").text,
                 "Drag a row onto the chart or onto a control's box. (i): more in the Action Library.")
     }

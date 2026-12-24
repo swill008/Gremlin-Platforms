@@ -1,53 +1,41 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The Action Library window's Rust element ActionLibrary (ui/action_library_model.rs), as far as
-// the docked panel's tests need it: the answers are set by the test (strings, as the element
-// gives them), the calls are recorded. menuJson answers the rows the program gives the panel.
+// The Action Library window's Rust ActionLibrary (native/crates/ui action_library_model.rs), as
+// far as the tests need it: its properties are set by the test, its calls are recorded, and each
+// call answers what the test put in `answers` (by the call's name), else "". It holds no rule.
 import QtQml
 
 QtObject {
-    property bool remember: true
+    property string listJson: "{}"
+    property string detailsJson: "{}"
+    property string refusal: ""
+    property string selected: ""
+    property string folder: ""
+    property bool running: false
+    property bool remember: false
     property var calls: []
-    property string duplicateAnswer: "{\"row\":\"My curve (copy)\",\"key\":\"file:My curve (copy).gflow\"}"
-    property string renameAnswer: ""
-    property string describeAnswer: ""
-    property string deleteAnswer: ""
-    property string showAnswer: ""
-    property string questionAnswer: "{\"title\":\"Delete My curve?\",\"text\":\"My curve will be deleted from Mine.\",\"warning\":\"This can't be undone.\",\"yes\":\"Delete\",\"no\":\"Cancel\"}"
-    // The panel's item menu of a flow of Mine: [text, actionId, enabled, reason].
-    property var menuRows: [
-        ["Use in Flow Editor", "flowEditor.flow.insert", true, ""],
-        ["Duplicate to Mine", "flowEditor.library.duplicateToMine", true, ""],
-        ["Rename...", "flowEditor.library.rename", true, ""],
-        ["Edit Description...", "flowEditor.library.describe", true, ""],
-        ["Export Flow...", "flowEditor.flow.export", true, ""],
-        ["Show in Folder", "flowEditor.library.showInFolder", true, ""],
-        ["Delete...", "flowEditor.library.delete", false, "The profile is running."]
-    ]
+    property var answers: ({})
 
     signal changed()
+    signal libraryChanged()
 
-    function menuJson(row, place) {
-        calls.push("menuJson " + row + " " + place)
-        return JSON.stringify({ row: row, rows: menuRows.map(function(r) {
-            return { text: r[0], actionId: r[1], enabled: r[2], reason: r[3] }
-        }) })
+    function _call(name, args) {
+        calls.push([name].concat(args || []).join(" "))
+        var a = answers[name]
+        return a === undefined ? "" : (typeof a === "function" ? a.apply(null, args || []) : a)
     }
-    function duplicate(row) { calls.push("duplicate " + row); return duplicateAnswer }
-    function rename(row, name) {
-        calls.push("rename " + row + " | " + name)
-        // The rule of a rename with no name: a flow of Mine may be renamed (bad_args, no name);
-        // a built-in or a Plain action is refused with a sentence.
-        if (name === "" && row.indexOf("builtIn:") === 0)
-            return "Built-in items are read-only."
-        if (name === "" && row.indexOf("plain:") === 0)
-            return "A Plain action is part of the program, so it can't be changed."
-        if (name === "")
-            return "{\"error\":\"A flow needs a name.\",\"code\":\"bad_args\"}"
-        return renameAnswer
-    }
-    function describe(row, text) { calls.push("describe " + row + " | " + text); return describeAnswer }
-    function deleteQuestion(row) { calls.push("deleteQuestion " + row); return questionAnswer }
-    function deleteRow(row) { calls.push("deleteRow " + row); return deleteAnswer }
-    function showInFolder(row) { calls.push("showInFolder " + row); return showAnswer }
+
+    function startFits(controlInput) { _call("startFits", [controlInput]) }
+    function select(row) { return _call("select", [row]) }
+    function setFind(find) { return _call("setFind", [find]) }
+    function filter(show, level, fits) { return _call("filter", [show, level, fits]) }
+    function toggleGroup(group) { _call("toggleGroup", [group]) }
+    function menuJson(row, place) { return _call("menuJson", [row, place]) }
+    function reload() { _call("reload", []); return false }
+    function duplicate(row) { return _call("duplicate", [row]) }
+    function rename(row, name) { return _call("rename", [row, name]) }
+    function describe(row, description) { return _call("describe", [row, description]) }
+    function deleteQuestion(row) { return _call("deleteQuestion", [row]) }
+    function deleteRow(row) { return _call("deleteRow", [row]) }
+    function showInFolder(row) { return _call("showInFolder", [row]) }
 }

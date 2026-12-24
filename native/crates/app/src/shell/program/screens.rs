@@ -343,6 +343,14 @@ impl AppProgram {
                     .osc_files()
                     .map(|files| Arc::clone(files) as Arc<dyn OscFilesOwner>),
             );
+            if let Some(library) = &library {
+                crate::action_library_window_host::install(
+                    library,
+                    config,
+                    notices,
+                    self.test_mode(),
+                );
+            }
             if let Some(library) = library {
                 // The editor's library insert: the Library's store (facts) and the program's Logical Device
                 // and OSC owners (what an insert's Create makes, in memory; 16 S197, 09 S200).

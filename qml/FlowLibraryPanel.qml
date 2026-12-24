@@ -152,11 +152,7 @@ Item {
 
     // The row line of the selected row (or null).
     function _selectedLine() {
-        for (var i = 0; i < rows.length; i++) {
-            if (rows[i].kind === "row" && rows[i].key === selectedRow)
-                return rows[i]
-        }
-        return null
+        return _lineByKey(selectedRow)
     }
 
     // Up and Down move the selection one row (16 S201; headings and group lines are skipped).
@@ -284,27 +280,24 @@ Item {
 
     // ---- The item menu (16 S171): the rows menu_json gives for the panel -------------------
 
-    // TEMP (TMP-1253): removed at the B1 merge, when LIBWIN's LibraryItemRow.qml and ActionLibraryItemMenu.qml land: this inline menu becomes
-    // ActionLibraryItemMenu.qml (contract 2.1), fed by the same menu_json rows.
-    function buildItemMenu(key) {
-        var m = _json(_lib.menuJson(String(key), "panel"))
-        if (!m || !m.rows)
-            return null
-        var line = null
+    // A menu row's run (ActionLibraryItemMenu gives {row: <key>}): a library.* id takes the row,
+    // an insert or an export takes the item flow.insert is given (_itemOf).
+    function runMenuRow(actionId, args) {
+        var id = String(actionId).replace(/^flowEditor\./, "")
+        var key = String(args.row)
+        if (id.indexOf("library.") === 0)
+            return _win.act(id, { row: key })
+        var line = _lineByKey(key)
+        return _win.act(id, { item: line ? _itemOf(line) : key })
+    }
+
+    // The line of the list with this row key (or null when its group is closed).
+    function _lineByKey(key) {
         for (var i = 0; i < rows.length; i++) {
             if (rows[i].kind === "row" && rows[i].key === String(key))
-                line = rows[i]
+                return rows[i]
         }
-        var list = m.rows.map(function(r) {
-            var id = String(r.actionId).replace(/^flowEditor\./, "")
-            var args = id.indexOf("library.") === 0 ? { row: String(key) }
-                                                    : { item: line ? _itemOf(line) : String(key) }
-            return MenuModel.action(String(r.text), function() { _win.act(id, args) },
-                                    r.enabled !== false,
-                                    { shownOff: true, tip: String(r.reason || ""), actionId: String(r.actionId),
-                                      danger: id === "library.delete" })
-        })
-        return MenuModel.menu("flow-library-item", "", list, [])
+        return null
     }
 
     // The Mine heading's menu rows (16 S171, S177): Save as Flow... (greyed with the editor's
@@ -320,8 +313,8 @@ Item {
     }
 
     function openItemMenu(key, item, x, y) {
-        _itemMenu.row = String(key)
-        _itemMenu.openAt(item, x, y)
+        var line = _lineByKey(key)
+        return _itemMenu.openFor(_lib.menuJson(String(key), "panel"), line ? line.name : "", item, x, y)
     }
 
     // The Menu key and Shift+F10 (16 S201): the menu of the selected row, beside its line.
@@ -343,11 +336,11 @@ Item {
         remember: false
     }
 
-    ContextMenu {
+    // The item menu (16 S171): the program's rows for the panel, the window's menu (contract 2.1).
+    ActionLibraryItemMenu {
         id: _itemMenu
         objectName: "flowLibraryItemMenu"
-        property string row: ""
-        build: function() { return _library.buildItemMenu(_itemMenu.row) }
+        run: function(actionId, args) { return _library.runMenuRow(actionId, args) }
     }
 
     ContextMenu {
@@ -506,8 +499,8 @@ Item {
                     _win.act("flow.insert", { item: _library._itemOf(line) }, "shortcut")
             }
 
-            // TEMP (TMP-1253): removed at the B1 merge, when LIBWIN's LibraryItemRow.qml and ActionLibraryItemMenu.qml land: this inline row drawing
-            // becomes LibraryItemRow.qml (contract 2.1: one row for the window and the panel).
+            // A group or heading line, or an item row: LibraryItemRow, the one row of the window
+            // and the panel (contract 2.1).
             delegate: Item {
                 id: _row
                 required property var modelData
@@ -516,47 +509,52 @@ Item {
                 readonly property bool isGroup: modelData.kind === "group"
                 readonly property bool isHeading: modelData.kind === "heading"
                 readonly property bool isRow: !isGroup && !isHeading
-                readonly property bool picked: isRow && modelData.key === _library.selectedRow
-                readonly property real tagWidth: isRow && modelData.levelTag.length ? Style.dp(64) : 0
 
                 Rectangle {
                     anchors.fill: parent
+                    visible: !_row.isRow
                     radius: Style.dp(3)
-                    color: _row.picked ? Style.bgSelected
-                           : (_rowArea.containsMouse || _groupArea.containsMouse ? Style.bgHover : Style.clear)
+                    color: _groupArea.containsMouse ? Style.bgHover : Style.clear
                     border.color: _mineDrop.containsDrag ? Style.accent : Style.clear
                     border.width: 1
                 }
-                // The drag handle (16 S157): rows are dragged by their whole line, the dots show it.
                 Label {
-                    visible: _row.isRow
-                    x: Style.dp(8)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "\u283F"
-                    font.pixelSize: Style.dp(12)
-                    color: Style.fgMuted
-                }
-                Label {
-                    id: _nameLabel
-                    objectName: "flowLibraryRow"
-                    // Read by the window.read of the control API (S116): the picked row.
-                    readonly property bool selected: _row.picked
-                    x: _row.isGroup ? Style.dp(4) : (_row.isHeading ? Style.dp(12) : Style.dp(24))
-                    width: parent.width - x - Style.dp(6) - (_row.isRow ? _row.tagWidth + Style.dp(26) : 0)
+                    visible: !_row.isRow
+                    x: _row.isGroup ? Style.dp(4) : Style.dp(12)
+                    width: parent.width - x - Style.dp(6)
                     anchors.verticalCenter: parent.verticalCenter
                     text: (_row.isGroup ? (_row.modelData.open ? "\u25BE " : "\u25B8 ") : "") + _row.modelData.text
                     elide: Text.ElideRight
                     font.pixelSize: Style.dp(12)
-                    font.bold: _row.isGroup || _row.isHeading
-                    visible: !_rename.open
-                    color: _row.isHeading ? Style.fgMuted : (_row.modelData.enabled ? Style.fg : Style.fgDisabled)
+                    font.bold: true
+                    color: _row.isHeading ? Style.fgMuted : Style.fg
                 }
-                // Rename on the row (16 S172; B-Q3 a).
+                // A greyed row still shows its card and can be picked to read (16 S92); only its
+                // drag stops (S94). The drag starts at the handle (S202).
+                LibraryItemRow {
+                    id: _item
+                    anchors.fill: parent
+                    anchors.leftMargin: Style.dp(4)
+                    visible: _row.isRow
+                    name: _row.modelData.text
+                    tag: String(_row.modelData.levelTag || "")
+                    tip: String(_row.modelData.what || "")
+                    selected: _row.isRow && _row.modelData.key === _library.selectedRow
+                    usable: !_win.editor.running && _row.modelData.enabled !== false
+                    showInfo: true
+                    selectActionId: "flowEditor.library.select"
+                    infoActionId: "flowEditor.library.open"
+                    dragRow: _row.modelData.source || null
+                    onClicked: _win.act("library.select", { row: _row.modelData.key })
+                    onMenuRequested: (mx, my) => _library.openItemMenu(_row.modelData.key, _item, mx, my)
+                    onInfoClicked: _win.act("library.open", { row: _row.modelData.key })
+                }
+                // Rename on the row (16 S172; B-Q3 a), over the row's name.
                 RenameField {
                     id: _rename
                     objectName: "flowLibraryRename"
-                    x: _nameLabel.x
-                    width: _nameLabel.width
+                    x: Style.dp(26)
+                    width: parent.width - x - Style.dp(30)
                     anchors.verticalCenter: parent.verticalCenter
                     name: _row.modelData.name
                     // Opened by the panel's `renaming` (not bound: the box closes itself).
@@ -569,24 +567,6 @@ Item {
                     }
                     onRenamed: (newName) => _win.act("library.rename", { row: _row.modelData.key, name: newName })
                     onEnded: if (_library.renaming === _row.modelData.key) _library.renaming = ""
-                }
-                // The level tag of a flow (Simple, Advanced; 16 S154).
-                Label {
-                    visible: _row.isRow && _row.tagWidth > 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width - Style.dp(26) - width - Style.dp(4)
-                    text: String(_row.modelData.levelTag || "")
-                    font.pixelSize: Style.dp(10)
-                    color: _row.modelData.levelTag === "Advanced" ? Style.warn : Style.okText
-                }
-                // The row's drag (16 S202, D-Q3 a): one system drag carrying the row under the
-                // program's own data type (LibraryRowDrag.qml); the chart's drop reads it.
-                LibraryRowDrag {
-                    id: _rowDrag
-                    row: _row.modelData.source || null
-                    picture: _row
-                    active: _rowArea.drag.active
-                    enabled: !_win.editor.running && !!_row.modelData.enabled
                 }
                 MouseArea {
                     id: _groupArea
@@ -618,49 +598,6 @@ Item {
                         drop.accept()
                         _win.act("flow.save", {})
                     }
-                }
-                MouseArea {
-                    id: _rowArea
-                    property string actionId: "flowEditor.library.select"
-                    anchors.fill: parent
-                    anchors.rightMargin: Style.dp(26)
-                    visible: _row.isRow
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    // A greyed row still shows its card and can be picked to read (16 S92);
-                    // only its drag stops (S94).
-                    drag.target: _rowDrag.enabled ? _rowDrag : null
-                    drag.threshold: Style.dp(6)
-                    onClicked: (mouse) => {
-                        _win.act("library.select", { row: _row.modelData.key })
-                        if (mouse.button === Qt.RightButton)
-                            _library.openItemMenu(_row.modelData.key, _row, mouse.x, mouse.y)
-                    }
-                    onPressed: _rowDrag.grab()
-                    ToolTip.visible: containsMouse && !drag.active && _row.modelData.what.length > 0
-                    ToolTip.text: _row.modelData.what
-                }
-                // (i): more in the Action Library (16 S161): opens the window on this row.
-                MouseArea {
-                    id: _infoArea
-                    objectName: "flowLibraryInfo"
-                    property string actionId: "flowEditor.library.open"
-                    x: parent.width - Style.dp(24)
-                    width: Style.dp(22)
-                    height: parent.height
-                    visible: _row.isRow
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: _win.act("library.open", { row: _row.modelData.key })
-                    Label {
-                        anchors.centerIn: parent
-                        text: "\u24D8"
-                        font.pixelSize: Style.dp(14)
-                        color: _infoArea.containsMouse ? Style.fg : Style.fgMuted
-                    }
-                    ToolTip.visible: containsMouse
-                    ToolTip.text: "More in the Action Library"
                 }
             }
         }

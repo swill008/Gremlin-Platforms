@@ -273,11 +273,15 @@ def test_the_library_drag_is_a_system_drag_with_the_item_payload() -> None:
     assert "Drag.keys: [LibraryDrag.MIME]" in drag
     js = _code(_text("library_drag.js"))
     assert 'var MIME = "application/x-gremlin-library-item"' in js
+    # The one row of the window and the panel (contract B 2.1) owns the drag, from its handle.
+    item = _code(_text("LibraryItemRow.qml"))
+    row = next(b for b in _blocks(item, "LibraryRowDrag") if "id: _rowDrag" in b)
+    assert "active: _handleArea.drag.active" in row and "row: _row.dragRow" in row
     panel = _code(_text("FlowLibraryPanel.qml"))
-    row = next(b for b in _blocks(panel, "LibraryRowDrag") if "id: _rowDrag" in b)
-    assert "active: _rowArea.drag.active" in row
-    for gone in ("_ghost", "flowItem", "Drag.Internal", "application/x-gremlin-flow-item"):
-        assert gone not in panel, f"FlowLibraryPanel.qml: {gone} was the stage 1 internal drag"
+    assert "dragRow: _row.modelData.source" in next(_blocks(panel, "LibraryItemRow"))
+    for name, src in (("FlowLibraryPanel.qml", panel), ("LibraryItemRow.qml", item)):
+        for gone in ("_ghost", "flowItem", "Drag.Internal", "application/x-gremlin-flow-item"):
+            assert gone not in src, f"{name}: {gone} was the stage 1 internal drag"
     canvas = _code(_text("FlowCanvas.qml"))
     assert "readonly property string dragKey: LibraryDrag.MIME" in canvas
     assert "LibraryDrag.item(event)" in canvas and "flowItem" not in canvas
