@@ -68,6 +68,10 @@ ApplicationWindow {
         })
     }
 
+    // program.exit asks this (13 S61): while it converts the window can't close (16 S294), so the
+    // quit answers busy naming it instead of ending the program mid-run.
+    function hasUnsavedWork() { return !_files.canClose }
+
     // A refused close (it converts, 16 S294) or the one close: the program goes on.
     onClosing: function(close) {
         if (!_files.canClose) {

@@ -511,7 +511,7 @@ pub(crate) fn program_profile(
         .map(|p| p.display().to_string())
         .unwrap_or_default();
     let recovery = ProfileRecovery::new(
-        PathBuf::from(folders.data_folder()).join("recovery"),
+        folders.recovery_dir(),
         Box::new(StdFs),
         Arc::clone(clock),
         &cwd,

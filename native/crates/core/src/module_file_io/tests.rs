@@ -674,3 +674,110 @@ fn a_refused_append_waits_like_a_swap_and_is_not_the_saves_failure() {
     );
     assert!(last_write_failure().is_none());
 }
+
+/// A clock whose first wait lets go of a file another program held (its waits are noted, not
+/// slept).
+struct LetsGo {
+    held: Mutex<Option<fs::File>>,
+    waits: Mutex<Vec<Duration>>,
+}
+
+impl Clock for LetsGo {
+    fn now(&self) -> SystemTime {
+        UNIX_EPOCH
+    }
+    fn monotonic(&self) -> Duration {
+        Duration::ZERO
+    }
+    fn sleep(&self, duration: Duration) {
+        self.waits.lock().unwrap().push(duration);
+        self.held.lock().unwrap().take();
+    }
+    fn wait_timeout(&self, _: &Event, _: Duration) -> bool {
+        false
+    }
+    fn call_after(
+        &self,
+        name: &str,
+        _: Duration,
+        _: crate::clock::TimerFn,
+    ) -> crate::threads::TimerHandle {
+        let handle = crate::threads::TimerHandle::new(name);
+        handle.cancel();
+        handle
+    }
+}
+
+/// 01 S242, 16 S291: the guarded rename (the shared save's swap, which the converter's part files
+/// now use) refused while another program holds the file is tried again after each wait; refused
+/// every time it fails with the part file whole and nothing replaced; let go, it swaps the part
+/// in after one wait. A pin: on the old code it was the private `swap`.
+#[cfg(windows)]
+#[test]
+fn a_guarded_rename_waits_out_a_refusal() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let temp = Temp::new("rename-refused");
+    let part = temp.0.join("good.xml.part");
+    let place = temp.0.join("good.xml");
+    fs::write(&part, b"converted").unwrap();
+    fs::write(&place, b"original").unwrap();
+    let hold = || {
+        fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&place)
+            .unwrap()
+    };
+    let held = hold();
+    let clock = Waits(Mutex::new(Vec::new()));
+    assert!(rename_guarded(&part, &place, &clock).is_err());
+    assert_eq!(*clock.0.lock().unwrap(), SWAP_WAITS.to_vec());
+    drop(held);
+    assert_eq!(fs::read(&part).unwrap(), b"converted");
+    assert_eq!(fs::read(&place).unwrap(), b"original");
+    let clock = LetsGo {
+        held: Mutex::new(Some(hold())),
+        waits: Mutex::new(Vec::new()),
+    };
+    rename_guarded(&part, &place, &clock).unwrap();
+    assert_eq!(*clock.waits.lock().unwrap(), [SWAP_WAITS[0]]);
+    assert_eq!(fs::read(&place).unwrap(), b"converted");
+    assert!(!part.exists());
+}
+
+/// 16 S291: a part file is written whole and flushed: one written over an older, longer part
+/// file holds only the new bytes, with no wait. A part another program holds for a moment is
+/// waited out; one Windows refuses every time (a folder in its place) fails after every wait.
+/// A pin: on the old code the converter wrote with `std::fs::write`.
+#[test]
+fn write_part_writes_the_whole_file_and_waits_out_a_refusal() {
+    let temp = Temp::new("write-part");
+    let part = temp.0.join("good.xml.part");
+    fs::write(&part, b"an older, longer part file").unwrap();
+    let clock = Waits(Mutex::new(Vec::new()));
+    write_part(&part, b"short", &clock).unwrap();
+    assert_eq!(fs::read(&part).unwrap(), b"short");
+    assert!(clock.0.lock().unwrap().is_empty());
+    if !cfg!(windows) {
+        return;
+    }
+    let blocked = temp.0.join("blocked.part");
+    fs::create_dir_all(&blocked).unwrap();
+    assert!(write_part(&blocked, b"x", &clock).is_err());
+    assert_eq!(*clock.0.lock().unwrap(), SWAP_WAITS.to_vec());
+    assert!(blocked.is_dir(), "nothing was written in its place");
+}
+
+/// 16 S291 (box review E-2): the flush keeps the bytes as they are, makes no file and writes
+/// nothing; a missing file is an error. A pin: on the old code it was `converter::flush_to_disk`.
+#[test]
+fn flush_to_disk_keeps_the_bytes_and_refuses_a_missing_file() {
+    let temp = Temp::new("flush");
+    let part = temp.0.join("good.xml.part");
+    fs::write(&part, b"whole").unwrap();
+    flush_to_disk(&part).unwrap();
+    assert_eq!(fs::read(&part).unwrap(), b"whole");
+    let missing = temp.0.join("gone.part");
+    assert!(flush_to_disk(&missing).is_err());
+    assert!(!missing.exists(), "the flush made no file");
+}

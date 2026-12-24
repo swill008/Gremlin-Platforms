@@ -288,6 +288,56 @@ fn a_file_left_moved_by_a_stopped_run_is_listed_and_converted() {
     );
 }
 
+/// 16 S289, S291: a second conversion of the same place (the person put an old-layout file back
+/// where a converted one was) keeps the earlier original in the Old layout folder as
+/// `<name> (earlier 1).xml`; this run's original takes the place's name, so Delete Old Files
+/// checks the file now in place against its own original and goes ahead. Fails on the old code:
+/// the move replaced the earlier original, which was then only in the first zip.
+#[test]
+fn a_second_conversion_of_the_same_place_keeps_the_earlier_original() {
+    let world = World::new();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    let (first, _) = world.run(&plan, &ports);
+    assert!(first.converted.iter().any(|(i, _)| i.shown == "good.xml"));
+    // Another old copy of good.xml (its button maps to vJoy button 2) put back in its place.
+    let older = profile(
+        16,
+        &[input("button", "1", "Default", &["r1"])],
+        &[
+            root("r1", "", &["t1"]),
+            tempo("t1", &["v1"], &[]),
+            vjoy("v1", 2),
+        ],
+    );
+    let profiles = world.data.profiles_dir();
+    write(&profiles.join("good.xml"), &older);
+    let again = scan(&world.data, &ports);
+    assert!(again.profiles.iter().any(|i| i.shown == "good.xml"));
+    let (second, _) = world.run(&again, &ports);
+    assert!(
+        second.converted.iter().any(|(i, _)| i.shown == "good.xml"),
+        "{:?}",
+        second.failed
+    );
+    let kept = world.root.join(OLD_FOLDER).join("profiles");
+    assert_eq!(
+        read(&kept.join("good (earlier 1).xml")),
+        good_profile(),
+        "the earlier original is kept"
+    );
+    assert_eq!(
+        read(&kept.join("good.xml")),
+        older,
+        "this run's original under the place's name"
+    );
+    assert!(!is_old_layout_profile(&read(&profiles.join("good.xml"))));
+    // The next start lists neither original: the place is converted.
+    let third = scan(&world.data, &ports);
+    assert!(third.profiles.iter().all(|i| i.shown != "good.xml"));
+    delete_old(&second, &ports).expect("checked against its own original, and sent");
+}
+
 /// 16 S299, S301: Delete Old Files sends the Old layout folder, and nothing else, to the Recycle
 /// Bin; the failed file is not in it.
 #[test]
