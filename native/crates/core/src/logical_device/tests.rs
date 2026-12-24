@@ -735,6 +735,48 @@ fn every_renumbered_control_is_named_in_one_line() {
     take_logs();
 }
 
+/// V2e: a control's system name ("Button 3") and the "No such control" words come from the one
+/// control word. For the three kinds a file can hold the strings are exactly what they were, so
+/// no saved label stops matching (a user label equal to the system name is still cleaned away);
+/// a kind a file can't hold yet is never named by a code spelling like "Virtual_button".
+#[test]
+fn a_control_is_named_by_the_one_control_word_in_its_system_name_and_the_missing_words() {
+    let row = |kind| LogicalRow {
+        kind,
+        id: 3,
+        label: String::new(),
+        uid: String::new(),
+        user_label: "Button 3".to_owned(),
+        group: String::new(),
+        hide_system: false,
+    };
+    for (kind, name) in [
+        (InputType::JoystickAxis, "Axis 3"),
+        (InputType::JoystickButton, "Button 3"),
+        (InputType::JoystickHat, "Hat 3"),
+    ] {
+        assert_eq!(row(kind).system_name(), name, "{kind:?}");
+    }
+    // A user label equal to the system name is not a second name.
+    assert_eq!(row(InputType::JoystickButton).second_name(), "");
+    assert_eq!(row(InputType::JoystickAxis).second_name(), "Button 3");
+    for (kind, word) in [
+        (InputType::JoystickAxis, "Axis"),
+        (InputType::JoystickButton, "Button"),
+        (InputType::JoystickHat, "Hat"),
+        (InputType::VirtualButton, "Virtual button"),
+        (InputType::Keyboard, "Key"),
+        (InputType::Mouse, "Mouse button"),
+        (InputType::Invalid, "Input"),
+    ] {
+        assert_eq!(row(kind).system_name(), format!("{word} 3"), "{kind:?}");
+        match Ident::new(kind, 3).missing() {
+            RowsError::Key(text) => assert_eq!(text, format!("No such control: {word} 3")),
+            other => panic!("{kind:?}: {other:?}"),
+        }
+    }
+}
+
 /// V2e: the name in the renumber line, for every kind (a file can't hold a virtual button, a key
 /// or a mouse button yet, but the name is one owner's, and a code spelling like "Virtual_button"
 /// is never shown): the words the OSC page's line uses.

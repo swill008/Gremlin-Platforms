@@ -49,10 +49,10 @@ impl Ident {
     }
 
     /// The words the program shows when no control has this identifier.
-    fn missing(self) -> RowsError {
+    pub(crate) fn missing(self) -> RowsError {
         RowsError::Key(format!(
             "No such control: {} {}",
-            kind_title(self.kind),
+            self.kind.control_word(),
             self.id
         ))
     }
@@ -164,19 +164,6 @@ pub(crate) fn renumbered_warning(moved: &[String]) -> Option<String> {
     crate::osc_rows::renumbered_line("Logical Device control", "Logical Device controls", moved)
 }
 
-/// `InputType.to_string(kind).capitalize()`.
-fn kind_title(kind: InputType) -> &'static str {
-    match kind {
-        InputType::JoystickAxis => "Axis",
-        InputType::JoystickButton => "Button",
-        InputType::JoystickHat => "Hat",
-        InputType::Keyboard => "Keyboard",
-        InputType::Mouse => "Mouse",
-        InputType::VirtualButton => "Virtual_button",
-        InputType::Invalid => "Invalid",
-    }
-}
-
 /// `InputType.name`: the sort key of `inputs_of_type`.
 fn enum_name(kind: InputType) -> &'static str {
     match kind {
@@ -229,7 +216,7 @@ impl LogicalRow {
 
     /// `system_name`: "Button 3".
     pub fn system_name(&self) -> String {
-        format!("{} {}", kind_title(self.kind), self.id)
+        format!("{} {}", self.kind.control_word(), self.id)
     }
 
     /// `second_name`: the user's name, empty when it is none or the system name.
@@ -676,7 +663,7 @@ impl LogicalRows {
         let label = match label {
             Some(label) => label.to_owned(),
             None => {
-                let base = format!("{} {id}", kind_title(kind));
+                let base = format!("{} {id}", kind.control_word());
                 let (mut label, mut copy) = (base.clone(), 1);
                 while self.label_of(&label).is_some() {
                     copy += 1;
