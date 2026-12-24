@@ -215,8 +215,7 @@ def _held_mode(rig: Rig, short: str, button: int = 5) -> str:
             button
         ):
             continue
-        root = actions[inp.findtext("./action-configuration/root-action")]
-        for leaf_id in (e.text for e in root.iter("action-id")):
+        for leaf_id in (c.get("to") for c in inp.iter("connect")):
             leaf = actions.get(leaf_id)
             if leaf is not None and leaf.get("type") == "change-mode":
                 value = leaf.find("./target-mode/property/value")

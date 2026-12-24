@@ -61,7 +61,7 @@ the command doesn't have it, and `GREMLIN_TEST_API=1` is set as well.
    `7e570001-0001-7e57-7e57-000000000001`, 6 axes, 64 buttons, 2 hats) and
    vJoy 1.
 6. **Read the profiles** in `profiles/`, in the profile format of today's
-   program (`<profile version="16">`).
+   program (`<profile version="17">`).
 
 Between tests the harness stops the Run, puts the stick inputs the test
 moved back at rest (axes 0, hats centred, buttons up) while the Run is
