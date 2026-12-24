@@ -1,0 +1,7 @@
+# Central box question, 2026-12-24 ~15:40 (pc-lead), answered by the user: "make a central box only when I choose it"
+
+1. **a)** A central box comes about only when the user chooses it. Gates stay one per path, as in Stage 1, selectable and
+   movable. Right-click a Mode or Claim gate: **Make a Central Box** joins every path in that lane that passes the same
+   gate into one dashed central box with numbered points (D-6's look). Right-click the central box: **Split into Gates**
+   puts them back. The choice is saved with the profile's layout; nothing combines on its own. This changes the approved
+   automatic D-6 (09:26) and settles the user's 13:25 request (FIX-LIST item 44). Built at the Stage 2 merge (trial 9).
