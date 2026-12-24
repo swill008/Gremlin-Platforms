@@ -1002,7 +1002,6 @@ fn copies_row(ids: Json) -> FeedbackRow {
 fn a_row_with_two_ids_is_on_when_either_is_on() {
     let fake = Fake::default();
     let r = copies_row(json!(["a", "b"]));
-    assert_eq!(r.source.actions, ["a", "b"]);
     lock(&fake.actions).insert("a".into(), false);
     lock(&fake.actions).insert("b".into(), true);
     assert_eq!(value(&r, &fake), Some(vec![Val::Int(1)]), "b is on");

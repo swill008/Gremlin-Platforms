@@ -12,9 +12,10 @@ import "control_menu.js" as ControlMenu
 // (OscFeedbackForm.qml, 09 S153, S155, S198): source, target, address,
 // Min/Max, type, off/on values and where the row is shown. It edits the
 // model's draft (OscLayoutModel.feedbackEditor); the form's OK writes it as
-// one page Undo step. Stays editable while a profile runs. A row that names
-// several copies of a box (16 S311) shows the first copy's box and
-// "(+n copies)"; picking another action replaces the list with that one box.
+// one step on the one Undo list (09 S131, S198). Stays editable while a
+// profile runs. A row that names several copies of a box (16 S311) shows the
+// first copy's box and "(+n copies)"; picking another action replaces the
+// list with that one box.
 Item {
     id: _root
     objectName: "oscFeedbackEditor"
@@ -61,7 +62,9 @@ Item {
         Component.onCompleted: _sync()
         onSavedChanged: _sync()
         onModelChanged: _sync()
-        onActivated: _root._set(field, currentValue)
+        // Picking the box already shown changes nothing (a row of copies keeps its list:
+        // 16 S311, only another action replaces it).
+        onActivated: if (currentValue !== saved) _root._set(field, currentValue)
     }
 
     // A text box for one draft field, sent when typing ends.
