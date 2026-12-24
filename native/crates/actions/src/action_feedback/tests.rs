@@ -208,3 +208,48 @@ fn a_missing_kept_sound_is_named_by_its_file() {
         "{said:?}"
     );
 }
+
+/// One missing mode is "Mode 'A' isn't ...", two are "Modes 'A' and 'B' aren't ...", three
+/// are "Modes 'A', 'B' and 'C' aren't ..." (the program's "a, b and c" list).
+#[test]
+fn the_missing_modes_are_one_sentence_in_the_singular_or_plural() {
+    crate::registry::install();
+    let id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab";
+    let facts = Facts {
+        files: HashSet::new(),
+        xbox: true,
+        speech: true,
+        keys: KeyService::new(Arc::new(FakeKeyLayout)),
+    };
+    let said_for = |names: &[&str]| {
+        let targets: String = names
+            .iter()
+            .map(|n| format!("<target-mode><property type=\"string\"><name>name</name><value>{n}</value></property></target-mode>"))
+            .collect();
+        let xml = format!(
+            "<profile version=\"17\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{id}\" type=\"change-mode\">\
+             <property type=\"string\"><name>change-type</name><value>Cycle</value></property>{targets}</action>\
+             </library><modes><mode>Default</mode></modes></profile>"
+        );
+        let mut model = ProfileModel::load(&xml, None, &LoadContext::default()).unwrap();
+        model.set_rules(Some(Arc::new(crate::validity::rules())));
+        let action = model.action(id).unwrap();
+        pairs(&feedback(&model, action, &facts))
+    };
+    let tail = "Make {} in Manage Modes or pick another mode.";
+    let one = format!(
+        "Mode 'A' isn't in this profile. {}",
+        tail.replace("{}", "it")
+    );
+    let two = format!(
+        "Modes 'A' and 'B' aren't in this profile. {}",
+        tail.replace("{}", "them")
+    );
+    let three = format!(
+        "Modes 'A', 'B' and 'C' aren't in this profile. {}",
+        tail.replace("{}", "them")
+    );
+    assert_eq!(said_for(&["A"]), vec![(2, one)]);
+    assert_eq!(said_for(&["A", "B"]), vec![(2, two)]);
+    assert_eq!(said_for(&["A", "B", "C"]), vec![(2, three)]);
+}
