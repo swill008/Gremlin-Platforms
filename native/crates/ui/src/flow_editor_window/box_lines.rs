@@ -202,8 +202,8 @@ pub fn put(entry: &mut Value, (lines, h): (Value, i32)) {
     }
 }
 
-/// A box's lines as one text, " " between lines (for the reads that took the old `"line"`,
-/// and for tests).
+/// A box's lines as one text, " " between lines (the tests' reads that took the old `"line"`).
+#[cfg(test)]
 pub fn joined_text(entry: &Value) -> String {
     entry["lines"]
         .as_array()

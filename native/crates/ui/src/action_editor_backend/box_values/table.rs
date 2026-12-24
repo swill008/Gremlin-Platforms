@@ -27,9 +27,16 @@ const FIELD_OF: &[(&str, &str, &str)] = &[
     ("play-sound", "volume", "sound_volume"),
 ];
 
+/// One List value's choices: (kind, key, [(stored, words)]).
+type ListChoices = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
+
 /// The form's own choices of each List value: (stored, words), in the form's order (each kind's
 /// `action_plugins/<dir>/<Name>Action.qml` `ActionKinds.choice` rows; Merge Axis' are its backend's names).
-const LISTS: &[(&str, &str, &[(&str, &str)])] = &[
+const LISTS: &[ListChoices] = &[
     (
         "axis-sensitivity",
         "shape",
@@ -48,14 +55,22 @@ const LISTS: &[(&str, &str, &[(&str, &str)])] = &[
     (
         "pause-resume",
         "operation",
-        &[("Pause", "Pause"), ("Resume", "Resume"), ("Toggle", "Toggle")],
+        &[
+            ("Pause", "Pause"),
+            ("Resume", "Resume"),
+            ("Toggle", "Toggle"),
+        ],
     ),
     (
         "wait",
         "repeat_mode",
         &[("hold", "Hold"), ("count", "Count"), ("toggle", "Toggle")],
     ),
-    ("hat-buttons", "button_count", &[("4", "4-way"), ("8", "8-way")]),
+    (
+        "hat-buttons",
+        "button_count",
+        &[("4", "4-way"), ("8", "8-way")],
+    ),
     (
         "map-to-mouse",
         "mode",
@@ -177,7 +192,11 @@ pub(super) fn number_json(tag: &str, key: &str, n: f64) -> Value {
 
 /// A value not shown in the element's present state (16 S67: only what applies now).
 fn applies(tag: &str, key: &str, action: &Element) -> bool {
-    let now = |k: &str| read(tag, k, action).map(|v| text_of(&v)).unwrap_or_default();
+    let now = |k: &str| {
+        read(tag, k, action)
+            .map(|v| text_of(&v))
+            .unwrap_or_default()
+    };
     match (tag, key) {
         ("wait", "repeat_count") => now("repeat_mode") == "count",
         ("map-to-mouse", "button") => now("mode") == "Button",
@@ -193,7 +212,11 @@ fn card_text(value: &BoxValue, action: &Element, facts: &ValueFacts) -> String {
         ("map-to-keyboard", _) | ("load-profile", _) | ("play-sound", "file") => {
             action_destination(facts.usage(), action, JOINER)
         }
-        ("macro", "steps") => match action.elements().filter(|e| e.tag == "macro-action").count() {
+        ("macro", "steps") => match action
+            .elements()
+            .filter(|e| e.tag == "macro-action")
+            .count()
+        {
             1 => "1 step".to_owned(),
             n => format!("{n} steps"),
         },
@@ -268,8 +291,9 @@ pub(super) fn write(
             "Change the curve type in the box's settings: its points change with it.".to_owned(),
         ));
     }
-    let field = field_of(tag, value.key)
-        .ok_or_else(|| EditorError::NoSuchPart(format!("'{tag}' has no field for '{}'", value.key)))?;
+    let field = field_of(tag, value.key).ok_or_else(|| {
+        EditorError::NoSuchPart(format!("'{tag}' has no field for '{}'", value.key))
+    })?;
     let to = match (value.editor, to) {
         (ValueEditor::Number { .. }, Value::Number(n)) => {
             number_json(tag, value.key, n.as_f64().unwrap_or_default())
@@ -284,7 +308,5 @@ pub(super) fn write(
     };
     let mut values = Map::new();
     values.insert(field.field.to_owned(), to);
-    backend
-        .simple_write(cx.record.handle, &values)
-        .map(|_| ())
+    backend.simple_write(cx.record.handle, &values).map(|_| ())
 }

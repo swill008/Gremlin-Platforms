@@ -175,7 +175,8 @@ pub fn shown_of(profile: &Profile, view: &View) -> Shown {
     }
 }
 
-/// The layout of what the window shows, every box `BOX.h` high.
+/// The layout of what the window shows, every box `BOX.h` high (the tests' plain layout).
+#[cfg(test)]
 pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
     let graph = FlowGraph::of(model.document());
     let laid = lay_out_graph(model, view, &graph, &HashMap::new());
@@ -205,7 +206,11 @@ fn lay_out_graph(
 
 /// Each drawn box's lines, values and height (16 S67, S324; contract edit-on-the-chart 3.5) and
 /// each control box's (3.11), made once per chart before the layout, which takes the heights.
-fn lines_of_boxes(graph: &FlowGraph, names: &Names, known: &Known) -> HashMap<String, (Value, i32)> {
+fn lines_of_boxes(
+    graph: &FlowGraph,
+    names: &Names,
+    known: &Known,
+) -> HashMap<String, (Value, i32)> {
     let doc = names.profile;
     let mut used_by = UsedBy::new(doc, known.facts());
     let mut out = HashMap::new();
@@ -213,7 +218,11 @@ fn lines_of_boxes(graph: &FlowGraph, names: &Names, known: &Known) -> HashMap<St
         let Some(action) = doc.action(id) else {
             continue;
         };
-        let device = graph.starts_reaching(id).into_iter().next().map(|s| s.device);
+        let device = graph
+            .starts_reaching(id)
+            .into_iter()
+            .next()
+            .map(|s| s.device);
         let own = box_values::Own {
             profile: doc,
             device: device.as_deref(),
@@ -223,7 +232,10 @@ fn lines_of_boxes(graph: &FlowGraph, names: &Names, known: &Known) -> HashMap<St
     }
     for start in graph.starts() {
         if let Some((input, binding)) = names.start(&start.start) {
-            out.insert(start.start.clone(), box_lines::control_lines_json(input, binding));
+            out.insert(
+                start.start.clone(),
+                box_lines::control_lines_json(input, binding),
+            );
         }
     }
     out
@@ -713,7 +725,10 @@ fn control_json(names: &Names, input: &Input, binding: Option<&Binding>) -> Valu
             out["treat_as"] = json!(format!("{} as {behavior}", input.input_type.trim()));
         }
         // 3.11: its lines, values and height, binding.control.{lines, values, h} (S4).
-        super::box_lines::put(&mut out, super::box_lines::control_lines_json(input, binding));
+        super::box_lines::put(
+            &mut out,
+            super::box_lines::control_lines_json(input, binding),
+        );
     }
     out
 }

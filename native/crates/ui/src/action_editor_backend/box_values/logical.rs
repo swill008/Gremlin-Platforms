@@ -31,7 +31,7 @@ fn target(action: &Element) -> (InputType, i64) {
     (kind, id)
 }
 
-fn row_of<'a>(facts: &'a ValueFacts, kind: InputType, id: i64) -> Option<&'a LogicalRow> {
+fn row_of(facts: &ValueFacts, kind: InputType, id: i64) -> Option<&LogicalRow> {
     facts.logical.iter().find(|r| r.kind == kind && r.id == id)
 }
 
@@ -124,9 +124,7 @@ pub(super) fn write(
     }
     let mut values = Map::new();
     values.insert("logical_input_id".to_owned(), json!(id));
-    backend
-        .simple_write(cx.record.handle, &values)
-        .map(|_| ())
+    backend.simple_write(cx.record.handle, &values).map(|_| ())
 }
 
 /// The input's own name, its user label (S325): the Logical Device's rows keep their one rule (the text stripped,
