@@ -1,4 +1,3 @@
-
 # SPDX-License-Identifier: GPL-3.0-only
 
 """Labelled frames in the Binding Flow Editor, end to end (FRAMES-E2E; Spec: 16
@@ -29,10 +28,13 @@ Needs (everything of the frames is NOT YET MERGED: branch pf9/frames, commit
     written only when there is a frame (core/flow/frames.rs).
   - NOT YET MERGED (pf9/frames 918c1ba89): the refusals "A frame needs a label."
     and "No frame is named <id>." (words list WORDS-T9 B 15, 16).
-  - Not on the control API on that branch (FRAMES-API-READ, open): the frames
-    are not listed by `bindings.get`; here a frame's rectangle is read from the
-    saved file and its label from the shown `flowFrameLabel` items.
-  - Assumes the world core (WMERGE) has merged with the frames (FRAMES-MERGE):
+  - NOT YET BUILT (box/flowread; the user approved it, question 35 a; it closes
+    FRAMES-API-READ): `window.read` of the editor answers a `flowEditor` key, the
+    chart JSON (the seam `chart(ui, title)`); the live frames are read from its
+    `frames` (`{id, label, rect {x, y, w, h}, inside}`). The tests about the saved
+    file (save and load, History, delete) read the file.
+  - Assumes the world core is merged with the frames (FRAMES-MERGE; trial 9's
+    deploy has it, main 2026-12-24):
     `flowEditor.box.move` and a frame's x, y are the same world points, and a
     frame's drag carries every item fully inside it on that plane.
 
@@ -227,6 +229,31 @@ def wait_labels(ui: Ui, expected: list[str]) -> None:
         time.sleep(POLL_S)
 
 
+def chart(ui: Ui, title: str) -> dict[str, Any]:
+    """The editor's chart JSON: `window.read` of the Binding Flow Editor answers
+    a `flowEditor` key (boxes, connections, central boxes, frames, mode shown,
+    dim). NOT YET BUILT (box/flowread; the user approved it, question 35 a; it
+    closes FRAMES-API-READ). The same seam as in the other e2e files."""
+    answer = ui.call("window.read", window=title)
+    assert "flowEditor" in answer, f"no flowEditor chart in the read: {list(answer)}"
+    return dict(answer["flowEditor"])
+
+
+def live_frames(ui: Ui) -> dict[str, dict[str, Any]]:
+    """The frames the editor holds now, by id, from `chart["frames"]` (pf9/frames'
+    shape `{id, label, rect {x, y, w, h}, inside}`; NOT YET MERGED, 918c1ba89):
+    `rect` as (x, y, w, h), `label`, and `inside` (what a drag carries now)."""
+    found: dict[str, dict[str, Any]] = {}
+    for f in chart(ui, editor_title(ui)).get("frames", []):
+        r = f["rect"]
+        found[str(f["id"])] = {
+            "rect": (int(r["x"]), int(r["y"]), int(r["w"]), int(r["h"])),
+            "label": str(f["label"]),
+            "inside": [str(i) for i in f.get("inside", [])],
+        }
+    return found
+
+
 def saved_frames(program: Program, rig: Rig) -> dict[str, dict[str, Any]]:
     """The frames in the saved file (`<frame id x y width height>label</frame>`),
     by id. Saves first: the file is the one place the rectangle is readable
@@ -279,7 +306,7 @@ def test_a_frame_is_drawn_labelled_and_numbered_when_the_label_is_taken(
     named = add_frame(ui, label="Throttle", rect=(1600, 600, 300, 200))
     assert len({one, two, three, named}) == 4
     wait_labels(ui, ["Frame", "Frame 2", "Frame 3", "Throttle"])
-    saved = saved_frames(program, rig)
+    saved = live_frames(ui)
     assert saved[one]["rect"] == FRAME
     assert saved[two]["rect"][2] >= BOX_W and saved[two]["rect"][3] >= BOX_H, saved[two]
     assert saved[named]["label"] == "Throttle"
@@ -299,6 +326,9 @@ def test_a_carried_drag_moves_exactly_the_boxes_fully_inside_as_one_undo_step(
     before = places(program, rig)
     assert before == PLACES
     dx, dy = 300, 500
+    inside = live_frames(ui)[frame]["inside"]
+    assert rig.boxes["a"] in inside, inside
+    assert rig.boxes["b"] not in inside and rig.boxes["c"] not in inside, inside
     moved = ui.act(
         title, "flowEditor.frame.move", frame=frame, x=FRAME[0] + dx, y=FRAME[1] + dy
     )
@@ -307,7 +337,7 @@ def test_a_carried_drag_moves_exactly_the_boxes_fully_inside_as_one_undo_step(
     assert after["a"] == (PLACES["a"][0] + dx, PLACES["a"][1] + dy), after
     assert after["b"] == PLACES["b"], "a box the frame's edge cuts is not carried"
     assert after["c"] == PLACES["c"], "a box outside is not carried"
-    assert saved_frames(program, rig)[frame]["rect"] == (
+    assert live_frames(ui)[frame]["rect"] == (
         FRAME[0] + dx,
         FRAME[1] + dy,
         FRAME[2],
@@ -315,7 +345,7 @@ def test_a_carried_drag_moves_exactly_the_boxes_fully_inside_as_one_undo_step(
     )
     assert ui.act(title, "flowEditor.undo")["ran"] is True
     assert places(program, rig) == PLACES, "one Undo puts every box back"
-    assert saved_frames(program, rig)[frame]["rect"] == FRAME, "and the frame"
+    assert live_frames(ui)[frame]["rect"] == FRAME, "and the frame"
     assert ui.act(title, "flowEditor.undo")["ran"] is True  # the Insert Frame step
     wait_labels(ui, [])
 
@@ -340,7 +370,7 @@ def test_move_alone_is_ctrl_drag_and_moves_the_frame_and_nothing_else(
     )
     assert moved["ran"] is True, moved
     assert places(program, rig) == PLACES
-    assert saved_frames(program, rig)[frame]["rect"][:2] == (
+    assert live_frames(ui)[frame]["rect"][:2] == (
         FRAME[0] + 200,
         FRAME[1] + 200,
     )
@@ -355,7 +385,7 @@ def test_move_alone_is_ctrl_drag_and_moves_the_frame_and_nothing_else(
     )
     assert resized["ran"] is True, resized
     assert places(program, rig) == PLACES
-    assert saved_frames(program, rig)[frame]["rect"] == (
+    assert live_frames(ui)[frame]["rect"] == (
         FRAME[0],
         FRAME[1],
         FRAME[2] + 400,
@@ -375,7 +405,7 @@ def test_rename_shows_the_new_label_and_a_blank_one_is_refused(
     done = ui.act(title, "flowEditor.frame.rename", frame=frame, label="Throttle")
     assert done["ran"] is True, done
     wait_labels(ui, ["Throttle"])
-    assert saved_frames(program, rig)[frame]["label"] == "Throttle"
+    assert live_frames(ui)[frame]["label"] == "Throttle"
     refused(ui.act(title, "flowEditor.frame.rename", frame=frame, label="  "), BLANK)
     assert labels(ui) == ["Throttle"]
     refused(
@@ -513,7 +543,7 @@ def test_insert_frame_works_while_the_profile_runs(
         time.sleep(POLL_S)
     assert geometry(ui, title)["width"] > 0  # the window is still there
     assert ui.act(title, "flowEditor.undo")["ran"] is True  # frames undo while running
-    assert frame in saved_frames(program, rig)
+    assert frame in live_frames(ui)
 
 
 def _click(ui: Ui, title: str, name: str) -> None:
