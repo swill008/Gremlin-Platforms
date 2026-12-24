@@ -215,6 +215,9 @@ fn parsed(section: &RunningSection) -> Value {
 #[test]
 fn the_programs_own_reads_answer_each_section_in_test_mode() {
     let w = world("diag-running-program");
+    // The OSC check reads the source `osc.diagnose` registers, as the program registers it.
+    let api = gremlin_core::control::ControlApi::new(Arc::new(SystemClock), || true, "test");
+    crate::shell::osc_diag_calls::register(&api, Arc::new(QuietOsc), true);
     let engine = Arc::clone(w.runtime.engine().unwrap());
     let wiring = crate::tester_wiring::tests::inert(&w.dir, &w.config, &w.clock);
     let reads = CallReads::program(
@@ -258,13 +261,125 @@ fn the_programs_own_reads_answer_each_section_in_test_mode() {
         of("screens").full,
         Err("The screens aren't read yet.".to_owned())
     );
-    // Another test may have registered `osc.diagnose` (and so its source) first.
-    match &of("osc").full {
-        Err(why) => assert_eq!(why, "The OSC check isn't set up yet."),
-        Ok(text) => assert!(text.contains("\"listening\""), "{text}"),
+    // `osc.diagnose` was registered above, so the OSC check is read (another test may register
+    // its own source after; every source answers the call's fields).
+    let osc = parsed(of("osc"));
+    for field in ["on", "port", "listening", "senders_seen", "send_targets"] {
+        assert!(osc.get(field).is_some(), "{field}: {osc}");
     }
+    assert!(of("osc").short.starts_with("OSC "), "{}", of("osc").short);
     drop(running);
     w.finish();
+}
+
+/// An OSC listener on this PC's loopback with nobody sending (`osc.diagnose`'s source).
+struct QuietOsc;
+
+impl crate::osc_diagnose::OscDiagSource for QuietOsc {
+    fn settings(&self) -> gremlin_os_win::osc_net::OscServerSettings {
+        gremlin_os_win::osc_net::OscServerSettings {
+            enabled: true,
+            port: 8000,
+            ..Default::default()
+        }
+    }
+    fn info(&self) -> gremlin_os_win::osc_manager::ListenInfo {
+        gremlin_os_win::osc_manager::ListenInfo {
+            state: gremlin_os_win::osc_manager::ListenState::Listening,
+            host: "127.0.0.1".to_owned(),
+            port: 8000,
+            reason: String::new(),
+        }
+    }
+    fn senders(&self) -> Vec<gremlin_os_win::osc_traffic::SenderCount> {
+        Vec::new()
+    }
+    fn targets(&self) -> Vec<gremlin_os_win::osc_net::OscTarget> {
+        Vec::new()
+    }
+    fn port_owner(&self, _port: u16) -> Option<String> {
+        None
+    }
+    fn addresses(&self) -> Vec<String> {
+        vec!["127.0.0.1".to_owned()]
+    }
+    fn firewall_rule(&self) -> Option<bool> {
+        Some(true)
+    }
+    fn probe(&self, _target: std::net::SocketAddr) -> crate::osc_diagnose::Probe {
+        crate::osc_diagnose::Probe {
+            replied: false,
+            ms: 0,
+        }
+    }
+}
+
+/// 01 S254 (TC-7): what the sections that need no call part say, read from their owners: the
+/// Memory section is `perf.memory`'s read under its heading; the previous run's section counts
+/// the crash dumps in the logs folder and the panic lines of system.log and lists them; Health,
+/// which no test installs (a test's count is never the process's), says why it wasn't read.
+/// Before this test these sections were only required to be there.
+#[test]
+fn the_running_now_sections_say_what_they_read() {
+    let dir = folder("say");
+    let logs = dir.join("logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    for dump in ["crash-20261223-101500.dmp", "crash-20261223-101500-2.dmp"] {
+        std::fs::write(logs.join(dump), b"MDMP").unwrap();
+    }
+    std::fs::write(
+        logs.join("system.log"),
+        "2026-12-23 10:14:00.001 INFO system: Started\n\
+         2026-12-23 10:15:00.120 ERROR system: Panic on thread 'input': first\n\
+         2026-12-23 10:15:01.450 ERROR system: Panic on thread 'window': second\n",
+    )
+    .unwrap();
+    let running = RunningNow {
+        diagnostics: dir.join("diagnostics"),
+        reads: reads(),
+    };
+    let got = running.sections(None, &logs);
+    let of = |id: &str| got.iter().find(|s| s.id == id).expect(id);
+
+    let memory = of("memory").full.clone().unwrap();
+    assert!(
+        memory.starts_with("Memory (read when the zip was saved, as perf.memory answers it):"),
+        "{memory}"
+    );
+    assert!(memory.contains("\"process\""), "{memory}");
+    let lines: usize = of("memory")
+        .short
+        .strip_suffix(" lines")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| panic!("{}", of("memory").short));
+    assert!(lines > 1, "{}", of("memory").short);
+
+    assert_eq!(of("last-run").short, "2 crash dumps, 2 panics");
+    let last = parsed(of("last-run"));
+    let dumps: Vec<&str> = last["crashes"]["dumps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|d| d["file"].as_str())
+        .collect();
+    assert!(
+        dumps.contains(&"crash-20261223-101500.dmp")
+            && dumps.contains(&"crash-20261223-101500-2.dmp"),
+        "{last}"
+    );
+    let panics = last["crashes"]["panics"].as_array().unwrap();
+    assert_eq!(panics.len(), 2, "{last}");
+    assert!(
+        panics[0].as_str().unwrap().ends_with("second"),
+        "newest first: {last}"
+    );
+    assert!(last.get("previous_exit").is_some(), "{last}");
+
+    assert_eq!(
+        of("health").full,
+        Err("Health isn't installed yet.".to_owned())
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// 01 S254 (REVIEW-DIAG2 5): the Running now file may be read on any thread, so HidHide waits

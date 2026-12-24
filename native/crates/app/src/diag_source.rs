@@ -32,6 +32,9 @@ use crate::test_mode::Engine;
 
 mod running;
 
+#[cfg(test)]
+mod export_tests;
+
 pub(crate) use running::{CallReads, RunningNow};
 
 /// `window_state.state_text()` (main thread); an `Err` is a failed read, which the report notes.
@@ -81,7 +84,10 @@ fn unique_name(raw: &str, taken: &mut Vec<String>) -> String {
 }
 
 /// Every device with a module as a .gmap, all modes, built by Device Pack export (read only:
-/// nothing is written, the open profile's wires go in as they are now).
+/// nothing is written, the open profile's wires go in as they are now). The open profile is
+/// lent only while a device's plan takes its wires (a plain value); the .gmap (the module, its
+/// pictures, the zip) is built after the lend ends, so the window's thread, which lends the
+/// profile for every edit, never waits for a build (D-THREADS-S3).
 pub(crate) fn exports_of(owners: &dyn PackOwners) -> Vec<Item> {
     let exporter = PackExport {
         store: owners.store(),
@@ -103,9 +109,10 @@ pub(crate) fn exports_of(owners: &dyn PackOwners) -> Vec<Item> {
         }
         let (name, guid) = (text(&row, "name"), text(&row, "guid"));
         let notes = Map::new();
-        let mut built = None;
+        // `assemble` in two steps: the plan under the lend, the build after it.
+        let mut planned = None;
         owners.with_profile(&mut |open| {
-            built = Some(exporter.assemble(
+            planned = Some(exporter.plan_pack(
                 &name,
                 None,
                 &notes,
@@ -114,8 +121,8 @@ pub(crate) fn exports_of(owners: &dyn PackOwners) -> Vec<Item> {
                 owners.gmap_env(),
             ));
         });
-        let result = match built {
-            Some(Ok((data, _info))) => Ok(data),
+        let result = match planned {
+            Some(Ok(plan)) => exporter.build_pack(&plan).map(|(data, _info)| data),
             Some(Err(why)) => Err(why),
             None => Err("the export didn't run".to_owned()),
         };

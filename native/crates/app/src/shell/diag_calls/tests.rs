@@ -738,63 +738,98 @@ fn support_bundle_writes_one_zip_safely() {
     }
 }
 
+/// A Save Diagnostics backend with no facts: the window's part fails, or (`collects`) only the
+/// gather off that thread does (the program clock can't be read, a part can't be read).
+struct NoFacts {
+    collects: bool,
+}
+
+impl DiagnosticsBackend for NoFacts {
+    fn to_local_path(&self, url: &str) -> String {
+        url.to_owned()
+    }
+    fn collect(&self, _include_profile: bool) -> Option<Plan> {
+        self.collects.then(|| Box::new(()) as Plan)
+    }
+    fn gather_bundle(&self, _order: Plan) -> Option<Plan> {
+        None
+    }
+    fn save_selected(
+        &self,
+        _plan: Plan,
+        _dest: &str,
+        _read: Box<dyn FnOnce() + Send>,
+        _progress: gremlin_ui::diagnostics_window::CheckProgress<'_>,
+    ) -> Option<gremlin_ui::diagnostics_window::Saved> {
+        None
+    }
+    fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
+        Vec::new()
+    }
+    fn collect_parts(
+        &self,
+        _selection: &gremlin_ui::diagnostics_window::Selection,
+    ) -> Option<Plan> {
+        None
+    }
+    fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
+        unreachable!("support.bundle never traces")
+    }
+    fn failure_text(&self, dest: &str) -> String {
+        dest.to_owned()
+    }
+    fn save_bundle(&self, _plan: Plan, _dest: &str) -> Option<BundleSaved> {
+        unreachable!("nothing is saved without a plan")
+    }
+    fn desktop_folder(&self) -> String {
+        String::new()
+    }
+    fn default_file(&self) -> String {
+        "x.zip".to_owned()
+    }
+    fn log_start_failed(&self, _error: &str) {}
+}
+
+/// support.bundle over a backend that fails at `collects`' step: the call's answer, and
+/// whether the diagnostics folder was made.
+fn bundle_without_facts(tag: &str, collects: bool) -> (Value, bool) {
+    let mut p = parts(tag);
+    p.bundle =
+        Arc::new(move || Some(Arc::new(NoFacts { collects }) as Arc<dyn DiagnosticsBackend>));
+    let folder = p.data_dir.join("diagnostics");
+    let api = api_of(p);
+    let answer = api.dispatch("support.bundle", None);
+    (answer, folder.exists())
+}
+
 /// The folder is made only once the facts are collected: a failed collect leaves no empty
 /// folder (the old code made it first).
 #[test]
 fn support_bundle_makes_its_folder_only_after_collecting() {
-    struct NoFacts;
-    impl DiagnosticsBackend for NoFacts {
-        fn to_local_path(&self, url: &str) -> String {
-            url.to_owned()
-        }
-        fn collect(&self, _include_profile: bool) -> Option<Plan> {
-            None
-        }
-        fn gather_bundle(&self, _order: Plan) -> Option<Plan> {
-            None
-        }
-        fn save_selected(
-            &self,
-            _plan: Plan,
-            _dest: &str,
-            _read: Box<dyn FnOnce() + Send>,
-            _progress: gremlin_ui::diagnostics_window::CheckProgress<'_>,
-        ) -> Option<gremlin_ui::diagnostics_window::Saved> {
-            None
-        }
-        fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
-            Vec::new()
-        }
-        fn collect_parts(
-            &self,
-            _selection: &gremlin_ui::diagnostics_window::Selection,
-        ) -> Option<Plan> {
-            None
-        }
-        fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
-            unreachable!("support.bundle never traces")
-        }
-        fn failure_text(&self, dest: &str) -> String {
-            dest.to_owned()
-        }
-        fn save_bundle(&self, _plan: Plan, _dest: &str) -> Option<BundleSaved> {
-            None
-        }
-        fn desktop_folder(&self) -> String {
-            String::new()
-        }
-        fn default_file(&self) -> String {
-            "x.zip".to_owned()
-        }
-        fn log_start_failed(&self, _error: &str) {}
-    }
-    let mut p = parts("bundle-nofacts");
-    p.bundle = Arc::new(|| Some(Arc::new(NoFacts) as Arc<dyn DiagnosticsBackend>));
-    let folder = p.data_dir.join("diagnostics");
-    let api = api_of(p);
-    let failed = api.dispatch("support.bundle", None);
+    let (failed, made) = bundle_without_facts("bundle-nofacts", false);
     assert_eq!(code(&failed), "failed", "{failed}");
-    assert!(!folder.exists(), "no folder was made");
+    assert_eq!(
+        failed["error"],
+        json!("Diagnostics: collecting the facts failed.")
+    );
+    assert!(!made, "no folder was made");
+}
+
+/// 13 S93 (A-SAVE-2): the window's part is taken but the gather off that thread can't make the
+/// plan (the real failure: the program clock, a part that can't be read): the call fails in the
+/// same words and stops before it makes the folder or reserves the zip. Guards the order in
+/// `support_bundle`: it passes on the old code, which already stopped there; no earlier test
+/// had a collect that succeeds and a gather that fails, so moving the folder's making before
+/// the gather went unseen.
+#[test]
+fn a_bundle_whose_gather_fails_makes_no_folder() {
+    let (failed, made) = bundle_without_facts("bundle-nogather", true);
+    assert_eq!(code(&failed), "failed", "{failed}");
+    assert_eq!(
+        failed["error"],
+        json!("Diagnostics: collecting the facts failed.")
+    );
+    assert!(!made, "no folder was made");
 }
 
 /// Question 22 a: a file Windows won't let Save Diagnostics make shows plain words, no
