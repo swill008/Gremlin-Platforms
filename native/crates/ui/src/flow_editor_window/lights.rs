@@ -313,8 +313,19 @@ pub fn tap_lights_json(
 /// release's own entry shows.
 fn once_each(press: &Value, release: &Value, key: impl Fn(&Value) -> String) -> Value {
     let mut shown: Vec<(String, Value)> = Vec::new();
-    let entries = |list: &Value| list.as_array().cloned().unwrap_or_default();
-    for entry in entries(press).into_iter().chain(entries(release)) {
+    // Each record's own last entry per key first (a box run twice shows its last run, 16 S108).
+    let entries = |list: &Value| {
+        let mut own: Vec<(String, Value)> = Vec::new();
+        for entry in list.as_array().cloned().unwrap_or_default() {
+            let k = key(&entry);
+            match own.iter_mut().find(|(have, _)| *have == k) {
+                Some((_, slot)) => *slot = entry,
+                None => own.push((k, entry)),
+            }
+        }
+        own.into_iter().map(|(_, entry)| entry)
+    };
+    for entry in entries(press).chain(entries(release)) {
         let k = key(&entry);
         match shown.iter_mut().find(|(have, _)| *have == k) {
             Some((_, slot)) => {

@@ -816,7 +816,11 @@ fn status_of<'v>(lit: &'v Value, head: &str) -> &'v str {
 /// so Map to vJoy was dark and the line read "Last release: Button 3 in … ms end to end".
 #[test]
 fn a_quick_tap_keeps_the_presss_path_lit_beside_the_releases() {
-    let records = tap_records(&[(3, true), (3, false)]);
+    let mut records = tap_records(&[(3, true), (3, false)]);
+    // Set by hand, so the two times differ by construction, not by what the Run measured.
+    for (record, us) in records.iter_mut().zip([40, 7]) {
+        record.steps_us = vec![("total".to_owned(), us)];
+    }
     assert_ne!(
         records[0].time_text(),
         records[1].time_text(),
@@ -1007,6 +1011,46 @@ fn a_box_the_press_passed_on_stays_green_in_a_joined_tap() {
     assert!(box_entry(&alone, "st3").get("stop").is_some(), "{alone}");
     let toggle = box_entry(&lit, "st3");
     assert_eq!(toggle, json!({"id": "st3"}), "{lit}");
+}
+
+/// 16 S107, S108: a box one record ran twice shows its own last run, as it does alone: the
+/// release passes the Smart Toggle and then stops at it (x2), the press never reached it, and the
+/// joined tap shows "x2, stopped here" for it. Fails on 0e718d7ea: the press-then-release rule
+/// ran over the release's own two entries, so its later stop never replaced its earlier pass.
+#[test]
+fn a_boxs_own_last_run_shows_in_a_joined_tap() {
+    let records = tap_records(&[(3, true), (3, false)]);
+    let mut press = records[0].clone();
+    press
+        .steps
+        .retain(|s| s.box_id != "st3" && s.box_id != "v5");
+    let mut release = records[1].clone();
+    let at = release
+        .steps
+        .iter()
+        .position(|s| s.box_id == "st3")
+        .expect("the toggle step");
+    let mut again = release.steps[at].clone();
+    release.steps[at].stop = None;
+    release.steps[at].runs = 1;
+    again.runs = 2;
+    again.stop = Some(Reason::Other {
+        text: "held".to_owned(),
+    });
+    release.steps.insert(at + 1, again);
+    let (alone_env, mut alone) = tap_window();
+    alone.live(LiveNews::Path(release.clone()), alone_env.stamp());
+    // A list names the box twice; QML shows the last (16 S108).
+    let alone = parsed(&alone.lights_json());
+    let alone = alone["boxes"]
+        .as_array()
+        .and_then(|b| b.iter().rev().find(|b| b["id"] == "st3"))
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(alone["count"], "\u{d7}2", "{alone}");
+    assert!(alone.get("stop").is_some(), "{alone}");
+    let lit = lit_after(press, release);
+    assert_eq!(box_entry(&lit, "st3"), alone, "{lit}");
 }
 
 /// 16 S107: a box both events stopped at shows the release's own entry, its own stop note.
