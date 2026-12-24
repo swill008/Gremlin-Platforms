@@ -371,6 +371,8 @@ mod qml_text_tests; // the shared helpers of the tests that read QML source text
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(all(test, feature = "qt_base"))]
+mod recovery_offer_qml_tests; // 04 S94: what the start's recovery dialog shows of the copies, as QML runs it
 #[cfg(test)]
 mod reset_name_tests; // 10 S68: Reset Name pinned in the QML source and the model
 #[cfg(all(test, feature = "qt_base"))]

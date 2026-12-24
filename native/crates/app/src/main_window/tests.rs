@@ -360,3 +360,47 @@ fn the_shown_mode_is_told_on_the_hub_after_the_call_that_changed_it() {
     main.drain();
     assert_eq!(told.load(Ordering::SeqCst), 1);
 }
+
+// ---- the start's recovery dialog (04 S94; the damaged-file study's R1 and R2) ------------------
+
+/// An earlier session's copy of the Untitled profile, written as `bytes`, in the world's recovery
+/// folder.
+fn untitled_copy(w: &crate::profile_host::tests::World, bytes: &[u8]) -> PathBuf {
+    let key =
+        gremlin_core::fingerprint::profile_recovery_key("", &crate::profile_host::tests::cwd());
+    let folder = w.dir.0.join("recovery");
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join(format!("{key}.json"));
+    std::fs::write(&file, bytes).unwrap();
+    file
+}
+
+/// R1 (the lead's words; W3's `Offer.warning`): a copy read with a byte that isn't UTF-8 reaches
+/// the window's offer with the shared sentence, which the dialog shows; a copy that read cleanly
+/// has none. FAILS on ea1c74c7f: the offer the window got held path, name and savedAt only.
+#[test]
+fn a_recovery_copy_read_with_a_replaced_byte_reaches_the_window_with_the_shared_warning() {
+    let w = crate::profile_host::tests::world("mainwin-offer-warning", 0);
+    let port = AppProfile(Arc::clone(&w.host));
+    untitled_copy(
+        &w,
+        b"{\"path\": \"\", \"savedAt\": \"2026-12-24T07:00:00\", \"xml\": \"<profile>Caf\xE9</profile>\"}",
+    );
+    assert_eq!(
+        port.recovery_offer_for(None),
+        Some(serde_json::json!({
+            "path": "",
+            "name": "Untitled",
+            "savedAt": "2026-12-24T07:00:00",
+            "warning": gremlin_core::error::CHARACTERS_REPLACED_SENTENCE,
+        }))
+    );
+    untitled_copy(
+        &w,
+        b"{\"path\": \"\", \"savedAt\": \"2026-12-24T07:00:00\", \"xml\": \"<profile/>\"}",
+    );
+    assert_eq!(
+        port.recovery_offer_for(None),
+        Some(serde_json::json!({"path": "", "name": "Untitled", "savedAt": "2026-12-24T07:00:00"}))
+    );
+}

@@ -106,9 +106,7 @@ impl ProfilePort for AppProfile {
         self.0.recovery_forget_session();
     }
     fn recovery_offer_for(&self, path: Option<&str>) -> Option<Value> {
-        self.0
-            .recovery_offer_for(path)
-            .map(|offer| serde_json::json!({"path": offer.path, "name": offer.name, "savedAt": offer.saved_at}))
+        self.0.recovery_offer_shown(path)
     }
     fn discard_recovery(&self, path: Option<&str>) {
         self.0.discard_recovery(path);

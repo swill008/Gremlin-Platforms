@@ -1027,6 +1027,22 @@ impl ProfileHost {
         lock(&self.recovery).offer_for(path)
     }
 
+    /// [`Self::recovery_offer_for`] as the main window's start dialog reads it (`takeRecoveryOffer`):
+    /// `{path, name, savedAt}`, and `warning` when a byte had to be replaced to read the copy
+    /// (the shared sentence, R1).
+    pub fn recovery_offer_shown(&self, path: Option<&str>) -> Option<serde_json::Value> {
+        let offer = self.recovery_offer_for(path)?;
+        let mut shown = serde_json::json!({
+            "path": offer.path,
+            "name": offer.name,
+            "savedAt": offer.saved_at,
+        });
+        if let Some(warning) = offer.warning {
+            shown["warning"] = serde_json::Value::String(warning);
+        }
+        Some(shown)
+    }
+
     /// Deletes the recovery copy kept for `path`: the offer's Discard.
     pub fn discard_recovery(&self, path: Option<&str>) {
         lock(&self.recovery).discard(path);

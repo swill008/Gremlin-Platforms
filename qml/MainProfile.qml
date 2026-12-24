@@ -29,9 +29,13 @@ QtObject {
             return
         _profileRecoveryGate.recoveryPath = String(offer.path || "")
         var when = String(offer.savedAt || "").replace("T", " at ")
+        // What the copy says of itself (a byte replaced to read it, R1): its own paragraph,
+        // before what the buttons do.
+        var warning = String(offer.warning || "")
         _profileRecoveryGate.choose("Unsaved Edits Found",
                                     "The profile " + offer.name + " has edits" + (when.length ? " from " + when : "")
                                     + " that you never saved, probably because the program closed unexpectedly.\n\n"
+                                    + (warning.length ? warning + "\n\n" : "")
                                     + "Restore opens them, and you save to keep them. Discard deletes them.",
                                     "Restore", "Discard")
         _profileRecoveryGate.cancelText = "Not now"
