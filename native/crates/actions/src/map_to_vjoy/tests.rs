@@ -1136,6 +1136,69 @@ fn a_reset_of_a_shared_combined_double_tap_leaves_no_hold_behind() {
     assert!(stuck.is_empty(), "held after the reset: {stuck:?}");
 }
 
+/// 16 S12, 06 S191: one press that reaches one box by two connections (here its start's two
+/// connections to it) runs it twice, and so does its release. A Tempo on press takes the first
+/// arrival (Button 5 held) and resets on the second; the first release lets go of what the
+/// reset left held. The combined Double Tap and the Chain are guards. Once the control is up
+/// another input's taps leave Buttons 5 and 6 up. Fails on 648d35666 for the Tempo: the reset
+/// went back to the start without ending the first arrival's hold, and both releases found it
+/// waiting, which sends nothing (tempo.rs:243), so Button 5 stayed held. The guards pass there:
+/// the combined Double Tap's second release resets it again along both points, and the Chain's
+/// first release ends step 1.
+#[test]
+fn one_press_that_reaches_a_box_twice_leaves_no_hold_behind() {
+    use crate::props::testkit::profile;
+    use crate::testkit::{action, connects, prop, root};
+    let chain = format!(
+        "{}{}",
+        prop("int", "steps", "2"),
+        prop("float", "timeout", "0.0")
+    );
+    let kinds = [
+        ("tempo", timed_settings("press"), "short", "long"),
+        ("double-tap", timed_settings("combined"), "single", "double"),
+        ("chain", chain, "1", "2"),
+    ];
+    let mut stuck = Vec::new();
+    for (tag, settings, first, second) in kinds {
+        let body = format!(
+            "{settings}{}{}{}",
+            prop("activation-mode", "activation-mode", "disallowed"),
+            connects("c", first, &["own"]),
+            connects("c", second, &["own2"]),
+        );
+        let library = [
+            root("r1", &["c", "c"]),
+            root("r3", &["p5"]),
+            root("r4", &["p6"]),
+            action("c", tag, &body),
+            map_on("own", 5, "False", "both"),
+            map_on("own2", 6, "False", "both"),
+            map_on("p5", 5, "False", "both"),
+            map_on("p6", 6, "False", "both"),
+        ];
+        let inputs = [
+            ("button", "1", "r1"),
+            ("button", "3", "r3"),
+            ("button", "4", "r4"),
+        ];
+        let live = Live::new(&profile(&inputs, &library), register_containers);
+        live.send(button(1, true));
+        live.send(button(1, false));
+        live.advance(300);
+        for probe in [3, 4] {
+            live.send(button(probe, true));
+            live.send(button(probe, false));
+        }
+        for number in [5, 6] {
+            if button_on(&live.rec, number) {
+                stuck.push(format!("{tag}: Button {number}"));
+            }
+        }
+    }
+    assert!(stuck.is_empty(), "held after the press: {stuck:?}");
+}
+
 // ---- Unplug of a stick whose axis works as a button ----------------------------------
 
 /// Axis 1 as a button (0.5 to 1.0) and buttons 2 and 3 all Map to vJoy 1 Button 5.
