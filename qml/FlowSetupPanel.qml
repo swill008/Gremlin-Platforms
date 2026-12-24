@@ -251,5 +251,15 @@ Item {
                 }
             }
         }
+
+        // The foot line (picture 09; contract D24's words, S204).
+        Label {
+            objectName: "flowSetupFoot"
+            Layout.fillWidth: true
+            text: "Drag a control onto an open end or a box's connection point."
+            wrapMode: Text.WordWrap
+            font.pixelSize: Style.dp(11)
+            color: Style.fgMuted
+        }
     }
 }
