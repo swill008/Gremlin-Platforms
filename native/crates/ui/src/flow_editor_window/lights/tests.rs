@@ -532,14 +532,14 @@ fn a_binding_stopped_at_a_box_lights_its_gates_and_only_the_box_is_red() {
 #[test]
 fn the_charts_stop_says_the_path_rows_words() {
     let stop = Reason::ConditionFalse {
-        condition: "Condition: Stick Button 2".to_owned(),
+        condition: "Stick Button 2 isn't held".to_owned(),
     };
     let mut tempo = step("t1", "tempo", "Tempo", "c1");
     tempo.stop = Some(stop.clone());
     let mut stopped = press(vec![tempo]);
     stopped.bindings = vec![binding("Default", false, stop)];
     let lit = lights(&stopped);
-    let words = "condition false (Condition: Stick Button 2) (nothing on false)";
+    let words = "Stick Button 2 isn't held (nothing on false)";
     let tempo = lit["boxes"]
         .as_array()
         .unwrap()

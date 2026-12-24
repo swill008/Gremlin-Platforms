@@ -599,7 +599,7 @@ impl Condition {
         }
     }
 
-    /// "condition false" with the words of the tests that are false ("Throttle Button 3 isn't
+    /// The false-condition reason: the words of the tests that are false ("Throttle Button 3 isn't
     /// held"; none for those that read only the binding's input).
     fn condition_false(&self, outcomes: &[bool]) -> Reason {
         let condition = self

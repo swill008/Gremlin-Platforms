@@ -1234,9 +1234,7 @@ fn a_false_condition_gives_its_references_words_live_and_in_explain() {
     assert_eq!(live.why, throttle_button_2());
     let line = records[0].line_text();
     assert!(
-        line.contains(
-            "binding 1 (Default) not run: condition false (Throttle Button 2 isn't held)"
-        ),
+        line.contains("binding 1 (Default) not run: Throttle Button 2 isn't held"),
         "{line}"
     );
     seen();
@@ -1248,6 +1246,53 @@ fn a_false_condition_gives_its_references_words_live_and_in_explain() {
     assert!(explained.bindings[0].ran);
     assert_eq!(explained.bindings[0].why, Reason::Ran);
     assert!(seen().is_empty(), "explain ran an action");
+}
+
+/// A Joystick test on `device`'s `kind` input `id`.
+fn device_check(device: &str, kind: &str, id: u32, comp: &str) -> String {
+    check(
+        "joystick",
+        &format!(
+            "{comp}<input>{}{}{}</input>",
+            prop("uuid", "device-guid", device),
+            prop("input_type", "input-type", kind),
+            prop("int", "input-id", &id.to_string())
+        ),
+    )
+}
+
+/// 06 S196, 16 S109 (PF2-CC routed 1-2): a false Condition's reason is the test's own words with
+/// the binding's own device left out, and the chart's stop and Trace's Path row say the same
+/// words for one press: "stopped here: Button 2 isn't held (nothing on false)" and "not run:
+/// Button 2 isn't held". A test of another device keeps its device name (see
+/// `a_false_condition_gives_its_references_words_live_and_in_explain`). Fails on the old code:
+/// the words were "condition false (Throttle Button 2 isn't held)" and named the binding's own
+/// device.
+#[test]
+fn the_chart_stop_and_the_path_row_say_the_same_plain_words_for_one_press() {
+    const OWN: &str = "7e570005-0005-7e57-7e57-000000000005";
+    let (mut w, _) = reasons_wiring_on(OWN, &[device_check(OWN, "button", 2, &pressed(true))]);
+    let records = recorded(OWN, || w.process_event(button(OWN, 1, true)));
+    assert_eq!(records.len(), 1, "{records:?}");
+    let record = &records[0];
+    let why = &record.bindings[0].why;
+    assert_eq!(record.steps[0].stop.as_ref(), Some(why));
+    assert_eq!(why.words(), "Button 2 isn't held");
+    assert_eq!(
+        why.stop_words(),
+        format!("{} (nothing on false)", why.words())
+    );
+    let line = record.line_text();
+    assert!(
+        line.contains("binding 1 (Default) not run: Button 2 isn't held"),
+        "{line}"
+    );
+    assert!(
+        line.contains("(stopped here: Button 2 isn't held (nothing on false))"),
+        "{line}"
+    );
+    let explained = w.explain(OWN, "button 1", None).unwrap();
+    assert_eq!(explained.bindings[0].why.words(), "Button 2 isn't held");
 }
 
 /// 06 S196: only the false conditions are named; a test of the binding's own input reads

@@ -129,9 +129,9 @@ pub enum Reason {
     AnotherMode {
         mode: String,
     },
-    /// A Condition whose test was false and that has nothing on false: the References list's
-    /// words for its false conditions ("Condition: Throttle Button 3"); "" when they read nothing
-    /// else (the binding's own input).
+    /// A Condition whose test was false and that has nothing on false: the test's own words for
+    /// what is so ("Button 3 isn't held", the binding's own device left out); "" when they read
+    /// nothing else (the binding's own input).
     ConditionFalse {
         condition: String,
     },
@@ -162,7 +162,7 @@ impl Reason {
             Self::ConditionFalse { condition } if condition.is_empty() => {
                 "condition false".to_owned()
             }
-            Self::ConditionFalse { condition } => format!("condition false ({condition})"),
+            Self::ConditionFalse { condition } => condition.clone(),
             Self::Paused => "paused".to_owned(),
             Self::OutOfRange => "out of range".to_owned(),
             Self::LeftOut { boxes } => format!("left out ({})", boxes.join(", ")),
@@ -172,7 +172,7 @@ impl Reason {
     }
 
     /// The reason where a press stopped (16 S109): the same words, and for a false Condition
-    /// the empty point named too ("condition false (nothing on false)"), so the chart and
+    /// the empty point named too ("Button 5 isn't held (nothing on false)"), so the chart and
     /// Trace's Path row say the same.
     pub fn stop_words(&self) -> String {
         match self {

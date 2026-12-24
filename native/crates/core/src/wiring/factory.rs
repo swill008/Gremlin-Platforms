@@ -236,12 +236,19 @@ impl BuildContext<'_> {
         self.factory.osc_runtime.clone()
     }
 
-    /// The References list's words for each condition of this Condition action, in the order
-    /// it tests them ("Condition: Throttle Button 3"; the References list is their one owner),
-    /// with the program's device names: what the Path row and `binding.explain` name a false
-    /// condition by (06 S196).
+    /// What is so when each condition of this Condition action is false, in the order it tests
+    /// them ("Throttle Button 3 isn't held"; `usages::condition_tests` is their one owner),
+    /// with the program's device names and the binding's own device left out ("Button 3 isn't
+    /// held"), as the chart's line has it: what the Path row and `binding.explain` name a false
+    /// condition by (16 S109, 06 S196).
     pub fn condition_words(&self, action: &Element) -> Vec<String> {
-        crate::usages::actions::condition_words(&BuildFacts(self), action, Some(self.profile))
+        let own_device = self.source.as_ref().map(|(id, _, _)| id.as_str());
+        crate::usages::actions::condition_words(
+            &BuildFacts(self),
+            action,
+            Some(self.profile),
+            own_device,
+        )
     }
 
     /// The one `T` of this wiring, made on first ask: what is kept once for
