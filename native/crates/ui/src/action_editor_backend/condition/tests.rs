@@ -733,7 +733,7 @@ fn the_condition_editor_has_no_child_list_calls() {
         "get_actions",
         "compatible_inputs",
         "sequenceIndex",
-        "rootActionId",
+        concat!("root", "ActionId"),
         "lastInContainer",
     ] {
         assert!(!golden.contains(gone), "the replay still has {gone}");

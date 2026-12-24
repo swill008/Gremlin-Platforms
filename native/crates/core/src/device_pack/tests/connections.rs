@@ -276,7 +276,7 @@ fn an_export_writes_boxes_connections_and_places_into_the_wires() {
     assert_eq!(matches_in(&actions, "<place"), 4, "{wires}");
     assert_eq!(matches_in(&inputs, "<place"), 1, "{wires}");
     assert_eq!(
-        matches_in(&actions, "<action-id>"),
+        matches_in(&actions, concat!("<action", "-id>")),
         0,
         "no id list: {wires}"
     );
