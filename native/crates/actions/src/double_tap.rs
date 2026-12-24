@@ -318,7 +318,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
                     step: 0.05,
                     min: 0.0,
                     max: 100.0,
-                    decimals: 2,
+                    decimals: 0,
                     scale: 1000.0,
                     unit: " ms",
                 },

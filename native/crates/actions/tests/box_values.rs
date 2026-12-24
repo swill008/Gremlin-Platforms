@@ -265,9 +265,8 @@ const STORED: &[(&str, &str, &str)] = &[
     ("tempo", "threshold", "threshold"),
     ("tempo", "activate_on", "activate-on"),
     ("text-to-speech", "text", "text"),
-    ("text-to-speech", "rate", "playback-rate"),
-    ("text-to-speech", "volume", "playback-volume"),
-    ("text-to-speech", "pitch", "playback-pitch"),
+    // One Card whose summary reads the rate, volume and pitch; it names the first of the three.
+    ("text-to-speech", "voice", "playback-rate"),
     ("wait", "wait_ms", "wait-ms"),
     ("wait", "repeat_mode", "repeat-mode"),
     ("wait", "repeat_count", "repeat-count"),
@@ -428,15 +427,19 @@ fn the_numbers_are_their_forms_own() {
             min,
             max,
             decimals,
+            scale,
             ..
         } = v.editor
         else {
             panic!("{tag}.{key} is not a Number");
         };
         let (f_step, f_min, f_max, f_decimals) = form_numbers(form_text(tag), object);
+        // `decimals` is the SHOWN count: the form's decimals are of the stored value, and a scale of 10^n moves n of
+        // them into the unit (seconds with 2 decimals, scale 1000, show whole ms: 2 - 3 -> 0).
+        let shown = (f_decimals - scale.log10().round()).max(0.0);
         assert_eq!(
             (step, min, max, f64::from(decimals)),
-            (f_step, f_min, f_max, f_decimals),
+            (f_step, f_min, f_max, shown),
             "{tag}.{key} (step, min, max, decimals) differs from {object} in its form"
         );
     }
@@ -486,6 +489,7 @@ const NOT_IN_THE_FORM: &[(&str, &str)] = &[
     ("response-curve", "points"),
     ("send-osc", "target_address"),
     ("text-to-speech", "text"),
+    ("text-to-speech", "voice"),
 ];
 
 #[test]
