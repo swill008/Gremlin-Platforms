@@ -32,13 +32,13 @@ pub(crate) fn set(config: &Arc<Config>) {
 
 /// Test only: what the settings are now, to put back with [`restore`] so a test that opens
 /// the logs leaves the process-wide settings as it found them.
-#[cfg(test)]
+#[cfg(all(test, feature = "qt"))] // only the Qt-only `logs` test uses it
 pub(crate) fn take() -> Option<Arc<Config>> {
     CONFIG.lock().unwrap_or_else(PoisonError::into_inner).take()
 }
 
 /// Test only: puts back what [`take`] returned.
-#[cfg(test)]
+#[cfg(all(test, feature = "qt"))] // only the Qt-only `logs` test uses it
 pub(crate) fn restore(config: Option<Arc<Config>>) {
     *CONFIG.lock().unwrap_or_else(PoisonError::into_inner) = config;
 }
