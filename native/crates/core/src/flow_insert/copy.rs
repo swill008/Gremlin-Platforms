@@ -12,6 +12,7 @@ use super::{CopiedFlow, InsertChoices};
 use crate::action_library::flow::rewrite_element;
 use crate::action_library::{OpenEnd, SavedFlow};
 use crate::flow::{place_of, remap_ids, set_place, settings_of};
+use crate::library_copy::output_number;
 use crate::pack_refs::RefMoves;
 use crate::profile_xml::{Element, Node};
 
@@ -125,9 +126,4 @@ fn output_moves(outputs: &BTreeMap<String, String>) -> RefMoves {
         xboxes: numbers("Xbox "),
         ..RefMoves::default()
     }
-}
-
-/// "vJoy 2" -> 2 for `word` "vJoy " (`library_copy::output_number`'s rule).
-fn output_number(name: &str, word: &str) -> Option<i64> {
-    name.strip_prefix(word)?.trim().parse().ok()
 }
