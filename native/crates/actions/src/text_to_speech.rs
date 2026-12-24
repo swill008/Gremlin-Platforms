@@ -180,12 +180,11 @@ mod tests {
 
     fn wiring(text: &str, queue_mode: &str, modes: &str) -> (Wiring, HostRecorder) {
         let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
+            "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
              <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-             </action-configuration></input></inputs><library>\
+             <binding id=\"r\"><behavior>button</behavior><connect id=\"c-r\" to=\"a\"/></binding>\
+             </input></inputs><library>\
              <action id=\"a\" type=\"text-to-speech\">{}{}{}{}{}{}</action>\
-             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>\
              </library><modes>{modes}</modes></profile>",
             prop("string", "text", text),
             prop("string", "queue-mode", queue_mode),
@@ -193,7 +192,6 @@ mod tests {
             prop("float", "playback-volume", "0.5"),
             prop("float", "playback-pitch", "-0.5"),
             prop("string", "activation-mode", "press"),
-            prop("string", "activation-mode", "disallowed"),
         );
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();

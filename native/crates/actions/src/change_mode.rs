@@ -218,10 +218,10 @@ mod tests {
         )
     }
 
-    fn root(id: &str, child: &str) -> String {
+    /// A binding start whose one connection goes to the box `child` (16 S1).
+    fn start(id: &str, child: &str) -> String {
         format!(
-            "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{}</action>",
-            prop("activation-mode", "disallowed")
+            "<binding id=\"{id}\"><behavior>button</behavior><connect id=\"c-{id}\" to=\"{child}\"/></binding>"
         )
     }
 
@@ -234,19 +234,18 @@ mod tests {
 
     /// A wiring where each (button, library xml) binding is in every mode listed.
     fn wiring_of(buttons: &[(u32, String, &str)], modes: &[&str]) -> Wiring {
-        let mut xml = String::from("<profile version=\"16\"><inputs>");
+        let mut xml = String::from("<profile version=\"17\"><inputs>");
         let mut library = String::new();
         for (n, (button, action, id)) in buttons.iter().enumerate() {
-            for mode in modes {
+            // One start per mode's input, all connected to the one box (a box shared by two controls, 16 S10).
+            for (k, mode) in modes.iter().enumerate() {
                 xml.push_str(&format!(
                     "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-                     <mode>{mode}</mode><input-id>{button}</input-id><action-configuration>\
-                     <root-action>r{n}</root-action><behavior>button</behavior>\
-                     </action-configuration></input>"
+                     <mode>{mode}</mode><input-id>{button}</input-id>{}</input>",
+                    start(&format!("r{n}-{k}"), id)
                 ));
             }
             library.push_str(action);
-            library.push_str(&root(&format!("r{n}"), id));
         }
         xml.push_str(&format!(
             "</inputs><library>{library}</library><modes>{MODES}</modes>\
@@ -614,12 +613,10 @@ mod tests {
             prop("activation-mode", "press")
         );
         let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
-             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-             </action-configuration></input></inputs><library>{a}{}</library>\
-             <modes>{MODES}</modes></profile>",
-            root("r", "a")
+            "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>{}</input></inputs>\
+             <library>{a}</library><modes>{MODES}</modes></profile>",
+            start("r", "a")
         );
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();

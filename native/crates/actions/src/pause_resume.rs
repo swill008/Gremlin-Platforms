@@ -60,11 +60,6 @@ impl Action for PauseResume {
     fn waits_for_end(&self) -> bool {
         self.activation.awaiting_end()
     }
-
-    /// `ActionProperty.AlwaysExecute`: it must run while paused to resume.
-    fn always_execute(&self) -> bool {
-        true
-    }
 }
 
 /// The data read from XML: "activation-mode" (base
@@ -129,22 +124,26 @@ mod tests {
         )
     }
 
-    fn root(id: &str, child: &str) -> String {
+    /// A binding start whose one connection goes to the box `child` (16 S1).
+    fn start(id: &str, child: &str) -> String {
         format!(
-            "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{}</action>",
-            prop("activation-mode", "disallowed")
+            "<binding id=\"{id}\"><behavior>button</behavior><connect id=\"c-{id}\" to=\"{child}\"/></binding>"
         )
     }
 
     /// Buttons 1, 2, 3: pause, resume, toggle. Button 4: a probe that counts calls.
     fn wiring() -> Wiring {
-        let mut xml = String::from("<profile version=\"16\"><inputs>");
-        for (id, r) in [(1, "r1"), (2, "r2"), (3, "r3"), (4, "r4")] {
+        let mut xml = String::from("<profile version=\"17\"><inputs>");
+        for (id, (r, child)) in [
+            (1, ("r1", "a1")),
+            (2, ("r2", "a2")),
+            (3, ("r3", "a3")),
+            (4, ("r4", "probe")),
+        ] {
             xml.push_str(&format!(
                 "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-                 <mode>Default</mode><input-id>{id}</input-id><action-configuration>\
-                 <root-action>{r}</root-action><behavior>button</behavior>\
-                 </action-configuration></input>"
+                 <mode>Default</mode><input-id>{id}</input-id>{}</input>",
+                start(r, child)
             ));
         }
         xml.push_str("</inputs><library>");
@@ -152,10 +151,6 @@ mod tests {
             lib("a1", "Pause"),
             lib("a2", "Resume"),
             lib("a3", "Toggle"),
-            root("r1", "a1"),
-            root("r2", "a2"),
-            root("r3", "a3"),
-            root("r4", "probe"),
             "<action id=\"probe\" type=\"probe\"></action>".to_owned(),
         ] {
             xml.push_str(&a);
@@ -243,7 +238,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_press_acts_and_it_always_executes() {
+    fn only_the_press_acts_and_it_runs_while_paused() {
         let mut w = wiring();
         w.process_event(Event::new(
             InputType::JoystickButton,
@@ -253,9 +248,21 @@ mod tests {
         ));
         assert!(w.is_active());
         press(&mut w, 1);
-        // The paused program still runs Pause / Resume (AlwaysExecute).
+        // The paused program still runs Pause / Resume (the registry's `runs_while_paused`, 16 S49).
         press(&mut w, 2);
         assert!(w.is_active());
+    }
+
+    /// 16 S49: Pause and Resume and Load Profile are the only kinds that run while the profile is paused; the fact is
+    /// the registry's flag, no longer a method of each run object.
+    #[test]
+    fn only_pause_and_load_profile_run_while_paused() {
+        let kinds: Vec<&str> = crate::registry::declarations()
+            .iter()
+            .filter(|d| d.runs_while_paused)
+            .map(|d| d.tag)
+            .collect();
+        assert_eq!(kinds, ["load-profile", "pause-resume"]);
     }
 
     #[test]
@@ -267,9 +274,12 @@ mod tests {
     #[test]
     fn a_missing_operation_fails_the_build() {
         let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>             <action-configuration><root-action>r</root-action><behavior>button</behavior>             </action-configuration></input></inputs><library>             <action id=\"a\" type=\"pause-resume\">{}</action>             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>             </library><modes><mode>Default</mode></modes></profile>",
+            "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>{}</input></inputs>\
+             <library><action id=\"a\" type=\"pause-resume\">{}</action></library>\
+             <modes><mode>Default</mode></modes></profile>",
+            start("r", "a"),
             prop("activation-mode", "press"),
-            prop("activation-mode", "disallowed")
         );
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();

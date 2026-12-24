@@ -38,11 +38,6 @@ impl Action for LoadProfile {
     fn waits_for_end(&self) -> bool {
         self.activation.awaiting_end()
     }
-
-    /// `ActionProperty.AlwaysExecute`: it works while paused.
-    fn always_execute(&self) -> bool {
-        true
-    }
 }
 
 /// The data read from XML: "load-profile" (required). With no file chosen the

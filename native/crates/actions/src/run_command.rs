@@ -158,17 +158,15 @@ mod tests {
 
     fn wiring(executable: &str, arguments: &str) -> (Wiring, HostRecorder) {
         let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
+            "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
              <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-             </action-configuration></input></inputs><library>\
+             <binding id=\"r\"><behavior>button</behavior><connect id=\"c-r\" to=\"a\"/></binding>\
+             </input></inputs><library>\
              <action id=\"a\" type=\"run-command\">{}{}{}</action>\
-             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>\
              </library><modes><mode>Default</mode></modes></profile>",
             prop("executable", executable),
             prop("arguments", arguments),
             prop("activation-mode", "press"),
-            prop("activation-mode", "disallowed"),
         );
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();
@@ -230,7 +228,7 @@ mod tests {
         }
         assert!(!logged().iter().any(|l| l.contains("unlinked-quiet")));
         let element = read(&format!(
-            "<profile version=\"16\"><library><action id=\"a\" type=\"run-command\">{}{}</action></library></profile>",
+            "<profile version=\"17\"><library><action id=\"a\" type=\"run-command\">{}{}</action></library></profile>",
             prop("executable", "&lt;unlinked&gt;C:\\x\\hello.exe"),
             prop("arguments", "")
         ))
@@ -347,28 +345,19 @@ mod tests {
                 prop("activation-mode", "press")
             )
         };
-        let input = |button: u32, root: &str| {
+        let input = |button: u32, root: &str, child: &str| {
             format!(
-                "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{button}</input-id><action-configuration><root-action>{root}</root-action><behavior>button</behavior></action-configuration></input>"
-            )
-        };
-        let root = |id: &str, child: &str| {
-            format!(
-                "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{}</action>",
-                prop("activation-mode", "disallowed")
+                "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{button}</input-id><binding id=\"{root}\"><behavior>button</behavior><connect id=\"c-{root}\" to=\"{child}\"/></binding></input>"
             )
         };
         let xml = format!(
-            "<profile version=\"16\"><inputs>{}{}{}</inputs><library>{}{}{}{}{}{}</library><modes><mode>Default</mode></modes></profile>",
-            input(1, "r1"),
-            input(2, "r2"),
-            input(3, "r3"),
+            "<profile version=\"17\"><inputs>{}{}{}</inputs><library>{}{}{}</library><modes><mode>Default</mode></modes></profile>",
+            input(1, "r1", "a1"),
+            input(2, "r2", "a2"),
+            input(3, "r3", "a3"),
             action("a1", "C:/missing/shared-once.exe"),
             action("a2", "C:/missing/shared-once.exe"),
             action("a3", "C:/missing/other-once.exe"),
-            root("r1", "a1"),
-            root("r2", "a2"),
-            root("r3", "a3"),
         );
         let mut factory = ActionFactory::new();
         register(&mut factory);

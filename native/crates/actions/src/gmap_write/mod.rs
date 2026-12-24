@@ -29,15 +29,14 @@ mod merge_axis;
 mod pause_resume;
 mod play_sound;
 pub mod py_sort;
-mod reference;
 mod response_curve;
-mod root;
 mod run_command;
 mod send_osc;
 mod smart_toggle;
 mod split_axis;
 mod tempo;
 mod text_to_speech;
+mod wait;
 
 /// Registers the hook of every type whose port is done.
 pub fn register(rules: &mut ActionRules) {
@@ -98,14 +97,8 @@ pub fn register(rules: &mut ActionRules) {
     if play_sound::DONE {
         rules.register_writer("play-sound", play_sound::write);
     }
-    if reference::DONE {
-        rules.register_writer("reference", reference::write);
-    }
     if response_curve::DONE {
         rules.register_writer("response-curve", response_curve::write);
-    }
-    if root::DONE {
-        rules.register_writer("root", root::write);
     }
     if run_command::DONE {
         rules.register_writer("run-command", run_command::write);
@@ -125,36 +118,15 @@ pub fn register(rules: &mut ActionRules) {
     if text_to_speech::DONE {
         rules.register_writer("text-to-speech", text_to_speech::write);
     }
+    if wait::DONE {
+        rules.register_writer("wait", wait::write);
+    }
 }
 
-/// Every action tag, for the guard test.
-pub const TAGS: [&str; 28] = [
-    "axis-delta",
-    "axis-sensitivity",
-    "chain",
-    "change-mode",
-    "condition",
-    "description",
-    "double-tap",
-    "dual-axis-deadzone",
-    "hat-buttons",
-    "load-profile",
-    "macro",
-    "map-to-keyboard",
-    "map-to-logical-device",
-    "map-to-mouse",
-    "map-to-vjoy",
-    "map-to-xbox",
-    "merge-axis",
-    "pause-resume",
-    "play-sound",
-    "reference",
-    "response-curve",
-    "root",
-    "run-command",
-    "send-osc",
-    "smart-toggle",
-    "split-axis",
-    "tempo",
-    "text-to-speech",
-];
+/// Every action tag, for the guard test: the registry's kinds (16 S47), so a new kind is in it without a list here.
+pub fn tags() -> Vec<&'static str> {
+    crate::registry::declarations()
+        .iter()
+        .map(|d| d.tag)
+        .collect()
+}

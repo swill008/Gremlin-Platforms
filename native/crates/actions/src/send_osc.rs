@@ -248,14 +248,12 @@ mod tests {
             body.push_str(&prop(kind, name, value));
         }
         let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
+            "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
              <input-type>{input_type}</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>{input_type}</behavior>\
-             </action-configuration></input></inputs><library>\
+             <binding id=\"r\"><behavior>{input_type}</behavior><connect id=\"c-r\" to=\"a\"/></binding>\
+             </input></inputs><library>\
              <action id=\"a\" type=\"send-osc\">{body}</action>\
-             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>\
-             </library><modes><mode>Default</mode></modes></profile>",
-            prop("string", "activation-mode", "disallowed"),
+             </library><modes><mode>Default</mode></modes></profile>"
         );
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();

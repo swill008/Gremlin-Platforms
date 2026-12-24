@@ -91,10 +91,10 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::props::testkit::{button, prop, recorded, root, STICK};
+    use crate::props::testkit::{button, profile as build_profile, prop, recorded, root};
     use crate::testkit::{FAKE_VK_BASE, UNKNOWN_SCAN};
     use gremlin_core::output::Write;
-    use gremlin_core::profile_xml::{read, Profile};
+    use gremlin_core::profile_xml::Profile;
     use gremlin_core::wiring::Request;
 
     /// Right Shift (54, extended) is a built-in key with virtual code 0xA1; the others come
@@ -133,33 +133,22 @@ mod tests {
     /// Button 1: K. Button 2: Right Shift (extended) + M. Button 3: O on the press and
     /// again on the release (two actions).
     fn profile() -> Profile {
-        let mut xml = String::from("<profile version=\"16\"><inputs>");
-        for (id, r) in [(1, "r1"), (2, "r2"), (3, "r3")] {
-            xml.push_str(&format!(
-                "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-                 <mode>Default</mode><input-id>{id}</input-id><action-configuration>\
-                 <root-action>{r}</root-action><behavior>button</behavior>\
-                 </action-configuration></input>"
-            ));
-        }
-        xml.push_str("</inputs><library>");
-        for a in [
-            keyboard("k1", "both", &[("37", "False")]),
-            keyboard("k2", "both", &[("54", "True"), ("50", "False")]),
-            keyboard("k3p", "press", &[("24", "False")]),
-            keyboard("k3r", "release", &[("24", "False")]),
-            root("r1", "k1"),
-            root("r2", "k2"),
-            "<action id=\"r3\" type=\"root\"><actions><action-id>k3p</action-id>\
-             <action-id>k3r</action-id></actions>"
-                .to_owned()
-                + &prop("activation-mode", "activation-mode", "disallowed")
-                + "</action>",
-        ] {
-            xml.push_str(&a);
-        }
-        xml.push_str("</library><modes><mode>Default</mode><mode>Other</mode></modes></profile>");
-        read(&xml).unwrap()
+        build_profile(
+            &[
+                ("button", "1", "r1"),
+                ("button", "2", "r2"),
+                ("button", "3", "r3"),
+            ],
+            &[
+                keyboard("k1", "both", &[("37", "False")]),
+                keyboard("k2", "both", &[("54", "True"), ("50", "False")]),
+                keyboard("k3p", "press", &[("24", "False")]),
+                keyboard("k3r", "release", &[("24", "False")]),
+                root("r1", "k1"),
+                root("r2", "k2"),
+                crate::testkit::root("r3", &["k3p", "k3r"]),
+            ],
+        )
     }
 
     /// Single key.
@@ -224,15 +213,12 @@ mod tests {
             .map(|(s, e)| (s.to_string(), if *e { "True" } else { "False" }.to_owned()))
             .collect();
         let refs: Vec<(&str, &str)> = list.iter().map(|(s, e)| (s.as_str(), e.as_str())).collect();
-        let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>             <action-configuration><root-action>r</root-action><behavior>button</behavior>             </action-configuration></input></inputs><library>{}{}</library>             <modes><mode>Default</mode></modes></profile>",
-            keyboard("a", "both", &refs),
-            root("r", "a")
+        let p = build_profile(
+            &[("button", "1", "r")],
+            &[keyboard("a", "both", &refs), root("r", "a")],
         );
-        let mut w = gremlin_core::wiring::Wiring::build(
-            &read(&xml).unwrap(),
-            &crate::props::testkit::factory(register),
-        )?;
+        let mut w =
+            gremlin_core::wiring::Wiring::build(&p, &crate::props::testkit::factory(register))?;
         let (outputs, rec) = gremlin_core::output::Outputs::recording();
         w.set_outputs(outputs);
         w.start("Default");
@@ -298,16 +284,10 @@ mod tests {
     }
 
     fn profile_with_input(inner: &str) -> Profile {
-        let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
-             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-             </action-configuration></input></inputs><library>\
-             <action id=\"a\" type=\"map-to-keyboard\"><input>{inner}</input>{}</action>{}\
-             </library><modes><mode>Default</mode></modes></profile>",
-            prop("activation-mode", "activation-mode", "both"),
-            root("r", "a")
+        let broken = format!(
+            "<action id=\"a\" type=\"map-to-keyboard\"><input>{inner}</input>{}</action>",
+            prop("activation-mode", "activation-mode", "both")
         );
-        read(&xml).unwrap()
+        build_profile(&[("button", "1", "r")], &[broken, root("r", "a")])
     }
 }

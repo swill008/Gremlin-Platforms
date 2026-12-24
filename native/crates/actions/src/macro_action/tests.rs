@@ -112,36 +112,39 @@ impl Mac {
     }
 }
 
+/// A binding start whose connections go to `children`, in order (16 S1); a [`profile`] input that names it takes it.
 fn root(id: &str, children: &[&str]) -> String {
-    let ids: String = children
-        .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
-        .collect();
-    format!(
-        "<action id=\"{id}\" type=\"root\"><actions>{ids}</actions>{}</action>",
-        prop("string", "activation-mode", "disallowed")
-    )
+    crate::testkit::root(id, children)
 }
 
-/// Stick buttons bound to roots, the library, and the profile's macro delay.
+/// Stick buttons bound to starts (found in `library`), the library's boxes, and the profile's macro delay.
 fn profile(bindings: &[(u32, &str)], library: &[String], delay: &str) -> String {
+    let mut used = Vec::new();
     let inputs: String = bindings
         .iter()
         .map(|(button, root)| {
+            let binding = crate::testkit::binding_xml(
+                library,
+                root,
+                "<behavior>button</behavior>",
+                &mut used,
+            );
             format!(
                 "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-                 <mode>Default</mode><input-id>{button}</input-id><action-configuration>\
-                 <root-action>{root}</root-action><behavior>button</behavior>\
-                 </action-configuration></input>"
+                 <mode>Default</mode><input-id>{button}</input-id>{binding}</input>"
             )
         })
         .collect();
+    let boxes: String = library
+        .iter()
+        .filter(|a| !crate::testkit::is_start(a))
+        .map(String::as_str)
+        .collect();
     format!(
-        "<profile version=\"16\"><inputs>{inputs}</inputs><library>{}</library>\
+        "<profile version=\"17\"><inputs>{inputs}</inputs><library>{boxes}</library>\
          <settings><startup-mode>Default</startup-mode>\
          <macro-default-delay>{delay}</macro-default-delay></settings>\
-         <modes><mode>Default</mode></modes></profile>",
-        library.concat()
+         <modes><mode>Default</mode></modes></profile>"
     )
 }
 
@@ -1107,7 +1110,7 @@ fn a_bad_repeat_mode_or_missing_property_fails_the_build() {
 fn the_default_delay_is_the_profiles_or_the_options() {
     let with = |settings: &str| {
         let xml = format!(
-            "<profile version=\"16\"><inputs/><library/><settings>{settings}</settings>\
+            "<profile version=\"17\"><inputs/><library/><settings>{settings}</settings>\
              <modes><mode>Default</mode></modes></profile>"
         );
         default_delay(&read(&xml).unwrap(), 0.3)
@@ -1234,15 +1237,14 @@ fn a_logical_device_step_sets_and_sends_its_control() {
             prop("string", "activation-mode", "press")
         ),
         root("r1", &["m"]),
-        root("r-ld", &["echo"]),
     ];
     let xml = profile(&[(1, "r1")], &library, "0.0").replace(
         "</inputs>",
         &format!(
             "<input><device-id>{UUID_LOGICAL_DEVICE}</device-id>\
              <input-type>axis</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r-ld</root-action>\
-             <behavior>axis</behavior></action-configuration></input></inputs>"
+             <binding id=\"r-ld\"><behavior>axis</behavior>\
+             <connect id=\"c-r-ld\" to=\"echo\"/></binding></input></inputs>"
         ),
     );
     let logical = LogicalDevice::new(vec![LogicalControl {

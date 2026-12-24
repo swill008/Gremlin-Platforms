@@ -20,8 +20,8 @@ fn errors(tag: &str, body: &str) -> Vec<String> {
     rules().errors(&action(tag, body))
 }
 
-/// Every action type the old program had has a rule with the name it showed
-/// (the frozen list in `tests/common/mod.rs`), and nothing else is registered.
+/// Every built-in action type has a rule with the name it shows (the frozen list in `tests/common/mod.rs`: the 27
+/// kinds, Reference and Root out and Wait in, 16 S47), and nothing else is registered.
 #[test]
 fn every_python_action_type_has_its_name() {
     let python: BTreeMap<String, String> = common::ACTION_TAGS
@@ -35,6 +35,78 @@ fn every_python_action_type_has_its_name() {
         .map(|t| (t.to_owned(), rules.name_of(t).unwrap().to_owned()))
         .collect();
     assert_eq!(ours, python);
+}
+
+/// 16 S47-S50: the rules and the templates come from the registry's declarations: a declared kind has its name
+/// from its declaration, a rule, and a template for every input it accepts (Wait included). Fails on today's code:
+/// Wait has no rule or template, Reference and Root are registered though they are no kinds.
+#[test]
+fn every_declared_kind_has_its_name_a_rule_and_a_template() {
+    use gremlin_core::profile_model::CreateEnv;
+    let rules = rules();
+    let env = CreateEnv {
+        vjoy_first: Some((1, Some(1))),
+        osc_target: Some(("296f02b125fa584ea2f77f94cd8de38d".into(), "Default".into())),
+        ..CreateEnv::default()
+    };
+    let mut n = 0u64;
+    let mut ids = move || {
+        n += 1;
+        format!("00000000-0000-4000-8000-{n:012}")
+    };
+    let declared = crate::registry::declarations();
+    assert_eq!(rules.tags().len(), declared.len());
+    for d in &declared {
+        assert_eq!(rules.name_of(d.tag), Some(d.name), "{}: name", d.tag);
+        for input in d.inputs {
+            let made = rules.create(d.tag, *input, "Default", &env, &mut ids);
+            assert!(made.is_some(), "{} has no template for {:?}", d.tag, input);
+            assert_eq!(made.unwrap().attribute("type"), Some(d.tag));
+        }
+    }
+    assert!(rules.name_of("reference").is_none() && rules.name_of("root").is_none());
+}
+
+/// 16 S23, S16: a new box holds only its own settings (no list of children), a new Chain has one step.
+#[test]
+fn a_new_box_holds_no_list_and_a_chain_has_one_step() {
+    use gremlin_core::event::InputType;
+    use gremlin_core::profile_model::CreateEnv;
+    let rules = rules();
+    let env = CreateEnv::default();
+    let mut n = 0u64;
+    let mut ids = move || {
+        n += 1;
+        format!("00000000-0000-4000-8000-{n:012}")
+    };
+    for (tag, input) in [
+        ("axis-delta", InputType::JoystickAxis),
+        ("chain", InputType::JoystickButton),
+        ("condition", InputType::JoystickButton),
+        ("double-tap", InputType::JoystickButton),
+        ("hat-buttons", InputType::JoystickHat),
+        ("smart-toggle", InputType::JoystickButton),
+        ("split-axis", InputType::JoystickAxis),
+        ("tempo", InputType::JoystickButton),
+    ] {
+        let made = rules.create(tag, input, "Default", &env, &mut ids).unwrap();
+        let text = gremlin_core::profile_model::actions::et_tostring(&made);
+        assert!(
+            !text.contains("-actions") && !text.contains("chain-0"),
+            "{tag}: {text}"
+        );
+        assert!(!text.contains("<North"), "{tag}: {text}");
+    }
+    let chain = rules
+        .create(
+            "chain",
+            InputType::JoystickButton,
+            "Default",
+            &env,
+            &mut ids,
+        )
+        .unwrap();
+    assert_eq!(value(&chain, "steps").as_deref(), Some("1"));
 }
 
 #[test]
@@ -99,6 +171,25 @@ fn a_condition_with_an_unfinished_condition_is_unfinished() {
         errors("condition", &format!("{complete}{empty_keyboard}")).len(),
         1
     );
+}
+
+/// 16 S44: the mode test is one more condition; an empty mode list is unfinished, one with a mode is not, and the
+/// test needs no comparator. Fails on today's code (no mode test: it would be "has no test set").
+#[test]
+fn a_mode_test_is_unfinished_when_its_list_is_empty() {
+    let test = |modes: &str| {
+        format!(
+            "<condition>{}<modes>{modes}</modes></condition>",
+            prop("string", "condition-type", "current_mode")
+        )
+    };
+    assert_eq!(errors("condition", &test("")).len(), 1);
+    assert!(errors("condition", &test("<mode>Default</mode>")).is_empty());
+    assert!(errors(
+        "condition",
+        &test("<mode>Default</mode><mode>Combat</mode>")
+    )
+    .is_empty());
 }
 
 /// Play Sound: "Choose a sound file." for a blank file name; a file
@@ -205,14 +296,6 @@ fn dual_axis_deadzone_needs_both_axes_and_apart_limits() {
     assert!(errors("dual-axis-deadzone", &axes(true, true)).is_empty());
 }
 
-#[test]
-fn a_reference_is_never_finished() {
-    assert_eq!(
-        errors("reference", ""),
-        ["Always invalid, use to insert an existing action into the profile."]
-    );
-}
-
 /// `Library.unfinished_actions`: "<name>: <first error>".
 #[test]
 fn the_unfinished_text_names_the_action_type() {
@@ -257,43 +340,41 @@ fn the_real_rules_leave_out_and_prune_what_python_does() {
 
 // ---- the builders leave unfinished actions out (05 Q3) ----
 
-static BUILT: std::sync::Mutex<Vec<(String, bool)>> = std::sync::Mutex::new(Vec::new());
-
-/// Builds every `<action>` inside it and notes whether the builder made one.
-fn spy(
-    element: &Element,
-    ctx: &gremlin_core::wiring::BuildContext<'_>,
-) -> gremlin_core::error::Result<Option<Box<dyn gremlin_core::wiring::Action>>> {
-    for inner in element.elements().filter(|e| e.tag == "action") {
-        let built = ctx.build(inner)?;
-        BUILT.lock().unwrap().push((
-            inner.attribute("id").unwrap_or_default().to_owned(),
-            built.is_some(),
-        ));
-    }
-    Ok(None)
-}
-
+/// Whether the builder made a run object for each box (`(id, tag, body)`), each reached by its own control: a box
+/// the builder leaves out is in the wiring's left-out list as unfinished.
 fn built(actions: &[(&str, &str, String)]) -> Vec<(String, bool)> {
     use gremlin_core::profile_xml::read;
-    use gremlin_core::wiring::{ActionFactory, Wiring};
-    let inner: String = actions
-        .iter()
-        .map(|(id, tag, body)| format!("<action id=\"{id}\" type=\"{tag}\">{body}</action>"))
-        .collect();
+    use gremlin_core::wiring::{ActionFactory, LeftOutWhy, Wiring};
+    let mut inputs = String::new();
+    let mut library = String::new();
+    for (n, (id, tag, body)) in actions.iter().enumerate() {
+        let kind = if *tag == "merge-axis" {
+            "axis"
+        } else {
+            "button"
+        };
+        inputs += &format!(
+            "<input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>{kind}</input-type><mode>Default</mode><input-id>{}</input-id><binding id=\"s{n}\"><behavior>{kind}</behavior><connect id=\"c{n}\" to=\"{id}\"/></binding></input>",
+            n + 1
+        );
+        library += &format!("<action id=\"{id}\" type=\"{tag}\">{body}</action>");
+    }
     let xml = format!(
-        "<profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>r</root-action><behavior>button</behavior></action-configuration></input></inputs><library><action id=\"r\" type=\"root\"><actions><action-id>s</action-id></actions></action><action id=\"s\" type=\"spy\">{inner}</action></library><modes><mode>Default</mode></modes></profile>"
+        "<profile version=\"17\"><inputs>{inputs}</inputs><library>{library}</library><modes><mode>Default</mode></modes></profile>"
     );
     let mut factory = ActionFactory::new();
     crate::register_all(&mut factory);
-    factory.register("spy", spy);
-    let _lock = BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    BUILT.lock().unwrap().clear();
-    Wiring::build(&read(&xml).unwrap(), &factory).unwrap();
-    std::mem::take(&mut *BUILT.lock().unwrap())
+    let wiring = Wiring::build(&read(&xml).unwrap(), &factory).unwrap();
+    actions
+        .iter()
+        .map(|(id, _, _)| {
+            let left_out = wiring.left_out().iter().any(|l| {
+                matches!(l.why, LeftOutWhy::Unfinished) && l.boxes.iter().any(|b| b == id)
+            });
+            ((*id).to_owned(), !left_out)
+        })
+        .collect()
 }
-
-static BUILD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[test]
 fn the_builders_leave_unfinished_actions_out() {
@@ -305,7 +386,6 @@ fn the_builders_leave_unfinished_actions_out() {
             + &prop("uuid", "axis2-guid", guid)
             + &prop("int", "axis2-axis", "2")
             + &prop("string", "operation", "bidirectional")
-            + "<actions/>"
             + &prop("activation-mode", "activation-mode", "both")
     };
     let tts = |text: &str| {
@@ -365,9 +445,10 @@ fn the_builders_leave_unfinished_actions_out() {
     assert_eq!(got, want);
 }
 
-/// Every type's defaults as the old program wrote them, per input type, with the ids drawn in the same order. Merge Axis,
-/// Dual Axis Deadzone and Reference are not writable before they are set up
-/// (`NONE unwritable`); theirs are checked for what their constructor sets.
+/// Every type's defaults, per input type, with the ids drawn in the same order (`create_all.txt`: the old program's
+/// defaults, the lists of children out and the Chain's `steps` in, 16 S23; Wait's template is WAIT's and is checked by
+/// `every_declared_kind_has_its_name_a_rule_and_a_template`). Merge Axis and Dual Axis Deadzone are not writable
+/// before they are set up (`NONE unwritable`); theirs are checked for what their constructor sets.
 #[test]
 fn new_actions_follow_python() {
     use gremlin_core::event::InputType;
@@ -502,19 +583,21 @@ fn new_send_osc_without_a_target_uses_reply() {
     compare_created(text, |_| gremlin_core::profile_model::CreateEnv::default());
 }
 
-/// `Library.create` through the model: the new action is in the library but no input
-/// uses it; Merge Axis hands back one an input uses (`ReuseByDefault`).
+/// `add_box` through the model: the new box is in the library with its lane and no connection; a kind that can't be
+/// made here is refused with a sentence; Merge Axis is its own box every time (16 S16: no reuse). Fails on today's
+/// code (`create_action` reuses a Merge Axis an input uses).
 #[test]
-fn the_model_creates_and_reuses() {
+fn the_model_adds_boxes_and_never_reuses() {
     use gremlin_core::event::InputType;
-    use gremlin_core::profile_model::{CreateEnv, InputKey, ItemRef, LoadContext, ProfileModel};
+    use gremlin_core::flow::Lane;
+    use gremlin_core::profile_model::{CreateEnv, LoadContext, ProfileModel};
     use std::sync::Arc;
     let ctx = LoadContext {
         rules: Some(Arc::new(rules())),
         ..LoadContext::default()
     };
     let mut model = ProfileModel::load(
-        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode>\
          <macro-default-delay>0.05</macro-default-delay></settings>\
          <modes><mode>Default</mode></modes></profile>",
         None,
@@ -522,66 +605,36 @@ fn the_model_creates_and_reuses() {
     )
     .unwrap();
     let env = CreateEnv::default();
-    let key = InputKey::new(
-        "11111111-1111-4111-8111-111111111111",
-        InputType::JoystickAxis,
-        1,
-        "Default",
-    );
+    let lane = || Lane {
+        mode: "Default".to_owned(),
+        binding: None,
+    };
     let play = model
-        .create_action("play-sound", InputType::JoystickButton, None, true, &env)
+        .add_box("play-sound", InputType::JoystickButton, lane(), None, &env)
         .unwrap();
     assert_eq!(
         model.action(&play).unwrap().attribute("type"),
         Some("play-sound")
     );
-    assert!(!model.in_use().contains(&play));
-    // No vJoy output: can't be created; an unknown type neither.
+    // No vJoy output: refused with today's sentence; an unknown kind is refused too.
+    let refused = model
+        .add_box("map-to-vjoy", InputType::JoystickButton, lane(), None, &env)
+        .unwrap_err();
+    assert_eq!(refused.0, "No vJoy device is set up as an output.");
     assert!(model
-        .create_action("map-to-vjoy", InputType::JoystickButton, None, true, &env)
-        .is_none());
-    assert!(model
-        .create_action("gizmo", InputType::JoystickButton, None, true, &env)
-        .is_none());
-    // Merge Axis: nothing uses one yet, so a new one; once an input uses it, reuse hands
-    // it back, a pane gets a copy until OK, and reuse=false makes another.
-    let root = model.add_binding(&key);
+        .add_box("gizmo", InputType::JoystickButton, lane(), None, &env)
+        .is_err());
+    // Merge Axis: every one is a new box, also while another is in the library.
     let merge = model
-        .create_action("merge-axis", InputType::JoystickAxis, None, true, &env)
+        .add_box("merge-axis", InputType::JoystickAxis, lane(), None, &env)
         .unwrap();
-    model.insert_action(&root, "actions", None, &merge).unwrap();
     let again = model
-        .create_action("merge-axis", InputType::JoystickAxis, None, true, &env)
+        .add_box("merge-axis", InputType::JoystickAxis, lane(), None, &env)
         .unwrap();
-    assert_eq!(again, merge);
-    let other = model
-        .create_action("merge-axis", InputType::JoystickAxis, None, false, &env)
-        .unwrap();
-    assert_ne!(other, merge);
-    let draft = model.open_draft(Some(&key), Some(0), None, false).unwrap();
-    let copy = model
-        .create_action(
-            "merge-axis",
-            InputType::JoystickAxis,
-            Some(&ItemRef::Draft(draft)),
-            true,
-            &env,
-        )
-        .unwrap();
-    assert_ne!(copy, merge);
-    assert_eq!(
-        model.draft(draft).unwrap().original_of(&copy),
-        Some(merge.as_str())
-    );
-    // An action no binding holds yet works as the type it was made with, and a
-    // Duplicate's copy as its original's.
-    assert_eq!(model.behavior_of(&play), Some(InputType::JoystickButton));
-    let dup = model.duplicate(&play).unwrap();
-    assert_eq!(model.behavior_of(&dup), Some(InputType::JoystickButton));
-    assert_eq!(model.behavior_of(&other), Some(InputType::JoystickAxis));
+    assert_ne!(again, merge);
     // A new Change Mode starts on the profile's first mode.
     let change = model
-        .create_action("change-mode", InputType::JoystickButton, None, true, &env)
+        .add_box("change-mode", InputType::JoystickButton, lane(), None, &env)
         .unwrap();
     assert!(
         gremlin_core::profile_model::actions::et_tostring(model.action(&change).unwrap())

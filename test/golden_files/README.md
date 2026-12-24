@@ -81,7 +81,6 @@ Paths are under `native/crates/` (or as written). A file used by several tests l
 | `parity2_expected.json` | `app/src/options_host/parity_tests.rs`, `app/src/trace_targets/parity_tests.rs`, `core/src/threads/parity_tests.rs`, `os_win/src/event_hook/parity_tests.rs`, `ui/src/action_editors/macro/parity_tests.rs`, `ui/src/input_listener/significance/parity_tests.rs` |
 | `parity_helpers_expected.json` | `actions/src/action_feedback/parity_tests.rs`, `actions/src/math/parity_tests.rs`, `app/src/logs.rs`, `core/src/action_write/parity_tests.rs`, `core/src/error/parity_tests.rs`, `core/src/fingerprint/parity_tests.rs`, `core/src/modules/parity_tests.rs`, `core/src/pytext/parity_tests.rs`, `core/src/references/parity_tests.rs`, `core/src/updater/parity_tests.rs`, `ui/src/diagnostics_window/parity_tests.rs` |
 | `pipe_wire_handshake.json` | `core/src/wire.rs`, `test/unit/test_pipe_wire.py`, `tools/gremlin_mcp/pipe_wire.py` |
-| `plugin_table_expected.json` | `actions/src/plugin_table.rs` |
 | `process_paths_expected.json` | `os_win/src/process_paths/tests.rs` |
 | `profile_qml_expected.json` | `ui/src/profile_qml/tests.rs` |
 | `reset_devices_backend.json` | `ui/src/backends/reset_devices/tests.rs` |

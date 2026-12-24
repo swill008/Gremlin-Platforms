@@ -64,7 +64,7 @@ fn stick() -> String {
 
 fn condition_action(conditions: &str) -> String {
     format!(
-        "<action id=\"{ID}\" type=\"condition\">{}{conditions}<true-actions/><false-actions/>{}</action>",
+        "<action id=\"{ID}\" type=\"condition\">{}{conditions}{}</action>",
         prop("logical-operator", "string", "all"),
         tail()
     )
