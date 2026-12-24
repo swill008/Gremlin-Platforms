@@ -184,6 +184,8 @@ ApplicationWindow {
                     spacing: Style.dp(2)
                     Label {
                         objectName: "convertHeading"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                         font.bold: true
                         textFormat: Text.PlainText
                         text: modelData.heading
@@ -201,6 +203,8 @@ ApplicationWindow {
                                 text: modelData.shown
                             }
                             Label {
+                                Layout.maximumWidth: Style.dp(120)
+                                wrapMode: Text.WordWrap
                                 color: Style.fgMuted
                                 textFormat: Text.PlainText
                                 text: modelData.size
