@@ -679,7 +679,11 @@ impl ProfileModel {
     /// A page's own layout step (groups, order, names; the OSC page's address and settings): its before and after.
     /// `passes_lock`: the OSC page's feedback steps, the one page step the edit lock lets through (04 S49; today
     /// `control_layout/events.rs:46` `feedback_only`).
-    pub fn push_page_step(&mut self, place: StepPlace, label: &str, modes: Vec<String>,
+    /// `device`: the device the step's layout belongs to (`PagePart.device`; None for a page with no device); a Discard of
+    /// one device's held layout drops only the page steps with that device (05 S122a, 06 S83).
+    /// [changed 2026-12-23, taken as recommended overnight under the user's answer 9, 21:15; to be confirmed,
+    /// D-BINDING-FLOW-STAGE1-OVERNIGHT]
+    pub fn push_page_step(&mut self, place: StepPlace, device: Option<&str>, label: &str, modes: Vec<String>,
         before: serde_json::Value, after: serde_json::Value, passes_lock: bool);
     /// Who puts a page's state back: each binding page registers its restore when it binds to the model (ROWS-RUST).
     /// `binding_undo` and `binding_redo` call it with the step's `before` (Undo) or `after` (Redo), whichever window
