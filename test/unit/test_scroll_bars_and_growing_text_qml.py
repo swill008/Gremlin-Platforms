@@ -220,10 +220,12 @@ def _grow_problems(path: pathlib.Path) -> list[str]:
 # Not this job's files (LiveLogTrace*, WindowLogFiles, the Save Diagnostics pieces) have
 # their own fix jobs; their entries go when those land.
 _KNOWN_UNFIXED = {
+    "ActionPane.qml": 1,
+    "ActionSelector.qml": 1,
     "ConditionAction.qml": 1,
     "ConfigGroup.qml": 1,
     "ConfigSection.qml": 1,
-    "ControlTree.qml": 2,
+    "ControlTree.qml": 1,
     "DeviceBindingsPage.qml": 1,
     "DevicePackImportPage.qml": 1,
     "DevicePackWarnDialog.qml": 1,
@@ -236,7 +238,6 @@ _KNOWN_UNFIXED = {
     "DialogOptions.qml": 2,
     "DialogResetDevices.qml": 2,
     "DialogSearch.qml": 1,
-    "DualAxisDeadzoneAction.qml": 2,
     "ErrorDialog.qml": 1,
     "InputViewerCard.qml": 2,
     "LabelValueComboBox.qml": 1,

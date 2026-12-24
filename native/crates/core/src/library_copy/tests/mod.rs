@@ -7,6 +7,7 @@ use super::*;
 use crate::sync::lock;
 
 mod active;
+mod connections;
 mod copy;
 mod other;
 mod outputs;

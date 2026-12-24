@@ -567,3 +567,4 @@ fn an_input_edited_after_the_run_gets_its_own_entry_at_save() {
 }
 
 mod boxes;
+mod places;

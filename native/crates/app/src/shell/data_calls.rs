@@ -701,3 +701,5 @@ mod parts_tests;
 mod profile_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_connections;

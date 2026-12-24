@@ -710,6 +710,7 @@ const ALL_ITEMS: [&str; 13] = [
     "wire:Combat",
 ];
 
+mod connections;
 mod flow_import;
 mod golden;
 mod import_core_fixes;
