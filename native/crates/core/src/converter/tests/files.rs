@@ -11,8 +11,8 @@ use super::*;
 use crate::clock::SystemClock;
 use crate::config::{Config, PropertyType, Value};
 use crate::converter::{
-    delete_old, is_old_layout_profile, run, scan, zip_problem, ConvertPlan, Progress, Report,
-    OLD_FOLDER,
+    delete_old, is_old_layout_profile, run, scan, zip_outside_test_home, zip_problem, ConvertPlan,
+    Progress, Report, OLD_FOLDER,
 };
 use crate::data_folder::DataFolders;
 use crate::stores::RecoveryCopy;
@@ -373,6 +373,29 @@ fn the_zip_place_is_checked() {
     assert!(problem(&world.dir.0.join("no such folder").join("a.zip")).is_some());
     assert_eq!(problem(&world.root.join("old.zip")), None);
     assert_eq!(problem(&world.zip()), None);
+}
+
+/// 13 S137, 16 S283, S284: in test mode a zip outside the test home is refused with one line;
+/// the same place is fine outside test mode, and a zip inside the home is fine in both. Fails on
+/// the old code, which answered None for the outside zip in test mode.
+#[test]
+fn a_test_copy_refuses_a_zip_outside_its_home() {
+    let world = World::new();
+    let plan = scan(&world.data, &TestPorts::default());
+    let home = world.dir.0.join("home");
+    let fenced = DataFolders::new(home.clone(), None).with_test_home(home);
+    let outside = world.dir.0.join("elsewhere.zip");
+    assert_eq!(
+        zip_problem(&plan, &outside, &fenced).as_deref(),
+        Some("In a test copy the zip must be inside the test home.")
+    );
+    assert_eq!(zip_problem(&plan, &outside, &world.data), None);
+    assert_eq!(
+        zip_problem(&plan, &world.root.join("old.zip"), &fenced),
+        None
+    );
+    assert!(zip_outside_test_home(&outside, &fenced).is_some());
+    assert!(zip_outside_test_home(&outside, &world.data).is_none());
 }
 
 fn part_files(folder: &Path) -> Vec<PathBuf> {

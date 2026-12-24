@@ -243,6 +243,18 @@ impl ConvertEnv for ConverterHost {
     }
 
     fn run(&self, plan: &ConvertPlan, zip: &Path, progress: &dyn Fn(Progress)) -> Report {
+        // Reached another way (the control API), the fence still holds (13 S137, 16 S283).
+        if let Some(why) = converter::zip_outside_test_home(zip, &self.folders) {
+            return Report {
+                converted: Vec::new(),
+                failed: Vec::new(),
+                zip: zip.to_path_buf(),
+                zip_bytes: 0,
+                old_folder: None,
+                zip_problem: Some(why),
+                unused: Vec::new(),
+            };
+        }
         converter::run(plan, zip, &*self.ports, progress)
     }
 
