@@ -328,16 +328,27 @@ impl Dispatch {
     ) -> Option<(PathBuilder, Vec<usize>)> {
         let line =
             traced.is_some_and(|(device, kind, index)| self.path_row_due(device, kind, index));
-        let wanted = self.observers.get().wants_path();
+        let wanted = self.observers.get().wants_path() && !is_refresh(event);
         if !line && !wanted {
             return None;
         }
+        let held = if wanted {
+            self.axis_hold(event)
+        } else {
+            Vec::new()
+        };
+        Some((PathBuilder::new(self.run_scope.clock(), line), held))
+    }
+
+    /// The observers whose axis rate window this axis event is inside (`held`): their record is
+    /// kept as the window's newest and sent when it ends. A window that now holds its first
+    /// event gets one Run timer for its end, so the newest record is sent even if nothing else
+    /// runs (06 S203). One owner for a first record and a later one (a box's timer send).
+    fn axis_hold(&mut self, event: &Event) -> Vec<usize> {
         let mut held = Vec::new();
-        // Each window that now holds its first event, and the time left in it: its end gets one
-        // Run timer, so the newest record is sent even if nothing else runs (06 S203).
         let mut arm: Vec<(WindowKey, Duration)> = Vec::new();
-        if let (true, InputType::JoystickAxis, InputId::Index(axis)) =
-            (wanted, event.event_type, event.identifier)
+        if let (InputType::JoystickAxis, InputId::Index(axis)) =
+            (event.event_type, event.identifier)
         {
             let now = self.run_scope.clock().monotonic();
             let windows = &mut self.axis_windows;
@@ -379,7 +390,7 @@ impl Dispatch {
         for (key, left) in arm {
             self.arm_axis_window(key, left);
         }
-        Some((PathBuilder::new(self.run_scope.clock(), line), held))
+        held
     }
 
     /// The record of the sending box's later send (a Wait, Tempo, Double Tap or Axis
@@ -390,14 +401,24 @@ impl Dispatch {
         &mut self,
         event: &Event,
         round: Option<u32>,
-    ) -> Option<PathBuilder> {
+    ) -> Option<(PathBuilder, Vec<usize>)> {
         let traced = self.trace_ticked(event);
         let line =
             traced.is_some_and(|(device, kind, index)| self.path_row_due(device, kind, index));
-        if !line && !self.observers.get().wants_path() {
+        let wanted = self.observers.get().wants_path() && !is_refresh(event);
+        if !line && !wanted {
             return None;
         }
-        Some(PathBuilder::later(self.run_scope.clock(), line, round))
+        // An axis event's later record is inside the same rate window as its first (06 S203).
+        let held = if wanted {
+            self.axis_hold(event)
+        } else {
+            Vec::new()
+        };
+        Some((
+            PathBuilder::later(self.run_scope.clock(), line, round),
+            held,
+        ))
     }
 
     /// The Path row is selected and, for an axis, its last PATH line is older than the axis
@@ -434,6 +455,9 @@ impl Dispatch {
         let record = builder.finish(self, event);
         if line {
             path_record::write_line(&self.trace_tap.tracer(), &record);
+        }
+        if is_refresh(event) {
+            return;
         }
         self.observers.get().each(|o| {
             if !held.contains(&observer_key(o)) {
@@ -709,6 +733,14 @@ pub(super) struct AxisWindow {
 type WindowKey = (usize, String, u32);
 
 pub(super) type AxisWindows = HashMap<WindowKey, AxisWindow>;
+
+/// An axis value the program sent itself when the Run started or the mode changed (Options'
+/// refresh settings, 16 S112): it reaches the wiring, but no observer gets its record, so the
+/// editor's chart and the status bar don't light for it. Only the refresh makes a synthetic
+/// axis event.
+fn is_refresh(event: &Event) -> bool {
+    event.synthetic && event.event_type == InputType::JoystickAxis
+}
 
 /// An observer as the rate windows know it: where it lives (it is shared, so it stays put).
 fn observer_key(observer: &dyn RunObserver) -> usize {

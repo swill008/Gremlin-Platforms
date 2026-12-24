@@ -132,7 +132,10 @@ impl Dispatch {
         } else {
             None
         };
-        let builder = self.later_record(event, round);
+        let (builder, held) = match self.later_record(event, round) {
+            Some((builder, held)) => (Some(builder), held),
+            None => (None, Vec::new()),
+        };
         let round = round.map(|n| WaitRound { of: from, n });
         let before = std::mem::replace(&mut self.recording, builder.is_some());
         let acted = match builder {
@@ -163,7 +166,7 @@ impl Dispatch {
                 if let (Some(cb), Some(probe)) = (walk.start, probe) {
                     builder.call_end(self, cb, probe, &Ok(true));
                 }
-                self.path_end(builder, event, &[]);
+                self.path_end(builder, event, &held);
                 acted
             }
         };
