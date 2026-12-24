@@ -56,8 +56,8 @@ pub struct Plan {
     /// How many of the file's boxes the import brings (P1's line counts only these).
     pub file_boxes: usize,
     /// The boxes that had the id of a box before them in the file and were given a fresh one
-    /// (P1): `(id_key of the fresh id, the box's name)`, in file order. Nothing reaches them;
-    /// [`lane_fresh_boxes`](super::wires::lane_fresh_boxes) keeps each in the first mode's lane.
+    /// (P1): `(id_key of the fresh id, the box's name)`, in file order. Nothing reaches them: the
+    /// load's one rule keeps each (a lane of its own stays; with none, the first mode's lane).
     pub fresh_boxes: Vec<(String, String)>,
 }
 

@@ -36,13 +36,23 @@ pub(crate) fn fresh_ids_report(
 /// lane (in library order); the boxes after it are reached from it. Returns the labels of all
 /// the boxes kept so, in library order (each box once, so the count and the names agree).
 pub(super) fn keep_unreached_boxes(doc: &mut Profile) -> Vec<String> {
+    keep_unreached_boxes_among(doc, None)
+}
+
+/// [`keep_unreached_boxes`] for the boxes `only` names (by id as held), or all with None: the
+/// one rule for every way in (the Device Pack import's P1 boxes too, the lead's W3c), so a box
+/// the profile already holds some other way is never touched.
+pub(super) fn keep_unreached_boxes_among(
+    doc: &mut Profile,
+    only: Option<&HashSet<String>>,
+) -> Vec<String> {
     let graph = crate::flow::FlowGraph::of(doc);
     let held: HashSet<String> = graph.held().into_iter().collect();
     let loose: Vec<usize> = (0..doc.library.len())
         .filter(|&i| {
             doc.library[i]
                 .attribute("id")
-                .is_some_and(|id| !held.contains(id))
+                .is_some_and(|id| !held.contains(id) && only.is_none_or(|ids| ids.contains(id)))
         })
         .collect();
     if loose.is_empty() {
@@ -145,5 +155,22 @@ pub(super) fn name_boxes(doc: &Profile, ids: &[String], names: &mut Vec<String>)
 fn push_once(names: &mut Vec<String>, name: String) {
     if !names.contains(&name) {
         names.push(name);
+    }
+}
+
+impl ProfileModel {
+    /// F4's rule for boxes a way in added that nothing reaches and no lane holds (`ids`, as the
+    /// profile holds them): each is kept in the first mode's lane, as the load keeps such a box
+    /// ([`keep_unreached_boxes_among`]); a box with a lane of its own keeps it, and no other box
+    /// is touched. Returns the kept-box line in the load's words ([`kept_boxes_report`]: "1 box
+    /// that nothing reaches was kept: ..."), None when no box needed it. The Device Pack import
+    /// (P1, the lead's W3c) calls it for the boxes it gave new ids.
+    pub fn keep_unreached_added_boxes(&mut self, ids: &HashSet<String>) -> Option<String> {
+        let kept = keep_unreached_boxes_among(&mut self.doc, Some(ids));
+        if kept.is_empty() {
+            return None;
+        }
+        self.sync();
+        kept_boxes_report(None, &kept)
     }
 }

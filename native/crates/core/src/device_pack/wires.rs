@@ -255,7 +255,6 @@ impl<'a> PackImport<'a> {
             return not_done("The actions weren't imported because this device has no device id.");
         };
         let (plan, tree) = match_modes(profile, plan, tree);
-        let plan = lane_fresh_boxes(plan);
         let mut undo = WiresUndo {
             uid,
             ..WiresUndo::default()
@@ -421,6 +420,9 @@ impl<'a> PackImport<'a> {
         // W1's one owner's line for what add_inputs mended (two starts with one id, a box with a
         // start's id, a repeated connection id): said in the report, once.
         let mended = added.fresh_line;
+        // P1's boxes with new ids that nothing reaches: the load's one rule (F4) keeps them, in the
+        // first mode's lane; one with a lane of its own keeps it (the lead's W3c).
+        let kept = keep_fresh_boxes(profile, &plan.fresh_boxes, &added.moved);
         undo.added = added.keys;
         if !profile
             .document()
@@ -444,6 +446,7 @@ impl<'a> PackImport<'a> {
         }
         notes.extend(fresh_boxes_line(plan));
         notes.extend(mended);
+        notes.extend(kept);
         notes.extend(later);
         if !plan.left_out.is_empty() {
             notes.push(format!(
@@ -762,40 +765,33 @@ fn box_name(action: &Element) -> String {
     }
 }
 
-/// The plan with each box [`fresh_box_id`] moved kept as a box nothing reaches, like the
-/// converter's (16 S316) and W1's F4: in the lane of the plan's first mode (as the profile names
-/// it, after `match_modes`), with no binding, so a Save writes it (04 S14).
-pub(super) fn lane_fresh_boxes(mut plan: Plan) -> Plan {
-    let Some(mode) = plan.modes.first().cloned() else {
-        return plan;
-    };
-    if plan.fresh_boxes.is_empty() {
-        return plan;
+/// The boxes [`fresh_box_id`] moved, as the profile holds them after `add_inputs` (which gave
+/// any id the profile already had another, `moved`), handed to the load's one rule for boxes
+/// nothing reaches ([`ProfileModel::keep_unreached_added_boxes`], W1's F4): one with no lane is
+/// kept in the first mode's lane and named in the load's words; one with a lane of its own keeps
+/// it, so nothing is moved silently. Returns that line, None when no box needed it.
+fn keep_fresh_boxes(
+    profile: &mut ProfileModel,
+    fresh: &[(String, String)],
+    moved: &MovedIds,
+) -> Option<String> {
+    if fresh.is_empty() {
+        return None;
     }
-    let fresh: HashSet<&str> = plan.fresh_boxes.iter().map(|(k, _)| k.as_str()).collect();
-    let actions = plan
-        .actions
+    let mut keys: HashSet<String> = fresh.iter().map(|(key, _)| key.clone()).collect();
+    for (old, new) in moved {
+        if keys.remove(&id_key(old)) {
+            keys.insert(id_key(new));
+        }
+    }
+    let ids: HashSet<String> = profile
+        .library()
         .iter()
-        .map(|block| match parse_element(block) {
-            Ok(mut node)
-                if node
-                    .attribute("id")
-                    .is_some_and(|id| fresh.contains(id_key(id).as_str())) =>
-            {
-                crate::flow::set_lane(
-                    &mut node,
-                    Some(crate::flow::Lane {
-                        mode: mode.clone(),
-                        binding: None,
-                    }),
-                );
-                et_tostring(&node)
-            }
-            _ => block.clone(),
-        })
+        .filter_map(|a| a.attribute("id"))
+        .filter(|id| keys.contains(&id_key(id)))
+        .map(str::to_owned)
         .collect();
-    plan.actions = actions;
-    plan
+    profile.keep_unreached_added_boxes(&ids)
 }
 
 /// The report's line for the boxes [`fresh_box_id`] moved, in the lead's shape (2026-12-24

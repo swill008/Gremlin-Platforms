@@ -67,6 +67,13 @@ fn two_boxes_with_one_id_are_both_imported_and_the_report_names_the_one_given_a_
         vjoy_boxes(&profile),
         [("2".to_owned(), false), ("3".to_owned(), true)]
     );
+    // The box with no lane of its own is kept by the load's one rule (W1's F4), in its words.
+    assert!(
+        out.report
+            .contains("1 box that nothing reaches was kept: map-to-vjoy."),
+        "{}",
+        out.report
+    );
     let start = &profile.inputs().next().unwrap().bindings[0];
     let reached = crate::flow::FlowGraph::of(profile.document()).reach(&[start.id.as_str()]);
     assert_eq!(reached.len(), 1);
@@ -339,4 +346,52 @@ fn p1s_count_is_only_what_the_import_brings() {
         out.report
     );
     assert!(!vjoy_boxes(&profile).iter().any(|(n, _)| n == "4"));
+}
+
+/// P1's box with a lane of its own (the lead's W3c: it "keeps its own lane, so nothing is moved
+/// silently"): the box given a new id stays in its own mode's lane, not the first mode's, and the
+/// load's kept-box line doesn't name it (nothing was done to it). Old code (a0db348e3): it was
+/// moved into the first mode's lane.
+#[test]
+fn a_box_given_a_new_id_keeps_its_own_lane() {
+    let input = "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id=\"51111111-1111-4000-8000-000000000001\"><behavior>button</behavior><connect id=\"c1111111-1111-4000-8000-000000000001\" to=\"22222222-2222-4222-8222-222222222222\"/></binding></input>";
+    let vjoy = |n: u8, lane: &str| {
+        format!("<action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>{n}</value></property>{lane}</action>")
+    };
+    let wires = serde_json::json!({
+        "modes": [{"name": "Default", "inputs": [input]}],
+        "actions": [vjoy(2, ""), vjoy(3, "<lane mode=\"Second\"/>")],
+        "tree": {"Default": ""},
+    })
+    .to_string();
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1],"axes":[],"hats":[],"keys":[],"friendly":{}},"nodes":[]}"#;
+    let file = pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", module),
+        ("bindings/wires.json", &wires),
+    ]);
+    let mut profile = ProfileModel::load(
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode><mode>Second</mode></modes><library/><inputs/></profile>",
+        None,
+        &LoadContext::default(),
+    )
+    .unwrap();
+    let out = import(&file, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    let lanes: Vec<Option<String>> = profile
+        .library()
+        .iter()
+        .map(|a| crate::flow::lane_of(a).map(|l| l.mode))
+        .collect();
+    assert_eq!(lanes, [None, Some("Second".to_owned())]);
+    assert!(
+        !out.report.contains("nothing reaches was kept"),
+        "{}",
+        out.report
+    );
+    assert!(
+        out.report.contains("so it was given a new one"),
+        "{}",
+        out.report
+    );
 }
