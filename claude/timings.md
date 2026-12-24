@@ -3578,3 +3578,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | MERGER (Sonnet): 5 conflicting fix branches into pf9/batch (spec rows, use lines, test blocks) | merge agent | 10-15 min | 14 min | 13:16-13:30 |
 | 2026-12-24 | ENGINE2 (Sonnet, no cargo): axis window for later records, refresh events build no editor record, 2 tests | Rust fix without cargo | 10-15 min | 2 min | 13:16-13:18 |
 | 2026-12-24 | Lead: compile check round 1 of pf9/batch (fmt + 4 clippy, warm j3): 11 errors from unbuilt writer code | compile check | 4-8 min | 4 min | 13:19-13:23 |
+| 2026-12-24 | BUILD-FIX (Sonnet, cargo in warm j3): pf9/batch compile-clean in 4 rounds (path, cfg_attr, a test const, 3 register calls, 2 clippy lints, fmt over 26 files) | batch compile fixer | rough guess 15-30 min | 10 min | 13:23-13:33 |
+| 2026-12-24 | FIX-GATEOPEN (Sonnet, no cargo): Module Setup opened from the editor is owned by the editor window, 1 QML test | QML fix without cargo | 5-10 min | 2 min | 13:25-13:27 |
