@@ -331,6 +331,14 @@ impl AppProgram {
                 gremlin_ui::profile_qml::install(port);
             }
             crate::flow_editor_host::install(profile, config, notices, runtime);
+            if let Some(library) = &library {
+                crate::action_library_window_host::install(
+                    library,
+                    config,
+                    notices,
+                    self.test_mode(),
+                );
+            }
             if let Some(library) = library {
                 let _ = self.library_store.set(Arc::clone(&library.store));
                 // Save Diagnostics reads the device exports through the Library's pack owners.

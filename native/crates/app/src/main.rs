@@ -10,6 +10,8 @@
 #[cfg(feature = "qt")]
 mod action_library_host; // S2 A: the Action Library store over the program's folders
 #[cfg(feature = "qt")]
+mod action_library_window_host; // S2 B: the Action Library window's program side (16 S151-S175)
+#[cfg(feature = "qt")]
 mod activity; // J3: when the activity log's lines reach logs.txt
 mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
 #[cfg_attr(
