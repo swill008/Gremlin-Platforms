@@ -294,13 +294,10 @@ impl RustEditorBackend {
         // the closure answers Ok with the error beside the settings it wrote.
         let (kept, error) = self.cx_of(r).write_settings(|m, settings| {
             let first_mode = m.first_mode();
-            let has = |_: &str| true;
             let cx = fields::WriteCx {
                 first_mode: &first_mode,
-                has_action: &has,
             };
-            let (new, kept, _released, error) =
-                fields::write(m.rules(), &tag, settings, &hidden, values, &cx);
+            let (new, kept, error) = fields::write(m.rules(), &tag, settings, &hidden, values, &cx);
             *settings = new;
             Ok((kept, error))
         })?;

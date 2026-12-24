@@ -81,17 +81,10 @@ pub(super) fn simple_write(
     let hidden = cx.backend.hidden_of(&cx.record.action);
     let (kept, error) = cx.write_settings(|m, action| {
         let first_mode = m.first_mode();
-        let ids: std::collections::HashSet<String> = m
-            .library()
-            .iter()
-            .filter_map(|a| a.attribute("id").map(str::to_owned))
-            .collect();
-        let has = |i: &str| ids.contains(i);
         let wcx = fields::WriteCx {
             first_mode: &first_mode,
-            has_action: &has,
         };
-        let (new, kept, _released, error) =
+        let (new, kept, error) =
             fields::write(m.rules(), "merge-axis", action, &hidden, &rest, &wcx);
         *action = new;
         Ok((kept, error))

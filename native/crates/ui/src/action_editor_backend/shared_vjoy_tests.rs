@@ -61,15 +61,12 @@ fn the_pickers_button_type_is_carried_by_ok_as_saved() {
     let settings = model.draft_settings(draft).unwrap().clone();
     // The editor model's write (`simple_write`) of what the QML assigned.
     let first_mode = model.first_mode();
-    let has = |_: &str| true;
     let cx = WriteCx {
         first_mode: &first_mode,
-        has_action: &has,
     };
     let mut values = Map::new();
     values.insert("vjoy_input_type".into(), json!("button"));
-    let (new, _kept, _released, error) =
-        write(model.rules(), "map-to-vjoy", &settings, &[], &values, &cx);
+    let (new, _kept, error) = write(model.rules(), "map-to-vjoy", &settings, &[], &values, &cx);
     assert!(error.is_none());
     model.set_draft_settings(draft, new);
     assert_eq!(model.commit_box_draft(draft), Ok(true));

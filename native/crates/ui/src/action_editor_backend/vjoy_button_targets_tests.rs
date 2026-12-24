@@ -38,17 +38,14 @@ fn map(kind: &str, extra: &str) -> Element {
 /// The editor's write of `values` onto `action`: the written action and what it kept aside.
 fn edit(action: &Element, hidden: &[Element], values: &[(&str, Value)]) -> (String, Hidden) {
     let rules = gremlin_actions::validity::rules();
-    let has = |_: &str| false;
     let cx = WriteCx {
         first_mode: "Default",
-        has_action: &has,
     };
     let mut map = Map::new();
     for (k, v) in values {
         map.insert((*k).to_owned(), v.clone());
     }
-    let (new, kept, _released, error) =
-        write(Some(&rules), "map-to-vjoy", action, hidden, &map, &cx);
+    let (new, kept, error) = write(Some(&rules), "map-to-vjoy", action, hidden, &map, &cx);
     assert!(error.is_none(), "{error:?}");
     (et_tostring(&new), kept)
 }
