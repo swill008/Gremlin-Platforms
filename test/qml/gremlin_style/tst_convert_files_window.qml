@@ -131,4 +131,25 @@ TestCase {
         win._files.elsewhereNote = ""
         verify(!shown(win, "convertElsewhereNote").visible, "the model leaves it out")
     }
+
+    // 16 S277, D-16-CONVWIN-HEIGHT: the window's height follows its content, in the list, the
+    // converting and the report states. Fails on the old code: the window was a fixed 640 high
+    // (scaled) with its content in the top half.
+    function test_the_height_follows_the_content() {
+        var win = open()
+        var column = named(win.contentItem, "convertIntro").parent
+        function check(state) {
+            var wanted = column.implicitHeight + 2 * 16
+            verify(win.height <= wanted + 40, state + ": height " + win.height
+                   + " is not more than the content " + wanted + " plus margins")
+        }
+        check("list")
+        win._files.phase = "converting"
+        win._files.canClose = false
+        win._files.changed()
+        check("converting")
+        win._files.canClose = true
+        report(win)
+        check("report")
+    }
 }
