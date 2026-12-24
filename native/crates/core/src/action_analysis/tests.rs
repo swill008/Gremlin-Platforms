@@ -93,26 +93,70 @@ fn a_missing_root_has_no_warnings() {
     assert!(sequence_feedback(&model, "no-such-action", "axis").is_empty());
 }
 
-const SHARED: &str = r#"<?xml version="1.0" ?>
-<profile version="16"><inputs></inputs>
+const HEAD: &str = r#"<?xml version="1.0" ?>
+<profile version="17"><inputs>
+<input><device-id>{4DCB3090-97EC-11EB-8003-444553540000}</device-id><input-type>axis</input-type><mode>Default</mode><input-id>1</input-id>
+<binding id="s1"><behavior>axis</behavior><connect id="k1" to="m"/></binding>
+</input></inputs>
 <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings>
 <modes><mode>Default</mode></modes>
-<library>
-<action id="a0000000-0000-4000-8000-000000000001" type="root"><actions><action-id>c0000000-0000-4000-8000-000000000001</action-id></actions></action>
-<action id="c0000000-0000-4000-8000-000000000001" type="condition"><true-actions><action-id>c0000000-0000-4000-8000-000000000001</action-id><action-id>d0000000-0000-4000-8000-000000000001</action-id></true-actions><false-actions></false-actions></action>
-<action id="d0000000-0000-4000-8000-000000000001" type="response-curve"></action>
-</library></profile>"#;
+<library>"#;
 
+const MOUSE_AND_VJOY_WARNING: &str = "Actions are executed sequentially, the Map to Mouse action \
+         will not be affected by actions after it.";
+
+/// 16 S27, 06 S200: a loop of connections ends the walk (each box once) and the warnings are the
+/// ones the boxes give. Fails on today's code: `extract_sequences` has no seen-set, so a loop
+/// never ends (and the layout is the old one).
 #[test]
-fn an_action_used_twice_in_a_row_is_walked_twice() {
-    // The same action twice in one list is not a loop: both places are on the path.
-    let model = load(
-        &SHARED
-            .replace(
-                "<true-actions><action-id>c0000000-0000-4000-8000-000000000001</action-id><action-id>d0000000-0000-4000-8000-000000000001</action-id></true-actions>",
-                "<true-actions><action-id>d0000000-0000-4000-8000-000000000001</action-id><action-id>d0000000-0000-4000-8000-000000000001</action-id></true-actions>",
-            ),
+fn a_looped_file_finishes_and_counts_each_box_once() {
+    let text = format!(
+        r#"{HEAD}
+<action id="m" type="map-to-mouse"><connect id="k2" point="out" to="c"/></action>
+<action id="c" type="response-curve"><connect id="k3" point="out" to="m"/></action>
+</library></profile>"#
     );
-    let paths = extract_sequences(&model, "a0000000-0000-4000-8000-000000000001");
-    assert!(paths.iter().any(|p| p.len() == 4), "{paths:?}");
+    let model = load(&text);
+    let found = sequence_feedback(&model, "s1", "axis");
+    let messages: Vec<&str> = found.iter().map(|f| f.message.as_str()).collect();
+    assert_eq!(found.len(), 1, "{messages:?}");
+    assert_eq!(messages[0], MOUSE_AND_VJOY_WARNING);
+}
+
+/// Two connections into one box: the box counts once, and a curve after it on one of the two
+/// paths is enough.
+#[test]
+fn a_box_two_connections_reach_is_counted_once() {
+    let text = format!(
+        r#"{HEAD}
+<action id="m" type="map-to-mouse"><connect id="k2" point="out" to="c"/></action>
+<action id="c" type="response-curve"/>
+</library></profile>"#
+    )
+    .replace(
+        r#"<connect id="k1" to="m"/>"#,
+        r#"<connect id="k1" to="m"/><connect id="k9" to="c"/>"#,
+    );
+    let model = load(&text);
+    assert_eq!(sequence_feedback(&model, "s1", "axis").len(), 1);
+}
+
+/// A curve before the Map to Mouse is not a warning (the Map to Mouse is last).
+#[test]
+fn a_box_before_the_mouse_box_is_no_warning() {
+    let text = format!(
+        r#"{HEAD}
+<action id="m" type="response-curve"><connect id="k2" point="out" to="c"/></action>
+<action id="c" type="map-to-mouse"/>
+</library></profile>"#
+    );
+    let model = load(&text);
+    assert!(sequence_feedback(&model, "s1", "axis").is_empty());
+    // The same two boxes the other way round do warn, so the empty answer above is a judgement.
+    let flipped = text
+        .replace("response-curve", "TMP")
+        .replace("map-to-mouse", "response-curve")
+        .replace("TMP", "map-to-mouse");
+    let model = load(&flipped);
+    assert_eq!(sequence_feedback(&model, "s1", "axis").len(), 1);
 }

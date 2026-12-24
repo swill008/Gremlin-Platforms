@@ -20,11 +20,11 @@ pub(crate) mod tests;
 use std::collections::{HashMap, HashSet};
 
 use crate::event::InputType;
+use crate::flow::FlowGraph;
 use crate::health::Facts;
 use crate::modules::guid_key;
-use crate::profile_model::actions::child_ids;
 use crate::profile_model::normalize_uuid;
-use crate::profile_xml::{Element, Input, Profile};
+use crate::profile_xml::{Binding, Element, Input, Profile};
 use crate::pytext::casefold;
 use crate::references::{self as refs, IdKey, Reference, Target};
 
@@ -76,7 +76,7 @@ pub struct Usage {
     pub binding_index: usize,
     pub role: &'static str,
     pub text: String,
-    /// Action names from the binding's root down to the use.
+    /// Box names from the binding's start down to the use, along the route a press first takes.
     pub path: Vec<String>,
     pub not_found: bool,
     /// Why it can't be used (the cant_send text), when the piece said.
@@ -156,92 +156,29 @@ fn tag_of(action: &Element) -> &str {
     action.attribute("type").unwrap_or("")
 }
 
-/// The actions inside an action, in the order the editors list them: the
-/// action type's own container order (a Tempo's long actions come before its short ones),
-/// not the document's.
-pub fn children_of<'a>(profile: &'a Profile, action: &'a Element) -> Vec<&'a Element> {
-    let containers: Vec<&Element> = match tag_of(action) {
-        "axis-delta" => named_containers(action, &["positive-actions", "negative-actions"]),
-        "condition" => named_containers(action, &["true-actions", "false-actions"]),
-        "double-tap" => named_containers(action, &["single-actions", "double-actions"]),
-        "dual-axis-deadzone" => named_containers(action, &["output1-actions", "output2-actions"]),
-        "merge-axis" | "root" | "smart-toggle" => named_containers(action, &["actions"]),
-        "split-axis" => named_containers(action, &["lower-actions", "upper-actions"]),
-        "tempo" => named_containers(action, &["long-actions", "short-actions"]),
-        "chain" => {
-            let mut numbered: Vec<(u64, &Element)> = action
-                .elements()
-                .filter_map(|e| {
-                    let (word, number) = e.tag.split_once('-')?;
-                    (word == "chain" && number.chars().all(|c| c.is_ascii_digit()))
-                        .then(|| number.parse().ok().map(|n| (n, e)))
-                        .flatten()
-                })
-                .collect();
-            numbered.sort_by_key(|(n, _)| *n);
-            numbered.into_iter().map(|(_, e)| e).collect()
-        }
-        "hat-buttons" => {
-            const COMPASS: [&str; 9] = [
-                "North",
-                "North-East",
-                "East",
-                "South-East",
-                "South",
-                "South-West",
-                "West",
-                "North-West",
-                "Center",
-            ];
-            let four = ["North", "East", "South", "West", "Center"];
-            let wide = prop_count(action) == Some(8);
-            let names: Vec<&str> = if wide {
-                COMPASS.to_vec()
-            } else {
-                four.to_vec()
-            };
-            let mut found: Vec<&Element> = names
-                .iter()
-                .filter_map(|n| action.elements().find(|e| e.tag == *n))
-                .collect();
-            // Anything else holding ids follows, in the document's order.
-            for e in action.elements() {
-                if e.tag != "property"
-                    && e.elements().any(|c| c.tag == "action-id")
-                    && !names.contains(&e.tag.as_str())
-                {
-                    found.push(e);
-                }
-            }
-            found
-        }
-        _ => return unordered_children(profile, action),
-    };
-    containers
-        .into_iter()
-        .flat_map(|c| c.elements().filter(|e| e.tag == "action-id"))
-        .filter_map(|e| e.text())
-        .filter_map(|id| profile.action(id.trim()))
-        .collect()
+/// The boxes a binding start reaches, each once, in the order a press first reaches them
+/// (`FlowGraph::reach`, 16 S19): the one walk of a binding, which a loop of connections cannot
+/// make endless (06 S200). A start that is not in the profile reaches nothing.
+pub fn reached_boxes<'a>(profile: &'a Profile, start: &str) -> Vec<&'a Element> {
+    reached_in(&FlowGraph::of(profile), profile, &[start])
 }
 
-fn named_containers<'a>(action: &'a Element, names: &[&str]) -> Vec<&'a Element> {
-    names
+/// [`reached_boxes`] over a graph the caller built once (`FlowGraph::of(profile)`), for a caller
+/// that asks of every binding of the profile.
+pub fn reached_boxes_in<'a>(
+    graph: &FlowGraph,
+    profile: &'a Profile,
+    start: &str,
+) -> Vec<&'a Element> {
+    reached_in(graph, profile, &[start])
+}
+
+/// [`reached_boxes`] from several places at once (the boxes a start's connections lead to).
+fn reached_in<'a>(graph: &FlowGraph, profile: &'a Profile, from: &[&str]) -> Vec<&'a Element> {
+    graph
+        .reach(from)
         .iter()
-        .filter_map(|n| action.elements().find(|e| e.tag == *n))
-        .collect()
-}
-
-fn prop_count(action: &Element) -> Option<i64> {
-    actions::prop(action, "button-count")?.trim().parse().ok()
-}
-
-/// Every `<action-id>` in the action, in document order (an action type this program
-/// has no container order for).
-fn unordered_children<'a>(profile: &'a Profile, action: &'a Element) -> Vec<&'a Element> {
-    child_ids(action)
-        .into_iter()
-        .filter_map(|id| profile.action(&id))
+        .filter_map(|id| profile.action(id))
         .collect()
 }
 
@@ -256,55 +193,57 @@ fn action_text(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
     (label, text)
 }
 
-/// `collect_leaves`: (tag, type label, destination) of the actions that act, walking
-/// through the wrappers.
+/// Boxes that only route what reaches them, so Search's binding text does not name them (a Map
+/// to vJoy after a Tempo reads as the Map to vJoy). A guard test checks each is a registered kind.
+const WRAPPERS: [&str; 6] = [
+    "chain",
+    "tempo",
+    "condition",
+    "double-tap",
+    "smart-toggle",
+    "description",
+];
+
+/// `collect_leaves`: (tag, type label, destination) of the boxes the start reaches that act,
+/// leaving out the boxes that only route.
 pub(crate) fn collect_leaves(
     facts: &dyn UsageFacts,
     profile: &Profile,
-    action: &Element,
+    start: &str,
     out: &mut Vec<(String, String, String)>,
 ) {
-    let mut leaves = Vec::new();
-    leaf_actions(profile, action, &mut leaves);
-    out.extend(leaves.into_iter().map(|leaf| {
-        let (label, dest) = actions::summarize(facts, leaf);
-        (tag_of(leaf).to_owned(), label, dest)
-    }));
+    collect_leaves_in(facts, &FlowGraph::of(profile), profile, &[start], out);
 }
 
-/// The actions [`collect_leaves`] puts in words.
-pub(crate) fn leaf_actions<'a>(
-    profile: &'a Profile,
-    action: &'a Element,
-    out: &mut Vec<&'a Element>,
+fn collect_leaves_in(
+    facts: &dyn UsageFacts,
+    graph: &FlowGraph,
+    profile: &Profile,
+    from: &[&str],
+    out: &mut Vec<(String, String, String)>,
 ) {
-    let tag = tag_of(action);
-    if matches!(
-        tag,
-        "root"
-            | "chain"
-            | "tempo"
-            | "condition"
-            | "double-tap"
-            | "smart-toggle"
-            | "description"
-            | "reference"
-    ) {
-        for kid in children_of(profile, action) {
-            leaf_actions(profile, kid, out);
-        }
-    } else {
-        out.push(action);
-    }
+    out.extend(
+        reached_in(graph, profile, from)
+            .into_iter()
+            .filter(|b| !WRAPPERS.contains(&tag_of(b)))
+            .map(|leaf| {
+                let (label, dest) = actions::summarize(facts, leaf);
+                (tag_of(leaf).to_owned(), label, dest)
+            }),
+    );
 }
 
-/// The leaves of a binding's root, "; "-joined ("No actions" for none).
-fn binding_text(facts: &dyn UsageFacts, profile: &Profile, root: &Element) -> String {
+/// The leaves of a binding start, "; "-joined ("No actions" for none).
+fn binding_text(
+    facts: &dyn UsageFacts,
+    graph: &FlowGraph,
+    profile: &Profile,
+    binding: &Binding,
+) -> String {
     let mut leaves = Vec::new();
-    collect_leaves(facts, profile, root, &mut leaves);
+    collect_leaves_in(facts, graph, profile, &leads_to(binding), &mut leaves);
     let parts: Vec<String> = leaves
         .into_iter()
-        .filter(|(tag, _, _)| tag != "root")
         .map(|(_, label, dest)| {
             if !dest.is_empty() && dest != label {
                 format!("{label}: {dest}")
@@ -320,51 +259,41 @@ fn binding_text(facts: &dyn UsageFacts, profile: &Profile, root: &Element) -> St
     }
 }
 
-/// `walk_actions`: the action and every action inside it, depth first (a parent's
-/// children next to it), each once.
-pub fn walk_actions<'a>(profile: &'a Profile, root: &'a Element) -> Vec<&'a Element> {
-    let mut found = Vec::new();
-    walk_from(profile, root, &mut HashSet::new(), &mut |action| {
-        found.push(action)
-    });
-    found
+/// The boxes a start's own connections lead to, in order (the start need not be in the graph).
+fn leads_to(binding: &Binding) -> Vec<&str> {
+    binding.connections.iter().map(|c| c.to.as_str()).collect()
 }
 
-fn walk_from<'a>(
-    profile: &'a Profile,
-    action: &'a Element,
-    seen: &mut HashSet<String>,
-    visit: &mut dyn FnMut(&'a Element),
-) {
-    // Each object once: a shared action, a loop.
-    if !seen.insert(action.attribute("id").unwrap_or("").to_owned()) {
-        return;
-    }
-    visit(action);
-    for child in children_of(profile, action) {
-        walk_from(profile, child, seen, visit);
-    }
-}
-
-/// The walk with the names of the actions above each one.
+/// The walk of one start with the names of the boxes on the way to each (the route by which a
+/// press first reaches it), each box once (06 S200, 16 S27). A box another place of the
+/// walk already reached is not visited again.
 fn walk_named<'a>(
     facts: &dyn UsageFacts,
+    graph: &FlowGraph,
     profile: &'a Profile,
-    action: &'a Element,
-    path: &[String],
+    start: &Binding,
     seen: &mut HashSet<String>,
     visit: &mut dyn FnMut(&'a Element, &[String]),
 ) {
-    if !seen.insert(action.attribute("id").unwrap_or("").to_owned()) {
-        return;
-    }
-    visit(action, path);
-    let mut here = path.to_vec();
-    if tag_of(action) != "root" {
+    let mut stack: Vec<(String, Vec<String>)> = start
+        .connections
+        .iter()
+        .rev()
+        .map(|c| (c.to.clone(), Vec::new()))
+        .collect();
+    while let Some((id, path)) = stack.pop() {
+        let Some(action) = profile.action(&id) else {
+            continue;
+        };
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        visit(action, &path);
+        let mut here = path;
         here.push(action_text(facts, action).0);
-    }
-    for child in children_of(profile, action) {
-        walk_named(facts, profile, child, &here, seen, visit);
+        for connection in graph.outs(&id).into_iter().rev() {
+            stack.push((connection.to.clone(), here.clone()));
+        }
     }
 }
 
@@ -432,6 +361,7 @@ fn bound_of<'a>(items: impl Iterator<Item = &'a Input>) -> Bound<'a> {
 /// `iter_usages`: every use in the profile, one walk.
 pub fn iter_usages(profile: &Profile, facts: &dyn UsageFacts) -> Vec<Ref> {
     let facts = &AskOnce::new(facts);
+    let graph = FlowGraph::of(profile);
     let children = descendants(profile);
     let mut names: HashMap<String, String> = HashMap::new();
     // The inputs are a dict by device: devices in the order they first appear.
@@ -451,7 +381,7 @@ pub fn iter_usages(profile: &Profile, facts: &dyn UsageFacts) -> Vec<Ref> {
         let bound = bound_of(items.iter().copied());
         for item in items {
             item_usages_in(
-                profile, facts, item, &mut names, &children, &bound, &mut found,
+                profile, &graph, facts, item, &mut names, &children, &bound, &mut found,
             );
         }
     }
@@ -474,6 +404,7 @@ pub fn item_usages(profile: &Profile, facts: &dyn UsageFacts, item: &Input) -> V
     let mut found = Vec::new();
     item_usages_in(
         profile,
+        &FlowGraph::of(profile),
         facts,
         item,
         &mut HashMap::new(),
@@ -493,6 +424,7 @@ pub fn item_usages_alone(profile: &Profile, facts: &dyn UsageFacts, item: &Input
     let mut found = Vec::new();
     item_usages_in(
         profile,
+        &FlowGraph::of(profile),
         facts,
         item,
         &mut HashMap::new(),
@@ -515,6 +447,7 @@ pub fn item_usages_for(
 ) -> Vec<Vec<Ref>> {
     let facts = &AskOnce::new(facts);
     let mut names: HashMap<String, String> = HashMap::new();
+    let graph = FlowGraph::of(profile);
     let no_children = HashMap::new();
     let no_bound = HashMap::new();
     items
@@ -524,6 +457,7 @@ pub fn item_usages_for(
             if !item.bindings.is_empty() {
                 item_usages_in(
                     profile,
+                    &graph,
                     facts,
                     item,
                     &mut names,
@@ -544,17 +478,12 @@ pub fn item_usages_for(
 /// over the whole profile (it holds no other modes, settings or scripts, which they don't read).
 pub fn slice_for_uses(profile: &Profile, keep: &dyn Fn(&Input) -> bool) -> Profile {
     let inputs: Vec<Input> = profile.inputs.iter().filter(|i| keep(i)).cloned().collect();
-    let mut reached: HashSet<&str> = HashSet::new();
-    for binding in inputs.iter().flat_map(|i| &i.bindings) {
-        let Some(root) = profile.action(&binding.root_action) else {
-            continue;
-        };
-        for action in walk_actions(profile, root) {
-            if let Some(id) = action.attribute("id") {
-                reached.insert(id);
-            }
-        }
-    }
+    let graph = FlowGraph::of(profile);
+    let starts: Vec<&str> = inputs
+        .iter()
+        .flat_map(|i| i.bindings.iter().flat_map(leads_to))
+        .collect();
+    let reached: HashSet<String> = graph.reach(&starts).into_iter().collect();
     Profile {
         version: profile.version,
         inputs,
@@ -571,6 +500,7 @@ pub fn slice_for_uses(profile: &Profile, keep: &dyn Fn(&Input) -> bool) -> Profi
 
 fn item_usages_in(
     profile: &Profile,
+    graph: &FlowGraph,
     facts: &dyn UsageFacts,
     item: &Input,
     names: &mut HashMap<String, String>,
@@ -627,36 +557,38 @@ fn item_usages_in(
     // Each action once per input, as two bindings may share one.
     let mut seen: HashSet<String> = HashSet::new();
     for (index, binding) in item.bindings.iter().enumerate() {
-        let Some(root) = profile.action(&binding.root_action) else {
-            continue;
-        };
         let mut found: Vec<Ref> = Vec::new();
-        walk_named(facts, profile, root, &[], &mut seen, &mut |action, path| {
-            let tag = tag_of(action);
-            let (name, text) = action_text(facts, action);
-            let mut here = path.to_vec();
-            here.push(name);
-            for reference in declared(facts, action, Some(profile)) {
-                let mut where_ = here.clone();
-                where_.extend(reference.where_.iter().cloned());
-                let gone = reference.missing();
-                let own = reference.where_.is_empty();
-                let use_ = usage(
-                    index,
-                    reference.role,
-                    reference.text.clone(),
-                    where_,
-                    gone,
-                    reference.why.clone(),
-                    tag,
-                    own,
-                );
-                found.push(Ref {
-                    target: reference.target,
-                    usage: use_,
-                });
-            }
-            if tag != "root" {
+        walk_named(
+            facts,
+            graph,
+            profile,
+            binding,
+            &mut seen,
+            &mut |action, path| {
+                let tag = tag_of(action);
+                let (name, text) = action_text(facts, action);
+                let mut here = path.to_vec();
+                here.push(name);
+                for reference in declared(facts, action, Some(profile)) {
+                    let mut where_ = here.clone();
+                    where_.extend(reference.where_.iter().cloned());
+                    let gone = reference.missing();
+                    let own = reference.where_.is_empty();
+                    let use_ = usage(
+                        index,
+                        reference.role,
+                        reference.text.clone(),
+                        where_,
+                        gone,
+                        reference.why.clone(),
+                        tag,
+                        own,
+                    );
+                    found.push(Ref {
+                        target: reference.target,
+                        usage: use_,
+                    });
+                }
                 let mut use_ = usage(
                     index,
                     "uses-action",
@@ -673,10 +605,10 @@ fn item_usages_in(
                     target: refs::action(tag),
                     usage: use_,
                 });
-            }
-        });
+            },
+        );
         let broken = found.iter().any(|r| r.usage.not_found);
-        let summary = binding_text(facts, profile, root);
+        let summary = binding_text(facts, graph, profile, binding);
         out.extend(found);
         out.push(Ref {
             target: own_target.clone(),

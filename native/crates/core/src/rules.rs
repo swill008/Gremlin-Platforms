@@ -28,7 +28,7 @@ use crate::modules::{
     find_device_dir, norm_id, read_folders, read_json_quiet, DeviceContext, DeviceDir,
     OutputModule, ID_FILE, MODULE_FILE, UUID_OSC,
 };
-use crate::profile_model::{actions, ProfileModel};
+use crate::profile_model::ProfileModel;
 use crate::profile_xml::{Element, Profile};
 use crate::run_scope::RunScope;
 use crate::threads;
@@ -126,17 +126,17 @@ fn label_of(input: &crate::profile_xml::Input) -> String {
 
 /// Problems in a profile's inputs, library and modes.
 ///
-/// - PROFILE-DANGLING: an input uses an action (or an action inside one) that isn't in the
-///   library, or holds an empty child slot (04 S14, S71).
-/// - PROFILE-BINDING-EMPTY: a binding with no root action (04 S69).
-/// - PROFILE-CHILD-MISSING: a library action whose child isn't in the library (04 S26).
+/// - PROFILE-DANGLING: a start (or a box a start reaches) connects to a box that isn't in the
+///   library, or to no id (04 S14, S71).
+/// - PROFILE-CHILD-MISSING: a library box with a connection to a box that isn't in the library
+///   (04 S26).
 /// - PROFILE-LIBRARY-ID: a library action with no id, or two with one id.
 /// - PROFILE-MODE-MISSING: an input in a mode the profile doesn't have (04 S46, S48).
 /// - PROFILE-MODE-LOOP / -SELF-PARENT / -PARENT / -DUPLICATE / -BLANK: the mode tree has a
 ///   loop, a mode that is its own parent, a parent that is no mode, two modes of one name,
 ///   or a blank name (04 S27, S39-S42).
-/// - PROFILE-UNUSED-ACTION (warning): a library action no input uses and `held` doesn't
-///   name (an open pane's draft keeps it).
+/// - PROFILE-UNUSED-ACTION (warning): a library box no connection leads to, with no `<lane>`,
+///   that `held` doesn't name (an open settings dialog keeps it).
 /// - PROFILE-LOGICAL-MISSING: a used Map to Logical Device or Logical Device condition
 ///   names an input the Logical Device doesn't have (D-04-LD-FILE decision 4).
 /// - PROFILE-MACRO-STEP-UNREADABLE (warning): a used macro holds a step it can't read
@@ -145,17 +145,17 @@ pub fn profile(doc: &Profile, held: &HashSet<String>, env: &ProfileEnv<'_>) -> V
     let mut out = Vec::new();
     let names = check_modes(doc, &mut out);
     let used = check_inputs(doc, &names, &mut out);
-    check_library(doc, &used, held, &mut out);
+    check_library(doc, held, &mut out);
     check_logical(doc, &used, env, &mut out);
     check_macros(doc, &used, env, &mut out);
     out
 }
 
-/// [`profile`] over an open model: its drafts hold actions, and its OSC inputs are checked
+/// [`profile`] over an open model: its OSC inputs are checked too
 /// (PROFILE-OSC-MISSING: a binding on an OSC input whose id OSC's file doesn't have,
 /// D-09-OSC-FILE 2).
 pub fn profile_model(model: &ProfileModel, env: &ProfileEnv<'_>) -> Vec<String> {
-    let mut out = profile(model.document(), &model.draft_held(), env);
+    let mut out = profile(model.document(), &HashSet::new(), env);
     let mut seen: HashSet<(String, String, String)> = HashSet::new();
     for input in model.inputs() {
         if crate::profile_model::normalize_uuid(&input.device_id) != UUID_OSC {
@@ -255,6 +255,14 @@ fn check_modes(doc: &Profile, out: &mut Vec<String>) -> HashSet<String> {
     names
 }
 
+/// The ids of the boxes a box's connections lead to, in order ("" for a connection to no id).
+fn leads_to(action: &Element) -> Vec<String> {
+    crate::flow::connections_of(action)
+        .into_iter()
+        .map(|c| c.to.trim().to_owned())
+        .collect()
+}
+
 fn check_inputs(
     doc: &Profile,
     modes: &HashSet<String>,
@@ -268,16 +276,14 @@ fn check_inputs(
                 "PROFILE-MODE-MISSING: {label}: the mode doesn't exist"
             ));
         }
-        let mut pending: Vec<String> = Vec::new();
-        for binding in &input.bindings {
-            if binding.root_action.trim().is_empty() {
-                out.push(format!(
-                    "PROFILE-BINDING-EMPTY: {label} has a binding with no action"
-                ));
-            } else {
-                pending.push(binding.root_action.trim().to_owned());
-            }
-        }
+        // A start with no connection is a binding with nothing after it: legal (04 S68 only leaves
+        // it out of the file), so it is not a problem here.
+        let mut pending: Vec<String> = input
+            .bindings
+            .iter()
+            .rev()
+            .flat_map(|b| b.connections.iter().rev().map(|c| c.to.trim().to_owned()))
+            .collect();
         let mut steps = 0;
         while let Some(id) = pending.pop() {
             steps += 1;
@@ -302,7 +308,7 @@ fn check_inputs(
                     used.insert(id, Element::new("missing"));
                 }
                 Some(action) => {
-                    pending.extend(actions::child_ids(action));
+                    pending.extend(leads_to(action).into_iter().rev());
                     used.insert(id, action.clone());
                 }
             }
@@ -311,12 +317,19 @@ fn check_inputs(
     used
 }
 
-fn check_library(
-    doc: &Profile,
-    used: &HashMap<String, Element>,
-    held: &HashSet<String>,
-    out: &mut Vec<String>,
-) {
+/// Every box some connection leads to: from a start or from another box.
+fn connected_to(doc: &Profile) -> HashSet<String> {
+    let mut found: HashSet<String> = HashSet::new();
+    for binding in doc.inputs.iter().flat_map(|i| &i.bindings) {
+        found.extend(binding.connections.iter().map(|c| c.to.trim().to_owned()));
+    }
+    for action in &doc.library {
+        found.extend(leads_to(action));
+    }
+    found
+}
+
+fn check_library(doc: &Profile, held: &HashSet<String>, out: &mut Vec<String>) {
     let mut ids: HashSet<&str> = HashSet::new();
     for action in &doc.library {
         match action.attribute("id").map(str::trim) {
@@ -335,7 +348,7 @@ fn check_library(
         }
     }
     for action in &doc.library {
-        for child in actions::child_ids(action) {
+        for child in leads_to(action) {
             if child.is_empty() || doc.action(&child).is_none() {
                 out.push(format!(
                     "PROFILE-CHILD-MISSING: {} holds {}, which isn't in the library",
@@ -349,12 +362,14 @@ fn check_library(
             }
         }
     }
+    // A box no connection reaches keeps its `<lane>` (04 S14, S71); one with neither is lost.
+    let reached = connected_to(doc);
     for action in &doc.library {
         let id = action.attribute("id").unwrap_or("");
-        if !used.contains_key(id) && !held.contains(id) {
+        if !reached.contains(id) && crate::flow::lane_of(action).is_none() && !held.contains(id) {
             out.push(format!(
-                "PROFILE-UNUSED-ACTION: {} is in the library but no input uses it and no open \
-                 pane holds it",
+                "PROFILE-UNUSED-ACTION: {} is in the library but no connection leads to it, it has \
+                 no lane and no open settings dialog holds it",
                 name_of(action)
             ));
         }

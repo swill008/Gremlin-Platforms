@@ -15,42 +15,37 @@ use crate::run_scope::{AtStop, HostTimer, TimerHost};
 
 const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
 
-fn action(id: &str, kind: &str, children: &[&str], extra: &str) -> String {
-    let ids: String = children
+/// A box with `extra` settings and a connection from its one point to each of `to`.
+fn action(id: &str, kind: &str, to: &[&str], extra: &str) -> String {
+    let connects: String = to
         .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
+        .enumerate()
+        .map(|(n, t)| format!("<connect id=\"{id}-{n}\" point=\"out\" to=\"{t}\"/>"))
         .collect();
-    let holder = if kind == "root" {
-        format!("<actions>{ids}</actions>")
-    } else {
-        ids
-    };
-    format!("<action id=\"{id}\" type=\"{kind}\">{holder}{extra}</action>")
+    format!("<action id=\"{id}\" type=\"{kind}\">{extra}{connects}</action>")
 }
 
 fn prop(kind: &str, name: &str, value: &str) -> String {
     format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
 }
 
-fn input(mode: &str, number: u32, roots: &[&str]) -> String {
-    let bindings: String = roots
+/// One input with one binding start connected to each box of `to`, in order.
+fn input(mode: &str, number: u32, to: &[&str]) -> String {
+    let connects: String = to
         .iter()
-        .map(|r| {
-            format!(
-                "<action-configuration><root-action>{r}</root-action>\
-                 <behavior>button</behavior></action-configuration>"
-            )
-        })
+        .enumerate()
+        .map(|(n, t)| format!("<connect id=\"s{number}-{n}\" to=\"{t}\"/>"))
         .collect();
     format!(
         "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-         <mode>{mode}</mode><input-id>{number}</input-id>{bindings}</input>"
+         <mode>{mode}</mode><input-id>{number}</input-id><binding id=\"s{number}\">\
+         <behavior>button</behavior>{connects}</binding></input>"
     )
 }
 
 fn doc(inputs: &[String], library: &[String]) -> Profile {
     let text = format!(
-        "<profile version=\"16\"><inputs>{}</inputs><settings><startup-mode>Default\
+        "<profile version=\"17\"><inputs>{}</inputs><settings><startup-mode>Default\
          </startup-mode></settings><library>{}</library><modes><mode>Default</mode></modes>\
          </profile>",
         inputs.concat(),
@@ -59,14 +54,11 @@ fn doc(inputs: &[String], library: &[String]) -> Profile {
     profile_xml::read(&text).unwrap()
 }
 
-/// A good profile: one input, a Root holding one Map to Keyboard.
+/// A good profile: one input whose start connects to one Map to Keyboard.
 fn good() -> Profile {
     doc(
-        &[input("Default", 1, &["r1"])],
-        &[
-            action("k1", "map-to-keyboard", &[], ""),
-            action("r1", "root", &["k1"], ""),
-        ],
+        &[input("Default", 1, &["k1"])],
+        &[action("k1", "map-to-keyboard", &[], "")],
     )
 }
 
@@ -92,63 +84,58 @@ fn a_good_profile_is_quiet() {
 
 #[test]
 fn dangling_and_empty_child_slots() {
-    let dangling = doc(
-        &[input("Default", 1, &["r1"])],
-        &[action("r1", "root", &["gone"], "")],
-    );
+    // A start connected to a box that isn't in the library.
+    let dangling = doc(&[input("Default", 1, &["gone"])], &[]);
     let found = problems(&dangling);
-    assert!(found.contains(
-        &"PROFILE-DANGLING: input 7e570001-0001-7e57-7e57-000000000001 button 1 in mode \
+    assert_eq!(
+        found,
+        [
+            "PROFILE-DANGLING: input 7e570001-0001-7e57-7e57-000000000001 button 1 in mode \
           'Default' uses action gone, which isn't in the library"
-            .to_owned()
-    ));
+        ]
+    );
+    // A reached box connected to a missing one: named once for the input, and from the box.
+    let deeper = doc(
+        &[input("Default", 1, &["a"])],
+        &[action("a", "condition", &["gone"], "")],
+    );
+    let found = problems(&deeper);
+    assert!(codes(&found).contains(&"PROFILE-DANGLING"));
     assert!(codes(&found).contains(&"PROFILE-CHILD-MISSING"));
+    // A connection to no id.
     let empty_slot = doc(
-        &[input("Default", 1, &["r1"])],
-        &[action("r1", "root", &[""], "")],
+        &[input("Default", 1, &["a"])],
+        &[action("a", "condition", &[""], "")],
     );
     let found = problems(&empty_slot);
     assert!(codes(&found).contains(&"PROFILE-DANGLING"));
     assert!(found
         .iter()
         .any(|p| p.ends_with("holds an empty child slot")));
-    // The root itself missing (the reader refuses such a file, so the open profile is
-    // damaged by hand).
-    let mut root_gone = good();
-    root_gone.inputs[0].bindings[0].root_action = "nowhere".to_owned();
-    assert_eq!(
-        codes(&problems(&root_gone)),
-        [
-            "PROFILE-DANGLING",
-            "PROFILE-UNUSED-ACTION",
-            "PROFILE-UNUSED-ACTION"
-        ]
-    );
+}
+
+/// A start with no connection is a binding with nothing after it: legal, no problem (04 S68 only
+/// leaves it out of the file). Fails on the old code: PROFILE-BINDING-EMPTY.
+#[test]
+fn a_start_with_no_connection_is_no_problem() {
+    let p = doc(&[input("Default", 1, &[])], &[]);
+    assert!(problems(&p).is_empty());
 }
 
 #[test]
-fn a_binding_with_no_root_action() {
-    let mut empty = good();
-    empty.inputs[0].bindings[0].root_action = " ".to_owned();
-    let found = problems(&empty);
-    assert_eq!(codes(&found)[0], "PROFILE-BINDING-EMPTY");
-    assert!(damage(&found).len() == 1);
-}
-
-#[test]
-fn a_library_action_whose_child_is_missing() {
+fn a_library_box_whose_connection_leads_nowhere() {
     let lib = doc(
-        &[input("Default", 1, &["r1"])],
+        &[input("Default", 1, &["a"])],
         &[
-            action("r1", "root", &[], ""),
-            action("r2", "root", &["x"], ""),
+            action("a", "condition", &[], ""),
+            action("b", "condition", &["x"], ""),
         ],
     );
     let found = problems(&lib);
     assert!(found
         .iter()
-        .any(|p| p.starts_with("PROFILE-CHILD-MISSING: root r2 holds action x")));
-    // r2 is not used by any input: a warning too.
+        .any(|p| p.starts_with("PROFILE-CHILD-MISSING: condition b holds action x")));
+    // Nothing leads to b: a warning too.
     assert!(codes(&found).contains(&"PROFILE-UNUSED-ACTION"));
 }
 
@@ -156,7 +143,10 @@ fn a_library_action_whose_child_is_missing() {
 fn library_ids_are_one_each() {
     let twice = doc(
         &[input("Default", 1, &["r1"])],
-        &[action("r1", "root", &[], ""), action("r1", "root", &[], "")],
+        &[
+            action("r1", "description", &[], ""),
+            action("r1", "description", &[], ""),
+        ],
     );
     assert_eq!(codes(&problems(&twice)), ["PROFILE-LIBRARY-ID"]);
     let mut blank = good();
@@ -165,12 +155,12 @@ fn library_ids_are_one_each() {
 }
 
 #[test]
-fn unused_actions_are_a_warning_and_drafts_hold_them() {
+fn unused_boxes_are_a_warning_a_lane_or_an_open_dialog_keeps_them() {
     let loose = doc(
         &[input("Default", 1, &["r1"])],
         &[
-            action("r1", "root", &[], ""),
-            action("spare", "root", &[], ""),
+            action("r1", "description", &[], ""),
+            action("spare", "description", &[], ""),
         ],
     );
     let found = problems(&loose);
@@ -179,13 +169,27 @@ fn unused_actions_are_a_warning_and_drafts_hold_them() {
     assert!(damage(&found).is_empty());
     let held: HashSet<String> = ["spare".to_owned()].into();
     assert!(profile(&loose, &held, &ProfileEnv::default()).is_empty());
+    // A box no connection reaches keeps its lane (04 S14): not a problem.
+    let lane = doc(
+        &[input("Default", 1, &["r1"])],
+        &[
+            action("r1", "description", &[], ""),
+            action(
+                "spare",
+                "description",
+                &[],
+                "<lane mode=\"Default\" binding=\"s1\"/>",
+            ),
+        ],
+    );
+    assert!(problems(&lane).is_empty());
 }
 
 #[test]
 fn an_input_in_a_mode_the_profile_lacks() {
     let lost = doc(
         &[input("Nowhere", 1, &["r1"])],
-        &[action("r1", "root", &[], "")],
+        &[action("r1", "description", &[], "")],
     );
     let found = problems(&lost);
     assert_eq!(codes(&found), ["PROFILE-MODE-MISSING"]);
@@ -253,10 +257,7 @@ fn logical_device_references() {
     };
     let none: &'static _ = Box::leak(Box::new(none));
     let all: &'static _ = Box::leak(Box::new(all));
-    let p = doc(
-        &[input("Default", 1, &["r1"])],
-        &[logical_action(""), action("r1", "root", &["ld"], "")],
-    );
+    let p = doc(&[input("Default", 1, &["ld"])], &[logical_action("")]);
     let found = profile(&p, &HashSet::new(), &env(none));
     assert_eq!(
         found,
@@ -285,11 +286,8 @@ fn logical_device_references() {
         ("abc", " (id abc), which the Logical Device doesn't have"),
     ] {
         let p = doc(
-            &[input("Default", 1, &["r1"])],
-            &[
-                action("c1", "map-to-keyboard", &[], &condition(uid)),
-                action("r1", "root", &["c1"], ""),
-            ],
+            &[input("Default", 1, &["c1"])],
+            &[action("c1", "map-to-keyboard", &[], &condition(uid))],
         );
         let found = profile(&p, &HashSet::new(), &env(none));
         assert_eq!(found.len(), 1, "{found:?}");
@@ -305,11 +303,8 @@ fn logical_device_references() {
 #[test]
 fn unreadable_macro_steps_are_a_warning() {
     let p = doc(
-        &[input("Default", 1, &["r1"])],
-        &[
-            action("m1", "macro", &[], ""),
-            action("r1", "root", &["m1"], ""),
-        ],
+        &[input("Default", 1, &["m1"])],
+        &[action("m1", "macro", &[], "")],
     );
     let say = |_: &Element| {
         vec![
@@ -521,13 +516,13 @@ fn what_a_run_left_behind() {
 
 fn osc_text(uid: &str) -> String {
     format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{}</device-id>\
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>3</input-id>\
-         <osc-uid>{uid}</osc-uid><action-configuration><root-action>r1</root-action>\
-         <behavior>button</behavior></action-configuration></input></inputs>\
+         <osc-uid>{uid}</osc-uid><binding id=\"s1\"><behavior>button</behavior>\
+         <connect id=\"c1\" to=\"k1\"/></binding></input></inputs>\
          <settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
          <macro-delay-source>options</macro-delay-source></settings><library>\
-         <action id=\"r1\" type=\"root\"><actions/></action></library>\
+         <action id=\"k1\" type=\"map-to-keyboard\"/></library>\
          <modes><mode>Default</mode></modes><scripts/><devices/></profile>",
         UUID_OSC
     )

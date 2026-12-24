@@ -249,6 +249,24 @@ fn logical_outputs_osc_targets_modes_and_files() {
         mode("Cycle", "landing")
     );
 
+    // 16 S41: a Condition's mode test names its modes, and a pack's mode move rewrites them as it
+    // rewrites a Change Mode's. Fails on the old code: the test's modes were not looked at.
+    let mode_test = |names: &[&str]| {
+        let modes: String = names.iter().map(|n| format!("<mode>{n}</mode>")).collect();
+        condition("current_mode", &format!("<modes>{modes}</modes>"))
+    };
+    assert_eq!(
+        refs_of(&mode_test(&["Default", "Landing"])),
+        [
+            PackRef::Mode("Default".into()),
+            PackRef::Mode("Landing".into())
+        ]
+    );
+    assert_eq!(
+        rewrite(&mode_test(&["Default", "Landing"]), &moves),
+        mode_test(&["Default", "landing"])
+    );
+
     let path = r"C:\Tools\light.exe";
     for (tag, name, want) in [
         (

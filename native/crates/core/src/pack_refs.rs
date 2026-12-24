@@ -229,6 +229,14 @@ impl<'a> Walk<'a> {
                 }
             }
             Some("vjoy") => self.vjoy(node, "vjoy-id"),
+            // The mode test (16 S41) names modes in `<modes><mode>..</mode></modes>`.
+            Some("current_mode") => {
+                for modes in children(node, "modes") {
+                    for entry in children(modes, "mode") {
+                        self.mode_entry(entry);
+                    }
+                }
+            }
             Some("logical_device") => {
                 let uid = id_text(value(node, "uid"));
                 let (kind, number) = (word(node, "input-type"), number(node, "input-id"));
@@ -300,6 +308,22 @@ impl<'a> Walk<'a> {
         if named {
             self.add(PackRef::Mode(name));
         }
+    }
+
+    /// A mode of a mode test: the entry's own text, moved the way a Change Mode's name is.
+    fn mode_entry(&mut self, entry: &mut Element) {
+        let Some(name) = entry
+            .text()
+            .map(|t| t.trim().to_owned())
+            .filter(|n| !n.is_empty())
+        else {
+            return;
+        };
+        if let Some(new) = self.moves.modes.get(&name).cloned() {
+            entry.set_text(&new);
+            self.changed = true;
+        }
+        self.add(PackRef::Mode(name));
     }
 
     /// The text without what names the user, when Export asks for that.

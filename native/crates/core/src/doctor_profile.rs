@@ -13,7 +13,7 @@
 
 use std::collections::HashSet;
 
-use crate::profile_model::actions::reachable;
+use crate::flow::FlowGraph;
 use crate::profile_xml::{Element, Profile};
 
 #[cfg(test)]
@@ -51,17 +51,15 @@ fn kind_of(action: &Element) -> &str {
     action.attribute("type").unwrap_or_default()
 }
 
-/// The ids of the library actions the profile's bindings reach, each once, parents first.
+/// The ids of the boxes the profile's binding starts reach, each once, in the order a press
+/// first reaches them (06 S200: a loop is walked once).
 fn reached_ids(profile: &Profile) -> Vec<String> {
-    let roots: Vec<String> = profile
+    let starts: Vec<&str> = profile
         .inputs
         .iter()
-        .flat_map(|input| input.bindings.iter().map(|b| b.root_action.clone()))
+        .flat_map(|input| input.bindings.iter().map(|b| b.id.as_str()))
         .collect();
-    reachable(&profile.library, &roots)
-        .into_iter()
-        .map(str::to_owned)
-        .collect()
+    FlowGraph::of(profile).reach(&starts)
 }
 
 /// The mode names a Change Mode action names (none for Previous and Unwind).

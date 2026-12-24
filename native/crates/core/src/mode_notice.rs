@@ -108,7 +108,7 @@ pub fn pill_text(change: &ModeChange, shown: ShownName<'_>) -> Option<String> {
 /// it is empty or still the type's default "Change Mode".
 pub fn renamed_label(label: Option<&str>) -> Option<String> {
     let label = label?.trim();
-    (!label.is_empty() && label != crate::health::action_name("change-mode"))
+    (!label.is_empty() && label != crate::action_registry::shown_name("change-mode"))
         .then(|| label.to_owned())
 }
 

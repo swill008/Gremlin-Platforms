@@ -20,10 +20,10 @@ use std::path::{Path, PathBuf};
 
 use crate::action_write::property_node;
 use crate::event::InputType;
+use crate::flow::{settings_of, Lane, OUT};
 use crate::modules::{Claim, Kind};
 use crate::profile_model::{
-    normalize_uuid, CreateEnv, InputKey, InputSnapshot, ItemRef, ProfileModel, VjoyInput,
-    EDIT_REFUSED_TEXT,
+    normalize_uuid, CreateEnv, InputKey, InputSnapshot, ProfileModel, VjoyInput, EDIT_REFUSED_TEXT,
 };
 use crate::profile_xml::{Element, Node};
 
@@ -290,8 +290,9 @@ impl Run {
     }
 }
 
-/// A Map to vJoy action on the input, in its own library (GL-102). False:
-/// no such action can be made here (no vJoy output).
+/// A Map to vJoy box on the input: a new binding start of the input, connected to it, the box
+/// made for the input's type and not placed (the Binding Flow Editor lays it out, 08 S90).
+/// False: no such box can be made here (no vJoy output), and nothing is left behind.
 fn create_mapping(
     model: &mut ProfileModel,
     world: &dyn MapperWorld,
@@ -299,21 +300,48 @@ fn create_mapping(
     target: &VjoyInput,
 ) -> bool {
     let env = world.create_env(key.input_type);
-    let item = ItemRef::Input(key.clone());
-    let Some(action) = model.create_action("map-to-vjoy", key.input_type, Some(&item), false, &env)
-    else {
+    let lane = Lane {
+        mode: key.mode.clone(),
+        binding: None,
+    };
+    let Ok(made) = model.add_box("map-to-vjoy", key.input_type, lane, None, &env) else {
         return false;
     };
-    model.edit_action_unnoted(&action, |a| {
-        set_property(a, "vjoy-device-id", "int", &target.vjoy_id.to_string());
-        set_property(a, "vjoy-input-id", "int", &target.input_id.to_string());
-        set_property(a, "vjoy-input-type", "input_type", target.input_type.name());
-    });
-    let root = model.add_binding(key);
-    if root.is_empty() {
+    let Some(mut settings) = model.action(&made).map(settings_of) else {
         return false;
+    };
+    set_property(
+        &mut settings,
+        "vjoy-device-id",
+        "int",
+        &target.vjoy_id.to_string(),
+    );
+    set_property(
+        &mut settings,
+        "vjoy-input-id",
+        "int",
+        &target.input_id.to_string(),
+    );
+    set_property(
+        &mut settings,
+        "vjoy-input-type",
+        "input_type",
+        target.input_type.name(),
+    );
+    let done = model.set_box_settings(&made, &settings).is_ok()
+        && model
+            .add_start(key, key.input_type)
+            .and_then(|start| {
+                model.connect(&start, OUT, &made).map_err(|refused| {
+                    let _ = model.remove_start(&start);
+                    refused
+                })
+            })
+            .is_ok();
+    if !done {
+        let _ = model.delete_boxes(&[made.as_str()], &[]);
     }
-    model.insert_action(&root, "actions", None, &action).is_ok()
+    done
 }
 
 /// One input a run touched, as it was before and after (None: not in the profile).
@@ -493,7 +521,9 @@ pub fn generate_recorded(
                 }
                 let key = InputKey::new(&device, input_type, i64::from(hid), &options.mode);
                 run.touch(model, &key);
-                let existing = model.get_or_create_input(&key).bindings.len();
+                // An input is made where an output is skipped, as in the old program.
+                let _ = model.get_or_create_input(&key);
+                let existing = model.starts_of(&key).len();
                 let target = VjoyInput {
                     vjoy_id: i64::from(vjoy_id),
                     input_type,
@@ -501,15 +531,12 @@ pub fn generate_recorded(
                 };
                 let mut kept = existing;
                 if options.overwrite_used_inputs {
-                    let roots: Vec<String> = model
-                        .input(&key)
-                        .map(|i| i.bindings.iter().map(|b| b.root_action.clone()).collect())
-                        .unwrap_or_default();
-                    for index in (0..existing).rev() {
-                        let _ = model.remove_binding(&key, index);
+                    // 08 S95: every start of the input in this mode goes with its boxes, except a
+                    // box another control still reaches (04 S71, the model's one removal rule).
+                    for start in model.starts_of(&key).into_iter().rev() {
+                        let _ = model.remove_start(&start);
                     }
                     kept = 0;
-                    model.release(&roots);
                     used.remove(&target);
                 }
                 if kept > 0 {
