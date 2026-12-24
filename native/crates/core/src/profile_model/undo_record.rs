@@ -427,13 +427,15 @@ impl ModelChange {
     /// `exists` no longer finds). Otherwise its parts for the mode go (the inputs of the mode,
     /// the boxes put in or taken from the mode's lane or whose settings name it, the mode among
     /// those it names, then the parts whose play would connect to a dropped box or to one that
-    /// wouldn't be there) and the rest stays; true when something is left. A change that doesn't
-    /// name the mode stays whole.
+    /// wouldn't be there, then the box parts it would put back where nothing would hold them)
+    /// and the rest stays; true when something is left. A change that doesn't name the mode
+    /// stays whole.
     pub(super) fn forget_mode(
         &mut self,
         mode: &str,
         now: bool,
         exists: &dyn Fn(&str) -> bool,
+        profile: &Profile,
     ) -> bool {
         if !self.modes.iter().any(|m| m == mode) {
             return true;
@@ -465,7 +467,8 @@ impl ModelChange {
             }
             keep
         });
-        self.forget_loose_parts(now, exists, dropped);
+        self.forget_loose_parts(now, exists, &mut dropped);
+        self.forget_unheld_boxes(now, exists, profile, &mut dropped);
         // The side tables of a box the step no longer puts back go with it (3.5: only the parts
         // that name the mode are dropped).
         let kept: HashSet<&str> = self.boxes.iter().map(|c| c.key.as_str()).collect();
@@ -473,6 +476,65 @@ impl ModelChange {
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
         !self.is_empty()
+    }
+
+    /// After a mode delete (the lead, job 61 follow-up): a box part the play would put back where
+    /// nothing would hold it afterwards (no start or lane box reaches it in the profile the play
+    /// would leave, the step's own kept parts included: [`FlowGraph::held`]) goes too, with the
+    /// parts whose play would connect to it, again until every box it puts back is held.
+    fn forget_unheld_boxes(
+        &mut self,
+        now: bool,
+        exists: &dyn Fn(&str) -> bool,
+        profile: &Profile,
+        dropped: &mut HashSet<String>,
+    ) {
+        let put = !now;
+        loop {
+            let held = self.held_after(profile, put);
+            let lone: Vec<String> = self
+                .boxes
+                .iter()
+                .filter(|c| c.side(put).is_some() && !held.contains(&c.key))
+                .map(|c| c.key.clone())
+                .collect();
+            if lone.is_empty() {
+                return;
+            }
+            self.boxes.retain(|c| !lone.contains(&c.key));
+            dropped.extend(lone);
+            self.forget_loose_parts(now, exists, dropped);
+        }
+    }
+
+    /// The boxes the file would hold ([`FlowGraph::held`]) once side `put` of the change is played
+    /// on `profile`: its inputs and boxes taken out, that side's put in.
+    fn held_after(&self, profile: &Profile, put: bool) -> HashSet<String> {
+        let mut after = Profile {
+            inputs: profile.inputs.clone(),
+            library: profile.library.clone(),
+            ..Profile::default()
+        };
+        after
+            .inputs
+            .retain(|i| !self.inputs.iter().any(|c| c.key.matches(i)));
+        after.inputs.extend(
+            self.inputs
+                .iter()
+                .filter_map(|c| c.side(put))
+                .map(|h| h.item.clone()),
+        );
+        after.library.retain(|b| {
+            b.attribute("id")
+                .is_none_or(|id| !self.boxes.iter().any(|c| c.key == id))
+        });
+        after.library.extend(
+            self.boxes
+                .iter()
+                .filter_map(|c| c.side(put))
+                .map(|h| h.item.clone()),
+        );
+        FlowGraph::of(&after).held().into_iter().collect()
     }
 
     /// Part by part, as [`forget_mode`](Self::forget_mode) keeps a step while every box it changes
@@ -483,7 +545,7 @@ impl ModelChange {
         &mut self,
         now: bool,
         exists: &dyn Fn(&str) -> bool,
-        mut dropped: HashSet<String>,
+        dropped: &mut HashSet<String>,
     ) {
         let put = !now;
         loop {

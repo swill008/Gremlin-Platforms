@@ -1590,3 +1590,47 @@ fn an_input_part_connected_to_a_dropped_change_mode_box_goes_with_it() {
         assert_eq!(m.binding_undo(), Ok(None));
     });
 }
+
+/// The hardware layout's "Delete actions of Button 1" as D1 found it with the registry
+/// installed: the step holds Button 1 (Default) and the boxes it deleted, a Double Tap whose
+/// point leads to a Tempo and to a Change Mode box targeting Fight. On Delete Mode "Fight" the
+/// Change Mode part goes (it names Fight), then the Double Tap and the input (they would connect
+/// to it); the Tempo names no mode and connects to nothing, so it was kept. Undo would put back a
+/// lone Tempo nothing holds, so it goes too and the step with it (the lead, job 61 follow-up: a
+/// box part no kept part's start reaches goes). Fails on the rule before: the Tempo part stayed.
+#[test]
+fn a_lone_tempo_left_after_its_change_mode_and_input_go_takes_the_step_with_it() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        let mut tempo = a_box("t");
+        tempo.set_attribute("type", "tempo");
+        let mut tap = a_box("dt");
+        tap.set_attribute("type", "double-tap");
+        add_connection(&mut tap, "dt-t", OUT, "t", None);
+        add_connection(&mut tap, "dt-cm", OUT, "cm", None);
+        m.doc.library.extend([tempo, tap, change_mode("Fight")]);
+        let one = Input {
+            bindings: vec![a_start("s1", &["dt"])],
+            ..an_input(1, "Default", "one")
+        };
+        m.group_mut(STICK).push(one);
+        m.sync();
+        m.record_step(
+            StepPlace::DeviceBindings,
+            StepKind::Wiring,
+            "Delete actions of Button 1",
+            |m| {
+                for id in ["t", "dt", "cm"] {
+                    m.delete_action(id);
+                }
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(m.doc.library.is_empty());
+        m.delete_mode("Fight").unwrap();
+        assert!(!m.can_binding_undo(), "no lone Tempo is left to put back");
+        assert_eq!(m.binding_undo(), Ok(None));
+    });
+}
