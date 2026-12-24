@@ -16,6 +16,7 @@
 
 pub mod copy;
 pub mod lacks;
+pub mod outside;
 pub mod plan;
 pub mod plan_facts;
 
