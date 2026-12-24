@@ -18,3 +18,5 @@ select, and the canvas reaches past the outermost item by a margin.
 Decision: the Flow Editor gets its OWN COPY of the map editor's world-view code (rig_coords.js, RigPointerArea.qml,
 RigGrid.qml), deliberately not shared, so it can change freely (D-16-WORLD-CANVAS). Writers: WORLD-CORE (Opus, now),
 WORLD-VIEW (Sonnet, after CANVASB finishes FlowCanvas.qml). Built in trial 9.
+
+Clock note (pc-lead, PC clock 14:06): the times in this file were the lead's estimates and run about 2 hours ahead; by the PC clock these answers came between about 13:30 and 14:05.

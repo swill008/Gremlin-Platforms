@@ -945,7 +945,7 @@ The user swaps BOTH lead sessions (this PC's and the box's) at the same time, wi
 
 **Monitors to re-arm** (scratchpad E:/Claude/claude/s/386170182178/scratchpad): slot_check.py, queue_watch.py, util_monitor.sh; notes LEAD-CHECK.md and SPEC-PENDING.md; queue READY-QUEUE.md.
 
-## 25. State at about 15:55 (2026-12-24): trial 7 installed; check loop round 1 fixed in pf9/batch; trial 8 built, its test failures being fixed; Stage 2 next
+## 25. State at about 13:55 by the PC clock (written as "15:55"; the lead's time labels after ~13:30 ran about 2 hours ahead) (2026-12-24): trial 7 installed; check loop round 1 fixed in pf9/batch; trial 8 built, its test failures being fixed; Stage 2 next
 
 Read this first in a fresh session (then 24). The lead session "pc-lead" (fresh at 12:15) did this.
 

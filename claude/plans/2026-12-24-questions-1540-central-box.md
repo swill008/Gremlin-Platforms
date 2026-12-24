@@ -5,3 +5,5 @@
    gate into one dashed central box with numbered points (D-6's look). Right-click the central box: **Split into Gates**
    puts them back. The choice is saved with the profile's layout; nothing combines on its own. This changes the approved
    automatic D-6 (09:26) and settles the user's 13:25 request (FIX-LIST item 44). Built at the Stage 2 merge (trial 9).
+
+Clock note (pc-lead, PC clock 14:06): the times in this file were the lead's estimates and run about 2 hours ahead; by the PC clock these answers came between about 13:30 and 14:05.
