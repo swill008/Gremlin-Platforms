@@ -3641,3 +3641,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: release build + deploy of pf9/t9 22d5692b0 (pf-conv) + behaviour suite | release build + behaviour | 10-20 min | 8 min | 17:19-17:27 |
 | 2026-12-24 | trial9-parallel-prep-3: NBDRY dry merge + compile, MAPDOCS, WHATSNEW + 2 checks | merge+compile / docs agent | 15-25 / 2-4 min | (running) | 17:40- |
 | 2026-12-24 | CTLMERGE: s2/central-optin onto pf9/t9d + compile + 3 targeted tests + Sonnet check | merge+compile | 20-40 min | 22 min | 17:19-17:41 |
+| 2026-12-24 | trial9-parallel-prep-4: RELG release+behaviour, 3 read-only scouts | release build / scout | 6-17 / 1-6 min | (running) | 17:57- |
