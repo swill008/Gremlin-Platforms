@@ -3467,3 +3467,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Fix questions batch: 10 of 13 groups done (FQ-PRIV, LOGS, DIAG-OSWIN, DIAG-UI, DOCTOR, NAMES, SCROLL, WORDS, MEASURE, SPEC-FIXQ); 3 stopped (read the user's status question as theirs, or needed more files) and were restarted | agent fix batch | 3-8 min each | 1-4 min each | 19:30-19:35 |
 | 2026-12-23 | PARITY4 (Sonnet): the 4 baseline parity failures, all test-side | agent fix | 3-8 min per item | 1 min | 19:40-19:41 |
 | 2026-12-23 | FLOWREG-FIX (Sonnet): the box review part RF of REG and FLOW (loop_returns meaning, id normaliser, lane accessor, real-rule tests, offered_for order) | agent fix | rough 10-20 min | 3 min | 19:47-19:50 |
+| 2026-12-23 | BINDING-FLOW Stage 1 wave 1 on the PC: 14 writers (Opus/Sonnet), no cargo; 13 committed by 19:58, CONVERT last | contract-driven agent write wave | rough 25-40 min | 31 min (wall; workflow 1,882 s) | 19:40-20:12 |
+| 2026-12-23 | Box wave 1 fix round 2 (READERS, HEALTH, HISTORY, LIBRARY) after the box's Opus review (job 45) | agent fix on review findings | 5-10 min each (box's estimate) | 2-6 min each | 20:09-20:14 |
+| 2026-12-23 | MAP-KEEPER8 (Sonnet): map lines for the after-checkpoint fixes on pages 01, 02, 09, 13, 14 + README | map keeper | rough 10-15 min | 6 min | 20:06-20:12 |
+| 2026-12-23 | TRACE-WORDS (Haiku): trace.log older-copies wording in Help and three comments | agent fix | 3-8 min | 1 min | 20:06-20:07 |
+| 2026-12-23 | Lead: gate 46 compile fix (TraceView Threading impl + import), two rounds through the box's VM gate | lead fix from gate output | 1-3 min each | 1 min each | 20:06-20:13 |
