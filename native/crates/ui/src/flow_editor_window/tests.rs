@@ -764,6 +764,68 @@ fn a_first_or_last_connection_says_why_and_makes_no_undo_step() {
     );
 }
 
+/// 16 S21 (changed 2026-12-24, Move Earlier/Later at the ends a): a control box's Move Earlier
+/// on the control's first binding in its mode and Move Later on its last are refused with "It
+/// is already the first binding." / "It is already the last binding." and make no Undo step; a
+/// move that can be made is. Fails on the old code: both answered "" (ran: true, no change).
+#[test]
+fn a_first_or_last_binding_is_refused_with_its_reason_and_no_undo_step() {
+    let env = fake();
+    let mut ed = editor(&env);
+    // Button 1 (Default) gets a second binding: s1 first, the new one last.
+    let made = parsed(&ed.add_binding(STICK, "button 1", "Default", "", ""));
+    let second = made["binding"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    let before = undo_label(&env);
+    assert_eq!(
+        ed.move_binding("s1", true),
+        "It is already the first binding."
+    );
+    assert_eq!(
+        ed.move_binding(&second, false),
+        "It is already the last binding."
+    );
+    assert_eq!(
+        undo_label(&env),
+        before,
+        "no Undo step for a move that moves nothing"
+    );
+    assert_eq!(ed.move_binding("s1", false), "");
+    assert_ne!(undo_label(&env), before);
+    assert_eq!(
+        ed.move_binding("s1", false),
+        "It is already the last binding."
+    );
+}
+
+/// 16 S21: the reason the menu and `flowEditor.binding.moveEarlier/Later` grey the items with,
+/// counted among the control's bindings in its mode; "" where the move can be made and for an
+/// unknown start. A control with one binding is both first and last.
+#[test]
+fn the_binding_move_reason_names_the_first_and_the_last() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(
+        ed.binding_move_reason("s1", true),
+        "It is already the first binding."
+    );
+    assert_eq!(
+        ed.binding_move_reason("s1", false),
+        "It is already the last binding."
+    );
+    let made = parsed(&ed.add_binding(STICK, "button 1", "Default", "", ""));
+    let second = made["binding"].as_str().unwrap().to_owned();
+    assert_eq!(ed.binding_move_reason("s1", false), "");
+    assert_eq!(ed.binding_move_reason(&second, true), "");
+    assert_eq!(
+        ed.binding_move_reason(&second, false),
+        "It is already the last binding."
+    );
+    assert_eq!(ed.binding_move_reason("nope", true), "");
+}
+
 /// 2.1: every panel id the editor keeps is one of `options::FLOW_PANELS`, so the Device
 /// Mapping Editor's Reset Panels keeps it; the editor's own Reset Panels puts back its two
 /// panels and leaves the Keyboard Shortcuts pin.

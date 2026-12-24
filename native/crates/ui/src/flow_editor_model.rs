@@ -324,6 +324,10 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn move_binding(self: Pin<&mut FlowEditor>, start: &QString, earlier: bool) -> QString;
+        /// Why Move Earlier / Move Later can't move the binding among its control's; "" when
+        /// it can.
+        #[qinvokable]
+        fn binding_move_reason(self: &FlowEditor, start: &QString, earlier: bool) -> QString;
         #[qinvokable]
         fn gate_device(self: &FlowEditor, start: &QString) -> QString;
         /// What the Save as Flow box shows when it opens (16 S178, S181).
@@ -1010,6 +1014,11 @@ impl qobject::FlowEditor {
     fn move_binding(self: Pin<&mut Self>, start: &QString, earlier: bool) -> QString {
         let start = start.to_string();
         self.step(|r| r.move_binding(&start, earlier))
+    }
+
+    fn binding_move_reason(&self, start: &QString, earlier: bool) -> QString {
+        let start = start.to_string();
+        qs(&self.read(|r| r.binding_move_reason(&start, earlier)))
     }
 
     fn gate_device(&self, start: &QString) -> QString {

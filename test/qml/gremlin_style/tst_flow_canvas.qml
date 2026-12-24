@@ -75,8 +75,11 @@ TestCase {
                 // What insertMenu answers (OfferedKinds JSON).
                 property string kinds: "{\"quick\":[],\"groups\":[]}"
                 function insertMenu(box, point) { return kinds }
-                // Why a connection can't move earlier or later ("" when it can, 16 S21).
-                function connectionMoveReason(id, earlier) { return "" }
+                // Why a connection or a control box (binding) can't move earlier or later ("" when
+                // it can, 16 S21): "<id> earlier" / "<id> later" -> the reason.
+                property var moveWhys: ({})
+                function connectionMoveReason(id, earlier) { return moveWhys[id + (earlier ? " earlier" : " later")] || "" }
+                function bindingMoveReason(start, earlier) { return moveWhys[start + (earlier ? " earlier" : " later")] || "" }
                 function pressFound(device, control) {}
             }
 
@@ -309,6 +312,30 @@ TestCase {
         m.quick[1].run()
         compare(callsOf("connection.moveEarlier")[0].args.connection, "c2")
         compare(callsOf("connection.moveLater")[0].args.connection, "c2")
+    }
+
+    // 16 S21 (changed 2026-12-24, Move Earlier/Later at the ends a), as the Mapping Editor's
+    // 07 S135: at the ends the connection's and the control box's Move Earlier / Move Later
+    // stay in the menu, greyed, with the reason as the tip; the other direction is on. Fails
+    // on the old code: the connection's rows were hidden (no shownOff) and the control
+    // box's were always on.
+    function test_move_rows_at_the_ends_stay_greyed_with_the_reason() {
+        win.ed.moveWhys = { "c2 earlier": "It is already the first connection.",
+                            "s1 later": "It is already the last binding." }
+        var c = win.canvas.menu.modelFor({ kind: "connection", connection: "c2" })
+        compare(c.quick[0].text, "Move Earlier")
+        compare(c.quick[0].enabled, false)
+        compare(c.quick[0].shownOff, true)
+        compare(c.quick[0].tip, "It is already the first connection.")
+        compare(c.quick[1].text, "Move Later")
+        compare(c.quick[1].enabled, true)
+        var s = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
+        compare(s.quick[1].text, "Move Earlier")
+        compare(s.quick[1].enabled, true)
+        compare(s.quick[2].text, "Move Later")
+        compare(s.quick[2].enabled, false)
+        compare(s.quick[2].shownOff, true)
+        compare(s.quick[2].tip, "It is already the last binding.")
     }
 
     // Insert is the row menu's submenu, from the one OfferedKinds converter

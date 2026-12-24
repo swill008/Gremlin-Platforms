@@ -586,6 +586,13 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
     let findings = m.backend.findings(std::slice::from_ref(after));
     let checks: Vec<&str> = findings[0].iter().map(|f| f.check.as_str()).collect();
     assert!(checks.contains(&"loop"), "{checks:?}");
+    // 13 S74 (changed 2026-12-24, loop fix text a); 01 S271: the Why panel's words are the
+    // API's `fix`, one owner. Fails on the old code: the panel had two sentences, the API one.
+    let loop_fix = findings[0]
+        .iter()
+        .find(|f| f.check == "loop")
+        .map(|f| f.fix.clone());
+    assert_eq!(loop_fix.as_deref(), Some(core_health::fix("loop")));
     let others = shown
         .iter()
         .filter(|r| r.text == "Tempo, Map to vJoy")
