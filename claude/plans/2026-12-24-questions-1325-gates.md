@@ -14,3 +14,8 @@ the map and that will be stored."
   include gates and chips.
 - Stage 2 change request (FIX-LIST item 44): the Mode box's right-click turns it into a central box (the approved D-6 of
   09:26 draws shared gates as one central box automatically). Settle with the user at the Stage 2 merge.
+- The user, ~13:35: "i want to select the auto arrange, not for it to fire on its own." So the auto-arrange is only the
+  chosen commands (Tidy Everything / Tidy Selection); 16 S99 changes: an item with no place is laid out once when first
+  shown and then moves only when the person moves it or chooses Tidy; adding, connecting or deleting other items never
+  moves it; those first places are kept at the next save without marking the profile changed; an inserted box takes the
+  place just right of the box it follows (lead's detail, sent to GATES-MOVE).
