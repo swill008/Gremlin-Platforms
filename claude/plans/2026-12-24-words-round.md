@@ -121,3 +121,5 @@ Left out: the 07:12 words table, glossary rows approved at 08:05, the 08:55 edit
 
 Note: the optional 4-box version 04b (the overrule option, not in the starter set) has its own words at the end of the starter pictures README; it is not listed here unless the user overrules pick 1.
 Note: the Save as Flow and control API sentences W77-W85 are Stage 2 (C-UI / LIBPANEL), so they sit in Group D, not Group A.
+
+**Second small round, asked ~11:05, answered ~11:10: "approved" (all a).** 1 a: W14 keeps today's wording, "1 OSC input had the same number as another; it was given a new number and kept: /b (Button 1 is now Button 3)." (and the profile load's fresh_ids_line follows it). 2 a: 13 S69's busy words "The copy wasn't written: ..." approved (spec-s2 7fc451190). 3 a: no What's New line for the nested lines. W15 closed (no words). W87 is the Action Library Help chapter, reviewed with the Library window pictures before the Stage 2 merge.
