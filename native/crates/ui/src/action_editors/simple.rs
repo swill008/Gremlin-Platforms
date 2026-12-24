@@ -3,7 +3,7 @@
 //! The action editors whose model is a table of properties over the action's fields: one
 //! engine, one table per model (`MODELS`). Each row is a QML property with its notify signal
 //! and the rule its setter follows. The few
-//! slots that go beyond a property (Chain's sequences, Change Mode's target modes, Hat
+//! slots that go beyond a property (Change Mode's target modes, Hat
 //! Buttons' names) are [`SimpleEditor::call`]. Every edit also tells the program
 //! (`ActionModel._report_edits`), so `emit` puts [`Effect::ActionsChanged`] before the
 //! signal, as every slot does.
@@ -25,8 +25,6 @@ pub enum Val {
     S(String),
     B(bool),
     L(Vec<String>),
-    /// Chain's `chain_sequences`: each sequence's action ids.
-    LL(Vec<Vec<String>>),
 }
 
 impl PartialEq for Val {
@@ -38,7 +36,6 @@ impl PartialEq for Val {
             (Val::S(a), Val::S(b)) => a == b,
             (Val::B(a), Val::B(b)) => a == b,
             (Val::L(a), Val::L(b)) => a == b,
-            (Val::LL(a), Val::LL(b)) => a == b,
             _ => false,
         }
     }
@@ -56,13 +53,6 @@ impl Val {
                 "[{}]",
                 v.iter()
                     .map(|s| py_repr_str(s))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            Val::LL(v) => format!(
-                "[{}]",
-                v.iter()
-                    .map(|l| Val::L(l.clone()).text())
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
@@ -113,6 +103,9 @@ pub enum Rule {
     /// Change Mode's target modes, replaced as a whole when they differ; the data checks the
     /// count for the type first.
     Modes,
+    /// A whole number of at least this much: a smaller value is refused with the words and not
+    /// written; otherwise as `Plain` (16 S29: a Chain has at least 1 step, a Wait at least 10 ms).
+    AtLeast(i64, &'static str),
     /// No setter.
     ReadOnly,
 }
@@ -122,8 +115,6 @@ pub enum Rule {
 pub enum After {
     /// Another signal of the model, emitted at once.
     Signal(&'static str),
-    /// `signal.inputItemChanged.emit(enumeration_index)`: the input's button redraws.
-    Item,
 }
 
 /// One QML property.
@@ -404,7 +395,12 @@ pub const MODELS: &[ModelSpec] = &[
         name: "chain",
         props: &[
             p("timeout", "timeout", "changed", Rule::Plain),
-            p("chainCount", "chain_sequences", "changed", Rule::ReadOnly),
+            p(
+                "steps",
+                "steps",
+                "changed",
+                Rule::AtLeast(1, "A Chain has at least 1 step."),
+            ),
         ],
         notifies: &[],
     },
@@ -416,21 +412,19 @@ pub const MODELS: &[ModelSpec] = &[
     ModelSpec {
         name: "map_to_vjoy",
         props: &[
-            pa(
+            p(
                 "vjoyDeviceId",
                 "vjoy_device_id",
                 "vjoyDeviceIdChanged",
                 Rule::Plain,
-                &[After::Item],
             ),
-            pa(
+            p(
                 "vjoyInputId",
                 "vjoy_input_id",
                 "vjoyInputIdChanged",
                 Rule::Plain,
-                &[After::Item],
             ),
-            pa(
+            p(
                 "vjoyInputType",
                 "vjoy_input_type",
                 "inputTypeChanged",
@@ -446,7 +440,6 @@ pub const MODELS: &[ModelSpec] = &[
                     ],
                     "Invalid type in lookup",
                 ),
-                &[After::Item],
             ),
             p(
                 "axisMode",
@@ -494,22 +487,19 @@ pub const MODELS: &[ModelSpec] = &[
                 &[
                     After::Signal("targetChoicesChanged"),
                     After::Signal("cantSendTextChanged"),
-                    After::Item,
                 ],
             ),
-            pa(
+            p(
                 "buttonInverted",
                 "button_inverted",
                 "buttonInvertedChanged",
                 Rule::Plain,
-                &[After::Item],
             ),
-            pa(
+            p(
                 "triggerRange",
                 "trigger_range",
                 "triggerRangeChanged",
                 Rule::TriggerRange,
-                &[After::Item],
             ),
         ],
         // targetChoices notifies with targetChoicesChanged; cantSendText is display-only.
@@ -570,8 +560,30 @@ pub const MODELS: &[ModelSpec] = &[
         notifies: &[],
     },
     ModelSpec {
-        name: "root",
-        props: &[],
+        name: "wait",
+        props: &[
+            p(
+                "waitMs",
+                "wait_ms",
+                "changed",
+                Rule::AtLeast(10, "The wait time is at least 10 ms."),
+            ),
+            p(
+                "repeatMode",
+                "repeat_mode",
+                "changed",
+                Rule::OneOf(
+                    &["hold", "count", "toggle"],
+                    "Received invalid repeat mode {value}",
+                ),
+            ),
+            p(
+                "repeatCount",
+                "repeat_count",
+                "changed",
+                Rule::AtLeast(1, "Count plays at least 1 round."),
+            ),
+        ],
         notifies: &[],
     },
 ];
@@ -634,8 +646,6 @@ pub struct SimpleEditor {
     data: BTreeMap<String, Val>,
     /// `shared_state.current_profile.modes.first_mode` (Change Mode's "add").
     pub first_mode: String,
-    /// The binding's input item's enumeration index (`inputItemChanged`'s argument).
-    pub enumeration_index: i64,
     /// Fields whose list was changed in place (the same list object kept).
     in_place: Vec<String>,
     out: Vec<Effect>,
@@ -662,7 +672,6 @@ impl SimpleEditor {
             spec,
             data,
             first_mode: String::new(),
-            enumeration_index: 0,
             in_place: Vec::new(),
             out: Vec::new(),
         }
@@ -703,7 +712,6 @@ impl SimpleEditor {
         for after in prop.after {
             match after {
                 After::Signal(name) => self.emit(name),
-                After::Item => self.out.push(Effect::ItemChanged(self.enumeration_index)),
             }
         }
     }
@@ -726,12 +734,11 @@ impl SimpleEditor {
         self.spec.props.iter().copied().find(|p| p.qml == qml)
     }
 
-    /// A property's value as QML reads it (Chain's count is the number of sequences).
+    /// A property's value as QML reads it.
     pub fn get(&self, qml: &str) -> Option<Val> {
         let prop = self.prop(qml)?;
         let value = self.data.get(prop.field)?.clone();
         Some(match (qml, value) {
-            ("chainCount", Val::LL(l)) => Val::I(l.len() as i64),
             // `MouseButton.to_string`: the shown name of the button kept by enum name.
             ("button", Val::S(name)) => Val::S(
                 match name.as_str() {
@@ -827,6 +834,20 @@ impl SimpleEditor {
                     "property '{}' is read only",
                     prop.qml
                 )))
+            }
+            Rule::AtLeast(least, message) => {
+                let below = match &value {
+                    Val::I(v) => *v < least,
+                    Val::F(v) => *v < least as f64,
+                    _ => false,
+                };
+                if below {
+                    return Err(SlotError::gremlin(message));
+                }
+                if value != self.current(field) {
+                    self.set_field(field, value);
+                    self.emit_prop(prop);
+                }
             }
             Rule::Plain | Rule::Str => {
                 let value = if matches!(prop.rule, Rule::Str) {
@@ -977,30 +998,6 @@ impl SimpleEditor {
             _ => 0,
         };
         self.run(|e| match (e.spec.name, slot) {
-            ("chain", "addSequence") => {
-                let mut seqs = e.sequences();
-                seqs.push(Vec::new());
-                e.put_in_place("chain_sequences", Val::LL(seqs));
-                e.out.push(Effect::NoteEdit);
-                e.emit("changed");
-                Ok(None)
-            }
-            ("chain", "removeSequence") => {
-                let i = index(0);
-                let mut seqs = e.sequences();
-                if i < 0 || i as usize >= seqs.len() {
-                    return Err(SlotError::gremlin(format!(
-                        "Index {i} invalid as chain container"
-                    )));
-                }
-                let removed = seqs.remove(i as usize);
-                e.put_in_place("chain_sequences", Val::LL(seqs));
-                e.out.push(Effect::NoteEdit);
-                e.out.push(Effect::Backend("library.release", removed.join(",")));
-                e.emit("changed");
-                e.out.push(Effect::Backend("binding.sync_data", String::new()));
-                Ok(None)
-            }
             ("change_mode", "addTargetMode") => {
                 let mut modes = e.modes();
                 modes.push(e.first_mode.clone());
@@ -1119,13 +1116,6 @@ impl SimpleEditor {
             ));
         }
         Ok(())
-    }
-
-    fn sequences(&self) -> Vec<Vec<String>> {
-        match self.data.get("chain_sequences") {
-            Some(Val::LL(l)) => l.clone(),
-            _ => Vec::new(),
-        }
     }
 
     fn modes(&self) -> Vec<String> {

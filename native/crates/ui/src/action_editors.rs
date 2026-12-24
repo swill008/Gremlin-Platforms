@@ -41,8 +41,6 @@ pub enum Effect {
     /// One WINDOW trace line: control "Response Curve" etc., then the text. Only produced
     /// while the caller says the Window trace row is on.
     Trace(&'static str, String),
-    /// `signal.inputItemChanged.emit(enumeration_index)`, emitted at once.
-    ItemChanged(i64),
     /// A program-wide signal other than `actionsChanged` (`signal.reloadCurrentInputItem`).
     Program(&'static str),
     /// A signal emitted after the slot returns (`QTimer.singleShot(0)`): name, argument.
@@ -64,7 +62,6 @@ impl Effect {
             Effect::NoteEdit => "note_edit".to_owned(),
             Effect::EditNoted => "edit_noted".to_owned(),
             Effect::Trace(control, text) => format!("trace:{control}:{text}"),
-            Effect::ItemChanged(i) => format!("program:inputItemChanged:{i}"),
             Effect::Program(name) => format!("program:{name}"),
             Effect::Later(name, arg) => format!("later:{name}:{arg}"),
             Effect::Backend(name, arg) => format!("backend:{name}:{arg}"),
