@@ -1,5 +1,7 @@
 # Stage 2 and 3 WORDS table (groups B, D, F, G) for Stacie
 
+**APPROVED by the user, 2026-12-24 about 07:12** ("approved as recommded", the 07:05 batch list, claude/plans/2026-12-24-batch-list-0705.md): every row as written, with every suggested alternative taken (a). Rows marked "draft" or "spec" are approved words now; rows marked UNSURE get their words from the contract writers and come back to the user as a short list.
+
 Why you are reading this: your 56 answers did not approve the new on-screen words of the Action Library window (B), inserting and dragging (D), Preview (F) and the hints (G). Spec records the question as still open (checked list, question 55). Every new sentence, label and reason is below, one row each.
 
 How to read it:
