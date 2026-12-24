@@ -48,15 +48,15 @@ section: 11
 
 page: 16
 section: 2
-- Q1FIX-SAVE (2026-12-24, `pf7/q1-save`; Spec: 16 S294; 13 S61): `qml/ConvertFilesWindow.qml` `hasUnsavedWork()` answers `!_files.canClose`, so `program.exit` answers `busy` naming the update window while it converts instead of ending the program mid-run.
+- Q1FIX-SAVE (2026-12-24, `pf7/q1-save`; Spec: 16 S294; 13 S61): `qml/ConvertFilesWindow.qml` `busyReason()` answers "The files are being converted." while `!_files.canClose` (else ""), so `program.exit` answers `busy` with those words, even with `discard: true`, instead of ending the program mid-run; the window has no `hasUnsavedWork()` (it has no unsaved work).
 
 page: 16
 section: 11
-- Q1FIX-SAVE (2026-12-24, S294): `test/qml/gremlin_style/tst_convert_files_window.qml` `test_it_tells_program_exit_it_is_busy_only_while_it_converts` (red on 81274781b: "Property 'hasUnsavedWork' ... is not a function"), `test/unit/test_windows_say_unsaved_work.py::test_the_update_window_answers_busy_while_it_converts`; the guard `test_every_window_that_asks_before_closing_tells_program_exit` is green again.
+- Q1FIX-SAVE (2026-12-24, S294; 13 S61): `test/qml/gremlin_style/tst_convert_files_window.qml` `test_it_tells_program_exit_it_is_busy_only_while_it_converts` (red on 882ffc298: "Property 'busyReason' ... is not a function"; on 81274781b the window had neither question), `test/unit/test_windows_say_unsaved_work.py::test_the_update_window_answers_busy_while_it_converts` (red on 882ffc298: no `busyReason()`); the guard `test_every_window_that_asks_before_closing_tells_program_exit` counts `busyReason()` as telling `program.exit`.
 
 page: 13
 section: 10
-- **Q1-CONV-S61** (open, 2026-12-24; Q1FIX-SAVE; S61, 16 S294; for the lead and the user): `program.exit` while the update window converts now answers `busy`, but in S61's words, "Unsaved changes in ... "Update your files for the Binding Flow Editor"", although the window has no unsaved changes: it is converting. With `discard: true` the quit still goes ahead mid-conversion (16 S291 keeps each file whole or its original in the Old layout folder). The words, and whether discard may end a conversion, are not decided.
+- **Q1-CONV-S61** (closed 2026-12-24, SAVE-2; S61 changed 2026-12-24, user: "approved as recommended" (05:47); 16 S294): `program.exit` while the update window converted answered `busy` in S61's unsaved words, "Unsaved changes in ... "Update your files for the Binding Flow Editor"", and with `discard: true` it ended the program mid-conversion. Now the window says it is busy through `busyReason()`, which `program.exit` (and `program.restart`) asks before the discard check: `busy` with "The files are being converted." whatever the flags, and the program is not ended.
 
 page: 16
 section: 2
@@ -65,3 +65,15 @@ section: 2
 page: 16
 section: 11
 - Q1FIX-SAVE (2026-12-24, S289, S291): `rs:core::converter::tests::files::a_second_conversion_of_the_same_place_keeps_the_earlier_original` (red on 81274781b: the earlier original was replaced, `good (earlier 1).xml` missing).
+
+page: 13
+section: 2
+- A window's busy reason (2026-12-24, SAVE-2, `pf7/q1-save`; Spec: S61, 16 S294): `ui_shim/src/window_tools.cpp` `busy_windows_json()` (header `gremlin_window_tools_shim.h`, bridge `window_tools_ffi.rs`) asks each shown window's QML `busyReason()` and lists the sentences that aren't empty; `ui/src/window_plumbing/tools/qt.rs` `busy_reasons()`; `app/src/shell/ctl_calls/program_calls.rs` `Unsaved.busy`, filled by `real_unsaved`, is checked in `end_program` before the save/discard checks, so `program.exit`, `program.restart` and `qml.debug.start` answer `busy` with those words whatever the flags; `qml/ConvertFilesWindow.qml` answers through `busyReason()` instead of `hasUnsavedWork()`.
+
+page: 13
+section: 4
+- QML `busyReason()` (2026-12-24, SAVE-2; S61): a window that can't let the program end now, whatever is discarded, returns its sentence ("" when it isn't busy); `program.exit` asks it through `busy_windows_json()` / `busy_reasons()`. Today only the update window (`ConvertFilesWindow.qml`) has one.
+
+page: 13
+section: 11
+- SAVE-2 (2026-12-24, S61): `rs:app::shell::ctl_calls::tests::a_busy_window_keeps_the_program_from_ending_even_with_discard` (`program.exit` with no flag, `discard: true` and `save: true`, and `program.restart {discard: true}`, all `busy` with "The files are being converted."; old-code proof by mutation: with the `found.busy` check taken out of `end_program` the test fails at its first call, which answers the old words "Unsaved changes in "Update your files for the Binding Flow Editor"; ..."), `rs:ui_shim::window_tools_ffi::tests::a_busy_window_gives_its_reason` (a shown window's sentence; a hidden one and "" give none; `busy_windows_json` did not exist on 882ffc298).

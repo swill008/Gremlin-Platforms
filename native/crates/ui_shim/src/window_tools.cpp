@@ -405,6 +405,25 @@ rust::String unsaved_windows_json()
     return compact(out);
 }
 
+rust::String busy_windows_json()
+{
+    // A window that can't let the program end now, whatever is discarded (the update window
+    // while it converts, 13 S61), says why through its QML busyReason(): a sentence, or "".
+    QJsonArray out;
+    for (QWindow* top : QGuiApplication::topLevelWindows()) {
+        auto* quick = qobject_cast<QQuickWindow*>(top);
+        if (quick == nullptr || !quick->isVisible())
+            continue;
+        QVariant answer;
+        if (!QMetaObject::invokeMethod(quick, "busyReason", Q_RETURN_ARG(QVariant, answer)))
+            continue;
+        const QString reason = answer.toString();
+        if (!reason.isEmpty())
+            out.append(reason);
+    }
+    return compact(out);
+}
+
 rust::String items_json(std::size_t window)
 {
     g_items.clear();
