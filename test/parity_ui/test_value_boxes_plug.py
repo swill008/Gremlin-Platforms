@@ -115,6 +115,12 @@ def has(ui: Ui, main: str, name: str) -> Item:
     return found
 
 
+def leave(program: Program, ui: Ui, editor: str) -> None:
+    """Discards the open box settings, so the editor closes without asking","    Save or Discard (05 S26), then goes home."""
+    ui.act(editor, "flowEditor.box.cancel")
+    program.call("command.run", id="view.home")
+
+
 def test_float_boxes_are_reachable_by_their_name(
     program: Program,
     ui: Ui,
@@ -124,11 +130,11 @@ def test_float_boxes_are_reachable_by_their_name(
     main = open_editor(program, ui, "tempo.xml", "button", 1, "Tempo")
     wait_until("tempo box", lambda: named(wtools.read(ui, main), "tempoThresholdField"))
     assert float(wtools.set_value(ui, main, "tempoThresholdField", 0.25)) == 0.25
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
     main = open_editor(program, ui, "chain.xml", "button", 1, "Chain")
     wait_until("chain box", lambda: named(wtools.read(ui, main), "chainTimeoutField"))
     assert float(wtools.set_value(ui, main, "chainTimeoutField", 5)) == 5.0
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
 
 
 def test_description_text_box_takes_typing(
@@ -149,7 +155,7 @@ def test_description_text_box_takes_typing(
             "typed by name" in str(has(ui, main, "descriptionText").get("text", ""))
         ),
     )
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
 
 
 def test_axis_sensitivity_slider_and_number_box(
@@ -166,7 +172,7 @@ def test_axis_sensitivity_slider_and_number_box(
     assert wtools.set_value(ui, main, "axisSensitivityCurvatureSlider", 40) == 40
     assert wtools.set_value(ui, main, "axisSensitivityCurvature", 25) == 25
     assert wtools.set_value(ui, main, "axisSensitivityRange", 80) == 80
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
 
 
 def test_change_mode_drop_down_by_text_and_index(
@@ -180,7 +186,7 @@ def test_change_mode_drop_down_by_text_and_index(
     wait_until("drop-down", lambda: named(wtools.read(ui, main), "changeModeType"))
     assert wtools.set_value(ui, main, "changeModeType", "Cycle") == "Cycle"
     assert wtools.set_value(ui, main, "changeModeType", 0) == "Switch"
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
 
 
 def test_macro_repeat_drop_down_and_count_box(
@@ -200,7 +206,7 @@ def test_macro_repeat_drop_down_and_count_box(
             break
     assert shown, "no repeat mode shows the count box"
     assert wtools.set_value(ui, main, "macroRepeatCount", 3) == 3
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
 
 
 def test_condition_drop_downs_and_a_per_condition_box(
@@ -217,7 +223,7 @@ def test_condition_drop_downs_and_a_per_condition_box(
     assert any(
         re.fullmatch(r"condition\d+Comparator(Lower|Upper)", n) for n in names
     ) or any(n == "conditionLogicalOperator" for n in names), names
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
 
 
 def test_map_to_mouse_boxes_in_loaders_are_named(
@@ -238,4 +244,4 @@ def test_map_to_mouse_boxes_in_loaders_are_named(
         lambda: named(wtools.read(ui, main), "mapToMouseButtonMinSpeed"),
     )
     assert wtools.set_value(ui, main, "mapToMouseButtonDirection", 90) == 90
-    program.call("command.run", id="view.home")
+    leave(program, ui, main)
