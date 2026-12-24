@@ -383,6 +383,23 @@ Popup {
         return item.kind === "separator" || !hideUnavailable || item.enabled || !!item.shownOff
     }
 
+    // True when `m` (a menu model) has at least one row this menu would show:
+    // the same _shown rule the list uses, so a menu whose rows are all hidden
+    // (greyed and not shownOff) can be refused before it opens blank.
+    function hasShownRows(m) {
+        if (!m)
+            return false
+        var q = m.quick || []
+        for (var i = 0; i < q.length; i++)
+            if (q[i].kind !== "separator" && _shown(q[i]))
+                return true
+        var s = m.sections || []
+        for (var k = 0; k < s.length; k++)
+            if ((s[k].items || []).filter(_shown).length)
+                return true
+        return false
+    }
+
     // A divider is a row of type "sep" (no item). None at the start or end of the list, and
     // never two in a row.
     function _tidy(out) {

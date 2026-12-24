@@ -29,7 +29,9 @@ ContextMenu {
         context = ctx
         // A menu with no rows never opens (16 S15, D-16-NO-EMPTY-MENU).
         var m = modelFor(ctx)
-        if (m === null || !(m.quick.length || m.sections.length))
+        // Judged by the rows ContextMenu would show: while the profile runs
+        // every row is greyed and hidden, so such a menu would open blank.
+        if (!hasShownRows(m))
             return false
         openAt(item, x, y)
         return true

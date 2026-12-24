@@ -823,4 +823,42 @@ TestCase {
         win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
         compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
     }
+
+    // D-16-NO-EMPTY-MENU: while the profile runs every row of these menus is
+    // greyed, and the menu hides greyed rows, so it would open blank. Judged
+    // by the rows the menu would show, none of them opens. On the old code the
+    // row-count guard let all three through.
+    function test_while_running_no_blank_menu_opens_on_chart_connection_or_pending() {
+        var m = win.canvas.menu
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        win.ed.running = true
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
+        compare(m.opened, false)
+        compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
+        compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), false)
+        var node = { binding: { control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, lane: 0 }
+        compare(m.openFor({ kind: "pending", node: node }, win.contentItem, 200, 200), false)
+        compare(m.opened, false)
+        // Stopped, the same menus have rows and open.
+        win.ed.running = false
+        compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        m.close()
+    }
+
+    // The chart menu really opens (not only returns true) right of the last
+    // box and below the last lane, with Insert enabled.
+    function test_the_chart_menu_is_open_right_of_the_boxes_and_below_the_last_lane() {
+        var m = win.canvas.menu
+        win.ed.running = false
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "chart")
+        m.close()
+        compare(win.canvas.menuAt(300, 600, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "chart")
+        m.close()
+    }
 }
