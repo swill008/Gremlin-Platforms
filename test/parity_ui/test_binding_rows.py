@@ -110,7 +110,8 @@ def test_no_parent_row_has_a_caret(program: Program, ui: Ui) -> None:
         i for i in items
         if str(i.get("text", "")) in ("▸", "▾")
         and i.get("visible", True)
-        and any(p["y"] <= i["y"] + i["height"] // 2 <= p["y"] + p["height"] for p in parents)
+        and any(p["y"] <= i["y"] + i["height"] // 2 <= p["y"] + p["height"]
+                for p in parents)
     ]
     assert not arrows, arrows
 

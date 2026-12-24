@@ -134,9 +134,7 @@ def key(ui: Ui, title: str, keys: str, item: str | None = None) -> dict[str, Any
 def click(
     ui: Ui, title: str, at: str | Point, button: str = "left", count: int = 1
 ) -> None:
-    answer = ui.call(
-        "window.click", window=title, at=at, button=button, count=count
-    )
+    answer = ui.call("window.click", window=title, at=at, button=button, count=count)
     shown = at if isinstance(at, str) else "point"
     _log(ui, {"click": title, "at": shown, "button": button, "count": count})
     assert answer is not None

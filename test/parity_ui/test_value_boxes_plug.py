@@ -116,7 +116,8 @@ def has(ui: Ui, main: str, name: str) -> Item:
 
 
 def leave(program: Program, ui: Ui, editor: str) -> None:
-    """Discards the open box settings, so the editor closes without asking","    Save or Discard (05 S26), then goes home."""
+    """Discards the open box settings, so the editor closes without asking
+    Save or Discard (05 S26), then goes home."""
     ui.act(editor, "flowEditor.box.cancel")
     program.call("command.run", id="view.home")
 
