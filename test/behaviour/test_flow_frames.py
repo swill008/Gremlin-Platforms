@@ -523,8 +523,11 @@ def test_insert_frame_works_while_the_profile_runs(
     refused(ui.act(title, "flowEditor.box.add", kind="tempo"), RUNNING)
     assert places(program, rig) == PLACES
 
-    # The menu row and the drag: Insert, Frame, then drag on the chart's
-    # empty lower right.
+    # The menu row and the drag: Insert, Frame, then drag on the chart. The point
+    # (70% across and down the canvas) is ASSUMED to be empty chart: it is not
+    # checked against the boxes or the frame, because the chart gives world
+    # points, not screen ones. What is checked: one frame before the drag.
+    assert list(live_frames(ui)) == [frame]
     ui.wait_for(title, item="flowMenuInsert")
     _click(ui, title, "flowMenuInsert")
     ui.wait_for(title, item="flowMenuInsertFrame")
@@ -543,7 +546,8 @@ def test_insert_frame_works_while_the_profile_runs(
         time.sleep(POLL_S)
     assert geometry(ui, title)["width"] > 0  # the window is still there
     assert ui.act(title, "flowEditor.undo")["ran"] is True  # frames undo while running
-    assert frame in live_frames(ui)
+    assert set(live_frames(ui)) == {frame}, "the drag-drawn frame is undone"
+    assert labels(ui) == ["While running"]
 
 
 def _click(ui: Ui, title: str, name: str) -> None:
