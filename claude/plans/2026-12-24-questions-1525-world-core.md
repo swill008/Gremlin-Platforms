@@ -77,3 +77,8 @@ RESTATED (~15:31 PC clock, the user: "restate the open questions"), chat numbers
     that control's next release; changes 06 S191's lost-release clause; b) keep. OPEN.
 ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Build: 61 (4a) and 59 (18a) on the box's f8b;
 65 closed (not a fault, the glossary's words); 57B (19a) on the PC (F57B writer, pf9/f57b off pf9/f57).
+20-22. (chat 20-22, ~15:40, from the box's GRID writer) The user asked "guides are not grpahically drawn, so what are we
+    disussing?" (the lead explained ruler guides vs smart guides), then ~15:45: "thats fine, just makeing sure we were
+    talking the same thing. approved as recommended" = 20 a) Undo words "Add Guide", "Move Guide", "Delete Guide";
+    21 a) defaults as the Mapping Editor: Show Grid, Snap to Grid, Snap to Entities on, size 8; 22 a) bring Show Guides
+    (Ctrl+;) and Clear Guides (one Undo step). Sent to the box's GRID writer.
