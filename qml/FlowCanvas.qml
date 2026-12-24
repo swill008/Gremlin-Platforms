@@ -51,6 +51,9 @@ Item {
         var s = editor && editor.statusJson ? JSON.parse(editor.statusJson) : null
         return s ? (s.shown || "") : ""
     }
+    // A lane title's size, chart units: 12, and below 60% zoom kept readable on
+    // screen up to what the lane's head holds (flow_layout LANE_HEAD 40).
+    readonly property int titlePx: chips ? Math.min(24, Math.round(12 / zoom)) : 12
     // A lane's title row, in chart units: its text and padding (FlowLane).
     readonly property real titleRow: _titleProbe.implicitHeight + 8
     readonly property var frames: Cull.laneFrames(chart, _view.height / zoom, titleRow)
@@ -76,6 +79,12 @@ Item {
     readonly property var crossed: Cull.crossings(chart, nodes, frames, _scrolls(), _madeFor ? _madeFor.view : null,
                                                   layout)
     readonly property var drag: _setDrag || FlowDrag.idle()
+    // The view in chart units of the drawn stack, and each lane's part of it in
+    // the lane's chart places (null: out of view): what a Shape is clipped to
+    // (flow_cull.js meets()).
+    readonly property var viewRect: ({ x: _view.contentX / zoom, y: _view.contentY / zoom,
+                                       w: _view.width / zoom, h: _view.height / zoom })
+    readonly property var laneWindows: Cull.windows(frames, _scrolls(), viewRect, 0)
     property bool _ready: false
     property var _pressHit: null
     property bool _pressAdd: false
@@ -85,6 +94,21 @@ Item {
     // The live layer's record and found control (FlowLive.qml).
     readonly property var shownLights: _live.shown
     readonly property string foundText: _live.foundText
+    // The found control's paths (16 S105): [{start, lane, x, y, w, h}], chart
+    // places, a little room round each (flow_cull.js pathRect()).
+    readonly property var foundPaths: {
+        var out = []
+        for (var id in _live.foundIds) {
+            var r = Cull.pathRect(chart, nodes, id, layout, layout.box.h / 6)
+            if (r) {
+                r.start = id
+                out.push(r)
+            }
+        }
+        return out
+    }
+    // The zoom the view was last placed for (assigned, never bound).
+    property real _zoomWas: 0
 
     focus: true
     activeFocusOnTab: true
@@ -94,12 +118,31 @@ Item {
         _recull(false)
     }
     onLaneScrollsChanged: _recull(false)
-    onZoomChanged: _recull(true)
+    // A zoom from anywhere (the menu, another program) keeps the chart point in
+    // the view's middle where it was; the wheel and the fits then place the view
+    // themselves (16 S101).
+    onZoomChanged: {
+        var was = _zoomWas
+        _zoomWas = zoom
+        if (_ready && was > 0) {
+            var p = Zoom.around(was, zoom, _view.contentX, _view.contentY, _view.width / 2, _view.height / 2)
+            _scrollTo(p.x, p.y)
+        }
+        _recull(true)
+    }
     // After the chart is rebuilt (one `changed` sends both).
     onShownTextChanged: Qt.callLater(_showView)
     Component.onCompleted: {
+        _zoomWas = zoom
         _ready = true
         _recull(true)
+    }
+
+    // A press found a control: its paths come into view whole (16 S105), after
+    // FlowLive has brought its boxes in.
+    Connections {
+        target: _live
+        function onFoundIdsChanged() { Qt.callLater(_canvas._showFound) }
     }
 
     // ---- what the window's actions call -------------------------------------
@@ -130,22 +173,46 @@ Item {
     // Scrolls each lane, then the chart, so the boxes are in view (16 S105).
     // Answers the drawn rectangle round them, or null.
     function bringIntoView(ids) {
-        var shown = Cull.bringIntoView(nodes, frames, _scrolls(), ids || [], layout, titleRow)
+        return _bring(Cull.bringIntoView(nodes, frames, _scrolls(), ids || [], layout, titleRow))
+    }
+
+    function _showView() {
+        bringIntoView(Cull.firstBindings(chart))
+    }
+
+    function _showFound() {
+        _bring(Cull.bringRectsIntoView(frames, _scrolls(), foundPaths, titleRow))
+    }
+
+    // Sets the lanes' scrolls of `shown` ({scrolls, rect}) and scrolls the chart
+    // so its drawn rectangle is in view: each way, where it is in view already
+    // the view stays; else it comes to the middle when it fits, or from its
+    // start, with a lane title's room, when it does not (a new view of
+    // everything then starts at the first lane's title).
+    function _bring(shown) {
         _setScrolls = shown.scrolls
         var r = shown.rect
         if (!r)
             return null
         var v = _viewRect()
-        if (!(r.x >= v.x && r.y >= v.y && r.x + r.w <= v.x + v.w && r.y + r.h <= v.y + v.h)) {
-            var c = Zoom.centreOn(r, zoom, _view.width, _view.height)
-            _view.contentX = c.x
-            _view.contentY = c.y
-        }
+        _scrollTo(_along(r.x, r.w, v.x, v.w) * zoom, _along(r.y, r.h, v.y, v.h) * zoom)
         return r
     }
 
-    function _showView() {
-        bringIntoView(Cull.firstBindings(chart))
+    function _along(start, size, viewStart, viewSize) {
+        if (start >= viewStart && start + size <= viewStart + viewSize)
+            return viewStart
+        if (size <= viewSize)
+            return start + size / 2 - viewSize / 2
+        return start - 2 * titleRow
+    }
+
+    // The view's place, kept inside the chart as it is drawn at this zoom.
+    function _scrollTo(x, y) {
+        var w = Math.max(chart.size.w, _view.width / zoom) * zoom
+        var h = Cull.stackHeight(chart, Cull.laneFrames(chart, _view.height / zoom, titleRow)) * zoom
+        _view.contentX = Math.max(0, Math.min(Math.max(0, w - _view.width), x))
+        _view.contentY = Math.max(0, Math.min(Math.max(0, h - _view.height), y))
     }
 
     // ---- reads for the lanes -------------------------------------------------
@@ -165,6 +232,10 @@ Item {
         var next = _copy(laneScrolls)
         next[i] = Cull.clampScroll(frames[i], s)
         _setScrolls = next
+    }
+
+    function laneWindow(i) {
+        return laneWindows[i] || null
     }
 
     function laneTitle(i) {
@@ -355,10 +426,11 @@ Item {
         if (next === percent)
             return
         var old = zoom
+        var cx = _view.contentX
+        var cy = _view.contentY
         run("zoom", { percent: next })
-        var p = Zoom.around(old, next / 100, _view.contentX, _view.contentY, px, py)
-        _view.contentX = p.x
-        _view.contentY = p.y
+        var p = Zoom.around(old, next / 100, cx, cy, px, py)
+        _scrollTo(p.x, p.y)
     }
 
     function _wheel(wheel) {
@@ -401,7 +473,7 @@ Item {
         id: _titleProbe
         visible: false
         text: "Mode"
-        font.pixelSize: 12
+        font.pixelSize: _canvas.titlePx
     }
 
     FlowLive {
@@ -510,6 +582,7 @@ Item {
                     title: _canvas.laneTitle(index)
                     layout: _canvas.layout
                     chips: _canvas.chips
+                    window: _canvas.laneWindow(index)
                     width: _canvas.chartWidth
                 }
             }
@@ -526,6 +599,8 @@ Item {
                     lit: _canvas.connectionLight(modelData.id).lit
                     value: _canvas.connectionLight(modelData.id).value
                     number: _canvas.numberOf(modelData.c)
+                    shown: Cull.meets(_canvas.viewRect, Cull.lineBounds(modelData.pts))
+                    chip: _canvas.chips
                 }
             }
 
