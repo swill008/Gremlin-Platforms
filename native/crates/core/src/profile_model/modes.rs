@@ -440,8 +440,8 @@ impl ProfileModel {
             self.settings.startup_mode = LAST_ACTIVE.to_owned();
         }
         self.sync();
-        // What the delete did to the library, box by box and by id, never by place (B-3): the
-        // boxes it took out and the boxes whose mode tests it changed.
+        // What the delete did to the library, box by box and by id, never by place (04 S46):
+        // the boxes it took out and the boxes whose mode tests it changed.
         let now: HashMap<&str, &Element> = self
             .doc
             .library
@@ -554,7 +554,7 @@ impl ProfileModel {
                 "Unable to rename '{old}' to '{new}' as a mode with that name already exists"
             )));
         }
-        // An open settings dialog follows the rename: its OK still goes through (B-15).
+        // An open settings dialog follows the rename (04 S44): its OK still goes through.
         let current = self.drafts_current();
         for mode in &mut self.doc.modes {
             if mode.name == old {

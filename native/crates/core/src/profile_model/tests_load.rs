@@ -362,9 +362,9 @@ fn a_mode_rename_and_delete_reach_the_mode_tests_and_lanes() {
     assert!(model.document().action("held").is_some());
 }
 
-/// 04 S46, GL-027 (B-3): Undo of Delete Mode puts back every box the delete took, each box as it
-/// was and in its place, with the mode's lane box first in the library, a box reached only from
-/// that lane box, and a box of one of the mode's inputs.
+/// 04 S46, GL-027: Undo of Delete Mode puts back every box the delete took, each box as it was
+/// and in its place, with the mode's lane box first in the library, a box reached only from that
+/// lane box, and a box of one of the mode's inputs.
 #[test]
 fn undo_of_delete_mode_puts_back_every_box_it_took_in_its_place() {
     let library = [
@@ -408,9 +408,10 @@ fn undo_of_delete_mode_puts_back_every_box_it_took_in_its_place() {
     assert_eq!(graph.reach(&["s4"]), ["own"]);
 }
 
-/// 04 S44, 16 S87 (B-15): a mode renamed while a box's settings dialog is open: the dialog's
-/// settings follow the new name, and its OK goes through and writes the new name; Undo of the
-/// rename does the same the other way.
+/// 04 S44: a mode renamed while a box's settings dialog is open: the dialog's settings follow the
+/// new name, and its OK goes through and writes the new name; Undo of the rename does the same
+/// the other way. (16 S87 refuses OK after an edit from Manage Modes; a rename is the exception,
+/// which S87 doesn't say yet.)
 #[test]
 fn an_open_settings_dialog_follows_a_mode_rename_and_its_ok_goes_through() {
     let library = a_box("cond", "condition", &mode_test(&["Default", "Combat"]));
@@ -458,8 +459,8 @@ fn an_open_settings_dialog_follows_a_mode_rename_and_its_ok_goes_through() {
 }
 
 /// 16 S91, 04 S44: the steps of the one Undo list follow a renamed mode and go with a deleted one.
-/// After the rename the step still plays (B-17): a step that was not renamed would find its box
-/// changed since and be refused.
+/// After the rename the step still plays: a step that was not renamed would find its box changed
+/// since and be refused.
 #[test]
 fn the_binding_steps_follow_a_mode_rename_and_go_with_a_delete() {
     let library = a_box("b1", "test-holder", "<lane mode=\"Combat\"/>");

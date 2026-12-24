@@ -7,10 +7,8 @@
 use super::*;
 use crate::flow::{self, FlowGraph, StartRef};
 
-/// The boxes an input holds, each once, in reach order (16 S19): what its starts cover
-/// ([`FlowGraph::covered_by`], the one rule of what an input holds): every box they reach, and
-/// every box whose `<lane binding>` names one of them (a box after a deleted box keeps its
-/// binding, 3.1) with what it reaches.
+/// The boxes an input holds, each once, in reach order (16 S19): what its starts cover, by
+/// [`FlowGraph::covered_by`], the one rule of what an input holds.
 fn boxes_of(input: &Input, library: &[Element]) -> Vec<String> {
     let starts = input
         .bindings

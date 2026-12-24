@@ -336,9 +336,9 @@ fn disconnecting_the_last_connection_into_a_box_keeps_it_with_its_lane() {
     );
 }
 
-/// 16 S9; 04 S14; 3.1 (B-6): deleting a parked box (one with a lane) leaves the box after it in
-/// that lane, with its mode and binding, never in another mode's lane, so removing that binding
-/// still takes it.
+/// 16 S9; 04 S14; contract 3.1: deleting a parked box (one with a lane) leaves the box after it
+/// in that lane, with its mode and binding, never in another mode's lane, so removing that
+/// binding still takes it.
 #[test]
 fn deleting_a_lane_box_keeps_the_box_after_it_in_that_lane() {
     let mut m = model(
@@ -364,9 +364,9 @@ fn deleting_a_lane_box_keeps_the_box_after_it_in_that_lane() {
     assert!(ids(&m).is_empty(), "the binding's lane box goes with it");
 }
 
-/// 04 S14; 16 S24; 3.1 (B-7): a connection back into a parked Wait box from the box only it
-/// reaches makes a loop nothing else reaches: the Wait box keeps its lane, so neither box is lost
-/// at the next save. A start that reaches it takes the lane away.
+/// 04 S14; 16 S24: a connection back into a parked Wait box from the box only it reaches makes a
+/// loop nothing else reaches: the Wait box keeps its lane, so neither box is lost at the next
+/// save. A start that reaches it takes the lane away.
 #[test]
 fn a_loop_back_into_a_parked_box_keeps_its_lane() {
     let mut m = model(

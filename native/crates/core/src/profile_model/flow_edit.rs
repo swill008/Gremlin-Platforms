@@ -572,7 +572,9 @@ impl ProfileModel {
     }
 
     /// Gives each of `ids` that no start or lane reaches any more its lane (04 S14; 16 S8, S9):
-    /// the mode and start that reached it in `before`. A box nothing connects into is laned
+    /// the one [`owner_lane`](Self::owner_lane) finds in `before`, which is the mode and start
+    /// that reached it there, or, when nothing did, the lane it had there (a connection made
+    /// into a parked box from what only that box reaches). A box nothing connects into is laned
     /// first, so a box after it, which it reaches, needs none.
     fn lane_unreached(&mut self, before: &FlowGraph, ids: &[String]) {
         self.sync();
@@ -608,7 +610,7 @@ impl ProfileModel {
     /// The lane a box belongs to in `graph` (04 S14): of the first start that reaches it, else
     /// of the first box with a lane that reaches it, else its own, else the first mode's. The
     /// lanes are read from `graph`, so a box after a deleted lane box keeps that box's lane
-    /// (3.1; B-6).
+    /// (16 S9; 04 S14).
     fn owner_lane(&self, graph: &FlowGraph, id: &str) -> Lane {
         if let Some(start) = graph.starts_reaching(id).into_iter().next() {
             return Lane {
@@ -752,22 +754,21 @@ impl ProfileModel {
     ) -> Result<ConnectionId, Refusal> {
         self.refuse_running()?;
         self.check_connection(from, point, to)?;
-        let before = self.flow_graph();
+        let laned = self
+            .box_index(to)
+            .filter(|&index| flow::lane_of(&self.doc.library[index]).is_some());
+        let before = laned.map(|_| self.flow_graph());
         let id = (self.new_id)();
         let inputs = self
             .groups
             .iter_mut()
             .flat_map(|(_, items)| items.iter_mut());
         insert_connection(inputs, &mut self.doc.library, &id, (from, point, to), order);
-        let index = self.box_index(to);
-        let had_lane = index.is_some_and(|i| flow::lane_of(&self.doc.library[i]).is_some());
-        if let Some(index) = index {
-            flow::set_lane(&mut self.doc.library[index], None);
-        }
-        if had_lane {
-            // The lane goes only when a start or another lane still reaches the box (B-7): a
+        if let (Some(index), Some(before)) = (laned, before) {
+            // The lane goes only when a start or another lane still reaches the box (04 S14): a
             // connection back into a parked box from what only that box reaches (a loop through
-            // its Wait box) leaves it its lane, so neither is lost at the next save.
+            // its Wait box, 16 S24) leaves it its lane, so neither is lost at the next save.
+            flow::set_lane(&mut self.doc.library[index], None);
             self.lane_unreached(&before, &[to.to_owned()]);
         }
         self.edited();
