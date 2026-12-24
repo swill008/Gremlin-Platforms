@@ -20,7 +20,7 @@ Names as the wave 2 code has them (synced against the 16 branches):
 `action.run` answers `{ran: true, result}`, so a box-making action gives its
 new box as `result.box` and `flowEditor.binding.add` the start as
 `result.binding`; a refusal is `{ran: false, reason}`; the editor's window
-title is "<program> - Binding Flow Editor - <profile file>" (16 S54), so it
+title is "Binding Flow Editor - <profile file>" (16 S54), so it
 is found by the part "Binding Flow Editor"; a row of a page is named by the
 control's shown name (`input.name` of `bindings.list`), on the Device
 Bindings page opened with `window.open {id: page.deviceBindings, args}`;
@@ -240,16 +240,13 @@ def start(ui: Ui, program: Program, control: int) -> str:
 
 def build_tempo(ui: Ui, program: Program, start: str) -> tuple[str, str, str]:
     """A Tempo behind the start with a Map to vJoy box on its short and on its
-    long point, all through the editor's two actions."""
+    long point. With the editor on a control, `flowEditor.box.add {kind}` already
+    connects the new box after the shown control's first binding (answer to
+    question 12 a), and `after` connects it to a given point, so no separate
+    `connection.add` is needed (and a second one would repeat a connection)."""
     tempo = new_box(ui, "tempo")
-    short = new_box(ui, "map-to-vjoy")
-    long = new_box(ui, "map-to-vjoy")
-    for answer in (
-        connect(ui, start, tempo),
-        connect(ui, tempo, short, point="short"),
-        connect(ui, tempo, long, point="long"),
-    ):
-        assert answer.get("ran") is True, answer
+    short = new_box(ui, "map-to-vjoy", after={"box": tempo, "point": "short"})
+    long = new_box(ui, "map-to-vjoy", after={"box": tempo, "point": "long"})
     return tempo, short, long
 
 
@@ -281,18 +278,16 @@ def test_a_loop_without_a_wait_box_is_refused_and_with_one_is_made(
     refused with the sentence and changes nothing; the same loop through a
     Wait box is made (13 S173). Fails today: no Wait kind, no loop rule, no
     `flowEditor.connection.add`."""
-    first = new_box(ui, "tempo")
-    second = new_box(ui, "tempo")
-    assert connect(ui, start, first)["ran"] is True
-    assert connect(ui, first, second, point="short")["ran"] is True
+    first = new_box(ui, "tempo")  # connected after the start by the editor
+    second = new_box(ui, "tempo", after={"box": first, "point": "short"})
+    assert [c["to"]["box"] for c in connections_at(graph(program, start), start, "out")] == [first]
     before = graph(program, start)
 
     answer = connect(ui, second, first, point="short")
     assert answer == {"ran": False, "reason": LOOP_REFUSED}, answer
     assert graph(program, start)["connections"] == before["connections"]
 
-    wait = new_box(ui, "wait")
-    assert connect(ui, first, wait, point="long")["ran"] is True
+    wait = new_box(ui, "wait", after={"box": first, "point": "long"})
     assert connect(ui, wait, first)["ran"] is True
     assert connect(ui, second, wait, point="short")["ran"] is True
     g = graph(program, start)
@@ -326,6 +321,8 @@ def test_undo_and_redo_take_back_and_put_back_a_connection(
     with pytest.raises(ctl.CallError) as nothing:
         need(program, "undo")
     assert nothing.value.code == "refused", nothing.value.code
+    # (Under --random-order an older profile's steps can answer OTHER_PROFILE
+    # instead; the code is "refused" either way, and nothing changes.)
     assert graph(program, start)["connections"] == undone
     assert ui.act(editor_title(ui), "flowEditor.redo")["ran"] is True
     assert len(graph(program, start)["connections"]) == count
@@ -585,7 +582,7 @@ def test_the_update_window_converts_an_old_layout_home_and_the_profile_opens(
 
         view.act(title, "convert.chooseZip", path=str(zip_path))
         view.act(title, "convert.saveZipAndConvert")
-        view.wait_for(title, text="were converted and checked", timeout_s=60.0)
+        view.wait_for(title, text="converted and checked", timeout_s=60.0)
         shown = " ".join(str(i.get("text", "")) for i in view.read(title))
         # One file: "The file was converted and checked."; several: "All N ...".
         assert "converted and checked" in shown, shown
