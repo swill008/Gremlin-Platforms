@@ -382,3 +382,185 @@ fn the_control_view_of_a_missing_tray_shows_no_icon_and_takes_no_request() {
     assert!(!none.request(true));
     assert!(!none.request(false));
 }
+
+#[cfg(feature = "qt")]
+const RELEASED_NAME: &str = "tray_host::tests::the_tray_readers_never_read_a_released_tray";
+#[cfg(feature = "qt")]
+const CHILD: &str = "GREMLIN_TRAY_HOST_CHILD";
+
+/// The address reads of the request in the test below (it waits for the first).
+#[cfg(feature = "qt")]
+static ADDRESS_READS: AtomicUsize = AtomicUsize::new(0);
+
+#[cfg(feature = "qt")]
+fn counted_address() -> u64 {
+    ADDRESS_READS.fetch_add(1, Ordering::SeqCst);
+    CURRENT_TRAY.load(Ordering::SeqCst)
+}
+
+/// Runs one test again in its own child process (Qt allows one application per process).
+#[cfg(feature = "qt")]
+fn in_own_process(name: &str) {
+    use gremlin_core::clock::{Clock, SystemClock};
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+    let exe = std::env::current_exe().expect("the test program");
+    let mut child = Command::new(exe)
+        .args(["--exact", name, "--test-threads=1", "--nocapture"])
+        .env(CHILD, "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the child test starts");
+    let deadline = SystemClock.monotonic() + Duration::from_secs(120);
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("the child test") {
+            break status;
+        }
+        if SystemClock.monotonic() > deadline {
+            let _ = child.kill();
+            panic!("the child test ran over 2 minutes");
+        }
+        SystemClock.sleep(Duration::from_millis(50));
+    };
+    let out = child.wait_with_output().expect("the child's output");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(status.success() && text.contains("1 passed"), "{text}");
+}
+
+// TRAY-READER (01 S87, S100's dump; 13 S153): the window state's tray reader (Save Window State,
+// the Not responding dump's thread) and a `tray.set` request posted to Qt's thread both hold the
+// tray's address. A second thread reads the tray without a pause while Qt's thread takes the
+// window to the tray and back and then quits (`release_tray`). Fails on the old code: the
+// reader read the released tray (it still said "trayed") and the request posted before the
+// release still asked it (answered true).
+#[cfg(feature = "qt")]
+#[test]
+fn the_tray_readers_never_read_a_released_tray() {
+    use gremlin_core::clock::{Clock, SystemClock};
+    use gremlin_ui::window_plumbing::tray::{ID_SHOW, WM_COMMAND};
+    use gremlin_ui_shim::app_ffi::app_shim;
+    use std::sync::atomic::AtomicBool;
+    use std::time::Duration;
+
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(RELEASED_NAME);
+        return;
+    }
+    // The platform is set inside Qt and asserted before any Qt work.
+    let args = vec!["gremlin_app_tray_host_test.exe".to_owned()];
+    assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+    let engine = app_shim::engine_create(&Vec::new(), "", &Vec::new());
+    let file = std::env::temp_dir().join(format!("gremlin-tray-host-{}.qml", std::process::id()));
+    std::fs::write(
+        &file,
+        "import QtQuick\nimport QtQuick.Window\nWindow { width: 50; height: 50; visible: true; title: \"tray host test\" }\n",
+    )
+    .unwrap();
+    let mut errors = String::new();
+    assert_eq!(
+        app_shim::engine_load(engine, &file.to_string_lossy(), &mut errors),
+        1,
+        "{errors}"
+    );
+    let window = app_shim::engine_root_window(engine) as u64;
+    assert_ne!(window, 0);
+    let (host, _calls) = make(None, None, (None, false));
+    // Without `native`: no tray window or icon reaches Windows.
+    let tray = make_tray(window, false, &host).expect("the tray starts");
+    assert_eq!(CURRENT_TRAY.load(Ordering::SeqCst), tray);
+    let turn = || {
+        for _ in 0..4 {
+            app_shim::app_events_turn();
+        }
+    };
+
+    // The reading thread: the reader as the dump calls it, and the reader it took before the
+    // release (a dump that began before quit).
+    let stop = Arc::new(AtomicBool::new(false));
+    let released = Arc::new(AtomicBool::new(false));
+    let reader = {
+        let (stop, released) = (Arc::clone(&stop), Arc::clone(&released));
+        std::thread::spawn(move || {
+            let (mut reads, mut after) = (0_u64, 0_u64);
+            while !stop.load(Ordering::SeqCst) {
+                let _ = window_state::global().tray_says();
+                // Read before the reader: set, the release had ended before the read began.
+                let was_released = released.load(Ordering::SeqCst);
+                let trayed = tray_trayed(tray);
+                if was_released {
+                    assert!(!trayed, "the reader read the released tray");
+                    after += 1;
+                }
+                reads += 1;
+            }
+            (reads, after)
+        })
+    };
+
+    // Qt's thread: the menu's Show/Hide, then the queued steps.
+    let (mut went_in, mut came_out) = (0, 0);
+    for _ in 0..60 {
+        let before = gremlin_ui::system_tray::system_tray_get(tray, "trayed");
+        let answer =
+            gremlin_ui::system_tray::system_tray_dispatch(tray, WM_COMMAND, u64::from(ID_SHOW), 0);
+        assert!(answer.is_some());
+        turn();
+        match (
+            before,
+            gremlin_ui::system_tray::system_tray_get(tray, "trayed"),
+        ) {
+            (0, 1) => went_in += 1,
+            (1, 0) => came_out += 1,
+            _ => {}
+        }
+    }
+    assert!(went_in > 5 && came_out > 5, "in {went_in}, out {came_out}");
+
+    // `tray.set in` from the API's thread: the request is posted, then the program quits
+    // before Qt's thread runs it.
+    let requester = std::thread::spawn(|| {
+        QtTrayControl {
+            address: counted_address,
+        }
+        .request(true)
+    });
+    let clock = SystemClock;
+    let deadline = clock.monotonic() + Duration::from_secs(5);
+    while ADDRESS_READS.load(Ordering::SeqCst) == 0 && clock.monotonic() < deadline {
+        clock.sleep(Duration::from_millis(1));
+    }
+    assert!(ADDRESS_READS.load(Ordering::SeqCst) > 0, "the request ran");
+    // The request posts right after its address read.
+    clock.sleep(Duration::from_millis(100));
+    // The tray says "trayed" as it is let go: a read of it after that would say so too.
+    gremlin_ui::system_tray::system_tray_poke(tray, "trayed", 1);
+    release_tray(tray);
+    released.store(true, Ordering::SeqCst);
+    for _ in 0..5 {
+        turn();
+    }
+    let handled = requester
+        .join()
+        .expect("the requesting thread ran to the end");
+    assert!(
+        !handled,
+        "a request posted before the release asked the released tray"
+    );
+
+    clock.sleep(Duration::from_millis(50));
+    stop.store(true, Ordering::SeqCst);
+    let (reads, after) = reader.join().expect("the reading thread ran to the end");
+    assert!(
+        reads > 0 && after > 0,
+        "reads {reads}, after the release {after}"
+    );
+    assert!(!tray_trayed(tray));
+    assert_eq!(window_state::global().tray_says(), None);
+    let _ = std::fs::remove_file(&file);
+}
