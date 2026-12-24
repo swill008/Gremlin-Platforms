@@ -175,7 +175,7 @@ impl ProfileModel {
         let said = format!(
             "Startup Mode '{name}' isn't a mode of this profile; Last Active is used instead."
         );
-        log::warn!(target: "system", "{said}");
+        crate::log::open_line(&said);
         // Said on screen too (gripe 87).
         self.load_warnings
             .push(LoadWarning::new(WarningKind::Repaired, said));

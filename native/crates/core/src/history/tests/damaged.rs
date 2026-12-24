@@ -270,3 +270,50 @@ fn a_refused_whole_profile_copy_says_one_refusal_with_the_readers_own_reason() {
     assert!(lock(&host.written).is_empty(), "nothing is written");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A profile that opens, with a Startup Mode that isn't a mode and a mode listed twice: Open
+/// writes a line to the system log for each.
+const OPENS_WITH_LINES: &str = "<profile version=\"17\"><inputs/><settings><startup-mode>\
+V3b not a mode</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
+<library/><modes><mode>Default</mode><mode>V3b twice</mode><mode>V3b twice</mode></modes>\
+</profile>";
+
+/// The system log's lines that hold `text` (the process log; only distinctive text).
+fn log_lines_with(text: &str) -> usize {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .filter(|l| l.contains(text))
+        .count()
+}
+
+/// V3b (rv4-N7): the Restore's check reads the copy only to see whether it opens, so the
+/// system log doesn't get Open's lines for it; the copy is written. The control: opening the
+/// same text writes them. Old code: the Restore wrote "Startup Mode 'V3b not a mode' isn't a
+/// mode of this profile; ..." and "The mode 'V3b twice' is listed more than once; ...".
+#[test]
+fn the_restore_check_writes_no_open_lines_to_the_log() {
+    let _ = crate::log::tests::test_log();
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let id = whole_profile_entry(&h, OPENS_WITH_LINES);
+    let r = h.restore(&id, "after", false);
+    assert!(r.ok, "{r:?}");
+    assert_eq!(lock(&host.written).len(), 1);
+    assert_eq!(log_lines_with("V3b not a mode"), 0);
+    assert_eq!(log_lines_with("'V3b twice' is listed more than once"), 0);
+    let opened = crate::profile_model::ProfileModel::load_python(
+        OPENS_WITH_LINES,
+        None,
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        opened.load_warnings().len(),
+        2,
+        "{:?}",
+        opened.load_warnings()
+    );
+    assert_eq!(log_lines_with("V3b not a mode"), 1);
+    assert_eq!(log_lines_with("'V3b twice' is listed more than once"), 1);
+    let _ = std::fs::remove_dir_all(dir);
+}

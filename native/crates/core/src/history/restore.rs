@@ -39,12 +39,16 @@ impl History {
         // to open it." The reason is the one File › Load Profile gives, from the program's own
         // reader; V3b (rv4-N3, the lead: "one refusal sentence, not two stacked; keep the
         // reader's own reason"): its own reason only, without the load's "The profile can't be
-        // used:" in front.
-        if let Err(why) = crate::profile_model::ProfileModel::load_python(
-            &text,
-            None,
-            &crate::profile_model::LoadContext::default(),
-        ) {
+        // used:" in front. The copy is only checked, not opened, so Open's own log lines are left
+        // out (V3b, rv4-N7).
+        let opens = crate::log::without_open_lines(|| {
+            crate::profile_model::ProfileModel::load_python(
+                &text,
+                None,
+                &crate::profile_model::LoadContext::default(),
+            )
+        });
+        if let Err(why) = opens {
             return (false, format!("It couldn't be restored: {}", why.detail()));
         }
         let original = Self::profile_path(entry);

@@ -246,6 +246,35 @@ pub fn init(log: SystemLog) -> Result<&'static SystemLog> {
     Ok(log)
 }
 
+thread_local! {
+    /// Set while [`without_open_lines`] runs on this thread.
+    static OPEN_LINES_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// A line the profile's Open writes to the system log as it reads a file (a mode list mended, a
+/// Startup Mode read as Last Active): written as a warning, unless this thread is only checking
+/// whether a text opens ([`without_open_lines`]).
+pub fn open_line(line: impl std::fmt::Display) {
+    if !OPEN_LINES_OFF.with(std::cell::Cell::get) {
+        ::log::warn!(target: "system", "{line}");
+    }
+}
+
+/// Runs `check` with the Open's own log lines ([`open_line`]) left out on this thread (V3b,
+/// rv4-N7): History's whole-profile Restore reads a copy to see whether it opens, and the copy
+/// is only written, not opened, so the log doesn't say it was. What `check` returns is not
+/// changed.
+pub fn without_open_lines<T>(check: impl FnOnce() -> T) -> T {
+    struct Back(bool);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            OPEN_LINES_OFF.with(|off| off.set(self.0));
+        }
+    }
+    let _back = Back(OPEN_LINES_OFF.with(|off| off.replace(true)));
+    check()
+}
+
 /// Logs every panic (thread name, message, place, backtrace) to the system log and, when
 /// given, appends it to `crash_log`; then runs the hook that was there before.
 /// Installed first in `main`.
