@@ -84,3 +84,6 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     (Ctrl+;) and Clear Guides (one Undo step). Sent to the box's GRID writer.
 11 CHANGED (~15:52 PC clock): the user: "then include the labled frames as well. wait until its all done before we build it."
     = trial 9 waits for the labelled frames too; no trial 9 build until every piece is merged, compiled and tested.
+23. (chat 23, ~15:55, from the box's s2beh) Can the control API's set-value commands accept numbers, on/off values and
+    objects? ANSWERED ~15:56: "approved as recommended" = a) a new arg type "value" for box.value.set / boxes.set `to`;
+    13 S121's list gains "object" and "value" (D-13-ARG-VALUE). Sent to the box.
