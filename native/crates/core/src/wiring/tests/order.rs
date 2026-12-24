@@ -213,8 +213,9 @@ impl Action for NoAutoReleaseProbe {
 
 /// Contract 3.6 (C-14): `emit_from` restores the properties passed down when a keeping timer
 /// was set: the release an Axis Delta sends from its timer keeps the DisableAutoRelease a Smart
-/// Toggle before it set, as its press does. Failed on the code before C-14: the timer carried
-/// only OneEnd, so the release lost DisableAutoRelease.
+/// Toggle before it set, as its press does. The stand-in `Pulse` uses the keeping timer, so
+/// this tests `emit_from` only; the real Axis Delta's timer is covered in
+/// `actions/axis_delta.rs` (`the_release_keeps_the_disable_auto_release_its_press_had`).
 #[test]
 fn an_axis_deltas_release_keeps_the_properties_its_press_had() {
     fn probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {

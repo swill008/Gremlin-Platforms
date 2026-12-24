@@ -95,9 +95,8 @@ impl<'a> ActionContext<'a> {
     /// Delta's release keeps a Smart Toggle's DisableAutoRelease), none but OneEnd for a plain
     /// timer (Double Tap's timeout), with what the timer's own code adds around it. A Wait box's
     /// send is a record of its own, a round of its loop when it has one (16 S108). From a timer
-    /// fired at Stop it still reaches
-    /// the outputs (Tempo's, Double Tap's and Axis Delta's pulse release); what the boxes it
-    /// reaches request or send to the Logical Device is dropped.
+    /// fired at Stop it still reaches the outputs (Tempo's, Double Tap's and Axis Delta's pulse
+    /// release); what the boxes it reaches request or send to the Logical Device is dropped.
     pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
         self.dispatch.emit_round(
             self.outputs,

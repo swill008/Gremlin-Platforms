@@ -304,6 +304,78 @@ mod tests {
         assert_eq!(lock(&w).run_scope().pending(), 0);
     }
 
+    /// Axis Delta behind a holder that sets DisableAutoRelease (a Smart Toggle's job): the press
+    /// and the release both reach the children with it (contract 3.6, C-14). Fails on the code
+    /// where the pulse's release used a plain `ctx.timer`: the timer kept no properties, so the
+    /// release reached the child without DisableAutoRelease.
+    #[test]
+    fn the_release_keeps_the_disable_auto_release_its_press_had() {
+        use gremlin_core::wiring::ActionProperty;
+
+        /// Sends what it gets on along `out` with DisableAutoRelease added.
+        struct Holder;
+        impl Action for Holder {
+            fn process(&mut self, e: &Event, v: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+                ctx.with_property(ActionProperty::DisableAutoRelease, |ctx| {
+                    ctx.emit("out", e, v)
+                })
+            }
+        }
+        /// vJoy 1 button 1 on a press, 2 on a release: on when DisableAutoRelease reached it.
+        struct Probe;
+        impl Action for Probe {
+            fn process(&mut self, _: &Event, v: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+                let button = if v.current == InputValue::Button(true) {
+                    1
+                } else {
+                    2
+                };
+                let kept = ctx.has_property(ActionProperty::DisableAutoRelease);
+                ctx.outputs.write_vjoy(1, VJoyWrite::Button(button, kept))
+            }
+        }
+        fn build_holder(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+            Ok(Some(Box::new(Holder)))
+        }
+        fn build_probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+            Ok(Some(Box::new(Probe)))
+        }
+        let library = vec![
+            root("r", &["h"]),
+            action("h", "holder", &connects("h", "out", &["d"])),
+            action(
+                "d",
+                "axis-delta",
+                &(prop("float", "threshold", "0.3")
+                    + &connects("d", "positive", &["p"])
+                    + &connects("d", "negative", &["n"])),
+            ),
+            action("p", "probe", ""),
+            action("n", "probe", ""),
+        ];
+        let (w, clock, rec) = rig_with(library, |f| {
+            f.register("holder", build_holder);
+            f.register("probe", build_probe);
+        });
+        move_to(&w, 0.35);
+        let mut writes = rec.take();
+        clock.step(Duration::from_millis(PULSE_MS));
+        let real = SystemClock;
+        let end = real.monotonic() + LONG;
+        while writes.len() < 2 {
+            assert!(real.monotonic() < end, "the release never came");
+            real.sleep(Duration::from_millis(1));
+            writes.extend(rec.take());
+        }
+        assert_eq!(
+            writes,
+            [
+                Write::VJoy(1, VJoyWrite::Button(1, true)),
+                Write::VJoy(1, VJoyWrite::Button(2, true)),
+            ]
+        );
+    }
+
     /// Stop fires a pending pulse's release at once (AtStop::Fire), so no button stays down.
     #[test]
     fn stop_releases_a_pulse_still_waiting() {
