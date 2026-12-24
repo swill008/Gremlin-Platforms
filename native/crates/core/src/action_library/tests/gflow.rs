@@ -52,6 +52,10 @@ fn the_golden_flow_round_trips_byte_for_byte() {
     assert_eq!(flow.name, "Short / long press");
     assert_eq!(flow.boxes.len(), 3);
     assert!(flow.osc_targets.is_empty());
+    assert_eq!(
+        flow.stick.as_deref(),
+        Some("11111111-1111-4111-8111-111111111111")
+    );
     // A file the program itself writes: in normal form (the lead 2026-12-24).
     assert_eq!(flow.normalized(&places()), flow);
     assert_eq!(write_gflow(&flow, FileUse::Export, "2.0.7"), GOLDEN);
@@ -279,6 +283,43 @@ fn an_exported_file_keeps_each_osc_targets_address_and_port() {
         "2.0.7",
     );
     assert!(mine.contains("192.168.1.20") && mine.contains("lights.local"));
+}
+
+#[test]
+fn open_end_ones_stick_round_trips_and_a_flow_with_none_has_no_stick_part() {
+    // The user's Q3 a (A-Q10 d): the file keeps open end 1's stick id, in folder files and
+    // exports alike; normalized() keeps it, in its one form.
+    let mut flow = press("Toggle");
+    flow.stick = Some("{11111111-1111-4111-8111-11111111ABCD}".to_owned());
+    let flow = flow.normalized(&places());
+    assert_eq!(
+        flow.stick.as_deref(),
+        Some("11111111-1111-4111-8111-11111111abcd")
+    );
+    assert_eq!(flow.normalized(&places()), flow, "idempotent");
+    for used in [
+        FileUse::Export,
+        FileUse::Folder(ItemOrigin::Mine, SavedAt(3)),
+    ] {
+        let text = write_gflow(&flow, used, "2.0.7");
+        assert!(
+            text.contains(
+                "    <open-end n=\"1\" to=\"b1\"/>\n    <stick id=\"11111111-1111-4111-8111-11111111abcd\"/>\n    <boxes>"
+            ),
+            "{text}"
+        );
+        assert_eq!(read_gflow(&text).unwrap().0, flow);
+    }
+
+    let none = write_gflow(&press("Toggle"), FileUse::Export, "2.0.7");
+    assert!(!none.contains("<stick"), "{none}");
+    assert_eq!(read_gflow(&none).unwrap().0.stick, None);
+
+    let bad =
+        file_with("1", "", ONE_TEMPO).replace("<boxes>", r#"<stick id="not a stick"/><boxes>"#);
+    assert!(matches!(read_gflow(&bad), Err(FlowFileError::Damaged(_))));
+    let no_id = file_with("1", "", ONE_TEMPO).replace("<boxes>", "<stick/><boxes>");
+    assert!(matches!(read_gflow(&no_id), Err(FlowFileError::Damaged(_))));
 }
 
 #[test]

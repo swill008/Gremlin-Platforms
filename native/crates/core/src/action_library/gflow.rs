@@ -6,12 +6,13 @@
 //!
 //! Root `<gremlin-flow format program>`, then, in this order: `<name>`, `<description>`,
 //! `<level>`, `<origin>` and `<saved>` (folder files only), one `<open-end n to/>` per open end
-//! in number order, `<boxes>` holding the `<action>` elements as a version 17 profile's
+//! in number order, `<stick id/>` (open end 1's stick, when the flow names one; Q3 a), `<boxes>` holding the `<action>` elements as a version 17 profile's
 //! `<library>` holds them, `<osc-targets>` (when a box names one, D-Q9 a; with each target's
 //! network address and port in folder files and exports alike, the user's Q4 a), then `<texts>`
 //! (built-ins only). `program` is information
 //! only, never checked.
 
+use crate::action_write::py_uuid;
 use crate::profile_xml::{document_text, parse_element, Element, Node};
 
 use super::flow::{
@@ -130,6 +131,14 @@ pub fn read_gflow(text: &str) -> Result<(SavedFlow, FolderFacts), FlowFileError>
             to: to.to_owned(),
         });
     }
+    let stick = match root.child("stick") {
+        None => None,
+        Some(node) => Some(
+            node.attribute("id")
+                .and_then(|id| py_uuid(id.trim()))
+                .ok_or_else(|| damaged("its stick id isn't a device id"))?,
+        ),
+    };
     let boxes_node = root
         .child("boxes")
         .ok_or_else(|| damaged("it has no <boxes>"))?;
@@ -158,6 +167,7 @@ pub fn read_gflow(text: &str) -> Result<(SavedFlow, FolderFacts), FlowFileError>
         level,
         boxes,
         open_ends,
+        stick,
         osc_targets,
         texts,
     };
@@ -185,6 +195,12 @@ pub fn write_gflow(flow: &SavedFlow, used: FileUse, program_version: &str) -> St
         let mut node = Element::new("open-end");
         node.set_attribute("n", &end.n.to_string());
         node.set_attribute("to", &end.to);
+        push(&mut root, node);
+    }
+    // The user's Q3 a: open end 1's stick, in folder files and exports alike (it names no host).
+    if let Some(stick) = &flow.stick {
+        let mut node = Element::new("stick");
+        node.set_attribute("id", stick);
         push(&mut root, node);
     }
     let mut boxes = Element::new("boxes");
