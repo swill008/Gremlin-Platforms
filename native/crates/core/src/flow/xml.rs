@@ -321,6 +321,10 @@ pub struct FreshIds {
 ///
 /// Two boxes with one id are not mended here (not even when a start has it too): every way in
 /// refuses them as before.
+///
+/// The same pass writes each box's Logical Device uids in the canonical (lower) case
+/// ([`crate::pack_refs::lower_logical_uids`], C3), so an action finds its input on every way in.
+/// That is not an id given anew: it isn't counted or named.
 pub fn fresh_duplicate_ids(starts: &mut [Element], boxes: &mut [Element]) -> FreshIds {
     let mut done = FreshIds::default();
     let mut seen: HashMap<String, u32> = HashMap::new();
@@ -362,6 +366,7 @@ pub fn fresh_duplicate_ids(starts: &mut [Element], boxes: &mut [Element]) -> Fre
     let mut renamed: HashMap<String, String> = HashMap::new();
     for (at, action) in boxes.iter_mut().enumerate() {
         let place = format!("box {at}");
+        crate::pack_refs::lower_logical_uids(action);
         let mut moved = fresh_repeated_connection_ids(action, &place);
         let id = action.attribute("id").map(str::to_owned);
         if let Some(id) = id.filter(|id| seen.contains_key(id) && box_ids.get(id) == Some(&1)) {

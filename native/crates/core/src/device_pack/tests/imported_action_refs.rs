@@ -5,6 +5,7 @@
 //! A child of `tests`, for its rig.
 
 use super::*;
+use crate::logical_rows::{Ident, LogicalRows};
 
 const OWN: &str = "97b77b40-07d8-11f0-8028-444553540000";
 const RIGHT_ID: &str = "12345678-1234-1234-1234-1234567890ab";
@@ -673,4 +674,61 @@ fn an_import_onto_a_twin_gets_actions_of_its_own() {
         assert!(out.ok, "{}", out.error);
     }
     assert_eq!(profile.library().len(), 4);
+}
+
+// ---- Q3c C3: a Logical uid in capitals -------------------------------------------------------
+
+const L1_CONDITION: &str = include_str!("../testdata/q3c/L1-wires-logical-uid-in-capitals.json");
+const L1_MACRO: &str = include_str!("../testdata/q3c/L1-wires-macro-logical-uid-in-capitals.json");
+const L0_LOWER: &str = include_str!("../testdata/q3c/L0-wires-logical-uid-lower.json");
+/// The uid Q3c's L files name, in the case the program writes.
+const L_UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+/// The Logical uid as the profile's boxes hold it (the text, not the read reference).
+fn uid_as_written(profile: &ProfileModel) -> String {
+    let text: String = profile.library().iter().map(et_tostring).collect();
+    let at = text
+        .to_lowercase()
+        .find(L_UID)
+        .expect("the box names the uid");
+    text[at..at + L_UID.len()].to_owned()
+}
+
+/// Fails on the old code: the import made the input with the uid in lower case while the box
+/// kept the capitals, so the editor's lookup (`LogicalRows::resolve_reference`) and the Run's
+/// (`wiring::LogicalDevice::resolve`), both exact, found no input, and the report still said
+/// "Added". Now the box holds the uid in the one canonical (lower) case, so both find it.
+#[test]
+fn a_logical_uid_in_capitals_finds_the_input_the_import_made() {
+    for (wires, form) in [
+        (L1_CONDITION, "Condition"),
+        (L1_MACRO, "Macro step"),
+        (L0_LOWER, "control"),
+    ] {
+        let wires: Value = serde_json::from_str(wires).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let mut profile = empty_profile();
+        let out = import(&world, &file(&wires, &[]), &sel, &mut profile);
+        says(&out, "Added to the Logical Device: Button 7.");
+        let (kind, number, made) = lock(&world.logical)[0].clone();
+        assert_eq!(made, L_UID, "{form}");
+        let written = uid_as_written(&profile);
+        // The editor's lookup.
+        let mut rows = LogicalRows::new(Arc::new(|| "fresh".to_owned()), Default::default());
+        rows.create(kind, Some(number), None, "", "", Some(&made))
+            .unwrap();
+        assert_eq!(
+            rows.resolve_reference(Some(&written), Some(kind), Some(number))
+                .0,
+            Some(Ident::new(kind, number)),
+            "{form}"
+        );
+        // The Run's.
+        let row = serde_json::json!({"type": "button", "id": number, "label": "", "uid": made});
+        let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
+        assert_eq!(run.resolve(&written, kind, 7), Some((kind, 7)), "{form}");
+        assert_eq!(written, L_UID, "{form}: the box keeps another case");
+    }
 }

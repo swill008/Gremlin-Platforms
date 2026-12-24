@@ -629,3 +629,89 @@ fn one_load_line_names_a_box_one_way() {
     assert!(all.contains("left out: Map to vJoy."), "{all}");
     assert!(all.contains("was kept: Map to vJoy."), "{all}");
 }
+
+/// C3 (Q3c, the lead: the one id owner of every way in): a profile whose Condition and Macro
+/// step name a Logical Device uid in capitals opens with the uid in the one canonical (lower)
+/// case, so the editor's lookup and the Run's find the input the Logical Device file has. Old
+/// code: the boxes kept the capitals, and both exact lookups found nothing. A uid's text changes
+/// only when its case differs; that is not a fresh id, so nothing is said.
+#[test]
+fn a_logical_uid_in_capitals_opens_in_the_canonical_case_and_finds_its_input() {
+    const UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+    let capitals = UID.to_uppercase();
+    let on_button_7 = "<property type=\"input_type\"><name>input-type</name><value>button\
+                       </value></property><property type=\"int\"><name>input-id</name><value>7\
+                       </value></property>";
+    let condition = format!(
+        "<action id=\"33333333-3333-4333-8333-000000000000\" type=\"condition\"><condition>\
+         <property type=\"string\"><name>condition-type</name><value>logical_device</value>\
+         </property>{on_button_7}<property type=\"string\"><name>uid</name><value>{capitals}\
+         </value></property></condition></action>"
+    );
+    let step = format!(
+        "<action id=\"33333333-3333-4333-8333-000000000001\" type=\"macro\"><macro-action \
+         type=\"logical-device\" uid=\"{capitals}\">{on_button_7}</macro-action></action>"
+    );
+    let input = |number: u32, to: &str| {
+        format!(
+            "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button\
+             </input-type><mode>Default</mode><input-id>{number}</input-id><binding \
+             id=\"44444444-4444-4444-8444-00000000000{number}\"><behavior>button</behavior>\
+             <connect id=\"55555555-5555-4555-8555-00000000000{number}\" to=\"{to}\"/></binding>\
+             </input>"
+        )
+    };
+    let text = format!(
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default\
+         </mode></modes><library>{condition}{step}</library><inputs>{}{}</inputs></profile>",
+        input(1, "33333333-3333-4333-8333-000000000000"),
+        input(2, "33333333-3333-4333-8333-000000000001"),
+    );
+    let model = load(&text);
+    assert!(
+        model
+            .load_warnings()
+            .iter()
+            .all(|w| !w.contains("given a new id")),
+        "{:?}",
+        model.load_warnings()
+    );
+    let condition = model
+        .library()
+        .iter()
+        .find(|a| a.attribute("type") == Some("condition"))
+        .and_then(|a| a.child("condition"))
+        .and_then(|c| crate::action_write::first_property(c, "uid"))
+        .and_then(|p| p.child("value"))
+        .and_then(Element::text)
+        .unwrap();
+    let step = model
+        .library()
+        .iter()
+        .find(|a| a.attribute("type") == Some("macro"))
+        .and_then(|a| a.child("macro-action"))
+        .and_then(|s| s.attribute("uid"))
+        .unwrap()
+        .to_owned();
+    let button = InputType::JoystickButton;
+    let mut rows = crate::logical_rows::LogicalRows::new(
+        std::sync::Arc::new(|| "fresh".to_owned()),
+        Default::default(),
+    );
+    rows.create(button, Some(7), None, "", "", Some(UID))
+        .unwrap();
+    let row = serde_json::json!({"type": "button", "id": 7, "label": "", "uid": UID});
+    let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
+    for written in [condition, step] {
+        assert_eq!(
+            rows.resolve_reference(Some(&written), Some(button), Some(7))
+                .0,
+            Some(crate::logical_rows::Ident::new(button, 7))
+        );
+        assert_eq!(run.resolve(&written, button, 7), Some((button, 7)));
+        assert_eq!(written, UID);
+    }
+    let saved = model.xml_text();
+    assert!(!saved.contains(&capitals), "{saved}");
+}
