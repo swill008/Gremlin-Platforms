@@ -231,6 +231,8 @@ Rectangle {
                         columnSpacing: Style.dp(8)
                         Label {
                             Layout.preferredWidth: _label.x > 0 ? _label.x - Style.dp(8) : implicitWidth
+                            Layout.maximumWidth: _label.x > 0 ? _label.x - Style.dp(8) : implicitWidth
+                            elide: Text.ElideRight
                             text: _fieldRow.modelData.label
                             color: Style.fg
                         }
@@ -239,6 +241,7 @@ Rectangle {
                             objectName: "flowBoxesList:" + _fieldRow.modelData.key
                             visible: _fieldRow.modelData.editor === "list"
                             Layout.fillWidth: true
+                            Layout.maximumWidth: _fieldGrid.width
                             model: _fieldRow.modelData.choices || []
                             textRole: "text"
                             currentIndex: {

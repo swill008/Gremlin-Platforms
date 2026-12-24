@@ -246,6 +246,7 @@ FocusScope {
                 interactive: count > Values.FIND_FROM - 1
                 model: _list.shown
                 currentIndex: _list.current
+                ScrollBar.vertical: ScrollBar {}
                 onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
                 delegate: Rectangle {
                     id: _row

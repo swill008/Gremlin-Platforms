@@ -397,6 +397,7 @@ Item {
                     required property var modelData
                     property string actionId: "flowEditor.library.filter"
                     objectName: "flowLibraryShow_" + modelData[1]
+                    Layout.maximumWidth: _library.width
                     text: modelData[0]
                     flat: String(_library.data_.show || "all") !== modelData[1]
                     highlighted: String(_library.data_.show || "all") === modelData[1]
@@ -422,6 +423,7 @@ Item {
                     required property var modelData
                     property string actionId: "flowEditor.library.filter"
                     objectName: "flowLibraryLevel_" + modelData[1]
+                    Layout.maximumWidth: _library.width
                     text: modelData[0]
                     flat: String(_library.data_.level || "any") !== modelData[1]
                     highlighted: String(_library.data_.level || "any") === modelData[1]
