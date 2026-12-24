@@ -9,6 +9,7 @@ pub(crate) mod env;
 #[cfg(feature = "qt")]
 pub(crate) mod insert_world;
 pub(crate) mod live;
+#[cfg(feature = "qt")]
 pub(crate) mod shared_world;
 
 #[cfg(feature = "qt")]

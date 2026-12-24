@@ -18,16 +18,17 @@ use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
 use gremlin_core::health::{self, used_twice};
 use gremlin_core::library_profiles::OpenProfile;
+use gremlin_core::logical_rows::LogicalRow;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::osc_files::DEFAULT_TARGET_PORT;
 use gremlin_core::owners::{Doc, OscFilesOwner};
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::observe::ObserverId;
+use gremlin_ui::action_editor_backend::box_values::{self, ValueFacts};
 use gremlin_ui::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveSink, SetupControl, SetupDevice, SetupOutput, SetupSource,
 };
-use gremlin_ui::action_editor_backend::box_values::{self, ValueFacts};
 use gremlin_ui::device_map::options;
 use gremlin_ui::flow_editor_window::{control_label, Known};
 use serde_json::{Map, Value};
@@ -327,10 +328,8 @@ impl FlowEditorEnv for ProgramFlowEnv {
                 !(claim.buttons.is_empty() && claim.axes.is_empty() && claim.hats.is_empty())
             })
             .collect();
-        let owners = crate::program_owners::program();
-        let osc_targets = owners
-            .as_ref()
-            .and_then(|owners| owners.osc.targets_unsaved())
+        let (waiting, logical) = owners_facts();
+        let osc_targets = waiting
             .or_else(|| {
                 let files = self.osc_files.as_ref()?;
                 Some(files.read_targets().unwrap_or_else(|error| {
@@ -339,7 +338,6 @@ impl FlowEditorEnv for ProgramFlowEnv {
                 }))
             })
             .unwrap_or_default();
-        let logical = owners.map(|owners| owners.logical.ordered()).unwrap_or_default();
         let stem = self.profile_file();
         let mut rows = Vec::new();
         self.with_profile(&mut |model| {
@@ -354,6 +352,21 @@ impl FlowEditorEnv for ProgramFlowEnv {
             rows,
             in_use,
         }
+    }
+}
+
+/// OSC's targets waiting in memory (None: the file's list stands) and the Logical Device's rows,
+/// from the program's owners (none before they are made, and none without Qt).
+fn owners_facts() -> (Option<Vec<Doc>>, Vec<LogicalRow>) {
+    #[cfg(feature = "qt")]
+    {
+        crate::program_owners::program().map_or((None, Vec::new()), |owners| {
+            (owners.osc.targets_unsaved(), owners.logical.ordered())
+        })
+    }
+    #[cfg(not(feature = "qt"))]
+    {
+        (None, Vec::new())
     }
 }
 
