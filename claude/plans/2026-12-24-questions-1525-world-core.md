@@ -120,3 +120,11 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 37. (chat 37, FINAL-A's contradiction 2) Is a central box selectable? ANSWERED ~17:07 "approved as recommended" = a)
     selectable like any box: a click selects it, area select and Align include it, Delete splits it back into gates (as
     Split into Gates does); 16 S72 changes (the user's earlier "I want all boxes to be movable and selectable").
+38-42. (chat 38-42, ~17:38, the words round 2: claude/plans/2026-12-24-trial9-prep/WORDS-T9b.md, sent as a file)
+    38 the mode tag's words: a) (rec) just the mode's name "Combat" (fix the glossary's "Mode Combat") / b) "Mode Combat".
+    39 the status bar with Show Only a Mode: a) (rec) "Showing: ..." + " · Combat only, other modes dimmed" / b) " · mode Combat only".
+    40 Help: a) (rec) "dimmed" / b) "faint".
+    41 grid action names: a) (rec) "Tell the Grid Settings"; "Add/Move/Delete a Guide"; "Grid Size" stays / b) keep.
+    42 approve the rest of WORDS-T9b as written (Help drafts rows 1-4, 11, 21, 22, 28; "Select a box, a connection or a
+       frame to delete."; "That gate is part of a central box."; "The profile has one mode."; Undo "Clear Guides"; API
+       help lines): a) (rec) yes / b) say which. OPEN.
