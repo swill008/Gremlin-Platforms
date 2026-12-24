@@ -147,9 +147,39 @@ fn vjoy(id: &str, device: i64, button: i64) -> Element {
 fn mode_test(id: &str, modes: &[&str]) -> Element {
     let modes: String = modes.iter().map(|m| format!("<mode>{m}</mode>")).collect();
     element(&format!(
+        r#"<action id="{id}" type="condition">{}<condition>{}<modes>{modes}</modes></condition></action>"#,
+        prop("string", "logical-operator", "any"),
+        prop("string", "condition-type", "current_mode")
+    ))
+}
+
+/// The same Condition with no `logical-operator`: its settings can't be read (the Condition's
+/// writer needs the operator), so it is a truly unreadable box (16 S5).
+fn mode_test_without_operator(id: &str, modes: &[&str]) -> Element {
+    let modes: String = modes.iter().map(|m| format!("<mode>{m}</mode>")).collect();
+    element(&format!(
         r#"<action id="{id}" type="condition"><condition>{}<modes>{modes}</modes></condition></action>"#,
         prop("string", "condition-type", "current_mode")
     ))
+}
+
+/// Is the box `id` one of Health's unreadable boxes (16 S5, `health::boxes`)?
+fn unreadable(env: &Fake, id: &str) -> bool {
+    on_model(env, |m| {
+        let rules = m.rules().expect("the action rules are installed");
+        gremlin_core::health::boxes::unreadable_boxes(m.document(), rules).contains(id)
+    })
+}
+
+/// The mark the chart gives box `id`.
+fn mark_of(ed: &FlowEditor, id: &str) -> Value {
+    parsed(&ed.chart_json())["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == id)
+        .map(|b| b["mark"].clone())
+        .unwrap()
 }
 
 fn flow(name: &str, boxes: Vec<Element>, open_ends: &[(u32, &str)]) -> SavedFlow {
@@ -627,6 +657,54 @@ fn a_test_of_a_missing_mode_is_marked_red() {
     on_model(&env, |m| m.add_mode("Landing").unwrap());
     ed.refresh();
     assert_eq!(mark(&ed), Value::Null);
+}
+
+/// 16 S5 with S196, S197 (the merge guard, box/trial9-merge): a Condition that names a missing
+/// mode, its settings whole, is not one of Health's unreadable boxes; its mark is the missing
+/// mode's reason.
+#[test]
+fn a_missing_mode_is_its_own_reason_not_an_unreadable_box() {
+    let env = fake();
+    let world = world();
+    let mut ed = insert_editor(&env, &world);
+    let id = parsed(&ed.insert_library_item("Toggle by mode", -1, -1, "s1", None, Some(false)))
+        ["box"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(!unreadable(&env, &id), "a missing mode is not unreadable");
+    assert_eq!(
+        mark_of(&ed, &id),
+        json!({"kind": "error", "text": "The mode Landing isn't in this profile. Add it, or change the test."})
+    );
+}
+
+/// 16 S5 (the merge guard, box/trial9-merge): a box whose settings can't be read (a Condition
+/// with no operator) is still one of Health's unreadable boxes and is marked with the
+/// unreadable sentence, before any other reason (here its missing mode).
+#[test]
+fn a_truly_unreadable_box_is_still_marked_unreadable() {
+    let env = fake();
+    let world = world_with(vec![flow(
+        "Toggle by mode, no operator",
+        vec![mode_test_without_operator("b1", &["Default", "Landing"])],
+        &[(1, "b1")],
+    )]);
+    let mut ed = insert_editor(&env, &world);
+    let answer = parsed(&ed.insert_library_item(
+        "Toggle by mode, no operator",
+        -1,
+        -1,
+        "s1",
+        None,
+        Some(false),
+    ));
+    let id = answer["box"].as_str().expect("a box").to_owned();
+    assert!(unreadable(&env, &id), "the box is unreadable");
+    assert_eq!(
+        mark_of(&ed, &id),
+        json!({"kind": "error", "text": gremlin_core::health::boxes::UNREADABLE_WHY})
+    );
 }
 
 /// 16 S197, S198, 09 S200, D-Q2 a, D-Q10 a: a Logical Device input the flow names and the
