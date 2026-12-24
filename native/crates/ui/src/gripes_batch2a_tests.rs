@@ -5,7 +5,7 @@
 //! revert fails without starting the program. Plain source reads, no Qt. Each test names what
 //! the old source had that it fails on.
 
-use crate::qml_text_tests::{block_after, src};
+use crate::qml_text_tests::{block, block_after, src};
 
 fn main_qml() -> String {
     crate::qml_text_tests::main_window_qml()
@@ -64,7 +64,11 @@ fn a_working_save_opens_no_saved_box() {
     assert!(!setup.contains("\"Saved to the module file and the profile.\""));
     assert!(!setup.contains("announce(true, direction"));
     // What the box's OK did (closing the window) is done by the save itself.
-    let commit = block_after(&setup, "function commitModule() {", 4000);
+    let commit = block(
+        &setup,
+        "// The picture kept in the edit: this save copies it",
+        "function commitModule() {",
+    );
     assert!(commit.contains("allowClose = true"), "{commit}");
 
     let view = src(include_str!("../../../../qml/OutputModuleView.qml"));
