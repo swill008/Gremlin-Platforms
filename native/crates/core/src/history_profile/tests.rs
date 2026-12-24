@@ -53,11 +53,11 @@ impl HistoryFiles for Files {
             .push_str(text);
         Ok(())
     }
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
         self.areas
             .lock()
             .unwrap()
-            .insert(area.to_owned(), text.to_owned());
+            .insert(area.to_owned(), String::from_utf8_lossy(data).into_owned());
         Ok(())
     }
     fn remove_area(&self, area: &str) -> io::Result<()> {
@@ -258,8 +258,8 @@ impl HistoryFiles for SharedFiles {
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
         self.0.append_area(area, text)
     }
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        self.0.write_area(area, text)
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
+        self.0.write_area(area, data)
     }
     fn remove_area(&self, area: &str) -> io::Result<()> {
         self.0.remove_area(area)
@@ -630,3 +630,33 @@ fn an_input_edited_after_the_run_gets_its_own_entry_at_save() {
 
 mod boxes;
 mod places;
+
+/// N4 (the post-C review, the lead): History's own XML reader has the profile reader's depth
+/// limit (`profile_xml::MAX_DEPTH`, F7): a whole-profile snapshot nested 3,000 levels deep is
+/// refused as XML that can't be read (no changes are named from it) on Windows' 1 MB
+/// main-thread stack, never a stack overflow; one at the limit still reads. Old code: no limit,
+/// the walk recursed once per level.
+#[test]
+fn a_snapshot_nested_too_deeply_is_refused_on_a_1_mb_stack() {
+    let nested = |levels: usize| {
+        format!(
+            "<profile version=\"17\"><inputs>{}{}</inputs></profile>",
+            "<a>".repeat(levels - 2),
+            "</a>".repeat(levels - 2)
+        )
+    };
+    let (deep, at_limit, named) =
+        crate::threads::on_stack_of(1 << 20, std::time::Duration::from_secs(120), move || {
+            let deep = nested(3000);
+            let rule = |_: &str, name: &str| name.to_owned();
+            (
+                parse(Some(&deep)).is_none(),
+                parse(Some(&nested(crate::profile_xml::MAX_DEPTH))).is_some(),
+                changes(None, &deep, &rule).len(),
+            )
+        })
+        .expect("the read did not finish on a 1 MB stack (a stack overflow)");
+    assert!(deep, "3,000 levels are refused");
+    assert!(at_limit, "the limit itself still reads");
+    assert_eq!(named, 0);
+}

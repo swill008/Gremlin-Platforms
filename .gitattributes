@@ -7,6 +7,7 @@ native/crates/core/src/device_zip/testdata/** -text
 native/crates/core/src/library_profiles/testdata/** -text
 native/crates/core/src/device_pack/testdata/** -text
 native/crates/core/src/health/testdata/** -text
+native/crates/core/src/history/testdata/** -text
 native/crates/core/src/fingerprint/*.txt -text
 native/crates/core/src/osc_rows/** -text
 native/crates/core/src/pytext/*.txt -text

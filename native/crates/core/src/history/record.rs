@@ -41,6 +41,7 @@ impl History {
             writer: Mutex::new(None),
             stop: Arc::new(Event::new()),
             reads: Mutex::new(HashMap::new()),
+            replaced: Mutex::new(HashSet::new()),
             handle: Mutex::new(Handle::default()),
             handle_free: Condvar::new(),
             writer_thread: Mutex::new(None),

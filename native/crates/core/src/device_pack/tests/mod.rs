@@ -711,6 +711,7 @@ const ALL_ITEMS: [&str; 13] = [
 ];
 
 mod connections;
+mod damaged;
 mod flow_import;
 mod golden;
 mod import_core_fixes;
@@ -728,3 +729,19 @@ mod share_in;
 mod small_pieces;
 mod undo;
 mod window;
+
+/// The old program's profile after Restore Import (the saved answers: und1, und2, new1, new2)
+/// kept the device entry the import added; this program takes it out when nothing added since
+/// uses it (W3f, the lead's call; 08 S80), so the device list is as before the import. The
+/// recorded files stay as they are (frozen references): the comparison takes out their device
+/// list, which each profile before the import didn't have (`<devices/>`). They differ from
+/// their goldens on purpose.
+fn without_added_device(golden: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(golden);
+    let (Some(start), Some(end)) = (text.find("    <devices>\n"), text.find("    </devices>\n"))
+    else {
+        return golden.to_vec();
+    };
+    let end = end + "    </devices>\n".len();
+    format!("{}    <devices/>\n{}", &text[..start], &text[end..]).into_bytes()
+}

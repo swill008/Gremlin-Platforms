@@ -784,8 +784,16 @@ impl PackMembers {
         let raw = self.get(name).unwrap_or_default();
         let text = std::str::from_utf8(raw)
             .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))?;
-        crate::pyjson::parse(text)
-            .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))
+        let value = crate::pyjson::parse(text)
+            .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))?;
+        // The Library's limit, refused in F7's sentence, which the window shows as it is.
+        if nested_too_deep(&value) {
+            return Err(bad(
+                "pack",
+                &format!("{} (its {name})", crate::error::NESTED_TOO_DEEPLY_SENTENCE),
+            ));
+        }
+        Ok(value)
     }
 }
 
@@ -1142,7 +1150,16 @@ pub fn last_write_failure_notice_closed() -> String {
 /// The deepest nesting a document of a device file may have. The old reader went to 2998
 /// levels, but everything that walks the document after it (describe, import) goes one stack
 /// frame deeper for each, so a hostile file could end the program (A2-14). A module or wires
-/// file is a few levels deep.
+/// file is a few levels deep. The ONE limit of both readers of a device file: the Library's check
+/// ([`read_pack_problem`]) and the import window's ([`PackMembers::json`], as [`DevicePack::read`]
+/// reads each part).
+///
+/// Beside the profile reader's XML limit, [`crate::profile_xml::MAX_DEPTH`] (256, F7): both keep
+/// the walks that recurse once per level inside Windows' 1 MB main-thread stack, and both refuse,
+/// never overflow. They differ because each is sized for its own files: a device file's JSON parts
+/// are a few levels deep and 100 is the Library's refusal since A2-14, kept as it was; a profile's
+/// XML is up to 8 levels as the program writes it, and F7 set 256, well under the about 2,500
+/// levels that overflowed the stack. Neither is made from the other.
 const MAX_NESTING: usize = 100;
 
 /// Whether a JSON value nests more than [`MAX_NESTING`] levels (counted without recursion).

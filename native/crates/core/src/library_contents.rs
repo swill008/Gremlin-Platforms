@@ -487,13 +487,9 @@ fn bound_inputs(wires: &Doc) -> Bound {
         .filter_map(|block| parse_element(block.as_str()?).ok())
         .collect();
     library.iter_mut().for_each(canonical_ids);
-    let known: HashSet<String> = library
-        .iter()
-        .filter_map(|a| a.attribute("id"))
-        .map(str::to_owned)
-        .collect();
     let mut modes: Vec<String> = Vec::new();
-    let mut inputs: Vec<Input> = Vec::new();
+    let mut named: Vec<String> = Vec::new();
+    let mut nodes: Vec<Element> = Vec::new();
     for mode in list("modes") {
         let name = mode_name(mode);
         if !modes.contains(&name) {
@@ -501,25 +497,48 @@ fn bound_inputs(wires: &Doc) -> Bound {
         }
         let blocks = mode.get("inputs").and_then(Value::as_array);
         for block in blocks.into_iter().flatten().filter_map(Value::as_str) {
-            let Ok(node) = parse_element(block) else {
+            let Ok(mut node) = parse_element(block) else {
                 continue;
             };
-            let Ok(mut input) = read_input(&node) else {
-                continue;
-            };
-            // A connection to a box that isn't in the file does nothing.
-            for binding in &mut input.bindings {
-                binding.connections.retain(|c| known.contains(&c.to));
-            }
-            input.mode.clone_from(&name);
-            input.device_id = normalize_uuid(&input.device_id);
-            input.input_type = input.input_type.trim().to_lowercase();
-            if let Some(number) = python_int(&input.input_id) {
-                input.input_id = number.to_string();
-            }
-            input.osc_uid = input.osc_uid.map(|uid| uid.to_lowercase());
-            inputs.push(input);
+            canonical_ids(&mut node);
+            named.push(name.clone());
+            nodes.push(node);
         }
+    }
+    // F1-F3 (post-C batch 1): the one duplicate-id repair of every way in, on the blocks as
+    // read (the same file gives the same ids). The Library shows the file and changes nothing,
+    // so it is said once in the log.
+    let fresh = crate::flow::fresh_duplicate_ids(&mut nodes, &mut library);
+    let known: HashSet<String> = library
+        .iter()
+        .filter_map(|a| a.attribute("id"))
+        .map(str::to_owned)
+        .collect();
+    let mut inputs: Vec<Input> = Vec::new();
+    for (node, name) in nodes.iter().zip(named) {
+        let Ok(mut input) = read_input(node) else {
+            continue;
+        };
+        // A connection to a box that isn't in the file does nothing.
+        for binding in &mut input.bindings {
+            binding.connections.retain(|c| known.contains(&c.to));
+        }
+        input.mode.clone_from(&name);
+        input.device_id = normalize_uuid(&input.device_id);
+        input.input_type = input.input_type.trim().to_lowercase();
+        if let Some(number) = python_int(&input.input_id) {
+            input.input_id = number.to_string();
+        }
+        input.osc_uid = input.osc_uid.map(|uid| uid.to_lowercase());
+        inputs.push(input);
+    }
+    let profile = Profile {
+        inputs,
+        library,
+        ..Profile::default()
+    };
+    if let Some(line) = crate::profile_model::fresh_ids_report(&profile, &fresh) {
+        log::warn!(target: "system", "{line}");
     }
     let tree = wires.get("tree").and_then(Value::as_object);
     for name in tree.into_iter().flat_map(serde_json::Map::keys) {
@@ -535,11 +554,7 @@ fn bound_inputs(wires: &Doc) -> Bound {
     });
     Bound {
         modes: modes.collect(),
-        profile: Profile {
-            inputs,
-            library,
-            ..Profile::default()
-        },
+        profile,
     }
 }
 

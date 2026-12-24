@@ -212,6 +212,19 @@ fn ops_text() -> String {
 
 fn ops() -> ProfileModel {
     let mut model = ProfileModel::load(&ops_text(), None, &ctx()).unwrap();
+    // Run Command 9 stands for a box only Undo holds. A load keeps a box nothing reaches and no
+    // lane holds, in the first mode's lane (F4, post-C batch 1), so its lane is taken off here,
+    // in memory, as an edit would leave it, and the profile counts as saved as before.
+    let nine = model
+        .doc
+        .library
+        .iter()
+        .position(|a| a.attribute("id") == Some(fid(9).as_str()))
+        .unwrap();
+    crate::flow::set_lane(&mut model.doc.library[nine], None);
+    let text = model.xml_text();
+    model.set_saved(text);
+    model.load_warnings = LoadWarnings::default();
     python_ids(&mut model, 1);
     model
 }

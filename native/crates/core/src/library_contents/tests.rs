@@ -1000,3 +1000,51 @@ fn a_picture_replaced_under_the_same_name_changes_the_module_digest() {
     let (after, _) = stick_digests(&env, LEFT, BRACED, None);
     assert_ne!(after, before);
 }
+
+/// Post-C batch 1, F1-F3 on a Library file (a device file's wires read as a profile): two
+/// starts with one id (H1's damage, in two modes' input blocks) are both read, the second with
+/// a fresh id, so the box the first reaches is still a box a binding reaches; the lead's line
+/// goes to the log (the Library has no notice of its own). Old code: both starts kept one id.
+#[test]
+fn a_library_file_with_two_starts_of_one_id_reads_both() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let start = "aaaaaaaa-0000-4000-8000-000000000001";
+    let input = |n: u32| {
+        format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>{n}</input-id><binding id=\"{start}\"><behavior>button</behavior>\
+             <connect id=\"c{n}\" to=\"lib-{n}\"/></binding></input>"
+        )
+    };
+    let wires: Doc = serde_json::from_value(serde_json::json!({
+        "actions": (31..=32).map(|n| format!("<action id=\"lib-{n}\" type=\"zz\"/>")).collect::<Vec<_>>(),
+        "modes": [
+            {"name": "Default", "inputs": [input(31)]},
+            {"name": "Combat", "inputs": [input(32)]},
+        ],
+    }))
+    .unwrap();
+    let bound = bound_inputs(&wires);
+    let starts: Vec<&str> = bound
+        .profile
+        .inputs
+        .iter()
+        .map(|i| i.bindings[0].id.as_str())
+        .collect();
+    assert_eq!(starts[0], start);
+    assert_ne!(starts[1], start);
+    let graph = crate::flow::FlowGraph::of(&bound.profile);
+    for n in 31..=32 {
+        assert_eq!(
+            graph.starts_reaching(&format!("lib-{n}")).len(),
+            1,
+            "lib-{n}"
+        );
+    }
+    let line = "1 box or connection had the same id as another; it was given a new id and kept: \
+                Button 32 (Combat).";
+    assert!(crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .any(|l| l.contains(line)));
+}

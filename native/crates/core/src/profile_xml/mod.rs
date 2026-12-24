@@ -22,8 +22,11 @@ mod tests;
 #[cfg(test)]
 mod tests_v17;
 
-pub(crate) use read::{canonical_ids, read_input};
-pub use read::{is_old_layout, mode_warnings, parse_element, read, read_with_warnings};
+pub(crate) use read::{canonical_ids, read_input, OLD_VERSIONS};
+pub use read::{
+    is_new_layout, is_old_layout, mode_warnings, parse_element, read, read_with_fresh_ids,
+    read_with_warnings, MAX_DEPTH,
+};
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]
 pub use write::to_file_bytes;
@@ -37,6 +40,56 @@ pub const CURRENT_VERSION: u32 = 17;
 pub const READABLE_VERSIONS: [u32; 1] = [17];
 
 const BOM: char = '\u{feff}';
+
+/// What a load warning says the reader did (H9, the lead 2026-12-24): each warning declares its
+/// kind where it is made, so a new warning can't slip through unmarked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WarningKind {
+    /// The reader changed something to read the file (a fresh id, a mode made top-level, a
+    /// setting replaced): a save writes the change.
+    Repaired,
+    /// The reader left something of the file out (a connection, a mode listed twice).
+    Dropped,
+    /// What the file holds is kept as it is; the warning only says how it behaves.
+    Note,
+}
+
+/// A load warning: its text, said on screen, and its [`WarningKind`]. The only way to make one
+/// is [`LoadWarning::new`], which takes the kind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadWarning {
+    kind: WarningKind,
+    text: String,
+}
+
+impl LoadWarning {
+    pub fn new(kind: WarningKind, text: impl Into<String>) -> Self {
+        Self {
+            kind,
+            text: text.into(),
+        }
+    }
+
+    pub fn kind(&self) -> WarningKind {
+        self.kind
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// True when the reader repaired or dropped something: what was read is not what the file
+    /// holds.
+    pub fn changes_what_was_read(&self) -> bool {
+        self.kind != WarningKind::Note
+    }
+}
+
+impl std::fmt::Display for LoadWarning {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
 
 /// One piece of an element's content.
 #[derive(Debug, Clone, PartialEq, Eq)]

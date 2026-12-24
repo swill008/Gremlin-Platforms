@@ -135,8 +135,8 @@ impl HistoryFiles for FolderFiles {
         append_guarded(&self.area_path(area), text.as_bytes(), &SystemClock).map_err(io_of)
     }
 
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        write_bytes(&self.area_path(area), text.as_bytes())
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
+        write_bytes(&self.area_path(area), data)
     }
 
     fn remove_area(&self, area: &str) -> io::Result<()> {

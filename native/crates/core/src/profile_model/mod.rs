@@ -18,6 +18,8 @@ mod inputs;
 mod library;
 mod load;
 mod load_error;
+mod load_repair;
+pub(crate) use load_repair::fresh_ids_report;
 pub mod refusal;
 mod saved;
 mod snapshots;
@@ -34,6 +36,8 @@ pub mod validity;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_damaged;
 #[cfg(test)]
 mod tests_flow_edit;
 #[cfg(test)]
@@ -55,6 +59,7 @@ use crate::error::{GremlinError, Result};
 use crate::event::InputType;
 use crate::profile_xml::{self, input_element, parse_element, Element, Input, Node, Profile};
 
+pub use crate::profile_xml::{LoadWarning, WarningKind};
 pub use flow_edit::{box_name, box_name_or};
 pub use library_ops::{DraftId, ItemRef, VjoyInput, DRAFT_OUTDATED};
 pub use load_error::ProfileLoadError;
@@ -137,6 +142,10 @@ pub struct InputSnapshot {
 pub struct AddedInputs {
     pub keys: Vec<InputKey>,
     pub moved: Vec<(String, String)>,
+    /// What the duplicate-id repair of every way in did inside the blocks, in the lead's line
+    /// ([`crate::flow::fresh_ids_line`]), for the caller's notice (it is also logged once);
+    /// None when it did nothing (post-C batch 1, F1-F3).
+    pub fresh_line: Option<String>,
 }
 
 /// What a swap changed.
@@ -145,6 +154,40 @@ pub struct SwapResult {
     pub action_swaps: usize,
     pub input_swaps: usize,
     pub user_script_swaps: usize,
+}
+
+/// The load warnings of a model, in the order they were said (H9). A warning goes in only as a
+/// [`LoadWarning`], so each one is made with its [`WarningKind`]; its text is what the window
+/// shows ([`ProfileModel::load_warnings`]).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct LoadWarnings {
+    texts: Vec<String>,
+    kinds: Vec<WarningKind>,
+}
+
+impl LoadWarnings {
+    pub(crate) fn push(&mut self, warning: LoadWarning) {
+        self.texts.push(warning.text().to_owned());
+        self.kinds.push(warning.kind());
+    }
+
+    pub(crate) fn extend(&mut self, warnings: impl IntoIterator<Item = LoadWarning>) {
+        for warning in warnings {
+            self.push(warning);
+        }
+    }
+
+    pub(crate) fn texts(&self) -> &[String] {
+        &self.texts
+    }
+
+    pub(crate) fn all(&self) -> Vec<LoadWarning> {
+        self.kinds
+            .iter()
+            .zip(&self.texts)
+            .map(|(kind, text)| LoadWarning::new(*kind, text.clone()))
+            .collect()
+    }
 }
 
 /// The controls a stick has, by kind (`button`, `axis`, `hat`).
@@ -424,7 +467,7 @@ pub struct ProfileModel {
     outside: Arc<OutsideEdits>,
     saved_snapshot: Option<String>,
     unsaved_seen: Option<(u64, bool)>,
-    load_warnings: Vec<String>,
+    load_warnings: LoadWarnings,
     /// The file's read replaced characters it couldn't read ([`crate::file_text`]): a closed
     /// profile read that way is never written back.
     characters_replaced: bool,
@@ -573,8 +616,9 @@ fn normalize_input(input: &mut Input) {
 /// Takes out of the profile every connection (a start's or a box's) whose box the library doesn't
 /// have (05 S67, 04 S26): it is left out in memory, the file changes only at Save. The message
 /// counts the connections left out and names the inputs whose bindings held them ("Button 3
-/// (Default)"), a box no input reaches by its label; None when nothing was missing.
-fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
+/// (Default)"), a box no input reaches by its label; with how many were left out; None when
+/// nothing was missing.
+fn leave_out_missing_connections(doc: &mut Profile) -> Option<(usize, String)> {
     let known: HashSet<String> = doc
         .library
         .iter()
@@ -618,36 +662,9 @@ fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
     if total == 0 {
         return None;
     }
-    if !holders.is_empty() {
-        // The boxes are named by the controls whose bindings reach them (the box's own label when
-        // none does).
-        let graph = crate::flow::FlowGraph::of(doc);
-        for id in &holders {
-            let reaching = graph.starts_reaching(id);
-            if reaching.is_empty() {
-                let label = doc
-                    .library
-                    .iter()
-                    .find(|a| a.attribute("id") == Some(id.as_str()))
-                    .map(action_label)
-                    .unwrap_or_default();
-                if !names.contains(&label) {
-                    names.push(label);
-                }
-            }
-            for start in reaching {
-                let name = missing_control_name(
-                    &start.device,
-                    &start.input_type,
-                    &start.input_id,
-                    &start.mode,
-                );
-                if !names.contains(&name) {
-                    names.push(name);
-                }
-            }
-        }
-    }
+    // The boxes are named by the controls whose bindings reach them (the box's own label when
+    // none does).
+    load_repair::name_boxes(doc, &holders, &mut names);
     let (count, verb) = if total == 1 {
         (
             "1 connection to a box this profile doesn't have".to_owned(),
@@ -659,7 +676,10 @@ fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
             "were",
         )
     };
-    Some(format!("{count} {verb} left out: {}.", names.join(", ")))
+    Some((
+        total,
+        format!("{count} {verb} left out: {}.", names.join(", ")),
+    ))
 }
 
 /// "Button 3 (Default)": an input as the message names it.
@@ -708,21 +728,18 @@ fn parse_input(node: &Element, has_box: impl Fn(&str) -> bool) -> Result<Input> 
     Ok(input)
 }
 
-fn action_label(action: &Element) -> String {
-    action
-        .elements()
-        .find(|p| {
-            p.tag == "property"
-                && p.child("name").and_then(Element::text).as_deref() == Some("action-label")
-        })
-        .and_then(|p| p.child("value"))
-        .and_then(Element::text)
-        .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| action.attribute("type").unwrap_or_default().to_owned())
+/// The snapshot's actions and input read back on their own (the duplicate-id repair's report
+/// is not wanted: a check).
+fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
+    check_snapshot_mended(snapshot).map(|(library, input, _)| (library, input))
 }
 
-/// The snapshot's actions and input read back on their own.
-fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
+/// [`check_snapshot`], with the duplicate-id repair of every way in
+/// ([`crate::flow::fresh_duplicate_ids`], post-C batch 1 F1-F3; the same copy gives the same
+/// ids), and what it did.
+fn check_snapshot_mended(
+    snapshot: &InputSnapshot,
+) -> Result<(Vec<Element>, Input, crate::flow::FreshIds)> {
     let wrap = |e: GremlinError| match e {
         GremlinError::Profile(_) => e,
         other => {
@@ -755,9 +772,12 @@ fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     if profile_xml::is_old_layout(&node) || library.iter().any(profile_xml::is_old_layout) {
         return Err(GremlinError::old_layout());
     }
+    let mut node = node;
+    profile_xml::canonical_ids(&mut node);
+    let fresh = crate::flow::fresh_duplicate_ids(std::slice::from_mut(&mut node), &mut library);
     let input = parse_input(&node, |id| {
         library.iter().any(|a| a.attribute("id") == Some(id))
     })
     .map_err(wrap)?;
-    Ok((library, input))
+    Ok((library, input, fresh))
 }

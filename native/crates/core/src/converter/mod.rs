@@ -75,12 +75,18 @@ pub struct Unused {
     /// actions led anywhere." (16 S317; a named input is its name, else its control with its OSC uid
     /// when it has one).
     pub inputs: Vec<String>,
+    /// H9 (the lead, 2026-12-24): the notes the program's reader gave when it opened the
+    /// converted file (how something behaves; nothing was repaired or left out), as it says them.
+    pub notes: Vec<String>,
 }
 
 impl Unused {
     /// True when there is nothing to list.
     pub fn is_empty(&self) -> bool {
-        self.kept.is_empty() && self.left_out.is_empty() && self.inputs.is_empty()
+        self.kept.is_empty()
+            && self.left_out.is_empty()
+            && self.inputs.is_empty()
+            && self.notes.is_empty()
     }
 }
 
@@ -98,6 +104,8 @@ pub struct KeptByHand {
 pub enum ConvertError {
     /// The file is already in the new layout, or is not a file of this program.
     NotOldLayout,
+    /// A file in the new layout that says version 14, 15 or 16 (16 S279; Q3 F6).
+    AlreadyNewLayout(u32),
     Unreadable(String),
     CheckFailed(String),
 }
@@ -106,6 +114,9 @@ impl fmt::Display for ConvertError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotOldLayout => f.write_str("This file is not in the old layout."),
+            Self::AlreadyNewLayout(version) => {
+                f.write_str(&crate::error::already_new_layout_sentence(*version))
+            }
             Self::Unreadable(why) | Self::CheckFailed(why) => f.write_str(why),
         }
     }

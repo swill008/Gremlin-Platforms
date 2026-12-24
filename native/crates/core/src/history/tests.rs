@@ -1183,8 +1183,8 @@ impl HistoryFiles for Counting {
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
         self.inner.append_area(area, text)
     }
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        self.inner.write_area(area, text)
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
+        self.inner.write_area(area, data)
     }
     fn remove_area(&self, area: &str) -> io::Result<()> {
         self.inner.remove_area(area)
@@ -1316,3 +1316,6 @@ fn norm_keeps_its_result_after_the_move() {
     assert_eq!(helpers::norm(None), "");
     assert_eq!(helpers::id_of(Some(&json!("{AB-12}"))), "ab12");
 }
+
+/// The damaged-file study's History faults (Q3b H1-H3).
+mod damaged;

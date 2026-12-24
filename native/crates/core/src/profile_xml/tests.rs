@@ -516,7 +516,10 @@ fn unknown_sections_go_and_namespaces_are_written_as_elementtree_does() {
 #[test]
 fn mode_load_warnings_are_the_ones_python_returns() {
     let text = |modes: &str| format!("<profile version=\"17\"><modes>{modes}</modes></profile>");
-    let warnings = |modes: &str| read_with_warnings(&text(modes)).unwrap().1;
+    let warnings = |modes: &str| -> Vec<String> {
+        let (_, said) = read_with_warnings(&text(modes)).unwrap();
+        said.iter().map(|w| w.text().to_owned()).collect()
+    };
     assert_eq!(
         warnings("<mode>A</mode><mode>A</mode><mode> </mode><mode></mode><mode>B</mode>"),
         [
@@ -544,4 +547,28 @@ fn mode_load_warnings_are_the_ones_python_returns() {
     let looped = warnings("<mode parent=\"B\">A</mode><mode parent=\"A\">B</mode>");
     assert_eq!(looped.len(), 1, "{looped:?}");
     assert!(looped[0].contains("makes a loop of parents"), "{looped:?}");
+}
+
+/// H9: each mode warning says what the reader did: a mode left out or listed once less is
+/// dropped; Default added, or a parent the reader can't use, is a repair.
+#[test]
+fn mode_load_warnings_declare_their_kind() {
+    let kinds = |modes: &str| -> Vec<WarningKind> {
+        let text = format!("<profile version=\"17\"><modes>{modes}</modes></profile>");
+        let (_, said) = read_with_warnings(&text).unwrap();
+        said.iter().map(LoadWarning::kind).collect()
+    };
+    assert_eq!(
+        kinds("<mode>A</mode><mode>A</mode><mode> </mode>"),
+        [WarningKind::Dropped, WarningKind::Dropped]
+    );
+    assert_eq!(kinds(""), [WarningKind::Repaired]);
+    assert_eq!(
+        kinds("<mode>A</mode><mode parent=\"Nope\">B</mode>"),
+        [WarningKind::Repaired]
+    );
+    assert_eq!(
+        kinds("<mode parent=\"B\">A</mode><mode parent=\"A\">B</mode>"),
+        [WarningKind::Repaired]
+    );
 }

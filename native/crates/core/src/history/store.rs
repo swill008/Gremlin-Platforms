@@ -40,6 +40,7 @@ impl History {
         let from = start.saturating_sub(TAIL);
         let Some(mut data) = self.files.read_area_from(area, from) else {
             reads.remove(&key);
+            lock(&self.replaced).remove(area);
             return Vec::new();
         };
         if start > 0 {
@@ -64,7 +65,7 @@ impl History {
         // again, with what comes after it, next time.
         let whole = data.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
         self.parsed.fetch_add(whole as u64, Ordering::Relaxed);
-        found.extend(history_parse(&String::from_utf8_lossy(&data[..whole])));
+        found.extend(self.parse_read(area, &data[..whole], start == 0));
         let offset = start + whole;
         let mut tail = data[whole.saturating_sub(TAIL)..whole].to_vec();
         if start > 0 && tail.len() < TAIL {
@@ -92,22 +93,58 @@ impl History {
     /// The file read whole, into new objects the caller may change (`fresh`).
     pub(super) fn lines_fresh(&self, area: &str) -> Vec<Entry> {
         match self.files.read_area(area) {
-            Some(data) => history_parse(&String::from_utf8_lossy(&data)),
-            None => Vec::new(),
+            Some(data) => self.parse_read(area, &data, true),
+            None => {
+                lock(&self.replaced).remove(area);
+                Vec::new()
+            }
         }
     }
 
-    /// Every entry (of one area, or all), newest first.
+    /// `history_parse` of whole lines read from an area file, noting whether a byte that isn't
+    /// UTF-8 had to be replaced (H2; one log line when a file first reads so). `from_start`: the
+    /// file is read from its beginning, so a clean read clears the note.
+    fn parse_read(&self, area: &str, data: &[u8], from_start: bool) -> Vec<Entry> {
+        let text = String::from_utf8_lossy(data);
+        let mut marks = lock(&self.replaced);
+        if matches!(text, std::borrow::Cow::Owned(_)) {
+            if marks.insert(area.to_owned()) {
+                log::warn!(
+                    "History: {}: {}",
+                    self.files.area_file(area),
+                    crate::error::CHARACTERS_REPLACED_SENTENCE
+                );
+            }
+        } else if from_start {
+            marks.remove(area);
+        }
+        drop(marks);
+        history_parse(&text)
+    }
+
+    /// The lead's H2 words, "the F8 warning on read": the shared sentence
+    /// ([`crate::error::CHARACTERS_REPLACED_SENTENCE`]) when a History file was last read with a
+    /// byte that isn't UTF-8 replaced, for the History window to show; None when none was.
+    pub fn read_warning(&self) -> Option<&'static str> {
+        (!lock(&self.replaced).is_empty()).then_some(crate::error::CHARACTERS_REPLACED_SENTENCE)
+    }
+
+    /// Every entry (of one area, or all), newest first. An id two entries have is given anew to
+    /// each later one (H1, [`fresh_repeated_ids`]), across all the areas, so every listing and
+    /// every lookup by id agree.
     pub fn entries(&self, area: Option<&str>) -> Vec<Entry> {
         self.settle();
         let mut found: Vec<Entry> = Vec::new();
-        match area {
-            Some(a) => found.extend(self.lines(a)),
-            None => {
-                for (a, _) in AREAS {
-                    found.extend(self.lines(a));
-                }
+        let mut areas: Vec<(&str, Vec<Entry>)> =
+            AREAS.iter().map(|(a, _)| (*a, self.lines(a))).collect();
+        fresh_repeated_ids(&mut areas);
+        for (a, lines) in areas {
+            if area.is_none_or(|want| want == a) {
+                found.extend(lines);
             }
+        }
+        if let Some(other) = area.filter(|a| !is_area(a)) {
+            found.extend(self.lines(other));
         }
         found.sort_by(|a, b| at_of(b).total_cmp(&at_of(a)));
         found
@@ -181,12 +218,26 @@ impl History {
     pub fn prune_with(&self, oldest: f64, limit: Limit) -> Result<(), PruneError> {
         let mut needed: HashSet<String> = lock(&self.kept_now).clone();
         let _w = lock(&self.write);
+        // The lines the clean-up couldn't read are kept (H3), and the kept files they name too.
+        let mut unread: Vec<String> = Vec::new();
         for (area, _) in AREAS {
             let Some(data) = self.files.read_area(area) else {
                 continue;
             };
-            let text_before = String::from_utf8_lossy(&data).into_owned();
-            match prune_area(&text_before, oldest, limit) {
+            let (step, lines) = prune_area_keeping(&data, oldest, limit);
+            match lines.len() {
+                0 => {}
+                1 => log::warn!(
+                    "History: 1 line in {} couldn't be read; it was kept.",
+                    self.files.area_file(area)
+                ),
+                n => log::warn!(
+                    "History: {n} lines in {} couldn't be read; they were kept.",
+                    self.files.area_file(area)
+                ),
+            }
+            unread.extend(lines);
+            match step {
                 PruneStep::Same(refs) => needed.extend(refs),
                 PruneStep::Write(text, refs) => {
                     self.files.write_area(area, &text).map_err(PruneError::Os)?;
@@ -196,7 +247,7 @@ impl History {
             }
         }
         for (name, _) in self.files.kept_list() {
-            if !needed.contains(&name) {
+            if !needed.contains(&name) && !unread.iter().any(|line| line.contains(&name)) {
                 let _ = self.files.kept_remove(&name);
             }
         }
@@ -262,7 +313,7 @@ impl History {
                     };
                     let file = format!("{area}.jsonl");
                     let result = match clear_area(&String::from_utf8_lossy(&data))? {
-                        Some(text) => self.files.write_area(area, &text),
+                        Some(text) => self.files.write_area(area, text.as_bytes()),
                         None => self.files.remove_area(area),
                     };
                     if let Err(e) = result {
@@ -324,5 +375,40 @@ impl History {
                 bytes,
             )
         })
+    }
+}
+
+/// H1 (the lead: "the same fresh-id rule on read, so Restore always acts on the row it shows";
+/// 08 S28, S38): in file order (the areas in [`AREAS`] order, each file oldest first) the first
+/// entry with an id keeps it, and each later one is given a fresh id. The fresh id is made from
+/// the id, the area and a number counted up until it is free, so every read gives the same one
+/// and the window's row and its Restore find the same entry. Nothing is written back.
+fn fresh_repeated_ids(areas: &mut [(&str, Vec<Entry>)]) {
+    let mut taken: HashSet<String> = areas
+        .iter()
+        .flat_map(|(_, lines)| lines.iter().map(|e| str_of(e, "id").to_string()))
+        .collect();
+    let mut seen: HashSet<String> = HashSet::new();
+    for (area, lines) in areas.iter_mut() {
+        for entry in lines.iter_mut() {
+            let id = str_of(entry, "id").to_string();
+            if id.is_empty() || seen.insert(id.clone()) {
+                continue;
+            }
+            let mut n: u64 = 2;
+            let fresh = loop {
+                let mut h = Sha1::new();
+                h.update(format!("{id}\n{area}\n{n}"));
+                let mut made = hex::encode(h.finalize());
+                made.truncate(32);
+                if !taken.contains(&made) {
+                    break made;
+                }
+                n += 1;
+            };
+            taken.insert(fresh.clone());
+            seen.insert(fresh.clone());
+            entry.insert("id".into(), fresh.into());
+        }
     }
 }

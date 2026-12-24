@@ -53,6 +53,12 @@ pub struct Plan {
     pub osc_target_moves: BTreeMap<String, String>,
     /// The Send OSC targets neither here nor in the file, by name.
     pub lost_osc_targets: Vec<String>,
+    /// How many of the file's boxes the import brings (P1's line counts only these).
+    pub file_boxes: usize,
+    /// The boxes that had the id of a box before them in the file and were given a fresh one
+    /// (P1): `(id_key of the fresh id, the box's name)`, in file order. Nothing reaches them: the
+    /// load's one rule keeps each (a lane of its own stays; with none, the first mode's lane).
+    pub fresh_boxes: Vec<(String, String)>,
 }
 
 impl Plan {
@@ -254,6 +260,9 @@ pub struct WiresUndo {
     pub osc_targets: Vec<String>,
     /// The import put the device in the profile's device list: it wasn't there.
     pub remembered: bool,
+    /// The boxes the import kept in a lane with nothing reaching them (P1's boxes given new ids),
+    /// as the profile holds them: Restore Import takes them out too (rv4-S1).
+    pub kept_boxes: Vec<String>,
 }
 
 /// What Restore Import needs to put a replaced input back.

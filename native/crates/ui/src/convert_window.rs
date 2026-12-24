@@ -516,6 +516,8 @@ impl ConvertFiles {
         for input in &unused.inputs {
             out.push(input.clone());
         }
+        // H9: what the program's reader noted when it opened the converted file, as it says it.
+        out.extend(unused.notes.iter().cloned());
         out
     }
 

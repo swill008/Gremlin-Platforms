@@ -1,0 +1,631 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Damaged files (the damaged-file study, findings/q3-damaged-files.md; post-C batch 1): each
+//! test opens the study's smallest file for its fault. The lead's rule: "nothing is lost or
+//! changed silently".
+
+use super::*;
+use crate::device_pack::xml_error::{plain_read_reason, FileKind};
+use crate::error::NESTED_TOO_DEEPLY_SENTENCE;
+use crate::flow::xml::{connections_of, lane_of};
+use crate::profile_xml::{Binding, MAX_DEPTH};
+
+/// What a file that didn't open says: the load's own text and the window's sentence.
+fn refusal(text: &str) -> (String, String) {
+    let error = ProfileModel::load_python(text, None, &LoadContext::default())
+        .expect_err("the file is refused");
+    let window = plain_read_reason(FileKind::Profile, &error.to_string());
+    (error.detail().to_owned(), window)
+}
+
+/// A version 17 profile whose one box holds `levels` nested `<n>` elements (the root is level
+/// 1, `<library>` 2, the box 3).
+fn nested(levels: usize) -> String {
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs/><settings>\
+         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+         </settings><library><action id=\"33333333-3333-4333-8333-333333333333\" \
+         type=\"description\"><lane mode=\"Default\"/>{}{}</action></library><modes>\
+         <mode>Default</mode></modes><scripts/><devices/></profile>",
+        "<n>".repeat(levels),
+        "</n>".repeat(levels)
+    )
+}
+
+/// Runs `f` on a thread with Windows' main-thread stack (1 MB, the program sets no other size).
+/// The wait is a hang backstop only: a stack overflow under Wine never returns.
+fn on_a_1_mb_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    crate::threads::on_stack_of(1 << 20, std::time::Duration::from_secs(120), f)
+        .expect("the read did not finish on a 1 MB stack (a stack overflow)")
+}
+
+/// F7 (H12, 3,000 levels in one box): the reader refuses the file with "This file is nested
+/// too deeply to read." on Windows' 1 MB main-thread stack, and the window says that sentence;
+/// it never overflows the stack. Old code: the thread overflowed at about 2,500 levels.
+#[test]
+fn a_file_nested_too_deeply_is_refused_on_a_1_mb_stack() {
+    let (detail, window, read) = on_a_1_mb_stack(|| {
+        let text = include_str!("testdata/q3_h12_deep_nesting_3000.xml");
+        let (detail, window) = refusal(text);
+        (
+            detail,
+            window,
+            profile_xml::read(text).unwrap_err().to_string(),
+        )
+    });
+    assert_eq!(detail, "This file is nested too deeply to read.");
+    assert_eq!(window, "This file is nested too deeply to read.");
+    assert_eq!(read, NESTED_TOO_DEEPLY_SENTENCE);
+}
+
+/// F7: the limit is [`MAX_DEPTH`] levels: a file that deep opens, is saved and opens again on a
+/// 1 MB stack; one level more is refused.
+#[test]
+fn a_file_at_the_depth_limit_opens_and_one_level_more_is_refused() {
+    let (saved, refused) = on_a_1_mb_stack(|| {
+        let deepest = nested(MAX_DEPTH - 3);
+        let model = ProfileModel::load(&deepest, None, &LoadContext::default()).unwrap();
+        let saved = model.xml_text();
+        let again = ProfileModel::load(&saved, None, &LoadContext::default()).unwrap();
+        assert_eq!(again.xml_text(), saved);
+        (saved, refusal(&nested(MAX_DEPTH - 2)).0)
+    });
+    // The innermost is written empty, `<n/>`.
+    assert_eq!(
+        saved.matches("<n>").count() + saved.matches("<n/>").count(),
+        MAX_DEPTH - 3
+    );
+    assert_eq!(refused, NESTED_TOO_DEEPLY_SENTENCE);
+}
+
+/// F6, the reader's side (H6: a version 17 body that says version 16): opening it says "This
+/// file says version 16 but is already in the new layout." (the one sentence the converter
+/// says too), not the old-layout sentence, and the window shows it; the file is byte-identical
+/// afterwards. Old code: "This file uses the old layout. Update it to open it.".
+#[test]
+fn a_new_layout_file_that_says_version_16_is_named_so_and_left_as_it_is() {
+    let bytes = include_bytes!("testdata/q3_h6_v17_marked_16.xml");
+    let dir = std::env::temp_dir().join(format!("gremlin-q3-h6-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("h6.xml");
+    std::fs::write(&path, bytes).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    let (detail, window) = refusal(&text);
+    let sentence = crate::error::already_new_layout_sentence(16);
+    assert_eq!(
+        sentence,
+        "This file says version 16 but is already in the new layout."
+    );
+    assert_eq!(detail, sentence);
+    assert_eq!(window, sentence);
+    let read = profile_xml::read(&text).unwrap_err();
+    assert!(!read.is_old_layout(), "{read}");
+    assert_eq!(read.to_string(), sentence);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// F6: a file that says 14, 15 or 16 with the old shape, or with neither shape, is still the
+/// old layout; a box's `<connect>` or `<lane>` is the new shape as much as a `<binding>` is.
+#[test]
+fn only_the_new_shape_without_the_old_one_gets_the_new_layout_sentence() {
+    let old_list = "<inputs><input><device-id>d</device-id><input-type>button</input-type>\
+        <mode>Default</mode><input-id>1</input-id><action-configuration>\
+        <root-action>r</root-action><behavior>button</behavior></action-configuration>\
+        <binding id=\"s\"><behavior>button</behavior></binding></input></inputs>";
+    for text in [
+        "<profile version=\"16\"><inputs/><library/></profile>".to_owned(),
+        format!("<profile version=\"15\">{old_list}</profile>"),
+    ] {
+        let error = profile_xml::read(&text).unwrap_err();
+        assert!(error.is_old_layout(), "{text}: {error}");
+    }
+    for (version, library) in [
+        (
+            14,
+            "<action id=\"a\" type=\"x\"><lane mode=\"Default\"/></action>",
+        ),
+        (
+            15,
+            "<action id=\"a\" type=\"x\"><connect id=\"c\" to=\"a\"/></action>",
+        ),
+    ] {
+        let text = format!("<profile version=\"{version}\"><library>{library}</library></profile>");
+        let error = profile_xml::read(&text).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            crate::error::already_new_layout_sentence(version),
+            "{text}"
+        );
+    }
+}
+
+fn load(text: &str) -> ProfileModel {
+    ProfileModel::load(text, None, &LoadContext::default()).unwrap()
+}
+
+/// The saved text opens with no load warning and saves the same again (the mend is in the
+/// file now; the study's `save:unstable` is gone).
+fn assert_stable(saved: &str) {
+    let again = load(saved);
+    assert!(
+        again.load_warnings().is_empty(),
+        "{:?}",
+        again.load_warnings()
+    );
+    assert_eq!(again.xml_text(), saved);
+}
+
+const BOX_A: &str = "bbbbbbbb-0000-4000-8000-00000000000a";
+const BOX_B: &str = "bbbbbbbb-0000-4000-8000-00000000000b";
+const START: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+/// F1 (H1: two starts with one id, start 1 to box A, start 2 to box B): both are kept, the
+/// second start gets a fresh id, and the load says so in one line. Old code: no warning, and
+/// the save left box A out with start 1's connection.
+#[test]
+fn two_starts_with_one_id_are_both_kept_and_said_once() {
+    let model = load(include_str!("testdata/q3_h1_two_starts_one_id.xml"));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+          Button 2 (Default)."
+        ]
+    );
+    let starts: Vec<&Binding> = model
+        .document()
+        .inputs
+        .iter()
+        .flat_map(|i| &i.bindings)
+        .collect();
+    assert_eq!(starts[0].id, START);
+    assert_ne!(starts[1].id, START);
+    assert_eq!(starts[1].connections[0].from, starts[1].id);
+    let saved = model.xml_text();
+    for id in [BOX_A, BOX_B] {
+        assert!(saved.contains(&format!("<action id=\"{id}\"")), "{saved}");
+        assert!(saved.contains(&format!("to=\"{id}\"")), "{saved}");
+    }
+    assert_stable(&saved);
+}
+
+/// F2 (H2: start S to box A, and a box whose id is also S, with a connection to box B and a
+/// lane): the box gets a fresh id and everything is kept. Old code: box A was left out at save.
+#[test]
+fn a_box_with_a_starts_id_gets_a_fresh_id_and_the_starts_boxes_stay() {
+    let model = load(include_str!("testdata/q3_h2_box_with_a_starts_id.xml"));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+          Description."
+        ]
+    );
+    let doc = model.document();
+    assert_eq!(doc.inputs[0].bindings[0].id, START);
+    assert_eq!(doc.library.len(), 3);
+    let moved = &doc.library[1];
+    assert_ne!(moved.attribute("id"), Some(START));
+    assert!(lane_of(moved).is_some());
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_A}\"")),
+        "{saved}"
+    );
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_B}\"")),
+        "{saved}"
+    );
+    assert!(saved.contains(&format!("to=\"{BOX_B}\"")), "{saved}");
+    assert_eq!(saved.matches(START).count(), 1, "{saved}");
+    assert_stable(&saved);
+}
+
+/// F3 (H3: box A holds a connection to box B and, with the same id, one to a missing box):
+/// the second gets a fresh id, and only the dangling one is left out. Old code: the connection
+/// to B was removed, B was left out at save and the dangling one was written.
+#[test]
+fn only_the_dangling_one_of_two_connections_with_one_id_is_left_out() {
+    let model = load(include_str!(
+        "testdata/q3_h3_same_connect_id_one_dangling.xml"
+    ));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+             Button 1 (Default).",
+            "1 connection to a box this profile doesn't have was left out: Button 1 (Default)."
+        ]
+    );
+    let a = model.document().action(BOX_A).unwrap();
+    let to: Vec<String> = connections_of(a).into_iter().map(|c| c.to).collect();
+    assert_eq!(to, [BOX_B]);
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_B}\"")),
+        "{saved}"
+    );
+    assert!(!saved.contains("dddddddd"), "{saved}");
+    assert_stable(&saved);
+}
+
+/// F1-F3: the connections that name a box given a fresh id follow it (a `to` names only a box);
+/// a start's repeated connection id gets a fresh one too; the plural line names each control
+/// once. A `<lane binding>` names the start and stays with it.
+#[test]
+fn connections_follow_a_box_given_a_fresh_id_and_a_starts_repeated_connection_id_moves() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let text = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{stick}\
+         </device-id><input-type>button</input-type><mode>Default</mode><input-id>4</input-id>\
+         <binding id=\"s\"><behavior>button</behavior><connect id=\"c1\" to=\"x\"/>\
+         <connect id=\"c1\" to=\"y\"/></binding></input></inputs><settings>\
+         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05\
+         </macro-default-delay></settings><library>\
+         <action id=\"x\" type=\"zz\"><connect id=\"c2\" point=\"out\" to=\"s\"/></action>\
+         <action id=\"s\" type=\"zz\"/><action id=\"y\" type=\"zz\"/>\
+         <action id=\"w\" type=\"zz\"><lane mode=\"Default\" binding=\"s\"/></action>\
+         </library><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+    );
+    let model = load(&text);
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "2 boxes or connections had the same id as others; they were given new ids and kept: \
+          Button 4 (Default)."
+        ]
+    );
+    let doc = model.document();
+    let start = &doc.inputs[0].bindings[0];
+    assert_eq!(start.id, "s");
+    assert_eq!(start.connections[0].id, "c1");
+    assert_ne!(start.connections[1].id, "c1");
+    let moved = doc.library[1].attribute("id").unwrap().to_owned();
+    assert_ne!(moved, "s");
+    let x = connections_of(doc.action("x").unwrap());
+    assert_eq!(x[0].to, moved);
+    assert_eq!(
+        lane_of(doc.action("w").unwrap())
+            .unwrap()
+            .binding
+            .as_deref(),
+        Some("s")
+    );
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{moved}\"")),
+        "{saved}"
+    );
+    assert_stable(&saved);
+}
+
+/// F4 (H4: a start's only connection names a missing box, and the boxes A -> B have no lane):
+/// A and B are kept, A in the first mode's lane with no binding (16 S316's form) and B after
+/// it, and the missing-connection line says the boxes were kept. Old code: the line named only
+/// the connection, and the save left A and B out.
+#[test]
+fn boxes_a_broken_connection_cut_off_are_kept_and_named() {
+    let mut model = load(include_str!(
+        "testdata/q3_h4_broken_connection_cuts_off_boxes.xml"
+    ));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 connection to a box this profile doesn't have was left out: Button 1 (Default). \
+          The boxes it cut off were kept: Description, Description."
+        ]
+    );
+    let doc = model.document();
+    let lane = lane_of(doc.action(BOX_A).unwrap()).unwrap();
+    assert_eq!((lane.mode.as_str(), lane.binding), ("Default", None));
+    assert!(lane_of(doc.action(BOX_B).unwrap()).is_none());
+    let saved = model.xml_text();
+    for id in [BOX_A, BOX_B] {
+        assert!(saved.contains(&format!("<action id=\"{id}\"")), "{saved}");
+    }
+    assert!(!saved.contains("dddddddd"), "{saved}");
+    assert!(!model.has_unsaved_changes());
+    assert_stable(&saved);
+}
+
+/// F4 (H5: one box, no lane, nothing reaches it, no broken connection): it is kept in the first
+/// mode's lane and named in a line of its own. Old code: no word, and the save left it out.
+#[test]
+fn a_box_nothing_reaches_without_a_lane_is_kept_and_named() {
+    let model = load(include_str!(
+        "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+    ));
+    assert_eq!(
+        model.load_warnings(),
+        ["1 box that nothing reaches was kept: Description."]
+    );
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_A}\"")),
+        "{saved}"
+    );
+    assert!(saved.contains("<lane mode=\"Default\"/>"), "{saved}");
+    assert_stable(&saved);
+}
+
+/// F4: the plural forms; a loop of boxes nothing reaches gets one lane (its first box, in
+/// library order); the lane is the profile's FIRST mode.
+#[test]
+fn several_cut_off_boxes_and_a_loop_of_them_are_kept_with_one_lane_each_part() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let library = "<action id=\"p\" type=\"zz\"><connect id=\"c1\" point=\"out\" to=\"q\"/>\
+                   </action><action id=\"q\" type=\"zz\"><connect id=\"c2\" point=\"out\" \
+                   to=\"p\"/></action><action id=\"r\" type=\"zz\"/>";
+    let text = |inputs: &str| {
+        format!(
+            "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs><settings>\
+             <startup-mode>Last Active</startup-mode><macro-default-delay>0.05\
+             </macro-default-delay></settings><library>{library}</library><modes>\
+             <mode>Combat</mode><mode>Default</mode></modes><scripts/><devices/></profile>"
+        )
+    };
+    let model = load(&text(""));
+    assert_eq!(
+        model.load_warnings(),
+        ["3 boxes that nothing reaches were kept: zz, zz, zz."]
+    );
+    let doc = model.document();
+    let laned: Vec<&str> = ["p", "q", "r"]
+        .into_iter()
+        .filter(|id| lane_of(doc.action(id).unwrap()).is_some())
+        .collect();
+    assert_eq!(laned, ["p", "r"]);
+    assert_eq!(lane_of(doc.action("p").unwrap()).unwrap().mode, "Combat");
+    assert_stable(&model.xml_text());
+    let broken = format!(
+        "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+         </mode><input-id>5</input-id><binding id=\"s\"><behavior>button</behavior>\
+         <connect id=\"c3\" to=\"gone\"/><connect id=\"c4\" to=\"gone2\"/></binding></input>"
+    );
+    let model = load(&text(&broken));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "2 connections to boxes this profile doesn't have were left out: Button 5 (Default). \
+          The boxes they cut off were kept: zz, zz, zz."
+        ]
+    );
+    assert_stable(&model.xml_text());
+}
+
+/// F1-F3, the lead's call: two boxes with one id stay refused, even when a start has that id
+/// too (the repair leaves such an id alone, so the load still refuses it).
+#[test]
+fn two_boxes_with_one_id_are_still_refused_even_when_a_start_has_it() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let text = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{stick}\
+         </device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"s\"><behavior>button</behavior><connect id=\"c\" to=\"s\"/></binding>\
+         </input></inputs><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><library>\
+         <action id=\"s\" type=\"zz\"/><action id=\"s\" type=\"zz\"/></library><modes>\
+         <mode>Default</mode></modes><scripts/><devices/></profile>"
+    );
+    let error = ProfileModel::load(&text, None, &LoadContext::default())
+        .err()
+        .map(|e| e.to_string());
+    assert_eq!(
+        error.as_deref(),
+        Some("Duplicate library action entry with id 's'")
+    );
+}
+
+/// The process log's lines that hold `text` (lines from every test: only distinctive text).
+fn logged(text: &str) -> bool {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .any(|l| l.contains(text))
+}
+
+/// F1-F3 on a kept copy (Restore, Undo of a removal: `put_input`): two starts with one id in the
+/// copy (H1's damage, in one input) are both put back, the second with a fresh id, and the
+/// lead's line goes to the log (a kept copy has no notice of its own). Old code: both starts
+/// kept one id, so the save left the first start's box out.
+#[test]
+fn a_kept_copy_with_two_starts_of_one_id_puts_both_back() {
+    // The test log records from its first use: before the code under test logs (alone too).
+    crate::log::tests::test_log();
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let mut model = load(include_str!(
+        "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+    ));
+    let key = InputKey::new(stick, InputType::JoystickButton, 17, "Default");
+    let start = |n: u32| {
+        format!(
+            "<binding id=\"{START}\"><behavior>button</behavior><connect id=\"c{n}\" \
+             to=\"kept-{n}\"/></binding>"
+        )
+    };
+    let snapshot = InputSnapshot {
+        input: format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>17</input-id>{}{}</input>",
+            start(1),
+            start(2)
+        ),
+        actions: (1..=2)
+            .map(|n| format!("<action id=\"kept-{n}\" type=\"zz\"/>"))
+            .collect(),
+    };
+    model.put_input(&key, Some(&snapshot), false).unwrap();
+    let ids: Vec<String> = model
+        .input(&key)
+        .unwrap()
+        .bindings
+        .iter()
+        .map(|b| b.id.clone())
+        .collect();
+    assert_eq!(ids[0], START);
+    assert_ne!(ids[1], START);
+    let saved = model.xml_text();
+    for n in 1..=2 {
+        assert!(
+            saved.contains(&format!("<action id=\"kept-{n}\"")),
+            "{saved}"
+        );
+    }
+    assert!(logged(
+        "1 box or connection had the same id as another; it was given a new id and kept: \
+         Button 17 (Default)."
+    ));
+}
+
+/// F1-F3 on the blocks a Device Pack, a Library copy or a control API import adds
+/// (`add_inputs`): two starts with one id and a box with that id too (H1's and H2's damage)
+/// are all added, the later ones with fresh ids, and the lead's line comes back for the
+/// import's notice and is logged once. Old code: the two starts kept one id (both got the same new one), so the
+/// save left the first start's box out.
+#[test]
+fn added_blocks_with_two_starts_of_one_id_and_a_box_of_that_id_keep_them_all() {
+    // The test log records from its first use: before the code under test logs (alone too).
+    crate::log::tests::test_log();
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let mut model = load(include_str!(
+        "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+    ));
+    let input = |n: u32| {
+        format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>{n}</input-id><binding id=\"{START}\"><behavior>button</behavior>\
+             <connect id=\"c{n}\" to=\"added-{n}\"/></binding></input>"
+        )
+    };
+    let actions: Vec<String> = (21..=22)
+        .map(|n| format!("<action id=\"added-{n}\" type=\"zz\"/>"))
+        .chain([format!(
+            "<action id=\"{START}\" type=\"zz\"><lane mode=\"Default\"/></action>"
+        )])
+        .collect();
+    let added = model
+        .add_inputs(stick, &[input(21), input(22)], &actions, &HashSet::new())
+        .unwrap();
+    let starts: Vec<String> = added
+        .keys
+        .iter()
+        .map(|key| model.input(key).unwrap().bindings[0].id.clone())
+        .collect();
+    assert_ne!(starts[0], starts[1]);
+    let saved = model.xml_text();
+    for n in 21..=22 {
+        assert!(
+            saved.contains(&format!("<action id=\"added-{n}\"")),
+            "{saved}"
+        );
+    }
+    assert_eq!(saved.matches("type=\"zz\"").count(), 3, "{saved}");
+    assert_eq!(
+        added.fresh_line.as_deref(),
+        Some(
+            "2 boxes or connections had the same id as others; they were given new ids and \
+             kept: Button 22 (Default), zz."
+        )
+    );
+    assert!(logged(added.fresh_line.as_deref().unwrap()));
+}
+
+/// N3 (ids are canonical on every way in): the duplicate-id repair's fresh ids come from the
+/// file, so two opens of one damaged file give the same ids, and so do two reads of one kept
+/// copy or one set of added blocks. Before (random fresh ids) each open gave others.
+#[test]
+fn two_opens_of_a_damaged_file_give_the_same_ids() {
+    for text in [
+        include_str!("testdata/q3_h1_two_starts_one_id.xml"),
+        include_str!("testdata/q3_h2_box_with_a_starts_id.xml"),
+        include_str!("testdata/q3_h3_same_connect_id_one_dangling.xml"),
+    ] {
+        let (first, second) = (load(text), load(text));
+        assert!(!first.load_warnings().is_empty());
+        assert_eq!(first.xml_text(), second.xml_text());
+    }
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let copy = InputSnapshot {
+        input: format!(
+            "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+             </mode><input-id>18</input-id><binding id=\"{START}\"><behavior>button</behavior>\
+             </binding><binding id=\"{START}\"><behavior>button</behavior></binding></input>"
+        ),
+        actions: Vec::new(),
+    };
+    let ids = || {
+        check_snapshot(&copy)
+            .unwrap()
+            .1
+            .bindings
+            .iter()
+            .map(|b| b.id.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_ne!(ids()[0], ids()[1]);
+    assert_eq!(ids(), ids());
+}
+
+/// H9 (the lead, 2026-12-24): W1's load warnings declare their kind where they are made, so the
+/// converter's read-back blocks on each of them: the fresh ids (H1) and boxes kept with a lane
+/// (H5) are repairs, a connection left out (H3, and H4 with the boxes it cut off) is a drop.
+#[test]
+fn the_damaged_file_warnings_declare_their_kind() {
+    let kinds = |text: &str| -> Vec<WarningKind> {
+        load(text)
+            .load_warnings_with_kinds()
+            .iter()
+            .map(LoadWarning::kind)
+            .collect()
+    };
+    assert_eq!(
+        kinds(include_str!("testdata/q3_h1_two_starts_one_id.xml")),
+        [WarningKind::Repaired]
+    );
+    let h3 = kinds(include_str!(
+        "testdata/q3_h3_same_connect_id_one_dangling.xml"
+    ));
+    assert!(h3.contains(&WarningKind::Dropped), "{h3:?}");
+    assert_eq!(
+        kinds(include_str!(
+            "testdata/q3_h4_broken_connection_cuts_off_boxes.xml"
+        )),
+        [WarningKind::Dropped]
+    );
+    assert_eq!(
+        kinds(include_str!(
+            "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+        )),
+        [WarningKind::Repaired]
+    );
+}
+
+/// The kept-box line's names (the lead, W3d): a box is named by its own label, else its kind's
+/// shown name ("Map to vJoy"), never the type tag. Old code: "1 box that nothing reaches was
+/// kept: map-to-vjoy."
+#[test]
+fn a_kept_box_with_no_label_is_named_by_its_kinds_shown_name() {
+    let model = load(
+        "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library><action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>2</value></property></action></library><inputs/></profile>",
+    );
+    assert_eq!(
+        model.load_warnings(),
+        ["1 box that nothing reaches was kept: Map to vJoy."]
+    );
+}
+
+/// rv4-N1 (the lead: one box-naming rule): a box nothing reaches, with no label and a
+/// connection to a box the file lacks, is named the same way in both halves of the one load
+/// line, by its kind's shown name. Old code (17dbaf1f3): "...left out: map-to-vjoy. The box it
+/// cut off was kept: Map to vJoy."
+#[test]
+fn one_load_line_names_a_box_one_way() {
+    let model = load(
+        "<profile version=\"17\"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"cccccccc-0000-4000-8000-00000000000c\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><connect id=\"dddddddd-0000-4000-8000-00000000000d\" to=\"eeeeeeee-0000-4000-8000-00000000000e\"/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    );
+    let all = model.load_warnings().join(" | ");
+    assert!(!all.contains("map-to-vjoy"), "{all}");
+    assert!(all.contains("left out: Map to vJoy."), "{all}");
+    assert!(all.contains("was kept: Map to vJoy."), "{all}");
+}

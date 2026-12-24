@@ -482,6 +482,7 @@ pub(super) fn convert_root(
     new_id: &mut dyn FnMut() -> String,
     lane: Option<&str>,
 ) -> Result<Parts, ConvertError> {
+    let root = &old_reader::with_own_ids(root, new_id);
     let actions: Vec<&Element> = old_reader::library_actions(root).collect();
     let library = OldLibrary::new(actions.iter().copied());
     let mut walk = Walk::new(&library, new_id);
@@ -596,9 +597,7 @@ pub fn convert_profile_text(
     new_id: &mut dyn FnMut() -> String,
 ) -> Result<Converted, ConvertError> {
     let root = parse_element(old).map_err(|e| ConvertError::Unreadable(e.to_string()))?;
-    if !detect::is_old_root(&root) {
-        return Err(ConvertError::NotOldLayout);
-    }
+    detect::check_old_root(&root)?;
     let parts = convert_root(&root, new_id, Some(&old_reader::first_mode(&root)))?;
     let text = et_tostring(&new_root(&root, &parts));
     let profile = profile_xml::read(&text)

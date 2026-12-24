@@ -14,8 +14,8 @@ use crate::event::UUID_LOGICAL_DEVICE;
 use crate::file_refs::kept;
 pub(super) use crate::import_undo::drop_empty_sounds;
 use crate::import_undo::{
-    changed_question, is_sound, logical_kept_note, osc_kept_note, sounds_kept_note, written_of,
-    PackFiles,
+    changed_question, device_kept_note, is_sound, logical_kept_note, osc_kept_note,
+    sounds_kept_note, written_of, PackFiles,
 };
 
 /// Removes, over the Device Pack's store, a device folder an undone (or failed)
@@ -126,6 +126,8 @@ impl ImportUndo {
                 Some((token, profile)) if token == record.profile_token => {
                     let (left_out, failed_inputs) =
                         restore_inputs(profile, &wires.uid, &wires.restore, &wires.added);
+                    // The boxes the import kept with nothing reaching them go too (rv4-S1).
+                    profile.drop_kept_boxes(&wires.kept_boxes);
                     if !left_out.is_empty() {
                         notes.push(format!(
                             "These were left out because their mode isn't in the profile: {}.",
@@ -142,6 +144,14 @@ impl ImportUndo {
                             && profile.delete_mode(mode).is_err()
                         {
                             failed_modes.push(mode.clone());
+                        }
+                    }
+                    // The device entry the import added goes when nothing uses it (W3f, 08 S80); with
+                    // actions on the device now it stays, and is named.
+                    if wires.remembered {
+                        if let Some(note) = forget_added_device(profile, &wires.uid, &wires.restore)
+                        {
+                            notes.push(note);
                         }
                     }
                     if !failed_inputs.is_empty() || !failed_modes.is_empty() {
@@ -170,6 +180,7 @@ impl ImportUndo {
                             osc: Vec::new(),
                             osc_targets: Vec::new(),
                             remembered: false,
+                            kept_boxes: Vec::new(),
                         });
                     }
                     let mut kept: Vec<String> = Vec::new();
@@ -375,4 +386,48 @@ fn restore_inputs(
         }
     }
     (left_out, failed)
+}
+
+/// Restore Import's way back for the profile device entry an import added (W3f, the lead:
+/// "removes a profile device entry the import added, when nothing else uses it", 08 S80; with
+/// the lead's a: the device list is exactly as before): the entry goes unless an input with a
+/// binding that wasn't there before the import uses the device (`restored`, the inputs Restore
+/// Import put back, were there before, with no entry). Else it stays, and the answer is the
+/// sentence that names it with those controls, as the load names them, in the profile's order.
+fn forget_added_device(
+    profile: &mut ProfileModel,
+    uid: &str,
+    restored: &[InputBack],
+) -> Option<String> {
+    let device = crate::profile_model::normalize_uuid(uid);
+    let before: HashSet<(InputType, i64)> = restored
+        .iter()
+        .filter(|back| crate::profile_model::normalize_uuid(&back.key.device_id) == device)
+        .map(|back| (back.key.input_type, back.key.input_id))
+        .collect();
+    let using: Vec<String> = profile
+        .inputs()
+        .filter(|i| crate::profile_model::normalize_uuid(&i.device_id) == device)
+        .filter(|i| !i.bindings.is_empty())
+        .filter(|i| {
+            let key = InputKey::of(i);
+            !before.contains(&(key.input_type, key.input_id))
+        })
+        .map(|i| {
+            let control = crate::references::control_word(&i.device_id, &i.input_type, &i.input_id);
+            format!("{control} ({})", i.mode)
+        })
+        .collect();
+    if using.is_empty() {
+        profile.forget_device_name(uid);
+        return None;
+    }
+    let name = profile
+        .document()
+        .devices
+        .iter()
+        .find(|d| d.device_id == device)
+        .map(|d| d.device_name.clone())
+        .unwrap_or_default();
+    Some(device_kept_note(&name, &using))
 }
