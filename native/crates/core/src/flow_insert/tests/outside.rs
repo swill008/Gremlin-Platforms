@@ -19,7 +19,7 @@ use crate::logical_store::{LogicalFile, LogicalFileHooks};
 use crate::notices::NoticeHub;
 use crate::osc_device::testkit::{self, FakeHub, FakeStore};
 use crate::osc_files::OscResult;
-use crate::owners::{Doc, OscFilesOwner};
+use crate::owners::Doc;
 use crate::profile_model::{ProfileModel, StepKind, StepPlace};
 use crate::sync::lock;
 

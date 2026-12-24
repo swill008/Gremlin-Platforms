@@ -76,7 +76,7 @@ pub struct ModelChange {
     /// the plugin Applier). None for every other change, and for the person's own steps, whose page part is the
     /// step's. [`ProfileModel::put_back_change`] hands its side to the FlowEditor restore: Redo first, Undo or a
     /// rollback last.
-    outside: Option<PagePart>,
+    outside: Option<Box<PagePart>>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -725,7 +725,7 @@ impl ProfileModel {
         if outermost {
             change.made_modes = std::mem::take(&mut self.insert_made_modes);
             // ... and so is an insert's outside part (the lead's Q4 b).
-            change.outside = self.insert_outside.take();
+            change.outside = self.insert_outside.take().map(Box::new);
         }
         (result, change)
     }

@@ -1077,7 +1077,7 @@ fn a_captured_insert_takes_its_outside_part_with_the_journals_undo_and_redo() {
     );
     assert!(seen.lock().unwrap().is_empty());
     m.play_journal_change(&mut change, true).unwrap();
-    assert_eq!(*seen.lock().unwrap(), [part.before.clone()]);
+    assert_eq!(*seen.lock().unwrap(), std::slice::from_ref(&part.before));
     m.play_journal_change(&mut change, false).unwrap();
     assert_eq!(
         *seen.lock().unwrap(),
