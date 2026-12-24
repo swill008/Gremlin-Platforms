@@ -96,7 +96,8 @@ impl FlowEditor {
     /// Save (16 S178, S183): the selected boxes into Mine. `level` is `simple` or `advanced`
     /// ("" is advanced); `clash` is `ask`, `replace` or `keepBoth` ("" is ask). Answers
     /// `{saved: <key>, name}`, `{asked: "A flow called <name> is already in Mine."}` or
-    /// `{refused: sentence}`. Changes nothing in the profile: no Undo step, no History entry, no
+    /// `{refused: sentence}`. A save that worked adds `warning` (the `OSC_UNREAD` sentence) when
+    /// OSC's file couldn't be read and a Send OSC box is in the flow. Changes nothing in the profile: no Undo step, no History entry, no
     /// changed mark (S179).
     pub fn save_flow(&mut self, name: &str, description: &str, level: &str, clash: &str) -> String {
         let level = match level.trim() {
@@ -144,8 +145,9 @@ impl FlowEditor {
     }
 
     /// Import Flow… (16 S185-S187): the `.gflow` files at these local paths (a JSON list of
-    /// texts) into Imported. Answers `action_library_files::import_json`'s shape; changes
-    /// nothing in the profile and works while it runs.
+    /// texts) into Imported. Answers `action_library_files::import_json`'s shape, or
+    /// `{error, code: "bad_args"}` when the text isn't a list of paths; changes nothing in the
+    /// profile and works while it runs.
     pub fn import_flows(&self, paths_json: &str) -> String {
         let Some(library) = self.env.action_library() else {
             return refused(NO_LIBRARY);

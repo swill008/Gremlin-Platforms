@@ -119,6 +119,7 @@ pub(crate) fn osc_target_rows(rows: &[Doc]) -> Vec<FlowOscTarget> {
             let port = row
                 .get("port")
                 .and_then(Value::as_i64)
+                .filter(|p| (1..=65535).contains(p))
                 .and_then(|p| u16::try_from(p).ok())
                 .unwrap_or(OSC_DEFAULT_PORT);
             Some(FlowOscTarget {

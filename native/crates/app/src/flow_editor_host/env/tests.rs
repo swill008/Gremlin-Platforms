@@ -12,13 +12,14 @@ fn doc(value: Value) -> Doc {
 }
 
 /// A target's id, name, network address and port reach the flow; a row with no id is left out
-/// and a port that is not a port is OSC's default. Fails on the old code: no `osc_target_rows`.
+/// and a port outside 1 to 65535 (0 too) is OSC's default. Fails on the old code: no `osc_target_rows`.
 #[test]
 fn osc_rows_become_flow_targets_with_address_and_port() {
     let rows = vec![
         doc(json!({"id": "a1", "name": "Companion", "host": " 192.168.0.5 ", "port": 9000})),
         doc(json!({"id": "", "name": "No id", "host": "x", "port": 1})),
         doc(json!({"id": "b2", "name": "Odd", "host": "", "port": 99999999})),
+        doc(json!({"id": "c3", "name": "Zero", "host": "", "port": 0})),
     ];
     let got = osc_target_rows(&rows);
     assert_eq!(
@@ -33,6 +34,12 @@ fn osc_rows_become_flow_targets_with_address_and_port() {
             FlowOscTarget {
                 id: "b2".to_owned(),
                 name: "Odd".to_owned(),
+                host: String::new(),
+                port: 8000,
+            },
+            FlowOscTarget {
+                id: "c3".to_owned(),
+                name: "Zero".to_owned(),
                 host: String::new(),
                 port: 8000,
             },
