@@ -140,6 +140,7 @@ const NAME: &str = "hardware_layout_gate_tests::the_page_model_says_why_its_layo
 const CHILD: &str = "GREMLIN_HARDWARE_LAYOUT_GATE_CHILD";
 
 /// Runs this test alone in a child copy of the test program (bounded: 2 min).
+#[allow(clippy::expect_used)] // a test helper: a failed spawn must fail the test
 fn in_own_process() {
     use std::process::{Command, Stdio};
     use std::time::Duration;
