@@ -6,6 +6,7 @@
 pub const NAME: &str = "gremlin_core";
 
 pub mod action_analysis; // ACT-HOSTS part 3: a binding's sequence warnings (gremlin/action_analysis.py)
+pub mod action_library; // 16 S151-S210, 10 S84: the Action Library store and the .gflow file (S2 group A)
 pub mod action_registry; // 16 S47-S50: the one list of action kinds and their facts (BINDING-FLOW REG)
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
