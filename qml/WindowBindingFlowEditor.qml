@@ -247,7 +247,8 @@ ApplicationWindow {
         return act("box.add", { kind: tag }, "menu-item")
     }
 
-    // ---- the window memory: filter, Follow Presses, the control shown (16 S55, S141) --------
+    // ---- the window memory: filter, Follow Presses, Fade Highlights, the control shown -------
+    // (16 S55, S141)
 
     property var _shown: null
 
@@ -272,6 +273,7 @@ ApplicationWindow {
         _place.saveToolRowState("binding-flow-editor", JSON.stringify({
             filter: String(setup.filter || "all"),
             followPresses: !!_editor.followPresses,
+            fadeHighlights: !!_editor.fadeHighlights,
             shown: _shown
         }))
     }
@@ -282,6 +284,9 @@ ApplicationWindow {
             _editor.setupFilter(String(kept.filter), "")
         if (kept.followPresses)
             _editor.setFollowPresses(true)
+        // On by default (D-16-LIGHTS-PER-CONTROL): only a kept "off" changes it.
+        if (kept.fadeHighlights === false)
+            _editor.setFadeHighlights(false)
         if (kept.shown && kept.shown.device) {
             var s = kept.shown
             var r = String((s.control ? _editor.showControl(s.device, s.control, s.mode || "")

@@ -452,6 +452,7 @@ flowEditor.connection.moveLater
 flowEditor.control.place
 flowEditor.delete
 flowEditor.distribute
+flowEditor.fadeHighlights
 flowEditor.flow.export
 flowEditor.flow.import
 flowEditor.flow.insert

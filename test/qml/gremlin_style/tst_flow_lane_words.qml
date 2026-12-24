@@ -70,6 +70,15 @@ TestCase {
 
     property var win: null
 
+    // lights_json of one control's record (each control has its own lights,
+    // D-16-LIGHTS-PER-CONTROL): its key and a new `n` each time, so it counts as a new event.
+    property int _lightsN: 0
+    function oneControl(record) {
+        _lightsN++
+        var entry = Object.assign({ key: "dev/button 3", n: _lightsN }, record)
+        return JSON.stringify({ status: record.status || "", controls: [entry] })
+    }
+
     function binding(start, control, top) {
         return { start: start, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
@@ -454,7 +463,7 @@ TestCase {
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
         var words = "stopped here: current mode isn't Combat (nothing on false)"
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "k", stop: words }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "k", stop: words }] })
         showFound("button 1")
         atEveryZoomAndFont(function(where) {
             var frame = find("flowBoxNoteFrame", find("flowBox:k"))
@@ -480,7 +489,7 @@ TestCase {
     function test_the_loops_note_and_the_found_frame_keep_apart() {
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
                                              boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
                                                      { id: "m", count: "×3" }] })
         showFound("button 3")
@@ -498,7 +507,7 @@ TestCase {
     function test_a_loops_caption_keeps_clear_of_the_next_rows_found_frame() {
         win.ed.chartJson = loopUnderFound(true, true)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
         showFound("button 3")
         var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
         var note = find("flowLoopNote", find("flowConnection:loop"))
@@ -524,7 +533,7 @@ TestCase {
         win.width = 900
         win.ed.chartJson = conditionRow(false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "c", stop: longStop }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "c", stop: longStop }] })
         showFound("button 3")
         atEveryZoomAndFont(function(where) {
             var frame = find("flowBoxNoteFrame", find("flowBox:c"))
@@ -552,7 +561,7 @@ TestCase {
         win.width = 900
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "w", stop: longStop }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "w", stop: longStop }] })
         wait(50)
         atEveryZoomAndFont(function(where) {
             verify(find("flowBoxNoteFrame", find("flowBox:w")).visible, where)
@@ -584,7 +593,7 @@ TestCase {
             var one = cases[c]
             win.ed.chartJson = one.json
             win.ed.running = true
-            win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: one.box, stop: longStop }] })
+            win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: one.box, stop: longStop }] })
             showFound(one.found)
             verify(find("flowCanvasView").width < JSON.parse(one.json).size.w, "the view is narrower than the chart")
             atEveryZoomAndFont(function(where) {
@@ -634,7 +643,7 @@ TestCase {
             win.ed.chartJson = charts[c].json
             win.ed.running = true
             win.ed.paused = !!charts[c].paused
-            win.ed.lightsJson = JSON.stringify(charts[c].lights)
+            win.ed.lightsJson = oneControl(charts[c].lights)
             showFound(charts[c].found)
             for (var z = 0; z < zooms.length; z++) {
                 for (var f = 0; f < sizes.length; f++) {

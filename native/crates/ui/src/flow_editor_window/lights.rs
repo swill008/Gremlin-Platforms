@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The live layer's words (16 S105, S107-S113; 06 S202): `lights_json` from the newest reason
-//! record (a press, release, move or one Wait round), each replacing the last, but for a quick
+//! The live layer's words (16 S105, S107-S113; 06 S202): each control's own lights
+//! ([`Lights`], D-16-LIGHTS-PER-CONTROL), `lights_json` from that control's newest reason record
+//! (a press, release, move or one Wait round), each replacing the control's last, but for a quick
 //! tap's release (`quick_tap`), whose `joined_lights_json` keeps its press's lights beside its
 //! own, and a box's later timer send (`adds_to`), which it adds to them; and `found_json` from
-//! press to find. QML fades the lights 2 s after the newest record; a stop of the profile clears them. Every word is made here: "×3", "round 3", "stopped here:
+//! press to find. QML fades each control's lights 2 s after its last record, or after its
+//! release while it is held, or never with View › Fade Highlights off; a stop of the profile
+//! clears them. A lit output box (under the **Map to** heading) is marked `output`, drawn bright
+//! as the control's box is. Every word is made here: "×3", "round 3", "stopped here:
 //! <words>" (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a
 //! lit connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
 //! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", "Last press and release: …",
@@ -20,6 +24,7 @@ use gremlin_core::binding_summary::{self, LINE_JOINER};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::profile_model::normalize_uuid;
+use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::path_record::{PathRecord, Reason};
 use serde_json::{json, Value};
 
@@ -32,6 +37,9 @@ use super::setup::{control_label, parse_control};
 pub const QUICK_TAP: Duration = Duration::from_millis(500);
 /// 16 S112: the status line's word for a quick tap.
 const TAP_WORD: &str = "Last press and release";
+/// 16 S112 (D-16-LIGHTS-PER-CONTROL): an axis move names itself in the status bar only when no
+/// press or release came this long before it.
+pub const PRESS_KEEPS_THE_LINE: Duration = Duration::from_secs(2);
 
 /// The event's word: an axis moves; a button, key or hat is pressed or released. A hat's raw
 /// value is in degrees, its centre -1: any direction, north (0) too, is a press.
@@ -80,6 +88,17 @@ fn value_text(value: f64) -> String {
     format!("{value:.2}")
 }
 
+/// Box `box_id` sends an output: its action is under the **Map to** heading (Map to vJoy,
+/// Keyboard, Mouse, Xbox, the Logical Device). The status line names it (16 S112) and its lit box
+/// stands out (D-16-LIGHTS-PER-CONTROL).
+fn output_action<'p>(box_id: &str, kind: &str, names: &Names<'p>) -> Option<&'p Element> {
+    let action = names.profile.action(box_id)?;
+    let tag = action.attribute("type").unwrap_or(kind);
+    action_registry::get(tag)
+        .is_some_and(|d| d.heading == Heading::MapTo)
+        .then_some(action)
+}
+
 /// Where the event went (16 S112): each box under the **Map to** heading that ran and did not
 /// stop, once, in run order, named by the row chips' owner with S112's joiner ("vJoy 1 Button
 /// 5", "vJoy 1 X Axis").
@@ -90,13 +109,9 @@ fn outputs(record: &PathRecord, names: &Names) -> Vec<String> {
         if !seen.insert(normalize_uuid(&step.box_id)) {
             continue;
         }
-        let Some(action) = names.profile.action(&step.box_id) else {
+        let Some(action) = output_action(&step.box_id, &step.kind, names) else {
             continue;
         };
-        let tag = action.attribute("type").unwrap_or(&step.kind);
-        if !action_registry::get(tag).is_some_and(|d| d.heading == Heading::MapTo) {
-            continue;
-        }
         let to = binding_summary::action_destination(names.facts, action, LINE_JOINER);
         if !to.is_empty() && !shown.contains(&to) {
             shown.push(to);
@@ -255,6 +270,10 @@ pub fn lights_json(record: &PathRecord, graph: &FlowGraph, names: &Names, at_ms:
         if let Some(stop) = step.stop.as_ref().filter(|r| **r != Reason::Ran) {
             entry["stop"] = json!(format!("stopped here: {}", stop.stop_words()));
         }
+        // D-16-LIGHTS-PER-CONTROL: an output box stands out, as the control's box does.
+        if output_action(&step.box_id, &step.kind, names).is_some() {
+            entry["output"] = json!(true);
+        }
         boxes.push(entry);
         // A Wait box that begins a later send came in on nothing: no connection lights.
         if let Some(came) = &step.came_in_on {
@@ -377,6 +396,123 @@ fn once_each(press: &Value, release: &Value, key: impl Fn(&Value) -> String) -> 
 /// `found_json` (16 S105): the found control, outlined; no words go with it (D-16-FOUND-NO-WORDS).
 pub fn found_json(device: &str, control: &str) -> Value {
     json!({"device": device, "control": control})
+}
+
+/// The key of a record's control, "<device>/<control>": the Setup tree's row id (`setup.rs`), so
+/// the tree lights the row of a lit control (D-16-LIGHTS-PER-CONTROL).
+pub fn control_key(record: &PathRecord) -> String {
+    format!("{}/{}", normalize_uuid(&record.device), record.control.trim())
+}
+
+/// One control's lights: the records they show (a press, a tap's press and release, and a box's
+/// later sends added to them, 16 S107), the press its quick release joins, made at its stamp's
+/// monotonic time, and their `lights_json`.
+struct ControlLights {
+    key: String,
+    shown: Vec<PathRecord>,
+    press: Option<(PathRecord, Duration)>,
+    json: Value,
+}
+
+/// The status bar's event line (16 S112) and when its record was made.
+struct Line {
+    text: String,
+    at: Duration,
+    moved: bool,
+}
+
+/// The live layer's state (16 S107, S112, D-16-LIGHTS-PER-CONTROL): each control's own lights,
+/// the newest last. A new event on a control replaces that control's lights only (a quick tap's
+/// release and a box's later send add to them), so two controls held together both stay lit;
+/// QML fades each control's own. The status bar names the newest press or release, and an axis
+/// move only when no press or release came in the [`PRESS_KEEPS_THE_LINE`] before it.
+#[derive(Default)]
+pub struct Lights {
+    controls: Vec<ControlLights>,
+    /// Counts the events, so QML sees which control's lights are new (`n`).
+    count: u64,
+    line: Option<Line>,
+}
+
+impl Lights {
+    /// The records the lights of `record` (made at `at`) show: the press of its control that it
+    /// joins as a quick tap's release, or the records of its control it adds to as a box's later
+    /// send, then `record` itself.
+    pub fn records_with(&self, record: &PathRecord, at: Duration) -> Vec<PathRecord> {
+        let key = control_key(record);
+        let mut shown = Vec::new();
+        if let Some(own) = self.controls.iter().find(|c| c.key == key) {
+            if adds_to(&own.shown, record) {
+                shown.clone_from(&own.shown);
+            } else if let Some((press, _)) = own
+                .press
+                .as_ref()
+                .filter(|(press, pressed_at)| quick_tap(press, *pressed_at, record, at))
+            {
+                shown.push(press.clone());
+            }
+        }
+        shown.push(record.clone());
+        shown
+    }
+
+    /// `record`'s control now shows `json`, the lights of `shown` (`records_with`), and the
+    /// status bar takes its line by the rule above.
+    pub fn put(
+        &mut self,
+        record: &PathRecord,
+        shown: Vec<PathRecord>,
+        mut json: Value,
+        at: Duration,
+    ) {
+        let key = control_key(record);
+        self.count += 1;
+        json["key"] = json!(key);
+        json["n"] = json!(self.count);
+        let text = json["status"].as_str().unwrap_or_default().to_owned();
+        let moved = event_word(record) == "move";
+        let kept = moved
+            && self
+                .line
+                .as_ref()
+                .is_some_and(|l| !l.moved && at.saturating_sub(l.at) < PRESS_KEEPS_THE_LINE);
+        if !kept {
+            self.line = Some(Line { text, at, moved });
+        }
+        let press = is_press(record).then(|| (record.clone(), at));
+        self.controls.retain(|c| c.key != key);
+        self.controls.push(ControlLights {
+            key,
+            shown,
+            press,
+            json,
+        });
+    }
+
+    /// Clears every light and the line (a stop, 16 S113): true when there was any.
+    pub fn clear(&mut self) -> bool {
+        let had = !self.controls.is_empty() || self.line.is_some();
+        self.controls.clear();
+        self.line = None;
+        had
+    }
+
+    /// The status bar's event line, if any.
+    pub fn line(&self) -> Option<&str> {
+        self.line.as_ref().map(|l| l.text.as_str())
+    }
+
+    /// `lights_json` (2.1): `{}` with nothing lit, else the status bar's line and each control's
+    /// lights, the newest last, each with its `key` and `n`.
+    pub fn json(&self) -> Value {
+        if self.controls.is_empty() && self.line.is_none() {
+            return json!({});
+        }
+        json!({
+            "status": self.line().unwrap_or_default(),
+            "controls": self.controls.iter().map(|c| c.json.clone()).collect::<Vec<_>>(),
+        })
+    }
 }
 
 #[cfg(test)]

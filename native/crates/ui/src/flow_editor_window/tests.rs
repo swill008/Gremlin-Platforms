@@ -356,6 +356,16 @@ pub(super) fn set_running(env: &Fake, on: bool) {
     env.running.store(on, Ordering::SeqCst);
 }
 
+/// The lights of the control whose event came last, in the window's `lights_json` (each control
+/// has its own, the newest last, D-16-LIGHTS-PER-CONTROL); `null` when nothing is lit.
+pub(super) fn newest(ed: &FlowEditor) -> Value {
+    parsed(&ed.lights_json())["controls"]
+        .as_array()
+        .and_then(|c| c.last())
+        .cloned()
+        .unwrap_or_default()
+}
+
 fn undo_label(env: &Fake) -> Option<String> {
     env.model.lock().unwrap().binding_undo_label()
 }
@@ -945,10 +955,10 @@ fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
     }
 }
 
-/// 16 S107, S108, S111-S113: the newest record replaces the lights (a release too, half a
-/// second or more after its press: the quick tap is `lights::tests`); a box run three times
-/// says "×3"; a lit connection's tip names its step and time; a stop clears the lights, and
-/// nothing lights while the profile is stopped.
+/// 16 S107, S108, S111-S113: a control's newest record replaces its lights (a release too,
+/// half a second or more after its press: the quick tap is `lights::tests`); a box run three
+/// times says "×3"; a lit connection's tip names its step and time; a stop clears the lights,
+/// and nothing lights while the profile is stopped.
 #[test]
 fn lights_keep_only_the_newest_record() {
     let env = fake();
@@ -958,7 +968,7 @@ fn lights_keep_only_the_newest_record() {
 
     env.running.store(true, Ordering::SeqCst);
     ed.live(LiveNews::Path(record(1.0, "t1", 3)), env.stamp());
-    let lights = parsed(&ed.lights_json());
+    let lights = newest(&ed);
     assert_eq!(lights["event"], "press");
     assert_eq!(lights["boxes"][0], json!({"id": "s1"}));
     assert_eq!(lights["boxes"][1]["count"], "×3");
@@ -977,15 +987,20 @@ fn lights_keep_only_the_newest_record() {
     quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
     ed.live(LiveNews::Path(quick), env.stamp());
     assert_eq!(
-        parsed(&ed.lights_json())["status"],
+        newest(&ed)["status"],
         "Last press: Button 1 in 0.004 ms end to end"
     );
 
     env.step(Duration::from_millis(600));
     ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp());
-    let lights = parsed(&ed.lights_json());
+    let lights = newest(&ed);
     assert_eq!(lights["event"], "release");
     assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
+    assert_eq!(
+        parsed(&ed.lights_json())["controls"].as_array().map(Vec::len),
+        Some(1),
+        "one control, one set of lights"
+    );
     assert_eq!(
         parsed(&ed.status_json())["last"],
         "Last release: Button 1 in 0.02 ms end to end"
@@ -994,6 +1009,54 @@ fn lights_keep_only_the_newest_record() {
     ed.live(LiveNews::Stopped, env.stamp());
     assert_eq!(ed.lights_json(), "{}");
     assert!(ed.take_out().contains(&Out::Lights));
+}
+
+/// View › Fade Highlights (16 S107, D-16-LIGHTS-PER-CONTROL; the user, 2026-12-24: "lets make an
+/// option at the top row for fading highlights. I want to disable that 2 second fade."): on when
+/// the window opens, switched off and on by its rule; QML reads it to fade each control's lights
+/// or keep them until its next event. Fails on c06d2e475: there was no such setting.
+#[test]
+fn fade_highlights_is_on_at_first_and_can_be_switched_off() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert!(ed.fade_highlights());
+    assert_eq!(ed.set_fade_highlights(false), "");
+    assert!(!ed.fade_highlights());
+    assert_eq!(ed.set_fade_highlights(true), "");
+    assert!(ed.fade_highlights());
+}
+
+/// 16 S105, S112 (D-16-AXIS-ONE-RULE): the editor's axis decision is the program's one
+/// `Significance` (the rule Listen and the Device Bindings page use), not a rule of its own.
+/// Fails on the old code: there was no `axis_significant`; the editor counted an axis by
+/// a percentage of its own.
+#[test]
+fn the_editors_axis_decision_is_the_programs_significance() {
+    use crate::input_listener::significance;
+    use gremlin_core::event::{Event, InputId, InputType, InputValue};
+    let env = fake();
+    let ed = editor(&env);
+    let device = "{AXIS-ONE-RULE-0000-0000-0000-000000000001}";
+    let same = |v: f64| {
+        let e = Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(2),
+            device,
+            InputValue::Axis(v),
+        );
+        significance::program().should_process(&e, std::time::Duration::from_secs(1))
+    };
+    // First value seen: only starts the record.
+    assert!(!ed.axis_significant(device, 2, 0.0));
+    // A small wobble does not count.
+    assert!(!ed.axis_significant(device, 2, 0.1));
+    // More than a third of its travel does.
+    assert!(ed.axis_significant(device, 2, 0.6));
+    // The editor and any other user share one record: the 0.6 is now the last seen value,
+    // so the same reading asked another way is not a new move.
+    assert!(!same(0.6));
+    // A negative index is no axis.
+    assert!(!ed.axis_significant(device, -1, 1.0));
 }
 
 /// 04 S46, 05 S29 (B-22): deleting the mode of the open dialog closes it, discards its draft

@@ -13,10 +13,13 @@
 // `logical`, never read here). The rule is the Device Mapping Editor's
 // (rig_find.js _findPressed and findTick, copied, not imported).
 
-// An axis counts as pressed past this far from centre, and as let go again
-// below the second value, so a resting axis that wobbles does not refire.
-var AXIS_ON = 0.6
-var AXIS_OFF = 0.3
+// An axis counts when the program's input highlighting counts it (16 S105, S112,
+// D-16-AXIS-ONE-RULE, the user 2026-12-24): it moved more than a third of its travel from
+// where it was last seen, the one `Significance` rule Listen and the Device Bindings page use.
+// The editor asks it (`significant(device, index, value)`, the FlowEditor's axisSignificant);
+// this file holds no rule of its own. An axis is found again only after it was quiet for
+// HIT_GAP_MS, so a stick being swept is found once, not at every step.
+var HIT_GAP_MS = 1000
 
 var _KINDS = { button: true, axis: true, hat: true }
 
@@ -51,33 +54,41 @@ function devices(list) {
     return out
 }
 
-// Whether a control is pressed now; `was` keeps an axis pressed until it comes
-// back below AXIS_OFF.
-function pressed(kind, value, was) {
-    if (kind === "axis") {
-        var v = Math.abs(value)
-        return was ? v > AXIS_OFF : v > AXIS_ON
-    }
+// Whether a button or hat is pressed now.
+function pressed(kind, value) {
     return value > 0.5
 }
 
-// One tick: `read(device, kind, index)` gives the value now; `prev` is each
-// control's state at the last tick ({"<device>/<control>": pressed}). Answers
-// {prev, hit}: hit is the first control that is pressed now and was let go at
+// One tick: `read(device, kind, index)` gives the value now and `significant(device, index,
+// value)` says whether an axis reading counts; `prev` is each control's state at the last tick
+// ({"<device>/<control>": pressed}); `now` is the time in ms and `track` keeps when each axis
+// last counted (changed in place).
+// Answers {prev, hit}: hit is the first control that is pressed now and was let go at
 // the last tick, or null. A control read for the first time (the window has
 // just opened, or the device or control is new to the list) is only noted, so
 // an axis resting at an end, such as a throttle at idle, is never a press.
-function tick(list, read, prev) {
+function tick(list, read, prev, significant, now, track) {
     var next = {}
     var hit = null
     var last = prev || {}
+    var counted = track || {}
     for (var i = 0; i < list.length; i++) {
         var c = list[i]
         var key = c.device + "/" + c.control
         var was = last[key]
-        var now = pressed(c.kind, read(c.device, c.kind, c.index), !!was)
-        next[key] = now
-        if (now && was === false && !hit)
+        var value = read(c.device, c.kind, c.index)
+        var on = false
+        var fresh = true
+        if (c.kind === "axis") {
+            on = !!significant(c.device, c.index, value)
+            fresh = counted[key] === undefined || now - counted[key] > HIT_GAP_MS
+            if (on)
+                counted[key] = now
+        } else {
+            on = pressed(c.kind, value)
+        }
+        next[key] = on
+        if (on && was === false && fresh && !hit)
             hit = c
     }
     return { prev: next, hit: hit }
