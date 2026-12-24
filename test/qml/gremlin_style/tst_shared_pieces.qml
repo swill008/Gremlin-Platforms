@@ -191,4 +191,27 @@ TestCase {
         tryVerify(function() { return !isShown("undoBarText") }, 5000, "the text hidden")
         compare(!isShown("undoBarText"), true)
     }
+
+    // 05 S36: while a box's settings dialog holds Undo and Redo, the bar says why, in its
+    // text and in the buttons' tool tip text, not "Last change: ..." or the step's name.
+    function test_undo_bar_gives_the_reason_while_held() {
+        var bar = find("bar")
+        compare(find("undoBarText").text, "Last change: Rename Stick")
+        bar.undoOffTip = "Close the box's settings to undo."
+        bar.redoOffTip = "Close the box's settings to redo."
+        tryVerify(function() { return find("undoBarText").text === "Close the box's settings to undo." },
+                  5000, "the reason in the bar text")
+        compare(find("undoBarUndo").ToolTip.text, "Close the box's settings to undo.")
+        compare(find("undoBarRedo").ToolTip.text, "Close the box's settings to redo.")
+        // The reason is lifted: the last change is back.
+        bar.undoOffTip = ""
+        bar.redoOffTip = ""
+        tryVerify(function() { return find("undoBarText").text === "Last change: Rename Stick" },
+                  5000, "the last change back")
+        // A step Undo can take back (a move while running) keeps its words.
+        bar.canUndo = true
+        bar.undoOffTip = "Stop the profile to edit."
+        compare(find("undoBarText").text, "Last change: Rename Stick")
+        compare(find("undoBarUndo").ToolTip.text, "Rename Stick")
+    }
 }

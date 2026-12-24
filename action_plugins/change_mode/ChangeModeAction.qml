@@ -32,7 +32,19 @@ Item {
     ])
     Component.onDestruction: ActionKinds.detach(_root, "changeMode")
 
-    implicitHeight: _content.height
+    // 04 S46: a target mode the profile doesn't have is said here, in the words the Health
+    // window gives (the model's own warnings), so a blank combo box never stands alone.
+    readonly property string missingModeText: {
+        const said = []
+        const items = action.userFeedback
+        for (let i = 0; i < items.length; ++i) {
+            if (items[i]["type"] >= 2)
+                said.push(items[i]["message"])
+        }
+        return said.join(" ")
+    }
+
+    implicitHeight: _content.height + (_missingMode.visible ? _missingMode.height + Style.dp(4) : 0)
 
     RowLayout {
         id: _content
@@ -224,5 +236,20 @@ Item {
         }
 
         LayoutHorizontalSpacer {}
+    }
+
+    Label {
+        id: _missingMode
+        objectName: "changeModeMissingMode"
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: _content.bottom
+        anchors.topMargin: Style.dp(4)
+
+        visible: text.length > 0
+        text: _root.missingModeText
+        wrapMode: Text.WordWrap
+        color: Style.warning
     }
 }

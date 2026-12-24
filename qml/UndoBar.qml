@@ -26,7 +26,11 @@ RowLayout {
     property string lastChange: ""
     property string undone: ""
 
-    readonly property string shownText: undone.length ? undone : lastChange
+    // While both buttons are held for a reason (a box's settings dialog is open, 05 S36),
+    // the bar says that reason, not the step Undo would have put back.
+    readonly property bool held: !canUndo && !canRedo && undoOffTip.length > 0
+
+    readonly property string shownText: held ? undoOffTip : (undone.length ? undone : lastChange)
 
     // The ids of the hosting window's own Undo and Redo actions (13 S120):
     // each window that shows this bar declares them and names them here.
@@ -65,7 +69,7 @@ RowLayout {
         HoverHandler { id: _undoHover }
         // A greyed button shows its reason (DisabledReason), not the step it would put back.
         ToolTip.visible: _undoHover.hovered && _undo.enabled && _root.undoTip.length > 0
-        ToolTip.text: _root.undoTip
+        ToolTip.text: _undo.enabled ? _root.undoTip : _root.undoOffTip
     }
 
     Button {
@@ -94,7 +98,7 @@ RowLayout {
         // everywhere (off-screen, touch).
         HoverHandler { id: _redoHover }
         ToolTip.visible: _redoHover.hovered && _redo.enabled && _root.redoTip.length > 0
-        ToolTip.text: _root.redoTip
+        ToolTip.text: _redo.enabled ? _root.redoTip : _root.redoOffTip
     }
 
     DisabledReason { target: _undo; reason: _root.undoOffTip }
