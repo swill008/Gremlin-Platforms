@@ -725,19 +725,6 @@ fn parse_input(node: &Element, has_box: impl Fn(&str) -> bool) -> Result<Input> 
     Ok(input)
 }
 
-fn action_label(action: &Element) -> String {
-    action
-        .elements()
-        .find(|p| {
-            p.tag == "property"
-                && p.child("name").and_then(Element::text).as_deref() == Some("action-label")
-        })
-        .and_then(|p| p.child("value"))
-        .and_then(Element::text)
-        .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| action.attribute("type").unwrap_or_default().to_owned())
-}
-
 /// The snapshot's actions and input read back on their own (the duplicate-id repair's report
 /// is not wanted: a check).
 fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {

@@ -136,7 +136,8 @@ pub(super) fn name_boxes(doc: &Profile, ids: &[String], names: &mut Vec<String>)
                 .library
                 .iter()
                 .find(|a| a.attribute("id") == Some(id.as_str()))
-                .map(action_label)
+                // The one box-naming rule (rv4-N1): its label, else its kind's shown name.
+                .map(box_name)
                 .unwrap_or_default();
             push_once(names, label);
         }

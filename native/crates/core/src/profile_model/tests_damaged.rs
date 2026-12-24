@@ -614,3 +614,18 @@ fn a_kept_box_with_no_label_is_named_by_its_kinds_shown_name() {
         ["1 box that nothing reaches was kept: Map to vJoy."]
     );
 }
+
+/// rv4-N1 (the lead: one box-naming rule): a box nothing reaches, with no label and a
+/// connection to a box the file lacks, is named the same way in both halves of the one load
+/// line, by its kind's shown name. Old code (17dbaf1f3): "...left out: map-to-vjoy. The box it
+/// cut off was kept: Map to vJoy."
+#[test]
+fn one_load_line_names_a_box_one_way() {
+    let model = load(
+        "<profile version=\"17\"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"cccccccc-0000-4000-8000-00000000000c\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><connect id=\"dddddddd-0000-4000-8000-00000000000d\" to=\"eeeeeeee-0000-4000-8000-00000000000e\"/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    );
+    let all = model.load_warnings().join(" | ");
+    assert!(!all.contains("map-to-vjoy"), "{all}");
+    assert!(all.contains("left out: Map to vJoy."), "{all}");
+    assert!(all.contains("was kept: Map to vJoy."), "{all}");
+}
