@@ -42,27 +42,29 @@ TestCase {
 
     function test_bar_is_hidden_when_the_content_fits() {
         var f = createTemporaryObject(flickMaker, testCase, { tall: 100 })
-        wait(100)
-        compare(f.bar.size, 1.0)
+        waitForRendering(f)
+        tryCompare(f.bar, "size", 1.0, 3000, "the bar knows everything fits")
         compare(f.bar.visible, false)
     }
 
     function test_bar_with_content_exactly_the_height_is_hidden() {
         var f = createTemporaryObject(flickMaker, testCase, { tall: 200 })
-        wait(100)
+        waitForRendering(f)
+        tryCompare(f.bar, "size", 1.0, 3000, "the bar knows everything fits")
         compare(f.bar.visible, false)
     }
 
     function test_always_off_hides_the_bar_for_tall_content() {
         var f = createTemporaryObject(flickMaker, testCase, { policy: ScrollBar.AlwaysOff })
-        wait(100)
-        verify(f.bar.size < 1.0, "there is something to scroll")
+        waitForRendering(f)
+        tryVerify(function() { return f.bar.size < 1.0 }, 3000, "there is something to scroll")
         compare(f.bar.visible, false)
     }
 
     function test_always_on_policy_still_hides_a_view_that_fits() {
         var f = createTemporaryObject(flickMaker, testCase, { tall: 100, policy: ScrollBar.AlwaysOn })
-        wait(100)
+        waitForRendering(f)
+        tryCompare(f.bar, "size", 1.0, 3000, "the bar knows everything fits")
         compare(f.bar.visible, false)
     }
 }
