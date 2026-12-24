@@ -11,7 +11,7 @@ use std::collections::HashSet;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 
 use super::*;
-use crate::flow::{self, FlowGraph};
+use crate::flow::FlowGraph;
 
 /// The sentence `commit_box_draft` refuses with when the box's inputs changed while its settings
 /// dialog was open (16 S87; 05 S194; today's text).
@@ -36,16 +36,6 @@ pub struct VjoyInput {
     pub vjoy_id: i64,
     pub input_type: InputType,
     pub input_id: i64,
-}
-
-/// A property's value text (`<property><name>..</name><value>..</value>`).
-fn property_value(action: &Element, name: &str) -> Option<String> {
-    action
-        .elements()
-        .filter(|e| e.tag == "property")
-        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
-        .and_then(|p| p.child("value"))
-        .and_then(Element::text)
 }
 
 impl ProfileModel {
@@ -204,24 +194,12 @@ impl ProfileModel {
 
     // ---- what a save leaves out ----------------------------------------------------
 
-    /// What a save writes (05 S65): every box a binding start or a box with a `<lane>` reaches,
-    /// the laned boxes included. A box nothing reaches and no lane holds (kept for Undo only) is
-    /// not written, as `profile_xml::write_filtered` leaves it out.
+    /// What a save writes (05 S65): what the file holds ([`FlowGraph::held`], the one "still
+    /// covered" rule): every box a binding start or a box with a `<lane>` reaches, the laned boxes
+    /// included. A box nothing reaches and no lane holds (kept for Undo only) is not written, as
+    /// `profile_xml::write_filtered` leaves it out.
     fn save_scope(&self) -> HashSet<String> {
-        let mut from: Vec<&str> = self
-            .doc
-            .inputs
-            .iter()
-            .flat_map(|i| i.bindings.iter().map(|b| b.id.as_str()))
-            .collect();
-        from.extend(
-            self.doc
-                .library
-                .iter()
-                .filter(|a| flow::lane_of(a).is_some())
-                .filter_map(|a| a.attribute("id")),
-        );
-        FlowGraph::of(&self.doc).reach(&from).into_iter().collect()
+        FlowGraph::of(&self.doc).held().into_iter().collect()
     }
 
     /// What a save would leave out (04 S11; 05 S66), "<action>: <first error>" for each
@@ -282,11 +260,12 @@ impl ProfileModel {
     // ---- vJoy outputs --------------------------------------------------------------
 
     /// The vJoy outputs inputs already send to in this mode: every input of the profile (sticks
-    /// not plugged in, the Logical Device), through every box its starts' connections reach (08
-    /// S98, Q7, GL-189); a box only a lane holds runs for no press and doesn't count. A start
-    /// with no connection sends to none (GL-190). The one "used" rule for Auto Mapping Tool and a
-    /// new Map to vJoy (05 S115). A Macro's vJoy steps don't count: 08 S98 also names what is
-    /// inside Macros, which is an open question for the user.
+    /// not plugged in, the Logical Device), through every box its starts' connections reach,
+    /// and inside Macros (08 S98, Q7, GL-189): a Map to vJoy box and each vJoy step of a Macro
+    /// box, by the one rule of what a box sends to a vJoy (`library_copy::vjoy_sends`). A box
+    /// only a lane holds runs for no press and doesn't count; a start with no connection sends
+    /// to none (GL-190); a box or step with no vJoy, type or control number names no output. The
+    /// one "used" rule for Auto Mapping Tool and a new Map to vJoy (05 S115).
     pub fn vjoy_outputs_used(&self, mode: &str) -> Vec<VjoyInput> {
         let graph = FlowGraph::of(&self.doc);
         let mut used = Vec::new();
@@ -297,21 +276,17 @@ impl ProfileModel {
                 let Some(action) = self.doc.action(&id) else {
                     continue;
                 };
-                if action.attribute("type") != Some("map-to-vjoy") {
-                    continue;
-                }
-                let number =
-                    |name: &str| crate::pyfloat::python_int(&property_value(action, name)?);
-                let kind = property_value(action, "vjoy-input-type")
-                    .and_then(|t| InputType::from_name(t.trim()).ok());
-                if let (Some(vjoy_id), Some(input_type), Some(input_id)) =
-                    (number("vjoy-device-id"), kind, number("vjoy-input-id"))
-                {
-                    used.push(VjoyInput {
-                        vjoy_id,
-                        input_type,
-                        input_id,
-                    });
+                for (vjoy_id, kind, input_id) in crate::library_copy::vjoy_sends(action) {
+                    if vjoy_id <= 0 || input_id <= 0 || kind.trim().is_empty() {
+                        continue;
+                    }
+                    if let Ok(input_type) = InputType::from_name(&kind) {
+                        used.push(VjoyInput {
+                            vjoy_id,
+                            input_type,
+                            input_id,
+                        });
+                    }
                 }
             }
         }

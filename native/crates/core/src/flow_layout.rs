@@ -63,7 +63,8 @@ pub struct LayoutInput<'a> {
     /// The saved places of boxes and starts (16 S96), as [`places_of`] reads them.
     pub placed: &'a HashMap<BoxId, Place>,
     /// The `<lane>` of every box that has one (04 S14), as [`lanes_of`] reads them: the lane a
-    /// box nothing reaches is drawn in (16 S69) and the binding it belongs to.
+    /// lane box (one with a `<lane>`, reached by a connection or not) is drawn in (16 S69) and
+    /// the binding it belongs to.
     pub lanes: &'a HashMap<BoxId, Lane>,
 }
 

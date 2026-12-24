@@ -3,14 +3,13 @@
 //! The library of boxes: reading, editing, adding and deleting them, and the input type each
 //! box was bound or made with. Connections are `flow_edit`'s.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use super::flow_edit;
 use super::*;
-use crate::action_registry;
 use crate::event::InputType;
-use crate::flow;
+use crate::flow::BoxId;
 use crate::profile_xml::Element;
+use crate::wiring::{box_types, start_behavior};
 
 impl ProfileModel {
     // ---- library -----------------------------------------------------------------
@@ -123,51 +122,43 @@ impl ProfileModel {
         self.note_edit();
     }
 
-    /// Binds a start's input type at load (16 S6; 05 S164): each box it reaches takes the type
-    /// that arrives, through each point's type (a Tempo's points pass a button). A box two
-    /// bindings of different types reach keeps the first and is logged once.
-    pub fn bind_behavior(&mut self, start: &str, behavior: InputType, place: &str) {
-        self.bound_types.insert(start.to_owned(), behavior);
-        let Some(binding) = self
-            .inputs()
-            .flat_map(|i| &i.bindings)
-            .find(|b| b.id == start)
-        else {
-            return;
-        };
-        let mut todo: Vec<(String, InputType)> = binding
-            .connections
-            .iter()
-            .rev()
-            .map(|c| (c.to.clone(), behavior))
-            .collect();
-        let mut seen: HashSet<String> = HashSet::new();
-        while let Some((id, mut wanted)) = todo.pop() {
-            if !seen.insert(id.clone()) {
-                continue;
-            }
-            let Some(action) = self.doc.action(&id) else {
+    /// The input type each box works as, read with the profile (16 S6; 05 S164): the Run's one
+    /// rule (`wiring::box_types`) with the Run's stops, so a box only past a loop without a Wait
+    /// box, or past a box of a kind this program doesn't have (`known`: the program's kinds;
+    /// None: every kind), gets no type. Each start keeps the type it brings. A box bindings of
+    /// two types reach keeps the first, and the load names it for the person in a warning; the
+    /// Run's build is what logs it.
+    pub(super) fn bind_types(&mut self, known: Option<&[String]>) {
+        let graph = self.flow_graph();
+        let mut stops: HashSet<BoxId> = graph.loops_without_wait().into_iter().flatten().collect();
+        if let Some(known) = known {
+            let unknown = graph.boxes().iter().filter(|id| {
+                let kind = graph.kind(id).unwrap_or_default();
+                !known.iter().any(|k| k == kind)
+            });
+            stops.extend(unknown.cloned());
+        }
+        let mut brought: HashMap<String, (InputType, String)> = HashMap::new();
+        for input in &self.doc.inputs {
+            let Ok(input_type) = InputType::from_name(&input.input_type) else {
                 continue;
             };
-            let first = *self.bound_types.entry(id.clone()).or_insert(wanted);
-            if first != wanted {
-                if self.clash_logged.insert(id.clone()) {
-                    let label = flow_edit::box_name(action);
-                    log::warn!(
-                        target: "system",
-                        "Action '{label}' is used by inputs of different types; at {place} it \
-                         keeps working as {}.",
-                        first.name()
-                    );
-                }
-                wanted = first;
+            let place = InputKey::of(input).descriptor();
+            for binding in &input.bindings {
+                let behavior = start_behavior(input_type, binding);
+                brought.insert(binding.id.clone(), (behavior, place.clone()));
             }
-            let kind = action.attribute("type").unwrap_or_default();
-            let passed = action_registry::get(kind)
-                .and_then(|d| d.point_type)
-                .unwrap_or(wanted);
-            let next = flow::connections_of(action);
-            todo.extend(next.into_iter().rev().map(|c| (c.to, passed)));
+        }
+        let (types, clashes) = box_types(&graph, |start| brought.get(start).map(|b| b.0), &stops);
+        for (start, (behavior, _)) in &brought {
+            self.bound_types.insert(start.clone(), *behavior);
+        }
+        for (id, (behavior, _)) in types {
+            self.bound_types.insert(id.to_owned(), behavior);
+        }
+        for clash in clashes {
+            let place = brought.get(&clash.start).map_or("", |b| b.1.as_str());
+            self.load_warnings.push(clash.line(&self.doc, place));
         }
     }
 

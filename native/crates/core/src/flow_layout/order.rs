@@ -5,10 +5,11 @@
 //! The walk goes through the lanes in Manage Modes' order and through each lane's bindings in
 //! the profile's order, following connections in run order (16 S19): a box is drawn once, in
 //! the band of the first binding that reaches it (16 S69, answer 17). After a binding's own
-//! boxes come the boxes nothing reaches whose `<lane binding>` names it (04 S14). In the view of
-//! everything, the other boxes nothing reaches go to the rows below the bindings of the lane
-//! their `<lane mode>` names (the first lane when it names none), and last any box still not
-//! drawn (one on a loop no binding enters).
+//! boxes come the lane boxes whose `<lane binding>` names it (04 S14), with what they reach: a
+//! lane box is one with a `<lane>`, which a box a connection reaches may have too (a parked Wait
+//! loop, 16 S24). In the view of everything, the other lane boxes go to the rows below the
+//! bindings of the lane their `<lane mode>` names (the first lane when it names none), and last
+//! any box still not drawn (one on a loop no binding enters, or one nothing holds).
 //!
 //! The walk follows every connection, a Wait loop's return (16 S79) included, so a loop entered
 //! at its Wait box draws the boxes after the Wait box too. A box's depth is its longest way from
@@ -60,9 +61,15 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
         drawn: HashSet::new(),
         forward: Vec::new(),
     };
-    let unreached = graph.unreached();
+    // The lane boxes, in box order: a box with a `<lane>` heads its part of its binding's band
+    // or of its mode's lane, whether or not a connection reaches it (04 S14; 16 S24).
+    let heads: Vec<&BoxId> = graph
+        .boxes()
+        .iter()
+        .filter(|id| input.lanes.contains_key(*id))
+        .collect();
     let mut kept_by: HashMap<&str, Vec<&str>> = HashMap::new();
-    for id in &unreached {
+    for &id in &heads {
         if let Some(binding) = input.lanes.get(id).and_then(|lane| lane.binding.as_deref()) {
             kept_by.entry(binding).or_default().push(id);
         }
@@ -72,9 +79,9 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
         let mut bands = Vec::with_capacity(lane.starts.len());
         for start in &lane.starts {
             let mut visits = Vec::new();
-            walk.from_root(&start.start, true, &mut visits);
+            walk.walk_from(&start.start, true, &mut visits);
             for id in kept_by.get(start.start.as_str()).into_iter().flatten() {
-                walk.from_root(id, false, &mut visits);
+                walk.walk_from(id, false, &mut visits);
             }
             bands.push(Band {
                 start: Some(start.start.clone()),
@@ -90,7 +97,7 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
         });
     }
     if input.shown == Shown::Everything && !plans.is_empty() {
-        for id in unreached.iter().chain(graph.boxes()) {
+        for id in heads.into_iter().chain(graph.boxes()) {
             if walk.drawn.contains(id) {
                 continue;
             }
@@ -99,7 +106,7 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
                 .get(id)
                 .and_then(|lane| lanes.iter().position(|shown| shown.mode == lane.mode))
                 .unwrap_or(0);
-            walk.from_root(id, false, &mut plans[lane].rest.visits);
+            walk.walk_from(id, false, &mut plans[lane].rest.visits);
         }
     }
     let depth = depths(&plans, &walk.forward);
@@ -121,7 +128,7 @@ impl<'g> Walk<'g> {
     /// Walks from `root` (a start, or a box nothing drawn reaches) into `visits`: every box not
     /// drawn yet that it reaches, depth first in run order, on its own stack (a long chain never
     /// overflows the thread's stack).
-    fn from_root(&mut self, root: &str, is_start: bool, visits: &mut Vec<Visit>) {
+    fn walk_from(&mut self, root: &str, is_start: bool, visits: &mut Vec<Visit>) {
         if !self.drawn.insert(root.to_owned()) {
             return;
         }

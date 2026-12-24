@@ -131,6 +131,8 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
         })
         .cloned()
         .collect();
+    // So a start's reach and its way while paused stop at them too.
+    let graph = graph.passing_nothing_on(unknown.iter().map(String::as_str));
     let stops: HashSet<BoxId> = out.union(&unknown).cloned().collect();
     let (types, clashes) = box_types(
         &graph,

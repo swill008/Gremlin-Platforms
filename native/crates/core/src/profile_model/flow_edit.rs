@@ -18,7 +18,7 @@ use super::refusal::Refusal;
 use super::{CreateEnv, InputKey, ProfileModel};
 use crate::action_registry;
 use crate::event::InputType;
-use crate::flow::{self, BoxConnection, BoxId, ConnectionId, FlowGraph, Lane, Place, OUT};
+use crate::flow::{self, BoxConnection, BoxId, ConnectionId, FlowGraph, Holder, Lane, Place, OUT};
 use crate::profile_xml::{Binding, Element, Input, Profile};
 
 const TO_ITSELF: &str = "Not connected: a box can't connect to itself.";
@@ -506,39 +506,25 @@ impl ProfileModel {
     // ---- the one removal rule ---------------------------------------------------------
 
     /// The boxes of these starts and of the lane `mode` (04 S46), which go with them: what they
-    /// reach, the boxes whose lane names one of them or lies in `mode` included, less what
-    /// another start or another lane's box reaches (05 S48; 13 S72).
+    /// hold, the boxes whose lane names one of them or lies in `mode` included, less what the
+    /// other holders hold, every other start and every other lane box (05 S48; 13 S72): the one
+    /// "still covered" rule, [`FlowGraph::held_by`].
     pub(super) fn owned_boxes(
         &self,
         graph: &FlowGraph,
         starts: &HashSet<String>,
         mode: Option<&str>,
     ) -> HashSet<String> {
-        let laned: Vec<(&str, Lane)> = self
-            .doc
-            .library
-            .iter()
-            .filter_map(|a| Some((a.attribute("id")?, flow::lane_of(a)?)))
-            .collect();
-        let ours = |lane: &Lane| {
-            lane.binding.as_ref().is_some_and(|b| starts.contains(b))
-                || mode.is_some_and(|m| lane.mode == m)
+        let ours: &dyn Fn(Holder<'_>) -> bool = &|holder| match holder {
+            Holder::Start(start) => starts.contains(&start.start),
+            Holder::Laned(_, lane) => {
+                lane.binding.as_ref().is_some_and(|b| starts.contains(b))
+                    || mode.is_some_and(|m| lane.mode == m)
+            }
         };
-        let mine: Vec<&str> = starts
-            .iter()
-            .map(String::as_str)
-            .chain(laned.iter().filter(|(_, l)| ours(l)).map(|(id, _)| *id))
-            .collect();
-        let others: Vec<&str> = graph
-            .starts()
-            .iter()
-            .map(|s| s.start.as_str())
-            .filter(|s| !starts.contains(*s))
-            .chain(laned.iter().filter(|(_, l)| !ours(l)).map(|(id, _)| *id))
-            .collect();
-        let kept: HashSet<String> = graph.reach(&others).into_iter().collect();
+        let kept: HashSet<String> = graph.held_by(&|h| !ours(h)).into_iter().collect();
         graph
-            .reach(&mine)
+            .held_by(ours)
             .into_iter()
             .filter(|id| !kept.contains(id))
             .collect()
@@ -632,21 +618,10 @@ impl ProfileModel {
         })
     }
 
-    /// The boxes a start or a box with a lane reaches: the boxes the file writes (04 S14).
+    /// The boxes a start or a box with a lane reaches: the boxes the file writes (04 S14), the
+    /// one "still covered" rule ([`FlowGraph::held`]).
     fn reached_from_sources(&self, graph: &FlowGraph) -> HashSet<String> {
-        let sources: Vec<&str> = graph
-            .starts()
-            .iter()
-            .map(|s| s.start.as_str())
-            .chain(
-                self.doc
-                    .library
-                    .iter()
-                    .filter(|a| flow::lane_of(a).is_some())
-                    .filter_map(|a| a.attribute("id")),
-            )
-            .collect();
-        graph.reach(&sources).into_iter().collect()
+        graph.held().into_iter().collect()
     }
 
     // ---- helpers ----------------------------------------------------------------------

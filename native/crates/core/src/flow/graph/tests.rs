@@ -304,7 +304,6 @@ fn ids_are_compared_the_way_the_profile_reader_compares_them() {
         ],
     );
     assert_eq!(g.reach(&["s1"]), ids(&[id, &other.to_uppercase()]));
-    assert_eq!(g.unreached(), Vec::<String>::new());
     assert_eq!(g.ins(id).len(), 1);
     assert_eq!(g.ins(&braced).len(), 1);
     assert_eq!(g.kind(&braced.to_lowercase()), Some("test-box"));
@@ -375,12 +374,13 @@ fn covered_by_is_the_reach_then_the_boxes_the_starts_lanes_keep() {
     assert_eq!(g.covered_by(&[]), Vec::<BoxId>::new());
 }
 
-/// 16 S9, 04 S14 (B-8, the one delete rule): a box stays while some start covers it, by reach
-/// or through a box a binding's lane keeps; a box only a binding-less lane, a gone start's lane
-/// or nothing holds is not covered. Fails on the old code: there was no such rule (EDIT and
-/// Search's Remove each had their own).
+/// 16 S9, 04 S14, 3.1 (the one delete rule): a box stays while the file holds it: a start
+/// reaches it, or a box with a lane leads to it, whether the lane names a start, a start that is
+/// gone, or none; only a box nothing holds is not covered. Fails on 463e249a6: `is_covered` was
+/// `covered_by` over every start, so a box held only by a lane with no binding or a gone start's
+/// lane (`mode-only`, `under`, `orphan`), which a save writes, was not covered.
 #[test]
-fn is_covered_is_covered_by_over_every_start() {
+fn is_covered_is_what_every_start_and_every_lane_box_hold() {
     let laned = |id: &str, lane: &str, to: &[&str]| {
         let connects: String = to
             .iter()
@@ -402,16 +402,112 @@ fn is_covered_is_covered_by_over_every_start() {
             node("loose", "test-box", &[]),
         ],
     );
-    for covered in ["a", "kept", "after"] {
+    for covered in ["a", "kept", "after", "mode-only", "under", "orphan"] {
         assert!(g.is_covered(covered), "{covered} is covered");
     }
     assert!(
         g.is_covered(&format!("{{{}}}", uuid.to_uppercase())),
         "ids compare as the reader compares them"
     );
-    for loose in ["mode-only", "under", "orphan", "loose", "missing"] {
+    for loose in ["loose", "missing"] {
         assert!(!g.is_covered(loose), "{loose} is not covered");
     }
+    assert_eq!(
+        g.held(),
+        ids(&["a", "kept", "after", uuid, "mode-only", "under", "orphan"]),
+        "the starts' reach first, then the lane boxes' in box order"
+    );
+}
+
+/// 04 S14, S46; 05 S48 (the one rule, split by holder): `held_by` is what the holders it
+/// accepts reach, starts and lane boxes alike, so "the boxes only these hold" is one holder set
+/// less the others. Fails on 463e249a6: there was no `held_by` (each caller listed its own
+/// sources).
+#[test]
+fn held_by_takes_only_the_holders_it_accepts() {
+    let g = graph(
+        vec![start_to("s1", 1, &["a"]), start_to("s2", 2, &["b"])],
+        &[
+            node("a", "test-box", &["shared"]),
+            node("b", "test-box", &["shared"]),
+            node("shared", "test-box", &[]),
+            node("parked", "test-box", &["after"])
+                .replace("</action>", r#"<lane mode="Combat"/></action>"#),
+            node("after", "test-box", &["a"]),
+        ],
+    );
+    let combat =
+        g.held_by(&|holder| matches!(holder, Holder::Laned(_, lane) if lane.mode == "Combat"));
+    assert_eq!(combat, ids(&["parked", "after", "a", "shared"]));
+    let s1 = g.held_by(&|holder| matches!(holder, Holder::Start(start) if start.start == "s1"));
+    assert_eq!(s1, ids(&["a", "shared"]));
+    assert_eq!(g.held_by(&|_| false), Vec::<BoxId>::new());
+    assert_eq!(g.held(), ids(&["a", "shared", "b", "parked", "after"]));
+}
+
+/// 16 S5: a box of a kind the Run doesn't know passes nothing on. On the Run's graph (told its
+/// unknown boxes) a press reaches the box but nothing past it, and a Pause box only past it opens
+/// no way while paused; what the file holds still goes past it, so the save keeps those boxes.
+/// Fails on 463e249a6: there was no `passing_nothing_on`, and `reach` and `on_paths_to` went
+/// past an unknown box ("past" was in s1's reach and "p" opened the way u -> p while paused).
+#[test]
+fn a_box_that_passes_nothing_on_stops_what_a_press_reaches_but_not_what_the_file_holds() {
+    let make = || {
+        graph(
+            vec![start_to("s1", 1, &["a", "u"])],
+            &[
+                node("a", "test-box", &["p2"]),
+                node("u", "gizmo", &["past", "p"]),
+                node("past", "test-box", &[]),
+                node("p", "pause-resume", &[]),
+                node("p2", "pause-resume", &[]),
+            ],
+        )
+    };
+    let plain = make();
+    assert_eq!(plain.reach(&["s1"]), ids(&["a", "p2", "u", "past", "p"]));
+    let keeps_running = |id: &str| id == "p" || id == "p2";
+    assert_eq!(
+        plain.on_paths_to("s1", &keeps_running),
+        set(&["a", "p2", "u", "p"])
+    );
+
+    let run = make().passing_nothing_on(["u"]);
+    assert_eq!(
+        run.reach(&["s1"]),
+        ids(&["a", "p2", "u"]),
+        "u is reached; nothing past it"
+    );
+    assert_eq!(run.reach(&["past"]), ids(&["past"]));
+    assert_eq!(run.on_paths_to("s1", &keeps_running), set(&["a", "p2"]));
+    assert!(
+        run.on_paths_to("s1", &|id: &str| id == "p").is_empty(),
+        "a Pause box only past u opens no way"
+    );
+    assert_eq!(
+        run.covered_by(&["s1"]),
+        plain.covered_by(&["s1"]),
+        "an input still holds the boxes past u"
+    );
+    assert_eq!(run.held(), plain.held(), "the save still writes them");
+}
+
+/// 16 S5: a way into a Pause box that runs back through an unknown box is cut there too: the
+/// unknown box is not on the way, though it leads to a box that is. Fails on 463e249a6 (no
+/// `passing_nothing_on`; `u` was on the way, `u -> x -> b -> p`).
+#[test]
+fn a_way_back_through_a_box_that_passes_nothing_on_is_no_way() {
+    let g = graph(
+        vec![start_to("s1", 1, &["u", "b"])],
+        &[
+            node("u", "gizmo", &["x"]),
+            node("x", "test-box", &["b"]),
+            node("b", "test-box", &["p"]),
+            node("p", "pause-resume", &[]),
+        ],
+    )
+    .passing_nothing_on(["u"]);
+    assert_eq!(g.on_paths_to("s1", &|id: &str| id == "p"), set(&["b", "p"]));
 }
 
 #[test]
@@ -518,20 +614,6 @@ fn on_paths_to_keeps_only_the_way_to_a_target() {
         g.on_paths_to("v", &|id: &str| id == "after"),
         set(&["v", "after"])
     );
-}
-
-#[test]
-fn unreached_lists_the_boxes_no_connection_reaches() {
-    let g = graph(
-        vec![start_to("s1", 1, &["a"])],
-        &[
-            node("a", "test-box", &[]),
-            node("b", "test-box", &["c"]),
-            node("c", "test-box", &[]),
-            node("d", "test-box", &["d"]),
-        ],
-    );
-    assert_eq!(g.unreached(), ids(&["b"]));
 }
 
 #[test]
