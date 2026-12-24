@@ -8,6 +8,7 @@
 //! No env call is made while `with_profile` runs: the profile's lock is held then (R7).
 
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::event::InputType;
@@ -72,6 +73,26 @@ pub struct FlowRunState {
 pub enum LiveNews {
     Path(PathRecord),
     Stopped,
+}
+
+/// When a record was made, read on the Run's thread as the sink hears it, so the window's
+/// queue and a busy Qt thread cannot move it (16 S107's half second).
+#[derive(Clone, Copy, Debug)]
+pub struct Stamp {
+    /// The clock's monotonic time: the quick tap's gap.
+    pub monotonic: Duration,
+    /// The wall time: the lights' `at_ms`, so the fade runs from it.
+    pub wall: SystemTime,
+}
+
+impl Stamp {
+    /// The time on `clock` now.
+    pub fn of(clock: &dyn Clock) -> Self {
+        Self {
+            monotonic: clock.monotonic(),
+            wall: clock.now(),
+        }
+    }
 }
 
 /// Where the observer hands its news: queues them onto the window's thread, never waits.

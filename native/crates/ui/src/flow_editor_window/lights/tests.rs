@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::action_registry::WAIT;
 use gremlin_core::binding_summary;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::flow::FlowGraph;
@@ -816,6 +817,11 @@ fn status_of<'v>(lit: &'v Value, head: &str) -> &'v str {
 #[test]
 fn a_quick_tap_keeps_the_presss_path_lit_beside_the_releases() {
     let records = tap_records(&[(3, true), (3, false)]);
+    assert_ne!(
+        records[0].time_text(),
+        records[1].time_text(),
+        "{records:?}"
+    );
     let (press, release) = (records[0].clone(), records[1].clone());
     assert!(press.steps.iter().any(|s| s.box_id == "v5"), "{press:?}");
     assert!(
@@ -824,9 +830,9 @@ fn a_quick_tap_keeps_the_presss_path_lit_beside_the_releases() {
     );
 
     let (env, mut ed) = tap_window();
-    ed.live(LiveNews::Path(press));
+    ed.live(LiveNews::Path(press), env.stamp());
     env.step(Duration::from_millis(60));
-    ed.live(LiveNews::Path(release));
+    ed.live(LiveNews::Path(release), env.stamp());
     let lit = parsed(&ed.lights_json());
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
     assert_eq!(lit_ids(&lit), ["c1", "c2", "c3"], "{lit}");
@@ -837,6 +843,11 @@ fn a_quick_tap_keeps_the_presss_path_lit_beside_the_releases() {
         "Last press and release: Button 3 \u{2192} vJoy 1 Button 5 in ",
     );
     assert_eq!(parsed(&ed.status_json())["last"], status);
+    // The release reached no output, so the time is the press's, whose outputs the line names.
+    assert!(
+        status.ends_with(&format!(" in {} ms end to end", records[0].time_text())),
+        "{status}"
+    );
 }
 
 /// 16 S107: a release half a second or more after its press replaces the press's lights, as
@@ -848,9 +859,9 @@ fn a_release_half_a_second_after_its_press_replaces_the_lights() {
     let records = tap_records(&[(3, true), (3, false)]);
     for after in [Duration::from_millis(600), QUICK_TAP] {
         let (env, mut ed) = tap_window();
-        ed.live(LiveNews::Path(records[0].clone()));
+        ed.live(LiveNews::Path(records[0].clone()), env.stamp());
         env.step(after);
-        ed.live(LiveNews::Path(records[1].clone()));
+        ed.live(LiveNews::Path(records[1].clone()), env.stamp());
         let lit = parsed(&ed.lights_json());
         assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{after:?}: {lit}");
         assert_eq!(lit_ids(&lit), ["c1", "c2"], "{after:?}");
@@ -865,14 +876,14 @@ fn a_release_half_a_second_after_its_press_replaces_the_lights() {
 #[test]
 fn a_plain_bindings_quick_tap_changes_only_the_words() {
     let records = tap_records(&[(4, true), (4, false)]);
-    let (_, mut alone) = tap_window();
-    alone.live(LiveNews::Path(records[1].clone()));
+    let (alone_env, mut alone) = tap_window();
+    alone.live(LiveNews::Path(records[1].clone()), alone_env.stamp());
     let alone = parsed(&alone.lights_json());
 
     let (env, mut ed) = tap_window();
-    ed.live(LiveNews::Path(records[0].clone()));
+    ed.live(LiveNews::Path(records[0].clone()), env.stamp());
     env.step(Duration::from_millis(60));
-    ed.live(LiveNews::Path(records[1].clone()));
+    ed.live(LiveNews::Path(records[1].clone()), env.stamp());
     let lit = parsed(&ed.lights_json());
     assert_eq!(lit_boxes(&lit), ["s4", "p5"], "{lit}");
     for key in ["event", "boxes", "connections", "gates"] {
@@ -897,19 +908,159 @@ fn a_plain_bindings_quick_tap_changes_only_the_words() {
 fn a_press_and_a_release_of_different_controls_never_join() {
     let records = tap_records(&[(3, true), (4, true), (3, false), (4, false)]);
     let (env, mut ed) = tap_window();
-    ed.live(LiveNews::Path(records[0].clone()));
+    ed.live(LiveNews::Path(records[0].clone()), env.stamp());
     env.step(Duration::from_millis(60));
-    ed.live(LiveNews::Path(records[3].clone()));
+    ed.live(LiveNews::Path(records[3].clone()), env.stamp());
     let lit = parsed(&ed.lights_json());
     assert_eq!(lit_boxes(&lit), ["s4", "p5"], "{lit}");
     status_of(&lit, "Last release: Button 4 \u{2192} vJoy 1 Button 5 in ");
 
     let (env, mut ed) = tap_window();
     for record in &records[..3] {
-        ed.live(LiveNews::Path(record.clone()));
+        ed.live(LiveNews::Path(record.clone()), env.stamp());
         env.step(Duration::from_millis(40));
     }
     let lit = parsed(&ed.lights_json());
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{lit}");
     status_of(&lit, "Last release: Button 3 in ");
+}
+
+/// The tap's lights for `release` handed 60 ms after `press` on the test clock, and the
+/// status line.
+fn lit_after(press: PathRecord, release: PathRecord) -> Value {
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(press), env.stamp());
+    env.step(Duration::from_millis(60));
+    ed.live(LiveNews::Path(release), env.stamp());
+    parsed(&ed.lights_json())
+}
+
+/// 16 S107 (QUICKTAP-2 should-fix 1): the half second is the time each record was made, read
+/// on the Run's thread, not the time the window's thread handles it. A press and a release
+/// queued together, 0.8 s apart by their stamps, do not join even though the window handles
+/// them in the same instant; a press and a release 0.3 s apart by their stamps join even when
+/// the window handles the release long after. Fails on 520eb95fa, which read the clock when
+/// the window handled each record.
+#[test]
+fn the_half_second_is_when_the_records_were_made() {
+    let records = tap_records(&[(3, true), (3, false)]);
+    let (env, mut ed) = tap_window();
+    let made = env.stamp();
+    env.step(Duration::from_millis(800));
+    let later = env.stamp();
+    ed.live(LiveNews::Path(records[0].clone()), made);
+    ed.live(LiveNews::Path(records[1].clone()), later);
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{lit}");
+    status_of(&lit, "Last release: Button 3 in ");
+
+    let (env, mut ed) = tap_window();
+    let made = env.stamp();
+    env.step(Duration::from_millis(300));
+    let later = env.stamp();
+    ed.live(LiveNews::Path(records[0].clone()), made);
+    env.step(Duration::from_secs(2));
+    ed.live(LiveNews::Path(records[1].clone()), later);
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
+    status_of(&lit, "Last press and release: ");
+}
+
+/// The entry of box `id` in `lit`.
+fn box_entry(lit: &Value, id: &str) -> Value {
+    lit["boxes"]
+        .as_array()
+        .and_then(|b| b.iter().find(|b| b["id"] == id))
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The switch-on tap's records with the Smart Toggle's step stopped by `press_stop` in the
+/// press and `release_stop` in the release (a stop as a real Run records one), and the tap's
+/// lights beside the release's alone.
+fn stopped_at_the_toggle(press_stop: Option<&str>, release_stop: Option<&str>) -> (Value, Value) {
+    let records = tap_records(&[(3, true), (3, false)]);
+    let stopped = |record: &PathRecord, text: Option<&str>| {
+        let mut record = record.clone();
+        for step in record.steps.iter_mut().filter(|s| s.box_id == "st3") {
+            step.stop = text.map(|text| Reason::Other {
+                text: text.to_owned(),
+            });
+        }
+        record
+    };
+    let (press, release) = (
+        stopped(&records[0], press_stop),
+        stopped(&records[1], release_stop),
+    );
+    let (alone_env, mut alone) = tap_window();
+    alone.live(LiveNews::Path(release.clone()), alone_env.stamp());
+    (lit_after(press, release), parsed(&alone.lights_json()))
+}
+
+/// 16 S107 (QUICKTAP-2 nits 1-2, the lead's call): in a joined tap a box the press passed on
+/// keeps the press's green entry and the release's stop note is not shown there. Here the
+/// release is made to stop at the Smart Toggle the press passed on.
+#[test]
+fn a_box_the_press_passed_on_stays_green_in_a_joined_tap() {
+    let (lit, alone) = stopped_at_the_toggle(None, Some("held"));
+    assert!(box_entry(&alone, "st3").get("stop").is_some(), "{alone}");
+    let toggle = box_entry(&lit, "st3");
+    assert_eq!(toggle, json!({"id": "st3"}), "{lit}");
+}
+
+/// 16 S107: a box both events stopped at shows the release's own entry, its own stop note.
+#[test]
+fn a_box_both_events_stopped_at_shows_the_releases_entry() {
+    let (lit, alone) = stopped_at_the_toggle(Some("first"), Some("second"));
+    let note = box_entry(&alone, "st3");
+    assert!(note.get("stop").is_some(), "{note}");
+    assert_eq!(box_entry(&lit, "st3"), note);
+}
+
+/// 16 S107 (QUICKTAP-2 nit 3): a Wait box's later send is no press and no release of the
+/// control, so it never joins: not as the press a release joins, and not as the release that
+/// joins a press. Each is the switch-on tap with the first step of one record made a Wait
+/// box that no connection brought.
+#[test]
+fn a_wait_boxs_later_send_never_joins() {
+    let records = tap_records(&[(3, true), (3, false)]);
+    let later = |record: &PathRecord| {
+        let mut send = record.clone();
+        send.steps[0].kind = WAIT.to_owned();
+        send.steps[0].came_in_on = None;
+        send
+    };
+    let lit = lit_after(later(&records[0]), records[1].clone());
+    assert!(!lit_boxes(&lit).contains(&"v5".to_owned()), "{lit}");
+    status_of(&lit, "Last release: Button 3 ");
+    let lit = lit_after(records[0].clone(), later(&records[1]));
+    assert_eq!(lit["event"], "release");
+    assert!(
+        !lit["status"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("Last press and release"),
+        "{lit}"
+    );
+    assert!(!lit_boxes(&lit).contains(&"v5".to_owned()), "{lit}");
+}
+
+/// 16 S107 (QUICKTAP-2 nit 3): a press and a release of the same control on another device,
+/// or through another binding, never join, however close. Each is the switch-on tap with the
+/// release's device or binding changed.
+#[test]
+fn a_press_and_a_release_on_another_device_or_binding_never_join() {
+    let records = tap_records(&[(3, true), (3, false)]);
+    let mut other_device = records[1].clone();
+    other_device.device = "22222222-2222-4222-8222-222222222222".to_owned();
+    let mut other_binding = records[1].clone();
+    for reason in &mut other_binding.bindings {
+        reason.binding.n += 7;
+    }
+    for (what, release) in [("device", other_device), ("binding", other_binding)] {
+        let lit = lit_after(records[0].clone(), release);
+        assert!(!lit_boxes(&lit).contains(&"v5".to_owned()), "{what}: {lit}");
+        status_of(&lit, "Last release: Button 3 ");
+    }
 }

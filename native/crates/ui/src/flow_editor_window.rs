@@ -42,7 +42,7 @@ pub use chart::{Chart, Known};
 pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{control_label, Filter, SetupState};
 
-use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews};
+use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, Stamp};
 use crate::device_map::options::FLOW_PANELS;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
@@ -190,7 +190,7 @@ pub struct FlowEditor {
     pressed: Option<String>,
     lights: Option<Value>,
     last_event: Option<String>,
-    /// The press whose lights are shown now and when it came (the env clock's monotonic time),
+    /// The press whose lights are shown now and when it was made (its stamp's monotonic time),
     /// for its quick release (16 S107).
     press: Option<(PathRecord, Duration)>,
     dialog: Option<Dialog>,
@@ -1049,12 +1049,13 @@ impl FlowEditor {
 
     /// What the live observer heard (06 S202): the newest record replaces the lights (16
     /// S107), only while the profile is running (16 S113); a stop clears them. A release less
-    /// than [`lights::QUICK_TAP`] after the press whose lights are shown, on the env's clock
-    /// (the program clock), keeps the press's lights beside its own (16 S107, S112).
+    /// than [`lights::QUICK_TAP`] after the press whose lights are shown keeps the press's
+    /// lights beside its own (16 S107, S112). `at` is when the record was made, read on the
+    /// Run's thread (`flow_editor_model.rs`), not when this thread handles it.
     /// True when the rest of the window must be read again too (`changed`): a stop, or a run
     /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
     /// A record alone asks only for the lights: its status line is `lights_json.status`.
-    pub fn live(&mut self, news: LiveNews) -> bool {
+    pub fn live(&mut self, news: LiveNews, at: Stamp) -> bool {
         match news {
             LiveNews::Stopped => {
                 self.clear_lights();
@@ -1070,14 +1071,12 @@ impl FlowEditor {
                     .borrow()
                     .as_ref()
                     .is_some_and(|c| !c.made_for(&known.run));
-                let clock = self.env.clock();
-                let at = clock.monotonic();
-                let at_ms = wall_ms(clock.now());
+                let at_ms = wall_ms(at.wall);
                 let press = self
                     .press
                     .take()
                     .filter(|(press, pressed_at)| {
-                        lights::quick_tap(press, *pressed_at, &record, at)
+                        lights::quick_tap(press, *pressed_at, &record, at.monotonic)
                     })
                     .map(|(press, _)| press);
                 let built = self.read(|m| {
@@ -1097,7 +1096,7 @@ impl FlowEditor {
                     self.last_event = Some(status);
                     self.out.push(Out::Lights);
                     if lights::is_press(&record) {
-                        self.press = Some((record, at));
+                        self.press = Some((record, at.monotonic));
                     }
                 }
                 if gates_stale {

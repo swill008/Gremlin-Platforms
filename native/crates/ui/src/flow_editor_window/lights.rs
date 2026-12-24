@@ -92,23 +92,38 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
         "press" => "Last press",
         _ => "Last release",
     };
-    event_line(word, record, &outputs(record, names), names)
+    event_line(word, record, &outputs(record, names), names, record)
 }
 
 /// The status bar's line for a quick tap (16 S112): where either event went, in run order,
-/// and the release's time.
+/// and the end-to-end time of the event whose outputs it names: the press's when only the
+/// press reached them, otherwise the release's.
 pub fn tap_status_line(press: &PathRecord, release: &PathRecord, names: &Names) -> String {
-    let mut shown = outputs(press, names);
-    for to in outputs(release, names) {
+    let from_press = outputs(press, names);
+    let from_release = outputs(release, names);
+    let timed = if from_release.is_empty() && !from_press.is_empty() {
+        press
+    } else {
+        release
+    };
+    let mut shown = from_press;
+    for to in from_release {
         if !shown.contains(&to) {
             shown.push(to);
         }
     }
-    event_line(TAP_WORD, release, &shown, names)
+    // The release's control, which is the press's (the same control, the same device).
+    event_line(TAP_WORD, release, &shown, names, timed)
 }
 
-/// "<word>: <control> → <outputs> in <record's time> ms end to end".
-fn event_line(word: &str, record: &PathRecord, shown: &[String], names: &Names) -> String {
+/// "<word>: <control> → <outputs> in <timed's time> ms end to end"; the control is `record`'s.
+fn event_line(
+    word: &str,
+    record: &PathRecord,
+    shown: &[String],
+    names: &Names,
+    timed: &PathRecord,
+) -> String {
     let control = match parse_control(&record.control) {
         Some((kind, id)) => control_label(names.facts, &record.device, kind, id),
         None => record.control.clone(),
@@ -121,7 +136,7 @@ fn event_line(word: &str, record: &PathRecord, shown: &[String], names: &Names) 
     // The whole input's measured time (16 S112), in the Path row's words.
     format!(
         "{word}: {control}{to} in {} ms end to end",
-        record.time_text()
+        timed.time_text()
     )
 }
 
@@ -293,14 +308,20 @@ pub fn tap_lights_json(
 
 /// The entries of `press` and then `release`, each key once, in the place it first came: the
 /// later entry of a key wins, as QML reads a list (a box reached twice shows its last count),
-/// so where both lit it the release's does.
+/// so where both lit it the release's does; but a release's stop note never replaces a press's
+/// entry that passed the event on: that box stays green (16 S107). Where both stopped, the
+/// release's own entry shows.
 fn once_each(press: &Value, release: &Value, key: impl Fn(&Value) -> String) -> Value {
     let mut shown: Vec<(String, Value)> = Vec::new();
     let entries = |list: &Value| list.as_array().cloned().unwrap_or_default();
     for entry in entries(press).into_iter().chain(entries(release)) {
         let k = key(&entry);
         match shown.iter_mut().find(|(have, _)| *have == k) {
-            Some((_, slot)) => *slot = entry,
+            Some((_, slot)) => {
+                if entry.get("stop").is_none() || slot.get("stop").is_some() {
+                    *slot = entry;
+                }
+            }
             None => shown.push((k, entry)),
         }
     }
