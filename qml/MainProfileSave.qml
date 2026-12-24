@@ -72,8 +72,13 @@ QtObject {
             askBoxSettings(function() {
                 leaveDisplayThen(function() {
                     guardUnsavedChanges(function() {
+                        // ONE-TIME (OT-8): an old-layout file is updated first (16 S304);
+                        // Not Now says the sentence once, with Update Files...
                         if (backend.isOldLayoutProfile(file))
-                            convertOne(file, function(done) { if (done) backend.loadRecentProfile(file) })
+                            convertOne(file, function(done) {
+                                if (done) backend.loadRecentProfile(file)
+                                else sayOldLayout(file)
+                            })
                         else
                             backend.loadRecentProfile(file)
                     })

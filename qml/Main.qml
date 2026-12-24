@@ -188,7 +188,7 @@ ApplicationWindow {
         var c = Commands.get(String(id))
         if (!c || (c.owner !== "main" && c.owner !== "plugins"))
             return false
-        return Commands.trigger(String(id), undefined, String(args).length ? JSON.parse(String(args)) : undefined)
+        return Commands.trigger(String(id), undefined, args ? JSON.parse(String(args)) : undefined)
     }
 
     // For the control API (Backend.setOpenIdBridge, 13 S143): the page and editor open ids
@@ -606,8 +606,7 @@ ApplicationWindow {
 
     function openBlankDeviceMappingEditor() { return _mainWindows.openBlankDeviceMappingEditor() }
 
-    // The Binding Flow Editor (16 S142): control "" shows the window as it was left;
-    // otherwise shows that control. Answers "" or the editor's {error, code} text.
+    // ONE-TIME (OT-8): the update window for a file in the old layout (16 S279).
     function convertOne(path, then) { return _mainConvert.convertOne(path, then) }
 
     function sayOldLayout(path, host) { return _mainConvert.sayOldLayout(path, host) }
@@ -615,6 +614,8 @@ ApplicationWindow {
     // Loads a profile the person chose: an old-layout file goes to the update window first.
     function loadProfileByPerson(path) { return _mainConvert.loadByPerson(path) }
 
+    // The Binding Flow Editor (16 S142): control "" shows the window as it was left;
+    // otherwise shows that control. Answers "" or the editor's {error, code} object.
     function openBindingFlowEditor(device, control, mode) {
         return _mainWindows.openBindingFlowEditor(device, control, mode)
     }
@@ -768,8 +769,9 @@ ApplicationWindow {
         // with the new versions unfolded, and a close button (01 S183).
         WhatsNewBanner {
             id: _whatsNewBanner
-            // Held while the Update your files window is open or the start waits for it
-            // (01 S268): What's New shows after that window.
+            // ONE-TIME (OT-8): held while the Update your files window is open or the start
+            // waits for it (01 S268): What's New shows after that window.
+            // (_window and _waiting are MainConvert's private state, read as CONVWIN's W-12 says.)
             visible: shown && _mainConvert._window === null && !_mainConvert._waiting
             onOpenNotes: _root.openTool("WindowWhatsNew.qml")
         }
@@ -825,7 +827,8 @@ ApplicationWindow {
         target: backend
 
         function onLastProfileFailed(path, why) {
-            // An old-layout profile gets the update window's answer, not Forget It (16 Q69).
+            // ONE-TIME (OT-8): an old-layout profile gets the update window's answer, not
+            // Forget It (16 Q69).
             if (_mainConvert.lastProfileFailed(path, why))
                 return
             _dialogs.lastProfileGate.confirmThen(
@@ -950,6 +953,12 @@ ApplicationWindow {
         if (deviceMappingEditorNeedsLeave()) {
             _mainQuit.offerDeviceMappingEditorLeaveThenQuit()
             close.accepted = false
+            return
+        }
+        // An open Binding Flow Editor asks about its box settings first (05 S26).
+        if (Helpers.windowOf("WindowBindingFlowEditor.qml")) {
+            close.accepted = false
+            quitGremlin(false)
             return
         }
         // Nothing to ask: the X quits the program, the same as File > Exit,

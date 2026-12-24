@@ -37,6 +37,7 @@ Item {
         _intro.restart()
     }
     onShownChanged: _playIn()
+    onVisibleChanged: if (visible) _playIn()
     Component.onCompleted: _playIn()
 
     ParallelAnimation {

@@ -929,7 +929,8 @@ ApplicationWindow {
         }
         canUndo = _hw.canUndoPackImport()
         if (!info.ok) {
-            // A pack from the old layout is updated first, then opened again (16 Q69, 13 S161).
+            // ONE-TIME (OT-8): a pack from the old layout is updated first, then opened
+            // again (16 Q69, 13 S161).
             if (info.old_layout) {
                 var oldUrl = fileUrl
                 Helpers.mainWindow().convertOne(info.path, function(done) { if (done) openFile(oldUrl) })

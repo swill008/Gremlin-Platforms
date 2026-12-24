@@ -201,8 +201,9 @@ pub mod qobject {
         fn load_profile(self: &Backend, fpath: &QString);
         #[qinvokable]
         fn forget_profile(self: &Backend, fpath: &QString);
+        // ONE-TIME (OT-8): removed with the update window.
         /// Whether the file is a profile in the old layout (16 S279, S303): MainConvert.qml asks
-        /// before a person's Load, Search or Device Pack import loads it.
+        /// before a person's Load, Recent (MainProfileSave), Search or Device Pack import loads it.
         #[qinvokable]
         fn is_old_layout_profile(self: &Backend, path: &QString) -> bool;
 
@@ -783,6 +784,7 @@ impl qobject::Backend {
         });
     }
 
+    // ONE-TIME (OT-8): removed with the update window.
     fn is_old_layout_profile(&self, path: &QString) -> bool {
         // CONVWIN's reader of the file (`profile_files.rs`): false for a file that can't be read.
         is_old_layout_file(&path.to_string())

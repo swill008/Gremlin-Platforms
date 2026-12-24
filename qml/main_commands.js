@@ -34,7 +34,7 @@ var _windowCommands = {
     about: "help.about"
 }
 
-// The update window (CONVWIN's) is not a window the API opens: it opens when files need
+// ONE-TIME (OT-8): the update window (CONVWIN's) is not a window the API opens: it opens when files need
 // updating (13 S161), so a closed one answers not_ready (the opener's {error, code}).
 var _updateWindowKeys = ["convert", "update your files for the binding flow editor"]
 
@@ -308,7 +308,7 @@ function actionList() {
           reason: function() { return "Open a device page first." },
           run: function(args) { chooseDeviceByName(args.row) } },
         { id: "main.whatsNewBanner.open", text: "What's New",
-          enabled: function() { return _whatsNewBanner.shown },
+          enabled: function() { return _whatsNewBanner.visible },
           reason: function() { return "The What's New banner is not showing." },
           run: function() {
               if (whatsNew)
@@ -316,7 +316,7 @@ function actionList() {
               _whatsNewBanner.openNotes()
           } },
         { id: "main.whatsNewBanner.dismiss", text: "Close What's New banner",
-          enabled: function() { return _whatsNewBanner.shown },
+          enabled: function() { return _whatsNewBanner.visible },
           reason: function() { return "The What's New banner is not showing." },
           run: function() { if (whatsNew) whatsNew.dismissBanner() } },
         { id: "main.recent.load", text: "Recent profile",
