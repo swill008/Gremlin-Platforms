@@ -5,6 +5,7 @@
 
 use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, Value};
+use gremlin_core::flow::OUT;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
@@ -32,29 +33,30 @@ struct ResponseCurve {
 }
 
 impl Action for ResponseCurve {
-    /// Per event: `value.current` becomes the deadzone, then curve, result.
-    fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
+    /// Per event: the value goes through the deadzone, then the curve, and the result goes along
+    /// the connections of the `out` point only (16 S17); the boxes beside this one get the
+    /// value as it arrived.
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let InputValue::Axis(current) = value.current else {
+            // Not an axis: the value goes on as it is.
+            ctx.emit(OUT, event, value);
             return false;
         };
-        let curve = match &self.shape {
-            Shape::Curve(curve) => curve,
-            Shape::Constant(y) => {
-                value.current = InputValue::Axis(*y);
-                return true;
-            }
-            // The evaluation fails: the call ends and the value stays as it was.
+        let shaped = match &self.shape {
+            Shape::Curve(curve) => match evaluate(&self.deadzone, curve, current) {
+                Ok(shaped) => shaped,
+                // The evaluation fails: the call ends, nothing goes on, and the binding
+                // logs `An action for ... failed`.
+                Err(text) => panic!("{text}"),
+            },
+            Shape::Constant(y) => *y,
+            // The evaluation fails: the call ends and nothing goes on.
             Shape::TooShort => panic!("index out of range"),
         };
-        match evaluate(&self.deadzone, curve, current) {
-            Ok(shaped) => {
-                value.current = InputValue::Axis(shaped);
-                true
-            }
-            // The evaluation fails: the call ends, the value stays as it was, and the binding
-            // logs `An action for ... failed`.
-            Err(text) => panic!("{text}"),
-        }
+        let mut changed = *value;
+        changed.current = InputValue::Axis(shaped);
+        ctx.emit(OUT, event, &changed);
+        true
     }
 }
 
@@ -192,7 +194,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::axis_common::harness::{action, move_axis, out, prop, root, wiring};
+    use crate::axis_common::harness::{action, connects, move_axis, out, prop, root, wiring};
     use gremlin_core::output::Recorder;
     use gremlin_core::wiring::Wiring;
 
@@ -215,7 +217,7 @@ mod tests {
                 "symmetric",
                 if symmetric { "True" } else { "False" }
             ),
-        );
+        ) + &connects("c", "out", &["o"]);
         action("c", "response-curve", &body)
     }
 
@@ -224,7 +226,7 @@ mod tests {
         wiring(
             register,
             &["r"],
-            &[root("r", &["c", "o"]), curve, out("o", "axis", 1)],
+            &[root("r", &["c"]), curve, out("o", "axis", 1)],
         )
     }
 
@@ -404,7 +406,7 @@ mod tests {
             prop("bool", "symmetric", "maybe"),
         );
         let library = [
-            root("r", &["c", "o"]),
+            root("r", &["c"]),
             action("c", "response-curve", &body),
             out("o", "axis", 1),
         ];
@@ -415,7 +417,7 @@ mod tests {
         // With a good curve the malformed value is still the failure.
         let body = body.replace("CubicBezierSpline", "PiecewiseLinear");
         let library = [
-            root("r", &["c", "o"]),
+            root("r", &["c"]),
             action("c", "response-curve", &body),
             out("o", "axis", 1),
         ];
@@ -444,7 +446,7 @@ mod tests {
             ("CubicBezierSpline", &[][..], "index out of range"),
         ] {
             let library = [
-                root("r", &["c", "o"]),
+                root("r", &["c"]),
                 curve_xml(kind, points, DEFAULT_DZ, false),
                 out("o", "axis", 1),
             ];
@@ -463,19 +465,37 @@ mod tests {
             "response-curve",
             &prop("string", "curve-type", "PiecewiseLinear"),
         );
-        let profile = gremlin_core::profile_xml::read(&format!(
-            "<profile version=\"16\"><inputs><input><device-id>{}</device-id>\
-             <input-type>axis</input-type><mode>Default</mode><input-id>1</input-id>\
-             <action-configuration><root-action>r</root-action><behavior>axis</behavior>\
-             </action-configuration></input></inputs><library>{}{}</library>\
-             <modes><mode>Default</mode></modes></profile>",
-            crate::axis_common::harness::STICK,
-            root("r", &["c"]),
-            no_dz
-        ))
-        .unwrap();
-        let mut factory = ActionFactory::new();
-        register(&mut factory);
-        assert!(Wiring::build(&profile, &factory).is_err());
+        let library = [root("r", &["c"]), no_dz];
+        assert!(crate::axis_common::harness::try_wiring(register, &["r"], &library).is_err());
+    }
+
+    /// 16 S17: the curve's changed value goes only along the connection from its out point; a
+    /// box beside it (a second connection from the start) gets the value as it arrived.
+    #[test]
+    fn the_changed_value_goes_along_out_only() {
+        let invert = [(-1.0, 1.0), (1.0, -1.0)];
+        let library = [
+            root("r", &["c", "beside"]),
+            curve_xml("PiecewiseLinear", &invert, DEFAULT_DZ, false),
+            out("o", "axis", 1),
+            out("beside", "axis", 2),
+        ];
+        let (mut w, rec) = wiring(register, &["r"], &library);
+        let got = move_axis(&mut w, &rec, 1, 0.5);
+        assert_eq!(got.len(), 2, "{got:?}");
+        let value_of = |n: u32| got.iter().find(|(a, _)| *a == n).map(|(_, v)| *v).unwrap();
+        near(value_of(1), -0.5);
+        near(value_of(2), 0.5);
+    }
+
+    /// A curve with nothing on its out point changes nothing downstream and writes nothing.
+    #[test]
+    fn a_curve_with_no_out_connection_writes_nothing() {
+        let pts = [(-1.0, -1.0), (1.0, 1.0)];
+        let bare = curve_xml("PiecewiseLinear", &pts, DEFAULT_DZ, false)
+            .replace(&connects("c", "out", &["o"]), "");
+        let library = [root("r", &["c"]), bare, out("o", "axis", 1)];
+        let (mut w, rec) = wiring(register, &["r"], &library);
+        assert!(move_axis(&mut w, &rec, 1, 0.5).is_empty());
     }
 }

@@ -1,34 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Split Axis: one axis split at a value into a lower and an upper half, each stretched
-//! to a full axis for its own list of actions. The math is `math.rs`.
+//! to a full axis along the connections of its own point (`lower`, `upper`). The math is
+//! `math.rs`.
 
-use gremlin_core::error::{ErrorText, GremlinError, Result};
+use gremlin_core::error::Result;
 use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
-use gremlin_core::wiring::{
-    action_ids, Action, ActionContext, ActionFactory, ActionSequence, BuildContext,
-};
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, BuildContext};
 
 use crate::axis_common::float_property;
 use crate::math::{split_axis, split_axis_left_side, SplitSide};
 
+/// The point of a half (16 S48).
+fn point(side: SplitSide) -> &'static str {
+    match side {
+        SplitSide::Lower => "lower",
+        SplitSide::Upper => "upper",
+    }
+}
+
 /// The action's functor.
 struct SplitAxis {
     split_value: f64,
-    lower: ActionSequence,
-    upper: ActionSequence,
     /// The half the input was in last time.
     side: Option<SplitSide>,
-}
-
-impl SplitAxis {
-    fn list(&mut self, side: SplitSide) -> &mut ActionSequence {
-        match side {
-            SplitSide::Lower => &mut self.lower,
-            SplitSide::Upper => &mut self.upper,
-        }
-    }
 }
 
 impl Action for SplitAxis {
@@ -46,67 +42,23 @@ impl Action for SplitAxis {
             // Crossing the split: the half being left goes to rest (-1).
             let mut rest = *value;
             rest.current = InputValue::Axis(-1.0);
-            self.list(left).process(event, &mut rest, ctx);
+            ctx.emit(point(left), event, &rest);
         }
         self.side = Some(side);
-        // The half-axis value stays inside the two lists: actions after the Split Axis
+        // The half-axis value goes along its own point only: boxes beside the Split Axis
         // see the input's value (05 Q10).
         let mut half_value = *value;
         half_value.current = InputValue::Axis(half);
-        self.list(side).process(event, &mut half_value, ctx);
+        ctx.emit(point(side), event, &half_value);
         true
     }
-
-    fn waits_for_end(&self) -> bool {
-        self.lower.waits_for_end() || self.upper.waits_for_end()
-    }
-
-    fn reset(&mut self) {
-        self.lower.reset();
-        self.upper.reset();
-    }
-
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        self.lower.reads_axes_of(device_guid) || self.upper.reads_axes_of(device_guid)
-    }
-
-    /// Only the readers of the half the value is in now; the remembered side stays.
-    fn work_out_centred(
-        &mut self,
-        device_guid: &str,
-        event: &Event,
-        value: &mut Value,
-        ctx: &mut ActionContext<'_>,
-    ) {
-        let InputValue::Axis(current) = value.current else {
-            return;
-        };
-        let (side, half) = split_axis(current, self.split_value);
-        let mut half_value = *value;
-        half_value.current = InputValue::Axis(half);
-        self.list(side)
-            .work_out_centred(device_guid, event, &mut half_value, ctx);
-    }
-}
-
-/// The action ids below a required child element.
-pub(crate) fn list_ids(element: &Element, name: &str) -> Result<Vec<String>> {
-    element.child(name).map(action_ids).ok_or_else(|| {
-        // A missing list node is a plain error.
-        // UNLOGGED: not a GremlinError.
-        GremlinError::Profile(ErrorText::unlogged(format!("Missing '{name}' node")))
-    })
 }
 
 /// The data read from XML, with the base activation mode (unused).
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     gremlin_core::wiring::Activation::from_element(element)?;
-    let lower = ctx.build_ids(&list_ids(element, "lower-actions")?)?;
-    let upper = ctx.build_ids(&list_ids(element, "upper-actions")?)?;
     Ok(Some(Box::new(SplitAxis {
         split_value: float_property(element, "split-value")?,
-        lower: ActionSequence::new(lower),
-        upper: ActionSequence::new(upper),
         side: None,
     })))
 }
@@ -140,7 +92,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::axis_common::harness::{action, move_axis, out, prop, root, wiring};
+    use crate::axis_common::harness::{action, connects, move_axis, out, prop, root, wiring};
     use std::collections::HashMap;
 
     fn reg(factory: &mut ActionFactory) {
@@ -160,17 +112,30 @@ mod tests {
             prop("point2d", "point", "1.0,-1.0"),
             prop("string", "curve-type", "PiecewiseLinear"),
         );
-        action(id, "response-curve", &body)
+        action(
+            id,
+            "response-curve",
+            &(body + &connects(id, "out", &[out_of(id)])),
+        )
     }
 
-    fn lists(split: &str) -> String {
+    /// The box an inverting curve's out point leads to.
+    fn out_of(id: &str) -> &'static str {
+        match id {
+            "i1" => "o1",
+            _ => "o2",
+        }
+    }
+
+    fn lists(split: &str, lower: &[&str], upper: &[&str]) -> String {
         action(
             "s",
             "split-axis",
             &format!(
-                "<lower-actions><action-id>i1</action-id><action-id>o1</action-id></lower-actions>\
-                 <upper-actions><action-id>i2</action-id><action-id>o2</action-id></upper-actions>{}",
-                prop("float", "split-value", split)
+                "{}{}{}",
+                prop("float", "split-value", split),
+                connects("s", "lower", lower),
+                connects("s", "upper", upper)
             ),
         )
     }
@@ -184,7 +149,7 @@ mod tests {
             &["r"],
             &[
                 root("r", &["s"]),
-                lists("0.5"),
+                lists("0.5", &["i1"], &["i2"]),
                 invert("i1"),
                 out("o1", "axis", 1),
                 invert("i2"),
@@ -223,7 +188,7 @@ mod tests {
             &["r"],
             &[
                 root("r", &["s"]),
-                lists("0.0"),
+                lists("0.0", &["i1", "o1"], &["i2", "o2"]),
                 out("i1", "axis", 1),
                 out("o1", "axis", 3),
                 out("i2", "axis", 2),
@@ -235,5 +200,27 @@ mod tests {
         let got = move_axis(&mut w, &rec, 1, 0.5);
         assert_eq!(got, [(1, -1.0), (3, -1.0), (2, 0.0), (4, 0.0)]);
         assert_eq!(move_axis(&mut w, &rec, 1, 1.0), [(2, 1.0), (4, 1.0)]);
+    }
+
+    /// 16 S48: a half goes only along the connections of its own point, and a box beside the
+    /// Split Axis gets the value as it arrived (05 Q10).
+    #[test]
+    fn a_half_leaves_by_its_own_point_only() {
+        let (mut w, rec) = wiring(
+            reg,
+            &["r"],
+            &[
+                root("r", &["s", "beside"]),
+                lists("0.0", &["lo"], &["up"]),
+                out("lo", "axis", 1),
+                out("up", "axis", 2),
+                out("beside", "axis", 3),
+            ],
+        );
+        // The end of the axis is the upper half's end.
+        assert_eq!(move_axis(&mut w, &rec, 1, 1.0), [(2, 1.0), (3, 1.0)]);
+        // Back to the lower half: the upper is rested, the lower gets its half, the box beside the raw value.
+        let got = move_axis(&mut w, &rec, 1, -0.5);
+        assert_eq!(got, [(2, -1.0), (1, 0.0), (3, -0.5)]);
     }
 }
