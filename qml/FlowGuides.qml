@@ -283,14 +283,14 @@ Item {
         model: [{ axis: "y", name: "flowGuideRulerTop" }, { axis: "x", name: "flowGuideRulerLeft" }]
         delegate: MouseArea {
             required property var modelData
-            readonly property bool top: modelData.axis === "y"
+            readonly property bool atTop: modelData.axis === "y"
             objectName: modelData.name
             property string actionId: "flowEditor.guide.add"
             readonly property var v: _guides.view
-            x: v ? (top ? v.x : 0) : 0
-            y: v ? (top ? 0 : v.y) : 0
-            width: v ? (top ? v.width : v.x) : 0
-            height: v ? (top ? v.y : v.height) : 0
+            x: v ? (atTop ? v.x : 0) : 0
+            y: v ? (atTop ? 0 : v.y) : 0
+            width: v ? (atTop ? v.width : v.x) : 0
+            height: v ? (atTop ? v.y : v.height) : 0
             acceptedButtons: Qt.LeftButton
             preventStealing: true
             function viewPoint(mouse) { return { x: mouse.x + x - v.x, y: mouse.y + y - v.y } }

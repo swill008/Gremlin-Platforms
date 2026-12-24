@@ -861,11 +861,11 @@ Item {
                 readonly property bool on: !!_canvas._dropTarget && _canvas._dropTarget.ok
                                            && _canvas._dropTarget.onto === "" && !!_canvas._dropAt
                 // GRID hook (D-16-NO-BANDS): where the drop lands, on the grid while Snap to Grid is on.
-                readonly property var top: on ? _guides.dropPlace(_canvas._dropAt.x - width / 2, _canvas._dropAt.y - height / 2)
+                readonly property var landing: on ? _guides.dropPlace(_canvas._dropAt.x - width / 2, _canvas._dropAt.y - height / 2)
                                               : ({ x: 0, y: 0 })
                 visible: on
-                x: top.x
-                y: top.y
+                x: landing.x
+                y: landing.y
                 width: _canvas.layout.box.w
                 height: _canvas.layout.box.h
                 radius: height / 2
