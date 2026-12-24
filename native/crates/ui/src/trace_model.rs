@@ -537,8 +537,22 @@ pub struct TraceViewRust {
     slot: rules::TraceSlot,
 }
 
+/// Handles to the Trace tabs that exist (a handle fails once its tab is deleted).
+static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::TraceView>>> = Mutex::new(Vec::new());
+
+/// A stick came or went: every live Trace tab lists the devices again, on the Qt thread
+/// (called by the `device_change_event`; any thread; 01 S146 (3)).
+pub fn devices_changed() {
+    let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    rules::reload_all(&mut live, |handle| {
+        handle.queue(|view| view.reload_tree()).is_ok()
+    });
+}
+
 impl cxx_qt::Initialize for qobject::TraceView {
     fn initialize(mut self: Pin<&mut Self>) {
+        let handle = self.qt_thread();
+        LIVE.lock().unwrap_or_else(|e| e.into_inner()).push(handle);
         qobject::make_trace_children(self.as_mut());
         if let Some(env) = backend() {
             self.as_mut().rust_mut().slot = rules::TraceSlot::new(Some(rules::TraceView::new(env)));

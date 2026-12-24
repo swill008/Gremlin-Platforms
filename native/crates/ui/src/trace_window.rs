@@ -1105,5 +1105,12 @@ pub fn program_snapshot(info: &ProgramInfo) -> Vec<String> {
     lines
 }
 
+/// A stick came or went: every live Trace tab is told to list the devices again. `post` hands
+/// one tab the reload (on its own thread) and says false once that tab is gone, which drops its
+/// handle (the Qt side is `trace_model::devices_changed`).
+pub fn reload_all<H>(live: &mut Vec<H>, post: impl Fn(&H) -> bool) {
+    live.retain(|handle| post(handle));
+}
+
 #[cfg(test)]
 mod tests;
