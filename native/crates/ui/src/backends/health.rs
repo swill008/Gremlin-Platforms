@@ -407,6 +407,22 @@ impl RustHealthBackend {
         }
     }
 
+    /// The Action column of the row that carries a loop line shows the loop's boxes (01 S197,
+    /// S269), not the one output the row stands for. Any other row is as it is.
+    fn with_loop_boxes(&self, row: Arc<WindowRow>) -> Arc<WindowRow> {
+        let boxes = self
+            .row_of(&row)
+            .map(|found| self.results.loop_boxes(&found))
+            .unwrap_or_default();
+        if boxes.is_empty() {
+            return row;
+        }
+        Arc::new(WindowRow {
+            text: boxes,
+            ..(*row).clone()
+        })
+    }
+
     /// The program's row of a window row, or why the edit can't be made.
     fn row_of(&self, row: &WindowRow) -> Option<Arc<SearchRow>> {
         self.snapshots.row(row.handle).ok()
@@ -415,7 +431,11 @@ impl RustHealthBackend {
 
 impl HealthBackend for RustHealthBackend {
     fn rows(&self) -> Vec<Arc<WindowRow>> {
-        self.snapshots.rows(&self.index)
+        self.snapshots
+            .rows(&self.index)
+            .into_iter()
+            .map(|row| self.with_loop_boxes(row))
+            .collect()
     }
 
     fn findings(&self, rows: &[Arc<WindowRow>]) -> Vec<Vec<HealthFinding>> {
@@ -426,8 +446,13 @@ impl HealthBackend for RustHealthBackend {
                     .findings(&found)
                     .into_iter()
                     .map(|f| HealthFinding {
-                        detail: if [loops::CHECK, boxes::UNREADABLE, boxes::NO_MODE]
-                            .contains(&f.check)
+                        detail: if [
+                            loops::CHECK,
+                            boxes::UNREADABLE,
+                            boxes::NO_MODE,
+                            boxes::MISSING_MODE,
+                        ]
+                        .contains(&f.check)
                         {
                             self.results.line_boxes(&found, f.check)
                         } else {
@@ -449,7 +474,7 @@ impl HealthBackend for RustHealthBackend {
                         // The Why panel's own words for a loop (01 S271); the API's `fix`
                         // is the check's (13 S74).
                         fix: if f.check == loops::CHECK {
-                            loops::PANEL.to_owned()
+                            loops::panel()
                         } else {
                             f.fix.to_owned()
                         },

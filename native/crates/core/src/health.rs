@@ -25,7 +25,7 @@ use crate::wiring::LogicalDevice;
 
 /// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
 /// the toolbar's number and the window's top line counts it by itself (01 S208).
-pub const CHECKS: [&str; 8] = [
+pub const CHECKS: [&str; 9] = [
     "notFound",
     "usedTwice",
     "noBindings",
@@ -34,6 +34,7 @@ pub const CHECKS: [&str; 8] = [
     loops::CHECK,
     boxes::UNREADABLE,
     boxes::NO_MODE,
+    boxes::MISSING_MODE,
 ];
 
 /// A check's label (`LABELS`).
@@ -47,6 +48,7 @@ pub fn label(check: &str) -> &'static str {
         loops::CHECK => loops::LABEL,
         boxes::UNREADABLE => boxes::UNREADABLE_LABEL,
         boxes::NO_MODE => boxes::NO_MODE_LABEL,
+        boxes::MISSING_MODE => boxes::MISSING_MODE_LABEL,
         _ => "",
     }
 }
@@ -68,6 +70,7 @@ pub fn fix(check: &str) -> &'static str {
         loops::CHECK => loops::FIX,
         boxes::UNREADABLE => boxes::UNREADABLE_FIX,
         boxes::NO_MODE => boxes::NO_MODE_FIX,
+        boxes::MISSING_MODE => boxes::MISSING_MODE_FIX,
         _ => "",
     }
 }
@@ -1083,14 +1086,14 @@ pub fn box_findings(lines: &[boxes::BoxLine]) -> Vec<Finding> {
     lines
         .iter()
         .map(|line| {
-            let why = if line.check == boxes::UNREADABLE {
-                boxes::UNREADABLE_WHY
-            } else {
-                boxes::NO_MODE_WHY
+            let why = match line.check {
+                boxes::UNREADABLE => boxes::UNREADABLE_WHY.to_owned(),
+                boxes::MISSING_MODE => boxes::missing_modes_text(&line.missing),
+                _ => boxes::NO_MODE_WHY.to_owned(),
             };
             Finding {
                 check: line.check,
-                why: why.to_owned(),
+                why,
                 fix: fix(line.check),
             }
         })

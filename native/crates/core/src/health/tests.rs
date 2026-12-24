@@ -240,7 +240,7 @@ fn tables_cover_every_check() {
     assert_eq!(label("notFound"), "Binding output not found");
     // The loop check follows the five row checks (01 S197, S269); the two box checks come
     // last (16 S5, 04 S46).
-    assert_eq!(CHECKS.len(), 8);
+    assert_eq!(CHECKS.len(), 9);
     assert_eq!(CHECKS[5], "loop");
 }
 

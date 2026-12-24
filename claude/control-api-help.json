@@ -1018,7 +1018,8 @@
      "notLinked",
      "loop",
      "unreadableBox",
-     "noModeChosen"
+     "noModeChosen",
+     "modeNotInProfile"
     ],
     "help": "Only this check.",
     "max": null,

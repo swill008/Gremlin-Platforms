@@ -145,3 +145,30 @@ def test_every_call_has_its_own_entry() -> None:
     text = (ROOT / "claude" / "control-api-reference.md").read_text(encoding="utf-8")
     headings = set(re.findall(r"^### (\S+)$", text, flags=re.M))
     assert headings == {c["name"] for c in _help()}
+
+
+def test_health_list_choices_are_the_cores_health_checks() -> None:
+    """`health.list`'s `check` choices are `core::health::CHECKS` (04 S46 added
+    `modeNotInProfile`): the saved list and the reference must carry each one."""
+    core = ROOT / "native" / "crates" / "core" / "src" / "health"
+    consts: dict[str, str] = {}
+    for path in [core / "loops.rs", core / "boxes.rs"]:
+        for name, value in re.findall(
+            r'pub const (\w+): &str = "([^"]+)";', path.read_text(encoding="utf-8")
+        ):
+            consts[f"{path.stem}::{name}"] = value
+    body = re.search(
+        r"pub const CHECKS: \[&str; \d+\] = \[(.*?)\];",
+        (ROOT / "native" / "crates" / "core" / "src" / "health.rs").read_text(encoding="utf-8"),
+        flags=re.S,
+    )
+    assert body, "CHECKS not found in core/src/health.rs"
+    checks = [
+        t.strip().strip('"') if t.strip().startswith('"') else consts[t.strip()]
+        for t in body.group(1).replace("\n", " ").split(",")
+        if t.strip()
+    ]
+    call = next(c for c in _help() if c["name"] == "health.list")
+    assert call["args"]["check"]["choices"] == checks, FIX
+    text = (ROOT / "claude" / "control-api-reference.md").read_text(encoding="utf-8")
+    assert ", ".join(f"`{c}`" for c in checks) in text, FIX

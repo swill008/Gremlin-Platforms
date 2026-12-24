@@ -745,7 +745,7 @@ The open profile's Health findings {check?, limit?}, with the plugins' notices a
 
 | Argument | Type | Required | What it is |
 |---|---|---|---|
-| `check` | str, one of `notFound`, `usedTwice`, `noBindings`, `notPlugged`, `notLinked`, `loop`, `unreadableBox`, `noModeChosen` | no | Only this check. |
+| `check` | str, one of `notFound`, `usedTwice`, `noBindings`, `notPlugged`, `notLinked`, `loop`, `unreadableBox`, `noModeChosen`, `modeNotInProfile` | no | Only this check. |
 | `limit` | int, 1..1000 | no | How many rows (200 if not given). |
 
 **Answer (MCP description):** The bindings Health marks, with each check, its detail and the fix.

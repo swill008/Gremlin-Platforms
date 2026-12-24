@@ -76,7 +76,7 @@ fn kept_as_written(id: &str, action: &str) -> bool {
         Some(1)
     );
     assert!(model.xml_text().contains(&format!("<action id=\"{id}\"")));
-    !box_lines_of(model.document(), model.rules(), &|_| false).is_empty()
+    !box_lines_of(model.document(), model.rules(), &|_| false, &|_| Vec::new()).is_empty()
 }
 
 /// export_drop-hook_condition-050 and _macro-083: a Condition and a Macro with no settings at
