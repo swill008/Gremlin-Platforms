@@ -40,7 +40,7 @@ pub const HISTORY_NOTE: &str =
 
 /// The second grey line: shown in the start's window only (16 S303).
 pub const ELSEWHERE_NOTE: &str =
-    "A file elsewhere (a Device Pack on your desktop) is converted when you open it, the same way.";
+    "A file elsewhere (a device file on your desktop) is converted when you open it, the same way.";
 
 /// What each converted file says when nothing was kept by hand (16 S295).
 pub const SAME: &str = "same controls, actions and outputs";
@@ -562,11 +562,11 @@ impl ConvertFiles {
         })
     }
 
-    /// "n files · size · in your Gremlin Platforms data folder".
+    /// "n files · size · in your Gremlin-Platforms data folder".
     fn old_detail(report: &Report) -> String {
         let items = Self::old_items(report);
         format!(
-            "{} · {} · in your Gremlin Platforms data folder",
+            "{} · {} · in your Gremlin-Platforms data folder",
             plural(items.len(), "file", "files"),
             size_text(items.iter().map(|i| i.bytes).sum())
         )

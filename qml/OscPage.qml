@@ -475,7 +475,7 @@ Item {
         var fbArg = { name: "feedback", type: "string", required: true, about: "The feedback row's shown name.",
                       choices: function() { return _tree.rowTitles(["feedback"]) } }
         var unlocked = function() { return !editorLocked }
-        var why = function() { return "The profile is running; stop it to edit." }
+        var why = function() { return "The profile is running." }
         var fb = function(a) { return _tree.rowNamed(a.feedback, ["feedback"]) }
         specs.push(
             { id: "osc.row.addFeedback", text: "Add Feedback", page: "osc", args: [rowArg],

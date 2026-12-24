@@ -34,7 +34,7 @@ Item {
               args: [{ name: "binding", type: "int", required: true, about: "The binding's number in the editor, from 0." }],
               destructive: true, undoable: false,
               enabled: function() { return !editorLocked },
-              reason: function() { return "The profile is running; stop it to edit." },
+              reason: function() { return "The profile is running." },
               run: function(a) { _bindingAt(a.binding).removeBinding() } },
             { id: "editor.binding.move", text: "Move the binding", page: "editor",
               args: [{ name: "binding", type: "int", required: true, about: "The binding to move, from 0." },
@@ -42,7 +42,7 @@ Item {
                      { name: "where", type: "choice", required: true, choices: ["before", "after"],
                        about: "Before or after that binding." }],
               enabled: function() { return !editorLocked },
-              reason: function() { return "The profile is running; stop it to edit." },
+              reason: function() { return "The profile is running." },
               run: function(a) {
                   var from = _bindingAt(a.binding)
                   _bindingAt(a.to).dropOn(from.sequenceId, String(a.where))

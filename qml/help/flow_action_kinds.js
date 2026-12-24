@@ -81,7 +81,7 @@ function topics() {
                 + _how([
                     "Insert a <b>Merge Axis</b> on the first axis.",
                     "In the Binding Flow Editor, open the second axis and draw a connection from its control box into the same Merge Axis box.",
-                    "Double-click the box and choose the <b>Merge operation</b> (see below). The settings keep only <b>First axis</b> and <b>Second axis</b>.",
+                    "Double-click the box and choose the <b>Merge operation</b> (see below). The settings keep only <b>First axis</b> and <b>Second axis</b>. To set each one, choose <b>Record Inputs</b>, then move the axis.",
                     "Connect the box's point to the actions that should get the merged value, and choose <b>OK</b>."
                 ])
                 + _see([
@@ -103,7 +103,7 @@ function topics() {
             body: "<p>Use Dual Axis Deadzone to ignore small movements around the center of a pair of axes, such as a stick's X and Y. It has one round <b>Inner</b> deadzone and a square <b>Outer</b> limit.</p>"
                 + _how([
                     "Insert a <b>Dual Axis Deadzone</b> on the first axis.",
-                    "Open the second axis and draw a connection from its control box into the same box. The settings keep only <b>First axis</b> and <b>Second axis</b>.",
+                    "Open the second axis and draw a connection from its control box into the same box. The settings keep only <b>First axis</b> and <b>Second axis</b>. To set each one, choose <b>Record Inputs</b>, then move the axis.",
                     "Connect the box's two points, <b>first</b> and <b>second</b>, to the actions for each axis's result."
                 ])
                 + _good([
@@ -148,7 +148,7 @@ function topics() {
                 + _see([
                     "\"Current mode\" is the mode the program is in when the Condition runs, not the mode of the lane the binding is drawn in.",
                     "A mode that inherits Default doesn't count as Default. To cover both, list both modes.",
-                    "A new mode test starts with the mode shown in the Binding Flow Editor's status bar already chosen.",
+                    "A new mode test starts with the mode in the box settings dialog's title already chosen. It stays on that mode when you change the mode on the status bar.",
                     "When the Condition holds only the mode test, its false point is labeled \"any other mode\"."
                 ])
                 + _good([

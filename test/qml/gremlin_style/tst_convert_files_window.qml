@@ -71,7 +71,7 @@ TestCase {
                               + "converted when you restore it.")
         var elsewhere = shown(win, "convertElsewhereNote")
         verify(elsewhere.visible)
-        compare(elsewhere.text, "A file elsewhere (a Device Pack on your desktop) is converted "
+        compare(elsewhere.text, "A file elsewhere (a device file on your desktop) is converted "
                                 + "when you open it, the same way.")
         verify(shown(win, "convertIntro").visible, "the intro heads the list")
     }

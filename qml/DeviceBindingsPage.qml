@@ -71,7 +71,7 @@ Item {
                   var r = _tree.rowsNamed(a.row, ["parent"])
                   return r.length !== 1 || r[0].key.indexOf(":axis:") >= 0
               },
-              reason: function() { return editorLocked ? "The profile is running; stop it to edit." : "Only an axis has sensitivity." },
+              reason: function() { return editorLocked ? "The profile is running." : "Only an axis has sensitivity." },
               run: function(a) {
                   var r = ControlMenu.aim(_root, _tree, a.row)
                   openSensitivity(r.key, r.title)
@@ -81,7 +81,7 @@ Item {
                        choices: function() { return _tree.rowTitles(["parent"]) } }],
               destructive: true, undoable: true,
               enabled: function(a) { return !editorLocked },
-              reason: function() { return "The profile is running; stop it to edit." },
+              reason: function() { return "The profile is running." },
               run: function(a) {
                   var r = ControlMenu.aim(_root, _tree, a.row)
                   _askDeleteActions(r.key, r.title)

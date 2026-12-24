@@ -102,7 +102,7 @@ Rectangle {
             { id: "oscMonitor.row.addAsInput", text: "Add as Input…", page: "oscMonitor",
               args: [{ name: "row", type: "int", required: true, about: "The message's number in the list, from 0." }],
               enabled: function() { return !editorLocked },
-              reason: function() { return "The profile is running; stop it to edit." },
+              reason: function() { return "The profile is running." },
               run: function(a) {
                   if (!addAsInput(Number(a.row)))
                       throw new Error("failed: That message cannot be added as an input.")

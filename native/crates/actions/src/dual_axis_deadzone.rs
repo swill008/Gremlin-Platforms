@@ -115,7 +115,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         keeps_memory: true,
         has_feedback_state: false,
         is_timing_box: false,
-        what_it_does: "Gives two axes a shared round dead zone.",
+        what_it_does: "Gives two axes a shared round deadzone.",
         form: "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml",
         icon: "\u{f1de}",
         modes: None,

@@ -112,14 +112,14 @@ Item {
         specs.push(
             { id: "keyboard.addKey", text: "Add Key…", page: "keyboard",
               enabled: function() { return !editorLocked },
-              reason: function() { return "The profile is running; stop it to edit." },
+              reason: function() { return "The profile is running." },
               run: function() { addKey() } },
             { id: "keyboard.row.delete", text: "Delete", page: "keyboard",
               args: [{ name: "row", type: "string", required: true, about: "The key's shown name.",
                        choices: function() { return _tree.rowTitles(["parent"]) } }],
               destructive: true, undoable: true,
               enabled: function(a) { return !editorLocked },
-              reason: function() { return "The profile is running; stop it to edit." },
+              reason: function() { return "The profile is running." },
               run: function(a) {
                   var r = ControlMenu.aim(_root, _tree, a.row)
                   var doomed = _deletable()

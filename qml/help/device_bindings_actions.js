@@ -47,7 +47,7 @@ function topics() {
                 + _see([
                     "Click the device's name (it has a small arrow beside it) to open a list of devices, then pick one. The arrows beside the title still step to the previous or next device.",
                     "Each input's row shows its <b>Note</b>. A row with one plain output shows it as a box, and a row with more shows a small path. See <a href=\"topic:binding-flow-editor-small-path\">Read the small path on a row</a>.",
-                    "After an input's name, <b>Bindings [2]</b> shows how many bindings it has in this mode. A box follows for each target, for example [vJoy 1 · Button 1].",
+                    "After an input's name, <b>Bindings [2]</b> shows how many bindings it has in this mode. A row with one plain output shows it as a chip, for example [vJoy 1 · Button 1]; a row with more shows a small path instead.",
                     "The boxes line up in one column. If they don't all fit, the row ends with \"…\", and you can point at it to see them all.",
                     "A row with nothing bound shows no Bindings count."
                 ])
@@ -72,7 +72,7 @@ function topics() {
             body: "<p>Use groups, order and names to find inputs quickly in a long list. They work as on the <a href=\"topic:logical-device-group-controls\">Logical Device</a> page.</p>"
                 + _how([
                     "To rename an input, right-click it and choose <b>Rename</b>. Module Setup shows the same name.",
-                    "To remove a custom name, right-click and choose <b>Row › Clear Name</b>. The program asks first, and the system name stays.",
+                    "To remove a custom name, right-click and choose <b>Clear Name</b>. The program asks first, and the system name stays.",
                     "To group inputs, select them, right-click and open <b>Group</b>. Type a new name in <b>Group as</b>, or pick a group under <b>Move to</b>.",
                     "To add, move or delete groups, use <b>Groups</b> in the right-click menu.",
                     "To move an input, drag it by its handle. Drag a group by its header.",
@@ -127,7 +127,7 @@ function topics() {
                     "The <b>Output</b> box shows inputs that send to one place. It lists only the places in use.",
                     "<b>Ungrouped</b> shows only inputs that aren't in a group.",
                     "<b>No bindings in this mode</b> shows only inputs with nothing bound.",
-                    "<b>Binding output not found</b> shows only inputs that send to an output that isn't there. Their action rows show a red <b>⚠</b>. Point at it to see why.",
+                    "<b>Binding output not found</b> shows only inputs that send to an output that isn't there. The chip, or the tag in the row's small path, shows a red <b>⚠</b>. Point at it to see why.",
                     "<b>Clear</b> resets every Find filter, including the typing, the type box, the checkboxes and the Type and Output boxes."
                 ])
                 + _good([
@@ -200,7 +200,7 @@ function topics() {
                 ])
                 + _good([
                     "To go back, choose Treat as <b>Axis</b> or <b>Hat</b>.",
-                    "If the binding has actions, changing <b>Treat as</b> asks you first and says how many actions it will remove. Choose the red <b>Change and Remove</b> to go ahead. You can't undo this.",
+                    "If the binding has actions, changing <b>Treat as</b> asks you first and says how many actions it will remove. Choose the red <b>Change and Remove</b> to go ahead. It is applied when you choose <b>OK</b>, as one Undo step (\"Edit Button 3\"), so <b>Edit › Undo</b> takes it back.",
                     "An axis already inside the range when you choose <b>Run</b> gives no press until it leaves and comes back."
                 ]),
             related: ["device-bindings-actions-bindings", "device-bindings-actions-choose-action"]
@@ -230,7 +230,7 @@ function topics() {
                     "A Play Sound or Load Profile action whose file is missing is kept with a warning. It does nothing until the file is back.",
                     "If a profile names an action the program no longer has, it still opens. A message says how many actions were left out and names them. The file changes only when you save.",
                     "The red or yellow icon on an action goes as soon as you fix the field. You don't need to choose OK first.",
-                    "If a profile has an action this program doesn't know, it still opens. A message names the action. The program keeps it as it was, but it does nothing."
+                    "If a profile has an action this program doesn't know, it still opens. A message names the action. The program keeps it as it was, but it does nothing. A connection that passes through it goes no further, so a box after it doesn't run while the profile is running."
                 ]),
             related: ["device-bindings-actions-add-action", "device-bindings-actions-q-not-kept",
                       "device-bindings-actions-play-sound", "device-bindings-actions-load-profile"]
@@ -292,10 +292,10 @@ function topics() {
                     "Add Key… is also in the right-click menu, under <b>Add Inputs</b>.",
                     "The keys you add are kept in the Keyboard's module file, so every profile lists them, with or without actions.",
                     "The program saves the key list, groups, order and names when you save the profile.",
-                    "To delete a key, right-click it and choose <b>Key › Delete</b>. It asks first; choose the red <b>Delete Key</b>.",
+                    "To delete a key, right-click it and choose <b>Delete</b>. It asks first; choose the red <b>Delete Key</b>.",
                     "This removes the key's actions in this mode. A key with no actions left in any mode leaves the list.",
                     "<b>Delete</b> appears only for a key that has actions in this mode, or no actions at all.",
-                    "To name a key, right-click it and choose <b>Rename</b>. <b>Key › Clear Name</b> removes the name.",
+                    "To name a key, right-click it and choose <b>Rename</b>. <b>Clear Name</b> removes the name.",
                     "The key's <b>Note</b> shows on its row.",
                     "<b>Order</b> offers <b>By Key Name</b>, <b>By Your Name</b> and <b>Group Names A to Z</b>. See " + _link("layout", "Group, order and name inputs") + ".",
                     "Undo covers box changes, Add Key and changes to groups, order and names. See " + _link("undo", "Undo a change on the Device Bindings page") + "."
@@ -345,7 +345,7 @@ function topics() {
                 + "<tr><td><b>Handles</b></td><td>The drag handles</td></tr>"
                 + "<tr><td><b>List</b></td><td>The list as a whole</td></tr>"
                 + "<tr><td><b>Rows</b></td><td>Alignment and width of the rows, and the space between groups</td></tr>"
-                + "<tr><td><b>Group</b>, <b>Parent Row</b>, <b>Action Row</b></td><td>Row size, padding and colors</td></tr>"
+                + "<tr><td><b>Group</b>, <b>Parent Row</b></td><td>Row size, padding and colors</td></tr>"
                 + "<tr><td><b>Text</b></td><td>The text</td></tr>"
                 + "<tr><td><b>Selection</b></td><td>How a selected row looks</td></tr>"
                 + "</table>"
@@ -393,7 +393,7 @@ function topics() {
                 + "<p>Example with the first three on: 29 buttons [30 bindings] · 6 axes [6 bindings] · [1 with no bindings]</p>"
                 + "<h4>Row details</h4>"
                 + "<table cellpadding=\"3\"><tr><th align=\"left\">Setting</th><th align=\"left\">Shows</th><th align=\"left\">On by default</th></tr>"
-                + "<tr><td><b>Bindings and targets</b></td><td>Bindings [2] and a box for each target</td><td>Yes</td></tr>"
+                + "<tr><td><b>Bindings and targets</b></td><td>Bindings [2] and the output chip, or the small path when there is more than one output</td><td>Yes</td></tr>"
                 + "<tr><td><b>Action types</b></td><td>[Map to vJoy, Map to Xbox]</td><td>No</td></tr>"
                 + "<tr><td><b>Binding output not found</b></td><td>[binding output not found], in the warning color</td><td>No</td></tr>"
                 + "<tr><td><b>Other modes</b></td><td>[also in mode Combat]</td><td>No</td></tr>"

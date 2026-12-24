@@ -80,7 +80,7 @@ function topics() {
                     ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0), <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Follow Presses</b>, <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
-                    ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter"]
+                    ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
                 + _see([
                     "The status bar shows, from the left, the zoom (\"View 100%\"), what is shown, the mode (\"Mode Default\") and the last change.",
@@ -101,13 +101,13 @@ function topics() {
             title: "Pick a control in the Setup panel",
             body: "<p>The <b>Setup</b> panel lists every device with its controls, the Logical Device, the modes and the outputs. Pick a control to see only its paths on the chart.</p>"
                 + _how([
-                    "Type in <b>Find a control…</b> to narrow the tree.",
+                    "Type in <b>Find a control…</b> to narrow the tree. The <b>Keyboard</b> entry lists the keys that have bindings; <b>Not bound</b> lists no keys.",
                     "Choose <b>All</b>, <b>Bound</b> or <b>\"Not bound\"</b> to show every control, the ones with a binding, or the ones with none.",
                     "Click a control. The chart shows its paths in every mode, and the status bar says what is shown, for example \"Showing: T.16000M (4 controls)\".",
                     "Choose <b>View › Show Everything</b> to show every path again. <b>Show Only the Picked Control</b> does what picking does."
                 ])
                 + _good([
-                    "A control dropped on empty chart does nothing.",
+                    "You can drag a control from the tree onto an open end. A control dropped on empty chart does nothing.",
                     "To start a binding on a control that has none, see " + _link("start-binding", "Start a binding on a control with no binding") + "."
                 ]),
             related: ["binding-flow-editor-start-binding", "binding-flow-editor-lanes", "binding-flow-editor-about"]
@@ -198,6 +198,7 @@ function topics() {
                 ])
                 + _good([
                     "The form doesn't block the editor. You can scroll and zoom the chart and move boxes while it is open.",
+                    "Only one settings form is open at a time. Double-click another box and the open form comes to the front; nothing changes until you close it.",
                     "Undo and Redo are grayed until the form closes. <b>OK</b> with nothing changed makes no step.",
                     "Moving a box never makes <b>OK</b> fail, because a box's place isn't part of its settings.",
                     "If the same input is changed in another window, the chart follows. Then <b>OK</b> is refused with \"This input was changed while its action editor was open.\"",
@@ -327,7 +328,7 @@ function topics() {
                     "The stop reason says the same words as Trace's Path row."
                 ])
                 + "<h4>Find a control by pressing it</h4>"
-                + "<p>With the editor open, press a control on a device. The editor selects it in <b>Setup</b>, brings its path into view in every lane that has one, outlines it, and writes \"found: you pressed it\" beside it. This works whether the profile is running or not.</p>"
+                + "<p>With the editor open, press a control on a device. The editor selects it in <b>Setup</b>, brings its path into view in every lane that has one, outlines it, and writes \"found: you pressed it\" beside it. It finds joystick buttons, axes and hats only, not keys or the Logical Device. This works whether the profile is running or not.</p>"
                 + _good([
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."
@@ -358,7 +359,7 @@ function topics() {
             title: "The Action Library panel",
             body: "<p>The panel on the right of the editor lists the actions you can add. Drag one onto the chart, or onto a control's box, to add it.</p>"
                 + _see([
-                    "A box <b>Find an action or a flow...</b>. Type in it and the list narrows as you type.",
+                    "A box <b>Find an action or a flow…</b>. Type in it and the list narrows as you type.",
                     "One line, <b>Fits</b>, that follows the control you picked. It reads \"Fits: &lt;control&gt; (a button / an axis / a hat)\", or \"Fits: any control\" when several controls are shown or none is picked.",
                     "The group <b>Plain actions (n)</b>, with every action your Add Action Menu in Options offers, in its order."
                 ])
