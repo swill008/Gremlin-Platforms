@@ -16,16 +16,22 @@ shapes it uses exist there (`need` turns `unknown_call` into a failure that
 names the call; `act` of an id the window doesn't declare is `not_found`, and
 `tools.bindingFlowEditor` is not an open id). The docstrings say which.
 
-Shapes used that the contract names only in part (listed in the report):
-the answer of `flowEditor.box.add` carries the new box's id as `box` (or
-`id`); a row of a page is named by the control's shown name (`input.name` of
-`bindings.list`); the old-layout test's update window is found by the part of
-its title that 13 S161 gives.
+Names as the wave 2 code has them (synced against the 16 branches):
+`action.run` answers `{ran: true, result}`, so a box-making action gives its
+new box as `result.box` and `flowEditor.binding.add` the start as
+`result.binding`; a refusal is `{ran: false, reason}`; the editor's window
+title is "<program> - Binding Flow Editor - <profile file>" (16 S54), so it
+is found by the part "Binding Flow Editor"; a row of a page is named by the
+control's shown name (`input.name` of `bindings.list`), on the Device
+Bindings page opened with `window.open {id: page.deviceBindings, args}`;
+`flowEditor.box.move` takes the saved place `bindings.get` gives (question
+16 a)). Run just runs (question 7 a): nothing here tests a gate on it.
 """
 
 from __future__ import annotations
 
 import shutil
+import time
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -33,7 +39,7 @@ from typing import Any
 
 import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
 import pytest
-from parity_ui.harness import Ui, exit_program, idle, need
+from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, idle, need
 
 from .harness import (
     PROFILES,
@@ -51,6 +57,28 @@ OLD_FILE_REFUSED = "This file uses the old layout. Update it to open it."
 FIRST_FREE_BUTTON = 20
 
 Answer = dict[str, Any]
+
+
+def shown_title(ui: Ui, part: str) -> str | None:
+    """The title of the shown window that holds `part`, if there is one."""
+    found = [t for t in ui.shown_titles() if part in t]
+    return found[0] if found else None
+
+
+def wait_title(ui: Ui, part: str) -> str:
+    """The full title of the shown window that holds `part`, waiting (bounded)
+    for it: the editor's title carries the program and the profile file."""
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        title = shown_title(ui, part)
+        if title is not None:
+            return title
+        assert time.monotonic() < deadline, f"no shown window titled '{part}'"
+        time.sleep(POLL_S)
+
+
+def editor_title(ui: Ui) -> str:
+    return wait_title(ui, EDITOR)
 
 
 # -- fixtures -----------------------------------------------------------------
@@ -126,7 +154,20 @@ def open_editor(ui: Ui, program: Program, number: int) -> None:
             "mode": mode_of(program),
         },
     )
-    ui.wait_for(EDITOR)
+    wait_title(ui, EDITOR)
+
+
+def close_editor(ui: Ui) -> None:
+    title = editor_title(ui)
+    ui.close(title)
+    ui.wait_for(title, gone=True)
+
+
+def open_page(ui: Ui, program: Program) -> str:
+    """The Test Stick's Device Bindings page in the main window, as `window.open`
+    with the open id `page.deviceBindings` shows it; the main window's title."""
+    ui.call("window.open", id="page.deviceBindings", args={"device": STICK_ID})
+    return str(need(program, "window.list")[0]["title"])
 
 
 def row_of(program: Program, number: int) -> dict[str, Any]:
@@ -162,14 +203,13 @@ def connections_at(g: dict[str, Any], box: str, point: str) -> list[dict[str, An
 
 def new_box(ui: Ui, kind: str, **args: Any) -> str:  # noqa: ANN401
     """`flowEditor.box.add`, and the new box's id from the answer."""
-    answer = ui.act(EDITOR, "flowEditor.box.add", kind=kind, **args)
-    assert isinstance(answer, dict) and answer.get("ran") is not False, answer
-    for key in ("box", "id"):
-        if answer.get(key):
-            return str(answer[key])
-    raise AssertionError(
-        f"flowEditor.box.add answered no box id ({answer}); 13 S174 names none"
+    answer = ui.act(editor_title(ui), "flowEditor.box.add", kind=kind, **args)
+    assert isinstance(answer, dict) and answer.get("ran") is True, answer
+    result = answer.get("result")
+    assert isinstance(result, dict) and result.get("box"), (
+        f"flowEditor.box.add answered no result.box: {answer}"
     )
+    return str(result["box"])
 
 
 def connect(ui: Ui, source: str, to: str, point: str | None = None) -> dict[str, Any]:
@@ -177,7 +217,7 @@ def connect(ui: Ui, source: str, to: str, point: str | None = None) -> dict[str,
     args["from"] = source
     if point is not None:
         args["point"] = point
-    return dict(ui.act(EDITOR, "flowEditor.connection.add", **args))
+    return dict(ui.act(editor_title(ui), "flowEditor.connection.add", **args))
 
 
 @pytest.fixture
@@ -186,14 +226,16 @@ def start(ui: Ui, program: Program, control: int) -> str:
     `flowEditor.binding.add` (13 S172); the binding's id is its start's."""
     open_editor(ui, program, control)
     answer = ui.act(
-        EDITOR,
+        editor_title(ui),
         "flowEditor.binding.add",
         device=STICK_ID,
         control=f"button {control}",
         mode=mode_of(program),
     )
     assert isinstance(answer, dict) and answer.get("ran") is True, answer
-    return str(row_of(program, control)["id"])
+    start = str(row_of(program, control)["id"])
+    assert answer["result"]["binding"] == start, answer
+    return start
 
 
 def build_tempo(ui: Ui, program: Program, start: str) -> tuple[str, str, str]:
@@ -227,7 +269,9 @@ def test_a_tempo_with_two_boxes_is_built_in_the_editor(
     assert [c["to"]["box"] for c in connections_at(g, start, "out")] == [tempo]
     assert [c["to"]["box"] for c in connections_at(g, tempo, "short")] == [short]
     assert [c["to"]["box"] for c in connections_at(g, tempo, "long")] == [long]
-    assert row_of(program, control)["actions"] == ["Tempo"]
+    # `actions` names every box the binding reaches, in connection order.
+    actions = row_of(program, control)["actions"]
+    assert actions[0] == "Tempo" and len(actions) == 3, actions
 
 
 def test_a_loop_without_a_wait_box_is_refused_and_with_one_is_made(
@@ -266,19 +310,24 @@ def test_undo_and_redo_take_back_and_put_back_a_connection(
     before = graph(program, start)
     count = len(before["connections"])
 
-    assert ui.act(EDITOR, "flowEditor.undo")["ran"] is True
+    assert ui.act(editor_title(ui), "flowEditor.undo")["ran"] is True
     after_undo = graph(program, start)
     assert len(after_undo["connections"]) == count - 1, after_undo
     assert connections_at(after_undo, tempo, "long") == []
 
-    assert ui.act(EDITOR, "flowEditor.redo")["ran"] is True
+    assert ui.act(editor_title(ui), "flowEditor.redo")["ran"] is True
     after_redo = graph(program, start)
     assert after_redo["connections"] == before["connections"]
 
-    # Undoing again, then the API's own Undo, leaves the editor's list alone.
-    assert ui.act(EDITOR, "flowEditor.undo")["ran"] is True
-    need(program, "undo")
-    assert ui.act(EDITOR, "flowEditor.redo")["ran"] is True
+    # Undoing again, then the API's own Undo, leaves the editor's list alone:
+    # the API's journal is empty, so its Undo is refused and changes nothing.
+    assert ui.act(editor_title(ui), "flowEditor.undo")["ran"] is True
+    undone = graph(program, start)["connections"]
+    with pytest.raises(ctl.CallError) as nothing:
+        need(program, "undo")
+    assert nothing.value.code == "refused", nothing.value.code
+    assert graph(program, start)["connections"] == undone
+    assert ui.act(editor_title(ui), "flowEditor.redo")["ran"] is True
     assert len(graph(program, start)["connections"]) == count
     assert (
         connections_at(graph(program, start), tempo, "short")[0]["to"]["box"] == short
@@ -294,7 +343,8 @@ def test_a_box_moves_while_the_profile_runs_and_a_connection_does_not(
     tempo, short, long = build_tempo(ui, program, start)
     need(program, "run.start")
 
-    moved = ui.act(EDITOR, "flowEditor.box.move", box=tempo, x=300, y=140)
+    # Question 16 a): the numbers are a saved place, as `bindings.get` gives it.
+    moved = ui.act(editor_title(ui), "flowEditor.box.move", box=tempo, x=300, y=140)
     assert moved["ran"] is True, moved
     place = next(b for b in graph(program, start)["boxes"] if b["id"] == tempo)
     assert place["place"] == {"x": 300, "y": 140}, place
@@ -302,12 +352,12 @@ def test_a_box_moves_while_the_profile_runs_and_a_connection_does_not(
     count = len(graph(program, start)["connections"])
     refused = connect(ui, short, long)
     assert refused == {"ran": False, "reason": RUNNING}, refused
-    added = ui.act(EDITOR, "flowEditor.box.add", kind="map-to-vjoy")
+    added = ui.act(editor_title(ui), "flowEditor.box.add", kind="map-to-vjoy")
     assert added == {"ran": False, "reason": RUNNING}, added
     assert len(graph(program, start)["connections"]) == count
 
     # The newest step is a move, so Undo is allowed (13 S168).
-    assert ui.act(EDITOR, "flowEditor.undo")["ran"] is True
+    assert ui.act(editor_title(ui), "flowEditor.undo")["ran"] is True
     place = next(b for b in graph(program, start)["boxes"] if b["id"] == tempo)
     assert place.get("place") != {"x": 300, "y": 140}, place
     need(program, "run.stop")
@@ -323,14 +373,14 @@ def test_edit_in_flow_editor_opens_the_editor_at_the_row(
     that row's control, also while the profile is running. Fails today: the
     row has `bindings.action.open` and no `editInFlow`."""
     row = row_of(program, control)
-    ui.close(EDITOR)
-    ui.wait_for(EDITOR, gone=True)
-    main = str(need(program, "window.list")[0]["title"])
+    close_editor(ui)
+    main = open_page(ui, program)
+    ui.wait_for(main, text=row["input"]["name"])
     need(program, "run.start")
     answer = ui.act(main, "bindings.row.editInFlow", row=row["input"]["name"])
     assert answer["ran"] is True, answer
-    ui.wait_for(EDITOR)
-    shown = " ".join(str(i.get("text", "")) for i in ui.read(EDITOR))
+    title = wait_title(ui, EDITOR)
+    shown = " ".join(str(i.get("text", "")) for i in ui.read(title))
     assert row["input"]["name"] in shown, shown
 
 
@@ -342,9 +392,9 @@ def test_insert_from_a_row_adds_one_box_without_the_editor(
     is refused with "The profile is running.". Fails today: no such id."""
     g0 = graph(program, start)
     row = row_of(program, control)
-    ui.close(EDITOR)
-    ui.wait_for(EDITOR, gone=True)
-    main = str(need(program, "window.list")[0]["title"])
+    close_editor(ui)
+    main = open_page(ui, program)
+    ui.wait_for(main, text=row["input"]["name"])
 
     answer = ui.act(
         main, "bindings.row.insertItem", row=row["input"]["name"], item="map-to-vjoy"
@@ -353,7 +403,7 @@ def test_insert_from_a_row_adds_one_box_without_the_editor(
     g1 = graph(program, start)
     assert len(g1["boxes"]) == len(g0["boxes"]) + 1, g1
     assert len(g1["connections"]) == len(g0["connections"]) + 1, g1
-    assert EDITOR not in ui.shown_titles()
+    assert shown_title(ui, EDITOR) is None, ui.shown_titles()
 
     need(program, "run.start")
     answer = ui.act(
@@ -390,7 +440,8 @@ def test_bindings_connect_and_disconnect_are_one_api_step_each(
         **{"from": tempo, "point": "short", "action": {"type": "map-to-vjoy"}},
     )
     box = str(joined["box"])
-    assert joined["undo"] is True and joined["changed"] is True, joined
+    assert joined["undo"] is True, joined
+    assert joined["changed"] == ["connection", "box"], joined
     g = graph(program, start)
     assert [c["to"]["box"] for c in connections_at(g, tempo, "short")] == [box]
 
@@ -432,6 +483,9 @@ def test_bindings_connect_and_disconnect_are_one_api_step_each(
 
 
 # -- the update window: old-layout files (13 S186, 16 S277-S299) --------------
+
+# ONE-TIME (OT-8): the update-window part of this file (everything below) goes
+# with the converter, when the user says so (claude/todo.md, OT-8).
 
 # ruff: noqa: E501  (the XML below is one old-layout file as it was written)
 # A profile in the old layout (version 16): one button of the Test Stick, a
@@ -533,9 +587,9 @@ def test_the_update_window_converts_an_old_layout_home_and_the_profile_opens(
         view.act(title, "convert.saveZipAndConvert")
         view.wait_for(title, text="were converted and checked", timeout_s=60.0)
         shown = " ".join(str(i.get("text", "")) for i in view.read(title))
-        assert "All 1 files were converted and checked." in shown or (
-            "converted and checked" in shown and "failed" not in shown.lower()
-        ), shown
+        # One file: "The file was converted and checked."; several: "All N ...".
+        assert "converted and checked" in shown, shown
+        assert "failed" not in shown.lower(), shown
         view.act(title, "convert.keepThem")
         view.wait_for(title, gone=True)
 
