@@ -48,12 +48,18 @@ fn build(desk: &Desk) -> Built {
             mode: "Default".to_owned(),
             binding: None,
         };
-        let key = |n: i64| InputKey::new(STICK, InputType::Button, n, "Default");
-        let s1 = m.add_start(&key(1), InputType::Button).unwrap();
-        let s2 = m.add_start(&key(2), InputType::Button).unwrap();
+        let key = |n: i64| InputKey::new(STICK, InputType::JoystickButton, n, "Default");
+        let s1 = m.add_start(&key(1), InputType::JoystickButton).unwrap();
+        let s2 = m.add_start(&key(2), InputType::JoystickButton).unwrap();
         let mut boxed = |kind: &str, x: i32, y: i32| {
-            m.add_box(kind, InputType::Button, lane(), Some(Place { x, y }), &env)
-                .unwrap()
+            m.add_box(
+                kind,
+                InputType::JoystickButton,
+                lane(),
+                Some(Place { x, y }),
+                &env,
+            )
+            .unwrap()
         };
         let tempo = boxed("tempo", 40, 120);
         let wait = boxed("wait", 220, 120);
@@ -167,7 +173,8 @@ fn bindings_list_and_get_show_starts_boxes_connections_order_and_places() {
     let rows = list["bindings"].as_array().unwrap();
     let ids: Vec<&str> = rows.iter().map(|r| r["id"].as_str().unwrap()).collect();
     assert_eq!(ids, [b.s1.as_str(), b.s2.as_str()]);
-    assert_eq!(rows[0]["actions"].as_array().unwrap().len(), 2);
+    // `actions` names every box the binding reaches (13 S71): Tempo, Wait and both Maps.
+    assert_eq!(rows[0]["actions"].as_array().unwrap().len(), 4);
     assert_eq!(rows[1]["actions"].as_array().unwrap().len(), 1);
 
     let got = desk.ok("bindings.get", json!({"id": b.s1}));
@@ -372,8 +379,10 @@ fn leaving_id(model: &ProfileModel, b: &Built) -> String {
 fn bindings_move_orders_starts_and_refuses_a_parent() {
     let desk = desk();
     let b = build(&desk);
-    let key = InputKey::new(STICK, InputType::Button, 1, "Default");
-    let extra = desk.with(|m| m.add_start(&key, InputType::Button)).unwrap();
+    let key = InputKey::new(STICK, InputType::JoystickButton, 1, "Default");
+    let extra = desk
+        .with(|m| m.add_start(&key, InputType::JoystickButton))
+        .unwrap();
     let order = |desk: &Desk| -> Vec<String> {
         desk.ok("bindings.list", json!({"device": STICK}))["bindings"]
             .as_array()
@@ -399,9 +408,6 @@ fn bindings_move_orders_starts_and_refuses_a_parent() {
 /// the same boxes, connections in the same order and places; `profile.export` writes it and
 /// `profile.import` into another profile adds both controls with the same flow. Fails on the old
 /// code: the starts and boxes can't be made, and the import reads the old lists.
-/// Watch point for the lead: `profile.import` adds each control on its own with
-/// `add_inputs(.., remap = true)`, so a box two controls share may come in twice (the second
-/// control finds its id taken and gets a copy); this test expects the join kept (16 S97).
 #[test]
 fn export_and_import_carry_the_flow() {
     let desk = desk();
@@ -416,6 +422,14 @@ fn export_and_import_carry_the_flow() {
     let bytes = std::fs::read(&path).unwrap();
     assert_eq!(shape(&String::from_utf8_lossy(&bytes[3..])), shape(&source));
     let other = super::tests::desk();
+    // The import leaves out inputs whose device is not in the open profile, so give it the stick.
+    other
+        .with(|m| {
+            let k = InputKey::new(STICK, InputType::JoystickButton, 9, "Default");
+            m.add_start(&k, InputType::JoystickButton)
+        })
+        .unwrap();
+    let before = other.ok("bindings.list", json!({}))["count"].clone();
     let added = other.ok(
         "profile.import",
         json!({"path": path.display().to_string()}),
@@ -424,5 +438,5 @@ fn export_and_import_carry_the_flow() {
     assert_eq!(shape(&other.xml()), shape(&source));
     // Undo takes the whole import back in one step.
     other.ok("undo", json!({}));
-    assert_eq!(other.ok("bindings.list", json!({}))["count"], 0);
+    assert_eq!(other.ok("bindings.list", json!({}))["count"], before);
 }
