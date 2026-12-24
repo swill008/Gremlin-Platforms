@@ -102,6 +102,7 @@ pub(super) fn flow(name: &str, boxes: Vec<Element>, open_ends: &[(u32, &str)]) -
                 to: (*to).to_owned(),
             })
             .collect(),
+        stick: None,
         osc_targets: Vec::new(),
         texts: None,
     }

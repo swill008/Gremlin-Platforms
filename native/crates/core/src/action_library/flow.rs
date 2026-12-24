@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::action_registry;
-use crate::action_write::first_property;
+use crate::action_write::{first_property, py_uuid};
 use crate::event::InputType;
 use crate::file_refs::Places;
 use crate::flow::Place;
@@ -92,7 +92,7 @@ pub struct FlowTexts {
 
 /// An OSC target a flow's Send OSC box names, as OSC's file holds it (id, name, host, port).
 /// Kept so an insert can Create the target when the profile lacks it (D-Q9 a; 09 S200). `id` is
-/// the id the boxes' `target` setting holds. `host` may be empty (an exported file's always is,
+/// the id the boxes' `target` setting holds. `host` may be empty (a row read with none,
 /// the lead 2026-12-24); `port` is OSC's, default 8001.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlowOscTarget {
@@ -116,6 +116,11 @@ pub struct SavedFlow {
     pub boxes: Vec<Element>,
     /// Numbered 1..=k, in that order.
     pub open_ends: Vec<OpenEnd>,
+    /// The stick of open end 1's control, as a device id (lower case with dashes,
+    /// `action_write::py_uuid`); None when the flow names none (the user's Q3 a, A-Q10 d). On
+    /// insert, D changes a box that tests this stick to test the stick the flow is dropped on;
+    /// any other stick keeps its id (08 S120's rule).
+    pub stick: Option<String>,
     /// D-Q9 a: one row for each OSC target a `send-osc` box of the flow names (its `target`
     /// setting; "reply" names none), with what an insert needs to Create it. Empty for a flow with
     /// no Send OSC box. Id order = first use in `boxes`.
@@ -289,6 +294,7 @@ impl SavedFlow {
             level: self.level,
             boxes,
             open_ends,
+            stick: self.stick.as_deref().map(stick_id),
             osc_targets,
             texts: self.texts.clone(),
         }
@@ -383,6 +389,12 @@ fn osc_targets_named(boxes: &[Element]) -> Vec<String> {
         }
     }
     ids
+}
+
+/// A stick id in its one form, lower case with dashes (`py_uuid`); text that isn't a device id
+/// stays as it is (the reader refuses it).
+pub(crate) fn stick_id(text: &str) -> String {
+    py_uuid(text.trim()).unwrap_or_else(|| text.to_owned())
 }
 
 /// How ids are compared, as the graph compares them.
