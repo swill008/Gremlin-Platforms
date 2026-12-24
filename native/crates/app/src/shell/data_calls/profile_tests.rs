@@ -7,6 +7,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
+use super::profile::per_device;
 use super::tests::desk;
 use super::*;
 
@@ -43,4 +44,42 @@ fn profile_import_of_an_old_file_answers_failed_with_the_sentence() {
         "{answer}"
     );
     assert_eq!(desk.xml(), before, "nothing was added");
+}
+
+/// 16 S97: the controls of a device go in with ONE add, and a box two of them share is in that
+/// add once, so the profile gets one box reached by both (one control at a time gave each its own
+/// copy). Two devices stay two batches. Fails on the old code: `per_device` is new and the import
+/// added each control alone.
+#[test]
+fn an_import_gives_a_device_one_add_with_the_shared_box_once() {
+    use gremlin_core::event::InputType;
+    let shared = r#"<action id="B1" type="map-to-keyboard"/>"#.to_owned();
+    let only_second = r#"<action id="B2" type="map-to-keyboard"/>"#.to_owned();
+    let item = |device: &str, id: i64, input: &str, actions: &[&String]| {
+        (
+            InputKey::new(device, InputType::JoystickButton, id, "Default"),
+            InputSnapshot {
+                input: input.to_owned(),
+                actions: actions.iter().map(|a| (*a).clone()).collect(),
+            },
+            String::new(),
+        )
+    };
+    let items = [
+        item("AAAA", 1, "<input id=\"1\"/>", &[&shared]),
+        item("BBBB", 1, "<input id=\"1\"/>", &[&shared]),
+        item("aaaa", 2, "<input id=\"2\"/>", &[&shared, &only_second]),
+    ];
+    let take: Vec<&(InputKey, InputSnapshot, String)> = items.iter().collect();
+    let batches = per_device(&take);
+    assert_eq!(batches.len(), 2, "one batch per device");
+    let first = &batches[0];
+    assert_eq!(first.keys.len(), 2);
+    assert_eq!(first.inputs.len(), 2);
+    assert_eq!(
+        first.actions,
+        vec![shared.clone(), only_second],
+        "the box both controls share is in the batch once"
+    );
+    assert_eq!(batches[1].actions, vec![shared]);
 }

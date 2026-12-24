@@ -266,19 +266,19 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
                 .iter()
                 .filter_map(|a| a.attribute("id").map(str::to_owned))
                 .collect();
-            for (key, snap, _) in &take {
+            // One add per device with all its controls and the union of their boxes, so a box two
+            // controls share stays ONE box reached by both (16 S97); one control at a time made a
+            // copy for each.
+            for batch in per_device(&take) {
                 // The device's name is filled in at the next Save (as for any new input), so
                 // Undo puts the profile back exactly.
                 let done = (|| {
-                    if model.input(key).is_some() {
-                        model.put_input(key, None, false)?;
+                    for key in &batch.keys {
+                        if model.input(key).is_some() {
+                            model.put_input(key, None, false)?;
+                        }
                     }
-                    model.add_inputs(
-                        &key.device_id,
-                        std::slice::from_ref(&snap.input),
-                        &snap.actions,
-                        true,
-                    )
+                    model.add_inputs(&batch.device, &batch.inputs, &batch.actions, true)
                 })();
                 if let Err(e) = done {
                     // The boxes the failed import added go too; a failure of that is logged,
@@ -317,6 +317,46 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
         finish_step(w, step);
     }
     Ok(answer)
+}
+
+/// What one `add_inputs` takes for a device: its controls, their inputs as XML and the union of
+/// their boxes (a box two controls share once).
+pub(super) struct DeviceBatch {
+    pub(super) device: String,
+    pub(super) keys: Vec<InputKey>,
+    pub(super) inputs: Vec<String>,
+    pub(super) actions: Vec<String>,
+}
+
+/// The controls to import grouped by device, in the order they came: one batch each, so the boxes
+/// two controls of a device share stay shared (16 S97).
+pub(super) fn per_device(take: &[&(InputKey, InputSnapshot, String)]) -> Vec<DeviceBatch> {
+    let mut out: Vec<DeviceBatch> = Vec::new();
+    for (key, snap, _) in take.iter().copied() {
+        let at = out
+            .iter()
+            .position(|b| b.device.eq_ignore_ascii_case(&key.device_id));
+        let batch = match at {
+            Some(at) => &mut out[at],
+            None => {
+                out.push(DeviceBatch {
+                    device: key.device_id.clone(),
+                    keys: Vec::new(),
+                    inputs: Vec::new(),
+                    actions: Vec::new(),
+                });
+                out.last_mut().expect("just pushed")
+            }
+        };
+        batch.keys.push(key.clone());
+        batch.inputs.push(snap.input.clone());
+        for action in &snap.actions {
+            if !batch.actions.contains(action) {
+                batch.actions.push(action.clone());
+            }
+        }
+    }
+    out
 }
 
 /// The open profile has the device: inputs of it, or its name in the device list.
