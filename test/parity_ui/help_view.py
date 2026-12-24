@@ -9,10 +9,14 @@ tests of the window parity suite; nothing here imports the program's code."""
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 from . import wtools
 from .harness import Item, Ui
 
 TITLE = "Help"
+_INDEX = Path(__file__).resolve().parents[2] / "qml" / "help" / "index.js"
 _FOLDED = {"\u25b8": True, "\u25be": False}  # right and down triangles
 
 # The window's size when a test needs room: wide enough for the list handle's
@@ -21,6 +25,12 @@ _FOLDED = {"\u25b8": True, "\u25be": False}  # right and down triangles
 WIDE = (1200, 700)
 MID = (1000, 1400)  # every chapter row of a book with one chapter unfolded
 TALL = (1000, 10000)
+
+
+def chapter_count() -> int:
+    """How many chapters the book has: the `.import` lines of qml/help/index.js, the
+    list test/unit/test_help_topics_script.py loads (01 S128)."""
+    return len(re.findall(r'^\.import "[^"]+\.js" as \w+', _INDEX.read_text("utf-8"), re.M))
 
 
 def open_help(ui: Ui, size: tuple[int, int] = WIDE) -> list[Item]:

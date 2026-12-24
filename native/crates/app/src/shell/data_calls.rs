@@ -87,6 +87,8 @@ type PluginUndo = Arc<dyn Fn(&str) -> Option<Value> + Send + Sync>;
 type PackUndo = Arc<dyn Fn(bool, bool) -> Result<Value, CallError> + Send + Sync>;
 /// A control's own title (device, type, id), as its binding page row shows it.
 type InputName = Arc<dyn Fn(&str, InputType, i64) -> String + Send + Sync>;
+/// A device's name from the program's known device facts (guid -> name; "" when unknown).
+type KnownDeviceName = Arc<dyn Fn(&str) -> String + Send + Sync>;
 /// Writes a file safely; the reason when it couldn't.
 type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
 /// Clears an output in its vJoy output module's file; false when it couldn't be written.
@@ -140,6 +142,9 @@ pub(crate) struct World {
     /// A control's own title, for `bindings.list`'s `input.name` (13 S71): the stick's name for
     /// it, else the default label. Asked with the profile let go (R7).
     pub input_name: InputName,
+    /// A device's name from the known device facts, for a binding whose device the open
+    /// profile has not named yet (a device list gets its names at save; 13 S71).
+    pub known_device_name: KnownDeviceName,
     /// What a profile load needs (`ProfileHost::load_context`).
     pub load_context: Query<LoadContext>,
     /// Writes a file safely (`module_file_io::write_bytes`); the reason when it couldn't.
@@ -375,6 +380,15 @@ fn program_input_name(device: &str, kind: InputType, id: i64) -> String {
     }
 }
 
+/// A device's name by the known device facts (the rule the Binding Flow Editor's device
+/// names use); "" when the program has no facts or no name for it.
+fn program_known_device_name(guid: &str) -> String {
+    program_profile()
+        .and_then(|h| h.facts())
+        .map(|facts| facts.device_name(guid, ""))
+        .unwrap_or_default()
+}
+
 fn nothing_in_modes(back: bool) -> String {
     format!(
         "Manage Modes has nothing to {}.",
@@ -399,6 +413,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usiz
         guarded_folders: Arc::new(program_guarded_folders),
         boxes: Arc::new(ProgramBoxes),
         input_name: Arc::new(program_input_name),
+        known_device_name: Arc::new(program_known_device_name),
         load_context: Arc::new(|| {
             program_profile().map_or_else(LoadContext::default, |h| h.load_context())
         }),

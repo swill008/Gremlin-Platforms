@@ -28,12 +28,14 @@ def _ids(ui: Ui) -> set[str]:
     return {str(r["id"]) for r in ui.actions(EDITOR)}
 
 
-def _box(ui: Ui, kind: str) -> Any:  # noqa: ANN401
-    """A new box of one kind, with its settings dialog open."""
+def _box(ui: Ui, kind: str) -> str:
+    """A new box of one kind, with its settings dialog open: its id (`action.run`
+    answers {ran, result: {box}}, 13 S118)."""
     ui.open(OPEN, EDITOR)
     made = ui.act(EDITOR, "flowEditor.box.add", kind=kind)
-    ui.act(EDITOR, "flowEditor.box.edit", box=made["box"])
-    return made
+    box = str(made["result"]["box"])
+    ui.act(EDITOR, "flowEditor.box.edit", box=box)
+    return box
 
 
 def test_the_chain_form_declares_under_the_editor_window(ui: Ui) -> None:
@@ -46,10 +48,10 @@ def test_the_chain_form_declares_under_the_editor_window(ui: Ui) -> None:
 
 
 def test_cancel_drops_a_raised_step_count(ui: Ui) -> None:
-    made = _box(ui, "chain")
+    box = _box(ui, "chain")
     ui.act(EDITOR, "editor.chain.add.sequence")
     ui.act(EDITOR, "flowEditor.box.cancel")
-    ui.act(EDITOR, "flowEditor.box.edit", box=made["box"])
+    ui.act(EDITOR, "flowEditor.box.edit", box=box)
     rows = {str(r["id"]): r for r in ui.actions(EDITOR)}
     # Back at one step: Remove Step is not offered, and it says why.
     assert not rows["editor.chain.remove.sequence"]["enabled"], rows

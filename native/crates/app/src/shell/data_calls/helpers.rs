@@ -287,6 +287,8 @@ pub(super) fn connection_json(c: &BoxConnection) -> Value {
 /// Gives each row's `input.name` (13 S71: the control's own title, `World::input_name`), with
 /// the profile let go: the stick's names are the program's, never asked inside the lend (R7).
 pub(super) fn name_inputs<'a>(w: &World, rows: impl IntoIterator<Item = &'a mut Value>) {
+    let mut rows: Vec<&mut Value> = rows.into_iter().collect();
+    name_devices(w, rows.iter_mut().map(|r| &mut **r));
     for row in rows {
         let device = row["device"].as_str().unwrap_or_default().to_owned();
         let input = &mut row["input"];
@@ -297,6 +299,18 @@ pub(super) fn name_inputs<'a>(w: &World, rows: impl IntoIterator<Item = &'a mut 
             continue;
         };
         input["name"] = json!((w.input_name)(&device, kind, id));
+    }
+}
+
+/// Names a row's device from the known device facts when the open profile has no name for it
+/// yet (13 S71): a binding added before the first save has no entry in the device list.
+fn name_devices<'a>(w: &World, rows: impl IntoIterator<Item = &'a mut Value>) {
+    for row in rows {
+        if row["device_name"].as_str().is_some_and(|n| !n.is_empty()) {
+            continue;
+        }
+        let device = row["device"].as_str().unwrap_or_default().to_owned();
+        row["device_name"] = json!((w.known_device_name)(&device));
     }
 }
 
