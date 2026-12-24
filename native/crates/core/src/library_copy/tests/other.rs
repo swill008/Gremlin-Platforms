@@ -277,7 +277,7 @@ fn a_plan_over_two_profiles_says_each_thing_once() {
                 "does": ["Types keys: Button 1 in Keys"],
             },
             "outputs": [{"name": "vJoy 2", "actions": 36, "here": false, "to": "vJoy 1",
-                         "choices": ["vJoy 1"], "shared": 0}],
+                         "choices": ["vJoy 1"], "shared": 0, "inUse": 0}],
             "missingLogical": ["Button 3"],
             "makesModes": [{"profile": "a", "modes": ["Landing"]},
                            {"profile": "b", "modes": ["Landing"]}],
@@ -285,6 +285,67 @@ fn a_plan_over_two_profiles_says_each_thing_once() {
             "otherDevices": ["Throttle"],
             "refused": "",
         })
+    );
+}
+
+/// 10 S69, 16 S195 (contract D 2.2): Copy's and Restore's Before box gain only `"inUse": 0` on
+/// each output; only inserting a flow fills it. Old code: the outputs have no "inUse".
+#[test]
+fn copy_and_restore_json_only_gain_in_use_zero() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let (mut rig, key) = copy_rig(&lib);
+    rig.packs.plan = WirePlan {
+        modes: parts(&["Default"]),
+        outputs: vec![OutputUse {
+            name: "vJoy 2".to_owned(),
+            actions: 3,
+            to: "vJoy 1".to_owned(),
+            choices: parts(&["vJoy 1"]),
+            shared: 1,
+            ..OutputUse::default()
+        }],
+        ..WirePlan::default()
+    };
+    let files = [write(&dir, "a.xml", XML.as_bytes())];
+    let copy = rig.copier().plan_copy(
+        &key,
+        "Stick B",
+        B,
+        &parts(&["bindings"]),
+        &files,
+        &parts(&["Default"]),
+        &Choices::default(),
+    );
+    assert!(copy.ok, "{}", copy.error);
+    assert_eq!(
+        Value::Object(copy.before.json()),
+        json!({
+            "facts": {"links": [], "does": []},
+            "outputs": [{"name": "vJoy 2", "actions": 3, "here": false, "to": "vJoy 1",
+                         "choices": ["vJoy 1"], "shared": 1, "inUse": 0}],
+            "missingLogical": [],
+            "makesModes": [],
+            "addsOsc": {"inputs": [], "targets": []},
+            "otherDevices": [],
+            "refused": "",
+        })
+    );
+    rig.sticks.plugged.push(A.to_owned());
+    rig.sticks.known.push(("Stick A".to_owned(), A.to_owned()));
+    let profiles = Opened {
+        open: Some(write(&dir, "open.xml", XML.as_bytes())),
+        ..Opened::default()
+    };
+    let restore = rig
+        .copier_over(&profiles)
+        .plan_active(&key, &Choices::default());
+    assert!(restore.ok, "{}", restore.error);
+    assert_eq!(
+        Value::Object(restore.before.json())["outputs"],
+        json!([{"name": "vJoy 2", "actions": 3, "here": false, "to": "vJoy 1",
+                "choices": ["vJoy 1"], "shared": 1, "inUse": 0}]),
+        "Restore"
     );
 }
 
