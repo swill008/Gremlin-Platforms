@@ -1,0 +1,20 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes each device's items, the program's and the saved instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/ui/src/backends/device_map_pairing/tests.rs b/native/crates/ui/src/backends/device_map_pairing/tests.rs
+index 7fd0750ba..5aa2d3252 100644
+--- a/native/crates/ui/src/backends/device_map_pairing/tests.rs
++++ b/native/crates/ui/src/backends/device_map_pairing/tests.rs
+@@ -192,6 +192,13 @@ fn the_items_of_every_device_match_the_python_backend() {
+                 .iter()
+                 .map(narrowed_golden)
+                 .collect();
++            if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++                let line = json!({"profile": profile, "guid": guid, "got": got, "want": want});
++                let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&path).unwrap();
++                std::io::Write::write_all(&mut f, format!("{line}\n").as_bytes()).unwrap();
++                items += got.len();
++                continue;
++            }
+             assert_eq!(
+                 got.len(),
+                 want.len(),

@@ -989,6 +989,30 @@
         ]
        ],
        [
+        "sends-output",
+        true,
+        "map-to-mouse",
+        [
+         "",
+         0,
+         0,
+         0,
+         ""
+        ]
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-mouse",
+        [
+         "",
+         0,
+         0,
+         0,
+         ""
+        ]
+       ],
+       [
         "reads-input",
         true,
         "",
@@ -3424,7 +3448,7 @@
        [
         "uses-action",
         true,
-        "text-to-speech",
+        "play-sound",
         [
          "",
          0,
@@ -3436,7 +3460,7 @@
        [
         "uses-action",
         true,
-        "play-sound",
+        "text-to-speech",
         [
          "",
          0,
