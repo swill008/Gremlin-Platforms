@@ -450,6 +450,29 @@ fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
     assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);
 }
 
+/// The lead (2026-12-24): the engine's pause change (`on_activity_changed`, Pause, Resume or
+/// Run pressed while paused) tells the window's footer and every open Binding Flow Editor
+/// (`flow_editor_host::live::run_state_changed`), so its Pause gates follow at once. Fails on
+/// ad38974aa: only the window was told.
+#[test]
+fn a_pause_change_tells_the_window_and_every_open_flow_editor() {
+    let w = World::new("activity");
+    let events = WindowEvents {
+        modes: crate::mode_manager::tests::manager("main-run-activity"),
+        profile: Arc::clone(&w.host.host),
+        window: Arc::clone(&w.window) as _,
+        waits: Arc::clone(&w.waits),
+        notices: Arc::clone(&w.notices),
+        run_watch: Arc::new(|| {}),
+        shown_name: Arc::new(|_, name| name.to_owned()),
+    };
+    let editor = crate::flow_editor_host::live::RunChanges::open();
+    let before = editor.count();
+    events.on_activity_changed();
+    assert_eq!(w.heard(), ["activity_changed []"]);
+    assert!(editor.count() > before, "the open editor wasn't told");
+}
+
 /// The live device states are told after every Run start and stop (the old program: `control.runStarted`
 /// / `runStopped` -> `viewer_run_changed`), so their `locked` is read again. The old code never
 /// told them: a state locked by a Run stayed locked after Stop.
