@@ -382,3 +382,79 @@ fn an_inserted_box_the_api_changed_comes_out_after_the_api_s_undo() {
     let to: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
     assert_eq!(to, ["o"]);
 }
+
+// ---- the name guard: every pusher of a new step names it ---------------------------------------
+
+/// Whether `f` panics (a debug build's refusal).
+fn refused_in_debug(f: impl FnOnce()) -> bool {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).is_err()
+}
+
+/// The one push of a new step refuses an empty (or blank) name in a debug build, from each
+/// pusher a page or window reaches (record_step, record_step_with_page, push_page_step), and
+/// a named step still goes on the list (the logical page's setLinks pushed "", review of the
+/// page side: "Undo ", "Last change: "). Fails on the old code: each pusher took the empty name.
+#[cfg(debug_assertions)]
+#[test]
+fn every_pusher_refuses_a_step_with_no_name_in_debug() {
+    let fresh = || {
+        let mut m = ProfileModel::new();
+        m.doc.library.push(a_box("a"));
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        m.set_page_restore(StepPlace::LogicalDevice, Some(restore_into(&seen)));
+        m
+    };
+    for name in ["", "  "] {
+        let mut m = fresh();
+        let edit = |m: &mut ProfileModel| {
+            m.doc.library[0].set_attribute("gain", "2");
+            Ok(())
+        };
+        assert!(
+            refused_in_debug(|| {
+                let _ = m.record_step(StepPlace::FlowEditor, StepKind::Settings, name, edit);
+            }),
+            "record_step {name:?}"
+        );
+        let mut m = fresh();
+        assert!(
+            refused_in_debug(|| {
+                let part = layout(&[], json!(1), json!(2));
+                let _ = m.record_step_with_page(
+                    StepPlace::LogicalDevice,
+                    StepKind::Wiring,
+                    name,
+                    part,
+                    edit,
+                );
+            }),
+            "record_step_with_page {name:?}"
+        );
+        let mut m = fresh();
+        assert!(
+            refused_in_debug(|| {
+                m.push_page_step(
+                    StepPlace::LogicalDevice,
+                    None,
+                    name,
+                    Vec::new(),
+                    json!(1),
+                    json!(2),
+                    false,
+                );
+            }),
+            "push_page_step {name:?}"
+        );
+    }
+    let mut m = fresh();
+    m.push_page_step(
+        StepPlace::LogicalDevice,
+        None,
+        "Link",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Link"));
+}

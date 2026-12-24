@@ -292,6 +292,14 @@ pub struct BindingUndo {
 impl BindingUndo {
     /// A new step: Redo is cleared, the oldest goes past [`BINDING_UNDO_STEPS`].
     pub(super) fn push(&mut self, step: Step) {
+        // The one push of a new step (record_step, record_step_with_page, push_page_step): a
+        // step has a name, or Undo reads "Undo " and the bar "Last change: " (the lead: an
+        // empty name is refused in debug).
+        debug_assert!(
+            !step.label.trim().is_empty(),
+            "an Undo step needs a name ({} step)",
+            step.place.words()
+        );
         self.redo.clear();
         self.undo.push(step);
         if self.undo.len() > BINDING_UNDO_STEPS {
