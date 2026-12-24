@@ -62,8 +62,6 @@ mod ffi {
         fn sens_page_property(model: usize, name: &QString) -> QVariant;
         #[cxx_name = "gremlin_ui_sens_variant_text"]
         fn sens_variant_text(value: &QVariant) -> QString;
-        #[cxx_name = "gremlin_ui_sens_variant_bool"]
-        fn sens_variant_bool(value: &QVariant) -> bool;
         #[cxx_name = "gremlin_ui_sens_wire_editor"]
         fn sens_wire_editor(editor: usize, model: usize, slot: &QString) -> bool;
     }
@@ -131,12 +129,8 @@ impl QtOps for RealQt {
         if !found {
             return None;
         }
-        // The slots the page answers: text, a flag, or nothing.
-        Some(match name {
-            "canDelete" | "paneDirty" | "applyEdit" => Value::Bool(ffi::sens_variant_bool(&value)),
-            "endPane" => Value::Null,
-            _ => Value::String(ffi::sens_variant_text(&value).to_string()),
-        })
+        // The slots the page answers are text.
+        Some(Value::String(ffi::sens_variant_text(&value).to_string()))
     }
 
     fn page_property(&self, model: usize, name: &str) -> Option<String> {

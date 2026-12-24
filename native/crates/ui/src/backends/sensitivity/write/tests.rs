@@ -1,292 +1,626 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Replays the golden's Save and Remove steps (`testdata/expected.json`, saved answers, kept by
-//! hand; first recorded from the host's `_SensitivityBackend`) over the Rust write and compares the
-//! answer, the asks of the page and the profile as it would be saved. The profile's ids are
-//! compared by order of first appearance: the saved counter also counted uuids it drew and dropped,
-//! the Rust ids do not.
+//! The Sensitivity window's Save and Remove over a real model (05 S156, S157, S159; 16 S88):
+//! what each write connects, that every axis written is one step on the profile's one Undo list,
+//! and that what a write made reads back as the window's pieces. The golden's 10 writes are
+//! replayed through the backend in `../tests.rs`.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{json, Value};
 
-use gremlin_core::event::InputType;
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::{CreateEnv, InputKey};
+use gremlin_core::binding_summary::{Shape, SummaryView};
+use gremlin_core::flow::FlowGraph;
+use gremlin_core::library_profiles::OpenProfile;
+use gremlin_core::profile_model::ProfileModel;
+use gremlin_core::profile_xml::Element;
 
 use super::*;
-use crate::action_editors::curve::{Kind, Knot, P};
-use crate::backends::layout_profile::test_world::{repo_file, ScenarioFacts, TestWorld};
+use crate::action_editor_backend::response_curve::read_data_as_stored;
+use crate::backends::layout_profile::test_world::TestWorld;
+use crate::backends::sensitivity::{read, Button};
 
-const GOLDEN: &str = include_str!("../testdata/expected.json");
+const GUID: &str = "11111111-1111-4111-8111-111111111111";
 
-/// `FakeLayout` of the generator: the page as the write asks it.
-struct FakePage {
-    guid: String,
-    mode: String,
-    items: Vec<Value>,
-    asked: RefCell<Vec<String>>,
-    pending: RefCell<Option<PendingEdit>>,
+/// An open profile that counts the announcements (16 S120).
+struct Counted {
+    inner: Arc<TestWorld>,
+    announced: AtomicUsize,
 }
 
-impl FakePage {
-    fn ask(&self, name: &str, args: &[&str]) {
-        self.asked
-            .borrow_mut()
-            .push(format!("{name}({})", serde_json::to_string(args).unwrap()));
+impl OpenProfile for Counted {
+    fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        self.inner.with(f);
+    }
+
+    fn announce(&self) {
+        self.announced.fetch_add(1, Ordering::SeqCst);
     }
 }
+
+impl LayoutWorld for Counted {
+    fn editing_locked(&self) -> bool {
+        self.inner.editing_locked()
+    }
+
+    fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        self.inner.facts()
+    }
+
+    fn show_notification(&self, title: &str, text: &str) {
+        self.inner.show_notification(title, text);
+    }
+
+    fn actions_changed(&self) {
+        self.inner.actions_changed();
+    }
+
+    fn active_mode(&self) -> String {
+        self.inner.active_mode()
+    }
+
+    fn paused(&self) -> bool {
+        self.inner.paused()
+    }
+}
+
+/// X Axis with `tags` connected from its start, in order: the axis's other boxes.
+fn world_with(tags: &[&str]) -> Arc<Counted> {
+    let golden = json!({"guid": GUID, "mode": "Default"});
+    Arc::new(Counted {
+        inner: crate::backends::sensitivity::tests::start_world(&golden, tags),
+        announced: AtomicUsize::new(0),
+    })
+}
+
+const SETUP: [&str; 4] = crate::backends::sensitivity::tests::SETUP;
+
+/// The page: three axes of the stick.
+struct FakePage;
 
 impl WritePage for FakePage {
     fn item_info(&self, key: &str) -> Option<PageItem> {
-        self.ask("itemInfo", &[key]);
-        self.items
-            .iter()
-            .find(|i| {
-                key == format!(
-                    "parent:{}:{}",
-                    i["kind"].as_str().unwrap(),
-                    i["id"].as_i64().unwrap()
-                )
+        [(1, "X Axis"), (2, "Y Axis"), (3, "Z Axis")]
+            .into_iter()
+            .map(|(id, label)| PageItem {
+                kind: InputType::JoystickAxis,
+                id,
+                choice_label: label.to_owned(),
             })
-            .and_then(|i| PageItem::from_json(i).ok())
+            .find(|item| item.key() == key)
     }
+
     fn device_uuid(&self) -> String {
-        self.ask("deviceUuid", &[]);
-        self.guid.clone()
+        GUID.to_owned()
     }
+
     fn mode(&self) -> String {
-        self.ask("layoutState", &[]);
-        self.mode.clone()
-    }
-    fn ordered_items(&self) -> Vec<PageItem> {
-        self.ask("orderedItems", &[]);
-        self.items
-            .iter()
-            .filter_map(|i| PageItem::from_json(i).ok())
-            .collect()
-    }
-    fn set_pending_edit(&self, edit: Option<PendingEdit>) {
-        *self.pending.borrow_mut() = edit;
-    }
-    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, EditorError> {
-        self.ask("applyEdit", &[key, label]);
-        let edit = self.pending.borrow().clone();
-        if let Some(edit) = edit {
-            edit().map_err(|e| EditorError::Refused(e.detail().to_owned()))?;
-        }
-        Ok(true)
+        "Default".to_owned()
     }
 }
 
-/// `_sens_data`: a private Advanced curve of the generator's `adv`.
-fn curve_of(adv: &Value) -> (Curve, [f64; 4]) {
-    let kind = match adv["kind"].as_str().unwrap() {
-        "PiecewiseLinear" => Kind::PiecewiseLinear,
-        "CubicSpline" => Kind::CubicSpline,
-        _ => Kind::CubicBezierSpline,
+fn key_of(axis: i64) -> InputKey {
+    InputKey::new(GUID, InputType::JoystickAxis, axis, "Default")
+}
+
+fn button() -> Button {
+    Button::Stick {
+        device: GUID.to_owned(),
+        input_id: 1,
+    }
+}
+
+/// The window's `save_write` state: Basic Normal 0/100 and Precision 10/40 unless advanced.
+fn state(precision_on: bool, advanced: bool, works: &str) -> Value {
+    let kind = if advanced { "advanced" } else { "basic" };
+    json!({
+        "precision_on": precision_on,
+        "button": precision_on.then(|| button().ident()),
+        "works": works,
+        "shape": "center",
+        "gentle_end": "start",
+        "normal": [0, 100],
+        "precision": [10, 40],
+        "kind": {"normal": kind, "precision": kind},
+    })
+}
+
+fn save(
+    world: &Arc<Counted>,
+    keys: &[&str],
+    state: &Value,
+    data: &HashMap<String, CurveData>,
+) -> Result<bool, EditorError> {
+    let data_of = |slot: &str| data.get(slot).cloned();
+    let button_of = |ident: &str| ButtonInput::of_ident(ident);
+    let env = WriteEnv {
+        world: world.clone(),
+        page: &FakePage,
+        data: &data_of,
+        button: &button_of,
     };
-    let points: Vec<P> = adv["points"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|p| P::new(p[0].as_f64().unwrap(), p[1].as_f64().unwrap()))
-        .collect();
-    let symmetric = adv["symmetric"].as_bool().unwrap();
-    let mut curve = if kind == Kind::CubicBezierSpline {
-        // Flat list: handle, knot, handle (the first knot has no left handle, the last none
-        // on the right).
-        let count = points.len().div_ceil(3);
-        let mut at = 0;
-        let mut knots = Vec::new();
-        for i in 0..count {
-            let left = (i > 0).then(|| {
-                at += 1;
-                points[at - 1]
-            });
-            at += 1;
-            let center = points[at - 1];
-            let right = (i < count - 1).then(|| {
-                at += 1;
-                points[at - 1]
-            });
-            knots.push(Knot {
-                center,
-                left,
-                right,
-            });
-        }
-        Curve::from_parts(kind, symmetric, Vec::new(), knots)
+    let keys: Vec<String> = keys.iter().map(|k| (*k).to_owned()).collect();
+    save_write(&env, &keys, state)
+}
+
+fn remove(world: &Arc<Counted>, key: &str) -> Result<bool, EditorError> {
+    let data_of = |_: &str| None;
+    let button_of = |_: &str| None;
+    let env = WriteEnv {
+        world: world.clone(),
+        page: &FakePage,
+        data: &data_of,
+        button: &button_of,
+    };
+    remove_write(&env, key, None)
+}
+
+fn run<T>(world: &Counted, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+    world.inner.run_model(f).expect("a profile")
+}
+
+/// A box as the edges name it: its kind, with the label for the window's own boxes.
+fn name_of(model: &ProfileModel, id: &str) -> String {
+    let Some(action) = model.action(id) else {
+        return "start".to_owned();
+    };
+    let tag = action.attribute("type").unwrap_or_default();
+    if matches!(tag, "axis-sensitivity" | "response-curve" | "condition") {
+        let label = action
+            .elements()
+            .filter(|e| e.tag == "property")
+            .find(|p| p.child("name").and_then(Element::text).as_deref() == Some("action-label"))
+            .and_then(|p| p.child("value").and_then(Element::text))
+            .unwrap_or_default();
+        format!("{tag}:{label}")
     } else {
-        Curve::from_parts(kind, symmetric, points, Vec::new())
-    };
-    curve.fit().expect("the golden's curves fit");
-    let dz: Vec<f64> = adv["deadzone"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|v| v.as_f64().unwrap())
-        .collect();
-    (curve, [dz[0], dz[1], dz[2], dz[3]])
-}
-
-/// The profile text with the ids numbered by first appearance, and no byte-order mark.
-pub(in crate::backends::sensitivity) fn normalised(xml: &str) -> String {
-    const HEAD: &str = "00000000-0000-4000-8000-";
-    let xml = xml.trim_start_matches('\u{feff}').replace("\r\n", "\n");
-    let mut seen: HashMap<String, usize> = HashMap::new();
-    let mut out = String::new();
-    let mut rest = xml.as_str();
-    while let Some(at) = rest.find(HEAD) {
-        out.push_str(&rest[..at]);
-        let id = &rest[at..at + HEAD.len() + 12];
-        let n = seen.len();
-        let n = *seen.entry(id.to_owned()).or_insert(n);
-        out.push_str(&format!("ID{n}"));
-        rest = &rest[at + HEAD.len() + 12..];
+        tag.to_owned()
     }
-    out.push_str(rest);
-    out.trim().to_owned()
 }
 
-#[test]
-fn the_golden_writes_are_pythons() {
-    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
-    let guid = golden["guid"].as_str().unwrap().to_owned();
-    let mode = golden["mode"].as_str().unwrap().to_owned();
-    let world = TestWorld::from_xml(&repo_file("test/golden_files/profile/empty.xml"));
-    world.set_facts(ScenarioFacts::from_spec(
-        &json!({}),
-        &json!({"30,False": "A"}),
-    ));
-    let page = FakePage {
-        guid: guid.clone(),
-        mode: mode.clone(),
-        items: golden["items"].as_array().unwrap().clone(),
-        asked: RefCell::new(Vec::new()),
-        pending: RefCell::new(None),
-    };
-    let key = InputKey::new(&guid, InputType::JoystickAxis, 1, &mode);
-    let mut data: HashMap<String, (Curve, [f64; 4])> = HashMap::new();
-    let mut buttons: HashMap<String, ButtonInput> = HashMap::new();
-    let mut writes = 0;
-    let mut setup = false;
-    for (i, step) in golden["scenarios"][0]["steps"]
-        .as_array()
-        .unwrap()
+/// Every connection reached from the axis's starts, as "<from>.<point>#<order> -> <to>", sorted.
+fn edges(world: &Counted, axis: i64) -> Vec<String> {
+    run(world, |model| {
+        let graph = FlowGraph::of(model.document());
+        let starts = model.starts_of(&key_of(axis));
+        let from: Vec<&str> = starts.iter().map(String::as_str).collect();
+        let mut lines = Vec::new();
+        for id in starts.iter().chain(&graph.reach(&from)) {
+            for c in graph.outs(id) {
+                lines.push(format!(
+                    "{}.{}#{} -> {}",
+                    name_of(model, &c.from),
+                    c.point,
+                    c.order,
+                    name_of(model, &c.to)
+                ));
+            }
+        }
+        lines.sort();
+        lines.dedup();
+        lines
+    })
+}
+
+fn sorted(lines: &[&str]) -> Vec<String> {
+    let mut lines: Vec<String> = lines.iter().map(|l| (*l).to_owned()).collect();
+    lines.sort();
+    lines
+}
+
+/// The kinds of box in the library, with how many of each.
+fn count_of(world: &Counted, tag: &str) -> usize {
+    run(world, |model| {
+        model
+            .library()
+            .iter()
+            .filter(|a| a.attribute("type") == Some(tag))
+            .count()
+    })
+}
+
+/// The outputs the setup puts after the pieces, from one point, in the setup's order.
+fn outputs_from(from: &str) -> Vec<String> {
+    SETUP
         .iter()
         .enumerate()
-    {
-        let name = step["name"].as_str().unwrap();
-        let args = step["args"].as_array().unwrap();
-        let what = format!("step {i} {name} {}", step["args"]);
-        match name {
-            // The generator's setup comes before the first read with a profile.
-            "read" if !setup => {
-                setup = true;
-                world.run_model(|m| {
-                    m.get_or_create_input(&key);
-                    let root = m.add_binding(&key);
-                    for tag in [
-                        "description",
-                        "axis-delta",
-                        "dual-axis-deadzone",
-                        "split-axis",
-                    ] {
-                        let id = m
-                            .create_action(
-                                tag,
-                                InputType::JoystickAxis,
-                                Some(&ItemRef::Input(key.clone())),
-                                true,
-                                &CreateEnv::default(),
-                            )
-                            .unwrap();
-                        m.insert_action(&root, "actions", None, &id).unwrap();
-                    }
-                });
-                assert_eq!(
-                    normalised(&world.xml()),
-                    normalised(step["xml"].as_str().unwrap()),
-                    "{what}: the setup profile"
-                );
-            }
-            "make_button" => {
-                let ident = step["answer"]["ident"].as_str().unwrap().to_owned();
-                buttons.insert(ident.clone(), ButtonInput::of_ident(&ident).unwrap());
-            }
-            "editor_new" => {
-                data.insert(args[0].as_str().unwrap().to_owned(), curve_of(&args[1]));
-            }
-            "editor_drop" => {
-                data.remove(args[0].as_str().unwrap());
-            }
-            "save_write" | "remove_write" => {
-                writes += 1;
-                page.asked.borrow_mut().clear();
-                let data_of = |slot: &str| data.get(slot).cloned();
-                let button_of = |ident: &str| buttons.get(ident).cloned();
-                let env = WriteEnv {
-                    world: world.clone(),
-                    page: &page,
-                    data: &data_of,
-                    button: &button_of,
-                };
-                let got = if name == "save_write" {
-                    let keys: Vec<String> = args[0]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|k| k.as_str().unwrap().to_owned())
-                        .collect();
-                    save_write(&env, &keys, &args[1])
-                } else {
-                    remove_write(&env, args[0].as_str().unwrap(), args[1].as_str())
-                };
-                match (&got, step.get("answer"), step.get("error")) {
-                    (Ok(v), Some(want), None) => assert_eq!(&json!(v), want, "{what}"),
-                    (Err(e), None, Some(want)) => {
-                        assert_eq!(&json!(e.to_string()), want, "{what}");
-                    }
-                    other => panic!("{what}: {other:?}"),
-                }
-                let want: Vec<&str> = step["layout"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|l| l.as_str().unwrap())
-                    .collect();
-                assert_eq!(*page.asked.borrow(), want, "{what}: the page's asks");
-                if let Some(xml) = step.get("xml").and_then(Value::as_str) {
-                    assert_eq!(normalised(&world.xml()), normalised(xml), "{what}: profile");
-                }
-                // The window clears the page's pending edit after each write.
-                assert!(page.pending.borrow().is_none(), "{what}: pending edit left");
-            }
-            _ => {}
-        }
-    }
-    assert_eq!(writes, 10, "every write step was replayed");
+        .map(|(at, tag)| format!("{from}.out#{} -> {tag}", at + 1))
+        .collect()
 }
 
-/// The page model's address reaches its backend's pending edit; a gone page is refused.
+fn with_outputs(mut lines: Vec<String>, from: &[&str]) -> Vec<String> {
+    for from in from {
+        lines.extend(outputs_from(from));
+    }
+    lines.sort();
+    lines
+}
+
+/// What `recognise` finds on the axis's start, as the window's read does.
+fn recognised<T>(world: &Counted, axis: i64, f: impl FnOnce(&Shape<'_>) -> T) -> T {
+    let facts = world.facts().expect("the facts");
+    run(world, |model| {
+        let view = SummaryView::of(model.document());
+        let start = &model.input(&key_of(axis)).expect("the input").bindings[0];
+        let no_name = |_: &str, _: InputType, _: i64| -> Option<String> { None };
+        let found = view
+            .recognise(&*facts, start, &no_name)
+            .expect("the window's pieces are recognised");
+        f(&found)
+    })
+}
+
+fn number(element: &Element, name: &str) -> String {
+    element
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .and_then(|p| p.child("value").and_then(Element::text))
+        .unwrap_or_default()
+}
+
+/// 05 S156, S157: Precision on writes a Condition testing the button on the start, its true
+/// point to the Precision piece and its false point to the Normal piece, and the out point of
+/// each to the axis's other boxes in order; the window reads the same state back. Fails on the
+/// old code: it wrote `true-actions` and `false-actions` lists in a Root.
 #[test]
-fn the_pending_edit_is_set_by_the_page_models_address() {
-    use crate::backends::hardware_layout::{
-        forget_page_edit, register_page_edit, set_page_pending_edit,
-    };
-    let seen: Rc<RefCell<Vec<bool>>> = Rc::new(RefCell::new(Vec::new()));
-    let sink = Rc::clone(&seen);
-    register_page_edit(
-        0x1234,
-        Box::new(move |edit| sink.borrow_mut().push(edit.is_some())),
+fn save_writes_a_condition_with_true_and_false_connections_and_reads_them_back() {
+    let world = world_with(&SETUP);
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:1"],
+            &state(true, false, "held"),
+            &HashMap::new()
+        ),
+        Ok(true)
     );
-    let edit: PendingEdit = Rc::new(|| Ok(()));
-    assert!(set_page_pending_edit(0x1234, Some(edit)));
-    assert!(set_page_pending_edit(0x1234, None));
-    assert!(!set_page_pending_edit(0x9999, None));
-    forget_page_edit(0x1234);
-    assert!(!set_page_pending_edit(0x1234, None));
-    assert_eq!(*seen.borrow(), vec![true, false]);
+    let mut want = vec![
+        "start.out#1 -> condition:Precision".to_owned(),
+        "condition:Precision.true#1 -> axis-sensitivity:Precision".to_owned(),
+        "condition:Precision.false#1 -> axis-sensitivity:Normal".to_owned(),
+    ];
+    want = with_outputs(
+        want,
+        &["axis-sensitivity:Normal", "axis-sensitivity:Precision"],
+    );
+    assert_eq!(edges(&world, 1), want);
+    // The window's read: the same pieces, the button, the outputs.
+    recognised(&world, 1, |found| {
+        assert_eq!(found.normal_kind, "basic");
+        assert_eq!(found.precision_kind, Some("basic"));
+        assert_eq!(number(found.normal, "curvature"), "0");
+        assert_eq!(
+            number(
+                found.precision.expect("the Precision piece"),
+                "output-range"
+            ),
+            "40"
+        );
+        let tested = found.condition_input.as_ref().expect("the test");
+        assert_eq!((tested.kind, tested.test.as_str()), ("button", "pressed"));
+        assert_eq!(
+            Button::from_condition(found.condition.expect("the Condition")),
+            Some(button())
+        );
+        let others: Vec<&str> = found
+            .others
+            .iter()
+            .map(|e| e.attribute("type").unwrap_or_default())
+            .collect();
+        assert_eq!(others, SETUP);
+        assert!(found.beside.is_empty());
+    });
+    assert_eq!(world.announced.load(Ordering::SeqCst), 1);
+}
+
+/// 05 S156: Precision off is no Condition: the start connects to one Axis Sensitivity and its
+/// out point to the axis's other boxes, in order. What was on the start (here the four boxes)
+/// moves behind the piece, as it followed the pieces before. Fails on the old code: it
+/// inserted the piece first in a Root's list.
+#[test]
+fn precision_off_connects_the_normal_piece_then_the_outputs() {
+    let world = world_with(&SETUP);
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:1"],
+            &state(false, false, "held"),
+            &HashMap::new()
+        ),
+        Ok(true)
+    );
+    let want = with_outputs(
+        vec!["start.out#1 -> axis-sensitivity:Normal".to_owned()],
+        &["axis-sensitivity:Normal"],
+    );
+    assert_eq!(edges(&world, 1), want);
+    assert_eq!(count_of(&world, "condition"), 0);
+    assert_eq!(count_of(&world, "axis-sensitivity"), 1);
+    // A Precision piece with no button is never made (nothing would hold it).
+    let world = world_with(&SETUP);
+    let mut no_button = state(true, false, "held");
+    no_button["button"] = Value::Null;
+    assert_eq!(
+        save(&world, &["parent:axis:1"], &no_button, &HashMap::new()),
+        Ok(true)
+    );
+    assert_eq!(count_of(&world, "axis-sensitivity"), 1);
+    assert_eq!(count_of(&world, "condition"), 0);
+}
+
+/// 05 S153, S156: an Advanced curve is a Response Curve box with the private curve and its
+/// deadzone, in either slot; a slot kept Advanced with no data written falls back to Basic.
+#[test]
+fn an_advanced_curve_is_written_as_a_response_curve_box() {
+    let adv = |kind: &str, points: Value| {
+        read::curve_of_adv(&json!({
+            "deadzone": [-1.0, 0.0, 0.0, 1.0], "kind": kind,
+            "points": points, "symmetric": false,
+        }))
+        .expect("the curve")
+    };
+    let mut data: HashMap<String, CurveData> = HashMap::new();
+    data.insert(
+        "normal".to_owned(),
+        adv(
+            "PiecewiseLinear",
+            json!([[-1.0, -1.0], [0.0, 0.5], [1.0, 1.0]]),
+        ),
+    );
+    data.insert(
+        "precision".to_owned(),
+        adv(
+            "PiecewiseLinear",
+            json!([[-1.0, -1.0], [0.0, 0.25], [1.0, 1.0]]),
+        ),
+    );
+    let world = world_with(&SETUP);
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:1"],
+            &state(true, true, "switched"),
+            &data
+        ),
+        Ok(true)
+    );
+    assert_eq!(count_of(&world, "response-curve"), 2);
+    assert_eq!(count_of(&world, "axis-sensitivity"), 0);
+    let mut want = vec![
+        "start.out#1 -> condition:Precision".to_owned(),
+        "condition:Precision.true#1 -> response-curve:Precision".to_owned(),
+        "condition:Precision.false#1 -> response-curve:Normal".to_owned(),
+    ];
+    want = with_outputs(want, &["response-curve:Normal", "response-curve:Precision"]);
+    assert_eq!(edges(&world, 1), want);
+    recognised(&world, 1, |found| {
+        assert_eq!(found.normal_kind, "advanced");
+        assert_eq!(found.precision_kind, Some("advanced"));
+        assert_eq!(
+            found.condition_input.as_ref().map(|t| t.test.as_str()),
+            Some("switched")
+        );
+        let (curve, deadzone) = read_data_as_stored(found.normal).expect("the data");
+        assert_eq!(deadzone, [-1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(curve.points.len(), 3);
+        assert_eq!(curve.points[1].y.v, 0.5);
+        let (curve, _) = read_data_as_stored(found.precision.expect("Precision")).expect("data");
+        assert_eq!(curve.points[1].y.v, 0.25);
+    });
+    // Advanced chosen but no data held: the Basic numbers are written instead.
+    let world = world_with(&SETUP);
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:1"],
+            &state(false, true, "held"),
+            &HashMap::new()
+        ),
+        Ok(true)
+    );
+    assert_eq!(count_of(&world, "axis-sensitivity"), 1);
+    assert_eq!(count_of(&world, "response-curve"), 0);
+}
+
+/// 05 S127, S156: each axis written is one step with its own label on the profile's one Undo
+/// list (16 S88), announced once after its lock is let go; Undo takes them back newest first,
+/// boxes and connections with them. Fails on the old code: the step belonged to the page,
+/// recorded through the page's pending edit.
+#[test]
+fn save_is_one_undo_step_per_axis_in_the_one_list() {
+    let world = world_with(&SETUP);
+    let before = (edges(&world, 1), edges(&world, 2), library_ids(&world));
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:1", "parent:axis:2"],
+            &state(true, false, "held"),
+            &HashMap::new()
+        ),
+        Ok(true)
+    );
+    assert_eq!(world.announced.load(Ordering::SeqCst), 2, "once per axis");
+    // Each axis made its own pieces.
+    assert_eq!(count_of(&world, "condition"), 2);
+    assert_eq!(count_of(&world, "axis-sensitivity"), 4);
+    let written = (edges(&world, 1), edges(&world, 2));
+    assert_eq!(written.1.len(), 3, "Y has no other boxes: {:?}", written.1);
+    let label = |world: &Counted| run(world, |m| m.binding_undo_label());
+    assert_eq!(label(&world), Some("Sensitivity of Y Axis".to_owned()));
+    // Undo: Y's step, then X's.
+    assert!(run(&world, |m| m.binding_undo()).expect("undo").is_some());
+    assert_eq!(label(&world), Some("Sensitivity of X Axis".to_owned()));
+    assert_eq!(edges(&world, 1), written.0, "X is untouched by Y's Undo");
+    assert_eq!(edges(&world, 2), before.1);
+    assert!(run(&world, |m| m.binding_undo()).expect("undo").is_some());
+    assert_eq!(label(&world), None, "two steps, no more");
+    assert_eq!(
+        (edges(&world, 1), edges(&world, 2), library_ids(&world)),
+        before
+    );
+    // Redo plays them again.
+    assert!(run(&world, |m| m.binding_redo()).expect("redo").is_some());
+    assert_eq!(edges(&world, 1), written.0);
+    assert_eq!(edges(&world, 2), before.1);
+}
+
+/// The ids of the library's boxes, sorted.
+fn library_ids(world: &Counted) -> Vec<String> {
+    let mut ids: Vec<String> = run(world, |m| {
+        m.library()
+            .iter()
+            .map(|a| a.attribute("id").unwrap_or_default().to_owned())
+            .collect()
+    });
+    ids.sort();
+    ids
+}
+
+/// 05 S159: Remove takes the window's pieces off and the other boxes connect from the start
+/// where the pieces were, in order, before the start's own later connections; the pieces'
+/// boxes are gone. Fails on the old code: it rebuilt a Root's list.
+#[test]
+fn remove_keeps_the_other_boxes_connected_from_the_start() {
+    let world = world_with(&["description", "axis-delta", "split-axis"]);
+    save(
+        &world,
+        &["parent:axis:1"],
+        &state(true, false, "held"),
+        &HashMap::new(),
+    )
+    .expect("the save");
+    // A box beside the pieces: the start's own later connection.
+    run(&world, |model| {
+        let key = key_of(1);
+        let start = model.starts_of(&key)[0].clone();
+        let lane = Lane {
+            mode: "Default".to_owned(),
+            binding: Some(start.clone()),
+        };
+        let beside = model
+            .add_box(
+                "dual-axis-deadzone",
+                InputType::JoystickAxis,
+                lane,
+                None,
+                &CreateEnv::default(),
+            )
+            .expect("the box");
+        model.connect(&start, "out", &beside).expect("beside");
+    });
+    assert_eq!(remove(&world, "parent:axis:1"), Ok(true));
+    assert_eq!(
+        edges(&world, 1),
+        sorted(&[
+            "start.out#1 -> description",
+            "start.out#2 -> axis-delta",
+            "start.out#3 -> split-axis",
+            "start.out#4 -> dual-axis-deadzone",
+        ])
+    );
+    assert_eq!(count_of(&world, "condition"), 0);
+    assert_eq!(count_of(&world, "axis-sensitivity"), 0);
+    assert_eq!(
+        run(&world, |m| m.binding_undo_label()),
+        Some("Remove sensitivity of X Axis".to_owned())
+    );
+}
+
+/// 05 S159: a start with nothing left after the pieces go is removed with them; an axis the
+/// window never wrote on is left as it is.
+#[test]
+fn remove_takes_the_start_when_nothing_is_left() {
+    let world = world_with(&[]);
+    save(
+        &world,
+        &["parent:axis:1"],
+        &state(false, false, "held"),
+        &HashMap::new(),
+    )
+    .expect("the save");
+    assert_eq!(count_of(&world, "axis-sensitivity"), 1);
+    assert_eq!(remove(&world, "parent:axis:1"), Ok(true));
+    assert!(run(&world, |m| m.starts_of(&key_of(1))).is_empty());
+    assert_eq!(count_of(&world, "axis-sensitivity"), 0);
+    // Nothing of the window's on the axis (it has only its other boxes): no step, no change.
+    let world = world_with(&SETUP);
+    let before = edges(&world, 1);
+    assert_eq!(remove(&world, "parent:axis:1"), Ok(true));
+    assert_eq!(edges(&world, 1), before);
+    assert_eq!(run(&world, |m| m.binding_undo_label()), None);
+}
+
+/// A piece another start still reaches stays when an axis is saved again (the old `release`
+/// kept an action another binding held): only this start's connection to it goes.
+#[test]
+fn an_old_piece_another_start_still_reaches_stays() {
+    let world = world_with(&[]);
+    save(
+        &world,
+        &["parent:axis:1"],
+        &state(false, false, "held"),
+        &HashMap::new(),
+    )
+    .expect("the first save");
+    // Y Axis's start connects to the same Axis Sensitivity box.
+    run(&world, |model| {
+        let shared = model.library()[0]
+            .attribute("id")
+            .unwrap_or_default()
+            .to_owned();
+        let y = model
+            .add_start(&key_of(2), InputType::JoystickAxis)
+            .expect("Y's start");
+        model.connect(&y, "out", &shared).expect("shared");
+    });
+    assert_eq!(count_of(&world, "axis-sensitivity"), 1);
+    // X is saved again with Precision: Y keeps the old piece, X has new ones.
+    save(
+        &world,
+        &["parent:axis:1"],
+        &state(true, false, "held"),
+        &HashMap::new(),
+    )
+    .expect("the second save");
+    assert_eq!(
+        edges(&world, 2),
+        sorted(&["start.out#1 -> axis-sensitivity:Normal"])
+    );
+    assert_eq!(count_of(&world, "axis-sensitivity"), 3);
+    assert_eq!(count_of(&world, "condition"), 1);
+    recognised(&world, 1, |found| assert!(found.condition.is_some()));
+}
+
+/// The page lacks the input, or the facts are not ready: nothing is written, nothing announced.
+#[test]
+fn a_write_without_its_input_or_facts_writes_nothing() {
+    let world = world_with(&SETUP);
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:9"],
+            &state(false, false, "held"),
+            &HashMap::new()
+        ),
+        Err(EditorError::NoSuchPart(
+            "the page has no input for that key".to_owned()
+        ))
+    );
+    assert_eq!(world.announced.load(Ordering::SeqCst), 0);
+    *gremlin_core::sync::lock(&world.inner.facts) = None;
+    assert_eq!(
+        save(
+            &world,
+            &["parent:axis:1"],
+            &state(false, false, "held"),
+            &HashMap::new()
+        ),
+        Err(EditorError::Refused(
+            "The program's facts are not ready".to_owned()
+        ))
+    );
+    assert_eq!(world.announced.load(Ordering::SeqCst), 0);
+    assert_eq!(count_of(&world, "axis-sensitivity"), 0);
 }
