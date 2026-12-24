@@ -272,8 +272,8 @@ impl HistoryFiles for HeldFiles {
         }
         self.inner.append_area(area, text)
     }
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        self.inner.write_area(area, text)
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
+        self.inner.write_area(area, data)
     }
     fn remove_area(&self, area: &str) -> io::Result<()> {
         self.inner.remove_area(area)
