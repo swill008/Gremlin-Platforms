@@ -980,7 +980,7 @@ fn renumber(binding: &mut Binding) {
 }
 
 /// A box as a refusal or a label names it: its label, else its kind's shown name.
-pub(super) fn box_name(action: &Element) -> String {
+pub fn box_name(action: &Element) -> String {
     action
         .elements()
         .find(|p| {
