@@ -173,9 +173,11 @@ impl Drop for Rig {
     }
 }
 
-fn button(device: &str, number: u32, root: &str) -> String {
+/// A button bound to the sound: its binding start `start`, connected to the Play Sound box.
+fn button(device: &str, number: u32, start: &str) -> String {
+    let connection = format!("e{}", &start[1..]);
     format!(
-        "<input><device-id>{device}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{number}</input-id><action-configuration><root-action>{root}</root-action><behavior>button</behavior></action-configuration></input>"
+        "<input><device-id>{device}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{number}</input-id><binding id=\"{start}\"><behavior>button</behavior><connect id=\"{connection}\" to=\"{SOUND}\"/></binding></input>"
     )
 }
 
@@ -183,10 +185,12 @@ fn prop(kind: &str, name: &str, value: &str) -> String {
     format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
 }
 
-const ROOT: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const START: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const START_TWO: &str = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const SOUND: &str = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-/// A profile with these inputs, one root action and its sound, kept in `device`'s folder.
+/// A profile with these inputs and the Play Sound box they reach, its sound kept in `device`'s
+/// folder.
 fn profile(inputs: &str, device: &str, file: &str) -> String {
     let sound = Kept {
         device: device.to_owned(),
@@ -196,8 +200,7 @@ fn profile(inputs: &str, device: &str, file: &str) -> String {
     .replace('<', "&lt;")
     .replace('>', "&gt;");
     format!(
-        "<profile version=\"16\"><inputs>{inputs}</inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{ROOT}\" type=\"root\"><actions><action-id>{SOUND}</action-id></actions>{}</action><action id=\"{SOUND}\" type=\"play-sound\">{}{}{}</action></library><modes><mode>Default</mode></modes><devices><device><device-id>{}</device-id><device-name>{NAME}</device-name></device></devices></profile>",
-        prop("string", "action-label", "Root"),
+        "<profile version=\"17\"><inputs>{inputs}</inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{SOUND}\" type=\"play-sound\">{}{}{}</action></library><modes><mode>Default</mode></modes><devices><device><device-id>{}</device-id><device-name>{NAME}</device-name></device></devices></profile>",
         prop("string", "action-label", "Play Sound"),
         prop("string", "filename", &sound),
         prop("int", "volume", "50"),
@@ -470,15 +473,15 @@ fn not_now_leaves_the_setup_and_asks_each_stick_once() {
 fn apply_moves_everything_to_the_sticks_id() {
     let rig = Rig::imported();
     rig.plug(NEW, NAME, (4, 2, 0));
-    let bound = profile(&button(&OLD.to_lowercase(), 2, ROOT), OLD, "beep.wav");
+    let bound = profile(&button(&OLD.to_lowercase(), 2, START), OLD, "beep.wav");
     let flying = rig.save("flying.xml", &bound);
     let named = rig.save(
         "named.xml",
-        &profile(&button(OTHER, 1, ROOT), OLD, "beep.wav"),
+        &profile(&button(OTHER, 1, START), OLD, "beep.wav"),
     );
     let apart = rig.save(
         "apart.xml",
-        &profile(&button(OTHER, 1, ROOT), OTHER, "beep.wav"),
+        &profile(&button(OTHER, 1, START), OTHER, "beep.wav"),
     );
     let before = fs::read(&apart).unwrap();
     *lock(&rig.open.profile) =
@@ -571,7 +574,7 @@ fn a_failure_puts_everything_back() {
         fs::create_dir_all(dir.join(SOUNDS)).unwrap();
         fs::write(sound_at(&dir, "beep.wav"), data).unwrap();
     }
-    let bound = profile(&button(&OLD.to_lowercase(), 2, ROOT), OLD, "beep.wav");
+    let bound = profile(&button(&OLD.to_lowercase(), 2, START), OLD, "beep.wav");
     rig.save("a.xml", &bound);
     rig.save("locked.xml", &bound);
     let aliases = json!([[OLD, "Sam's stick"]]);
@@ -618,12 +621,12 @@ fn what_the_stick_had_comes_along() {
     let new = NEW.to_lowercase();
     let mine = rig.save(
         "mine.xml",
-        &profile(&button(&new, 2, ROOT), NEW, "beep.wav"),
+        &profile(&button(&new, 2, START), NEW, "beep.wav"),
     );
     let both = rig.save(
         "both.xml",
         &profile(
-            &(button(&new, 2, ROOT) + &button(&OLD.to_lowercase(), 2, ROOT)),
+            &(button(&new, 2, START) + &button(&OLD.to_lowercase(), 2, START_TWO)),
             OLD,
             "beep.wav",
         ),

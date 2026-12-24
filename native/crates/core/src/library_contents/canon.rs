@@ -2,10 +2,12 @@
 
 //! One text for everything that means the same, so two configurations can be compared by what
 //! they hold: ids, the order of keys and properties, the spelling of numbers, the names of
-//! picture and sound files, and what this PC adds to a module file are no difference.
+//! picture and sound files, what this PC adds to a module file, and where a box sits on the
+//! canvas (16 S97; 10 S79, S82) are no difference. The order of the connections that leave one
+//! point is a difference.
 
-use std::cell::RefCell;
-use std::collections::HashMap;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -13,8 +15,9 @@ use sha2::{Digest, Sha256};
 use crate::device_pack::{normalize_layout, MAP_VIEW_KEYS};
 use crate::device_zip::{guid_hex, truthy};
 use crate::file_refs::{kept, shown};
+use crate::flow::{connections_of, lane_of, BoxConnection};
 use crate::profile_model::normalize_uuid;
-use crate::profile_xml::{Binding, Element, Node};
+use crate::profile_xml::{Binding, Element};
 use crate::usages::actions::{label_of, prop};
 
 pub(super) type Doc = Map<String, Value>;
@@ -152,6 +155,8 @@ pub(super) fn tidy(doc: &Doc) -> Doc {
     for row in rows.into_iter().flatten() {
         if let Some(source) = row.get_mut("source").and_then(Value::as_object_mut) {
             source.shift_remove("action");
+            // A row the converter made for a split box lists every copy's id (09 S158).
+            source.shift_remove("actions");
         }
     }
     out
@@ -191,7 +196,13 @@ pub(super) struct Actions<'a> {
     targets: HashMap<String, String>,
     /// A sound of the file by its name (lower case) -> its bytes' digest.
     sounds: HashMap<String, String>,
+    /// A start's id (normalised) -> the boxes whose `<lane binding>` names it: boxes no
+    /// connection reaches that still belong to it (04 S14).
+    lanes: HashMap<String, Vec<String>>,
     done: RefCell<HashMap<String, String>>,
+    /// The lowest place in the stack of the box being read that a connection back round a loop
+    /// went to (`usize::MAX`: none): a text that depends on a box above it is not kept.
+    back: Cell<usize>,
 }
 
 impl<'a> Actions<'a> {
@@ -212,12 +223,23 @@ impl<'a> Actions<'a> {
                 (text(row, "id"), json!(to).to_string())
             })
             .collect();
-        let library = library
+        let library: HashMap<String, &'a Element> = library
             .iter()
             .filter_map(|a| Some((normalize_uuid(a.attribute("id")?), a)))
             .collect();
+        let mut lanes: HashMap<String, Vec<String>> = HashMap::new();
+        for (id, element) in &library {
+            if let Some(start) = lane_of(element).and_then(|lane| lane.binding) {
+                lanes
+                    .entry(normalize_uuid(&start))
+                    .or_default()
+                    .push(id.clone());
+            }
+        }
         Actions {
             library,
+            lanes,
+            back: Cell::new(usize::MAX),
             own: own.to_owned(),
             targets,
             sounds,
@@ -225,38 +247,83 @@ impl<'a> Actions<'a> {
         }
     }
 
-    /// A binding: how it is used and what it runs, without the first action in it when that is
-    /// `curve` (compared on its own).
+    /// A binding start: how it is used, its Note and what its connections lead to, without the
+    /// box `curve` when that is the one the start connects to (compared on its own). Ids, places
+    /// and the ids of connections are left out; the order of the connections on a point is not.
     pub(super) fn binding(&self, binding: &Binding, curve: Option<&str>) -> String {
         let mut parts = vec![binding.behavior.trim().to_lowercase()];
         if let Some(button) = &binding.virtual_button {
             parts.push(self.element(button, &mut Vec::new()));
         }
-        let root = self.library.get(&normalize_uuid(&binding.root_action));
-        let mut root = root.map(|root| (*root).clone());
-        if let (Some(root), Some(curve)) = (&mut root, curve) {
-            drop_child(root, &normalize_uuid(curve));
+        let note = binding.note.trim();
+        if !note.is_empty() {
+            parts.push(format!("note {note}"));
         }
-        if let Some(root) = &root {
-            parts.push(self.element(root, &mut Vec::new()));
+        let skip = curve.map(normalize_uuid);
+        let leaving: Vec<BoxConnection> = binding
+            .connections
+            .iter()
+            .filter(|c| skip.as_deref() != Some(normalize_uuid(&c.to).as_str()))
+            .cloned()
+            .collect();
+        parts.push(self.points(&leaving, &mut Vec::new()));
+        // Boxes only its lane holds (no connection reaches them) are part of it too.
+        let mut lane: Vec<String> = self
+            .lanes
+            .get(&normalize_uuid(&binding.id))
+            .into_iter()
+            .flatten()
+            .map(|id| self.action(id, &mut Vec::new()))
+            .collect();
+        lane.sort();
+        if !lane.is_empty() {
+            parts.push(json!(lane).to_string());
         }
         digest(json!(parts).to_string().as_bytes())
     }
 
-    /// An action by its id; `above`: the actions it is inside.
+    /// Where connections lead, point by point, each point's boxes in their order.
+    fn points(&self, connections: &[BoxConnection], above: &mut Vec<String>) -> String {
+        let mut ordered: Vec<&BoxConnection> = connections.iter().collect();
+        ordered.sort_by_key(|c| (c.point.clone(), c.order));
+        let mut by_point: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        for connection in ordered {
+            let to = self.action(&connection.to, above);
+            by_point
+                .entry(connection.point.as_str())
+                .or_default()
+                .push(to);
+        }
+        json!(by_point).to_string()
+    }
+
+    /// A box by its id, with the boxes after it; `above`: the boxes it is reached through.
     pub(super) fn action(&self, id: &str, above: &mut Vec<String>) -> String {
         let id = normalize_uuid(id);
         let known = self.done.borrow().get(&id).cloned();
         if let Some(text) = known {
             return text;
         }
-        let Some(found) = self.library.get(&id).filter(|_| !above.contains(&id)) else {
+        let Some(found) = self.library.get(&id) else {
             return "nothing".to_owned();
         };
+        if let Some(at) = above.iter().position(|a| *a == id) {
+            // A connection back round a loop: how far back, not which box.
+            self.back.set(self.back.get().min(at));
+            return format!("loop {}", above.len() - at);
+        }
+        let depth = above.len();
+        let outer = self.back.replace(usize::MAX);
         above.push(id.clone());
         let text = digest(self.element(found, above).as_bytes());
         above.pop();
-        self.done.borrow_mut().insert(id, text.clone());
+        let reached = self.back.get();
+        let whole = reached >= depth;
+        if whole {
+            self.done.borrow_mut().insert(id, text.clone());
+        }
+        self.back
+            .set(outer.min(if whole { usize::MAX } else { reached }));
         text
     }
 
@@ -290,12 +357,15 @@ impl<'a> Actions<'a> {
                         parts.push((format!("property {name}"), self.value(kind, &name, &value)));
                     }
                 }
-                "action-id" => {
-                    let id = child.text().unwrap_or_default();
-                    parts.push(("action".to_owned(), self.action(id.trim(), above)));
-                }
+                // Where a box sits, which lane it is in and its connections (read below)
+                // are no setting (16 S97).
+                "place" | "lane" | "connect" => {}
                 tag => parts.push((format!("element {tag}"), self.element(child, above))),
             }
+        }
+        let connections = connections_of(node);
+        if !connections.is_empty() {
+            parts.push(("connections".to_owned(), self.points(&connections, above)));
         }
         if node.elements().next().is_none() {
             let text = node.text().unwrap_or_default();
@@ -361,18 +431,167 @@ fn word_of(value: &Value) -> String {
     }
 }
 
-/// Takes the first `<action-id>` of this action out of `node`; true when it was there.
-fn drop_child(node: &mut Element, id: &str) -> bool {
-    let at = node.children.iter().position(|child| {
-        matches!(child, Node::Element(e) if e.tag == "action-id"
-            && e.text().is_some_and(|t| normalize_uuid(&t) == id))
-    });
-    if let Some(at) = at {
-        node.children.remove(at);
-        return true;
+#[cfg(test)]
+mod tests {
+    //! What "the same configuration" means for boxes and connections (16 S97; 10 S79, S82). Old
+    //! code: the text kept every attribute, so a box's `<place x y>` and its ids made two
+    //! equal bindings differ, and it followed `<action-id>` lists, not connections.
+
+    use super::*;
+    use crate::flow::OUT;
+    use crate::profile_xml::parse_element;
+
+    fn boxed(
+        id: &str,
+        threshold: &str,
+        place: Option<(i32, i32)>,
+        wires: &[(&str, &str, &str)],
+    ) -> Element {
+        let place = place.map_or_else(String::new, |(x, y)| format!(r#"<place x="{x}" y="{y}"/>"#));
+        let wires: String = wires
+            .iter()
+            .map(|(cid, point, to)| format!(r#"<connect id="{cid}" point="{point}" to="{to}"/>"#))
+            .collect();
+        parse_element(&format!(
+            r#"<action id="{id}" type="tempo"><property type="float"><name>threshold</name><value>{threshold}</value></property>{place}{wires}</action>"#
+        ))
+        .unwrap()
     }
-    node.children.iter_mut().any(|child| match child {
-        Node::Element(e) => drop_child(e, id),
-        Node::Text(_) => false,
-    })
+
+    fn start(id: &str, to: &[(&str, &str)]) -> Binding {
+        Binding {
+            id: id.to_owned(),
+            behavior: "button".to_owned(),
+            virtual_button: None,
+            note: String::new(),
+            place: None,
+            connections: to
+                .iter()
+                .zip(1u32..)
+                .map(|((cid, to), order)| BoxConnection {
+                    id: (*cid).to_owned(),
+                    from: id.to_owned(),
+                    point: OUT.to_owned(),
+                    to: (*to).to_owned(),
+                    order,
+                })
+                .collect(),
+        }
+    }
+
+    fn text(library: &[Element], binding: &Binding) -> String {
+        Actions::new(library, "own", &Doc::new(), HashMap::new()).binding(binding, None)
+    }
+
+    /// A fork: a start into box 1, which sends `short` to box 2 and `long` to box 3.
+    fn fork(
+        ids: [&str; 3],
+        places: [Option<(i32, i32)>; 3],
+        cids: [&str; 3],
+    ) -> (Vec<Element>, Binding) {
+        let [a, b, c] = ids;
+        let library = vec![
+            boxed(
+                a,
+                "0.5",
+                places[0],
+                &[(cids[1], "short", b), (cids[2], "long", c)],
+            ),
+            boxed(b, "0.1", places[1], &[]),
+            boxed(c, "0.2", places[2], &[]),
+        ];
+        (library, start("s1", &[(cids[0], a)]))
+    }
+
+    #[test]
+    fn a_moved_box_and_new_ids_are_no_difference() {
+        let none = [None; 3];
+        let (lib1, s1) = fork(["a1", "b1", "c1"], none, ["k1", "k2", "k3"]);
+        let moved = [Some((40, 120)), Some((-5, 9)), None];
+        let (lib2, s2) = fork(["a9", "b9", "c9"], moved, ["z1", "z2", "z3"]);
+        assert_eq!(text(&lib1, &s1), text(&lib2, &s2));
+    }
+
+    #[test]
+    fn a_different_order_among_the_connections_of_one_point_is_a_difference() {
+        let two = |first: &str, second: &str| {
+            let library = vec![boxed("x", "0.1", None, &[]), boxed("y", "0.2", None, &[])];
+            let id = |name: &str| if name == "x" { "x" } else { "y" };
+            (
+                library,
+                start("s", &[("k1", id(first)), ("k2", id(second))]),
+            )
+        };
+        let (lib, xy) = two("x", "y");
+        let (_, yx) = two("y", "x");
+        assert_ne!(text(&lib, &xy), text(&lib, &yx));
+    }
+
+    #[test]
+    fn another_point_or_another_setting_is_a_difference() {
+        let none = [None; 3];
+        let (lib, s) = fork(["a1", "b1", "c1"], none, ["k1", "k2", "k3"]);
+        // The same boxes with the short and long points swapped.
+        let swapped = vec![
+            boxed(
+                "a1",
+                "0.5",
+                None,
+                &[("k2", "long", "b1"), ("k3", "short", "c1")],
+            ),
+            lib[1].clone(),
+            lib[2].clone(),
+        ];
+        assert_ne!(text(&lib, &s), text(&swapped, &s));
+        let mut changed = lib.clone();
+        changed[2] = boxed("c1", "0.3", None, &[]);
+        assert_ne!(text(&lib, &s), text(&changed, &s));
+    }
+
+    #[test]
+    fn a_loop_is_read_by_its_shape_not_its_ids() {
+        let ring = |a: &str, b: &str| {
+            vec![
+                boxed(a, "0.5", Some((1, 2)), &[("k1", OUT, b)]),
+                boxed(b, "0.6", None, &[("k2", OUT, a)]),
+            ]
+        };
+        let (one, two) = (ring("a1", "b1"), ring("a2", "b2"));
+        assert_eq!(
+            text(&one, &start("s", &[("c", "a1")])),
+            text(&two, &start("t", &[("d", "a2")]))
+        );
+        let open = vec![
+            boxed("a1", "0.5", None, &[("k1", OUT, "b1")]),
+            boxed("b1", "0.6", None, &[]),
+        ];
+        assert_ne!(
+            text(&one, &start("s", &[("c", "a1")])),
+            text(&open, &start("s", &[("c", "a1")]))
+        );
+    }
+
+    #[test]
+    fn a_box_only_the_lane_of_a_start_holds_belongs_to_it() {
+        let held = parse_element(
+            r#"<action id="h" type="tempo"><lane mode="Default" binding="s1"/></action>"#,
+        )
+        .unwrap();
+        let s = start("s1", &[]);
+        assert_ne!(text(&[held.clone()], &s), text(&[], &s));
+        let other = start("s2", &[]);
+        assert_eq!(text(&[held], &other), text(&[], &other));
+    }
+
+    #[test]
+    fn the_box_named_as_the_curve_is_left_out() {
+        let none = [None; 3];
+        let (lib, s) = fork(["a1", "b1", "c1"], none, ["k1", "k2", "k3"]);
+        let actions = Actions::new(&lib, "own", &Doc::new(), HashMap::new());
+        let bare = start("s1", &[]);
+        assert_eq!(
+            actions.binding(&s, Some("a1")),
+            actions.binding(&bare, None)
+        );
+    }
 }

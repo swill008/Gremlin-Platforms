@@ -184,6 +184,14 @@ impl Copier<'_> {
         let Some((dev, _)) = self.find_setup(setup_key) else {
             return OpResult::fail(NOT_HERE);
         };
+        // A configuration in the old layout is not made active (10 S85): refused before any
+        // edit is kept or anything is asked.
+        let pack = self.lib.pack_path(setup_key).unwrap_or_default();
+        if let Err(why) = self.packs.readable(&pack) {
+            if why.contains(crate::error::OLD_LAYOUT_SENTENCE) {
+                return OpResult::fail(super::helpers::unread(&why));
+            }
+        }
         let from = self.was_active(&dev);
         if from.as_ref().is_some_and(|f| f.edited.any()) && !EDITS.contains(&edits) {
             return OpResult::fail("Choose what to do with your edits.");
@@ -503,7 +511,7 @@ impl Copier<'_> {
         into: &GoesInto,
         choices: &Choices,
     ) -> OpResult {
-        let unread = |e: String| OpResult::fail(format!("The configuration couldn't be read: {e}"));
+        let unread = |e: String| OpResult::fail(super::helpers::unread(&e));
         let mut scratch = match Scratch::new() {
             Ok(s) => s,
             Err(e) => return unread(e.to_string()),

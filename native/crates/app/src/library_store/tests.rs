@@ -1140,7 +1140,145 @@ fn swap_then_restore_match_pythons_whole_run() {
     );
 }
 
-/// Every `root-action` / `action-id` uuid replaced by `U` (ids Restore draws anew).
+/// A fork of two boxes on a button and one box on an axis, every box and start with a place.
+const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>{LEFT}</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="11111111-0000-4000-8000-000000000001">
+                <behavior>button</behavior>
+                <place x="-20" y="75"/>
+                <connect id="cccccccc-0000-4000-8000-000000000001" to="aaaaaaaa-0000-4000-8000-000000000001"/>
+                <connect id="cccccccc-0000-4000-8000-000000000002" to="aaaaaaaa-0000-4000-8000-000000000002"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>{LEFT}</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="11111111-0000-4000-8000-000000000002">
+                <behavior>axis</behavior>
+                <connect id="cccccccc-0000-4000-8000-000000000003" to="aaaaaaaa-0000-4000-8000-000000000003"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
+    <library>
+        <action id="aaaaaaaa-0000-4000-8000-000000000001" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <place x="220" y="10"/>
+        </action>
+        <action id="aaaaaaaa-0000-4000-8000-000000000002" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>2</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <place x="220" y="150"/>
+        </action>
+        <action id="aaaaaaaa-0000-4000-8000-000000000003" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>axis</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <place x="200" y="300"/>
+        </action>
+    </library>
+    <modes><mode>Default</mode></modes>
+    <scripts/>
+    <devices/>
+</profile>
+"#;
+
+/// What a stick's bindings are as boxes, connections and places, without the ids: for each
+/// input of `device`, its start's place and, point by point and in order, each box with its
+/// kind and place.
+fn flow_shapes(text: &str, device: &str) -> Vec<String> {
+    use gremlin_core::flow::{connections_of, place_of};
+    let profile = gremlin_core::profile_xml::read(text).unwrap();
+    let place = |p: Option<gremlin_core::flow::Place>| {
+        p.map_or("-".to_owned(), |p| format!("{},{}", p.x, p.y))
+    };
+    let mut shapes = Vec::new();
+    for input in profile
+        .inputs
+        .iter()
+        .filter(|i| i.device_id.eq_ignore_ascii_case(device))
+    {
+        for start in &input.bindings {
+            let leaving: Vec<String> = start
+                .connections
+                .iter()
+                .map(|c| {
+                    let boxed = profile.action(&c.to).unwrap();
+                    let onward: Vec<String> = connections_of(boxed)
+                        .iter()
+                        .map(|c| c.point.clone())
+                        .collect();
+                    format!(
+                        "{}>{}@{}{onward:?}",
+                        c.point,
+                        boxed.attribute("type").unwrap_or_default(),
+                        place(place_of(boxed))
+                    )
+                })
+                .collect();
+            shapes.push(format!(
+                "{} {} {} @{} {leaving:?}",
+                input.input_type,
+                input.input_id,
+                start.behavior,
+                place(start.place)
+            ));
+        }
+    }
+    shapes
+}
+
+/// 10 S87, 16 S97: Save Configuration (the Swap's autosave) then Restore (Make Active) bring
+/// a stick's boxes, their connections and their places back. Old code: bindings were lists of
+/// actions with no connections or places to keep.
+#[test]
+fn save_configuration_then_restore_keeps_boxes_connections_and_places() {
+    let fix = Fix::build("libstore-flow-restore", true);
+    let text = FLOW_PROFILE.replace("{LEFT}", LEFT_ID);
+    std::fs::write(&fix.profile, &text).unwrap();
+    let before = flow_shapes(&text, LEFT_ID);
+    assert_eq!(before.len(), 2);
+    let r = fix.swap(
+        &stick("Left stick", LEFT_ID),
+        &stick("Right stick", RIGHT_ID),
+    );
+    assert!(r.ok, "{}", r.error);
+    let packs = device_pack::PackImport::new(&*fix.store, &*fix.store);
+    let world = StoreWorld {
+        packs: &packs,
+        sticks: &*fix.store,
+        swap: &*fix.store,
+        gmap: &*fix.store,
+    };
+    fix.w.host.load(&fix.profile).unwrap();
+    let back = fix
+        .library
+        .make_active(&world, &r.autosaves[0], &Choices::default(), "");
+    fix.w.host.save(&fix.profile).unwrap();
+    assert!(back.ok, "{}", back.error);
+    let saved = std::fs::read_to_string(&fix.profile).unwrap();
+    assert_eq!(flow_shapes(&saved, LEFT_ID), before);
+}
+
+/// Every uuid but a device's (a binding start, a box, a connection) replaced by `U` (ids Restore
+/// draws anew).
 fn blank_uuids(text: &str) -> String {
     let b: Vec<char> = text.chars().collect();
     let mut out = String::new();

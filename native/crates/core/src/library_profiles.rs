@@ -39,9 +39,9 @@ use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use crate::error::GremlinError;
+use crate::flow::FlowGraph;
 use crate::library_copy::{profile_name, uid, BatchResult, ChangeFn, ProfilePort};
 use crate::module_store::text_of;
-use crate::profile_model::actions::reachable;
 use crate::profile_model::{InputKey, InputSnapshot, LoadContext, ProfileModel};
 use crate::sync::{lock, Event};
 use crate::{clock, threads};
@@ -329,25 +329,17 @@ fn ids(guids: &[String]) -> HashSet<String> {
     guids.iter().filter_map(|g| uid(g)).collect()
 }
 
-/// Roots of an input's bindings.
-fn roots(input: &crate::profile_xml::Input) -> Vec<String> {
-    input
-        .bindings
-        .iter()
-        .map(|b| b.root_action.clone())
-        .collect()
-}
-
-/// Actions bound to inputs of these devices (the binding containers
-/// not counted).
+/// Boxes bound to inputs of these devices (the binding starts not counted): each input's
+/// starts reach them through their connections, a box once for the input.
 fn action_count(profile: &ProfileModel, wanted: &HashSet<String>) -> i64 {
+    let graph = FlowGraph::of(profile.document());
     let mut count = 0i64;
     for input in profile.inputs() {
         if !wanted.contains(&input.device_id) {
             continue;
         }
-        let roots = roots(input);
-        count += reachable(profile.library(), &roots).len() as i64 - roots.len() as i64;
+        let starts: Vec<&str> = input.bindings.iter().map(|b| b.id.as_str()).collect();
+        count += graph.reach(&starts).len() as i64;
     }
     count
 }

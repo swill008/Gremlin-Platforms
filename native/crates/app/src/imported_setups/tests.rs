@@ -41,13 +41,14 @@ fn within(test: impl FnOnce() + Send + 'static) {
 
 /// A profile whose button 2 of `guid` sends an OSC message.
 fn profile_xml(guid: &str) -> String {
+    // `root` is the binding start of the button, `action` the Send OSC box it connects to.
     let (root, action) = (
         "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
         "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
     );
     let target = gremlin_core::osc_files::default_target();
     format!(
-        r#"<?xml version="1.0" ?><profile version="14"><inputs><input><device-id>{guid}</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>{root}</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id="{root}" type="root"><actions><action-id>{action}</action-id></actions><property type="string"><name>action-label</name><value>Root</value></property><property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property></action><action id="{action}" type="send-osc"><property type="string"><name>target</name><value>{}</value></property><property type="string"><name>target-name</name><value>Default</value></property><property type="string"><name>address</name><value>/x</value></property><property type="string"><name>action-label</name><value>Send OSC</value></property><property type="activation-mode"><name>activation-mode</name><value>press</value></property></action></library><modes><mode>Default</mode></modes><devices/></profile>"#,
+        r#"<?xml version="1.0" ?><profile version="17"><inputs><input><device-id>{guid}</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><binding id="{root}"><behavior>button</behavior><connect id="cccccccc-cccc-cccc-cccc-cccccccccccc" to="{action}"/></binding></input></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id="{action}" type="send-osc"><property type="string"><name>target</name><value>{}</value></property><property type="string"><name>target-name</name><value>Default</value></property><property type="string"><name>address</name><value>/x</value></property><property type="string"><name>action-label</name><value>Send OSC</value></property><property type="activation-mode"><name>activation-mode</name><value>press</value></property></action></library><modes><mode>Default</mode></modes><devices/></profile>"#,
         target["id"].as_str().unwrap()
     )
 }
