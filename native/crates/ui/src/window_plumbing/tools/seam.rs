@@ -19,6 +19,9 @@ pub struct WinInfo {
     pub title: String,
     pub visible: bool,
     pub main: bool,
+    /// The key the window declares its actions under (`flowEditor`, `flowShortcuts`), "" when
+    /// it has none; `action.list` and `action.run` already take it as the window name.
+    pub key: String,
 }
 
 /// The Qt half the calls need (`qt::QtSeam` over the C++; tests use a fake).
@@ -104,6 +107,22 @@ pub(super) fn text_arg<'a>(args: &'a Value, key: &str, call: &str) -> Result<&'a
     }
 }
 
+/// The one window whose key is `wanted` (any case; a shown one before a hidden one): a key
+/// is looked at before any title, as `action.list` does. None when no window or several shown
+/// ones have it (the title search then names the problem).
+pub(super) fn by_key(all: &[WinInfo], wanted: &str) -> Option<usize> {
+    let want = pytext::casefold(pytext::strip(wanted));
+    if want.is_empty() {
+        return None;
+    }
+    let keyed: Vec<usize> = (0..all.len())
+        .filter(|&i| !all[i].key.is_empty() && pytext::casefold(&all[i].key) == want)
+        .collect();
+    let shown: Vec<usize> = keyed.iter().copied().filter(|&i| all[i].visible).collect();
+    let pool = if shown.is_empty() { keyed } else { shown };
+    (pool.len() == 1).then(|| pool[0])
+}
+
 pub(super) fn find(
     seam: &dyn Seam,
     args: &Value,
@@ -112,6 +131,9 @@ pub(super) fn find(
 ) -> Result<WinInfo, CallError> {
     let wanted = text_arg(args, "window", call)?;
     let all = seam.windows();
+    if let Some(i) = by_key(&all, wanted) {
+        return Ok(all[i].clone());
+    }
     let wins: Vec<cw::Win> = all
         .iter()
         .enumerate()

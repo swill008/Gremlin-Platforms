@@ -108,12 +108,14 @@ fn fake() -> Fake {
                 title: "Main".into(),
                 visible: true,
                 main: true,
+                key: String::new(),
             },
             WinInfo {
                 ptr: 22,
                 title: "History".into(),
                 visible: true,
                 main: false,
+                key: String::new(),
             },
         ],
         tree: root,
@@ -342,6 +344,53 @@ fn window_key_focuses_the_item_then_presses_each_key_and_names_the_focus() {
     assert_eq!(sent[3], "key 22 0x41 0x0 \"a\" true");
     assert_eq!(sent[4], "key 22 0x41 0x0 \"a\" false");
     assert_eq!(sent.len(), 7);
+}
+
+/// Two windows share the title "Keyboard Shortcuts" (the flow editor's and the Device Mapping
+/// Editor's); the window calls find the flow editor's by its key, as action.list does (W2-SYNC
+/// C cleanup 11), a key before a title, any case.
+#[test]
+fn the_window_calls_find_a_window_by_its_key_before_its_title() {
+    let mut f = fake();
+    for (ptr, key) in [(55, "flowShortcuts"), (66, "")] {
+        f.windows.push(WinInfo {
+            ptr,
+            title: "Keyboard Shortcuts".into(),
+            visible: true,
+            main: false,
+            key: key.into(),
+        });
+    }
+    f.windows.push(WinInfo {
+        ptr: 77,
+        title: "Binding Flow Editor".into(),
+        visible: true,
+        main: false,
+        key: "flowEditor".into(),
+    });
+    run(
+        &f,
+        "window.key",
+        json!({"window": "flowShortcuts", "keys": "a"}),
+    )
+    .unwrap();
+    assert_eq!(f.sent.borrow()[0], "activate 55");
+    f.sent.borrow_mut().clear();
+    run(
+        &f,
+        "window.key",
+        json!({"window": "FLOWEDITOR", "keys": "a"}),
+    )
+    .unwrap();
+    assert_eq!(f.sent.borrow()[0], "activate 77");
+    // The title still finds a window; two of one title still refuse.
+    let e = run(
+        &f,
+        "window.key",
+        json!({"window": "Keyboard Shortcuts", "keys": "a"}),
+    )
+    .unwrap_err();
+    assert_eq!(e.code, "not_found");
 }
 
 #[test]
@@ -1321,12 +1370,14 @@ fn close_all_closes_every_window_but_the_main_one_and_lists_the_stayers() {
         title: "Search".into(),
         visible: true,
         main: false,
+        key: String::new(),
     });
     f.windows.push(WinInfo {
         ptr: 44,
         title: "Hidden".into(),
         visible: false,
         main: false,
+        key: String::new(),
     });
     f.stuck_title = Some("History".into());
     let done = run(&f, "window.close_all", json!({})).unwrap();

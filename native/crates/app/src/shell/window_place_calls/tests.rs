@@ -28,6 +28,7 @@ fn info(ptr: usize, title: &str, main: bool) -> WinInfo {
         title: title.to_owned(),
         visible: true,
         main,
+        key: String::new(),
     }
 }
 

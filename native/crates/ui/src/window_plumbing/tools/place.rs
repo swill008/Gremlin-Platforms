@@ -124,6 +124,9 @@ fn find(
         _ => return Err(bad(format!("{call} needs window."))),
     };
     let all = seam.windows();
+    if let Some(i) = super::seam::by_key(&all, wanted) {
+        return Ok(all[i].clone());
+    }
     let wins: Vec<cw::Win> = all
         .iter()
         .enumerate()
