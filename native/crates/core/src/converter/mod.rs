@@ -112,10 +112,11 @@ pub fn split_ids(kept: &Converted) -> HashMap<String, Vec<String>> {
     kept.copies.clone()
 }
 
-/// ONE-TIME (OT-8): ids made from the old content (box review E-16): the same old text gives
-/// the same ids every time it is converted, so History reads an old entry the same way each
-/// time and PACK's goldens stay as they are. UUID form (version 8, made from SHA-256 of the
-/// text and a count).
+/// ONE-TIME (OT-8): ids made from the old content (box review E-16) for what no link names: a
+/// start that can't keep its root's id, a box nothing reaches that can't keep its own. The same
+/// old text gives the same ids every time it is converted, so History reads an old entry the same
+/// way each time. Connections and copies take their ids from their link (`link_id`). UUID form
+/// (version 8, made from SHA-256 of the text and a count).
 pub fn ids_from(old: &str) -> impl FnMut() -> String {
     use sha2::{Digest, Sha256};
     let seed = Sha256::digest(old.as_bytes());
@@ -125,19 +126,37 @@ pub fn ids_from(old: &str) -> impl FnMut() -> String {
         let mut hasher = Sha256::new();
         hasher.update(seed);
         hasher.update(n.to_le_bytes());
-        let digest = hasher.finalize();
-        let mut bytes = [0u8; 16];
-        bytes.copy_from_slice(&digest[..16]);
-        bytes[6] = (bytes[6] & 0x0f) | 0x80;
-        bytes[8] = (bytes[8] & 0x3f) | 0x80;
-        let hex = hex::encode(bytes);
-        format!(
-            "{}-{}-{}-{}-{}",
-            &hex[0..8],
-            &hex[8..12],
-            &hex[12..16],
-            &hex[16..20],
-            &hex[20..32]
-        )
+        uuid_of(&hasher.finalize())
     }
+}
+
+/// ONE-TIME (OT-8): the id of a connection, or of a box that can't keep its old id (a copy), made
+/// from the link itself (the lead's D-1 b): the ids of the boxes it joins, the point and its place
+/// in the old list. A file and another holding the same link, converted apart (an input fixture
+/// and Python's answer for it, a profile and its History entry), give it the same id. `n` counts
+/// the tries when that id is taken already in the file.
+fn link_id(link: &str, n: u32) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(b"link\n");
+    hasher.update(link.as_bytes());
+    hasher.update(n.to_le_bytes());
+    uuid_of(&hasher.finalize())
+}
+
+/// The first 16 bytes of a SHA-256 digest as a UUID of version 8.
+fn uuid_of(digest: &[u8]) -> String {
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    bytes[6] = (bytes[6] & 0x0f) | 0x80;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex = hex::encode(bytes);
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
 }
