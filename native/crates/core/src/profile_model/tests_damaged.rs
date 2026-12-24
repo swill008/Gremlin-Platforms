@@ -431,6 +431,8 @@ fn logged(text: &str) -> bool {
 /// kept one id, so the save left the first start's box out.
 #[test]
 fn a_kept_copy_with_two_starts_of_one_id_puts_both_back() {
+    // The test log records from its first use: before the code under test logs (alone too).
+    crate::log::tests::test_log();
     let stick = "11111111-1111-4111-8111-111111111111";
     let mut model = load(include_str!(
         "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
@@ -483,6 +485,8 @@ fn a_kept_copy_with_two_starts_of_one_id_puts_both_back() {
 /// save left the first start's box out.
 #[test]
 fn added_blocks_with_two_starts_of_one_id_and_a_box_of_that_id_keep_them_all() {
+    // The test log records from its first use: before the code under test logs (alone too).
+    crate::log::tests::test_log();
     let stick = "11111111-1111-4111-8111-111111111111";
     let mut model = load(include_str!(
         "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
