@@ -574,3 +574,40 @@ Next steps, in order:
 User rules added this stretch: status updates use the waves as parents with their groups as children (20:09); the box
 is not free; lead directs the PC/box split flexibly and keeps a load on the PC; a "yes" to the PC counts for the box's
 work too (quote the words when relaying).
+
+## 15. State at 21:25: overnight, wave 2 writing, checkpoint B next
+
+**Read this first after a compaction.** The user went to bed at 21:15 after "all approved as recommended" to Stage 1
+questions 1-10 (claude/plans/2026-12-23-binding-flow-stage1-questions.md). Memory overnight-authority-2026-12-23:
+take each new question's recommended option (mark "taken as recommended overnight" in the spec and that file's last
+section; list them in the morning); feature removal or safety changes still wait; install on the user's PC once the
+end-of-stage build passes its suites and the picture compare (backup first, keep the previous installer).
+
+Branches: bf/stage1 (E:\RustBuild\wt\bf-stage1) at 92d2c9243 = wave 0 + wave 1 + fixes from the box (fix-actions,
+fix-convert) and the PC (fix-model, fix-readers) + the lead's profile_diff lifetime fix 71faaeb15. bf/fix-engine
+(F-ENGINE) still in its apply step: merge it next. scout/b (E:\RustBuild\wt\bf-scout) is THROWAWAY (stubs), never merge.
+Lead records: E:\Claude\claude\s\386170182178\scratchpad\stage1\ (LEAD-CHECK.md, WAVE1-PC-BLOCKERS.md, W2-ANSWERS-
+OVERNIGHT.md, LATE-WAVE2-ITEMS.md, WAVE2-COMPILE-LIST.md, scout5/FAILURES.md: the 52 core + 15 actions failures left
+after the fixture run on the scout copy).
+
+Running (do NOT restart):
+- Wave 2 PC: workflow w2ph31hr1 (run wf_a2e5c0d8-f0d): EDFRAME, EDCANVAS, FORMS-QML, SHELL, ROWS-QML, ROWS-BRIDGE, each
+  write -> Opus check -> apply, worktrees E:\RustBuild\wt\bf-<group>, branches bf/<group> off 92d2c9243.
+- Wave 2 box: 10 groups (EDBACK, API, ROWS-RUST, CONTROLBOX, APPREAD, FORMS-A, FORMS-B, PAGEBACK, CONVWIN, OSC); bundles
+  come back as src\from-box-bf-<group>.bundle.
+- Wave 2 addendum review (wxbj136jk, run wf_6c373416-4ab): ADD-CHECK, ADD-COMPLETE, then ADD-FIX; send its changes to
+  all 16 writers as a follow-up (box: message; PC: an apply agent per group).
+- F-ENGINE apply (wh0q2kisb, run wf_c9b2ed2e-49e). MAP-W1 + check (wbgkf5k3q). SPEC-ANSWERS2 + check (way3t94up, on
+  spec/answers2 from mem/tools). Box: job 55 triage (findings\scout5-triage.md), 56 hand conversions (bf/fix-fixtures),
+  58 PLUG-LIST gate (fx/plug-list c2c2a2875).
+
+Next, in order:
+1. Merge bf/fix-engine into bf/stage1; COMPILE round (Opus, cargo j3): core+actions compile and clippy -D warnings
+   (warnings listed in WAVE1-PC-BLOCKERS.md), run the fixture conversion for real, merge bf/fix-fixtures, regenerate
+   N/app/tests/data/action_ids.txt, then the failing tests by owner (box triage), fixers in parallel (j3b, split-rust1,
+   split-rust2), then box checkpoint B (job 60). Job 61 (box): wave 0 fixes round 2 (LEAD-CHECK "Job 57").
+2. Merge spec/answers2 and fx/plug-list (after its gate) into mem/tools, then mem/tools into bf/stage1.
+3. Wave 2 merges (contract section 9 order + addendum section 5), checkpoint C (whole workspace), wave 3 (REMOVE,
+   FIXTURES, GUARDS, MAP; box's W3-ADDENDUM-FINAL.md with L1-L4 all a), checkpoint D.
+4. End: one build, every suite, window audit, picture compare; then install overnight (answer 10 a) and the
+   check-every-function loop; morning list for the user (overnight decisions; Q7 held: Run keeps its prompt).
