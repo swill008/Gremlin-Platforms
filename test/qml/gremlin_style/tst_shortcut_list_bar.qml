@@ -28,7 +28,7 @@ TestCase {
                 mouseRows: {
                     var out = []
                     for (var i = 0; i < 60; i++)
-                        out.push({ group: "Mouse", text: "Row " + i, keys: i === 3 ? "Drag from a point to a box, or from a box to a point" : "Ctrl+W" })
+                        out.push({ group: "Mouse", text: "Row " + i, keys: i === 3 ? "Drag from a point to a box, or from a box to a point, to connect them; drop a box on a connection to put it between" : "Ctrl+W" })
                     return out
                 }
             }
@@ -63,7 +63,8 @@ TestCase {
     }
 
     // A long key text wraps in a column of at most 55% of the row and its row grows; a short
-    // one keeps the usual height. Fails on the old code: one unbroken line ran past the row.
+    // one keeps the usual height (the text is long enough to pass 55% of the row in any font).
+    // Fails on the old code: one unbroken line ran past the row.
     function test_a_long_key_text_wraps_and_the_row_grows() {
         var win = createTemporaryObject(harness, testCase)
         var view = find("shortcutsList", win.contentItem)

@@ -173,6 +173,10 @@ def runner() -> pathlib.Path:
 
 _FILES = sorted(p.relative_to(_HERE).as_posix() for p in _HERE.glob("*/tst_*.qml"))
 
+_OFFSCREEN_LIMIT = re.compile(
+    r"This plugin does not support (propagateSizeHints|raise)\(\)"
+)
+
 _TOTALS = re.compile(
     r"^Totals: (\d+) passed, (\d+) failed, (\d+) skipped", re.MULTILINE
 )
@@ -228,7 +232,14 @@ def test_qml_piece(name: str, runner: pathlib.Path, tmp_path: pathlib.Path) -> N
     passed, failed = int(totals.group(1)), int(totals.group(2))
     assert failed == 0 and result.returncode == 0, f"{name}: {shown}"
     # A Qt warning (a QML file that did not load, a binding error) fails.
-    warnings = [ln for ln in text.splitlines() if ln.startswith(("QWARN", "QSYSTEM"))]
+    # The offscreen platform plugin can't raise a window or pass its size hints on; it says so
+    # once for each window call a case makes (how many depends on the case), which is a limit of
+    # the test platform, not a fault of the piece.
+    warnings = [
+        ln
+        for ln in text.splitlines()
+        if ln.startswith(("QWARN", "QSYSTEM")) and not _OFFSCREEN_LIMIT.search(ln)
+    ]
     assert warnings == [], f"{name}: {warnings}\n{shown}"
     assert "Overwriting binding" not in shown, shown
     # initTestCase and cleanupTestCase are not cases.
