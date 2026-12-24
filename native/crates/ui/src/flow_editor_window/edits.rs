@@ -10,11 +10,12 @@ use std::sync::Arc;
 
 use gremlin_core::action_registry;
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{FlowGraph, Lane, Place, OUT};
+use gremlin_core::flow::{FlowGraph, Lane, Place, StartRef, OUT};
 use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, BOX};
 use gremlin_core::profile_model::{
     box_name, normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
 };
+use gremlin_core::profile_xml::Profile;
 use serde_json::{json, Value};
 
 use super::chart::{self, Known, Names};
@@ -158,6 +159,7 @@ pub(super) fn open_dialog(
             (mode, title)
         }
     };
+    let shared_with = shared_note(&doc, known, first.as_ref(), &graph.starts_reaching(id));
     let in_loop = graph
         .outs(id)
         .iter()
@@ -170,6 +172,7 @@ pub(super) fn open_dialog(
         "box": id,
         "mode": mode,
         "in_loop": in_loop,
+        "shared_with": shared_with,
         "draft": draft.number(),
     })
     .to_string();
@@ -181,6 +184,40 @@ pub(super) fn open_dialog(
         answer,
         profile: m.id(),
     })
+}
+
+/// The dialog's "Shared with …" line (05 S62): the other controls whose bindings reach
+/// the box, each as "<device> <control> (<mode>)", after the one the title names; empty when
+/// only that one reaches it.
+fn shared_note(
+    doc: &Profile,
+    known: &Known,
+    titled: Option<&StartRef>,
+    reaching: &[StartRef],
+) -> String {
+    let others: Vec<String> = reaching
+        .iter()
+        .filter(|start| titled.is_none_or(|t| t.start != start.start))
+        .map(|start| {
+            let device = device_name(
+                known.facts(),
+                &start.device,
+                &held_name(doc, &start.device),
+            );
+            let control = parse_control(&chart::start_control(start))
+                .map(|(k, n)| control_label(known.facts(), &start.device, k, n))
+                .unwrap_or_default();
+            format!("{device} {control} ({})", start.mode)
+        })
+        .collect();
+    if others.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "Shared with {}. OK changes it for every input that uses it.",
+            others.join(", ")
+        )
+    }
 }
 
 /// Where a new box goes (R4; 16 S189, S202, S203; USER 12 a).
@@ -268,7 +305,52 @@ impl FlowEditor {
         answer(self.edit(StepKind::Wiring, &label, |m| m.disconnect(id)))
     }
 
+    /// Why Move Earlier (or Move Later) can't move the connection (16 S21): it is already
+    /// first (or last) on its point. "" when it can move, or when no connection has the id
+    /// (the move itself answers that). Pure: it makes no Undo step.
+    pub fn connection_move_reason(&self, id: &str, earlier: bool) -> String {
+        self.read(|m| {
+            let graph = FlowGraph::of(m.document());
+            let from_ids = graph
+                .starts()
+                .iter()
+                .map(|s| s.start.clone())
+                .chain(graph.boxes().iter().cloned());
+            for from in from_ids {
+                let outs = graph.outs(&from);
+                let Some(c) = outs.iter().find(|c| c.id == id) else {
+                    continue;
+                };
+                let on_point: Vec<u32> = outs
+                    .iter()
+                    .filter(|o| o.point == c.point)
+                    .map(|o| o.order)
+                    .collect();
+                let edge = if earlier {
+                    on_point.iter().min()
+                } else {
+                    on_point.iter().max()
+                };
+                if edge == Some(&c.order) {
+                    return if earlier {
+                        "It is already the first connection."
+                    } else {
+                        "It is already the last connection."
+                    }
+                    .to_owned();
+                }
+                break;
+            }
+            String::new()
+        })
+        .unwrap_or_default()
+    }
+
     fn move_one(&mut self, id: &str, earlier: bool) -> String {
+        let reason = self.connection_move_reason(id, earlier);
+        if !reason.is_empty() {
+            return self.refuse(reason);
+        }
         let word = if earlier {
             "Move Earlier"
         } else {

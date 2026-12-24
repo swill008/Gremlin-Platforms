@@ -135,6 +135,13 @@ pub mod qobject {
         fn move_earlier(self: Pin<&mut FlowEditor>, connection: &QString) -> QString;
         #[qinvokable]
         fn move_later(self: Pin<&mut FlowEditor>, connection: &QString) -> QString;
+        /// Why Move Earlier / Move Later can't move the connection; "" when it can.
+        #[qinvokable]
+        fn connection_move_reason(
+            self: &FlowEditor,
+            connection: &QString,
+            earlier: bool,
+        ) -> QString;
         #[qinvokable]
         fn add_box(
             self: Pin<&mut FlowEditor>,
@@ -560,6 +567,11 @@ impl qobject::FlowEditor {
     fn move_later(self: Pin<&mut Self>, connection: &QString) -> QString {
         let connection = connection.to_string();
         self.step(|r| r.move_later(&connection))
+    }
+
+    fn connection_move_reason(&self, connection: &QString, earlier: bool) -> QString {
+        let connection = connection.to_string();
+        qs(&self.read(|r| r.connection_move_reason(&connection, earlier)))
     }
 
     fn add_box(self: Pin<&mut Self>, kind: &QString, x: i32, y: i32, after: &QString) -> QString {
