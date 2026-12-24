@@ -130,6 +130,7 @@ fn row(name: &str, kind: &'static str, bytes: u64, older: bool) -> FileRow {
         bytes,
         older,
         estimated: false,
+        capped: false,
         at: None,
     }
 }
@@ -1051,10 +1052,11 @@ fn an_empty_logs_folder_lists_the_made_texts_and_no_log() {
     );
 }
 
-/// A log that vanishes between the list and the save is left out without failing the save
-/// (finding: no test).
+/// A log that vanishes between the list and the save does not fail the save, and leaves a note
+/// (finding: no test; after-checkpoint question 22 added the note, see
+/// `a_chosen_log_removed_before_the_save_leaves_a_note`).
 #[test]
-fn a_log_that_vanished_since_the_list_is_left_out_of_the_zip() {
+fn a_log_that_vanished_since_the_list_does_not_fail_the_save() {
     let dir = temp("vanished");
     std::fs::write(dir.join("logs").join("gone.log"), "x").expect("log");
     std::fs::write(dir.join("logs").join("stays.log"), "y").expect("log");
@@ -1065,6 +1067,164 @@ fn a_log_that_vanished_since_the_list_is_left_out_of_the_zip() {
     let texts = entries(&plan, MAX_LOG_BYTES).expect("the save still works");
     assert!(texts.iter().any(|(n, _)| n == "logs/stays.log"));
     assert!(!texts.iter().any(|(n, _)| n == "logs/gone.log"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A-DIAG-4 / question 22 (01 S240: a file that can't be read leaves its note): a chosen log
+/// that is gone when the zip is made keeps a `logs/<name>.not-read.txt` entry saying so, and
+/// README lists it; a log nobody chose and a made text (no `logs/` folder) get none. Fails on
+/// the old code: the zip held no entry for the missing log, and nothing told the person.
+#[test]
+fn a_chosen_log_removed_before_the_save_leaves_a_note() {
+    let dir = temp("removed_note");
+    std::fs::write(dir.join("logs").join("a.log"), "a").expect("log");
+    std::fs::write(dir.join("logs").join("b.log"), "b").expect("log");
+    let mut plan = plan_in(&dir);
+    plan.only_files = Some(vec![
+        "logs/a.log".into(),
+        "logs/b.log".into(),
+        "state.txt".into(),
+    ]);
+    std::fs::remove_file(dir.join("logs").join("a.log")).expect("remove");
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("the save still works");
+    let note = texts
+        .iter()
+        .find(|(n, _)| n == "logs/a.log.not-read.txt")
+        .expect("the note entry");
+    assert!(
+        note.1.contains("a.log was gone when the zip was made"),
+        "{}",
+        note.1
+    );
+    assert!(
+        texts[0].1.contains("logs/a.log.not-read.txt"),
+        "README lists it"
+    );
+    assert!(texts.iter().any(|(n, _)| n == "logs/b.log"));
+    let got: Vec<&str> = texts.iter().map(|(n, _)| n.as_str()).collect();
+    assert!(!got.contains(&"logs/b.log.not-read.txt"), "{got:?}");
+    assert!(!got.contains(&"state.txt.not-read.txt"), "{got:?}");
+    // A plan that takes every file has no list of chosen names, so no notes.
+    plan.only_files = None;
+    let all = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    assert!(!all.iter().any(|(n, _)| n.ends_with(".not-read.txt")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Question 20: a file longer than the cap has `capped` set (the dialog says "last 8 MB"), a
+/// small one does not. Fails on the old code: the field did not exist.
+#[test]
+fn a_row_says_when_the_file_is_cut_at_the_cap() {
+    let dir = temp("capped_flag");
+    let big = std::fs::File::create(dir.join("logs").join("big.log")).expect("log");
+    big.set_len(MAX_LOG_BYTES + 1).expect("sparse");
+    drop(big);
+    let exact = std::fs::File::create(dir.join("logs").join("exact.log")).expect("log");
+    exact.set_len(MAX_LOG_BYTES).expect("sparse");
+    drop(exact);
+    std::fs::write(dir.join("logs").join("small.log"), "x").expect("log");
+    let found = files_by_part(&plan_in(&dir));
+    let logs = found.iter().find(|p| p.id == "logs").expect("logs");
+    let capped = |name: &str| {
+        logs.files
+            .iter()
+            .find(|f| f.name == name)
+            .unwrap_or_else(|| panic!("{name}"))
+            .capped
+    };
+    assert!(capped("logs/big.log"));
+    assert!(!capped("logs/exact.log"), "exactly the cap is whole");
+    assert!(!capped("logs/small.log"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Question 26: the save worker's panic has its own words, and they are not the write-failure
+/// sentence. Fails on the old code: `SAVE_PANIC_TEXT` did not exist, and a panic showed
+/// `failure_text`.
+#[test]
+fn the_save_panic_text_does_not_blame_the_folder() {
+    assert_eq!(SAVE_PANIC_TEXT, "The zip couldn't be made (see the log).");
+    let write_failure = failure_text(std::path::Path::new("C:/out/x.zip"), None);
+    assert!(write_failure.contains("couldn't be written"));
+    assert!(!SAVE_PANIC_TEXT.contains("written"));
+    assert!(!SAVE_PANIC_TEXT.starts_with(FAILURE_LEAD));
+}
+
+/// The deterministic stand-in for a program log used by the estimate test: lines of the shape
+/// the program writes, with varying numbers (`system.log` is the user's, never copied; this
+/// generator was matched to it by ratio only: 16.4 times smaller, against 18.3 measured).
+fn sample_log() -> String {
+    let mut seed = 0x1234_5678_u32;
+    let mut t = 8 * 3600 + 59 * 60 + 12_u32;
+    let mut out = String::new();
+    for _ in 0..8000 {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let r = seed >> 16;
+        t += r & 3;
+        out.push_str(&format!(
+            "2026-12-23 {:02}:{:02}:{:02}.000 INFO input: axis {} on device {} moved to {}, mode Default\n",
+            t / 3600 % 24,
+            t / 60 % 60,
+            t % 60,
+            (r >> 4) % 8,
+            (r >> 8) % 3,
+            (r >> 3) & 15
+        ));
+    }
+    out
+}
+
+/// The real zip's size for one text entry of `name`.
+fn real_zip_size(dir: &std::path::Path, name: &str, text: &str) -> u64 {
+    let dest = dir.join("one.zip");
+    let stamp = crate::process_paths::LocalTime {
+        year: 2026,
+        month: 12,
+        day: 23,
+        hour: 9,
+        minute: 0,
+        second: 0,
+        microsecond: 0,
+    };
+    super::zip_write::write_entries(
+        &Plan::default(),
+        &[(name.to_owned(), text.to_owned())],
+        &dest,
+        &stamp,
+    )
+    .expect("written");
+    std::fs::metadata(&dest).expect("zip").len()
+}
+
+/// Question 25 (DIAGZIP-ESTIMATE): the estimate for a log and for a profile is within a quarter
+/// of what the zip writer makes. Real samples: the repo's `test/unit/xml/profile_simple.xml`
+/// (3,538 bytes), and a program log (the stand-in above). Fails on the old code: the ratios were
+/// unnamed numbers, and `suggest::LOG_RATIO` and `PROFILE_RATIO` did not exist.
+#[test]
+fn the_estimates_are_near_what_the_zip_writer_makes() {
+    let dir = temp("estimates");
+    let profile = include_str!("../../../../../test/unit/xml/profile_simple.xml");
+    let log = sample_log();
+    let cases = [
+        ("logs/system.log", "Log", log.as_str(), suggest::LOG_RATIO),
+        (
+            "profile/profile_simple.xml",
+            "Profile",
+            profile,
+            suggest::PROFILE_RATIO,
+        ),
+    ];
+    for (name, kind, text, ratio) in cases {
+        let estimate = zip_estimate(&[row(name, kind, text.len() as u64, false)]);
+        let real = real_zip_size(&dir, name, text);
+        assert!(
+            estimate.abs_diff(real) * 4 <= real,
+            "{kind}: estimate {estimate} against real {real}"
+        );
+        // The estimate is made from the named ratio.
+        assert!(estimate >= (text.len() as u64).div_ceil(ratio), "{kind}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A-DIAG-1 (01 S251: a row never holds more than 8 MB). Fails on the old code: `read_tail` did
