@@ -113,3 +113,10 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 35. (chat 35, ~17:02, from the box's e2e writers) Can the control API read the Binding Flow Editor's chart data?
     ANSWERED ~17:03 "approved as recommended" = a) window.read on the editor answers a top-level `flowEditor` key with its
     chart JSON (read-only, one owner); 13 S42 gains the sentence (D-13-FLOW-READ). The box builds it (box/flowread).
+36. (chat 36, ~17:05, FINAL-A's contradiction 1) Does a configuration from this same profile (the Swap's automatic
+    backup, Make Active) keep its places? ANSWERED ~17:07 "approved as recommended" = a) the Swap's automatic backup puts
+    its boxes back where they were, like a restore; configurations from another profile still land as one block (2a);
+    Restore Import keeps places either way.
+37. (chat 37, FINAL-A's contradiction 2) Is a central box selectable? ANSWERED ~17:07 "approved as recommended" = a)
+    selectable like any box: a click selects it, area select and Align include it, Delete splits it back into gates (as
+    Split into Gates does); 16 S72 changes (the user's earlier "I want all boxes to be movable and selectable").
