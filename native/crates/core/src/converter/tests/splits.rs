@@ -173,3 +173,49 @@ fn the_split_ids_come_back_for_osc_rows() {
         );
     }
 }
+
+/// 16 S307, S309, S297 (checkpoint C, D7): in actions_all the shared Change Mode ("mode-sw", a
+/// Switch) and the shared Map to Mouse ("mouse-a", Motion) keep a memory by their kinds'
+/// declarations (`keeps_memory`), so each becomes one box per place and the report counts both;
+/// a shared box that keeps none (the vJoy "vjoy-b", used in 4 places) stays one box.
+#[test]
+fn actions_all_keeps_its_shared_change_mode_and_map_to_mouse_as_one_box_per_place() {
+    let old = String::from_utf8(fixture("actions_all_v16.xml")).expect("UTF-8");
+    let old = old.strip_prefix('\u{feff}').unwrap_or(&old).to_owned();
+    let (done, new) = converted(&old);
+    assert_eq!(
+        done.kept,
+        [
+            KeptByHand {
+                kind: "change-mode".to_owned(),
+                places: 2
+            },
+            KeptByHand {
+                kind: "map-to-mouse".to_owned(),
+                places: 2
+            }
+        ]
+    );
+    let mode_sw = "18ab5d14-88e9-5e8a-b667-25f1885a0912";
+    let mouse_a = "2f703ab6-2887-50ae-a0c0-900aa89a057b";
+    for (id, kind) in [(mode_sw, "change-mode"), (mouse_a, "map-to-mouse")] {
+        let ids = copies_of(&done, id);
+        assert_eq!(ids.len(), 2, "{kind}: one box per place");
+        let graph = FlowGraph::of(&new);
+        for copy in &ids {
+            assert_eq!(graph.ins(copy).len(), 1, "{kind} {copy}: one connection in");
+            assert_eq!(
+                new.action(copy).and_then(|a| a.attribute("type")),
+                Some(kind)
+            );
+        }
+    }
+    let vjoy_b = "f5380bc0-e5c4-525a-a2af-657080a53ac5";
+    assert!(copies_of(&done, vjoy_b).is_empty(), "no memory: not copied");
+    assert_eq!(
+        FlowGraph::of(&new).ins(vjoy_b).len(),
+        4,
+        "one box, 4 connections in"
+    );
+    same_meaning(&old, &done.text).expect("same meaning");
+}
