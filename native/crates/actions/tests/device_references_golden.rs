@@ -69,7 +69,7 @@ const PROFILES: [(&str, &str); 14] = [
     // Script variables bound to sticks (D-10-SWAP-SCRIPT-REFS); the script path is not read.
     (
         "profile_script_variable.xml",
-        include_str!("testdata/profile_script_variable.xml"),
+        include_str!("../../../../test/unit/xml/profile_script_variable.xml"),
     ),
 ];
 

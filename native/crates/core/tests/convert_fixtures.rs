@@ -510,12 +510,14 @@ fn convert_the_test_data() {
     writeln!(stdout, "Report: {}", out.display()).expect("printed");
 }
 
-/// Box job 51: the tool reads every crate's test data folders (`actions/tests/testdata` holds an old
-/// profile), and reports old shapes in a JSON file's keys and expected texts, not only its XML.
+/// Box job 51: the tool reads every crate's test data folders (`core/tests/testdata` and
+/// `actions/tests/testdata` hold test data), and reports old shapes in a JSON file's keys and
+/// expected texts, not only its XML.
 #[test]
 fn the_tool_reads_every_test_data_folder_and_reports_old_json_keys() {
     let folders = folders();
     let has = |rel: &str| folders.iter().any(|f| f.ends_with(rel));
+    assert!(has("native/crates/core/tests/testdata"));
     assert!(has("native/crates/actions/tests/testdata"));
     assert!(has("native/crates/actions/testdata"));
     assert!(
