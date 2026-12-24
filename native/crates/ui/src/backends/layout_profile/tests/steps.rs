@@ -359,7 +359,7 @@ fn paths_of_returns_row_paths_for_a_batch_under_one_lock() {
     assert_eq!(first["connections"][0]["from"], json!(uid(1)));
     assert_eq!(first["connections"][0]["to"], json!(uid(101)));
     assert_eq!(first["gates"]["mode"]["state"], json!("active"));
-    assert!(pictures[0].paths["paths"].as_array().unwrap().len() >= 1);
+    assert!(!pictures[0].paths["paths"].as_array().unwrap().is_empty());
 }
 
 /// The Map to Logical Device boxes of a test profile: `(id, saved control number, uid)`.
@@ -485,11 +485,7 @@ fn delete_through_the_page_step_removes_only_that_controls_writers() {
             &mut |edits| edits.detach_logical_links(InputType::JoystickButton, 2),
         )
         .unwrap();
-    assert_eq!(
-        link_ids(&world),
-        [b.clone()],
-        "only the box naming uid-b2 went"
-    );
+    assert_eq!(link_ids(&world), [b], "only the box naming uid-b2 went");
     // Removing one link through the page's step takes the box its uid names too.
     let record = json!({
         "guid": STICK, "src_type": 3, "src_id": 1, "mode": "Default",
