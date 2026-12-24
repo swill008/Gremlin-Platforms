@@ -271,7 +271,9 @@ def test_rename_describe_duplicate_and_delete(ui: Ui, folder: Path) -> None:
     asked = ui.act(LIBRARY, "actionLibrary.delete", row="Calm toggle (copy)")
     assert asked.get("ran") is True and "Delete Calm toggle (copy)?" in str(asked.get("asked")), asked
     assert len(list(folder.glob("*.gflow"))) == 2, "nothing is deleted before the answer"
-    ui.act(LIBRARY, "actionLibrary.delete", row="Calm toggle (copy)", confirm=True)
+    # 13 S123: the question the call opened is answered with the box's own action; a second
+    # delete with `confirm` would leave this question open over a row that is gone.
+    assert ui.act(LIBRARY, "message.yes").get("ran") is True
     gone(ui, title, "Calm toggle (copy)")
     assert len(list(folder.glob("*.gflow"))) == 1
 
