@@ -612,7 +612,7 @@ fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
 
 /// A control's shown parts: R5's device and control, the device's and control's names, and
 /// "axis as button" when its Treat as is not its own kind (16 S85).
-fn control_json(names: &Names, input: &Input, behavior: Option<&str>) -> Value {
+fn control_json(names: &Names, input: &Input, binding: Option<&Binding>) -> Value {
     let device = normalize_uuid(&input.device_id);
     let held = names
         .profile
@@ -627,10 +627,13 @@ fn control_json(names: &Names, input: &Input, behavior: Option<&str>) -> Value {
         "control": format!("{} {}", input.input_type.trim(), input.input_id.trim()),
         "label": names.input_label(input),
     });
-    if let Some(behavior) = behavior.map(str::trim).filter(|b| !b.is_empty()) {
-        if behavior != input.input_type.trim() {
+    if let Some(binding) = binding {
+        let behavior = binding.behavior.trim();
+        if !behavior.is_empty() && behavior != input.input_type.trim() {
             out["treat_as"] = json!(format!("{} as {behavior}", input.input_type.trim()));
         }
+        // 3.11: its lines, values and height, binding.control.{lines, values, h} (S4).
+        super::box_lines::put(&mut out, super::box_lines::control_lines_json(input, binding));
     }
     out
 }
@@ -646,7 +649,7 @@ fn binding_json(
 ) -> Value {
     let doc = model.document();
     let control = match names.start(&start.start) {
-        Some((input, binding)) => control_json(names, input, Some(&binding.behavior)),
+        Some((input, binding)) => control_json(names, input, Some(binding)),
         None => Value::Null,
     };
     let (gates, has_claim) = gates_json(graph, doc, start, known);

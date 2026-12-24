@@ -337,8 +337,10 @@ impl FlowEditor {
         if self.env.run_state().running {
             return self.refuse(Refusal::running().0);
         }
+        // The facts, read before the lock (R7).
+        let facts = self.env.value_facts();
         for (id, draft) in &boxes {
-            if let Err(sentence) = self.write_held(id, *draft, &json) {
+            if let Err(sentence) = self.write_held(id, *draft, &json, &facts) {
                 return self.refuse(sentence);
             }
         }
@@ -361,7 +363,13 @@ impl FlowEditor {
     }
 
     /// One held draft gets the window's changed fields, through the kind's own writes.
-    fn write_held(&self, id: &str, draft: DraftId, json: &Value) -> Result<(), String> {
+    fn write_held(
+        &self,
+        id: &str,
+        draft: DraftId,
+        json: &Value,
+        facts: &ValueFacts,
+    ) -> Result<(), String> {
         let own_activation = self
             .read(|m| m.document().action(id).and_then(activation_of))
             .flatten();
@@ -370,7 +378,7 @@ impl FlowEditor {
             for field in json["fields"].as_array().into_iter().flatten() {
                 if field["changed"] == true {
                     let key = field["key"].as_str().unwrap_or_default();
-                    session.backend.set_value(cx, key, &field["value"])?;
+                    session.backend.set_value(cx, key, &field["value"], facts)?;
                 }
             }
             Ok(())

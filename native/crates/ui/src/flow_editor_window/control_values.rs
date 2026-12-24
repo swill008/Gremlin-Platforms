@@ -7,6 +7,7 @@
 //! calls too). The values are declared once, in `box_values::control_values()` (EDIT-VALUES),
 //! and read, listed and written there; the rules of when they may change are here.
 
+use gremlin_core::action_registry::ValueEditor;
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::{ProfileModel, Refusal, StepKind};
 use gremlin_core::profile_xml::{Binding, Input};
@@ -129,23 +130,14 @@ impl FlowEditor {
     /// The control box's List choices (Treat as, when entered from), EDIT-VALUES' own.
     pub(super) fn control_choices(&self, found: &Found) -> Result<Vec<Choice>, String> {
         let (input, binding) = self.control_parts(&found.box_id)?;
-        Ok(box_values::control_choices(
-            &input,
-            &binding,
-            found.value.key,
-        ))
+        box_values::control_choices(&input, &binding, found.value.key)
+            .map_err(|error| error.to_string())
     }
 
-    /// A typed text of a control box value checked as it is typed (C-3): its write's own check.
+    /// A typed text of a control box value checked as it is typed (C-3): EDIT-VALUES' own check
+    /// of the text, which this does not read again (S3).
     pub(super) fn control_check(&self, found: &Found, text: &str) -> Result<(), String> {
-        let (input, binding) = self.control_parts(&found.box_id)?;
-        box_values::control_write(
-            &input,
-            &binding,
-            found.value.key,
-            &Value::String(text.to_owned()),
-        )
-        .map(|_| ())
+        box_values::control_check(found.value.key, text).map(|_| ())
     }
 
     /// `value_set` on a control box (3.11), in order: the refusals; the edit made before the
@@ -163,14 +155,21 @@ impl FlowEditor {
             Err(sentence) => return self.refuse(sentence),
         };
         // 2. The edit, before the lock: a `ControlEdits` with one field set.
-        let to = if found.value.key == NOTE {
-            Value::String(text_of(to))
-        } else {
-            to.clone()
+        //    A number typed as text goes through EDIT-VALUES' own check first, which makes the
+        //    number `control_write` takes (S3).
+        let to = match (found.value.key, &found.value.editor) {
+            (NOTE, _) => Value::String(text_of(to)),
+            (key, ValueEditor::Number { .. }) if to.is_string() => {
+                match box_values::control_check(key, &text_of(to)) {
+                    Ok(number) => number,
+                    Err(sentence) => return self.refuse(sentence),
+                }
+            }
+            _ => to.clone(),
         };
         let edits = match box_values::control_write(&input, &binding, found.value.key, &to) {
             Ok(edits) => edits,
-            Err(sentence) => return self.refuse(sentence),
+            Err(error) => return self.refuse(error.to_string()),
         };
         let connections = binding.connections.len();
         let changes_treat_as = edits

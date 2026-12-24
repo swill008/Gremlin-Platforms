@@ -100,3 +100,21 @@ fn the_window_and_the_box_write_alike() {
     assert_eq!(ed.value_set("s3", "note", &json!("gear"), false), "");
     assert_eq!(by_window.port.xml(), in_place.port.xml());
 }
+
+/// S3: a typed Activate between value reaches `control_write` as the number EDIT-VALUES' own
+/// `control_check` reads from the text; a word is refused with its sentence and changes nothing.
+/// Fails on the old code: the text went into `control_write` as a string, which reads no number.
+#[test]
+fn a_typed_activate_between_is_read_by_the_values_owner() {
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.value_set("s6", "treat_as", &json!("button"), true), "");
+    let steps = env.undo_label();
+    assert_ne!(
+        ed.value_set("s6", "between_low", &json!("not a number"), false),
+        ""
+    );
+    assert_eq!(env.undo_label(), steps, "a refusal makes no step");
+    assert_eq!(ed.value_set("s6", "between_low", &json!("0.25"), false), "");
+    assert_ne!(env.undo_label(), steps, "the typed text made its step");
+}

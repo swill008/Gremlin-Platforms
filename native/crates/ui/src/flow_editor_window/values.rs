@@ -532,7 +532,7 @@ impl FlowEditor {
                 found.value.label
             ))
         } else if let Some(name) = to.get("new").and_then(Value::as_str) {
-            self.new_mode_set(&found, name)
+            self.new_mode_set(&found, name, &facts)
         } else if let (Some((item, item_name)), Some(declared)) =
             (&found.shared, found.value.shared)
         {
@@ -569,17 +569,7 @@ impl FlowEditor {
         };
         let key = found.value.key;
         let written = self.on_session(&session, |cx| {
-            if found.value.editor == ValueEditor::List {
-                // A not-claimed vJoy output is refused with its tooltip (3.6, C-5c).
-                let choices = session.backend.value_choices(cx, key, facts)?;
-                if let Some(picked) = choices
-                    .iter()
-                    .find(|c| c.value == *to && matches!(c.state, ChoiceState::NotClaimed))
-                {
-                    return Ok(Err(picked.tip.clone()));
-                }
-            }
-            session.backend.set_value(cx, key, to)?;
+            session.backend.set_value(cx, key, to, facts)?;
             // 3.10 g: fewer points take their connections; the window's question first.
             let lost = cx.connections_lost_by(&cx.settings()?)?;
             if lost > 0 && !confirm {
@@ -614,7 +604,7 @@ impl FlowEditor {
 
     /// New Mode... (3.4; question 4 a): the mode made at the top and picked, one step "New mode
     /// <name>"; Undo takes the box back, then the mode.
-    fn new_mode_set(&mut self, found: &Found, name: &str) -> String {
+    fn new_mode_set(&mut self, found: &Found, name: &str, facts: &ValueFacts) -> String {
         // question 4 a: New Mode... makes the mode on the box, refused as Manage Modes refuses.
         let name = clean_mode_name(name);
         if name.is_empty() {
@@ -632,7 +622,7 @@ impl FlowEditor {
         let written = self.on_session(&session, |cx| {
             session
                 .backend
-                .set_value(cx, found.value.key, &Value::String(name.clone()))
+                .set_value(cx, found.value.key, &Value::String(name.clone()), facts)
         });
         self.close_session(&session, false);
         if let Err(sentence) = written {
