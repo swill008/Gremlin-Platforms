@@ -75,7 +75,7 @@ fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
         (button2, "w1-w2", "w2-w1"),
     ] {
         let chart = build(&model, &known, &view, "").json;
-        let (_, laid) = lay_out(&model, &known, &view);
+        let (_, laid) = lay_out(&model, &view);
         let x = |id: &str| laid.places.get(id).map(|place| place.x);
         for (id, marked) in [(back, true), (on, false)] {
             let c = connection(&chart, id);

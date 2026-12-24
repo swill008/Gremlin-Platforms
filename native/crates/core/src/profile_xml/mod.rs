@@ -256,8 +256,9 @@ pub struct Profile {
     pub library: Vec<Element>,
     /// Modes in the saved order (each parent before its children).
     pub modes: Vec<Mode>,
-    /// The place of each mode lane's inherited chip (16 S74), by mode, measured from the chip's
-    /// row (`<modes><place mode x y>`, D-16-MOVE-ANY); a lane with none draws it at the left.
+    /// The place of each mode lane's inherited chip (16 S74), by mode, a point on the chart's
+    /// world plane (`<modes><place mode x y>`, D-16-MOVE-ANY, D-16-WORLD-CANVAS); a lane with
+    /// none draws it at the left of its row.
     pub lane_places: std::collections::BTreeMap<String, crate::flow::Place>,
     /// The control boxes put on the chart with no binding yet, in the order put there (16 S63,
     /// D-16-FREE-CONTROL): layout entries at the end of `<inputs>`, never bindings (04 S68).

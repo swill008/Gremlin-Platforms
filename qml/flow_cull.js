@@ -11,8 +11,10 @@
 // as arguments.
 //
 // Places: chart_json gives every place in chart units, on one plane (the world,
-// flow_world.js): a band is a titled starting area behind its items, and an
-// item can be moved anywhere. A lane has no scroll of its own (16 S104 is gone).
+// flow_world.js; D-16-WORLD-CANVAS): a band is a titled starting area behind its
+// items (its `rect`), the chart's `bounds` hold the origin, every band and every
+// item, and an item can be moved anywhere. A lane has no scroll of its own (16
+// S104 is gone).
 
 // chart_json's `layout` (flow_layout's constants); a chart with none draws
 // nothing, so no constant is copied here.
@@ -24,13 +26,22 @@ function layoutOf(chart) {
 
 function parse(json) {
     if (!json)
-        return { lanes: [], boxes: [], connections: [], size: { w: 0, h: 0 } }
+        return { lanes: [], boxes: [], connections: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }
     var c = JSON.parse(json)
     c.lanes = c.lanes || []
     c.boxes = c.boxes || []
     c.connections = c.connections || []
-    c.size = c.size || { w: 0, h: 0 }
+    c.bounds = c.bounds || { x: 0, y: 0, w: 0, h: 0 }
     return c
+}
+
+// The world's right edge and bottom edge, chart units: chart_json's `bounds`.
+function boundsRight(chart) {
+    return chart.bounds.x + chart.bounds.w
+}
+
+function boundsBottom(chart) {
+    return chart.bounds.y + chart.bounds.h
 }
 
 // A pending control box (a picked control with no binding, 16 S63) has no id
@@ -40,9 +51,11 @@ function pendingId(lane, n) {
 }
 
 // Every drawn box by id: {id, kind: "start" | "pending" | "box", lane, x, y,
-// origin, box?, binding?}. `origin` is chart_json's drawn point the saved place
-// counts from (user question 16 a); a pending control box has none and never
-// moves, unless it is a free control box (`binding.free`, its id).
+// box?, binding?}. A place is a point on the world and a move sends it as it
+// is (D-16-WORLD-CANVAS; 13 S125, answer 3a), a box drawn one column right of
+// its place while paused (16 S75) too: Rust takes that column off.
+// A pending control box never moves, unless it is a free control box
+// (`binding.free`, its id).
 function nodes(chart) {
     var out = {}
     for (var i = 0; i < chart.lanes.length; i++) {
@@ -53,13 +66,13 @@ function nodes(chart) {
             // its own (`free`), which is selected and moved as a box is.
             var id = b.free ? b.free : b.pending ? pendingId(i, j) : b.start
             out[id] = { id: id, kind: b.pending ? "pending" : "start", lane: i,
-                        x: b.place.x, y: b.place.y, origin: b.origin, binding: b }
+                        x: b.place.x, y: b.place.y, binding: b }
         }
     }
     for (var k = 0; k < chart.boxes.length; k++) {
         var bx = chart.boxes[k]
         out[bx.id] = { id: bx.id, kind: "box", lane: bx.lane, x: bx.place.x, y: bx.place.y,
-                       origin: bx.origin, box: bx }
+                       box: bx }
     }
     return out
 }
@@ -76,22 +89,16 @@ function firstBindings(chart) {
     return out
 }
 
-// Each lane's band: {index, mode, top, height}, chart units.
+// Each lane's band: {index, mode, top, height}, chart units, from its world
+// rectangle (chart_json's `rect`).
 function laneFrames(chart) {
     var out = []
     for (var i = 0; i < chart.lanes.length; i++) {
         var l = chart.lanes[i]
-        out.push({ index: i, mode: l.mode, top: l.top, height: l.height })
+        var r = l.rect || { x: 0, y: 0, w: 0, h: 0 }
+        out.push({ index: i, mode: l.mode, top: r.y, height: r.h })
     }
     return out
-}
-
-// The stack's height: the bands, plus the chart's foot.
-function stackHeight(chart, frames) {
-    if (!frames.length)
-        return chart.size.h
-    var last = frames[frames.length - 1]
-    return Math.max(chart.size.h, last.top + last.height)
 }
 
 // The band whose rectangle holds chart y `y`, or -1.
@@ -233,13 +240,13 @@ function gatesOf(b, mode, layout, chips) {
     return out
 }
 
-// A lane's inherited chip as an item (16 S74; D-16-MOVE-ANY): {id, origin, x, y, w, h} in
-// the lane's chart places, or null when the lane has none. Three boxes wide.
+// A lane's inherited chip as an item (16 S74; D-16-MOVE-ANY): {id, x, y, w, h} at its
+// world place, or null when the lane has none. Three boxes wide.
 function chipOf(lane, layout) {
     var c = lane ? lane.inherited : null
     if (!c || !c.place || !c.id)
         return null
-    return { id: c.id, origin: c.origin, x: c.place.x, y: c.place.y, w: layout.box.w * 3, h: layout.box.h }
+    return { id: c.id, x: c.place.x, y: c.place.y, w: layout.box.w * 3, h: layout.box.h }
 }
 
 // What is made now (16 S103): per lane the nodes, gates and connections whose
@@ -511,13 +518,13 @@ function loopSide(layout) {
 var RIGHT_ROOM = 8
 
 // How far right the chart reaches, in chart units (16 S105, S109): its boxes
-// (chart_json's size), the live words drawn (`words`, wordRects()), the found
+// (chart_json's bounds), the live words drawn (`words`, wordRects()), the found
 // frames (`found`, pathRect()s), and the lines made (`made`, visible(); a
 // loop's uprights where loopClearOf() moves them), with RIGHT_ROOM past them. The chart
 // scrolls this far (FlowCanvas.qml chartWidth), so nothing drawn is cut at its
 // right edge: live words are never cut (16 S109).
 function chartRight(chart, made, words, found, layout) {
-    var right = chart.size.w
+    var right = boundsRight(chart)
     for (var i = 0; i < words.length; i++)
         right = Math.max(right, words[i].x + words[i].w)
     for (var f = 0; f < found.length; f++)

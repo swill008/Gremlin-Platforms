@@ -25,8 +25,8 @@ import "flow_world.js" as Wld
 // Hosted by WindowBindingFlowEditor.qml (EDFRAME), which gives it:
 //   editor   the window's FlowEditor (reads chartJson, selectionJson, lightsJson,
 //            foundJson, statusJson, zoomPercent, running, paused, setupJson;
-//            calls the reads checkConnection, checkInsert, laneTitle,
-//            insertMenu and pressFound)
+//            calls the reads checkConnection, checkInsert, insertMenu and
+//            pressFound)
 //   act      function(id, args): runs "flowEditor." + id (R2). Every gesture
 //            here runs a declared id; nothing here changes the profile itself.
 // and calls zoomFit(), zoomToSelection(), zoomStep(sign) and bringIntoView(ids).
@@ -70,7 +70,8 @@ Item {
     // A band's title row, in chart units: its text and padding (FlowLane).
     readonly property real titleRow: _titleProbe.implicitHeight + 8
     readonly property var frames: Cull.laneFrames(chart)
-    readonly property real stackHeight: Cull.stackHeight(chart, frames)
+    // The world's bottom edge, chart units (chart_json's `bounds`: every band and item).
+    readonly property real stackHeight: Cull.boundsBottom(chart)
     // How far the chart scrolls across: as far as anything drawn reaches
     // (flow_cull.js chartRight(): the boxes, the live words, a found frame, a
     // loop's moved uprights), so nothing is cut at its right edge
@@ -182,7 +183,7 @@ Item {
     }
 
     function zoomFit() {
-        run("zoom", { percent: Zoom.fit(chart.size.w, chart.size.h, _visibleWidth(), _view.height, layout) })
+        run("zoom", { percent: Zoom.fit(chart.bounds.w, chart.bounds.h, _visibleWidth(), _view.height, layout) })
         _view.contentX = 0
         _view.contentY = 0
     }
@@ -254,13 +255,13 @@ Item {
     // chartWidth at zoom `z`; what a zoom change reads before the binding has
     // followed it.
     function _widthAt(z) {
-        return Math.max(chart.size.w, _setReach, _view.width / z)
+        return Math.max(Cull.boundsRight(chart), _setReach, _view.width / z)
     }
 
     // The world's span at zoom `z`, chart units: the items' extent and the
     // margin past it, one way (flow_world.js span(); 16 S338).
     function _spanW(z) {
-        return Wld.span(Math.max(chart.size.w, _setReach), layout.box.w, _view.width, z)
+        return Wld.span(Math.max(Cull.boundsRight(chart), _setReach), layout.box.w, _view.width, z)
     }
 
     function _spanH(z) {

@@ -46,13 +46,11 @@ function panned(grab, start, now, contentSize, viewSize) {
     return clampPlace(grab - (now - start), contentSize, viewSize)
 }
 
-// A band (a mode's starting area) as a rectangle on the world, chart units: the
-// chart's own `rect` when the band has one (each band's world rect), else the
-// lane's top and height across `width`.
-// WORLD-CORE's chart JSON gives each band its title and world rect: this is the
-// one place that reads it.
-function bandRect(lane, frame, width) {
+// A band (a mode's starting area) as a rectangle on the world, chart units:
+// chart_json's `rect` for the band (WORLD-CORE's world rect, as wide as the
+// chart's bounds); none for a lane chart_json doesn't have.
+function bandRect(lane) {
     if (lane && lane.rect)
         return { x: lane.rect.x, y: lane.rect.y, w: lane.rect.w, h: lane.rect.h }
-    return { x: 0, y: frame ? frame.top : 0, w: width, h: frame ? frame.height : 0 }
+    return { x: 0, y: 0, w: 0, h: 0 }
 }

@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Places for the boxes of the Binding Flow Editor's chart (16 S99-S104, S121): one lane per
-//! mode, in Manage Modes' order (16 S69); in each lane every binding's start (the control's box)
-//! at the left, its Mode and Claim gates beside it (16 S70, S71), then each box by its depth
-//! from the control, left to right (16 S99). Same input, same output: nothing here reads a
-//! clock, a random number or the order of a hash map.
+//! Places for the boxes of the Binding Flow Editor's chart (16 S69, S96, S99-S103, S121): the
+//! canvas is one world plane, as in the Device Mapping Editor (D-16-WORLD-CANVAS), its origin the
+//! top left of the first mode's band. Each mode has a titled starting band, in Manage Modes'
+//! order (16 S69); in each band every binding's start (the control's box) at the left, its Mode
+//! and Claim gates beside it (16 S70, S71), then each box by its depth from the control, left to
+//! right (16 S99). Same input, same output: nothing here reads a clock, a random number or the
+//! order of a hash map.
 //!
-//! A saved place (16 S96) is measured from the top of its binding's band (the rows of one
-//! binding in its lane), so a box keeps its place when a binding above it grows, when a lane
-//! above it grows, and when a view that draws fewer bindings (one control, a row's hover
-//! picture) puts its binding higher up. [`Laid::saved_place`] turns a drawn place into the
-//! saved one; [`tidy`] answers saved places. A gate's saved place is measured from its start's
-//! drawn place, so the gates follow their control box, and a lane's inherited chip's from its
-//! row (D-16-MOVE-ANY).
+//! A saved place (16 S96) is a point on the world plane: an item with one is drawn there,
+//! wherever that is, in its own band, another band or outside every band, and nothing else
+//! moves it. The bands are where the items are laid out when none has a place (Tidy's layout):
+//! a band is its title row, its inherited chip's row and those rows, so a move never changes a
+//! band. An item with no place is laid out once in its band (16 S99), never over an item that
+//! has one. The view of one control and a row's hover picture are the view of everything with
+//! the rest left out: the same bands ([`Bands`]), the same places, one world. A gate's saved
+//! place is measured from its start's drawn place, so the
+//! gates follow their control box (D-16-MOVE-ANY); [`Laid::saved_place`] turns a drawn place
+//! into the saved one (the same point for every other item); [`tidy`] answers saved places.
 //!
 //! Parts: `lanes` which lanes and bindings a view draws and what a lane inherits, `order`
 //! which band each box is drawn in, how deep it sits and which connections lead back round a
@@ -90,7 +95,8 @@ pub enum Shown {
     /// `BindingId` writes it, "<input type> <input id>" from the file ("button 3", "axis 1",
     /// "key 285"); "" shows every control of the device ("Showing: T.16000M (4 controls)").
     Control { device: String, control: String },
-    /// One binding, in its own mode's lane only: a row's hover picture (16 S121).
+    /// One binding, in its own mode's lane only, where the view of everything has that lane: a
+    /// row's hover picture (16 S121).
     Binding { start: BoxId },
 }
 
@@ -99,16 +105,16 @@ pub enum Shown {
 pub struct Laid {
     /// The lanes, top to bottom.
     pub lanes: Vec<LaneBox>,
-    /// The drawn place (top left) of every shown box and start.
+    /// The drawn place (top left) of every shown box and start: a point on the world plane.
     pub places: HashMap<BoxId, Place>,
     /// Each shown start's Mode gate and Claim gate (16 S70, S71): their drawn places, each its
     /// saved place from the start's, else in the two columns after it. They follow the start
     /// when it is moved; a path with no Claim gate (16 S71) leaves the second place undrawn.
     pub gates: HashMap<BoxId /* start */, (Place, Place)>,
-    /// Where every shown box and start is drawn: its lane, its binding and its band.
+    /// The band every shown box and start lives in: its lane and its binding.
     pub members: HashMap<BoxId, Member>,
     /// The drawn place of every shown free control box (16 S63, D-16-FREE-CONTROL), by its id:
-    /// its saved place from its lane's top.
+    /// its saved place.
     pub free: HashMap<String, Place>,
     /// The connections drawn going back round a loop (16 S79: dashed with a loop mark): each
     /// connection this view's walk meets that leads into a box on the way it came, when that
@@ -124,43 +130,45 @@ pub struct Laid {
     pub shift_x: HashMap<BoxId, i32>,
 }
 
-/// One mode's lane.
+/// One mode's band (16 S69): its title row, the row of its inherited chip, and the rows its
+/// items are laid out in when none has a place, all of its bindings (16 S104 removed). Its
+/// extent on the world plane is from `top` down `height`; an item with a place may be drawn
+/// anywhere, inside it or not.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaneBox {
     pub mode: String,
     pub top: i32,
     pub height: i32,
-    /// The shown bindings that live in the lane (16 S104: "12 of 74 bindings shown").
-    pub bindings_total: u32,
     /// The bindings of its parent modes the lane runs, for the controls it has no bindings of
     /// its own for (16 S73, S74), in the profile's order; empty in a row's hover picture.
     pub inherited: Vec<StartRef>,
     /// The top of the row of the dashed chip that names them (16 S74); None when there are none.
     pub inherited_top: Option<i32>,
-    /// Where that chip is drawn: its saved place from the row's top left, else at [`LEFT`] on
-    /// the row (D-16-MOVE-ANY); None when there are none.
+    /// Where that chip is drawn: its saved place, else at [`LEFT`] on its row (D-16-MOVE-ANY);
+    /// None when there are none.
     pub inherited_place: Option<Place>,
     /// The top of the rows below the bindings, which hold the boxes no shown binding reaches
-    /// and that belong to none (04 S14): a box put there is measured from this.
+    /// and that belong to none (04 S14).
     pub rest_top: i32,
 }
 
-/// Where a shown box or start is drawn.
+/// The band a shown box or start lives in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Member {
     /// Its lane: an index into [`Laid::lanes`].
     pub lane: usize,
-    /// The start whose band it is drawn in (a start is in its own); None: the lane's rows of
-    /// boxes that belong to no shown binding.
+    /// The start whose band it is in (a start is in its own); None: the lane's rows of boxes
+    /// that belong to no shown binding.
     pub binding: Option<BoxId>,
-    /// The top of that band: a saved place's `y` is the drawn `y` less this.
+    /// The top of that band's rows on the world plane (where its items are laid out when none
+    /// has a place): a point dropped below it, above the next band's, is in that band (04 S14).
     pub band_top: i32,
 }
 
 impl Laid {
-    /// The saved place (16 S96) of a shown item drawn at `drawn`: a box's or start's from its
-    /// band's top, a gate's from its start's drawn place, a chip's from its row's top. None for
-    /// an id this chart doesn't draw.
+    /// The saved place (16 S96) of a shown item drawn at `drawn`: a gate's from its start's drawn
+    /// place, every other item's the drawn point itself (the world plane, D-16-WORLD-CANVAS).
+    /// None for an id this chart doesn't draw.
     pub fn saved_place(&self, id: &str, drawn: Place) -> Option<Place> {
         self.saved_place_beside(id, drawn, &HashMap::new())
     }
@@ -174,13 +182,11 @@ impl Laid {
         moved: &HashMap<String, Place>,
     ) -> Option<Place> {
         match flow::item_of(id) {
-            Item::Box(id) => {
-                let member = self.members.get(id)?;
-                Some(Place {
-                    x: drawn.x - self.shift_x.get(id).copied().unwrap_or(0),
-                    y: drawn.y.saturating_sub(member.band_top),
-                })
-            }
+            // A box drawn one column right while paused (`shift_x`) keeps its place.
+            Item::Box(id) => self.members.contains_key(id).then(|| Place {
+                x: drawn.x - self.shift_x.get(id).copied().unwrap_or(0),
+                y: drawn.y,
+            }),
             Item::Gate { start, .. } => {
                 self.gates.get(start)?;
                 let from = moved
@@ -192,22 +198,12 @@ impl Laid {
                     y: drawn.y.saturating_sub(from.y),
                 })
             }
-            Item::Chip { mode } => {
-                let lane = self.lanes.iter().find(|lane| lane.mode == mode)?;
-                let top = lane.inherited_top?;
-                Some(Place {
-                    x: drawn.x,
-                    y: drawn.y.saturating_sub(top),
-                })
-            }
-            Item::Free { mode, .. } => {
-                self.free.get(id)?;
-                let lane = self.lanes.iter().find(|lane| lane.mode == mode)?;
-                Some(Place {
-                    x: drawn.x,
-                    y: drawn.y.saturating_sub(lane.top),
-                })
-            }
+            Item::Chip { mode } => self
+                .lanes
+                .iter()
+                .any(|lane| lane.mode == mode && lane.inherited_top.is_some())
+                .then_some(drawn),
+            Item::Free { .. } => self.free.contains_key(id).then_some(drawn),
         }
     }
 
@@ -252,9 +248,6 @@ pub fn gate_home(gate: Gate) -> Place {
     }
 }
 
-/// An inherited chip's saved place at the left of its row (stored as none).
-pub const CHIP_HOME: Place = Place { x: LEFT, y: 0 };
-
 /// Every box, start and gate is drawn this size or, when [`LayoutInput::heights`] names it,
 /// that height (a long name is elided, and a chip drawn below [`CHIP_BELOW_ZOOM`] sits inside
 /// the same footprint), so the layout needs no text sizes.
@@ -282,32 +275,77 @@ pub const ROW: i32 = BOX.h + UNDER_ROW;
 pub const LEFT: i32 = 24;
 /// The columns of a start's two gates, between the start and its first box.
 pub const GATES: i32 = 2;
-/// A lane's title, above its first row.
+/// A band's title, above its first row.
 pub const LANE_HEAD: i32 = 40;
 /// Below a lane's last row.
 pub const LANE_FOOT: i32 = 16;
 /// Between two lanes.
 pub const LANE_GAP: i32 = 24;
 
-/// The chart of `input` (16 S99): every box with a saved place keeps it; every other box goes in
-/// its binding's band, by its depth from the control, a box's first way out on the row it came
-/// from and every other on a new row below.
+/// The chart of `input` (16 S99): every item with a saved place is drawn at it; every other box
+/// goes in its binding's band, by its depth from the control, a box's first way out on the row it
+/// came from and every other on a new row below, never over an item that has a place.
 pub fn lay_out(input: &LayoutInput) -> Laid {
-    lay_out_in_order(input).0
+    lay_out_in_order(input, None).0
+}
+
+/// [`lay_out`] in `bands` made before from the same profile ([`Bands::of`]): many layouts of one
+/// profile (a page's hover pictures, 16 S121) share one making of its bands.
+pub fn lay_out_in(input: &LayoutInput, bands: &Bands) -> Laid {
+    lay_out_in_order(input, Some(bands)).0
+}
+
+/// The bands of a profile's chart (16 S69, D-16-WORLD-CANVAS): the view of everything laid out
+/// with no places. Every view draws its lanes where these have them, so every view is one world.
+pub struct Bands(Laid);
+
+impl Bands {
+    /// The bands of the profile whose graph, modes and `<lane>`s these are, each box as tall as
+    /// `heights` says ([`LayoutInput::heights`]).
+    pub fn of(
+        graph: &FlowGraph,
+        modes: &[Mode],
+        lanes: &HashMap<BoxId, Lane>,
+        heights: &HashMap<BoxId, i32>,
+    ) -> Self {
+        let none = HashMap::new();
+        let bare = LayoutInput {
+            graph,
+            modes,
+            shown: Shown::Everything,
+            placed: &none,
+            lanes,
+            heights,
+        };
+        let shown = lanes::shown_lanes(&bare);
+        let plan = order::plan(&bare, &shown);
+        Bands(arrange::place(&bare, &shown, &plan, None).0)
+    }
 }
 
 /// Arrange › Tidy Everything (`which` None) and Tidy Selection (16 S100): the saved places that
-/// lay out the shown items (or only the ones named) as if they had none, the others kept as
-/// they are. A start's gates follow it; a gate or a lane's inherited chip goes back to its home
-/// ([`gate_home`], [`CHIP_HOME`]): every shown one with Tidy Everything, the named ones with
-/// Tidy Selection (D-16-MOVE-ANY).
+/// lay out the shown items (or only the ones named) as if they had none, in straight rows in
+/// their own mode's band, the others kept as they are (an item the view doesn't show keeps its
+/// place, and nothing is laid over it). A start's gates follow it; a gate goes back to its home
+/// ([`gate_home`]) and a lane's inherited chip to the left of its row: every shown one with Tidy
+/// Everything, the named ones with Tidy Selection (D-16-MOVE-ANY). Free control boxes stay
+/// where they are (D-16-FREE-CONTROL), and nothing is laid over them.
 pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> {
+    let stays = |id: &str| matches!(flow::item_of(id), Item::Free { .. });
     let kept: HashMap<BoxId, Place> = match which {
-        None => HashMap::new(),
+        None => {
+            let shown = lay_out(input);
+            input
+                .placed
+                .iter()
+                .filter(|(id, _)| stays(id.as_str()) || !shows(&shown, id))
+                .map(|(id, place)| (id.clone(), *place))
+                .collect()
+        }
         Some(ids) => input
             .placed
             .iter()
-            .filter(|(id, _)| !ids.contains(&id.as_str()))
+            .filter(|(id, _)| stays(id.as_str()) || !ids.contains(&id.as_str()))
             .map(|(id, place)| (id.clone(), *place))
             .collect(),
     };
@@ -319,7 +357,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         lanes: input.lanes,
         heights: input.heights,
     };
-    let (laid, order) = lay_out_in_order(&fresh);
+    let (laid, order) = lay_out_in_order(&fresh, None);
     let named = |id: &str| which.is_none_or(|ids| ids.contains(&id));
     let mut out: Vec<(BoxId, Place)> = Vec::new();
     for id in order {
@@ -341,17 +379,21 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
             }
         }
     }
-    for lane in laid
-        .lanes
-        .iter()
-        .filter(|lane| lane.inherited_top.is_some())
-    {
+    for lane in &laid.lanes {
         let chip = flow::chip_id(&lane.mode);
-        if named(chip.as_str()) {
-            out.push((chip, CHIP_HOME));
+        if let (true, Some(home)) = (named(chip.as_str()), lane.inherited_place) {
+            out.push((chip, home));
         }
     }
     out
+}
+
+/// True when `laid` draws the item `id` (a box, start, gate, inherited chip or free box).
+fn shows(laid: &Laid, id: &str) -> bool {
+    match flow::item_of(id) {
+        Item::Gate { start, .. } => laid.gates.contains_key(start),
+        _ => laid.drawn_place(id).is_some(),
+    }
 }
 
 /// Every saved place of a profile (16 S96), by item id: its starts', their gates', its boxes',
@@ -423,11 +465,37 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
     order::plan(&input, &[lane]).loop_backs
 }
 
-/// The chart, and every shown box and start in the order it was placed.
-fn lay_out_in_order(input: &LayoutInput) -> (Laid, Vec<BoxId>) {
+/// The chart, and every shown box and start in the order it was placed. Every view is drawn in
+/// the view of everything's [`Bands`] (`bands`, else made here), one world: a box laid out in
+/// the view of one control or in a row's hover picture is where the view of everything lays it,
+/// beside the items that have places (16 S121: a hover picture's placed and laid-out boxes in one
+/// frame).
+fn lay_out_in_order(input: &LayoutInput, bands: Option<&Bands>) -> (Laid, Vec<BoxId>) {
     let lanes = lanes::shown_lanes(input);
     let plan = order::plan(input, &lanes);
-    let (mut laid, order) = arrange::place(input, &lanes, &plan);
+    let everything = input.shown == Shown::Everything;
+    let (mut laid, order) = if everything && input.placed.is_empty() {
+        // The view of everything with no places is its bands.
+        arrange::place(input, &lanes, &plan, None)
+    } else if let Some(bands) = bands {
+        arrange::place(input, &lanes, &plan, Some(&bands.0))
+    } else if everything {
+        // Its bands are its own layout with no places: the same lanes and plan.
+        let none = HashMap::new();
+        let bare = LayoutInput {
+            graph: input.graph,
+            modes: input.modes,
+            shown: Shown::Everything,
+            placed: &none,
+            lanes: input.lanes,
+            heights: input.heights,
+        };
+        let bands = arrange::place(&bare, &lanes, &plan, None).0;
+        arrange::place(input, &lanes, &plan, Some(&bands))
+    } else {
+        let bands = Bands::of(input.graph, input.modes, input.lanes, input.heights);
+        arrange::place(input, &lanes, &plan, Some(&bands.0))
+    };
     laid.loop_backs = plan.loop_backs;
     (laid, order)
 }
@@ -440,3 +508,5 @@ mod tests_central;
 mod tests_items;
 #[cfg(test)]
 mod tests_loop_backs;
+#[cfg(test)]
+mod tests_world;
