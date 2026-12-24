@@ -617,6 +617,55 @@ impl LogicalRows {
         Ok(row)
     }
 
+    /// The control with `row`'s uid set to `row` where it is: its place in the list, the label lookup and the order
+    /// keep their positions (an Undo of an in-place edit gives the list back exactly). Ok(false), nothing changed,
+    /// when no control has that uid; Ok(true) when it is there (changed or already the same). Refused, nothing
+    /// changed, when another control has its label or its type and number.
+    pub fn replace(&mut self, row: &LogicalRow) -> RowsResult<bool> {
+        let Some(at) = self.inputs.iter().position(|r| r.uid == row.uid) else {
+            return Ok(false);
+        };
+        let old = self.inputs[at].clone();
+        if old == *row {
+            return Ok(true);
+        }
+        let (was, now) = (old.ident(), row.ident());
+        if self
+            .inputs
+            .iter()
+            .enumerate()
+            .any(|(i, r)| i != at && (r.label == row.label || r.ident() == now))
+        {
+            return Err(RowsError::gremlin(format!(
+                "Input with label '{}' already exists",
+                row.label
+            )));
+        }
+        self.changed();
+        let mut row = row.clone();
+        row.group = strip(&row.group).to_owned();
+        if !row.group.is_empty() && !self.groups.contains(&row.group) {
+            self.groups.push(row.group.clone());
+        }
+        for (label, ident) in &mut self.labels {
+            if *ident == was {
+                label.clone_from(&row.label);
+                *ident = now;
+            }
+        }
+        for ident in &mut self.order {
+            if *ident == was {
+                *ident = now;
+            }
+        }
+        if was != now {
+            self.forget_value(was);
+            self.forget_value(now);
+        }
+        self.inputs[at] = row;
+        Ok(true)
+    }
+
     /// `reset()`: no controls, no groups.
     pub fn reset(&mut self) {
         self.changed();

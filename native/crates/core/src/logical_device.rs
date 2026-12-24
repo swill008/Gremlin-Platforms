@@ -251,6 +251,14 @@ impl LogicalDeviceRows {
         })
     }
 
+    /// A FlowEditor step's Undo or Redo of an in-place edit (a Logical Device input renamed from its box): the
+    /// control with `row`'s uid (`LogicalRow::to_json()`) set to `row` where it is, in memory, its place in the list
+    /// and the order kept. Ok(false), nothing changed, when no control has that uid (the caller puts it back).
+    pub fn replace_unsaved(&self, row: &Value) -> RowsResult<bool> {
+        let row = row_of(row)?;
+        self.edit(|rows| rows.replace(&row))
+    }
+
     /// An insert's Undo: the control with this uid taken out, in memory. False, and nothing changes, when it isn't
     /// there.
     pub fn take_out_unsaved(&self, uid: &str) -> bool {
@@ -468,4 +476,25 @@ impl LogicalStoreOwner for LogicalDeviceRows {
     fn sort_groups(&self) {
         self.edit(LogicalRows::sort_groups);
     }
+}
+
+/// A control as `LogicalRow::to_json()` writes it.
+fn row_of(row: &Value) -> RowsResult<LogicalRow> {
+    let text = |key: &str| {
+        row.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let kind = kind_of(&text("type"))
+        .ok_or_else(|| RowsError::Key("there is no such control".to_owned()))?;
+    Ok(LogicalRow {
+        kind,
+        id: row.get("id").and_then(Value::as_i64).unwrap_or_default(),
+        label: text("label"),
+        uid: text("uid"),
+        user_label: text("user-label"),
+        group: text("group"),
+        hide_system: row.get("hide-system").and_then(Value::as_bool) == Some(true),
+    })
 }
