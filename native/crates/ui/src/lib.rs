@@ -349,6 +349,8 @@ mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 1
 mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 85 as their QML sources ship
 #[cfg(all(test, feature = "qt_base"))]
 mod hardware_layout_gate_tests; // 05: the Device Bindings model's layoutOffReason, off-screen
+#[cfg(all(test, feature = "qt_base"))]
+mod history_warning_qml_tests; // 08 S21 (H2): the History window's read warning, as QML runs it
 #[cfg(test)]
 mod imported_setup_qml_tests; // 03 S153: the question's words and when it may open
 #[cfg(all(test, feature = "qt_base"))]

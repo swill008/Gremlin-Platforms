@@ -552,6 +552,36 @@ ApplicationWindow {
             }
         }
 
+        // H2: what the last read said of History's files (a byte replaced to read one), on a
+        // line of its own while it holds, as the Reset Devices window's warning.
+        Rectangle {
+            objectName: "historyReadWarningBox"
+            Layout.fillWidth: true
+            visible: _model.readWarning.length > 0
+            implicitHeight: _readWarning.implicitHeight + Style.dp(16)
+            radius: Style.dp(6)
+            color: Style.alpha(Style.warn, 0.14)
+            border.color: Style.warn
+            Label {
+                id: _readWarning
+                objectName: "historyReadWarning"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: Style.dp(12)
+                wrapMode: Text.WordWrap
+                color: Style.fgStrong
+                textFormat: Text.PlainText
+                text: _model.readWarning
+                leftPadding: Style.dp(18)
+                Label {
+                    color: Style.warn
+                    font.bold: true
+                    text: "⚠"
+                }
+            }
+        }
+
         SplitView {
             Layout.fillWidth: true
             Layout.fillHeight: true
