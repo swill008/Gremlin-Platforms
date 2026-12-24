@@ -106,6 +106,7 @@ pub fn install_registry() {
                 form: text("form"),
                 icon: text("icon"),
                 modes: None,
+                box_values: &[],
             }
         })
         .collect();

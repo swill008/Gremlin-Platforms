@@ -144,7 +144,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "text-to-speech",
@@ -162,6 +164,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/text_to_speech/TextToSpeechAction.qml",
         icon: "\u{f484}",
         modes: None,
+        box_values: &[
+            BoxValue {
+                key: "text",
+                label: "Text",
+                line: 1,
+                editor: ValueEditor::Text,
+                shared: None,
+            },
+            BoxValue {
+                key: "voice",
+                label: "Voice",
+                line: 2,
+                editor: ValueEditor::Card,
+                shared: None,
+            },
+        ],
     }
 }
 

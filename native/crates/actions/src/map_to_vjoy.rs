@@ -465,7 +465,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "map-to-vjoy",
@@ -488,6 +490,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_vjoy/MapToVjoyAction.qml",
         icon: "\u{f448}",
         modes: None,
+        box_values: &[
+            BoxValue {
+                key: "device",
+                label: "Device",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+            BoxValue {
+                key: "output",
+                label: "Output",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+        ],
     }
 }
 

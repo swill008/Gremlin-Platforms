@@ -56,6 +56,49 @@ pub enum Points {
     },
 }
 
+/// One value a box shows as text and edits in place (16 S67, S324; the user's answer 1, 2026-12-24). Declared in the
+/// kind's own file, beside its other facts, so no list of kinds is kept anywhere else (chart.rs:234-235's gap).
+#[derive(Clone, Copy, Debug)]
+pub struct BoxValue {
+    /// Its id in chart_json and the control API: "target", "address", "max", "output".
+    pub key: &'static str,
+    /// The field's words in the kind's form ("Max", "Address"): the status bar, the step name, the window.
+    pub label: &'static str,
+    /// The box's text line it sits on, 1 to 3, in this order on the line.
+    pub line: u8,
+    pub editor: ValueEditor,
+    /// A shared item's value: a change changes every box that uses the item (answer 2, S325).
+    pub shared: Option<SharedItem>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ValueEditor {
+    /// A list of the form's own choices (C-5b, C-7).
+    List,
+    /// A number field: arrow keys change it by `step` (C-6), Page Up and Page Down by 10 steps; kept inside
+    /// `min..=max`; shown with `decimals` after the point, `scale` times the stored value, then `unit`
+    /// (Tempo stores seconds and shows "250 ms": scale 1000, unit " ms"). All the form's own numbers.
+    Number {
+        step: f64,
+        min: f64,
+        max: f64,
+        decimals: u8,
+        scale: f64,
+        unit: &'static str,
+    },
+    /// A one-line text field (C-2).
+    Text,
+    /// Shown as a summary only; a click opens the settings window (E3).
+    Card,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SharedItem {
+    OscTarget,
+    LogicalInput,
+    Mode,
+}
+
 /// What one kind of action is, declared in the kind's own file.
 #[derive(Clone, Debug)]
 pub struct ActionDeclaration {
@@ -88,6 +131,10 @@ pub struct ActionDeclaration {
     /// box's element; None: its settings name no mode. The Undo list reads it through [`modes_named`] (16 S91,
     /// 04 S46). Not part of [`to_json`](Self::to_json).
     pub modes: Option<fn(&Element) -> Vec<String>>,
+    /// The values its box shows as text and edits in place, in the order they sit on the box's lines (16 S324). Every
+    /// kind declares at least one. Not part of [`to_json`](Self::to_json), so `actions.types` and the golden table
+    /// stay as they are.
+    pub box_values: &'static [BoxValue],
 }
 
 impl ActionDeclaration {

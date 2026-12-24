@@ -120,7 +120,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "run-command",
@@ -138,6 +140,22 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/run_command/RunCommandAction.qml",
         icon: "\u{f5c3}",
         modes: None,
+        box_values: &[
+            BoxValue {
+                key: "executable",
+                label: "Executable",
+                line: 1,
+                editor: ValueEditor::Text,
+                shared: None,
+            },
+            BoxValue {
+                key: "arguments",
+                label: "Arguments",
+                line: 2,
+                editor: ValueEditor::Text,
+                shared: None,
+            },
+        ],
     }
 }
 
