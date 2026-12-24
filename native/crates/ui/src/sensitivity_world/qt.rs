@@ -189,6 +189,10 @@ fn in_own_process() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(status.success() && text.contains("1 passed"), "{text}");
+    // Qt's messages go to the child's output (qt.log in the program): the window's connections
+    // are made with function pointers, so Qt never warns that one names a non-slot function
+    // (the SIGNAL()/SLOT() text form did, for `refresh`, each time a window followed the Run).
+    assert!(!text.contains("non-slot"), "{text}");
 }
 
 #[test]
