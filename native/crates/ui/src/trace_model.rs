@@ -192,7 +192,7 @@ pub mod qobject {
         /// The view only; trace.log keeps every line.
         #[qinvokable]
         fn clear_view(self: Pin<&mut TraceView>);
-        /// Clear Log: empties trace.log in place (trace.log.1 stays) and clears the view.
+        /// Clear Log: empties trace.log in place (every older copy stays) and clears the view.
         #[qinvokable]
         fn clear_file(self: Pin<&mut TraceView>);
         #[qinvokable]

@@ -198,7 +198,7 @@ pub trait TraceEnv: Send + Sync {
     /// Selects or clears the row with that key; an unknown key changes nothing.
     fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
-    /// Clear Log: starts emptying trace.log in place (trace.log.1 stays) and returns at once,
+    /// Clear Log: starts emptying trace.log in place (every older copy stays) and returns at once,
     /// on the window's thread too; the result comes through `take_clear_result`.
     fn clear_file(&self);
     /// The last Clear Log's result once it is done, given once: "" when emptied, else why not.
@@ -885,7 +885,7 @@ impl TraceView {
         self.refresh();
     }
 
-    /// Clear Log: empties trace.log in place (trace.log.1 stays, S149 (5)) and clears the
+    /// Clear Log: empties trace.log in place (every older copy stays, S149 (5)) and clears the
     /// view. Never waits for the disk: the trace's writer does it, and the result shows when it
     /// is done (now, or at a later refresh). A failure shows in the tab.
     pub fn clear_file(&mut self) {
