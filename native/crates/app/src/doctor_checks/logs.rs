@@ -19,7 +19,7 @@ use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
 
 pub(super) const AREA: &str = "logs";
 pub(super) const CHECK: &str = "Errors in the logs since this start";
-const SOURCE: &str = "system.log (and system.log.1) since this start";
+const SOURCE: &str = "system.log and its older copies since this start";
 pub(super) const ERROR_FIX: &str = "Look the line up in system.log; when it comes back, send a \
                                     Save Diagnostics zip with the report.";
 
@@ -164,7 +164,12 @@ pub(super) fn lines(
         .iter()
         .take(SHOWN)
         .map(|(message, times, last)| {
-            let at = last.get(11..).unwrap_or(last);
+            // The time; with the date when it is not the day of this start.
+            let at = if last.get(..10) == since.get(..10) {
+                last.get(11..).unwrap_or(last)
+            } else {
+                last.as_str()
+            };
             let seen = if *times == 1 {
                 format!("at {at}")
             } else {
@@ -186,7 +191,10 @@ pub(super) fn lines(
             AREA,
             CHECK,
             Outcome::Warning,
-            format!("{more} more different errors since this start."),
+            format!(
+                "{more} more different {} since this start.",
+                if more == 1 { "error" } else { "errors" }
+            ),
             ERROR_FIX,
             SOURCE,
         ));

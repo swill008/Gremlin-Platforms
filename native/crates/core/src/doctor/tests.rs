@@ -171,13 +171,10 @@ fn the_text_starts_with_the_counts_then_each_line_with_its_fix() {
     let text = doctor.run(None, &Scope::FULL).text();
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines[0], "Doctor: 1 problem, 0 warnings, 1 ok");
-    assert_eq!(lines[1], "problem  folders · Inside: Inside found problem");
+    assert_eq!(lines[1], "problem  Inside: Inside found problem");
     assert_eq!(lines[2], "         fix: do this");
     assert_eq!(lines[3], "         read from: a fake");
-    assert_eq!(
-        lines[4],
-        "ok       versions · One version: One version found ok"
-    );
+    assert_eq!(lines[4], "ok       One version: One version found ok");
     assert_eq!(lines[5], "         read from: a fake");
     assert_eq!(lines.len(), 6);
 }
@@ -223,6 +220,28 @@ fn the_text_shows_the_last_run_check_by_its_name_not_its_id() {
     let report = doctor.run(None, &Scope::FULL);
     assert_eq!(report.checks[0].area, "previous-run");
     let text = report.text();
-    assert!(text.contains("ok       Last run · Last run: "), "{text}");
+    assert!(text.contains("ok       Last run: "), "{text}");
     assert!(!text.contains("previous-run"), "{text}");
+}
+
+/// 01 S236 (A-DC-3): no line shows an area id; every line shows its check's name (the id stays
+/// in the answer). Fails on the old code: the line read
+/// `log-when-not-responding · Log When Not Responding: ...`.
+#[test]
+fn the_report_line_shows_the_check_name_not_the_area_id() {
+    let doctor = Doctor::new();
+    doctor.register(check(
+        "01",
+        "log-when-not-responding",
+        "Log When Not Responding",
+        Outcome::Warning,
+    ));
+    let report = doctor.run(None, &Scope::FULL);
+    assert_eq!(report.checks[0].area, "log-when-not-responding");
+    let text = report.text();
+    assert!(
+        text.contains("warning  Log When Not Responding: "),
+        "{text}"
+    );
+    assert!(!text.contains("log-when-not-responding"), "{text}");
 }

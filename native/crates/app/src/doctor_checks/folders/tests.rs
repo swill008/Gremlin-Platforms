@@ -4,13 +4,14 @@
 //! registered settings. Every case fails on the old code: the doctor had no checks (the
 //! module did not exist).
 
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::config::{Config, Value};
 use gremlin_core::doctor::Doctor;
 
 use super::*;
+use crate::doctor_checks::access::PROBE_PREFIX;
 
 /// A temporary folder with a user profile in it, removed at the end.
 struct Home(PathBuf);
@@ -124,8 +125,45 @@ fn a_folder_that_cannot_be_written_gives_the_error() {
     let home = Home::new();
     let file = home.0.join("not a folder");
     std::fs::write(&file, "x").unwrap();
-    assert!(can_write(&file).is_err());
-    assert!(can_write(&home.0).is_ok());
+    assert!(matches!(folder_writable(&file), Writable::No(_)));
+    assert_eq!(folder_writable(&home.0), Writable::Yes);
+}
+
+/// 01 S237 (A-DC-2): the logs folder's writing is the access check's line, so this check does
+/// not try it again (an unwritable logs folder was two problems). Fails on the old code:
+/// `written_kinds` does not exist, and the list held the logs folder.
+#[test]
+fn the_logs_folder_is_told_once() {
+    let home = Home::new();
+    let (folders, _) = home.folders();
+    let kinds: Vec<&str> = written_kinds(&folders).iter().map(|(k, _)| *k).collect();
+    assert_eq!(kinds[0], "data");
+    assert!(!kinds.contains(&"logs"), "{kinds:?}");
+    assert!(kinds.contains(&"profiles"), "{kinds:?}");
+}
+
+/// 01 S236 (A-DC-6): a folder reached through a junction is the folder behind it, also one that
+/// does not exist yet. Fails on the old code if the junction case is real: the text of the two
+/// paths differs, so the folder was reported "outside the data folder".
+#[cfg(windows)]
+#[test]
+fn a_folder_reached_through_a_link_is_inside() {
+    let home = Home::new();
+    let real = home.0.join("real");
+    let link = home.0.join("link");
+    std::fs::create_dir_all(real.join("sub")).unwrap();
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(&link)
+        .arg(&real)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+    assert!(is_inside(&real, &link.join("sub")));
+    assert!(is_inside(&link, &real.join("sub")));
+    assert!(is_inside(&real, &link.join("not-made-yet").join("deeper")));
+    assert!(!is_inside(&real, &home.0.join("elsewhere")));
+    std::fs::remove_dir(&link).unwrap();
 }
 
 /// Letter case and `..` do not hide a folder inside the data folder.

@@ -14,7 +14,7 @@ fn clean(value: Option<&Value>) -> String {
         Some(v) if super::truthy(v) => value_str(v),
         _ => String::new(),
     };
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    gremlin_core::naming::clean(&text)
 }
 
 /// `clean(a or b or "?")`.

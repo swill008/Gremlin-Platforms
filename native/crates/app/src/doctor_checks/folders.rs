@@ -5,15 +5,17 @@
 //!
 //! The folders are this start's lookups ([`DataFolders`]), so a folder chosen in Options that
 //! could not be reached is the default one and is named as a fallback. Whether a folder can
-//! be written is tried, not guessed: a small file is made with `create_new` and removed at
-//! once (Windows' read-only flag on a folder does not stop writes).
+//! be written is tried, not guessed: [`folder_writable`] makes a small file with `create_new`
+//! and removes it at once (Windows' read-only flag on a folder does not stop writes). The logs
+//! folder is left to the access check (`Logs folder writing`), so its fact has one line (S237).
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
+
+use super::access::{folder_writable, Writable, LEFT_FIX};
 
 pub(super) const AREA: &str = "folders";
 pub(super) const INSIDE: &str = "Data folder location";
@@ -25,9 +27,6 @@ const FALLBACK_FIX: &str = "Connect the drive or folder again, or choose another
                             Options \u{203a} Folders.";
 const WRITE_FIX: &str = "Let your Windows account write to the folder (its Security settings), \
                          or choose another folder in Options \u{203a} Folders.";
-
-/// The start of the write check's file name; the process id and a count follow.
-pub(super) const PROBE_PREFIX: &str = ".gremlin-doctor-write-check-";
 
 pub(super) fn checks(folders: &Arc<DataFolders>) -> Vec<DoctorCheck> {
     let inside = Arc::clone(folders);
@@ -48,10 +47,32 @@ pub(super) fn checks(folders: &Arc<DataFolders>) -> Vec<DoctorCheck> {
     ]
 }
 
-/// `path` in one form for comparing: absolute, letter case ignored (as on Windows).
+/// `path` in one form for comparing: absolute, letter case ignored (as on Windows), and with
+/// links, junctions and short names resolved as far as the path exists (a folder reached
+/// through a junction is the folder behind it). The part that does not exist yet is kept as
+/// written, after the resolved part.
 fn comparable(path: &Path) -> PathBuf {
     let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    PathBuf::from(full.to_string_lossy().to_lowercase())
+    let mut rest = Vec::new();
+    let mut head = full.as_path();
+    let resolved = loop {
+        if let Ok(real) = std::fs::canonicalize(head) {
+            break real;
+        }
+        match (head.parent(), head.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name);
+                head = parent;
+            }
+            _ => {
+                rest.clear();
+                break full.clone();
+            }
+        }
+    };
+    let mut whole = resolved;
+    whole.extend(rest.iter().rev());
+    PathBuf::from(whole.to_string_lossy().to_lowercase())
 }
 
 /// True when `path` is `home` or below it.
@@ -106,27 +127,49 @@ pub(super) fn inside_lines(folders: &DataFolders) -> Vec<CheckResult> {
     lines
 }
 
-/// A problem for each folder that cannot be written, else one ok line.
+/// The folders whose writing this check tries: the data folder and the folders in it, except
+/// the logs folder, which the access check tries (S237: one line for that fact).
+fn written_kinds(folders: &DataFolders) -> Vec<(&'static str, PathBuf)> {
+    let mut all = vec![("data", PathBuf::from(folders.data_folder()))];
+    all.extend(
+        folders
+            .kinds()
+            .into_iter()
+            .filter(|(kind, _)| *kind != "logs"),
+    );
+    all
+}
+
+/// A problem for each folder that cannot be written (the logs folder is the access check's),
+/// a warning for each where the test file could not be removed again, else one ok line.
 pub(super) fn written_lines(folders: &DataFolders) -> Vec<CheckResult> {
-    let data = PathBuf::from(folders.data_folder());
-    let mut all = vec![("data", data)];
-    all.extend(folders.kinds());
+    let all = written_kinds(folders);
     let mut lines: Vec<CheckResult> = all
         .iter()
-        .filter_map(|(kind, path)| {
-            can_write(path).err().map(|why| {
-                CheckResult::new(
-                    AREA,
-                    WRITTEN,
-                    Outcome::Problem,
-                    format!(
-                        "The {kind} folder {} can't be written: {why}",
-                        path.display()
-                    ),
-                    WRITE_FIX,
-                    SOURCE,
-                )
-            })
+        .filter_map(|(kind, path)| match folder_writable(path) {
+            Writable::Yes => None,
+            Writable::YesButProbeLeft(why) => Some(CheckResult::new(
+                AREA,
+                WRITTEN,
+                Outcome::Warning,
+                format!(
+                    "The {kind} folder {} can be written, but a test file is left in it: {why}",
+                    path.display()
+                ),
+                LEFT_FIX,
+                SOURCE,
+            )),
+            Writable::No(why) => Some(CheckResult::new(
+                AREA,
+                WRITTEN,
+                Outcome::Problem,
+                format!(
+                    "The {kind} folder {} can't be written: {why}",
+                    path.display()
+                ),
+                WRITE_FIX,
+                SOURCE,
+            )),
         })
         .collect();
     if lines.is_empty() {
@@ -134,26 +177,12 @@ pub(super) fn written_lines(folders: &DataFolders) -> Vec<CheckResult> {
             AREA,
             WRITTEN,
             Outcome::Ok,
-            "The data folder and the folders in it can be written.",
+            "The data folder and the folders in it (the logs folder is told by Logs folder writing) can be written.",
             "",
             SOURCE,
         ));
     }
     lines
-}
-
-/// Makes a new small file in `dir` and removes it again; the error when either fails.
-pub(super) fn can_write(dir: &Path) -> Result<(), String> {
-    static COUNT: AtomicU64 = AtomicU64::new(0);
-    let n = COUNT.fetch_add(1, Ordering::Relaxed);
-    let probe = dir.join(format!("{PROBE_PREFIX}{}-{n}.tmp", std::process::id()));
-    let made = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&probe)
-        .map_err(|e| e.to_string())?;
-    drop(made);
-    std::fs::remove_file(&probe).map_err(|e| format!("the check's file could not be removed: {e}"))
 }
 
 #[cfg(test)]

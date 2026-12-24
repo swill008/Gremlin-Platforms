@@ -80,7 +80,7 @@ pub fn as_uri(path: &Path) -> String {
 
 /// `" ".join(text.split())`.
 pub(super) fn collapsed(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    gremlin_core::naming::clean(text)
 }
 
 /// `list({int(k) for k in keys})`: CPython's set of small ints iterates in its table order,

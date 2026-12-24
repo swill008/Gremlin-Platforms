@@ -247,7 +247,7 @@ impl ProgramModulesWorld {
             }
             "delete_preview" => json!(delete::delete_preview(&delete_world, arg(0), arg(1))),
             "delete_device" => {
-                let collapsed = arg(0).split_whitespace().collect::<Vec<_>>().join(" ");
+                let collapsed = gremlin_core::naming::clean(arg(0));
                 let shown = delete_world.shown_name(arg(1), &collapsed);
                 let token = parts
                     .history

@@ -34,12 +34,6 @@ pub fn stored_guid_key(value: &str) -> String {
         .replace('-', "")
 }
 
-/// The name cleaned by the naming rule (02 S151), lower-cased for comparing (kept: it adds the
-/// lower-casing, and `library`'s copy is private to that module).
-fn collapsed(value: &str) -> String {
-    crate::naming::clean(value).to_lowercase()
-}
-
 /// The Device Library key of a device the list does not hold yet:
 /// `dev-` plus the first 8 hex characters of the SHA-1 of the basis, where
 /// the basis is the stored GUID key when the GUID is not empty, else
@@ -48,7 +42,7 @@ fn collapsed(value: &str) -> String {
 pub fn library_device_key(name: &str, guid: &str) -> String {
     let stored = stored_guid_key(guid);
     let basis = if stored.is_empty() {
-        format!("name:{}", collapsed(name))
+        format!("name:{}", crate::naming::clean_lower(name))
     } else {
         stored
     };

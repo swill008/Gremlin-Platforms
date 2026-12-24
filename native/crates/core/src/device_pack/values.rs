@@ -57,7 +57,7 @@ pub(super) fn py_int_strict(v: &Value) -> Result<i64, String> {
 
 /// `" ".join(text.split())`.
 pub(super) fn collapse(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::naming::clean(text)
 }
 
 pub(super) fn object(v: Option<&Value>) -> Option<&Doc> {
@@ -101,7 +101,7 @@ pub fn module_text(doc: &Doc) -> String {
 
 #[cfg(test)]
 mod strict_tests {
-    use super::py_int_strict;
+    use super::{collapse, py_int_strict};
     use serde_json::json;
 
     /// A null (or other non-number, non-text) value says "a value", not "the number null".
@@ -118,5 +118,14 @@ mod strict_tests {
             py_int_strict(&json!("x1")).unwrap_err(),
             "the number 'x1' in the file isn't a whole number"
         );
+    }
+
+    /// 02 S151: the squeeze is the naming rule's (`naming::clean`), so a device name written
+    /// into a pack is trimmed and its runs of white space become one space.
+    #[test]
+    fn collapse_is_the_naming_rule() {
+        assert_eq!(collapse(" A  B "), "A B");
+        assert_eq!(collapse("\tA \u{a0}\n B"), "A B");
+        assert_eq!(collapse("   "), "");
     }
 }

@@ -201,7 +201,7 @@ fn text_of(v: Option<&Value>) -> String {
 
 /// `" ".join(text.split())`.
 fn collapsed(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    gremlin_core::naming::clean(text)
 }
 
 /// The text of an error as Python's `str(exc)` says it: a program error (`GremlinError` and
