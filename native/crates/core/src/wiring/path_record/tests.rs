@@ -1302,6 +1302,8 @@ fn an_observer_of_a_second_list_never_hears_the_run() {
     run_list.add(Arc::clone(&runs) as Arc<dyn RunObserver>);
     preview.process_event(button(OWN, 1, true));
     preview.stop();
+    // (The `runs` checks below hold on any code, as nothing reports to that fresh list: the
+    // pointer checks at the end are what prove Preview never reports to the program-wide list.)
     // And a Run on another stick is never heard by the wiring's own list.
     let watched = profile(
         WATCHED,

@@ -730,7 +730,7 @@ pub(crate) fn describe_input(
     profile: &Profile,
     device_guid: &str,
     input_type: InputType,
-    identifier: InputId,
+    identifier: impl std::fmt::Display,
     mode: &str,
 ) -> String {
     let device = device_name(profile, device_guid);

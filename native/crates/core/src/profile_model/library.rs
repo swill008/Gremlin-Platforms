@@ -175,13 +175,12 @@ impl ProfileModel {
 
 /// Where a start's input is, for the person reading a load warning: the Run's own words for it
 /// (`wiring::describe_input`), e.g. "T.16000M axis 1 (Default)" or "Keyboard key (28, True)
-/// (Default)". Empty for an input number the Run can't read (its build refuses the profile).
+/// (Default)". An input number the Run can't read (its build refuses the profile) is named as
+/// stored.
 fn start_place(doc: &Profile, input: &Input, input_type: InputType) -> String {
-    InputId::parse(input_type, &input.input_id).map_or_else(
-        |_| String::new(),
-        |identifier| {
-            let device = normalize_guid(&input.device_id);
-            describe_input(doc, &device, input_type, identifier, &input.mode)
-        },
-    )
+    let device = normalize_guid(&input.device_id);
+    match InputId::parse(input_type, &input.input_id) {
+        Ok(identifier) => describe_input(doc, &device, input_type, identifier, &input.mode),
+        Err(_) => describe_input(doc, &device, input_type, &input.input_id, &input.mode),
+    }
 }
