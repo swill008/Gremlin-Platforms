@@ -171,7 +171,7 @@ fn arm(ctx: &ActionContext<'_>, from: BoxIndex, event: Event, value: Value, left
 
 impl Action for Rounds {
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
-        if value.current == InputValue::Button(true) && ctx.arrival().round == 0 {
+        if value.current == InputValue::Button(true) && ctx.arrival().round.is_none() {
             arm(ctx, ctx.current_box(), event.clone(), *value, ROUNDS);
         }
         true
@@ -497,12 +497,21 @@ fn own_on_input_thread(
     p: &Profile,
     own: &Arc<Observers>,
 ) -> (Arc<Mutex<Wiring>>, VirtualClock, InputThread<u32>) {
+    own_on_input_thread_with(p, own, &factory())
+}
+
+/// [`own_on_input_thread`] with these builders.
+fn own_on_input_thread_with(
+    p: &Profile,
+    own: &Arc<Observers>,
+    f: &ActionFactory,
+) -> (Arc<Mutex<Wiring>>, VirtualClock, InputThread<u32>) {
     let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
     let t: InputThread<u32> = InputThread::new(Arc::new(clock.clone()));
     t.start().unwrap();
     let mut w = Wiring::build_with_observers(
         p,
-        &factory(),
+        f,
         LogicalDevice::default(),
         ObserverSet::Own(Arc::clone(own)),
     )
@@ -1369,3 +1378,6 @@ fn a_path_observer_with_an_axis_rate_gets_one_record_per_window_and_the_last_val
     );
     assert!(t.stop(LONG).unwrap());
 }
+
+mod axis_window;
+mod wait_rounds;

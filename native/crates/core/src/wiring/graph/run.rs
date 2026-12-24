@@ -15,7 +15,7 @@ use crate::event::{Event, InputValue, ModeType, Value};
 use crate::log::panic_text;
 use crate::output::Outputs;
 use crate::wiring::actions::{is_end_value, Explain};
-use crate::wiring::context::{ActionContext, ActionProperty, Arrival, BoxIndex};
+use crate::wiring::context::{ActionContext, ActionProperty, Arrival, BoxIndex, WaitRound};
 use crate::wiring::path_record::{self, Reason};
 use crate::wiring::runtime::Dispatch;
 
@@ -73,7 +73,7 @@ impl Dispatch {
         value: &Value,
         properties: &[ActionProperty],
         walk: &Walk,
-        round: u32,
+        round: Option<WaitRound>,
         live: bool,
     ) -> bool {
         let Some(links) = self.boxes.get(from.0 as usize).and_then(|b| b.links(point)) else {
@@ -125,7 +125,7 @@ impl Dispatch {
         };
         if b.kind != WAIT {
             return self.emit_point(
-                outputs, from, point, event, value, properties, walk, 0, live,
+                outputs, from, point, event, value, properties, walk, None, live,
             );
         }
         let round = if b.loops_back() && !is_end_value(value.current, false) {
@@ -135,7 +135,7 @@ impl Dispatch {
             None
         };
         let builder = self.later_record(event, round);
-        let round = round.unwrap_or(0);
+        let round = round.map(|n| WaitRound { of: from, n });
         let before = std::mem::replace(&mut self.recording, builder.is_some());
         let acted = match builder {
             None => self.emit_point(
@@ -233,8 +233,11 @@ impl Dispatch {
             self.run_scope.clock().monotonic()
         });
         // A fresh arrival that a Wait box acts on while no loop of it runs starts its count
-        // again; one that came round the loop, or meets a running loop, keeps it (16 S108).
-        let fresh = is_wait && arrival.round == 0 && !action.waits_for_end();
+        // again; one that came round its own loop, or meets a running loop, keeps it (16 S108).
+        // A round of another Wait box's loop is a fresh arrival here: each box counts its own.
+        let fresh = is_wait
+            && arrival.round.is_none_or(|round| round.of != index)
+            && !action.waits_for_end();
         let path = self.ld_path.clone();
         let outcome = {
             let mut ctx = ActionContext {
@@ -322,15 +325,17 @@ impl Dispatch {
     /// [`ActionContext::reset_point`]: each box the connections leaving `point` of `from` reach,
     /// and the boxes after them, is reset ([`Action::reset`](crate::wiring::Action::reset)) once,
     /// in connection order (05 S145). A box left out and an unknown box are skipped, and so is
-    /// what lies only past them; so is `from` itself (a loop back to it).
+    /// what lies only past them. So is a box that leads back to `from`, with what lies only past
+    /// it: it is part of a loop `from` sits in (a Wait loop through a Condition), which goes on.
     pub(in crate::wiring) fn reset_from(&mut self, from: BoxIndex, point: &str) {
         let Some(links) = self.boxes.get(from.0 as usize).and_then(|b| b.links(point)) else {
             return;
         };
+        let around = self.leading_to(from);
         let mut seen: HashSet<BoxIndex> = HashSet::new();
         let mut stack: Vec<BoxIndex> = links.iter().rev().filter_map(|l| l.to).collect();
         while let Some(index) = stack.pop() {
-            if index == from || !seen.insert(index) {
+            if around.contains(&index) || !seen.insert(index) {
                 continue;
             }
             let Some(slot) = self.boxes.get_mut(index.0 as usize) else {
@@ -349,6 +354,33 @@ impl Dispatch {
                 .flat_map(|p| p.links.iter().rev().filter_map(|l| l.to));
             stack.extend(next);
         }
+    }
+
+    /// `to` and each box whose connections lead to it, at once or through other boxes. A box
+    /// left out or of an unknown kind passes nothing on, so no way through one counts (16 S5).
+    fn leading_to(&self, to: BoxIndex) -> HashSet<BoxIndex> {
+        let mut before: Vec<Vec<BoxIndex>> = vec![Vec::new(); self.boxes.len()];
+        for (i, b) in self.boxes.iter().enumerate() {
+            if b.passes_nothing_on() {
+                continue;
+            }
+            let from = BoxIndex(u32::try_from(i).unwrap_or(u32::MAX));
+            for link in b.points.iter().flat_map(|p| p.links.iter()) {
+                if let Some(slot) = link.to.and_then(|t| before.get_mut(t.0 as usize)) {
+                    slot.push(from);
+                }
+            }
+        }
+        let mut found = HashSet::from([to]);
+        let mut stack = vec![to];
+        while let Some(index) = stack.pop() {
+            for &b in before.get(index.0 as usize).into_iter().flatten() {
+                if found.insert(b) {
+                    stack.push(b);
+                }
+            }
+        }
+        found
     }
 
     /// The unplug (05 S105): from a start, the first box on each way that reads an axis of the
