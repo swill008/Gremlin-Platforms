@@ -494,7 +494,7 @@ ColumnLayout {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 ToolTip.visible: containsMouse
-                ToolTip.text: "Controls to trace (click to open, or drag)"
+                ToolTip.text: "Controls to trace (select to open, or drag)"
                 onPressed: (mouse) => { _from = mouse.x }
                 onPositionChanged: (mouse) => {
                     if (!pressed || mouse.x - _from < Style.dp(12))

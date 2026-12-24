@@ -618,3 +618,20 @@ pub fn main_layout(available: &std::collections::BTreeSet<Key>) -> Vec<Section> 
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::entry_title;
+    use crate::options_window::OLD_TITLES;
+
+    /// `OLD_TITLES` names the label the row shows now; renaming the row again without the table
+    /// would leave the old words finding nothing.
+    #[test]
+    fn the_old_title_of_refresh_axes_points_at_the_title_shown_now() {
+        let now = entry_title("refresh-axis-on-activation", "");
+        assert_eq!(now, "Refresh axes when the profile starts");
+        assert!(OLD_TITLES
+            .iter()
+            .any(|(old, new)| *old == "Refresh axes when Run starts" && *new == now));
+    }
+}

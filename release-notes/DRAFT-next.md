@@ -54,7 +54,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Save Diagnostics shows its file list at once.** Only the privacy check waits, with a spinner, a progress bar and a line saying the list above is ready. Each file is checked once, so selecting or clearing a file only checks what is new.
 
-- **Save Diagnostics is one tree.** Each part (Logs, Settings, Devices, Module files, Device exports, History and more) is a row, and its files are inside it. Select or clear any file, or use **All** and **None**. **Suggested** leaves out older log copies, unless the last run didn't end cleanly. Then the previous run's copies are selected too. It also selects the window screenshots. The dialog opens on **Suggested**, and the button's blue edge shows while your choices match it.
+- **Save Diagnostics is one tree.** Each part (Logs, Settings, Devices, Module files, Device exports, History and more) is a row, and its files are inside it. Select or clear any file, or use **All** and **None**. **Suggested** leaves out older log copies, unless the program didn't end cleanly last time. Then the older copies are selected too. It also selects the window screenshots. The dialog opens on **Suggested**, and the button's blue edge shows while your choices match it.
 
 - **Describe your issue in Save Diagnostics.** The text box **Please describe your issue here** is written at the top of README.txt.
 
@@ -62,7 +62,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Trace for N minutes watches more.** During the countdown the Path, User actions and System rows are on too. So are the devices selected on the Trace tab, or every plugged-in device when none is selected. The countdown never selects an unplugged device. Your own selections are put back afterwards.
 
-- **The saved zip's real size shows in the dialog,** so you can see it fits one upload. The device exports keep their pictures.
+- **The saved zip's real size shows in the dialog,** so you can see it fits one upload. The device exports keep their device images.
 
 - **Show Zip File.** After saving, this button next to "Diagnostics saved to…" opens File Explorer with the zip selected.
 
@@ -88,9 +88,9 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **The Trace tab is live.** Every change to the trace settings shows at once, including changes made through the control calls or by the Save Diagnostics countdown.
 
-- **Unplugged devices show in the Trace tab.** A device that is not plugged in but still has trace settings is listed under the plugged-in ones, grayed out, with a "not plugged in" chip. Its checkboxes can be cleared. When all are cleared, the device leaves the list, and a tooltip gives when it was last seen.
+- **Unplugged devices show in the Trace tab.** A device that is not plugged in but still has trace settings is listed under the plugged-in ones, grayed out, with a "Not connected" chip. Its checkboxes can be cleared. When all are cleared, the device leaves the list, and a tooltip gives when it was last seen.
 
-- **The State lines are folded.** When tracing starts, its block of about 25 lines shows as one line, "State (N lines)", that opens on a click. trace.log keeps every line.
+- **The State lines are folded.** When tracing starts, its block of about 25 lines shows as one line, "State (N lines)", that opens when you select it. trace.log keeps every line.
 
 - **One count of selected devices.** The trace snapshot and the status bar give the same count, for example "0 plugged in · 1 not plugged in", and the snapshot line reads "Selected on the Trace tab: ...".
 

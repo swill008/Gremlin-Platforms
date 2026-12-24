@@ -206,7 +206,7 @@ Rectangle {
                                 onClicked: _panel.runAction("liveLog.trace.toggleOpen", {row: _row.rowKey})
                             }
                         }
-                        // "not plugged in" beside a device that isn't (its tip says when it
+                        // "Not connected" beside a device that isn't (its tip says when it
                         // was last seen).
                         Rectangle {
                             objectName: "traceUnpluggedChip"
@@ -219,7 +219,7 @@ Rectangle {
                             Label {
                                 id: _chipText
                                 anchors.centerIn: parent
-                                text: "not plugged in"
+                                text: "Not connected"
                                 color: Style.noteText
                                 font.pixelSize: Style.dp(11)
                             }
