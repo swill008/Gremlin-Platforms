@@ -170,8 +170,12 @@ impl Setup {
         let mut modes: Vec<(String, Vec<String>)> = Vec::new();
         let mut actions: Vec<String> = Vec::new();
         for Bind(mode, kind, number, acts) in &self.binds {
-            let root = id();
-            let mut below = String::new();
+            let start = id();
+            // The start's connections, and each box's: a curve passes its value on, so the
+            // boxes after it connect from its out point (16 S17), as the update makes them.
+            let mut from_start = String::new();
+            let mut boxes: Vec<(String, &str, String, String)> = Vec::new();
+            let mut from: Option<usize> = None;
             for (tag, inside) in acts {
                 let own = id();
                 let inside = if seed == 0 {
@@ -179,19 +183,26 @@ impl Setup {
                 } else {
                     inside.replace("<value>40</value>", "<value>+40</value>")
                 };
-                actions.push(format!(
-                    "<action id=\"{own}\" type=\"{tag}\">{inside}</action>"
-                ));
-                below.push_str(&format!("<action-id>{own}</action-id>"));
+                match from {
+                    None => from_start.push_str(&format!("<connect id=\"c-{own}\" to=\"{own}\"/>")),
+                    Some(at) => boxes[at].3.push_str(&format!(
+                        "<connect id=\"c-{own}\" point=\"out\" to=\"{own}\"/>"
+                    )),
+                }
+                if matches!(*tag, "axis-sensitivity" | "response-curve") {
+                    from = Some(boxes.len());
+                }
+                boxes.push((own, *tag, inside, String::new()));
             }
-            actions.push(format!(
-                "<action id=\"{root}\" type=\"root\"><actions>{below}</actions></action>"
-            ));
+            for (own, tag, inside, connects) in boxes {
+                actions.push(format!(
+                    "<action id=\"{own}\" type=\"{tag}\">{inside}{connects}</action>"
+                ));
+            }
             let block = format!(
                 "<input><device-id>{OWN}</device-id><input-type>{kind}</input-type>\
-                 <mode>{mode}</mode><input-id>{number}</input-id><action-configuration>\
-                 <root-action>{root}</root-action><behavior>{kind}</behavior>\
-                 </action-configuration></input>"
+                 <mode>{mode}</mode><input-id>{number}</input-id><binding id=\"{start}\">\
+                 <behavior>{kind}</behavior>{from_start}</binding></input>"
             );
             match modes.iter_mut().find(|(name, _)| name == mode) {
                 Some((_, blocks)) => blocks.push(block),
@@ -801,11 +812,12 @@ fn a_label_knows_its_controls_place() {
     );
 }
 
-/// An action that holds itself (a file from somebody else) is left out, not followed forever.
+/// A box connected to itself (a file from somebody else: a loop without a Wait box) is read
+/// once, not followed forever (06 S200).
 #[test]
-fn a_loop_of_actions_is_left_out() {
+fn a_loop_of_boxes_is_read_once() {
     let mut one = setup();
-    let itself = "<actions><action-id>33333333-3333-4333-8333-000000000002</action-id></actions>";
+    let itself = "<connect id=\"loop\" point=\"1\" to=\"33333333-3333-4333-8333-000000000002\"/>";
     one.binds = vec![Bind(
         "Default",
         "button",

@@ -2,10 +2,15 @@
 
 //! What the control pages say about a binding (with the
 //! row summary of the Sensitivity shape, 05 S14, S43, S121, S142, S155-S160): an
-//! action's type label and destination, the leaves of a binding (walking through the
-//! wrappers), one row per binding of an input, the bindings' Notes, whether a binding is one
-//! plain map, the Type box's names, and the Sensitivity window's pieces recognised on an
-//! axis binding.
+//! action's type label and destination, the leaves of a binding (walking through the boxes
+//! that only route), one row per binding of an input, the bindings' Notes, whether a binding
+//! is one plain map, the Type box's names, the Sensitivity window's pieces recognised on an
+//! axis binding, the rows' small paths ([`row_paths`], 16 S116-S122) and the gates of a path
+//! ([`gates`], 16 S70-S75).
+//!
+//! A binding is a start (`<binding id>`, the control's box) and the boxes its connections
+//! reach (16 S1, S2); every walk goes through [`FlowGraph`], the one walker, with its
+//! seen-set (06 S200). What a kind does comes from the registry ([`action_registry`]).
 //!
 //! Over the open profile's document (`profile_xml::Profile`, held by the app's profile
 //! owner) and what the program knows (`usages::UsageFacts`); the destinations are
@@ -13,13 +18,28 @@
 //! (`editing_locked`, `run_scope.running()`) is the run state's: the profile owner's env
 //! answers it.
 
+mod gates;
+mod path;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod tests_paths;
+
+use std::collections::{HashMap, HashSet};
+
+use crate::action_registry::{self, Heading, Points};
 use crate::event::InputType;
+use crate::flow::{FlowGraph, OUT};
 use crate::modules::{guid_key, UUID_OSC};
 use crate::profile_model::normalize_uuid;
-use crate::profile_xml::{Element, Input, Profile};
+use crate::profile_xml::{Binding, Element, Input, Profile};
 use crate::references::{input_to_ui_string, IdKey};
 use crate::usages::actions::{label_of, prop, prop_bool, prop_int, prop_type, tag_of};
-use crate::usages::{children_of, UsageFacts};
+use crate::usages::UsageFacts;
+
+pub use gates::{gates, gates_in, GateText, Gates};
+pub use path::{row_paths, PathBranch, PathTag, RowPaths, SmallPath};
 
 /// One action of an input: (tag, type label, destination).
 pub type Leaf = (String, String, String);
@@ -44,10 +64,8 @@ const TYPE_FILTERS: [(&str, &str); 8] = [
     ("other", ""),
 ];
 
-/// `action_name(tag)`: the plugin's name for an action tag, or the tag.
-pub fn action_name(tag: &str) -> String {
-    crate::health::action_name(tag)
-}
+/// The kind of a box that only holds a text: it does nothing, so it is no leaf.
+const NOTE_BOX: &str = "description";
 
 /// `type_filter_names()`: the Type box's entries, in order.
 pub fn type_filter_names() -> Vec<String> {
@@ -56,7 +74,7 @@ pub fn type_filter_names() -> Vec<String> {
         .map(|(key, tag)| match *key {
             "all" => "All types".to_owned(),
             "other" => "Other".to_owned(),
-            _ => action_name(tag),
+            _ => action_registry::shown_name(tag),
         })
         .collect()
 }
@@ -66,17 +84,293 @@ pub fn summarize_action(facts: &dyn UsageFacts, action: &Element) -> (String, St
     crate::usages::actions::summarize(facts, action)
 }
 
-/// `collect_leaves(action)`: (tag, type label, destination) of the actions that act,
-/// walking through the wrappers.
-pub fn collect_leaves(facts: &dyn UsageFacts, profile: &Profile, action: &Element) -> Vec<Leaf> {
-    let mut out = Vec::new();
-    crate::usages::collect_leaves(facts, profile, action, &mut out);
-    out
+/// A profile read for its bindings: its graph and its boxes by id, made once, so a page of
+/// rows or a whole configuration is read in one pass.
+pub struct SummaryView<'a> {
+    profile: &'a Profile,
+    graph: FlowGraph,
+    /// Every box by its id as written and as [`normalize_uuid`] spells it.
+    boxes: HashMap<String, &'a Element>,
 }
 
-/// The library action a binding's `root-action` names (a lookup by id).
+impl<'a> SummaryView<'a> {
+    pub fn of(profile: &'a Profile) -> Self {
+        let mut boxes: HashMap<String, &'a Element> = HashMap::new();
+        for element in &profile.library {
+            let Some(id) = element.attribute("id") else {
+                continue;
+            };
+            boxes.entry(id.to_owned()).or_insert(element);
+            boxes.entry(normalize_uuid(id)).or_insert(element);
+        }
+        Self {
+            profile,
+            graph: FlowGraph::of(profile),
+            boxes,
+        }
+    }
+
+    pub fn profile(&self) -> &'a Profile {
+        self.profile
+    }
+
+    pub fn graph(&self) -> &FlowGraph {
+        &self.graph
+    }
+
+    /// The box with this id (any spelling).
+    pub fn box_of(&self, id: &str) -> Option<&'a Element> {
+        self.boxes
+            .get(id)
+            .or_else(|| self.boxes.get(&normalize_uuid(id)))
+            .copied()
+    }
+
+    /// The boxes the connections leaving `point` of `from` lead to, lowest number first.
+    fn out_boxes(&self, from: &str, point: &str) -> Vec<&'a Element> {
+        let out = self.graph.out(from, point);
+        out.iter().filter_map(|c| self.box_of(&c.to)).collect()
+    }
+
+    /// The boxes a start's connections lead to, in their order.
+    fn start_boxes(&self, start: &Binding) -> Vec<&'a Element> {
+        self.out_boxes(&start.id, OUT)
+    }
+
+    /// The leaves reached from these starts or boxes (a box in `from` counts), each once, in
+    /// the order a press first reaches them (16 S19). A box that only routes (a timing or
+    /// logic box with points, 16 S18) and a note box are walked through; a value changer
+    /// (16 S17) is a leaf and is walked through; any other box is a leaf that ends the walk,
+    /// as an action with lists inside it did before.
+    pub fn leaves_from(&self, from: &[&str]) -> Vec<&'a Element> {
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut found = Vec::new();
+        let mut stack: Vec<String> = from.iter().rev().map(|id| (*id).to_owned()).collect();
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            let walk_on = match (self.graph.kind(&id), self.box_of(&id)) {
+                (Some(kind), Some(element)) => {
+                    let (leaf, on) = leaf_rule(kind);
+                    if leaf {
+                        found.push(element);
+                    }
+                    on
+                }
+                // A start (or an id no box has: its connections lead nowhere).
+                _ => true,
+            };
+            if walk_on {
+                for connection in self.graph.outs(&id).into_iter().rev() {
+                    if !seen.contains(&connection.to) {
+                        stack.push(connection.to.clone());
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// (tag, type label, destination) of the leaves reached from `from`.
+    pub fn leaves(&self, facts: &dyn UsageFacts, from: &[&str]) -> Vec<Leaf> {
+        self.leaves_from(from)
+            .into_iter()
+            .map(|leaf| {
+                let (label, dest) = summarize_action(facts, leaf);
+                (tag_of(leaf).to_owned(), label, dest)
+            })
+            .collect()
+    }
+
+    /// One row per binding (index, type label, destination). The Sensitivity window's pieces
+    /// give the row's detail, then where the binding's other actions go (05 S160).
+    pub fn sequences_for_item(
+        &self,
+        facts: &dyn UsageFacts,
+        item: &Input,
+        input_name: InputName<'_>,
+    ) -> Vec<SequenceRow> {
+        let mut out: Vec<SequenceRow> = Vec::new();
+        for (index, start) in item.bindings.iter().enumerate() {
+            let leaves = self.leaves(facts, &[start.id.as_str()]);
+            match leaves.as_slice() {
+                [(_, label, dest)] => out.push((index, label.clone(), dest.clone())),
+                [] => {
+                    let first = self.start_boxes(start).first().map(|k| label_of(k));
+                    let label = first
+                        .filter(|l| !l.is_empty())
+                        .unwrap_or_else(|| "No actions".to_owned());
+                    out.push((index, label, "No actions".to_owned()));
+                    continue;
+                }
+                many => {
+                    let dest: Vec<&str> = many
+                        .iter()
+                        .map(|(_, _, d)| d.as_str())
+                        .filter(|d| !d.is_empty())
+                        .collect();
+                    out.push((index, format!("{} actions", many.len()), dest.join(", ")));
+                }
+            }
+            let Some(found) = self.recognise(facts, start, input_name) else {
+                continue;
+            };
+            let shaped = summary_of(&found);
+            let dests: Vec<String> = self
+                .leaves(facts, &found.after_ids())
+                .into_iter()
+                .map(|(_, _, d)| d)
+                .filter(|d| !d.is_empty())
+                .collect();
+            let detail = if dests.is_empty() {
+                shaped
+            } else {
+                format!("{shaped} \u{b7} {}", dests.join(", "))
+            };
+            if let Some(last) = out.last_mut() {
+                last.2 = detail;
+            }
+        }
+        out
+    }
+
+    /// Every action of every binding of an input, in the words of `sequences_for_item`; a
+    /// binding with nothing that acts is one row.
+    pub fn item_does(
+        &self,
+        facts: &dyn UsageFacts,
+        item: &Input,
+        input_name: InputName<'_>,
+    ) -> Vec<Does> {
+        let mut out: Vec<Does> = Vec::new();
+        for start in &item.bindings {
+            let (leaves, mut shape) = match self.recognise(facts, start, input_name) {
+                Some(found) => (self.leaves_from(&found.after_ids()), summary_of(&found)),
+                None => (self.leaves_from(&[start.id.as_str()]), String::new()),
+            };
+            if leaves.is_empty() {
+                let action = if shape.is_empty() {
+                    "No actions".to_owned()
+                } else {
+                    shape
+                };
+                out.push(Does {
+                    action,
+                    ..Does::default()
+                });
+                continue;
+            }
+            for leaf in leaves {
+                let (action, output) = summarize_action(facts, leaf);
+                out.push(Does {
+                    output: if output == action {
+                        String::new()
+                    } else {
+                        output
+                    },
+                    action,
+                    shape: std::mem::take(&mut shape),
+                    unlinked: crate::usages::actions::unlinked(leaf).is_some(),
+                });
+            }
+        }
+        out
+    }
+
+    /// `recognise(binding)`: the window's pieces on an axis binding (05 S157): its first
+    /// connection goes to an Axis Sensitivity or a Response Curve, or to a Condition with one
+    /// stick-button or key test whose true and false points each have one connection to an
+    /// Axis Sensitivity or a Response Curve. None when the binding starts with neither.
+    pub fn recognise(
+        &self,
+        facts: &dyn UsageFacts,
+        start: &Binding,
+        input_name: InputName<'_>,
+    ) -> Option<Shape<'a>> {
+        let starts = self.start_boxes(start);
+        let (&first, beside) = starts.split_first()?;
+        let beside = beside.to_vec();
+        if let Some(normal_kind) = kind(first) {
+            return Some(Shape {
+                normal: first,
+                precision: None,
+                normal_kind,
+                precision_kind: None,
+                condition: None,
+                condition_input: None,
+                others: self.out_boxes(box_id(first), OUT),
+                beside,
+            });
+        }
+        if tag_of(first) != "condition" {
+            return None;
+        }
+        let conditions = kept_conditions(first);
+        let [condition] = conditions.as_slice() else {
+            return None;
+        };
+        let tested = button_test(facts, condition, input_name);
+        let precision = self.single_curve(first, "true");
+        let normal = self.single_curve(first, "false");
+        let (Some(tested), Some(precision), Some(normal)) = (tested, precision, normal) else {
+            return None;
+        };
+        // The outputs both curves send to, each once (they run once, 05 S80a).
+        let mut others = self.out_boxes(box_id(normal), OUT);
+        for output in self.out_boxes(box_id(precision), OUT) {
+            if !others.iter().any(|o| std::ptr::eq(*o, output)) {
+                others.push(output);
+            }
+        }
+        Some(Shape {
+            normal,
+            precision: Some(precision),
+            normal_kind: kind(normal)?,
+            precision_kind: kind(precision),
+            condition: Some(first),
+            condition_input: Some(tested),
+            others,
+            beside,
+        })
+    }
+
+    /// `_single_curve`: the one Axis Sensitivity or Response Curve a Condition's `point` has
+    /// one connection to.
+    fn single_curve(&self, condition: &Element, point: &str) -> Option<&'a Element> {
+        let found = self.out_boxes(box_id(condition), point);
+        let [action] = found.as_slice() else {
+            return None;
+        };
+        kind(action).map(|_| *action)
+    }
+}
+
+/// (it is a leaf, the walk goes on past it) for a box of this kind.
+fn leaf_rule(kind: &str) -> (bool, bool) {
+    if kind == NOTE_BOX {
+        return (false, true);
+    }
+    let Some(declared) = action_registry::get(kind) else {
+        // A kind this program doesn't know carries nothing on (16 S5).
+        return (true, false);
+    };
+    let routes =
+        declared.heading == Heading::LogicAndTiming && !matches!(declared.points, Points::None);
+    if routes {
+        (false, true)
+    } else {
+        (true, declared.changes_value)
+    }
+}
+
+fn box_id(element: &Element) -> &str {
+    element.attribute("id").unwrap_or_default()
+}
+
+/// The box a connection names (a loaded profile has one spelling of every id: the other
+/// spellings are looked for after it).
 fn find_action<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
-    // A loaded profile has one spelling of every id: the other ones are looked for after it.
     profile.action(id).or_else(|| {
         let wanted = normalize_uuid(id);
         profile.library.iter().find(|a| {
@@ -86,71 +380,20 @@ fn find_action<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
     })
 }
 
-fn roots<'a>(profile: &'a Profile, item: &'a Input) -> impl Iterator<Item = Option<&'a Element>> {
-    item.bindings
-        .iter()
-        .map(move |b| find_action(profile, &b.root_action))
+/// `collect_leaves(id)`: (tag, type label, destination) of the leaves reached from a start or
+/// a box (the box counts), walking through the boxes that route.
+pub fn collect_leaves(facts: &dyn UsageFacts, profile: &Profile, from: &str) -> Vec<Leaf> {
+    SummaryView::of(profile).leaves(facts, &[from])
 }
 
-/// `sequences_for_item(item)`: one row per binding (index, type label, destination). The
-/// Sensitivity window's pieces give the row's detail, then where the binding's other
-/// actions go (05 S160).
+/// `sequences_for_item(item)`: one row per binding (index, type label, destination).
 pub fn sequences_for_item(
     facts: &dyn UsageFacts,
     profile: &Profile,
     item: &Input,
     input_name: InputName<'_>,
 ) -> Vec<SequenceRow> {
-    let mut out: Vec<SequenceRow> = Vec::new();
-    for (index, root) in roots(profile, item).enumerate() {
-        let leaves = root.map_or_else(Vec::new, |r| collect_leaves(facts, profile, r));
-        match leaves.as_slice() {
-            [(_, label, dest)] => out.push((index, label.clone(), dest.clone())),
-            [] => {
-                let kids = root.map_or_else(Vec::new, |r| children_of(profile, r));
-                let label = kids.first().map(|k| label_of(k)).unwrap_or_default();
-                let label = if label.is_empty() {
-                    "No actions".to_owned()
-                } else {
-                    label
-                };
-                out.push((index, label, "No actions".to_owned()));
-                continue;
-            }
-            many => {
-                let dest: Vec<&str> = many
-                    .iter()
-                    .map(|(_, _, d)| d.as_str())
-                    .filter(|d| !d.is_empty())
-                    .collect();
-                out.push((index, format!("{} actions", many.len()), dest.join(", ")));
-            }
-        }
-        let Some(root) = root else { continue };
-        let shaped = shape_summary(facts, profile, root, input_name);
-        if shaped.is_empty() {
-            continue;
-        }
-        let Some(found) = recognise(facts, profile, root, input_name) else {
-            continue;
-        };
-        let dests: Vec<String> = found
-            .others
-            .iter()
-            .flat_map(|other| collect_leaves(facts, profile, other))
-            .map(|(_, _, d)| d)
-            .filter(|d| !d.is_empty())
-            .collect();
-        let detail = if dests.is_empty() {
-            shaped
-        } else {
-            format!("{shaped} \u{b7} {}", dests.join(", "))
-        };
-        if let Some(last) = out.last_mut() {
-            last.2 = detail;
-        }
-    }
-    out
+    SummaryView::of(profile).sequences_for_item(facts, item, input_name)
 }
 
 /// One action of an input, as the Device Library's Bindings tab lists it (10 S79).
@@ -165,82 +408,30 @@ pub struct Does {
     pub unlinked: bool,
 }
 
-/// Every action of every binding of an input, in the words of `sequences_for_item`; a binding
-/// with nothing that acts is one row.
+/// Every action of every binding of an input ([`SummaryView::item_does`]).
 pub fn item_does(
     facts: &dyn UsageFacts,
     profile: &Profile,
     item: &Input,
     input_name: InputName<'_>,
 ) -> Vec<Does> {
-    let mut out: Vec<Does> = Vec::new();
-    for root in roots(profile, item) {
-        let mut leaves: Vec<&Element> = Vec::new();
-        let mut shape = String::new();
-        if let Some(root) = root {
-            match recognise(facts, profile, root, input_name) {
-                Some(found) => {
-                    shape = shape_summary(facts, profile, root, input_name);
-                    for other in found.others {
-                        crate::usages::leaf_actions(profile, other, &mut leaves);
-                    }
-                }
-                None => crate::usages::leaf_actions(profile, root, &mut leaves),
-            }
-        }
-        if leaves.is_empty() {
-            let action = if shape.is_empty() {
-                "No actions".to_owned()
-            } else {
-                shape
-            };
-            out.push(Does {
-                action,
-                ..Does::default()
-            });
-            continue;
-        }
-        for leaf in leaves {
-            let (action, output) = summarize_action(facts, leaf);
-            out.push(Does {
-                output: if output == action {
-                    String::new()
-                } else {
-                    output
-                },
-                action,
-                shape: std::mem::take(&mut shape),
-                unlinked: crate::usages::actions::unlinked(leaf).is_some(),
-            });
-        }
-    }
-    out
+    SummaryView::of(profile).item_does(facts, item, input_name)
 }
 
-/// `binding_note(binding)`: the binding's Note (its root action's label), "" when none was
-/// given (a new binding's root keeps the plugin name, "Root").
-pub fn binding_note(root: Option<&Element>) -> String {
-    let Some(root) = root else {
-        return String::new();
-    };
-    let text = prop(root, "action-label").unwrap_or_default();
-    let text = crate::pytext::strip(&text).to_owned();
-    if text == label_of(root) {
-        String::new()
-    } else {
-        text
-    }
+/// `binding_note(binding)`: the binding's Note, "" when none was given.
+pub fn binding_note(binding: Option<&Binding>) -> String {
+    binding.map_or_else(String::new, |b| crate::pytext::strip(&b.note).to_owned())
 }
 
 /// `item_note(item, indices)`: the Notes of an input's bindings (only those in `indices`,
 /// when given), each once, ", "-joined.
-pub fn item_note(profile: &Profile, item: &Input, indices: Option<&[usize]>) -> String {
+pub fn item_note(_profile: &Profile, item: &Input, indices: Option<&[usize]>) -> String {
     let mut notes: Vec<String> = Vec::new();
-    for (index, root) in roots(profile, item).enumerate() {
+    for (index, start) in item.bindings.iter().enumerate() {
         if indices.is_some_and(|wanted| !wanted.contains(&index)) {
             continue;
         }
-        let note = binding_note(root);
+        let note = binding_note(Some(start));
         if !note.is_empty() && !notes.contains(&note) {
             notes.push(note);
         }
@@ -249,51 +440,44 @@ pub fn item_note(profile: &Profile, item: &Input, indices: Option<&[usize]>) -> 
 }
 
 /// `sequence_is_simple(item, index)`: the binding is empty or one plain map (vJoy,
-/// keyboard, mouse) with nothing inside it; an index out of range is simple.
+/// keyboard, mouse) with nothing after it; an index out of range is simple.
 pub fn sequence_is_simple(profile: &Profile, item: &Input, index: i64) -> bool {
-    let Some(binding) = usize::try_from(index)
+    let Some(start) = usize::try_from(index)
         .ok()
         .and_then(|i| item.bindings.get(i))
     else {
         return true;
     };
-    let Some(root) = find_action(profile, &binding.root_action) else {
-        return true;
-    };
-    let kids = children_of(profile, root);
-    match kids.as_slice() {
+    match start.connections.as_slice() {
         [] => true,
-        [kid] => {
+        [only] => find_action(profile, &only.to).is_some_and(|kid| {
             matches!(
                 tag_of(kid),
                 "map-to-vjoy" | "map-to-keyboard" | "map-to-mouse"
-            ) && children_of(profile, kid).is_empty()
-        }
+            ) && crate::flow::connections_of(kid).is_empty()
+        }),
         _ => false,
     }
 }
 
-/// The Device Bindings page's `sequence_leaves`: `collect_leaves(sequences[index].root_action)`
-/// of one binding; `[]` when it has no root action, `None` where there is no binding
-/// (no binding at `index`).
+/// The Device Bindings page's `sequence_leaves`: the leaves of one binding; `None` where
+/// there is no binding at `index`.
 pub fn binding_leaves(
     facts: &dyn UsageFacts,
     profile: &Profile,
     item: &Input,
     index: usize,
 ) -> Option<Vec<Leaf>> {
-    let binding = item.bindings.get(index)?;
-    Some(
-        find_action(profile, &binding.root_action)
-            .map_or_else(Vec::new, |root| collect_leaves(facts, profile, root)),
-    )
+    let start = item.bindings.get(index)?;
+    Some(SummaryView::of(profile).leaves(facts, &[start.id.as_str()]))
 }
 
 /// `item_leaves(item)`: every action of every binding of an input.
 pub fn item_leaves(facts: &dyn UsageFacts, profile: &Profile, item: &Input) -> Vec<Leaf> {
-    roots(profile, item)
-        .flatten()
-        .flat_map(|root| collect_leaves(facts, profile, root))
+    let view = SummaryView::of(profile);
+    item.bindings
+        .iter()
+        .flat_map(|start| view.leaves(facts, &[start.id.as_str()]))
         .collect()
 }
 
@@ -349,11 +533,25 @@ pub struct Shape<'a> {
     pub precision_kind: Option<&'static str>,
     pub condition: Option<&'a Element>,
     pub condition_input: Option<Tested>,
-    /// The binding's other actions, in order.
+    /// The axis's outputs: the boxes the curves' out points connect to, in order (05 S156).
     pub others: Vec<&'a Element>,
+    /// The boxes of the binding's later connections: they get the value as it came (16 S17).
+    pub beside: Vec<&'a Element>,
 }
 
-/// The conditions a Condition keeps (an unknown condition type is not kept).
+impl Shape<'_> {
+    /// The ids of the outputs and of the boxes beside them: the binding's other actions.
+    fn after_ids(&self) -> Vec<&str> {
+        self.others
+            .iter()
+            .chain(&self.beside)
+            .map(|e| box_id(e))
+            .collect()
+    }
+}
+
+/// The conditions a Condition keeps (an unknown condition type is not kept; the mode test
+/// is no input test).
 fn kept_conditions(action: &Element) -> Vec<&Element> {
     action
         .elements()
@@ -425,82 +623,29 @@ fn button_test(
     }
 }
 
-/// `_single_curve(actions)`: the one Axis Sensitivity or Response Curve in a container
-/// holding only that.
-fn single_curve<'a>(
-    profile: &'a Profile,
-    condition: &Element,
-    container: &str,
-) -> Option<&'a Element> {
-    let ids = condition
-        .child(container)
-        .map(crate::profile_model::actions::child_ids)
-        .unwrap_or_default();
-    let [id] = ids.as_slice() else {
-        return None;
-    };
-    let action = find_action(profile, id)?;
-    kind(action).map(|_| action)
-}
-
-/// `recognise(root_action)`: the window's pieces on an axis binding's root action (05
-/// S157): [curve, others...] or [Condition (one stick-button or key test; TRUE = one
-/// curve, FALSE = one curve), others...]. None when the binding starts with neither.
+/// `recognise(binding)` over the whole profile ([`SummaryView::recognise`]).
 pub fn recognise<'a>(
     facts: &dyn UsageFacts,
     profile: &'a Profile,
-    root: &'a Element,
+    start: &'a Binding,
     input_name: InputName<'_>,
 ) -> Option<Shape<'a>> {
-    let children = children_of(profile, root);
-    let (first, others) = children.split_first()?;
-    if let Some(normal_kind) = kind(first) {
-        return Some(Shape {
-            normal: first,
-            precision: None,
-            normal_kind,
-            precision_kind: None,
-            condition: None,
-            condition_input: None,
-            others: others.to_vec(),
-        });
-    }
-    if tag_of(first) != "condition" {
-        return None;
-    }
-    let conditions = kept_conditions(first);
-    let [condition] = conditions.as_slice() else {
-        return None;
-    };
-    let tested = button_test(facts, condition, input_name);
-    let precision = single_curve(profile, first, "true-actions");
-    let normal = single_curve(profile, first, "false-actions");
-    let (Some(tested), Some(precision), Some(normal)) = (tested, precision, normal) else {
-        return None;
-    };
-    Some(Shape {
-        normal,
-        precision: Some(precision),
-        normal_kind: kind(normal)?,
-        precision_kind: kind(precision),
-        condition: Some(first),
-        condition_input: Some(tested),
-        others: others.to_vec(),
-    })
+    SummaryView::of(profile).recognise(facts, start, input_name)
 }
 
-/// `summary(root_action)`: "Sensitivity", "Sensitivity · Precision: <button> (hold)" or
+/// `summary(binding)`: "Sensitivity", "Sensitivity · Precision: <button> (hold)" or
 /// "... (toggle)", each slot followed by " (Advanced)" when it holds a Response Curve; ""
 /// for any other binding.
 pub fn shape_summary(
     facts: &dyn UsageFacts,
     profile: &Profile,
-    root: &Element,
+    start: &Binding,
     input_name: InputName<'_>,
 ) -> String {
-    let Some(found) = recognise(facts, profile, root, input_name) else {
-        return String::new();
-    };
+    recognise(facts, profile, start, input_name).map_or_else(String::new, |s| summary_of(&s))
+}
+
+fn summary_of(found: &Shape<'_>) -> String {
     let mark = |kind: Option<&str>| {
         if kind == Some("advanced") {
             " (Advanced)"
@@ -523,6 +668,3 @@ pub fn shape_summary(
         tested.name
     )
 }
-
-#[cfg(test)]
-mod tests;

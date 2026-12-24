@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The rows' small paths and the gates (16 S70-S75, S116-S122; 05 S16, S17, S45, S142) and the
+//! leaves and Sensitivity pieces read through connections, over one version 17 profile written
+//! here. Each test fails on the code before the Binding Flow Editor: rows read lists inside
+//! actions, and there were no small paths, gates or connections.
+
+use serde_json::Value;
+
+use super::*;
+use crate::flow::StartRef;
+use crate::health::Facts as _;
+use crate::profile_xml::read;
+use crate::usages::tests::{fake_from, Fake};
+
+const DEV: &str = "11111111-1111-4111-8111-111111111111";
+
+fn facts() -> Fake {
+    let expected: Value = serde_json::from_str(include_str!("testdata/expected.json")).unwrap();
+    fake_from(
+        &expected["scenarios"]["everything_there"],
+        &expected["key_names"],
+    )
+}
+
+fn connect(id: &str, point: &str, to: &str) -> String {
+    format!("<connect id=\"{id}\" point=\"{point}\" to=\"{to}\"/>")
+}
+
+fn vjoy(id: &str, kind: &str, number: u32) -> String {
+    format!(
+        "<action id=\"{id}\" type=\"map-to-vjoy\">\
+         <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
+         <property type=\"int\"><name>vjoy-input-id</name><value>{number}</value></property>\
+         <property type=\"input_type\"><name>vjoy-input-type</name><value>{kind}</value></property>\
+         </action>"
+    )
+}
+
+fn key(id: &str) -> String {
+    format!(
+        "<action id=\"{id}\" type=\"map-to-keyboard\"><input>\
+         <property type=\"int\"><name>scan-code</name><value>30</value></property>\
+         <property type=\"bool\"><name>is-extended</name><value>False</value></property>\
+         </input></action>"
+    )
+}
+
+/// A box of `kind` with these `<connect>`s.
+fn boxed(id: &str, kind: &str, connects: &[String]) -> String {
+    format!(
+        "<action id=\"{id}\" type=\"{kind}\">{}</action>",
+        connects.concat()
+    )
+}
+
+/// An input of `kind` `number` in `mode` with these starts, each with the boxes it connects to.
+fn input(kind: &str, number: u32, mode: &str, starts: &[(&str, &[&str])]) -> String {
+    let starts: String = starts
+        .iter()
+        .map(|(id, to)| {
+            let connects: String = to
+                .iter()
+                .map(|to| format!("<connect id=\"{id}-{to}\" to=\"{to}\"/>"))
+                .collect();
+            format!("<binding id=\"{id}\"><behavior>{kind}</behavior>{connects}</binding>")
+        })
+        .collect();
+    format!(
+        "<input><device-id>{DEV}</device-id><input-type>{kind}</input-type><mode>{mode}</mode>\
+         <input-id>{number}</input-id>{starts}</input>"
+    )
+}
+
+fn profile() -> Profile {
+    let toggles: Vec<String> = (1..=7)
+        .map(|n| {
+            let next = if n == 7 {
+                "k6".to_owned()
+            } else {
+                format!("st6-{}", n + 1)
+            };
+            boxed(
+                &format!("st6-{n}"),
+                "smart-toggle",
+                &[connect(&format!("c6-{n}"), "out", &next)],
+            )
+        })
+        .collect();
+    let inputs = [
+        input("button", 1, "Default", &[("s1", &["v5"])]),
+        input("button", 2, "Default", &[("s2", &["t2"])]),
+        input("button", 3, "Default", &[("s3", &["c3"])]),
+        input("button", 4, "Default", &[("s4", &["w4"])]),
+        input(
+            "button",
+            5,
+            "Default",
+            &[
+                ("s5a", &["k5a"]),
+                ("s5b", &["k5b"]),
+                ("s5c", &["k5c"]),
+                ("s5d", &["k5d"]),
+            ],
+        ),
+        input("button", 6, "Default", &[("s6", &["st6-1"])]),
+        input("button", 7, "Default", &[("s7", &["x7"])]),
+        input("button", 8, "Default", &[("s8", &["v20"])]),
+        input("button", 2, "Combat", &[("s9", &["k9"])]),
+        input("axis", 1, "Default", &[("s10", &["rc10"])]),
+        input("button", 11, "Default", &[("s11", &["la"])]),
+    ]
+    .concat();
+    let library = [
+        vjoy("v5", "button", 5),
+        boxed(
+            "t2",
+            "tempo",
+            &[connect("c2s", "short", "k2"), connect("c2l", "long", "v6")],
+        ),
+        key("k2"),
+        vjoy("v6", "button", 21),
+        boxed(
+            "c3",
+            "condition",
+            &[connect("c3t", "true", "st3"), connect("c3f", "false", "o3")],
+        ),
+        boxed("st3", "smart-toggle", &[connect("c3o", "out", "o3")]),
+        vjoy("o3", "button", 8),
+        boxed("w4", "wait", &[connect("c4w", "out", "sm4")]),
+        boxed(
+            "sm4",
+            "smart-toggle",
+            &[connect("c4back", "out", "w4"), connect("c4k", "out", "k4")],
+        ),
+        key("k4"),
+        key("k5a"),
+        key("k5b"),
+        key("k5c"),
+        key("k5d"),
+        toggles.concat(),
+        key("k6"),
+        boxed("x7", "map-to-xbox", &[]),
+        vjoy("v20", "button", 20),
+        key("k9"),
+        boxed("rc10", "response-curve", &[connect("c10", "out", "v10")]),
+        vjoy("v10", "axis", 1),
+        boxed("la", "smart-toggle", &[connect("cla", "out", "lb")]),
+        boxed("lb", "smart-toggle", &[connect("clb", "out", "la")]),
+    ]
+    .concat();
+    let text = format!(
+        "<profile version=\"17\"><inputs>{inputs}</inputs><settings>\
+         <startup-mode>Last Active</startup-mode></settings><library>{library}</library>\
+         <modes><mode>Default</mode><mode parent=\"Default\">Combat</mode>\
+         <mode parent=\"Combat\">Landing</mode></modes><scripts/><devices/></profile>"
+    );
+    read(&text).unwrap()
+}
+
+fn paths_of(profile: &Profile, number: u32) -> RowPaths {
+    row_paths(
+        &facts(),
+        None,
+        profile,
+        DEV,
+        "button",
+        &number.to_string(),
+        "Default",
+    )
+}
+
+fn ids(tags: &[PathTag]) -> Vec<&str> {
+    tags.iter().map(|t| t.box_id.as_str()).collect()
+}
+
+fn start_of(profile: &Profile, id: &str) -> StartRef {
+    let graph = FlowGraph::of(profile);
+    let found = graph.starts().iter().find(|s| s.start == id);
+    found.cloned().unwrap()
+}
+
+/// 16 S116: one plain output is the chip, with no tags.
+#[test]
+fn one_plain_output_is_its_chip_with_no_tags() {
+    let profile = profile();
+    let row = paths_of(&profile, 1);
+    let [path] = row.paths.as_slice() else {
+        panic!("{row:?}");
+    };
+    let output = profile.action("v5").unwrap();
+    assert_eq!(path.plain, Some(summarize_action(&facts(), output).1));
+    assert!(path.tags.is_empty());
+    assert_eq!((row.more, row.all.len()), (0, 1));
+}
+
+/// 16 S117: a Tempo forks, each branch named by its point, in the kind's point order.
+#[test]
+fn a_tempo_fork_names_short_and_long() {
+    let row = paths_of(&profile(), 2);
+    let tags = &row.paths[0].tags;
+    assert_eq!(ids(tags), ["t2"]);
+    let branches: Vec<(&str, Vec<&str>)> = tags[0]
+        .fork
+        .iter()
+        .map(|b| (b.point.as_str(), ids(&b.tags)))
+        .collect();
+    assert_eq!(branches, [("short", vec!["k2"]), ("long", vec!["v6"])]);
+    assert_eq!(row.paths[0].plain, None);
+}
+
+/// 16 S117: the branches of a fork meet again at one output, drawn once after the fork.
+#[test]
+fn a_join_meets_at_one_output() {
+    let row = paths_of(&profile(), 3);
+    let tags = &row.paths[0].tags;
+    assert_eq!(ids(tags), ["c3", "o3"]);
+    let branches: Vec<(&str, Vec<&str>)> = tags[0]
+        .fork
+        .iter()
+        .map(|b| (b.point.as_str(), ids(&b.tags)))
+        .collect();
+    assert_eq!(branches, [("true", vec!["st3"]), ("false", vec![])]);
+    assert!(tags[1].joins);
+    assert!(!tags[0].joins);
+}
+
+/// 16 S117: a loop through a Wait box is drawn as "repeats" on the box it comes back to.
+#[test]
+fn a_wait_loop_repeats() {
+    let row = paths_of(&profile(), 4);
+    let tags = &row.paths[0].tags;
+    assert_eq!(ids(tags), ["w4", "sm4", "k4"]);
+    let repeats: Vec<bool> = tags.iter().map(|t| t.repeats).collect();
+    assert_eq!(repeats, [true, false, false]);
+    assert!(tags.iter().all(|t| !t.joins));
+}
+
+/// 16 S118: a control with four bindings shows three, then "+1 more bindings"; the hover has
+/// all four, in the order of the control's bindings.
+#[test]
+fn four_bindings_show_three_paths_and_one_more() {
+    let row = paths_of(&profile(), 5);
+    let starts: Vec<&str> = row.paths.iter().map(|p| p.start.as_str()).collect();
+    assert_eq!(starts, ["s5a", "s5b", "s5c"]);
+    assert_eq!(row.more, 1);
+    let all: Vec<&str> = row.all.iter().map(|p| p.start.as_str()).collect();
+    assert_eq!(all, ["s5a", "s5b", "s5c", "s5d"]);
+}
+
+/// 16 S119: a path of eight tags folds after the sixth into "… +2"; the hover has it whole.
+#[test]
+fn eight_tags_fold_after_six() {
+    let row = paths_of(&profile(), 6);
+    assert_eq!(row.paths[0].tags.len(), 6);
+    assert_eq!(row.paths[0].folded, 2);
+    assert_eq!(row.all[0].tags.len(), 8);
+    assert_eq!(row.all[0].folded, 0);
+}
+
+/// 16 S25, S26; 05 S45: a box on a loop without a Wait box carries the warning, and the walk
+/// draws each box once.
+#[test]
+fn a_loop_without_wait_is_marked_and_drawn_once() {
+    let row = paths_of(&profile(), 11);
+    let tags = &row.paths[0].tags;
+    assert_eq!(ids(tags), ["la", "lb"]);
+    let warned = tags.iter().all(|t| {
+        t.warning.as_deref()
+            == Some("These boxes loop without a Wait box, so the profile leaves them out.")
+    });
+    assert!(warned, "{tags:?}");
+}
+
+/// 16 S122; 05 S138: an output that can't be sent shows the chip's tooltip on its tag; on a
+/// plain binding the chip says it.
+#[test]
+fn an_output_that_cant_be_sent_says_why_on_its_tag() {
+    let (facts, profile) = (facts(), profile());
+    let view = SummaryView::of(&profile);
+    let row = view.row_paths(&facts, None, DEV, "button", "2", "Default");
+    let fork = &row.paths[0].tags[0].fork;
+    let (sent, unsent) = (&fork[0].tags[0], &fork[1].tags[0]);
+    assert_eq!((sent.box_id.as_str(), unsent.box_id.as_str()), ("k2", "v6"));
+    assert_eq!(sent.cant_send, None);
+    let why = crate::health::vjoy_cant_send(&facts, 1, crate::modules::Kind::Button, 21);
+    assert!(why.is_some());
+    assert_eq!(unsent.cant_send, why);
+    let plain = view.row_paths(&facts, None, DEV, "button", "8", "Default");
+    let chip = plain.paths[0].plain.clone().unwrap_or_default();
+    assert!(chip.contains('\u{26a0}'), "{chip}");
+}
+
+/// 16 S70, S73: the Mode gate is active in its own mode, "active (inherited by <child>)"
+/// while a child that has no bindings of its own for the control is current, and not active
+/// otherwise.
+#[test]
+fn the_mode_gate_has_its_three_states() {
+    let (profile, facts) = (profile(), facts());
+    let gate = |start: &str, mode: &str| {
+        let found = gates(&profile, &start_of(&profile, start), &facts, mode, false);
+        (found.mode.text, found.mode.state)
+    };
+    let own = |text: &str, state: &str| (text.to_owned(), state.to_owned());
+    assert_eq!(gate("s1", "Default"), own("active", "active"));
+    assert_eq!(
+        gate("s1", "Combat"),
+        own("active (inherited by Combat)", "inherited")
+    );
+    assert_eq!(
+        gate("s1", "Landing"),
+        own("active (inherited by Landing)", "inherited")
+    );
+    // Combat has its own binding for Button 2: Default's is replaced.
+    assert_eq!(gate("s2", "Combat"), own("not active", "not active"));
+    assert_eq!(gate("s2", "Landing"), own("not active", "not active"));
+    assert_eq!(gate("s9", "Default"), own("not active", "not active"));
+    assert_eq!(gate("s9", "Combat"), own("active", "active"));
+}
+
+/// 16 S71 (question 14 a): "claimed: <device>", "not claimed" when a vJoy output isn't
+/// claimed by its output module, and no Claim gate on a path whose outputs are all Xbox
+/// outputs; 16 S75: the Pause gate only while paused.
+#[test]
+fn the_claim_gate_says_claimed_or_not_claimed_and_is_left_out_for_xbox() {
+    let (profile, facts) = (profile(), facts());
+    let gate = |start: &str, paused: bool| {
+        gates(
+            &profile,
+            &start_of(&profile, start),
+            &facts,
+            "Default",
+            paused,
+        )
+    };
+    let claimed = gate("s1", false);
+    assert_eq!(
+        claimed.claim.map(|c| c.text),
+        Some(format!("claimed: {}", facts.device_name(DEV, "")))
+    );
+    assert!(!claimed.pause);
+    let unclaimed = gate("s8", false).claim.unwrap();
+    assert_eq!(
+        (unclaimed.text.as_str(), unclaimed.state.as_str()),
+        ("not claimed", "not active")
+    );
+    assert_eq!(gate("s7", false).claim, None);
+    assert!(gate("s7", true).pause);
+    let json = serde_json::to_value(gate("s7", false)).unwrap();
+    assert!(json.get("claim").is_none(), "{json}");
+}
+
+/// 05 S142: the leaves walk through the boxes that route (a Tempo's points) and a value
+/// changer's out point, each box once.
+#[test]
+fn the_leaves_follow_connections() {
+    let (profile, facts) = (profile(), facts());
+    let tags = |input_type: &str, number: &str| {
+        let input = profile
+            .inputs
+            .iter()
+            .find(|i| i.input_type == input_type && i.input_id == number && i.mode == "Default")
+            .unwrap();
+        let leaves = item_leaves(&facts, &profile, input);
+        leaves
+            .into_iter()
+            .map(|(tag, _, _)| tag)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tags("button", "2"), ["map-to-keyboard", "map-to-vjoy"]);
+    assert_eq!(tags("axis", "1"), ["response-curve", "map-to-vjoy"]);
+    assert_eq!(tags("button", "4"), ["map-to-keyboard"]);
+    assert_eq!(tags("button", "11"), Vec::<String>::new());
+}
+
+/// 05 S157: the Sensitivity window's curve is the binding's first box, and the axis's outputs
+/// are what its out point connects to.
+#[test]
+fn the_sensitivity_curve_is_read_from_its_connections() {
+    let (profile, facts) = (profile(), facts());
+    let axis = profile
+        .inputs
+        .iter()
+        .find(|i| i.input_type == "axis")
+        .unwrap();
+    let no_names = |_: &str, _: InputType, _: i64| None;
+    let shape = recognise(&facts, &profile, &axis.bindings[0], &no_names).unwrap();
+    assert_eq!(shape.normal.attribute("id"), Some("rc10"));
+    let outputs: Vec<Option<&str>> = shape.others.iter().map(|o| o.attribute("id")).collect();
+    assert_eq!(outputs, [Some("v10")]);
+    assert_eq!(
+        shape_summary(&facts, &profile, &axis.bindings[0], &no_names),
+        "Sensitivity (Advanced)"
+    );
+}

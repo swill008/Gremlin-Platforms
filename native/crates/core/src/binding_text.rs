@@ -5,7 +5,7 @@
 //! over as [`BindingAction`], with the vJoy / Xbox destination already made by
 //! [`crate::dest_text`] (`dest_label`).
 
-use crate::health::action_name;
+use crate::action_registry::shown_name;
 use crate::pytext;
 
 /// One action as the binding text reads it.
@@ -79,15 +79,15 @@ pub fn binding_text(action: &BindingAction) -> String {
 }
 
 /// What a search finds an action by: its [`binding_text`], or its type's name when that is
-/// empty (so a Response Curve or a Deadzone can still be found). "" for the hidden root and
-/// for an action with no type.
+/// empty (so a Response Curve or a Deadzone can still be found). "" for an action with no
+/// type.
 pub fn search_text(action: &BindingAction) -> String {
-    if matches!(action.tag.as_str(), "" | "root") {
+    if action.tag.is_empty() {
         return String::new();
     }
     let text = binding_text(action);
     if text.is_empty() {
-        action_name(&action.tag)
+        shown_name(&action.tag)
     } else {
         text
     }
@@ -114,7 +114,7 @@ mod tests {
         );
         assert_eq!(search_text(&action("description")), "Description");
         assert_eq!(search_text(&action("macro")), "Macro");
-        assert_eq!(search_text(&action("root")), "");
+        assert_eq!(search_text(&action("wait")), "Wait");
         assert_eq!(search_text(&action("")), "");
         let vjoy = BindingAction {
             dest_label: "vJoy 1 B5".to_owned(),

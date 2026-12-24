@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::{json, Value};
 
-use crate::binding_summary::{item_does, recognise, Does, InputName, Shape};
+use crate::binding_summary::{Does, InputName, Shape, SummaryView};
 use crate::device_pack::{
     and_list, base_name, mouse_word, named, path_name, read_zip, too_new, PackWorld,
 };
@@ -33,16 +33,15 @@ use crate::file_refs::{is_unlinked, kept, shown};
 use crate::logical_store;
 use crate::modules::guid_key;
 use crate::pack_refs::{refs_of, PackRef};
-use crate::profile_model::actions::child_ids;
 use crate::profile_model::{normalize_uuid, ProfileModel};
-use crate::profile_xml::{action_ids, parse_element, read_input, Element, Input, Node, Profile};
+use crate::profile_xml::{parse_element, read_input, Element, Input, Node, Profile};
 use crate::pyfloat::python_int;
 use crate::references::{
     basename, control_friendly, control_word, friendly_name, friendly_names, has_numbered_axes,
     input_to_ui_string, Target,
 };
 use crate::usages::actions::{prop, prop_int, tag_of};
-use crate::usages::{children_of, id_key, item_usages_alone, AskOnce, UsageFacts};
+use crate::usages::{id_key, item_usages_alone, AskOnce, UsageFacts};
 
 use canon::{digest, json_text, module_text, picture_word, Actions, Doc};
 pub use compare::{compare, Counts, Diff, DiffRow, Section};
@@ -245,6 +244,7 @@ impl Contents {
             let reader = Reader {
                 facts,
                 profile: &bound.profile,
+                view: SummaryView::of(&bound.profile),
                 actions: Actions::new(&bound.profile.library, &own, &loaded.wires, sounds),
                 doc: &doc,
                 osc: &osc,
@@ -480,8 +480,11 @@ fn bound_inputs(wires: &Doc) -> Bound {
         .filter_map(|block| parse_element(block.as_str()?).ok())
         .collect();
     library.iter_mut().for_each(plain_ids);
-    let library = without_loops(library);
-    let known = action_ids(&library);
+    let known: HashSet<String> = library
+        .iter()
+        .filter_map(|a| a.attribute("id"))
+        .map(str::to_owned)
+        .collect();
     let mut modes: Vec<String> = Vec::new();
     let mut inputs: Vec<Input> = Vec::new();
     for mode in list("modes") {
@@ -494,17 +497,14 @@ fn bound_inputs(wires: &Doc) -> Bound {
             let Ok(mut node) = parse_element(block) else {
                 continue;
             };
-            // A binding whose action isn't in the file does nothing.
-            node.children.retain(|child| match child {
-                Node::Element(e) if e.tag == "action-configuration" => {
-                    let root = e.child("root-action").and_then(Element::text);
-                    root.is_some_and(|id| known.contains(&normalize_uuid(&id)))
-                }
-                _ => true,
-            });
-            let Ok(mut input) = read_input(&node, &known) else {
+            plain_ids(&mut node);
+            let Ok(mut input) = read_input(&node) else {
                 continue;
             };
+            // A connection to a box that isn't in the file does nothing.
+            for binding in &mut input.bindings {
+                binding.connections.retain(|c| known.contains(&c.to));
+            }
             input.mode.clone_from(&name);
             input.device_id = normalize_uuid(&input.device_id);
             input.input_type = input.input_type.trim().to_lowercase();
@@ -537,16 +537,19 @@ fn bound_inputs(wires: &Doc) -> Bound {
     }
 }
 
-/// Every action id in one spelling: a profile finds its actions by their text.
+/// Every box and start id in one spelling, where boxes and starts are named (a box's and a
+/// start's `id`, a connection's `to`, a lane's `binding`): a profile finds its boxes by their
+/// text. A box that loops is read as it is: every walk keeps a seen-set (06 S200).
 fn plain_ids(node: &mut Element) {
-    if node.tag == "action-id" {
-        let id = normalize_uuid(&node.text().unwrap_or_default());
-        node.set_text(&id);
-        return;
-    }
-    if node.tag == "action" {
-        if let Some(id) = node.attribute("id").map(normalize_uuid) {
-            node.set_attribute("id", &id);
+    let named = match node.tag.as_str() {
+        "action" | "binding" => Some("id"),
+        "connect" => Some("to"),
+        "lane" => Some("binding"),
+        _ => None,
+    };
+    if let Some(attribute) = named {
+        if let Some(id) = node.attribute(attribute).map(normalize_uuid) {
+            node.set_attribute(attribute, &id);
         }
     }
     for child in &mut node.children {
@@ -554,27 +557,6 @@ fn plain_ids(node: &mut Element) {
             plain_ids(child);
         }
     }
-}
-
-/// The actions without those that hold themselves, as a profile loads them.
-fn without_loops(mut library: Vec<Element>) -> Vec<Element> {
-    let id = |a: &Element| a.attribute("id").unwrap_or_default().to_owned();
-    let known: HashSet<String> = library.iter().map(id).collect();
-    let mut done: HashSet<String> = HashSet::new();
-    loop {
-        let before = done.len();
-        for action in &library {
-            let mut below = child_ids(action).into_iter();
-            if below.all(|c| !known.contains(&c) || done.contains(&c)) {
-                done.insert(id(action));
-            }
-        }
-        if done.len() == before {
-            break;
-        }
-    }
-    library.retain(|action| done.contains(&id(action)));
-    library
 }
 
 /// What names an input in every file: its kind with its number, or OSC's permanent id.
@@ -588,6 +570,8 @@ fn input_key(input: &Input) -> String {
 struct Reader<'a> {
     facts: &'a dyn UsageFacts,
     profile: &'a Profile,
+    /// The profile's graph and boxes, made once for every row.
+    view: SummaryView<'a>,
     actions: Actions<'a>,
     doc: &'a Doc,
     /// An OSC input's address by its permanent id.
@@ -603,18 +587,19 @@ impl Reader<'_> {
         let mut curve_canon: Vec<String> = Vec::new();
         let mut acts = false;
         for binding in &input.bindings {
-            let root = self.profile.action(&normalize_uuid(&binding.root_action));
-            let below = root.map_or_else(Vec::new, |r| children_of(self.profile, r));
-            acts |= !below.is_empty();
-            let shape = root
-                .filter(|_| is_axis)
-                .and_then(|r| recognise(self.facts, self.profile, r, no_names));
+            acts |= !binding.connections.is_empty();
+            let shape = if is_axis {
+                self.view.recognise(self.facts, binding, no_names)
+            } else {
+                None
+            };
             let Some(shape) = shape else {
                 canon.push(self.actions.binding(binding, None));
                 continue;
             };
-            // `recognise` finds the curve in the binding's first action.
-            let first = below.first().and_then(|a| a.attribute("id"));
+            // `recognise` finds the curve (or the Precision Condition) in the binding's first
+            // box.
+            let first = shape.condition.unwrap_or(shape.normal).attribute("id");
             canon.push(self.actions.binding(binding, first));
             let words = shape_words(&shape);
             // A linear curve leaves the axis as it is.
@@ -633,7 +618,7 @@ impl Reader<'_> {
             order: (rank, number),
             input: self.input_words(input),
             friendly: self.friendly(input, number),
-            does: item_does(self.facts, self.profile, input, no_names),
+            does: self.view.item_does(self.facts, input, no_names),
             acts,
             canon: canon.join(" "),
             curve: curves.join(", "),

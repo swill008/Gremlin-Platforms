@@ -26,19 +26,19 @@ fn profile_text(modes: usize) -> String {
         let _ = write!(names, "<mode>{name}</mode>");
         for button in 1..=128 {
             let n = mode * 128 + button;
-            let root = format!("11111111-1111-4111-8111-{n:012x}");
+            let start = format!("11111111-1111-4111-8111-{n:012x}");
             let leaf = format!("22222222-2222-4222-8222-{n:012x}");
+            let link = format!("33333333-3333-4333-8333-{n:012x}");
             let _ = write!(
                 inputs,
                 "<input><device-id>{LEFT_ID}</device-id><input-type>button</input-type>\
-                 <mode>{name}</mode><input-id>{button}</input-id><action-configuration>\
-                 <root-action>{root}</root-action><behavior>button</behavior>\
-                 </action-configuration></input>"
+                 <mode>{name}</mode><input-id>{button}</input-id><binding id=\"{start}\">\
+                 <behavior>button</behavior><connect id=\"{link}\" to=\"{leaf}\"/>\
+                 </binding></input>"
             );
             let _ = write!(
                 actions,
-                "<action id=\"{root}\" type=\"root\"><actions><action-id>{leaf}</action-id>\
-                 </actions></action><action id=\"{leaf}\" type=\"map-to-vjoy\">\
+                "<action id=\"{leaf}\" type=\"map-to-vjoy\">\
                  <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
                  <property type=\"int\"><name>vjoy-input-id</name><value>{button}</value></property>\
                  <property type=\"input_type\"><name>vjoy-input-type</name><value>button</value>\
@@ -47,7 +47,7 @@ fn profile_text(modes: usize) -> String {
         }
     }
     format!(
-        "<profile version=\"16\"><inputs>{inputs}</inputs><settings><startup-mode>Last Active\
+        "<profile version=\"17\"><inputs>{inputs}</inputs><settings><startup-mode>Last Active\
          </startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
          <library>{actions}</library><modes>{names}</modes><scripts/><devices/></profile>"
     )
