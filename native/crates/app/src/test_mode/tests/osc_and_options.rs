@@ -386,7 +386,7 @@ fn the_options_macro_delay_reaches_the_macro() {
             1,
             None,
             "m"
-        ),
+        )
     );
     let (engine, dir) = osc_engine("macro-delay", &xml);
     engine

@@ -15,7 +15,7 @@ fn profile_of(spec: &Value) -> LabelProfile {
 }
 
 #[test]
-fn labels_match_python() {
+fn labels_match_the_saved_answers() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let profiles: HashMap<String, LabelProfile> = golden["profiles"]
         .as_object()
@@ -50,7 +50,7 @@ fn labels_match_python() {
 }
 
 #[test]
-fn mode_order_and_texts_match_python() {
+fn mode_order_and_texts_match_the_saved_answers() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     for (name, want) in golden["orders"].as_object().unwrap() {
         let got = match golden["profiles"].get(name) {

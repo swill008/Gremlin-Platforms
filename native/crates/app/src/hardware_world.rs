@@ -174,9 +174,9 @@ pub(crate) fn labels_json(profile: &Profile, guid: &str, facts: &LabelFacts<'_>)
         .iter()
         .map(|m| json!({"value": m.name, "parent": m.parent.clone().unwrap_or_default()}))
         .collect();
-    let graph = FlowGraph::of(profile);
     let mut inputs = serde_json::Map::new();
     if let Some(wanted) = parse_uuid(guid) {
+        let graph = FlowGraph::of(profile);
         let rows: Vec<Value> = profile
             .inputs
             .iter()

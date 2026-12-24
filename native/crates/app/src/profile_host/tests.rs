@@ -1232,7 +1232,7 @@ fn dangling_profile(w: &World) -> String {
     w.host.with_open(|model| {
         let mut held = gremlin_core::profile_xml::Element::new("action");
         held.set_attribute("id", "held-box");
-        held.set_attribute("type", "description");
+        held.set_attribute("type", "smart-toggle");
         gremlin_core::flow::add_connection(&mut held, "c-lost", "out", "lost-box", None);
         model.add_action(held);
         let start = model

@@ -49,18 +49,24 @@ fn the_osc_page_reads_the_open_profile_s_osc_inputs_only() {
 fn the_osc_inputs_list_every_box_each_start_reaches() {
     let w = world("layout-pages-osc-reach", 0);
     let osc = InputKey::new(UUID_OSC, InputType::JoystickButton, 3, "Default");
-    let env = w
+    let toggle_env = w
+        .host
+        .create_env_for("smart-toggle", InputType::JoystickButton);
+    let sound_env = w
         .host
         .create_env_for("play-sound", InputType::JoystickButton);
+    // A Smart Toggle has an `out` point to connect on from; a Play Sound has none.
     let (a, b, c) = w.host.with_open(|model| {
         let first = model.add_start(&osc, InputType::JoystickButton).unwrap();
         let second = model.add_start(&osc, InputType::JoystickButton).unwrap();
         let (a, _) = model
-            .add_box_after(&first, "out", "play-sound", &env)
+            .add_box_after(&first, "out", "smart-toggle", &toggle_env)
             .unwrap();
-        let (b, _) = model.add_box_after(&a, "out", "play-sound", &env).unwrap();
+        let (b, _) = model
+            .add_box_after(&a, "out", "play-sound", &sound_env)
+            .unwrap();
         let (c, _) = model
-            .add_box_after(&second, "out", "play-sound", &env)
+            .add_box_after(&second, "out", "play-sound", &sound_env)
             .unwrap();
         (a, b, c)
     });

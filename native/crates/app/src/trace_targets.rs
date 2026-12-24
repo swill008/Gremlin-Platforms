@@ -244,12 +244,16 @@ mod tests {
     const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
     const OTHER: &str = "11111111-2222-3333-4444-555555555555";
 
-    fn input(device: &str, kind: &str, id: &str, mode: &str, root: &str) -> String {
+    /// An input with one binding start `start`, connected to each box of `to` in order.
+    fn input(device: &str, kind: &str, id: &str, mode: &str, start: &str, to: &[&str]) -> String {
+        let connects: String = to
+            .iter()
+            .map(|to| format!("<connect id=\"{start}-{to}\" to=\"{to}\"/>"))
+            .collect();
         format!(
             "<input><device-id>{device}</device-id><input-type>{kind}</input-type>\
-             <mode>{mode}</mode><input-id>{id}</input-id><action-configuration>\
-             <root-action>{root}</root-action><behavior>{kind}</behavior>\
-             </action-configuration></input>"
+             <mode>{mode}</mode><input-id>{id}</input-id><binding id=\"{start}\">\
+             <behavior>{kind}</behavior>{connects}</binding></input>"
         )
     }
 
@@ -260,34 +264,19 @@ mod tests {
         )
     }
 
-    fn root(id: &str, children: &[&str]) -> String {
-        let ids: String = children
-            .iter()
-            .map(|c| format!("<action-id>{c}</action-id>"))
-            .collect();
-        format!("<action id=\"{id}\" type=\"root\"><actions>{ids}</actions></action>")
-    }
-
     #[test]
     fn each_control_lists_its_map_to_vjoy_destinations_once_in_any_mode() {
         let xml = format!(
-            "<profile version=\"16\"><inputs>{}{}{}{}</inputs><library>{}{}{}{}{}{}</library>\
+            "<profile version=\"17\"><inputs>{}{}{}{}</inputs><library>{}{}{}\
+             <action id=\"n1\" type=\"map-to-vjoy\"/></library>\
              <modes><mode>Default</mode><mode>Other</mode></modes></profile>",
-            input(STICK, "axis", "1", "Default", "r1"),
-            input(STICK, "axis", "1", "Other", "r2"),
-            input(STICK, "button", "2", "Default", "r3"),
-            input(OTHER, "button", "1", "Default", "r1"),
-            root("r1", &["v1", "v2"]),
-            root("r2", &["v1", "v3"]),
-            root("r3", &["n1"]),
+            input(STICK, "axis", "1", "Default", "s1", &["v1", "v2"]),
+            input(STICK, "axis", "1", "Other", "s2", &["v1", "v3"]),
+            input(STICK, "button", "2", "Default", "s3", &["n1"]),
+            input(OTHER, "button", "1", "Default", "s4", &["v1", "v2"]),
             vjoy("v1", "1"),
             vjoy("v2", "2"),
             vjoy("v3", "3"),
-        )
-        .replace("{}", "");
-        let xml = xml.replace(
-            "</library>",
-            "<action id=\"n1\" type=\"map-to-vjoy\"/></library>",
         );
         let profile = gremlin_core::profile_xml::read(&xml).unwrap();
         let label = |a: &gremlin_core::profile_xml::Element| match int_property(a, "vjoy-device-id")

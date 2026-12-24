@@ -623,12 +623,20 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
     rig.window_load("edits.xml", &three_modes());
     let port = mode_port(&rig);
     let p: &dyn gremlin_ui::profile_qml::ProfilePort = &*port;
-    let (key, root) = rig.host.host.with_open(|m| {
+    // `root` is the binding's start (`BindingAt.root`, `delete_row`); `boxed` a box it reaches,
+    // the one the edit-lock checks edit (`edit_action` finds library boxes only).
+    let (key, root, boxed) = rig.host.host.with_open(|m| {
         let input = m
             .inputs()
             .find(|i| !i.bindings.is_empty())
             .expect("an input with a binding");
-        (InputKey::of(input), input.bindings[0].id.clone())
+        let start = input.bindings[0].id.clone();
+        let boxed = gremlin_core::usages::reached_boxes(m.document(), &start)
+            .first()
+            .and_then(|b| b.attribute("id"))
+            .expect("the start reaches a box")
+            .to_owned();
+        (InputKey::of(input), start, boxed)
     });
     let item = InputItem::new(ItemRef::Input(key.clone()), 0);
     let binding = ItemBinding::new(
@@ -663,7 +671,7 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
         .host
         .host
         .with_open(|m| m.set_action_name(&key, "Renamed").is_err()
-            && m.edit_action(&root, |_| ()).is_none()
+            && m.edit_action(&boxed, |_| ()).is_none()
             && m.remove_binding(&key, 0).is_err()));
     // The settings saved in the profile (D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
     let settings = gremlin_ui::profile_qml::settings::ProfileSettings;
@@ -701,6 +709,6 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
         .host
         .host
         .with_open(|m| m.set_action_name(&key, "Renamed").is_ok()
-            && m.edit_action(&root, |_| ()).is_some()));
+            && m.edit_action(&boxed, |_| ()).is_some()));
     assert_eq!(item.delete_row(p, &root), Some(0));
 }

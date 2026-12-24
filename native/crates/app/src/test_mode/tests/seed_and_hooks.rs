@@ -539,8 +539,8 @@ fn an_unfinished_action_is_left_out_of_the_run() {
         .unwrap();
     let end = start + loopback[start..].find("</input>").unwrap() + "</input>".len();
     let mut profile = format!("{}{}", &loopback[..start], &loopback[end..]);
-    // A second connection after the one to the Map to vJoy: it reaches the unfinished Map to
-    // Keyboard.
+    // A second connection after the one to the unfinished Map to Keyboard: it reaches the
+    // finished Map to vJoy beside it.
     let kb = "to=\"5bc484b8-5afd-499d-98fb-d655bf1453d7\"";
     let at = profile.find(kb).unwrap();
     let after = at + profile[at..].find("/>").unwrap() + "/>".len();
