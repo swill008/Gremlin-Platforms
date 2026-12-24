@@ -455,8 +455,4 @@ impl LayoutHost for RustLayoutProfile {
     fn notify(&self, title: &str, text: &str) {
         self.world.show_notification(title, text);
     }
-
-    fn actions_changed(&self) {
-        self.world.actions_changed();
-    }
 }

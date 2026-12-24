@@ -183,12 +183,11 @@ fn stick_key(id: i64) -> InputKey {
 }
 
 #[test]
-fn notifications_and_actions_changed_reach_the_program() {
+fn notifications_reach_the_program() {
     let world = TestWorld::empty();
     let layout = world.profile(STICK);
     layout.notify("Title", "Text");
-    layout.actions_changed();
-    assert_eq!(world.notes(), vec!["notify Title|Text", "actionsChanged"]);
+    assert_eq!(world.notes(), vec!["notify Title|Text"]);
 }
 
 #[test]
