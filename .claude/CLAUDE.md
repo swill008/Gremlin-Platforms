@@ -33,7 +33,12 @@ section 12; where they disagree, the decision wins). The plan is
 6. Keep the whole program map current (user, 2026-10-09), not only section 8:
    every batch updates the pages it touches (section 2 files, 3 owns, 4 entry
    points, 5 talks to, 10 known gaps, 11 tests, the README counts) before its
-   commit; each agent adds its own entries. `test/unit/test_program_map_covers_files.py`
+   commit; each agent adds its own entries. Since 2026-12-24 (user: "approved as
+   recommended", work-flow item 11) an agent writes its entries as a fragment file
+   on its branch (`claude/program-map/fragments/`, format in its README) instead of
+   editing the pages, and one map owner applies them after the merge, before the
+   batch commit, with `tools/apply_map_fragments.py`, then recounts with
+   `tools/count_s_q.py`. `test/unit/test_program_map_covers_files.py`
    fails when a program file isn't on the map. Before every release, do a full
    map check (counts, gaps, anything stale) as part of the release steps,
    and refresh the control API reference

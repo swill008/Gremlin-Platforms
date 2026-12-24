@@ -108,6 +108,8 @@ spec change. See "The plan" in `claude/system-maps.md`.
 what they reference; guard tests fail on undeclared new pieces; every
 function on the map.
 
+**Map lines from agents (user, 2026-12-24).** Sections 2, 3, 4, 5, 10 and 11 are filled from fragment files in `fragments/` (format in `fragments/README.md`); the map owner applies them with `tools/apply_map_fragments.py` after the merge, which recounts S and Q with `tools/count_s_q.py`.
+
 **What the Gaps column counts (user, 2026-12-13, Rust port question 11, option a).** Open gaps only, one per named gap ID. A gap is open when its section 10 entry has a name or number and no closed, fixed, won't fix, accepted, decided, removed or struck-through status; "waits for the user", "hands-on check left", "planned", "on hold", "built, untried" and "open, spec changed" count as open. Closed and struck-through entries, unnamed notes ("things nothing owns", "(owned now)" lists), pointers to another page's block, and a note that is not a gap are not counted. An ID that appears on several pages (J2W6, AU-56, AU-58, SENSITIVITY-FROM-CARD, J2W1A-*) is counted once, on the first page that carries it; a bullet naming several IDs counts each. The old column counted every item ever listed, closed ones included. The open IDs behind each number are listed in `claude/audits/2026-12-13-open-gaps-recount.md`.
 
 | Page | Subsystem | S | Q | Gaps | Review |
