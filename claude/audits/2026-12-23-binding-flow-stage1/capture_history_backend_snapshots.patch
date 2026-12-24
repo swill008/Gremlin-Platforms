@@ -1,0 +1,67 @@
+diff --git a/native/crates/core/tests/capture_history_snapshots.rs b/native/crates/core/tests/capture_history_snapshots.rs
+new file mode 100644
+--- /dev/null
++++ b/native/crates/core/tests/capture_history_snapshots.rs
+@@ -0,0 +1,62 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! ONE-TIME capture (never committed): the History input snapshots of the
++//! backends::history golden (entries e6, e7, e48, e52), written by the program's own
++//! snapshot writer (`ProfileModel::input_snapshot`, 04 S73) from a version 17 profile that
++//! holds what the old crafted snapshots held. Run with GOLDEN_CAPTURE=<file>.
++
++use gremlin_core::event::InputType;
++use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
++use serde_json::{json, Value};
++
++const DEVICE: &str = "{ABC}";
++const START: &str = "44444444-4444-4444-8444-444444444444";
++
++fn vjoy_box() -> String {
++    "<action id=\"11111111-1111-1111-1111-111111111111\" type=\"map-to-vjoy\">\
++     <property><name>vjoy-id</name><value>1</value></property>\
++     <property><name>action-label</name><value>skip</value></property>\
++     <property><name>axis-mode</name><value>absolute</value></property>\
++     <connect id=\"c0000000-0000-4000-8000-000000000002\" point=\"out\" to=\"22222222-2222-2222-2222-222222222222\"/>\
++     <connect id=\"c0000000-0000-4000-8000-000000000003\" point=\"out\" to=\"33333333-3333-3333-3333-333333333333\"/>\
++     </action>\
++     <action id=\"22222222-2222-2222-2222-222222222222\" type=\"description\">\
++     <property><name>text</name><value> hello </value></property></action>\
++     <action id=\"33333333-3333-3333-3333-333333333333\" type=\"no-such-plugin\"/>"
++        .to_owned()
++}
++
++/// One button input whose start connects to `to`, with `library` as the profile's boxes.
++fn snapshot(to: &str, library: &str) -> Value {
++    let text = format!(
++        "<profile version=\"17\"><inputs><input><device-id>{DEVICE}</device-id>\
++         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
++         <binding id=\"{START}\"><behavior>button</behavior>\
++         <connect id=\"c0000000-0000-4000-8000-000000000001\" to=\"{to}\"/></binding></input>\
++         </inputs><settings><startup-mode>Default</startup-mode>\
++         <macro-default-delay>0.05</macro-default-delay>\
++         <macro-delay-source>options</macro-delay-source></settings><library>{library}</library>\
++         <modes><mode>Default</mode></modes><scripts/><devices/></profile>"
++    );
++    let model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
++    let key = InputKey::new(DEVICE, InputType::JoystickButton, 1, "Default");
++    let snap = model.input_snapshot(&key).unwrap();
++    json!({"input": snap.input, "actions": snap.actions})
++}
++
++#[test]
++fn capture_the_history_backend_snapshots() {
++    let out = json!({
++        // Map to vJoy -> Description, no-such-plugin (e6 before; e48, e52 "Input A" before).
++        "chain": snapshot("11111111-1111-1111-1111-111111111111", &vjoy_box()),
++        // The start reaches a box the profile has not got (e6 after; e48, e52 "Input A" after).
++        "reaches_nothing": snapshot("11111111-1111-1111-1111-111111111111", ""),
++        // The start reaches 9999 (not a box); the three boxes are in the profile (e7 after).
++        "unreached": snapshot("99999999-9999-9999-9999-999999999999", &vjoy_box()),
++    });
++    let text = serde_json::to_string_pretty(&out).unwrap();
++    match std::env::var("GOLDEN_CAPTURE") {
++        Ok(path) => std::fs::write(path, text).unwrap(),
++        Err(_) => println!("{text}"),
++    }
++}
