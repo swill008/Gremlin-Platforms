@@ -624,9 +624,10 @@ fn a_read_while_the_writer_is_held_lists_what_is_written_and_the_notices_bring_t
 
 /// 08 S24: a flush beside a busy writer takes turns with it. The writer is never stuck (each
 /// write takes 20 ms) but has about 4 s of writes queued, longer than a flush waits for it; the
-/// flush still returns only once everything queued is written. Fails on 649c41ed1: the writer
-/// took the handle back straight after each write, so the flush gave up after 2 s with about
-/// half of the writes still queued.
+/// flush still returns only once everything queued is written. The real path of core's
+/// `the_handle_goes_to_the_oldest_waiter_first`, which pins the turn order: on 649c41ed1 this
+/// one passed in its one run (whether the flush ever got the handle back was the scheduler's
+/// race; it gave up in 13 of HIST-FLAKE's 50 loaded runs).
 #[test]
 fn a_flush_beside_a_busy_writer_takes_turns_and_writes_everything_queued() {
     let dir = temp_folder("busy");
