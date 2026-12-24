@@ -465,3 +465,103 @@ fn a_cut_saved_and_read_back_is_the_same_flow() {
     assert_eq!(back.osc_targets[0].host, "192.168.1.9");
     assert_eq!(back.name, "Short and long");
 }
+
+/// An input on `device` with one start `(id, box it connects to)`.
+fn input_on(device: &str, id: u32, start: &str, to: &str) -> String {
+    format!(
+        r#"<input><device-id>{device}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{id}</input-id><binding id="{start}"><behavior>button</behavior><connect id="{start}c1" to="{to}"/></binding></input>"#
+    )
+}
+
+/// The user's Q3 a: the cut fills `SavedFlow.stick` with open end 1's source binding's device,
+/// in the one form (lower case with dashes). Fails on the old cut, which left it None.
+#[test]
+fn open_end_ones_stick_is_its_source_bindings_device_lower_dashed() {
+    // The device is written upper case in braces, as an older file may hold it.
+    let p = profile(
+        &input_on("{AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE}", 1, "s1", "t1"),
+        &format!(
+            "{}{}",
+            tempo("t1", &connect("c3", "short", "k1")),
+            key_a("k1", "")
+        ),
+    );
+    let cut = cut_of(&p, &["t1", "k1"], &[], &[]).unwrap();
+    assert_eq!(cut.flow.open_ends.len(), 1);
+    assert_eq!(
+        cut.flow.stick.as_deref(),
+        Some("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")
+    );
+}
+
+/// The same device as the profile's ordinary test stick (`DEVICE`) comes back unchanged.
+#[test]
+fn a_stick_that_is_already_lower_dashed_stays_so() {
+    let cut = cut_of(&short_long(), &["t1", "k1", "k2"], &[], &[]).unwrap();
+    assert_eq!(cut.flow.stick.as_deref(), Some(DEVICE));
+}
+
+/// A lane start, a Logical Device, OSC or the Keyboard are no stick: None.
+#[test]
+fn a_cut_whose_open_end_one_has_no_stick_has_none() {
+    let lib = format!(
+        "{}{}",
+        tempo("t1", &connect("c3", "short", "k1")),
+        key_a("k1", "")
+    );
+    for device in [
+        crate::device_class::UUID_LOGICAL_DEVICE,
+        crate::device_class::UUID_OSC,
+        crate::device_class::UUID_KEYBOARD,
+    ] {
+        let p = profile(&input_on(device, 1, "s1", "t1"), &lib);
+        let cut = cut_of(&p, &["t1", "k1"], &[], &[]).unwrap();
+        assert_eq!(cut.flow.open_ends.len(), 1, "{device}");
+        assert_eq!(cut.flow.stick, None, "{device}");
+    }
+    // An end from a box that is not selected (a lane's box, no binding of its own) names none.
+    let p = profile(
+        &input_on(DEVICE, 1, "s1", "t9"),
+        &format!(
+            "{}{}{}",
+            tempo("t9", &connect("c9", "short", "k1")),
+            tempo("t1", &connect("c3", "short", "k1")),
+            key_a("k1", "")
+        ),
+    );
+    let cut = cut_of(&p, &["k1"], &[], &[]).unwrap();
+    assert!(cut
+        .ends
+        .iter()
+        .all(|e| matches!(e.from, Outside::Box { .. })));
+    assert_eq!(cut.flow.stick, None);
+    // Nothing leads in: no open end, no stick.
+    let p = profile("", &lib);
+    let cut = cut_of(&p, &["t1", "k1"], &[], &[]).unwrap();
+    assert!(cut.flow.open_ends.is_empty());
+    assert_eq!(cut.flow.stick, None);
+}
+
+/// Only open end 1 decides: two ends into one box, the upper source (end 1) on the Logical
+/// Device and the lower one on a stick give None; drawn the other way round, the stick.
+#[test]
+fn only_open_end_one_decides_the_stick() {
+    let p = profile(
+        &format!(
+            "{}{}",
+            input_on(crate::device_class::UUID_LOGICAL_DEVICE, 1, "s1", "t1"),
+            input_on(DEVICE, 2, "s2", "t1")
+        ),
+        &format!(
+            "{}{}",
+            tempo("t1", &connect("c3", "short", "k1")),
+            key_a("k1", "")
+        ),
+    );
+    let cut = cut_of(&p, &["t1", "k1"], &[("s1", 0, 0), ("s2", 0, 100)], &[]).unwrap();
+    assert_eq!(cut.ends[0].from, Outside::Start("s1".to_owned()));
+    assert_eq!(cut.flow.stick, None);
+    let cut = cut_of(&p, &["t1", "k1"], &[("s1", 0, 100), ("s2", 0, 0)], &[]).unwrap();
+    assert_eq!(cut.ends[0].from, Outside::Start("s2".to_owned()));
+    assert_eq!(cut.flow.stick.as_deref(), Some(DEVICE));
+}

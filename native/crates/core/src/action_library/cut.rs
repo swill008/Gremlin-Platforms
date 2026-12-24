@@ -10,6 +10,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use crate::device_class::DeviceKind;
 use crate::flow::{
     add_connection, connections_of, place_of, set_place, settings_of, BoxConnection, BoxId,
     FlowGraph, Place,
@@ -18,7 +19,7 @@ use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Profile};
 
 use super::flow::{
-    number_open_ends, osc_targets_named, FlowLevel, FlowOscTarget, OpenEnd, SavedFlow,
+    number_open_ends, osc_targets_named, stick_id, FlowLevel, FlowOscTarget, OpenEnd, SavedFlow,
 };
 
 /// What the cut reads: the open profile, its graph, the editor's selection and where each shown
@@ -126,6 +127,7 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
         .collect();
     let (open_ends, ends) = open_ends(input, &chosen, &kept, &drawn);
     let osc_targets = osc_rows(&boxes, input.osc_targets);
+    let stick = first_end_stick(input.graph, &ends);
     Ok(Cut {
         flow: SavedFlow {
             name: String::new(),
@@ -134,6 +136,7 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
             osc_targets,
             boxes,
             open_ends,
+            stick,
             texts: None,
         },
         ends,
@@ -237,6 +240,23 @@ fn open_ends(
         })
         .collect();
     (numbered, ends)
+}
+
+/// Rule 6 (the user's Q3 a): open end 1's stick, the device of the binding it comes from, in its one
+/// form. None when end 1 comes from a box (a lane's) or from the Keyboard, OSC or the Logical Device.
+fn first_end_stick(graph: &FlowGraph, ends: &[CutEnd]) -> Option<String> {
+    let Outside::Start(start) = &ends.iter().find(|e| e.n == 1)?.from else {
+        return None;
+    };
+    let device = &graph
+        .starts()
+        .iter()
+        .find(|s| key(&s.start) == key(start))?
+        .device;
+    if device.trim().is_empty() || DeviceKind::of_fixed_id(device).is_some() {
+        return None;
+    }
+    Some(stick_id(device))
 }
 
 /// Rule 5: the rows of the targets the kept Send OSC boxes name, once each, in first-use order
