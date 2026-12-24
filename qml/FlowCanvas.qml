@@ -454,6 +454,7 @@ Item {
         MouseArea {
             id: _mouse
             objectName: "flowCanvasMouse"
+            property string noAction: "Each gesture on the chart runs its own declared flowEditor action through act()."
             width: Math.max(_view.width, _view.contentWidth)
             height: Math.max(_view.height, _view.contentHeight)
             acceptedButtons: Qt.LeftButton | Qt.RightButton
