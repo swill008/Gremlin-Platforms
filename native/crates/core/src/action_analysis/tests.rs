@@ -34,7 +34,7 @@ fn rust_answer(model: &ProfileModel, root: &str, behavior: &str) -> Value {
 }
 
 #[test]
-fn every_binding_matches_python() {
+fn every_binding_matches_the_saved_answers() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let mut asked = 0;
     let mut warned = 0;
@@ -62,9 +62,12 @@ fn every_binding_matches_python() {
             }
         }
     }
-    // The crafted profile reaches all three messages; actions_all has none.
+    // The crafted profile, converted, still reaches the deadzone message; actions_all has none.
+    // Its "after it" warnings came from an old list's order (a curve after a Map to vJoy in one
+    // list); connections from one point have no "after", so the converted answers have none, and
+    // the warning for a box after a Map to Mouse is checked on its own below.
     assert!(asked >= 100, "{asked}");
-    assert!(warned >= 15, "{warned}");
+    assert!(warned >= 4, "{warned}");
 }
 
 #[test]
@@ -72,9 +75,9 @@ fn only_an_axis_is_looked_at() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let crafted = &expected["profiles"][0];
     let model = load(crafted["xml"].as_str().unwrap());
-    // "all four": mouse, vjoy, curve, dadz.
+    // "all four": mouse, vjoy, curve, dadz; converted, the curve and the deadzone are on one path.
     let root = crafted["cases"][6]["root"].as_str().unwrap();
-    assert_eq!(sequence_feedback(&model, root, "axis").len(), 3);
+    assert_eq!(sequence_feedback(&model, root, "axis").len(), 1);
     for other in ["button", "hat", "key", "", "nonsense"] {
         assert!(sequence_feedback(&model, root, other).is_empty(), "{other}");
     }

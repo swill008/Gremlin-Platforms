@@ -134,6 +134,8 @@ fn env_with_targets() -> TestEnv {
         ("b2", "7"),
         ("b3", "8"),
         ("l1", "9"),
+        ("sh", "10"),
+        ("p", "11"),
     ] {
         env.targets.insert(
             id.to_owned(),
@@ -397,6 +399,14 @@ fn a_replaced_box_forgets_the_settings_of_the_types_it_left() {
     };
     for replace in [false, true] {
         let mut model = fresh();
+        // a1 inverted, as the saved answer's box was: the button setting the round trip keeps.
+        let inverted_a1 = vjoy(
+            "a1",
+            "button",
+            5,
+            "<property type=\"bool\"><name>button-inverted</name><value>True</value></property>",
+        );
+        model.add_action(crate::profile_xml::parse_element(&inverted_a1).unwrap());
         let at = row(1, "map-to-vjoy", Some("5"));
         change_vjoy_target(&mut model, &env, &at, 1, "axis", 2).unwrap();
         if replace {

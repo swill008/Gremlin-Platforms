@@ -14,12 +14,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000002",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -27,12 +22,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000003",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -61,12 +51,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000006",
      "results": {
-      "JoystickAxis": [
-       [
-        1,
-        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -75,14 +60,6 @@
      "root": "a0000000-0000-4000-8000-000000000007",
      "results": {
       "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ],
-       [
-        2,
-        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
-       ],
        [
         1,
         "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
@@ -95,12 +72,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000008",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -108,12 +80,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000009",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -137,12 +104,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000012",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -150,12 +112,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000013",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -179,12 +136,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000016",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -200,12 +152,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000018",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -221,12 +168,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000020",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -249,10 +191,6 @@
      "results": {
       "JoystickAxis": [
        [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ],
-       [
         1,
         "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
        ]
@@ -264,12 +202,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000023",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -277,12 +210,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000024",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }
@@ -290,16 +218,7 @@
     {
      "root": "a0000000-0000-4000-8000-000000000025",
      "results": {
-      "JoystickAxis": [
-       [
-        2,
-        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
-       ],
-       [
-        1,
-        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
-       ]
-      ],
+      "JoystickAxis": [],
       "JoystickButton": [],
       "JoystickHat": []
      }

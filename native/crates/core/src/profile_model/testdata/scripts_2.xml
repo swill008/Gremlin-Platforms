@@ -8,9 +8,9 @@
             <input-id>1</input-id>
             <binding id="4aef2af2-a687-56cf-98c7-bbe7af41218a">
                 <behavior>button</behavior>
-                <connect id="197d9639-bb37-876d-81da-19c055f3da8d" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
-                <connect id="b3433314-837a-870f-a4f1-5c3d34a62089" to="cf2893b3-3cd2-55f7-b89b-64ac6d5a002c"/>
-                <connect id="24d95fa0-a03b-84c9-9645-d91b6aa57f2e" to="3980bffa-2ddc-5b78-a0e2-384261870236"/>
+                <connect id="148ac901-8d82-8fc6-9b55-ba7708e654ea" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+                <connect id="6c6f2d3d-a25f-87c4-94e3-a52f6ce5c3ca" to="cf2893b3-3cd2-55f7-b89b-64ac6d5a002c"/>
+                <connect id="4f400893-e51d-83ff-adc4-c77a3b34b2ba" to="3980bffa-2ddc-5b78-a0e2-384261870236"/>
             </binding>
         </input>
         <input>
@@ -20,8 +20,8 @@
             <input-id>2</input-id>
             <binding id="72d41ebc-7279-5930-a37c-aca70f8f56eb">
                 <behavior>button</behavior>
-                <connect id="e860fc8a-e4a2-857a-9a3d-fd11eb346599" to="1acc3c02-33a8-53b3-abc5-5e5486e2dd1d"/>
-                <connect id="b8ad16dd-d999-88d6-a15a-684392443e2a" to="e2d99c23-c5ca-5272-a446-ace247fd98f4"/>
+                <connect id="c1b2e45e-1601-86f2-b597-5dd9a309b191" to="1acc3c02-33a8-53b3-abc5-5e5486e2dd1d"/>
+                <connect id="7254004a-17d6-8c4e-a8a0-8b833f4d8661" to="e2d99c23-c5ca-5272-a446-ace247fd98f4"/>
             </binding>
         </input>
         <input>
@@ -31,8 +31,8 @@
             <input-id>1</input-id>
             <binding id="b72d66de-650e-5c5b-997e-f520007ba079">
                 <behavior>axis</behavior>
-                <connect id="36222f41-f2f8-85fe-a51b-2dd5851e6b58" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
-                <connect id="c0f5f7fa-4ead-8a10-841e-6d52729ead0e" to="f078295d-2e84-5b19-8709-e34bd9d9a64f"/>
+                <connect id="6bb03b54-6815-8dec-b740-966aefb392af" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
+                <connect id="893c78d0-4b5d-8be8-abc5-27269d031805" to="f078295d-2e84-5b19-8709-e34bd9d9a64f"/>
             </binding>
         </input>
         <input>
@@ -47,7 +47,7 @@
                     <upper-limit>1e-05</upper-limit>
                     <axis-button-direction>below</axis-button-direction>
                 </virtual-button>
-                <connect id="5c569081-fb77-878e-9d1e-4b550a6648fb" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
+                <connect id="767bdfb8-ec57-87bb-9040-7fa0175797c1" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
             </binding>
         </input>
         <input>
@@ -61,7 +61,7 @@
                     <hat-direction>north</hat-direction>
                     <hat-direction>south</hat-direction>
                 </virtual-button>
-                <connect id="72fac707-185b-86f6-9618-6376b88d7353" to="af15b4e8-7b58-5177-a27b-be6d98196bfc"/>
+                <connect id="3bd2bc77-3b28-8032-8069-51bf0449e26a" to="af15b4e8-7b58-5177-a27b-be6d98196bfc"/>
             </binding>
         </input>
         <input>
@@ -71,7 +71,7 @@
             <input-id>5</input-id>
             <binding id="c549ed19-c45f-58b3-9450-5881149c88ae">
                 <behavior>button</behavior>
-                <connect id="e0f219c7-834d-81e8-a331-7d1339df626e" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+                <connect id="3758c2e3-7ff8-8a89-9cd4-76487db65c06" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
             </binding>
         </input>
         <input>
@@ -81,7 +81,7 @@
             <input-id>2</input-id>
             <binding id="7ebd4658-b6c6-5911-9ca2-c321636e87c2">
                 <behavior>axis</behavior>
-                <connect id="1124b84f-8886-88be-be66-6c9dd74f02a0" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
+                <connect id="7a2057fc-41aa-8d7f-95f0-8a37afabeb7e" to="d3d5726a-2ad0-5619-8c43-c2a8a6f92271"/>
             </binding>
         </input>
         <input>
@@ -91,7 +91,7 @@
             <input-id>298</input-id>
             <binding id="5f5085a2-2c44-5c75-89e2-2a8d2ab3df37">
                 <behavior>key</behavior>
-                <connect id="b0845896-555d-8ba4-92d7-803ffa13cf93" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+                <connect id="40ce7af0-52df-85fe-aa64-ad6525d24fe6" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
             </binding>
         </input>
         <input>
@@ -101,7 +101,7 @@
             <input-id>3</input-id>
             <binding id="f465b332-706f-5fc9-b022-1cdf2682c7c7">
                 <behavior>button</behavior>
-                <connect id="ad562a2c-3ed1-84e6-8f4d-97f28fdda41b" to="9f1cd2f8-9b14-524f-b3d7-b2ddd2780026"/>
+                <connect id="2c9a4968-2a52-804f-bd1a-d3743d2bb0ea" to="9f1cd2f8-9b14-524f-b3d7-b2ddd2780026"/>
             </binding>
         </input>
         <input>
@@ -111,7 +111,7 @@
             <input-id>4</input-id>
             <binding id="31ab4a03-67ae-5086-896d-cb214d7d78b7">
                 <behavior>button</behavior>
-                <connect id="9f00cfe2-65d2-81d2-9dc7-fd5806dc05fb" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+                <connect id="42f45bb6-e23c-8b64-81f1-bec4d19cdb16" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
             </binding>
             <action-name>Name with ü 中 &amp;amp;</action-name>
         </input>
@@ -180,8 +180,8 @@
                 <name>activation-mode</name>
                 <value>press</value>
             </property>
-            <connect id="e814315d-7e04-86c7-99c2-018a90f9ad0c" point="short" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
-            <connect id="19fa77bb-a143-8d45-997a-b03c80aca311" point="long" to="9f1cd2f8-9b14-524f-b3d7-b2ddd2780026"/>
+            <connect id="a441a289-b7e0-8346-a4c6-c9061ca5fbe0" point="short" to="2551dee1-af6d-5f4d-86b3-14753aa8574b"/>
+            <connect id="45d90129-0bf9-8572-ac2f-303b0bbfb152" point="long" to="9f1cd2f8-9b14-524f-b3d7-b2ddd2780026"/>
         </action>
         <action id="9f1cd2f8-9b14-524f-b3d7-b2ddd2780026" type="map-to-logical-device">
             <property type="int">

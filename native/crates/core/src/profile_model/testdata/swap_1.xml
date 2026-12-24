@@ -8,7 +8,7 @@
             <input-id>30</input-id>
             <binding id="b7de6ac8-5f37-55b7-86d6-a79750c56659">
                 <behavior>key</behavior>
-                <connect id="e7f0232d-68ac-885e-bb99-b96a083fe83c" to="8ea79b91-741e-5dce-8967-4493e33b4770"/>
+                <connect id="5bde0a79-6576-879e-8bc8-68366466370b" to="8ea79b91-741e-5dce-8967-4493e33b4770"/>
             </binding>
         </input>
         <input>
@@ -18,10 +18,10 @@
             <input-id>1</input-id>
             <binding id="9f36fc0b-e362-5169-bd56-084a6cf1db8e">
                 <behavior>button</behavior>
-                <connect id="539f14a2-3108-83ff-bec3-d32c85f08922" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
-                <connect id="f9381fd0-9e62-8e08-ba2c-4e50c7725eac" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
-                <connect id="3b60c1e2-ce6c-8e97-adc5-b97524e00695" to="1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112"/>
-                <connect id="25163c55-8259-8b2c-a5bd-864f1c3d6c6a" to="9cc1acc4-401b-575d-939a-1742f6db081a"/>
+                <connect id="0f467cf4-fc0c-8192-aa0e-38a528e88140" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
+                <connect id="df321e40-a622-8824-bcb2-3c1d90411036" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
+                <connect id="45d66e37-56ae-8cc1-91b0-182b9d72fe57" to="1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112"/>
+                <connect id="830d4c18-2d51-82d8-87af-7f382707332e" to="9cc1acc4-401b-575d-939a-1742f6db081a"/>
             </binding>
             <action-name>Trigger</action-name>
         </input>
@@ -32,10 +32,10 @@
             <input-id>2</input-id>
             <binding id="95f173a3-cffd-5664-9e84-408fa5254307">
                 <behavior>button</behavior>
-                <connect id="d17997f5-94bf-8e41-86fa-7c6769926f5e" to="dc2ec175-f89d-5e9b-bd7a-c9d64a92f369"/>
-                <connect id="591a569e-0ceb-843c-b934-6ea0269d5270" to="30b0b50b-7349-5a0e-ad2d-d8b926a78168"/>
-                <connect id="fea96b21-e8dd-84aa-9887-da6712a356fc" to="761ed7cd-4b40-5bb5-bc9d-9595177b86a1"/>
-                <connect id="0cd6596a-120a-84d7-8cf4-8cac0fe96677" to="7a79c853-a689-5f50-a249-d541d264844b"/>
+                <connect id="3ef33b9c-9c68-8fb9-a726-6b836aeccad7" to="dc2ec175-f89d-5e9b-bd7a-c9d64a92f369"/>
+                <connect id="2ad0d486-434d-8394-9b65-bc399993e28e" to="30b0b50b-7349-5a0e-ad2d-d8b926a78168"/>
+                <connect id="ae8d375a-d0ab-8e97-86f1-82fb2147fb9b" to="761ed7cd-4b40-5bb5-bc9d-9595177b86a1"/>
+                <connect id="3b376d6f-665a-8848-abe2-a9d4fe3e3203" to="7a79c853-a689-5f50-a249-d541d264844b"/>
             </binding>
         </input>
         <input>
@@ -45,15 +45,15 @@
             <input-id>3</input-id>
             <binding id="c1fa5804-999e-551d-9458-99666909908e">
                 <behavior>button</behavior>
-                <connect id="309919dc-cd17-87b0-a11e-c4dbed84fb6e" to="0ed00319-e5c7-5786-8c32-3f44efefd830"/>
-                <connect id="3ba7026b-086e-8d36-a625-c33cabcbbe11" to="0769dd54-dcfd-5a42-ae23-6fbefc13d03e"/>
-                <connect id="c0bb7531-422d-8ad0-9ab9-e4b2adeaf052" to="5edb3bcb-5957-558b-b69e-84d3c5b06a1b"/>
-                <connect id="d69bf8e4-8a27-8cde-87d9-e86413758d3a" to="1af9631e-011a-5fe7-9558-a63d7914f9e0"/>
-                <connect id="2eacdf95-40e6-83a9-8ee5-7767cc10a1e5" to="2b6fb713-54d1-50b8-bdf0-da0c0b102b32"/>
-                <connect id="76e4e18e-a423-860d-a000-3dc144edbc79" to="9671f999-8e61-559f-8c7a-b35f3a9e0fe4"/>
-                <connect id="b3b97e75-8d77-8ed9-bd68-3970e015f59b" to="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"/>
-                <connect id="6f79eebf-1cb9-8a31-a441-84713aa5c5e9" to="c3bb088e-239e-53d0-8605-cb29158bf54e"/>
-                <connect id="a25402a4-9df6-802b-a25c-8332ae293dd2" to="d62efa89-d73c-5fa8-b019-30b71c46c27a"/>
+                <connect id="53562ec1-029a-81f6-9255-f9d0ce202f01" to="0ed00319-e5c7-5786-8c32-3f44efefd830"/>
+                <connect id="163428e4-4ab7-8c18-b63e-50f10bc4364c" to="0769dd54-dcfd-5a42-ae23-6fbefc13d03e"/>
+                <connect id="e690f754-f74a-8485-a2dd-28f8a577a077" to="5edb3bcb-5957-558b-b69e-84d3c5b06a1b"/>
+                <connect id="b900dcf2-fbba-8bda-a541-b61d68659e8b" to="1af9631e-011a-5fe7-9558-a63d7914f9e0"/>
+                <connect id="cd50ea53-e822-8368-b72a-1b0a28576a77" to="2b6fb713-54d1-50b8-bdf0-da0c0b102b32"/>
+                <connect id="a6dc1375-a35a-823a-bfa4-9d3d65e07ffc" to="9671f999-8e61-559f-8c7a-b35f3a9e0fe4"/>
+                <connect id="3b4cfdb0-0d01-8266-a949-66da6aec2d07" to="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"/>
+                <connect id="bca1f4fb-caa1-8644-8890-82c8b5b8b94a" to="c3bb088e-239e-53d0-8605-cb29158bf54e"/>
+                <connect id="9e96752a-8f23-84b8-bd8b-ea1aba044312" to="d62efa89-d73c-5fa8-b019-30b71c46c27a"/>
             </binding>
         </input>
         <input>
@@ -63,7 +63,7 @@
             <input-id>4</input-id>
             <binding id="8645fdd3-8ac8-58b3-a97e-745677ceae69">
                 <behavior>button</behavior>
-                <connect id="be495f49-4c47-80fa-821f-cc96835ec499" to="ee0d5074-21d4-8ad6-a6de-e5348e121a07"/>
+                <connect id="4a8ad85e-6ea0-8009-a7bf-ed5f89261e93" to="a81c09e4-6726-890b-9a1e-adf012f6c331"/>
             </binding>
         </input>
         <input>
@@ -73,7 +73,7 @@
             <input-id>1</input-id>
             <binding id="69a42b5a-c478-5b20-8fdd-0336752fa946">
                 <behavior>axis</behavior>
-                <connect id="6162a303-53b0-83a6-a272-e05c23d03e16" to="1817d74b-fc8d-56e7-8e74-09bd06d89889"/>
+                <connect id="b5302f7c-d790-8578-9a36-e6fefdbbb9f5" to="1817d74b-fc8d-56e7-8e74-09bd06d89889"/>
             </binding>
             <action-name>Roll "axis" &lt;x&gt;</action-name>
         </input>
@@ -84,8 +84,8 @@
             <input-id>2</input-id>
             <binding id="9d539bc2-eedc-5b46-985e-808b4a4eb661">
                 <behavior>axis</behavior>
-                <connect id="803d5fd6-d662-83f0-a811-1aed607e2f6c" to="a7038129-dac6-5bb6-91b0-9fa68e0fa48b"/>
-                <connect id="9f1f3887-ab64-89e6-88fb-2a85f04c7d12" to="595060aa-d9b5-5197-b136-ac0a7abfee30"/>
+                <connect id="559a2033-dc9a-8658-85fe-a7fce5b99a1a" to="a7038129-dac6-5bb6-91b0-9fa68e0fa48b"/>
+                <connect id="e78214f7-ccef-8db0-a52f-d7704bf116f7" to="595060aa-d9b5-5197-b136-ac0a7abfee30"/>
             </binding>
         </input>
         <input>
@@ -95,10 +95,10 @@
             <input-id>1</input-id>
             <binding id="4a94f393-8f08-5406-8313-e2162d021c38">
                 <behavior>hat</behavior>
-                <connect id="3ccdff53-6a94-8521-b34f-41b470c01328" to="3b09ef63-6753-595e-87c5-3b1bb848249c"/>
-                <connect id="27712fb7-28b2-8e5a-94e0-254689907748" to="82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"/>
-                <connect id="103ab050-910c-85cf-a9a3-c2612eaf04c4" to="f87e0427-d834-53b7-a8f0-8b7e6bf6cd66"/>
-                <connect id="d373ce4a-4ee5-8a1a-8f2a-1b0151cc388a" to="903e81e4-a13e-52c1-934d-495be12b3ac1"/>
+                <connect id="c57f4fae-fe1c-8ee9-af34-1e0843f472dc" to="3b09ef63-6753-595e-87c5-3b1bb848249c"/>
+                <connect id="aae3920b-f82f-8020-8e17-9d15a3044067" to="82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"/>
+                <connect id="5307d237-ec87-810f-af31-9d2531444871" to="f87e0427-d834-53b7-a8f0-8b7e6bf6cd66"/>
+                <connect id="278b23a9-1276-8f75-838d-055c0fa0de3c" to="903e81e4-a13e-52c1-934d-495be12b3ac1"/>
             </binding>
         </input>
     </inputs>
@@ -129,28 +129,6 @@
         </vjoy-initial-value>
     </settings>
     <library>
-        <action id="8ea79b91-741e-5dce-8967-4493e33b4770" type="map-to-vjoy">
-            <property type="int">
-                <name>vjoy-device-id</name>
-                <value>1</value>
-            </property>
-            <property type="int">
-                <name>vjoy-input-id</name>
-                <value>5</value>
-            </property>
-            <property type="input_type">
-                <name>vjoy-input-type</name>
-                <value>key</value>
-            </property>
-            <property type="string">
-                <name>action-label</name>
-                <value>Label vjoy-k &amp; &lt;5&gt;</value>
-            </property>
-            <property type="activation-mode">
-                <name>activation-mode</name>
-                <value>release</value>
-            </property>
-        </action>
         <action id="0cc10f87-1b31-5ea8-b192-176a1a13b743" type="description">
             <property type="string">
                 <name>description</name>
@@ -209,9 +187,9 @@ New line</value>
                 <name>activation-mode</name>
                 <value>deactivated</value>
             </property>
-            <connect id="20aaa3bc-a647-87ff-862f-611e226ae924" point="short" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
-            <connect id="14d61502-4753-8206-bb3c-4f0dc1f79cd6" point="long" to="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"/>
-            <connect id="fda72108-7fbb-88ea-ba75-26ccf43b4c12" point="long" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
+            <connect id="70aa8cce-0b45-80b8-90c5-e7e4bb554c8a" point="short" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
+            <connect id="44232d48-d450-8ae0-a05b-b631b97263a8" point="long" to="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"/>
+            <connect id="f6434c2c-bcf6-8578-9504-1267c73ebdc9" point="long" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
         </action>
         <action id="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db" type="map-to-xbox">
             <property type="int">
@@ -256,8 +234,8 @@ New line</value>
                 <name>activation-mode</name>
                 <value>press</value>
             </property>
-            <connect id="06116db8-e9b8-8dcb-bce2-d3cd429da714" point="single" to="0769dd54-dcfd-5a42-ae23-6fbefc13d03e"/>
-            <connect id="487828da-b627-81ca-a7e2-d138c2d6ac10" point="double" to="18ab5d14-88e9-5e8a-b667-25f1885a0912"/>
+            <connect id="157bfc8a-e0be-8f0c-867d-d1b6c22d07a8" point="single" to="0769dd54-dcfd-5a42-ae23-6fbefc13d03e"/>
+            <connect id="f380f6ed-f4c0-809e-bb84-6c233f51aad4" point="double" to="18ab5d14-88e9-5e8a-b667-25f1885a0912"/>
         </action>
         <action id="0769dd54-dcfd-5a42-ae23-6fbefc13d03e" type="pause-resume">
             <property type="string">
@@ -306,7 +284,7 @@ New line</value>
                 <name>activation-mode</name>
                 <value>release</value>
             </property>
-            <connect id="51ebaa6e-7ca0-8570-864a-8c067d3a742e" point="out" to="0ed00319-e5c7-5786-8c32-3f44efefd830"/>
+            <connect id="54f2eb2a-5333-8308-91e5-7fe13bef2a9d" point="out" to="0ed00319-e5c7-5786-8c32-3f44efefd830"/>
         </action>
         <action id="0ed00319-e5c7-5786-8c32-3f44efefd830" type="map-to-keyboard">
             <input>
@@ -355,9 +333,9 @@ New line</value>
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
-            <connect id="99c91a06-99c4-8c07-bef4-1df7049f4563" point="1" to="d62efa89-d73c-5fa8-b019-30b71c46c27a"/>
-            <connect id="02ba9ed1-fd1c-8cbd-9619-4d35a7086cfd" point="3" to="6e36491e-3f19-5dc1-9bc4-85fa3ede09f8"/>
-            <connect id="574d790e-7855-88a8-b222-4fbb688f6ed0" point="3" to="86cd9940-b309-5436-b5c5-47318b728c33"/>
+            <connect id="20be9c3a-2902-8a6c-88f0-6559d5501b88" point="1" to="d62efa89-d73c-5fa8-b019-30b71c46c27a"/>
+            <connect id="e9df6ca3-d2c5-83be-b3ff-5b76307d091b" point="3" to="6e36491e-3f19-5dc1-9bc4-85fa3ede09f8"/>
+            <connect id="2aaf3c48-86fb-8fb0-bed5-54c91d85c5ee" point="3" to="86cd9940-b309-5436-b5c5-47318b728c33"/>
         </action>
         <action id="d62efa89-d73c-5fa8-b019-30b71c46c27a" type="map-to-logical-device">
             <property type="int">
@@ -590,8 +568,8 @@ New line</value>
                 <name>activation-mode</name>
                 <value>press</value>
             </property>
-            <connect id="efbabb5d-d290-86c0-8b46-2c180957ea34" point="true" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
-            <connect id="95e70425-c5c5-8085-94d1-9804859e90e4" point="false" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
+            <connect id="9233cb31-1175-8603-9f27-dbd935b446c2" point="true" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
+            <connect id="9dd0f49c-8347-8fc8-984a-331e2029240c" point="false" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
         </action>
         <action id="7a79c853-a689-5f50-a249-d541d264844b" type="macro">
             <property type="bool">
@@ -895,7 +873,7 @@ New line</value>
                 <value>press</value>
             </property>
         </action>
-        <action id="ee0d5074-21d4-8ad6-a6de-e5348e121a07" type="change-mode">
+        <action id="a81c09e4-6726-890b-9a1e-adf012f6c331" type="change-mode">
             <property type="string">
                 <name>change-type</name>
                 <value>Switch</value>
@@ -940,7 +918,7 @@ New line</value>
                 <name>activation-mode</name>
                 <value>deactivated</value>
             </property>
-            <connect id="0e2b4b35-ffe3-8214-918c-843b58df0fc1" point="out" to="912b1dda-1db7-55fb-a0d5-3b6ebb800b5d"/>
+            <connect id="752b1734-e2b7-8ba8-b1ab-d0b1969c86e0" point="out" to="912b1dda-1db7-55fb-a0d5-3b6ebb800b5d"/>
         </action>
         <action id="912b1dda-1db7-55fb-a0d5-3b6ebb800b5d" type="response-curve">
             <deadzone>
@@ -999,9 +977,9 @@ New line</value>
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
-            <connect id="c50d0e00-df8f-8f6b-bbbc-aab4e7f1317b" point="out" to="624e0a51-906a-5e98-b594-b4e04a61890e"/>
-            <connect id="23b2a267-340d-8f0a-8aaf-7b469115841f" point="out" to="9559311c-9caa-595c-97b1-c7c10921ac42"/>
-            <connect id="8a367505-194c-8808-92e9-821f3c668a52" point="out" to="9fcbd4fa-ecdd-88d3-b340-330b015cd4a2"/>
+            <connect id="0efd5097-c105-8cce-90c5-ba2d2839ded5" point="out" to="624e0a51-906a-5e98-b594-b4e04a61890e"/>
+            <connect id="7e2d5b3e-5503-8e48-9ac8-b959aca54f51" point="out" to="9559311c-9caa-595c-97b1-c7c10921ac42"/>
+            <connect id="330cc5f2-26c1-85ae-b693-ec4c84144872" point="out" to="ddfd0160-9ec2-8b87-84f9-50fcc49019e2"/>
         </action>
         <action id="624e0a51-906a-5e98-b594-b4e04a61890e" type="axis-delta">
             <property type="float">
@@ -1016,8 +994,8 @@ New line</value>
                 <name>activation-mode</name>
                 <value>deactivated</value>
             </property>
-            <connect id="0380a01b-edc0-88a5-9069-40528e9b11ca" point="positive" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
-            <connect id="ae292886-ba5f-8d79-b017-b90df2e05667" point="negative" to="75425a3c-1ea0-5d77-b786-3350064a6249"/>
+            <connect id="c4c790a1-7b3a-8347-9bea-b5dfee5ed8eb" point="positive" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
+            <connect id="54dfb27e-875b-8602-9d16-f900bc89fdca" point="negative" to="75425a3c-1ea0-5d77-b786-3350064a6249"/>
         </action>
         <action id="7073f0f2-99f8-5a73-9d3d-6369514a9ea7" type="map-to-vjoy">
             <property type="int">
@@ -1088,8 +1066,8 @@ New line</value>
                 <name>activation-mode</name>
                 <value>press</value>
             </property>
-            <connect id="041e5ce7-af0f-886f-aa43-43dd9ab967fb" point="lower" to="2f703ab6-2887-50ae-a0c0-900aa89a057b"/>
-            <connect id="d5572186-23e2-891a-871c-5ab5f2ca2dd2" point="upper" to="d8bf921e-0103-5387-8ea3-cd56f6158926"/>
+            <connect id="091a9131-ed4b-81c9-b8bc-20d22fb788a5" point="lower" to="2f703ab6-2887-50ae-a0c0-900aa89a057b"/>
+            <connect id="21eb4331-da26-8b09-a879-ffe76e12d703" point="upper" to="d8bf921e-0103-5387-8ea3-cd56f6158926"/>
         </action>
         <action id="2f703ab6-2887-50ae-a0c0-900aa89a057b" type="map-to-mouse">
             <property type="string">
@@ -1147,7 +1125,7 @@ New line</value>
                 <value>both</value>
             </property>
         </action>
-        <action id="9fcbd4fa-ecdd-88d3-b340-330b015cd4a2" type="map-to-mouse">
+        <action id="ddfd0160-9ec2-8b87-84f9-50fcc49019e2" type="map-to-mouse">
             <property type="string">
                 <name>mode</name>
                 <value>Motion</value>
@@ -1214,8 +1192,8 @@ New line</value>
                 <name>activation-mode</name>
                 <value>both</value>
             </property>
-            <connect id="c60f3ebe-427e-85cd-a73a-fdf252048bab" point="first" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
-            <connect id="59185f5f-ffb0-8233-b738-01cfb4e61301" point="second" to="75425a3c-1ea0-5d77-b786-3350064a6249"/>
+            <connect id="13a79fb1-9b9f-88e7-b718-ddb2b8159c24" point="first" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
+            <connect id="13373ec3-8727-8e49-bd22-819b848bb3a9" point="second" to="75425a3c-1ea0-5d77-b786-3350064a6249"/>
         </action>
         <action id="595060aa-d9b5-5197-b136-ac0a7abfee30" type="merge-axis">
             <property type="string">
@@ -1250,11 +1228,11 @@ New line</value>
                 <name>activation-mode</name>
                 <value>deactivated</value>
             </property>
-            <connect id="781dd303-9169-8fa7-8192-fc2bc165aa96" point="out" to="d8bf921e-0103-5387-8ea3-cd56f6158926"/>
-            <connect id="d797458b-6efd-83fe-90a9-f2d5ed2b46a1" point="out" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
-            <connect id="64032f46-b7dd-8fdc-95ec-56f3c694c1af" point="out" to="75425a3c-1ea0-5d77-b786-3350064a6249"/>
-            <connect id="bab16f3a-aef7-8c83-b06c-7dcf8776fa44" point="out" to="d8bf921e-0103-5387-8ea3-cd56f6158926"/>
-            <connect id="8874412e-51b3-8d40-97cb-05d4deef37a9" point="out" to="b01ad0ef-2425-5cef-90a9-d689e99e91dd"/>
+            <connect id="7a2a25df-f53d-8ca6-8ce7-2927186e6d97" point="out" to="d8bf921e-0103-5387-8ea3-cd56f6158926"/>
+            <connect id="df869dbb-58a1-8fe7-af1f-08bb551edbee" point="out" to="7073f0f2-99f8-5a73-9d3d-6369514a9ea7"/>
+            <connect id="edbdee02-8817-85cb-9c9e-d5fbde51139d" point="out" to="75425a3c-1ea0-5d77-b786-3350064a6249"/>
+            <connect id="f3cb0931-0e46-8882-b681-b583d105d654" point="out" to="d8bf921e-0103-5387-8ea3-cd56f6158926"/>
+            <connect id="e80e6c2f-c192-8f22-b323-3383610adb71" point="out" to="b01ad0ef-2425-5cef-90a9-d689e99e91dd"/>
         </action>
         <action id="b01ad0ef-2425-5cef-90a9-d689e99e91dd" type="axis-delta">
             <property type="float">
@@ -1283,10 +1261,10 @@ New line</value>
                 <name>activation-mode</name>
                 <value>release</value>
             </property>
-            <connect id="981d2381-a926-83b1-96aa-a6bc1571b8ac" point="North" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
-            <connect id="34d9e90d-01eb-83a7-9b1f-4fcb270f3021" point="East" to="d62efa89-d73c-5fa8-b019-30b71c46c27a"/>
-            <connect id="ca8a19e5-7fa0-828b-81ac-dc5dcddb0939" point="West" to="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"/>
-            <connect id="7247da95-8cb2-866f-aafc-7fe354e109dd" point="Center" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
+            <connect id="d6c76558-2999-8267-8065-e5eba88b1e2e" point="North" to="f5380bc0-e5c4-525a-a2af-657080a53ac5"/>
+            <connect id="73a8dce4-5795-8298-a69d-b4d9e7733d33" point="East" to="d62efa89-d73c-5fa8-b019-30b71c46c27a"/>
+            <connect id="6b277b2f-7113-8123-939e-77097f93c1f0" point="West" to="8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"/>
+            <connect id="c97ec527-c9d0-842b-a269-c96c13cb955a" point="Center" to="0cc10f87-1b31-5ea8-b192-176a1a13b743"/>
         </action>
         <action id="82a26537-8c7f-55fc-9b0d-34c6fe1e95e2" type="map-to-vjoy">
             <property type="int">
@@ -1352,6 +1330,28 @@ New line</value>
             <property type="activation-mode">
                 <name>activation-mode</name>
                 <value>deactivated</value>
+            </property>
+        </action>
+        <action id="8ea79b91-741e-5dce-8967-4493e33b4770" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>5</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>key</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label vjoy-k &amp; &lt;5&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>release</value>
             </property>
         </action>
     </library>

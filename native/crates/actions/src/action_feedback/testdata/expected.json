@@ -387,17 +387,6 @@
    "feedback": []
   },
   {
-   "name": "root: as the profile has it",
-   "id": "f0000000-0000-4000-8000-000000000027",
-   "tag": "root",
-   "facts": {
-    "files": [],
-    "xbox": true,
-    "speech": true
-   },
-   "feedback": []
-  },
-  {
    "name": "change-mode: switch to a mode that is gone",
    "id": "f0000000-0000-4000-8000-000000000028",
    "tag": "change-mode",
@@ -1244,22 +1233,6 @@
     "speech": true
    },
    "feedback": []
-  },
-  {
-   "name": "reference: always an error",
-   "id": "f0000000-0000-4000-8000-000000000084",
-   "tag": "reference",
-   "facts": {
-    "files": [],
-    "xbox": true,
-    "speech": true
-   },
-   "feedback": [
-    [
-     3,
-     "Always invalid, use to insert an existing action into the profile."
-    ]
-   ]
   },
   {
    "name": "an action type the program doesn't have",

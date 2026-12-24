@@ -83,7 +83,7 @@ fn pairs(list: &[Feedback]) -> Vec<(u8, String)> {
 }
 
 #[test]
-fn every_case_answers_what_python_answered() {
+fn every_case_answers_what_was_saved() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let model = model(&expected);
     let cases = expected["cases"].as_array().unwrap();

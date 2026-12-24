@@ -311,7 +311,7 @@ fn plan_of(
 }
 
 #[test]
-fn plans_and_their_gmaps_match_python() {
+fn plans_and_their_gmaps_match_the_saved_answers() {
     let golden = golden();
     for key in [
         "left",
@@ -419,7 +419,7 @@ fn written(fx: &Fixture, port: &Port, plan: &ExportPlan, dest: &str) -> (Value, 
 }
 
 #[test]
-fn write_pack_saves_reads_back_and_traces_as_python_does() {
+fn write_pack_saves_reads_back_and_traces_as_saved() {
     let golden = golden();
     let fx = Fixture::new();
     let good = Port {
