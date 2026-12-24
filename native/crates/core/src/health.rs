@@ -25,12 +25,13 @@ use crate::wiring::LogicalDevice;
 
 /// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
 /// the toolbar's number and the window's top line counts it by itself (01 S208).
-pub const CHECKS: [&str; 5] = [
+pub const CHECKS: [&str; 6] = [
     "notFound",
     "usedTwice",
     "noBindings",
     "notPlugged",
     "notLinked",
+    loops::CHECK,
 ];
 
 /// A check's label (`LABELS`).
@@ -41,6 +42,7 @@ pub fn label(check: &str) -> &'static str {
         "noBindings" => "No bindings",
         "notPlugged" => "Not plugged in",
         "notLinked" => "Not linked",
+        loops::CHECK => loops::LABEL,
         _ => "",
     }
 }
@@ -59,6 +61,7 @@ pub fn fix(check: &str) -> &'static str {
             "Plug the device in, or move its bindings to a device you have. The bindings stay in the profile and work again when the device is plugged in."
         }
         "notLinked" => "You don't have to link it.",
+        loops::CHECK => loops::FIX,
         _ => "",
     }
 }
@@ -479,43 +482,6 @@ pub struct DeviceRef {
     pub number: u128,
 }
 
-/// An action type's name as the old class's `name` attribute (the label of its warnings);
-/// the tag itself for a type that has none.
-pub fn action_name(tag: &str) -> String {
-    match tag {
-        "axis-delta" => "Axis Delta",
-        "axis-sensitivity" => "Axis Sensitivity",
-        "chain" => "Chain",
-        "change-mode" => "Change Mode",
-        "condition" => "Condition",
-        "description" => "Description",
-        "double-tap" => "Double Tap",
-        "dual-axis-deadzone" => "Dual Axis Deadzone",
-        "hat-buttons" => "Hat as Buttons",
-        "load-profile" => "Load Profile",
-        "macro" => "Macro",
-        "map-to-keyboard" => "Map to Keyboard",
-        "map-to-logical-device" => "Map to Logical Device",
-        "map-to-mouse" => "Map to Mouse",
-        "map-to-vjoy" => "Map to vJoy",
-        "map-to-xbox" => "Map to Xbox",
-        "merge-axis" => "Merge Axis",
-        "pause-resume" => "Pause and Resume",
-        "play-sound" => "Play Sound",
-        "reference" => "Reference",
-        "response-curve" => "Response Curve",
-        "root" => "Root",
-        "run-command" => "Run Command",
-        "send-osc" => "Send OSC",
-        "smart-toggle" => "Smart Toggle",
-        "split-axis" => "Split Axis",
-        "tempo" => "Tempo",
-        "text-to-speech" => "Text to Speech",
-        other => other,
-    }
-    .to_owned()
-}
-
 /// A control number as `int(input_id)` gave it: an integer, or a UUID saved
 /// where an axis id may be one (Merge Axis, Macro steps), as the UUID's 128-bit number.
 fn wide_number(text: &str) -> Option<u128> {
@@ -686,7 +652,7 @@ pub fn device_references(profile: &ProfileModel) -> Vec<DeviceRef> {
     let mut out = Vec::new();
     for action in profile.library() {
         let label = match action.attribute("type") {
-            Some(tag) if !tag.is_empty() => action_name(tag),
+            Some(tag) if !tag.is_empty() => crate::action_registry::shown_name(tag),
             _ => String::new(),
         };
         let mut found = Vec::new();
@@ -1126,6 +1092,8 @@ pub fn broken_count(rows: &[Row]) -> usize {
 pub fn broken_count_of(profile: &Profile, facts: &dyn Facts) -> usize {
     broken_count(&rows_of(profile, "open", "", "", facts))
 }
+
+pub mod loops;
 
 #[cfg(test)]
 mod tests;
