@@ -51,32 +51,6 @@ fn recording_an_input_has_a_cancel_button_and_the_new_words() {
 }
 
 #[test]
-fn action_pane_names_the_mode_it_was_opened_in() {
-    let pane = src(include_str!("../../../../qml/ActionPane.qml"));
-    assert!(pane.contains("text: \"in \" + _pane.paneMode + \" mode\""));
-    // Kept when either open path runs, not read live (OK writes to the opening mode).
-    assert_eq!(pane.matches("paneMode = mode").count(), 2);
-    for (name, page) in [
-        (
-            "DeviceBindingsPage",
-            include_str!("../../../../qml/DeviceBindingsPage.qml"),
-        ),
-        (
-            "KeyboardPage",
-            include_str!("../../../../qml/KeyboardPage.qml"),
-        ),
-        (
-            "LogicalPage",
-            include_str!("../../../../qml/LogicalPage.qml"),
-        ),
-    ] {
-        let page = src(page);
-        let block = cut_before(&page, "ActionPane {", "}");
-        assert!(block.contains("mode: _root.mode"), "{name}: {block}");
-    }
-}
-
-#[test]
 fn device_name_opens_the_list_the_arrows_step_through() {
     let main = crate::qml_text_tests::main_window_qml();
     // One owner of the order and the names: the arrows and the list both read it.

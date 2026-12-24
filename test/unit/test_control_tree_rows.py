@@ -211,3 +211,18 @@ def test_appearance_uses_glossary_words_and_hides_what_acts_on_nothing() -> None
     assert "hasRowsUnderInput" in panel
     for page in ("DeviceBindingsPage.qml", "KeyboardPage.qml"):
         assert "hasRowsUnderInput: false" in _text(page), page
+
+
+def test_the_form_declares_the_ids_the_addendum_names() -> None:
+    # 2.11 Q3: OK and Cancel are osc.feedbackEditor.ok / .cancel (13 S166), not a
+    # second family of ids. Fails on the first build (osc.feedbackForm.*).
+    form = _text("OscFeedbackForm.qml")
+    assert "osc.feedbackEditor.ok" in form
+    assert "osc.feedbackEditor.cancel" in form
+    assert "osc.feedbackForm.ok" not in form
+
+
+def test_the_device_bindings_menu_asks_no_removed_slot() -> None:
+    # HardwareLayoutModel has no canDelete: every Hardware row is deletable.
+    # Fails on the first build, which called _layout.canDelete(_menuKey).
+    assert "_layout.canDelete" not in _text("DeviceBindingsPage.qml")

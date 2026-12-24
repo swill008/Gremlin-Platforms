@@ -83,11 +83,11 @@ Popup {
     function _declareActions() {
         ControlMenu.undeclare(_actionOwner)
         _actionOwner = ControlMenu.declare(_hostWindow, "osc.feedbackForm", [
-            { id: "osc.feedbackForm.ok", text: "OK", page: "osc",
+            { id: "osc.feedbackEditor.ok", text: "OK", page: "osc",
               enabled: function() { return opened },
               reason: function() { return "The feedback window is not open." },
               run: function() { accept() } },
-            { id: "osc.feedbackForm.cancel", text: "Cancel", page: "osc",
+            { id: "osc.feedbackEditor.cancel", text: "Cancel", page: "osc",
               enabled: function() { return opened },
               reason: function() { return "The feedback window is not open." },
               run: function() { cancel() } }
@@ -134,14 +134,14 @@ Popup {
             Layout.alignment: Qt.AlignRight
             spacing: Style.dp(8)
             Button {
-                actionId: "osc.feedbackForm.ok"
+                actionId: "osc.feedbackEditor.ok"
                 objectName: "oscFeedbackFormOk"
                 text: "OK"
                 highlighted: true
                 onClicked: _root.accept()
             }
             Button {
-                actionId: "osc.feedbackForm.cancel"
+                actionId: "osc.feedbackEditor.cancel"
                 objectName: "oscFeedbackFormCancel"
                 text: "Cancel"
                 onClicked: _root.cancel()

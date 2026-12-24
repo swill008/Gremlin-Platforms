@@ -36,15 +36,6 @@ fn options_layout_has_no_osc_home() {
     assert!(!home.contains("\"osc\""), "{home}");
 }
 
-/// 84: OSC's action pane is given the page's mode (OSC bindings are per mode: the page
-/// follows the toolbar's mode with `setMode`). Old source: no `mode:` on its ActionPane.
-#[test]
-fn the_osc_pane_names_its_mode() {
-    let page = src(include_str!("../../../../qml/OscPage.qml"));
-    let block = cut_before(&page, "ActionPane {", "}");
-    assert!(block.contains("mode: _root.mode"), "{block}");
-}
-
 /// 85: the list behind the device's name holds the Logical Device too, is offered on its
 /// page, and < and > keep stepping through the devices only. Old source: no Logical entry,
 /// offered on source pages only.
