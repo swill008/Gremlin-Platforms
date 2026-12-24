@@ -77,9 +77,9 @@ pub mod qobject {
             dest: &QString,
         );
         /// Whether **Delete actions…** has something to delete: the control has a binding in the
-        /// shown mode (05 S48).
+        /// shown mode (05 S48). A read: no step runs.
         #[qinvokable]
-        fn can_delete(self: Pin<&mut HardwareLayoutModel>, parent_key: &QString) -> bool;
+        fn can_delete(self: &HardwareLayoutModel, parent_key: &QString) -> bool;
         #[qinvokable]
         fn delete_actions(self: Pin<&mut HardwareLayoutModel>, parent_key: &QString) -> bool;
         #[qinvokable]
@@ -271,10 +271,9 @@ impl qobject::HardwareLayoutModel {
         });
     }
 
-    fn can_delete(self: Pin<&mut Self>, parent_key: &QString) -> bool {
+    fn can_delete(&self, parent_key: &QString) -> bool {
         let key = parent_key.to_string();
-        self.step("canDelete", Call::Slot, |e| e.can_delete(&key))
-            .unwrap_or(false)
+        self.read(|e| e.can_delete(&key)).unwrap_or(false)
     }
 
     fn delete_actions(self: Pin<&mut Self>, parent_key: &QString) -> bool {

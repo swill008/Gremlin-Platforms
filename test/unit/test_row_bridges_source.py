@@ -13,7 +13,8 @@ by the Rust tests of `binding_pages/control_layout`.
 
 Each test fails on the old code: every bridge declared the pane calls, the base had
 no row calls, the plugins port held the pane check, `layout_pages.rs` made pane
-models, the sinks relayed `actions_changed` and the OSC model kept its own Undo.
+models, the sinks relayed `actions_changed`, the OSC model kept its own Undo, the
+restore wake was a `Box` and the Logical Device sink sent every role.
 """
 
 from __future__ import annotations
@@ -88,22 +89,41 @@ def test_the_base_declares_the_three_row_calls() -> None:
     for path in _BRIDGES[1:]:
         assert "#[base = ControlLayoutModel]" in _read(path), path
     # 05 S48: the Device Bindings `canDelete` now asks whether the control has a binding
-    # in the shown mode (no longer the pane), so it stays, as the Keyboard model's does.
+    # in the shown mode (no longer the pane), so it stays, as the Keyboard model's does,
+    # and, like it, is a read of the engine (no step).
+    hardware = _read(_BRIDGES[1])
     assert re.search(
-        r"#\[qinvokable\]\s+fn can_delete\(self: Pin<&mut HardwareLayoutModel>, "
+        r"#\[qinvokable\]\s+fn can_delete\(self: &HardwareLayoutModel, "
         r"parent_key: &QString\) -> bool;",
-        _read(_BRIDGES[1]),
+        hardware,
     )
+    assert "self.read(|e| e.can_delete(&key))" in hardware
 
 
 def test_the_base_wakes_a_page_restore_on_the_qt_thread() -> None:
-    """D3: the model's Undo list only queues a page restore; the base's wake posts
-    `BaseCall::RestoreQueued` to the Qt thread (never inside the model's lock)."""
+    """16 S88, B1: an Undo or Redo of a page step writes the layout into the place's
+    backend and sends its redraw notice; the driver listens with the base's wake (a
+    `Wake`, `Arc<dyn Fn() + Send + Sync>`, so the notice clones it out and calls it with
+    no lock held), which posts `BaseCall::RestoreQueued` to the Qt thread (never inside
+    the profile's lock)."""
     base = _read(_BRIDGES[0])
     assert "impl cxx_qt::Threading for ControlLayoutModel {}" in base
-    assert "set_restore_wake(" in base
+    assert "driver.set_restore_wake(Some(Arc::new(move ||" in base
+    assert "set_restore_wake(Some(Box::new(" not in base
     assert "thread.queue(" in base
     assert "BaseCall::RestoreQueued" in base
+
+
+def test_the_logical_sink_forwards_the_changed_roles() -> None:
+    """05 S142: the Logical Device model's sink passes a role-limited `dataChanged`
+    to the base, as the base's own sink sends it, not one for every role (the
+    trait's default)."""
+    logical = _read(_BRIDGES[3])
+    assert re.search(
+        r"fn data_changed_roles\(&mut self, first: usize, last: usize, "
+        r"roles: &\[i32\]\) \{\s+self\.base\.data_changed_roles\(first, last, roles\);",
+        logical,
+    )
 
 
 def test_the_sinks_and_the_host_keep_only_the_notification() -> None:
