@@ -107,13 +107,16 @@ fn logical_ref(
     let resolved = u32::try_from(saved_id)
         .ok()
         .and_then(|id| facts.logical().resolve(uid, saved_type, id));
-    let why = resolved.is_none().then(|| {
-        format!(
-            "Logical Device {} is not Found.",
-            logical_label(saved_type, saved_id)
-        )
-    });
+    let why = resolved
+        .is_none()
+        .then(|| logical_not_found(&logical_label(saved_type, saved_id)));
     (resolved, why)
+}
+
+/// The one "not Found" sentence for a Logical Device input that isn't there (`label`: how it is shown); the box's
+/// "can't send" mark and a shared edit's refusal both say it.
+pub(crate) fn logical_not_found(label: &str) -> String {
+    format!("Logical Device {label} is not Found.")
 }
 
 // ---- references() --------------------------------------------------------------------------

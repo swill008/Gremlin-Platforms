@@ -119,11 +119,11 @@ fn target_id(target: &Doc) -> String {
 /// The box's "can't send" words for a target that isn't there (`health::osc_cant_send`, a box with no saved name:
 /// the id is shown).
 fn target_gone(id: &str) -> String {
-    format!("OSC target {} is not Found.", id.trim())
+    crate::health::osc_target_not_found(id.trim())
 }
 
 /// The box's "can't send" words for a Logical Device input that isn't there (`usages::actions::logical_ref`), by
 /// the one name the edit carries.
 fn input_gone(uid: &str) -> String {
-    format!("Logical Device {uid} is not Found.")
+    crate::usages::actions::logical_not_found(uid)
 }

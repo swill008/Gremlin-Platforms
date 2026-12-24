@@ -389,12 +389,18 @@ pub fn xbox_cant_send(facts: &dyn Facts, pad: i64) -> Option<String> {
 pub fn osc_cant_send(facts: &dyn Facts, target_id: &str, name: &str) -> Option<String> {
     if target_id != "reply" && !facts.osc_target_ids().iter().any(|t| t == target_id) {
         let shown = if name.is_empty() { target_id } else { name };
-        return Some(format!("OSC target {shown} is not Found."));
+        return Some(osc_target_not_found(shown));
     }
     if !facts.osc_output_enabled() {
         return Some("OSC output is Off.".to_owned());
     }
     None
+}
+
+/// The one "not Found" sentence for an OSC target that isn't there (`shown`: its saved name, else its id); the box's
+/// "can't send" mark and a shared edit's refusal both say it.
+pub(crate) fn osc_target_not_found(shown: &str) -> String {
+    format!("OSC target {shown} is not Found.")
 }
 
 // ---- Declared references (what each action's references() says) ---------------------------
