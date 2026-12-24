@@ -937,8 +937,8 @@
      "sequences": [
       [
        0,
-       "2 actions",
-       "Label dual & <34>, Label merge & <35>"
+       "6 actions",
+       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, Gremlin vJoy 1 · Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
       ]
      ],
      "note": "",
@@ -953,15 +953,43 @@
        "merge-axis",
        "Merge Axis",
        "Label merge & <35>"
+      ],
+      [
+       "map-to-xbox",
+       "Map to Xbox",
+       "Xbox 360 Controller · Right Trigger"
+      ],
+      [
+       "map-to-vjoy",
+       "Map to vJoy",
+       "Gremlin vJoy 1 · Z Axis"
+      ],
+      [
+       "map-to-logical-device",
+       "Map to Logical Device",
+       "Label ld-a & <7>"
+      ],
+      [
+       "axis-delta",
+       "Axis Delta",
+       "Label delta-leaf-p & <24>"
       ]
      ],
      "targets": [
       "Label dual & <34>",
-      "Label merge & <35>"
+      "Label merge & <35>",
+      "Xbox 360 Controller · Right Trigger",
+      "Gremlin vJoy 1 · Z Axis",
+      "Label ld-a & <7>",
+      "Label delta-leaf-p & <24>"
      ],
      "types": [
       "Dual Axis Deadzone",
-      "Merge Axis"
+      "Merge Axis",
+      "Map to Xbox",
+      "Map to vJoy",
+      "Map to Logical Device",
+      "Axis Delta"
      ],
      "simple": [
       true,
@@ -1629,8 +1657,8 @@
      "sequences": [
       [
        0,
-       "2 actions",
-       "Label dual & <34>, Label merge & <35>"
+       "6 actions",
+       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, ⚠ vJoy 1 Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
       ]
      ],
      "note": "",
@@ -1645,15 +1673,43 @@
        "merge-axis",
        "Merge Axis",
        "Label merge & <35>"
+      ],
+      [
+       "map-to-xbox",
+       "Map to Xbox",
+       "Xbox 360 Controller · Right Trigger"
+      ],
+      [
+       "map-to-vjoy",
+       "Map to vJoy",
+       "⚠ vJoy 1 Z Axis"
+      ],
+      [
+       "map-to-logical-device",
+       "Map to Logical Device",
+       "Label ld-a & <7>"
+      ],
+      [
+       "axis-delta",
+       "Axis Delta",
+       "Label delta-leaf-p & <24>"
       ]
      ],
      "targets": [
       "Label dual & <34>",
-      "Label merge & <35>"
+      "Label merge & <35>",
+      "Xbox 360 Controller · Right Trigger",
+      "⚠ vJoy 1 Z Axis",
+      "Label ld-a & <7>",
+      "Label delta-leaf-p & <24>"
      ],
      "types": [
       "Dual Axis Deadzone",
-      "Merge Axis"
+      "Merge Axis",
+      "Map to Xbox",
+      "Map to vJoy",
+      "Map to Logical Device",
+      "Axis Delta"
      ],
      "simple": [
       true,
@@ -2321,8 +2377,8 @@
      "sequences": [
       [
        0,
-       "2 actions",
-       "Label dual & <34>, Label merge & <35>"
+       "6 actions",
+       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, ⚠ vJoy 1 Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
       ]
      ],
      "note": "",
@@ -2337,15 +2393,43 @@
        "merge-axis",
        "Merge Axis",
        "Label merge & <35>"
+      ],
+      [
+       "map-to-xbox",
+       "Map to Xbox",
+       "Xbox 360 Controller · Right Trigger"
+      ],
+      [
+       "map-to-vjoy",
+       "Map to vJoy",
+       "⚠ vJoy 1 Z Axis"
+      ],
+      [
+       "map-to-logical-device",
+       "Map to Logical Device",
+       "Label ld-a & <7>"
+      ],
+      [
+       "axis-delta",
+       "Axis Delta",
+       "Label delta-leaf-p & <24>"
       ]
      ],
      "targets": [
       "Label dual & <34>",
-      "Label merge & <35>"
+      "Label merge & <35>",
+      "Xbox 360 Controller · Right Trigger",
+      "⚠ vJoy 1 Z Axis",
+      "Label ld-a & <7>",
+      "Label delta-leaf-p & <24>"
      ],
      "types": [
       "Dual Axis Deadzone",
-      "Merge Axis"
+      "Merge Axis",
+      "Map to Xbox",
+      "Map to vJoy",
+      "Map to Logical Device",
+      "Axis Delta"
      ],
      "simple": [
       true,
@@ -2872,8 +2956,8 @@
      "sequences": [
       [
        0,
-       "Merge Axis",
-       "Merge Axis"
+       "5 actions",
+       "Merge Axis, Gremlin vJoy 1 · Y Axis, Dual label, S, Gremlin vJoy 1 · Button 1"
       ]
      ],
      "note": "",
@@ -2883,13 +2967,40 @@
        "merge-axis",
        "Merge Axis",
        "Merge Axis"
+      ],
+      [
+       "map-to-vjoy",
+       "Map to vJoy",
+       "Gremlin vJoy 1 · Y Axis"
+      ],
+      [
+       "dual-axis-deadzone",
+       "Dual Axis Deadzone",
+       "Dual label"
+      ],
+      [
+       "map-to-keyboard",
+       "Map to Keyboard",
+       "S"
+      ],
+      [
+       "map-to-vjoy",
+       "Map to vJoy",
+       "Gremlin vJoy 1 · Button 1"
       ]
      ],
      "targets": [
-      "Merge Axis"
+      "Merge Axis",
+      "Gremlin vJoy 1 · Y Axis",
+      "Dual label",
+      "S",
+      "Gremlin vJoy 1 · Button 1"
      ],
      "types": [
-      "Merge Axis"
+      "Merge Axis",
+      "Map to vJoy",
+      "Dual Axis Deadzone",
+      "Map to Keyboard"
      ],
      "simple": [
       true,

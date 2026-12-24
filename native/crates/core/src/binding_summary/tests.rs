@@ -10,7 +10,9 @@
 //! first. The answers the conversion changed were given again by this program and checked to
 //! differ only there (U1 a): no Root box, an input whose binding reached nothing is not written
 //! (04 S68), a shared box counts once (06 S200), and what came after a Merge Axis or a curve in an
-//! old list is after its out point (16 S290).
+//! old list is after its out point (16 S290). The row walks on through a Merge Axis's out point
+//! (16 S18), so it names what follows it, in the order of its connections, and what sat inside its
+//! old list too, as Search does (Round 6).
 
 use serde_json::{json, Value};
 

@@ -410,6 +410,45 @@ fn the_leaves_follow_connections() {
     assert_eq!(tags("button", "11"), Vec::<String>::new());
 }
 
+/// 16 S18 (Round 6): a Merge Axis passes its result on along its out point, so the leaves go on
+/// through it and name what follows; a Split Axis's named points hold what was inside it before,
+/// so the walk ends at it. Fails on the old code: the walk ended at the Merge Axis, so the row
+/// named it alone.
+#[test]
+fn the_leaves_go_on_through_a_merge_axis_and_end_at_a_split_axis() {
+    let inputs = [
+        input("axis", 1, "Default", &[("s1", &["m1"])]),
+        input("axis", 2, "Default", &[("s2", &["sp2"])]),
+    ]
+    .concat();
+    let library = [
+        boxed("m1", "merge-axis", &[connect("cm1", "out", "v1")]),
+        vjoy("v1", "axis", 1),
+        boxed("sp2", "split-axis", &[connect("cs2", "lower", "v2")]),
+        vjoy("v2", "button", 2),
+    ]
+    .concat();
+    let profile = read(&format!(
+        "<profile version=\"17\"><inputs>{inputs}</inputs><library>{library}</library>\
+         <modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+    ))
+    .unwrap();
+    let facts = facts();
+    let tags = |number: &str| {
+        let input = profile
+            .inputs
+            .iter()
+            .find(|i| i.input_id == number)
+            .unwrap();
+        item_leaves(&facts, &profile, input)
+            .into_iter()
+            .map(|(tag, _, _)| tag)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tags("1"), ["merge-axis", "map-to-vjoy"]);
+    assert_eq!(tags("2"), ["split-axis"]);
+}
+
 /// 05 S157: the Sensitivity window's curve is the binding's first box, and the axis's outputs
 /// are what its out point connects to.
 #[test]

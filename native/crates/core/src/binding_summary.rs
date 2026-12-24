@@ -138,12 +138,13 @@ impl<'a> SummaryView<'a> {
 
     /// The leaves reached from these starts or boxes (a box in `from` counts), each once, in
     /// the order a press first reaches them (16 S19), up to the action that ends each way. A
-    /// box that only routes (a timing or logic box with points, 16 S18, the Wait box included)
-    /// and a note box are walked through; a value changer (16 S17) is a leaf and is walked
-    /// through; any other box is a leaf that ends the walk, as an action with lists inside it
-    /// did before. Not Search's leaves (`usages::collect_leaves`, which walks past every box and
-    /// leaves out its own list of routing kinds): the binding rows and the Library's Bindings
-    /// tab stop at the action.
+    /// box that only routes (a timing or logic box with points, the Wait box included) and a
+    /// note box are walked through; a box whose one **out** point passes its result on (a value
+    /// changer, 16 S17, or Merge Axis, 16 S18) is a leaf and the walk goes on through that
+    /// point; any other box is a leaf that ends the walk (an output, or a box whose named points
+    /// hold what was inside it before: Split Axis, Hat Buttons, Axis Delta). Not Search's leaves
+    /// (`usages::collect_leaves`, which walks past every box and leaves out its own list of
+    /// routing kinds): the binding rows and the Library's Bindings tab stop at the action.
     pub fn leaf_boxes_up_to_actions(&self, from: &[&str]) -> Vec<&'a Element> {
         let mut seen: HashSet<String> = HashSet::new();
         let mut found = Vec::new();
@@ -355,7 +356,8 @@ impl<'a> SummaryView<'a> {
     }
 }
 
-/// (it is a leaf, the walk goes on past it) for a box of this kind.
+/// (it is a leaf, the walk goes on past it) for a box of this kind: a box with one **out**
+/// point passes its result on along it (16 S17, S18), so the walk goes on through it.
 fn leaf_rule(kind: &str) -> (bool, bool) {
     if kind == NOTE_BOX {
         return (false, true);
@@ -369,7 +371,7 @@ fn leaf_rule(kind: &str) -> (bool, bool) {
     if routes {
         (false, true)
     } else {
-        (true, declared.changes_value)
+        (true, matches!(declared.points, Points::Out))
     }
 }
 
