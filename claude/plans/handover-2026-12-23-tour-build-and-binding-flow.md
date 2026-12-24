@@ -1032,3 +1032,15 @@ in some records ran ~2 h ahead (clock note added).
 approved heavy work when it does). The status window (DISPLAY6) and the agent log window (DISPLAY5) are open.
 - 14:31 AXISMOVE done: pf9/lightsa 317aca8cb (axis active at controller-movement-pct within 1 s; FlowEditor.controllerMovementPct from the Options setting). TRIAGE8 (agent) started: classify trial 8's parity/unit/picture failures NEW vs OLD -> E:/RustBuild/tmp/check-stage1/TRIAGE8.md; install 8b only if no NEW program fault. WORLD-VIEW follow-up done: pf9/worldview 9fcebd70d.
 - 14:35 MERGE-PC4 done: pf9/postc4 f2ff4e069 + merge fix bd48c0acd (post-C 4 onto pf/trial2): Opus check found no defect; the same resolutions as the box's box/trial9-merge (F8 one constant, Repaired kind); compile clean, core 2566/0 + actions 443/0. It is the independent second resolution; the trial 9 base stays box/trial9-merge.
+- ~14:40 (PC clock) addendum: ONE axis rule for highlighting = Significance (ui/src/input_listener/significance.rs; the
+  user: "we need to have one rule and it should be the Significance, the joy press was to highlight and select functions.
+  not the same thing."); Module Setup's joy_press (35%) stays. AXIS2 (agent) is replacing AXISMOVE's 5% rule on
+  pf9/lightsa (317aca8cb -> next commit) and removing its controller-movement-pct plumbing. The lead's compile check of
+  pf9/lightsa 317aca8cb runs in j3 on worktree pf9-uiline (log E:/RustBuild/tmp/compile-uiline.log); a merge of
+  pf9/worldview into pf9-uiline was aborted (conflicts in 16-binding-flow.md and test_qml_pieces.py: resolve at the
+  trial 9 assembly). Box answers taken today: post-C 5 Q1 a (KEPT_OLD_ON_PURPOSE for W1 F6 data), test_times b (24 VM
+  times; whole file refreshed from CI at the final push); trial 9 merge: missing-mode reason fixed at the owner (c:
+  is_unreadable doesn't count a missing mode). Still running: BUILD-FIX3 (pf9/gatesfix, j3b), WORLD-CORE workflow
+  (pf9/world), TRIAGE8 (trial 8's failures -> TRIAGE8.md), AXIS2; box: tm9 trial 9 merge (Qt lines on the VM), ctl
+  central box, ocp old-code proofs, s2int item 6, pcq post-C 5. NEXT for the lead: TRIAGE8's verdict -> install 8b
+  (the user's "install trial 8b when the checks pass"); then assemble trial 9 on box/trial9-merge + the PC's line pieces.
