@@ -20,3 +20,5 @@ RigGrid.qml), deliberately not shared, so it can change freely (D-16-WORLD-CANVA
 WORLD-VIEW (Sonnet, after CANVASB finishes FlowCanvas.qml). Built in trial 9.
 
 Clock note (pc-lead, PC clock 14:06): the times in this file were the lead's estimates and run about 2 hours ahead; by the PC clock these answers came between about 13:30 and 14:05.
+
+Follow-up (PC clock ~14:45): WORLD-VIEW asked what a press does when the pressed control's paths are in bands far apart. The user: "a": zoom out just enough to show every path of the pressed control, then stay there; if they already fit, nothing zooms (16 S105; gap G-WORLD-FOUND closed).
