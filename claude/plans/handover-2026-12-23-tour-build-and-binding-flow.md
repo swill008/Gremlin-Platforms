@@ -708,3 +708,31 @@ rebuild the trial (stage1-trial-build.sh, with the box's final tree) and re-run 
 prepared for the re-run by PICCMP-PREP).
 mem/tools: spec passes 4 and 5 merged (9bb5b7ae7); the morning list holds every overnight decision and the waiting
 questions (one SAFETY question waits for the user: refuse a typed zip outside the test home in test mode).
+
+## 20. State at 05:07 (2026-12-24): the user is awake and answering; PF rounds nearly done; the box finishing C
+
+**Read this first after a compaction** (then 19, 18). The user woke and has been answering: every overnight decision, the 25 later
+ones, the six after-Stage-1 ideas, the zip refusal in test copies, the stop words, the fast-axis label, the Change Mode targets on a
+mode delete and keeping unreadable boxes: all recorded on mem/tools (questions file's last sections; spec tagged with the user's
+words). OPEN with the user right now: (1) a Change Mode left with no target after a mode delete: "unfinished" drops it on SAVE, so the
+lead recommends (b) keep it, warn, and list it in Health (the box held that part); (2) dry-run the conversion on a COPY of the user's
+real profiles on the PC after trial build 2 (recommended yes). The user also delegated the work-flow study's choices to the lead.
+
+PC branches (E:/RustBuild/wt/...): pf/trial2 69f6115b1+ = the box's green 103e3724c + every PF round merged so far (pf/all, pf2/*,
+pf3/*, pf4/axis, pf4/walk, pf2/zipfence, bf/c-d1); still to merge into it: pf5/fixes (run.rs value_out, hat words, Wait round light,
+gate drop-area), pf4/words (the stop words), pf6/owndev (pressed stick's name), pf4/startorder (the Add Action Menu wipe fix, round 2
+running), pf6/texts (Help + glossary text). Then: compile check, trial build 2 (/e/RustBuild/stage1-trial2-build.sh +
+scratch postbuild-s1-trial2.sh), the picture compare re-run (scratch pictures/test_piccmp_stage1.py, prepared), and the bundle of
+pf/trial2 for the box after its C regenerations. docs/base = pf/trial2 + mem/tools merged (DOCS-RESOLVE), then spec/pass6 and
+map/final (workflow wuc4gc0nv). after/* branches (to-do 251-256, NOT merged until after Stage 1). Audits: HELP-AUDIT, GLOSSARY-AUDIT,
+WHATSNEW-DRAFT in the scratch stage1/; the glossary rows go to the user as a proposal file. Work-flow study: scratch workflow-study/.
+
+The box (Master (fresh 10)): C chain = merges done to 29b0aca2b+ (splits, D1, D2, D3, mode-names, orphan-box, job 65), the ui/app
+regenerations running (after D1's shared test init), then SF7 (the Undo reasons in Style.qml), PF bundle, ROWS goldens, item 4
+renames, control-API refresh, checkpoint C. Box fixers: G1 (action.list enabled, F7b run-state redraw), G2 (ControlTree.qml:613),
+G3 (Wait help, version 18 message), D5 (F4 Undo after API set), job 61 writer (P1 Undo rules done; Change Mode targets on delete,
+core part only until the user answers), D3 helper (keep unreadable boxes). Studies: S2-PLAN + Stage 2 contracts, Q1 suites on
+deploy-c, Q2 speed and memory vs 2.0.7, Q3 damaged files. P4 batch 13 trial merge.
+Then: checkpoint C on the box; batch 13 (wave 3) and checkpoint D; the final build, suites, picture compare; the install (backup,
+Not Now) and the check-every-function loop (scratch stage1/CHECK-EVERY-FUNCTION.md); the after-install list (Windows Update back on
+in the build VM).
