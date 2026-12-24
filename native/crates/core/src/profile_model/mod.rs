@@ -18,6 +18,8 @@ mod central_boxes;
 mod devices;
 mod flow_edit;
 mod flow_insert;
+// GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides.
+mod guides;
 mod inputs;
 mod library;
 mod load;
@@ -48,6 +50,8 @@ mod tests_damaged;
 mod tests_flow_edit;
 #[cfg(test)]
 mod tests_flow_insert;
+#[cfg(test)]
+mod tests_guides;
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]
@@ -522,6 +526,9 @@ pub struct ProfileModel {
     /// mark the profile changed by themselves. Kept outside the document, so no Undo step and
     /// no comparison sees them.
     first_places: HashMap<String, crate::flow::Place>,
+    /// GRID hook (D-16-NO-BANDS, 16 S340): the grid new items land on (the Flow Editor's
+    /// program-wide Snap to Grid and Size, told by the editor); None: off. Not saved.
+    new_item_grid: Option<i32>,
 }
 
 impl Default for ProfileModel {

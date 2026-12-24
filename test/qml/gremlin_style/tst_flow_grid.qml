@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// The Binding Flow Editor's grid, snap and ruler guides on the canvas (qml/FlowCanvas.qml's GRID
+// hooks, qml/FlowGuides.qml, qml/FlowGrid.qml; 16 S59, S339, S340; D-16-NO-BANDS), driven with
+// the mouse over a stand-in for the window's FlowEditor (as tst_flow_canvas.qml) and an `act`
+// that records each declared id the canvas runs. Every case fails on the old code: the canvas
+// had no grid, no snap and no guides (a move ended where the pointer let go, a drop's top left
+// was the pointer's, a drag out of a ruler did nothing). Any QML warning fails the case.
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import Gremlin.Style
+import "../../../qml"
+
+TestCase {
+    id: testCase
+    name: "FlowGrid"
+    when: windowShown
+    width: 100
+    height: 100
+
+    readonly property var layout: ({ box: { w: 160, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } })
+
+    Component {
+        id: harness
+        ApplicationWindow {
+            id: _win
+            width: 1300
+            height: 700
+            visible: true
+
+            property alias ed: _ed
+            property alias canvas: _canvas
+            property var calls: []
+
+            function act(id, args) {
+                calls.push({ id: id, args: args })
+                if (id === "select.box")
+                    _ed.selectionJson = JSON.stringify({ boxes: [args.box], connections: [] })
+                return ""
+            }
+
+            QtObject {
+                id: _ed
+                property string chartJson: ""
+                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string lightsJson: ""
+                property string foundJson: ""
+                property string setupJson: ""
+                property string statusJson: ""
+                property int zoomPercent: 100
+                property bool running: false
+                property bool paused: false
+                property bool insertOpen: false
+                signal found()
+                function checkConnection(from, point, to) { return "" }
+                function checkInsert(name, onto) { return "" }
+                function checkFromSetup(device, control, target) { return "" }
+                function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
+                function connectionMoveReason(id, earlier) { return "" }
+                function pressFound(device, control) {}
+            }
+
+            FlowCanvas {
+                id: _canvas
+                anchors.fill: parent
+                editor: _ed
+                act: function(id, args) { return _win.act(id, args) }
+            }
+        }
+    }
+
+    property var win: null
+
+    // One lane: a binding s1 at (24, 40) and a Tempo b1 at (624, 40), off every grid line of 16;
+    // `guides` the ruler guides chart_json gives.
+    function chart(guides) {
+        return JSON.stringify({
+            layout: layout,
+            bounds: { x: 0, y: 0, w: 1200, h: 400 },
+            guides: guides || { xs: [], ys: [] },
+            lanes: [
+                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
+                  bindings: [{ start: "s1", n: 0, placed: false,
+                               control: { device: "dev", device_name: "T.16000M", control: "button 3",
+                                          label: "Button 3" },
+                               place: { x: 24, y: 40 },
+                               gates: { mode: { text: "Mode: Default · active", state: "active" }, pause: false },
+                               gate_places: { mode: { x: 224, y: 40 } } }] }
+            ],
+            boxes: [
+                { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
+                  place: { x: 627, y: 43 }, placed: true, keeps_running_while_paused: false,
+                  points: [{ name: "short", label: "short", number_shown: true }] }
+            ],
+            connections: [{ id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false }]
+        })
+    }
+
+    function init() {
+        failOnWarning(/.*/)
+        win = createTemporaryObject(harness, testCase)
+        verify(win !== null)
+        win.ed.chartJson = chart()
+        win.canvas.gridSize = 16
+        win.requestActivate()
+        tryVerify(function() { return win.active })
+        wait(50)
+    }
+
+    function find(name, from) {
+        var start = from || win.contentItem
+        if (start.objectName === name)
+            return start
+        for (var i = 0; i < start.children.length; i++) {
+            var found = find(name, start.children[i])
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function callsOf(id) {
+        return win.calls.filter(function(c) { return c.id === id })
+    }
+
+    // Tempo dragged by (37, 29) from (704, 68), with `mods` held while it moves.
+    function moveTempo(mods) {
+        var m = find("flowCanvasMouse")
+        mousePress(m, 704, 68)
+        for (var i = 1; i <= 4; i++)
+            mouseMove(m, 704 + 37 * i / 4, 68 + 29 * i / 4, 0, Qt.LeftButton, mods || Qt.NoModifier)
+        mouseRelease(m, 741, 97, Qt.LeftButton, mods || Qt.NoModifier)
+        var moves = callsOf("box.move")
+        compare(moves.length, 1)
+        return moves[0].args
+    }
+
+    function test_a_move_with_snap_to_grid_on_ends_on_the_grid() {
+        win.canvas.snapOn = true
+        // Its top left (627 + 37, 43 + 29) = (664, 72) goes to the nearest point of the 16 grid.
+        compare(moveTempo(), { box: "b1", x: 672, y: 80 })
+    }
+
+    function test_holding_ctrl_while_dragging_skips_snapping() {
+        win.canvas.snapOn = true
+        win.canvas.snapEntOn = true
+        compare(moveTempo(Qt.ControlModifier), { box: "b1", x: 664, y: 72 })
+    }
+
+    function test_with_snapping_off_a_move_ends_where_it_is_let_go() {
+        compare(moveTempo(), { box: "b1", x: 664, y: 72 })
+    }
+
+    function test_a_move_lands_on_a_ruler_guide_near_its_edge() {
+        // A vertical guide at x 666: the box's left edge (664) is 2 from it.
+        win.ed.chartJson = chart({ xs: [666], ys: [] })
+        win.canvas.guidesOn = true
+        compare(moveTempo().x, 666)
+        // Show Guides off: the guide neither draws nor snaps.
+        win.calls = []
+        win.ed.chartJson = chart({ xs: [666], ys: [] })
+        win.canvas.guidesOn = false
+        compare(moveTempo().x, 664)
+    }
+
+    function test_a_drop_on_empty_chart_puts_its_top_left_on_the_grid() {
+        win.canvas.snapOn = true
+        // Middle under the pointer at (503, 333): top left (423, 305) -> (416, 304).
+        verify(win.canvas.dropAt("plain/macro", 503, 333))
+        compare(callsOf("flow.insert")[0].args, { item: "plain/macro", x: 416, y: 304, onto: "" })
+        win.canvas.snapOn = false
+        verify(win.canvas.dropAt("plain/macro", 503, 333))
+        compare(callsOf("flow.insert")[1].args, { item: "plain/macro", x: 423, y: 305, onto: "" })
+    }
+
+    function test_a_guide_dragged_out_of_the_top_ruler_is_added_where_it_is_let_go() {
+        var top = find("flowGuideRulerTop")
+        verify(top !== null)
+        mousePress(top, 300, 9)
+        mouseMove(top, 300, 60, 0, Qt.LeftButton)
+        mouseMove(top, 300, 18 + 200, 0, Qt.LeftButton)
+        mouseRelease(top, 300, 18 + 200)
+        compare(callsOf("guide.add").length, 1)
+        compare(callsOf("guide.add")[0].args, { axis: "y", at: 200 })
+        // Let go on the ruler itself: no guide.
+        mousePress(top, 300, 9)
+        mouseMove(top, 320, 12, 0, Qt.LeftButton)
+        mouseRelease(top, 320, 12)
+        compare(callsOf("guide.add").length, 1)
+    }
+
+    function test_a_guide_dragged_out_of_the_left_ruler_is_a_vertical_one() {
+        var left = find("flowGuideRulerLeft")
+        mousePress(left, 13, 100)
+        mouseMove(left, 26 + 150, 100, 0, Qt.LeftButton)
+        mouseRelease(left, 26 + 150, 100)
+        compare(callsOf("guide.add")[0].args, { axis: "x", at: 150 })
+    }
+
+    function test_a_guide_on_empty_chart_moves_and_goes_back_onto_its_ruler() {
+        win.ed.chartJson = chart({ xs: [300], ys: [] })
+        win.canvas.guidesOn = true
+        var drag = find("flowGuideDrag")
+        verify(drag !== null)
+        mousePress(drag, 301, 300)
+        mouseMove(drag, 330, 300, 0, Qt.LeftButton)
+        mouseRelease(drag, 341, 300)
+        compare(callsOf("guide.move")[0].args, { axis: "x", index: 0, at: 341 }, "where it is let go")
+        compare(callsOf("select.none").length, 0, "the press was the guide's, not the chart's")
+        mousePress(drag, 300, 300)
+        mouseMove(drag, 100, 300, 0, Qt.LeftButton)
+        mouseRelease(drag, -8, 300)
+        compare(callsOf("guide.remove")[0].args, { axis: "x", index: 0 })
+    }
+
+    function test_a_press_away_from_any_guide_goes_to_the_chart() {
+        win.ed.chartJson = chart({ xs: [300], ys: [] })
+        win.canvas.guidesOn = true
+        var drag = find("flowGuideDrag")
+        mouseClick(drag, 500, 300)
+        compare(callsOf("select.none").length, 1)
+        compare(win.calls.filter(function(c) { return c.id.indexOf("guide.") === 0 }).length, 0)
+    }
+
+    function test_the_grid_is_drawn_only_while_show_grid_is_on() {
+        var grid = find("flowGrid")
+        verify(grid !== null)
+        verify(!grid.visible)
+        win.canvas.gridOn = true
+        verify(grid.visible)
+        compare(grid.step, 16)
+        win.canvas.gridSize = 1
+        verify(grid.step > 1 && grid.step % 1 === 0, "at most ~80 lines")
+    }
+}

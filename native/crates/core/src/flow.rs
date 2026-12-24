@@ -12,6 +12,8 @@
 #[cfg(any(test, feature = "count-graph-builds"))]
 pub mod build_count; // ROWS-PERF-2: test-only counts of graph builds
 pub mod graph;
+// GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides and grid rounding.
+pub mod grid;
 pub mod items;
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;

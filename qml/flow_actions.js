@@ -4,6 +4,7 @@
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
 .import "flow_insert_actions.js" as InsertActions
+.import "flow_snap.js" as Snap
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -108,6 +109,12 @@ function canAlign(w) {
 function canDistribute(w) {
     return _selected(w).boxes > 2
 }
+// View › Clear Guides: there is a ruler guide (chart_json's `guides`); it works while running.
+function hasGuides(w) {
+    var c = _json(String(w.editor.chartJson || "{}")) || {}
+    var g = c.guides || {}
+    return (g.xs || []).length + (g.ys || []).length > 0
+}
 // View › Zoom to Selection: anything selected; it works while the profile runs.
 function canZoomToSelection(w) {
     return _selected(w).all > 0
@@ -169,6 +176,10 @@ function list(w) {
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
     var panelArg = arg("panel", "choice", true, "The side panel.", ["setup", "library"])
+    var axisArg = arg("axis", "choice", true, "x for a vertical guide (from the left ruler), y for a horizontal one (from the top ruler).", ["x", "y"])
+    var guideArg = arg("index", "int", true, "Which guide of that axis, from 0, as the chart's guides list them.")
+    // An `on` left out flips the row.
+    function _on(args, now) { return args && args.on !== undefined ? !!args.on : !now }
     // The several-box window (FlowBoxesSettings, contract edit-on-the-chart 3.9) is a settings
     // window too: OK and Cancel go to it while it is open.
     function boxesOpen() { return !!w.boxesDialog && w.boxesDialog.isOpen }
@@ -244,6 +255,28 @@ function list(w) {
               return r
           },
           { args: [ onArg ], checked: function() { return w.editor.fadeHighlights } }),
+        // View › Grid, Snap to Grid, Snap to Entities (16 S59, D-16-NO-BANDS): the Device
+        // Mapping Editor's rows and keys (07 S133), program-wide (the window's, kept with the view).
+        // View › Show Guides and Clear Guides (the user, grid question 22 a), the map editor's rows.
+        a("guides.show", "Show Guides", function(args) { return answer(w.setGridPref("guidesOn", _on(args, w.guidesOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+;", checked: function() { return w.guidesOn } }),
+        a("guides.clear", "Clear Guides", function() { return answer(w.editor.guidesClear()) },
+          { enabled: function() { return hasGuides(w) }, reason: function() { return "There are no guides." } }),
+        a("grid.show", "Show Grid", function(args) { return answer(w.setGridPref("gridOn", _on(args, w.gridOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+'", checked: function() { return w.gridOn } }),
+        a("grid.size", "Grid Size", function(args) { return answer(w.setGridPref("gridSize", Number(args.size))) },
+          { args: [ arg("size", "choice", true, "The grid's size, chart units.", Snap.SIZES.map(String)) ] }),
+        a("snap.grid", "Snap to Grid", function(args) { return answer(w.setGridPref("snapOn", _on(args, w.snapOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+Shift+'", checked: function() { return w.snapOn } }),
+        a("snap.entities", "Snap to Entities", function(args) { return answer(w.setGridPref("snapEntOn", _on(args, w.snapEntOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+Shift+;", checked: function() { return w.snapEntOn } }),
+        // Rust's part of Snap to Grid (16 S340): new items with no drop point and imported blocks
+        // land on this grid. The window sends it on open and at every change of Snap to Grid or
+        // the Size; in memory only, never saved, no edit. No menu row.
+        a("grid.snap", "Snap to Grid's grid",
+          function(args) { return answer(w.editor.setSnapGrid(args.on ? Math.round(Number(args.size)) : 0)) },
+          { args: [ arg("on", "bool", true, "Snap to Grid is on."),
+                    arg("size", "int", true, "The grid's size, chart units.") ] }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
         a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },
@@ -319,6 +352,18 @@ function list(w) {
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
+        // The ruler guides (16 S339, D-16-NO-BANDS): each one Undo step, saved with the layout.
+        a("guide.add", "Add a Ruler Guide",
+          function(args) { return answer(w.editor.guideAdd(String(args.axis), Math.round(Number(args.at)))) },
+          { args: [ axisArg, arg("at", "number", true, "Where: a world x for x, a world y for y (chart units).") ] }),
+        a("guide.move", "Move a Ruler Guide",
+          function(args) {
+              return answer(w.editor.guideMove(String(args.axis), Math.round(Number(args.index)), Math.round(Number(args.at))))
+          },
+          { args: [ axisArg, guideArg, arg("at", "number", true, "Its new place (chart units).") ] }),
+        a("guide.remove", "Delete a Ruler Guide",
+          function(args) { return answer(w.editor.guideRemove(String(args.axis), Math.round(Number(args.index)))) },
+          { args: [ axisArg, guideArg ] }),
 
         // ---- Connections (13 S172, S173) ---------------------------------------------------
         a("connection.add", "Add a Connection",
