@@ -254,6 +254,7 @@ mod tests {
     }
 
     fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
+        crate::test_mode::tests::install_actions();
         let dir =
             std::env::temp_dir().join(format!("gremlin-wire6-engine-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
