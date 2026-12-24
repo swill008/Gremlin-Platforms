@@ -641,6 +641,8 @@ impl ProfileModel {
         }
         let startup_stays = memo.startup && self.settings.startup_mode == memo.new;
         self.rename_mode(&memo.new, &memo.old)?;
+        // An open settings dialog follows what is put back as it follows the rename (04 S44).
+        let shown = self.draft_boxes_shown();
         for (at, before) in library {
             self.doc.library[at] = before;
         }
@@ -653,6 +655,7 @@ impl ProfileModel {
         for (was, now) in &memo.earlier {
             self.lead_to(was, Some(now.clone()));
         }
+        self.drafts_follow_boxes(&shown);
         self.sync();
         self.keep_drafts_current(&current);
         Ok(())

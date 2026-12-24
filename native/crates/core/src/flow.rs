@@ -13,7 +13,7 @@ mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
 pub mod xml;
 
-pub use graph::FlowGraph;
+pub use graph::{FlowGraph, Holder};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
     add_connection, connections_of, lane_of, move_connection, place_of, remap_ids,

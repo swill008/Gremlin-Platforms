@@ -21,8 +21,8 @@ pub(super) struct ShownLane {
 /// The lanes `input.shown` draws, in Manage Modes' order (16 S69). The views of everything and
 /// of one control draw every mode (16 S63); a row's hover picture draws only its binding's
 /// lane (16 S121). A mode a shown binding lives in that the mode list doesn't name gets a lane
-/// after the listed ones, as does, in the view of everything, the `<lane mode>` of a box nothing
-/// reaches.
+/// after the listed ones, as does, in the view of everything, the `<lane mode>` of a lane box
+/// (a box with a `<lane>`, reached by a connection or not).
 pub(super) fn shown_lanes(input: &LayoutInput) -> Vec<ShownLane> {
     let starts: Vec<StartRef> = input
         .graph
@@ -42,8 +42,8 @@ pub(super) fn shown_lanes(input: &LayoutInput) -> Vec<ShownLane> {
         add_mode(&mut modes, &start.mode);
     }
     if input.shown == Shown::Everything {
-        for id in input.graph.unreached() {
-            if let Some(lane) = input.lanes.get(&id) {
+        for id in input.graph.boxes() {
+            if let Some(lane) = input.lanes.get(id) {
                 add_mode(&mut modes, &lane.mode);
             }
         }

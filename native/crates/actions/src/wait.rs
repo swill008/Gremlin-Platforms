@@ -404,25 +404,26 @@ fn play_round(shared: &Shared, round: Round, ctx: &mut ActionContext<'_>) {
 #[derive(Default)]
 struct OnLoops(OnceLock<HashSet<String>>);
 
-/// True when a loop of connections passes through the box `id`: what it sends on comes back to
-/// it. Without one a Wait box is a plain delay and its form greys Repeat (16 S31).
-pub fn on_a_loop(graph: &FlowGraph, id: &str) -> bool {
-    let next: Vec<&str> = graph.outs(id).iter().map(|c| c.to.as_str()).collect();
-    graph.reach(&next).iter().any(|b| b == id)
+/// The Wait boxes a loop of connections passes through: what each sends on comes back to it.
+/// Without one a Wait box is a plain delay and its form greys Repeat (16 S31). The one rule is
+/// the graph's loop returns (16 S79): a Wait box is on a loop when a connection leaving it is
+/// one, as the Run's rounds and the chart's loop mark read it.
+fn loop_waits(graph: &FlowGraph) -> HashSet<String> {
+    let returns = graph.loop_returns();
+    graph
+        .boxes()
+        .iter()
+        .filter(|id| {
+            graph.kind(id) == Some(WAIT) && graph.outs(id).iter().any(|c| returns.contains(&c.id))
+        })
+        .cloned()
+        .collect()
 }
 
 fn on_a_loop_here(ctx: &BuildContext<'_>, id: &str) -> bool {
     ctx.slot::<OnLoops>()
         .0
-        .get_or_init(|| {
-            let graph = FlowGraph::of(ctx.profile());
-            graph
-                .boxes()
-                .iter()
-                .filter(|b| graph.kind(b) == Some(WAIT) && on_a_loop(&graph, b))
-                .cloned()
-                .collect()
-        })
+        .get_or_init(|| loop_waits(&FlowGraph::of(ctx.profile())))
         .contains(id)
 }
 

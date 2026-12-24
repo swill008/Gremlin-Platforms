@@ -23,7 +23,6 @@ impl ProfileModel {
             unknown_types: Vec::new(),
             bound_types: HashMap::new(),
             made_types: HashMap::new(),
-            clash_logged: HashSet::new(),
             new_id: Box::new(random_uuid),
             other_unsaved: None,
             edit_lock: None,
@@ -124,6 +123,7 @@ impl ProfileModel {
         model.warn_unlisted_modes();
         model.warn_missing_osc();
         model.sync();
+        model.bind_types(ctx.known_action_types.as_deref());
         // Opening changes nothing the file doesn't hold: the profile counts as saved (04 S25).
         let text = model.xml_text();
         model.set_saved(text);

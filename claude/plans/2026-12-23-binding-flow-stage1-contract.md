@@ -181,10 +181,14 @@ boxes:
   box (a box with one point writes `point="out"`). The order of the connections on one point is their order in the
   file (16 S19, S20): the writer writes them grouped by point in the kind's point order, lowest number first, so the
   numbers have no gaps and need no attribute. Ids are uuid text from the model's id source.
-- `<lane mode binding?>`: written only on a box no connection reaches (04 S14): the mode lane it sits in, and the
-  start it belongs to when it came from a binding (a box after a deleted box keeps its binding). The model adds it when
-  the last connection into a box goes and removes it when a connection reaches it again. A mode rename changes it; a
-  mode delete takes the box with the mode's inputs (04 S46).
+- `<lane mode binding?>`: written on a box no connection reaches (04 S14): the mode lane it sits in, and the start it
+  belongs to when it came from a binding (a box after a deleted box keeps its binding). The model adds it when the last
+  connection into a box goes and removes it when a connection reaches it again, unless nothing else would hold the box
+  then (a connection back into a parked box from what only that box reaches, a loop through its Wait box, 16 S24): such
+  a box keeps its lane although a connection reaches it. A lane box (any box with a `<lane>`, with or without a
+  binding) heads its part of the chart and holds what it reaches: the one "still covered" rule is
+  `FlowGraph::held` (every start and every lane box, and what they reach). A mode rename changes it; a mode delete
+  takes the box with the mode's inputs (04 S46).
 - A box of a kind this program doesn't know keeps every child as read, `<connect>` and `<place>` included, and is
   written back unchanged (16 S5). Its connections are kept but carry nothing (its run object is `UnknownAction`).
 - Reading: version 17 only. Versions 14, 15 and 16, and any file of no version that holds an old list (an

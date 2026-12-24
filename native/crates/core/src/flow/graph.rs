@@ -11,6 +11,11 @@
 //! Ids are compared the way the profile reader compares them (`normalize_uuid`: case, braces,
 //! `urn:uuid:`), so a connection written `to="{1A1C...}"` reaches the box `id="1a1c..."`. Every
 //! id the graph hands back is the one the box or start was given.
+//!
+//! Two walks: what a press reaches ([`FlowGraph::reach`], [`FlowGraph::on_paths_to`]) stops at
+//! a box that passes nothing on (16 S5, told by [`FlowGraph::passing_nothing_on`]); what the
+//! file holds ([`FlowGraph::held`], [`FlowGraph::covered_by`]) goes on past it, so the boxes
+//! after an unknown box are kept and saved.
 
 use std::collections::{HashMap, HashSet};
 
@@ -55,6 +60,17 @@ pub struct FlowGraph {
     /// The connections into each id (by [`key`]): the starts' first, in start order, then the
     /// boxes', in box order, each in point order then number.
     ins: HashMap<String, Vec<BoxConnection>>,
+    /// The boxes (by [`key`]) that pass nothing on (see [`FlowGraph::passing_nothing_on`]).
+    stops: HashSet<String>,
+}
+
+/// What keeps a box in the file (04 S14; 05 S65; 3.1): a binding start, or a box with a
+/// `<lane>`, with or without a binding.
+#[derive(Debug, Clone, Copy)]
+pub enum Holder<'g> {
+    Start(&'g StartRef),
+    /// A box and its `<lane>`.
+    Laned(&'g str, &'g Lane),
 }
 
 impl FlowGraph {
@@ -104,13 +120,26 @@ impl FlowGraph {
         graph
     }
 
+    /// The same graph where the boxes `ids` pass nothing on (16 S5: the Run's boxes of a kind
+    /// this program doesn't know): what a press reaches ([`reach`](Self::reach),
+    /// [`on_paths_to`](Self::on_paths_to)) takes in such a box but nothing past it, so a box
+    /// only past one is in no start's reach and a Pause box only past one opens no way while
+    /// paused. What the file holds ([`held`](Self::held), [`covered_by`](Self::covered_by)) still
+    /// goes past it.
+    pub fn passing_nothing_on<'a>(mut self, ids: impl IntoIterator<Item = &'a str>) -> Self {
+        self.stops.extend(ids.into_iter().map(key));
+        self
+    }
+
     /// The box's kind; None for a start and for an id that is no box.
     pub fn kind(&self, id: &str) -> Option<&str> {
         self.info.get(&key(id)).map(|b| b.kind.as_str())
     }
 
-    /// The box's `<lane>` (its mode and binding, 04 S14), for a box nothing connects to; None when
-    /// it has none and for an id that is no box.
+    /// The box's `<lane>` (its mode and binding, 04 S14; 3.1); None when it has none and for an id
+    /// that is no box. A box nothing connects to has one, and so may a box a connection reaches:
+    /// a parked box that a connection from what only it reaches comes back into (a loop through
+    /// its Wait box, 16 S24) keeps its lane. A lane box heads its part of a binding or mode lane.
     pub fn lane(&self, id: &str) -> Option<&Lane> {
         self.info.get(&key(id))?.lane.as_ref()
     }
@@ -158,8 +187,14 @@ impl FlowGraph {
 
     /// The boxes reached from `from` (starts or boxes; a box in `from` counts as reached), each
     /// once, in the order a press first reaches them: each connection to its end before the next
-    /// (16 S19). A connection to an id that is no box leads nowhere.
+    /// (16 S19). A connection to an id that is no box leads nowhere, and a box that passes
+    /// nothing on (16 S5) is reached but leads nowhere.
     pub fn reach(&self, from: &[&str]) -> Vec<BoxId> {
+        self.walk(from, true)
+    }
+
+    /// [`reach`](Self::reach); past the boxes that pass nothing on too unless `stop`.
+    fn walk(&self, from: &[&str], stop: bool) -> Vec<BoxId> {
         let mut seen: HashSet<String> = HashSet::new();
         let mut found = Vec::new();
         let mut stack: Vec<String> = from.iter().rev().map(|id| key(id)).collect();
@@ -169,6 +204,9 @@ impl FlowGraph {
             }
             if let Some(info) = self.info.get(&id) {
                 found.push(info.id.clone());
+            }
+            if stop && self.stops.contains(&id) {
+                continue;
             }
             for connection in self.outs(&id).into_iter().rev() {
                 let to = key(&connection.to);
@@ -183,8 +221,8 @@ impl FlowGraph {
     /// The boxes the starts `starts` cover (08 S2, S142; 3.5): those they reach, then the boxes
     /// whose `<lane binding>` names one of them (a box nothing connects to stays with its binding,
     /// 04 S14) with what those reach, each once, in reach order (16 S19); lane boxes in box order.
-    /// The one rule of what an input holds: its History entry and diff, its Library tree.
-    /// [`reach`](Self::reach) alone is what a press reaches.
+    /// The one rule of what an input holds: its History entry and diff, its Library tree. It goes
+    /// past a box that passes nothing on; [`reach`](Self::reach) is what a press reaches.
     pub fn covered_by(&self, starts: &[&str]) -> Vec<BoxId> {
         let named: HashSet<String> = starts.iter().map(|start| key(start)).collect();
         let mut from: Vec<&str> = starts.to_vec();
@@ -193,25 +231,44 @@ impl FlowGraph {
                 .and_then(|lane| lane.binding.as_deref())
                 .is_some_and(|binding| named.contains(&key(binding)))
         }));
-        self.reach(&from)
+        self.walk(&from, false)
     }
 
-    /// True when some start covers the box `id`: it is in [`covered_by`](Self::covered_by) of
-    /// every start (a start reaches it, or a box whose `<lane binding>` names a start leads to
-    /// it). The one delete rule (16 S9; 04 S14): a box goes only when no start covers it
-    /// afterwards. A box held only by a lane with no binding, or by the lane of a start that is
-    /// gone, is not covered.
-    pub fn is_covered(&self, id: &str) -> bool {
-        let starts: Vec<&str> = self.starts.iter().map(|s| s.start.as_str()).collect();
-        let id = key(id);
-        self.covered_by(&starts)
+    /// The boxes the holders `keeps` accepts hold (04 S14; 05 S65): what they reach, each once,
+    /// in reach order, the starts first (in start order), then the boxes with a `<lane>` (in box
+    /// order), past a box that passes nothing on too (16 S5: it is kept and saved).
+    pub fn held_by(&self, keeps: &dyn Fn(Holder<'_>) -> bool) -> Vec<BoxId> {
+        let mut from: Vec<&str> = self
+            .starts
             .iter()
-            .any(|found| key(found) == id)
+            .filter(|start| keeps(Holder::Start(start)))
+            .map(|start| start.start.as_str())
+            .collect();
+        from.extend(self.boxes.iter().filter_map(|id| {
+            let lane = self.lane(id)?;
+            keeps(Holder::Laned(id, lane)).then_some(id.as_str())
+        }));
+        self.walk(&from, false)
+    }
+
+    /// The boxes the file holds: what every start and every box with a `<lane>` (with or without
+    /// a binding, 3.1; 04 S14) reach, the lane boxes included. The one "still covered" rule: what
+    /// a save writes, and what the one delete rule keeps.
+    pub fn held(&self) -> Vec<BoxId> {
+        self.held_by(&|_| true)
+    }
+
+    /// True when the file still holds the box `id` ([`held`](Self::held)): a start reaches it, or
+    /// a box with a lane leads to it. The one delete rule (16 S9; 04 S14): a box goes only when
+    /// nothing holds it afterwards.
+    pub fn is_covered(&self, id: &str) -> bool {
+        let id = key(id);
+        self.held().iter().any(|found| key(found) == id)
     }
 
     /// The starts that reach the box `id`, in start order: the users of a box (04 S71, 05 S62).
     pub fn starts_reaching(&self, id: &str) -> Vec<StartRef> {
-        let back = self.back_from(&[id]);
+        let back = self.back_from(&[id], false);
         self.starts
             .iter()
             .filter(|start| back.contains(&key(&start.start)))
@@ -273,7 +330,7 @@ impl FlowGraph {
     pub fn loop_returns(&self) -> HashSet<ConnectionId> {
         let mut returns = HashSet::new();
         for wait in self.boxes.iter().filter(|id| self.is_wait(id)) {
-            let leads_back = self.back_from(&[wait.as_str()]);
+            let leads_back = self.back_from(&[wait.as_str()], false);
             for connection in self.outs(wait) {
                 let to = key(&connection.to);
                 if self.is_box(&to) && leads_back.contains(&to) {
@@ -285,7 +342,8 @@ impl FlowGraph {
     }
 
     /// The boxes on a path from `start` to a box `target` accepts, the targets included (06 S36:
-    /// while paused a start runs only the way to a box that keeps running).
+    /// while paused a start runs only the way to a box that keeps running). A way through a box
+    /// that passes nothing on (16 S5) is no way.
     pub fn on_paths_to(&self, start: &str, target: &dyn Fn(&str) -> bool) -> HashSet<BoxId> {
         let reached = self.reach(&[start]);
         let targets: Vec<&str> = reached
@@ -293,19 +351,10 @@ impl FlowGraph {
             .map(String::as_str)
             .filter(|&id| target(id))
             .collect();
-        let back = self.back_from(&targets);
+        let back = self.back_from(&targets, true);
         reached
             .iter()
             .filter(|id| back.contains(&key(id)))
-            .cloned()
-            .collect()
-    }
-
-    /// The boxes no connection reaches, in box order (they keep a `<lane>`, 04 S14).
-    pub fn unreached(&self) -> Vec<BoxId> {
-        self.boxes
-            .iter()
-            .filter(|id| self.ins(id.as_str()).is_empty())
             .cloned()
             .collect()
     }
@@ -352,8 +401,8 @@ impl FlowGraph {
     }
 
     /// The [`key`] of every id that leads to one of `ids` (they included), walking connections
-    /// backwards.
-    fn back_from(&self, ids: &[&str]) -> HashSet<String> {
+    /// backwards; not through a connection that leaves a box that passes nothing on if `stop`.
+    fn back_from(&self, ids: &[&str], stop: bool) -> HashSet<String> {
         let mut seen: HashSet<String> = HashSet::new();
         let mut stack: Vec<String> = ids.iter().map(|id| key(id)).collect();
         while let Some(id) = stack.pop() {
@@ -362,7 +411,7 @@ impl FlowGraph {
             }
             for connection in self.ins(&id) {
                 let from = key(&connection.from);
-                if !seen.contains(&from) {
+                if !seen.contains(&from) && !(stop && self.stops.contains(&from)) {
                     stack.push(from);
                 }
             }

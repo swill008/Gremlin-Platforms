@@ -462,6 +462,66 @@ fn a_box_nothing_reaches_is_drawn_in_its_lane_and_with_its_binding() {
     assert!(!one.places.contains_key("spare"));
 }
 
+/// 04 S14, 16 S24, S69, S121: a box keeps its `<lane>` when a connection from what
+/// only it reaches comes back into it (a parked Wait loop), and it still heads its part of the
+/// chart: with its binding in every view, else in its mode's lane, which is drawn even when the
+/// mode list doesn't name it. Fails on 463e249a6: lane heads were the boxes no connection
+/// reaches, so `w` (reached from `c`) was left out of the control's view and the hover picture,
+/// drawn with no binding in the view of everything, and the lane Landing was not drawn.
+#[test]
+fn a_lane_box_a_connection_reaches_still_heads_its_part_of_the_chart() {
+    let parked = |id: &str, to: &str, lane: &str| {
+        format!(
+            r#"<action id="{id}" type="wait"><connect id="{id}-{to}" point="out" to="{to}"/>{lane}</action>"#
+        )
+    };
+    let chart = Chart::new(profile(
+        &[button(1, "Default", &[("s1", &["vj"])])],
+        &[
+            node("vj", "map-to-vjoy", &[]),
+            parked("w", "c", r#"<lane mode="Default" binding="s1"/>"#),
+            node("c", "smart-toggle", &[("out", "w")]),
+            parked("w2", "c2", r#"<lane mode="Landing"/>"#),
+            node("c2", "smart-toggle", &[("out", "w2")]),
+        ],
+        TWO_MODES,
+    ));
+    let everything = chart.laid();
+    for id in ["w", "c"] {
+        let member = everything.members.get(id).unwrap();
+        assert_eq!(
+            (member.lane, member.binding.as_deref()),
+            (0, Some("s1")),
+            "{id}"
+        );
+    }
+    let names: Vec<&str> = everything
+        .lanes
+        .iter()
+        .map(|lane| lane.mode.as_str())
+        .collect();
+    assert_eq!(names, ["Default", "Combat", "Landing"]);
+    for id in ["w2", "c2"] {
+        let member = everything.members.get(id).unwrap();
+        assert_eq!((member.lane, member.binding.as_deref()), (2, None), "{id}");
+    }
+    let views = [
+        Shown::Control {
+            device: DEV.to_owned(),
+            control: "button 1".to_owned(),
+        },
+        Shown::Binding {
+            start: "s1".to_owned(),
+        },
+    ];
+    for shown in views {
+        let laid = lay_out(&chart.input(shown.clone()));
+        let mut ids: Vec<&str> = laid.places.keys().map(String::as_str).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["c", "s1", "vj", "w"], "{shown:?}");
+    }
+}
+
 /// 16 S63, S69, S104: the view of one control draws a lane for every mode, with only that
 /// control's bindings, each lane counting the bindings it holds; "" shows the whole device,
 /// never another device's.
