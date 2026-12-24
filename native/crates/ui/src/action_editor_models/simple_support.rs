@@ -158,13 +158,10 @@ pub(super) fn val_qstring(v: Option<Val>) -> QString {
 // Used by the table-driven editors per property and slot type (kept by hand).
 pub(super) fn val_list(v: Option<Val>) -> QList<QVariant> {
     let mut list = QList::<QVariant>::default();
-    match v {
-        Some(Val::L(items)) => {
-            for item in items {
-                list.append(QVariant::from(&QString::from(item.as_str())));
-            }
+    if let Some(Val::L(items)) = v {
+        for item in items {
+            list.append(QVariant::from(&QString::from(item.as_str())));
         }
-        _ => {}
     }
     list
 }
