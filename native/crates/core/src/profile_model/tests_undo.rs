@@ -1553,3 +1553,40 @@ fn a_step_on_a_condition_testing_a_deleted_mode_goes() {
         assert!(!m.can_binding_undo(), "the step's one part named Fight");
     });
 }
+
+/// The shape of the hardware layout's "Delete actions of Button 1" (cdiag-d1): the step took the
+/// Change Mode box targeting Fight and the start's connection to it. On Delete Mode "Fight" the
+/// box part names Fight and goes, so the input part, whose Undo would put back a connection to
+/// that box, goes with it, and the step with no part left goes (the lead, job 61 follow-up: part
+/// by part, a step is kept only while what it puts back is there). Fails on the rule before: the
+/// input part (Default) stayed, and its Undo was refused (CANT_PUT_BACK).
+#[test]
+fn an_input_part_connected_to_a_dropped_change_mode_box_goes_with_it() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        m.doc.library.push(change_mode("Fight"));
+        let one = Input {
+            bindings: vec![a_start("s1", &["cm"])],
+            ..an_input(1, "Default", "one")
+        };
+        m.group_mut(STICK).push(one);
+        m.sync();
+        m.record_step(
+            StepPlace::DeviceBindings,
+            StepKind::Wiring,
+            "Delete actions of Button 1",
+            |m| {
+                m.delete_action("cm");
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(m.inputs().next().unwrap().bindings[0]
+            .connections
+            .is_empty());
+        m.delete_mode("Fight").unwrap();
+        assert!(!m.can_binding_undo(), "both parts went with Fight");
+        assert_eq!(m.binding_undo(), Ok(None));
+    });
+}

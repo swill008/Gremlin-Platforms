@@ -266,6 +266,29 @@ fn reaching(profile: &Profile, boxes: &HashSet<&str>) -> (Vec<String>, Vec<Input
     (modes, inputs.into_iter().map(InputKey::of).collect())
 }
 
+/// The connections of `then` that `now` doesn't hold (by from, id and to): what playing from `now`
+/// to `then` adds (U-8).
+fn added(then: Vec<BoxConnection>, now: Vec<BoxConnection>) -> Vec<BoxConnection> {
+    let held: HashSet<(String, String, String)> =
+        now.into_iter().map(|c| (c.from, c.id, c.to)).collect();
+    then.into_iter()
+        .filter(|c| !held.contains(&(c.from.clone(), c.id.clone(), c.to.clone())))
+        .collect()
+}
+
+/// The connections of a box as one side of a change holds it (none when it isn't there).
+fn box_connections(held: Option<&Held<Element>>) -> Vec<BoxConnection> {
+    held.map(|h| connections_of(&h.item)).unwrap_or_default()
+}
+
+/// The connections of an input's starts as one side of a change holds them.
+fn input_connections(held: Option<&Held<Input>>) -> Vec<BoxConnection> {
+    held.into_iter()
+        .flat_map(|h| &h.item.bindings)
+        .flat_map(|b| b.connections.iter().cloned())
+        .collect()
+}
+
 /// Sets `id`'s entry in a side table to `value`; None takes it out.
 fn put_entry<T>(table: &mut HashMap<String, T>, id: &str, value: Option<T>) {
     match value {
@@ -403,7 +426,8 @@ impl ModelChange {
     /// because the delete took a box it changes (one on the side the profile is at, `now`, that
     /// `exists` no longer finds). Otherwise its parts for the mode go (the inputs of the mode,
     /// the boxes put in or taken from the mode's lane or whose settings name it, the mode among
-    /// those it names) and the rest stays; true when something is left. A change that doesn't
+    /// those it names, then the parts whose play would connect to a dropped box or to one that
+    /// wouldn't be there) and the rest stays; true when something is left. A change that doesn't
     /// name the mode stays whole.
     pub(super) fn forget_mode(
         &mut self,
@@ -428,14 +452,20 @@ impl ModelChange {
                     .flatten()
                     .all(|h| h.item.mode != mode)
         });
+        let mut dropped: HashSet<String> = HashSet::new();
         self.boxes.retain(|c| {
-            [&c.before, &c.after].into_iter().flatten().all(|h| {
+            let keep = [&c.before, &c.after].into_iter().flatten().all(|h| {
                 lane_of(&h.item).is_none_or(|lane| lane.mode != mode)
                     && !action_registry::modes_named(&h.item)
                         .iter()
                         .any(|m| m == mode)
-            })
+            });
+            if !keep {
+                dropped.insert(c.key.clone());
+            }
+            keep
         });
+        self.forget_loose_parts(now, exists, dropped);
         // The side tables of a box the step no longer puts back go with it (3.5: only the parts
         // that name the mode are dropped).
         let kept: HashSet<&str> = self.boxes.iter().map(|c| c.key.as_str()).collect();
@@ -443,6 +473,53 @@ impl ModelChange {
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
         !self.is_empty()
+    }
+
+    /// Part by part, as [`forget_mode`](Self::forget_mode) keeps a step while every box it changes
+    /// is there (the lead, job 61 follow-up): a part whose play would add a connection to a box
+    /// part just dropped (`dropped`) or to a box that wouldn't be there goes too, again until none
+    /// is left to drop. `now`: the side the profile is at; the play puts back the other.
+    fn forget_loose_parts(
+        &mut self,
+        now: bool,
+        exists: &dyn Fn(&str) -> bool,
+        mut dropped: HashSet<String>,
+    ) {
+        let put = !now;
+        loop {
+            // A box part left decides whether its box is there after the play; else the library.
+            let kept: HashMap<String, bool> = self
+                .boxes
+                .iter()
+                .map(|c| (c.key.clone(), c.side(put).is_some()))
+                .collect();
+            let there = |id: &str| {
+                !dropped.contains(id) && kept.get(id).copied().unwrap_or_else(|| exists(id))
+            };
+            let sound = |adds: Vec<BoxConnection>| adds.iter().all(|c| there(&c.to));
+            let count = self.inputs.len() + self.boxes.len();
+            self.inputs.retain(|c| {
+                sound(added(
+                    input_connections(c.side(put)),
+                    input_connections(c.side(now)),
+                ))
+            });
+            let mut loose = Vec::new();
+            self.boxes.retain(|c| {
+                let keep = sound(added(
+                    box_connections(c.side(put)),
+                    box_connections(c.side(now)),
+                ));
+                if !keep {
+                    loose.push(c.key.clone());
+                }
+                keep
+            });
+            dropped.extend(loose);
+            if self.inputs.len() + self.boxes.len() == count {
+                return;
+            }
+        }
     }
 
     /// A mode was renamed (04 S44): the keys, the inputs, the modes and inputs named and (through
@@ -707,20 +784,6 @@ impl ProfileModel {
             .collect();
         let there = |id: &str| put.contains(id) || (here.contains(id) && !gone.contains(id));
         // U-8: only the connections the play adds; one the item already holds stays as it is.
-        let added = |then: Vec<BoxConnection>, now: Vec<BoxConnection>| {
-            let held: HashSet<(String, String, String)> =
-                now.into_iter().map(|c| (c.from, c.id, c.to)).collect();
-            then.into_iter()
-                .filter(move |c| !held.contains(&(c.from.clone(), c.id.clone(), c.to.clone())))
-        };
-        let box_connections =
-            |h: Option<&Held<Element>>| h.map(|h| connections_of(&h.item)).unwrap_or_default();
-        let input_connections = |h: Option<&Held<Input>>| -> Vec<BoxConnection> {
-            h.into_iter()
-                .flat_map(|h| &h.item.bindings)
-                .flat_map(|b| b.connections.iter().cloned())
-                .collect()
-        };
         let own = change
             .boxes
             .iter()

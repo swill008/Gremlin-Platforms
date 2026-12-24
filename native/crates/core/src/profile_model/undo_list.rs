@@ -491,8 +491,9 @@ impl ProfileModel {
     /// step that names it stays while every box it changes is still there (04 S46 keeps a box
     /// another mode's binding reaches), with only its parts for the mode dropped: the mode's
     /// inputs, the boxes of its lane or whose settings name it (a Change Mode target, a Condition's
-    /// mode test), a page part naming it. A step goes when the delete took a box it changes, when
-    /// nothing else is left of it, and a page step naming the mode goes.
+    /// mode test), a part whose Undo or Redo would connect to one of those boxes or to a box that
+    /// wouldn't be there, a page part naming it. A step goes when the delete took a box it
+    /// changes, when nothing else is left of it, and a page step naming the mode goes.
     pub fn forget_mode_in_binding_steps(&mut self, mode: &str) {
         let library: HashSet<String> = self
             .doc
