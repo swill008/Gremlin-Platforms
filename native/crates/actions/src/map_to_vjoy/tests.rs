@@ -749,6 +749,65 @@ fn no_hold_outlives_a_pause_or_the_run() {
     assert!(!on(&rec), "in the next Run");
 }
 
+/// A pulse that Stop's own timers start is let go at Stop too: Axis Delta's pulse waits in a
+/// release-activated Tempo, Stop fires the pulse's release, the Tempo's short pulse presses
+/// vJoy 1 Button 5 and sets its release timer, and Stop fires that one in its next round. The
+/// button ends up and no timer is left for later or for the next Run. Fails on 463e249a6: the
+/// release Stop fired never reached the Tempo (`emit_from` returned at once at Stop), so
+/// nothing was written; and without the rounds (f990eeb2a) the release timer set during Stop
+/// stayed pending and the button stayed down.
+#[test]
+fn a_pulse_started_at_stop_is_let_go_at_stop() {
+    use crate::props::testkit::{profile, root};
+    use crate::testkit::{action, connects, prop};
+    fn register_all(f: &mut ActionFactory) {
+        register_containers(f);
+        crate::axis_delta::register(f);
+    }
+    let both = prop("activation-mode", "activation-mode", "both");
+    let delta = action(
+        "d",
+        "axis-delta",
+        &format!(
+            "{}{}{both}",
+            prop("float", "threshold", "0.3"),
+            connects("d", "positive", &["t"]),
+        ),
+    );
+    let tempo = action(
+        "t",
+        "tempo",
+        &format!(
+            "{}{}{}{}",
+            prop("float", "threshold", "5.0"),
+            prop("string", "activate-on", "release"),
+            connects("t", "short", &["own"]),
+            prop("activation-mode", "activation-mode", "disallowed"),
+        ),
+    );
+    let library = [root("r", "d"), delta, tempo, map("own", "False", "both")];
+    let live = Live::new(&profile(&[("axis", "1", "r")], &library), register_all);
+    live.send(axis(1, 0.0));
+    live.send(axis(1, 0.6));
+    assert!(
+        live.rec.take().is_empty(),
+        "the Tempo waits for the release"
+    );
+    live.stop();
+    assert_eq!(
+        live.rec.take(),
+        [
+            Write::VJoy(1, VJoyWrite::Button(5, true)),
+            Write::VJoy(1, VJoyWrite::Button(5, false)),
+        ],
+        "the short pulse ran at Stop and was let go"
+    );
+    assert!(!on(&live.rec));
+    assert_eq!(lock(&live.wiring).run_scope().pending(), 0);
+    live.advance(200);
+    assert!(live.rec.take().is_empty(), "no timer ran after Stop");
+}
+
 /// The tempo and double tap bodies of the tests below, each with its own slots.
 fn with_timers(tag: &str) -> Vec<String> {
     use crate::testkit::{action, connects, prop};

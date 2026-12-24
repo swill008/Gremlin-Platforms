@@ -68,8 +68,8 @@ struct MapToLogicalDevice {
     source: u32,
 }
 
-/// The next [`MapToLogicalDevice::source`]. It wraps after 2^32 boxes; Stop and Run start
-/// end every hold, so only boxes of one Run could share a number.
+/// The next [`MapToLogicalDevice::source`], one count for the whole program (every profile
+/// load builds new boxes): two boxes share a number only once it wraps, after 2^32 boxes.
 static SOURCES: AtomicU32 = AtomicU32::new(0);
 
 /// A value as an axis position: a bool is stored as 1 / 0 there.

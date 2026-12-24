@@ -134,8 +134,8 @@ struct MapToVjoy {
     state: Arc<Mutex<State>>,
 }
 
-/// The next [`MapToVjoy::source`]. It wraps after 2^32 boxes; Stop and Run start end every
-/// hold, so only boxes of one Run could share a number.
+/// The next [`MapToVjoy::source`], one count for the whole program (every profile load builds
+/// new boxes): two boxes share a number only once it wraps, after 2^32 boxes.
 static SOURCES: AtomicU32 = AtomicU32::new(0);
 
 impl MapToVjoy {
