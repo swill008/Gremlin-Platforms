@@ -18,7 +18,16 @@ mod seed_and_hooks;
 /// overlap (the tray test in `tray_host` takes it too).
 pub(crate) static GLOBAL_TRACER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// The action kinds a profile's boxes are read against (shown names, `has_feedback_state`,
+/// `runs_while_paused`). The program installs them in its start's first step; the registry
+/// stays empty in a test process until a test does, so every engine the `test_mode` tests
+/// build calls this first (idempotent: the first table stays).
+pub(crate) fn install_actions() {
+    gremlin_actions::registry::install();
+}
+
 pub(super) fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
+    install_actions();
     let dir = std::env::temp_dir().join(format!("gremlin-app-engine-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
@@ -47,6 +56,7 @@ pub(crate) const KEY_LOOPBACK: &str =
 /// The behaviour suite's user folder (the Test Stick's and vJoy 1's modules) under a
 /// fresh engine, a profile file in it opened.
 pub(crate) fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
+    install_actions();
     let dir = std::env::temp_dir().join(format!(
         "gremlin-app-behaviour-{tag}-{}",
         std::process::id()

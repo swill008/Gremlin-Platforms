@@ -200,6 +200,7 @@ fn osc_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
         fs::write(folder.join("module.json"), module).unwrap();
         fs::write(folder.join("device.json"), device).unwrap();
     }
+    install_actions();
     let engine = Engine::new(&dir).unwrap();
     let path = dir.join("profile.xml");
     fs::write(&path, profile).unwrap();
