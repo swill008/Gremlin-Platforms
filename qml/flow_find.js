@@ -8,8 +8,8 @@
 // reads the hardware (one PairLiveThrottle per device) every 50 ms and passes a
 // reader in; a newly pressed control is the hit, which the canvas gives to
 // `pressFound(device, control)` with R5's texts. Joystick buttons, axes and
-// hats only (user question 11 a): not the Keyboard's keys, which typed in the
-// editor are its own shortcuts, and not the Logical Device (setup_json's
+// hats only (user question 11 a): not the Keyboard's keys (a key typed in the
+// editor is its own shortcut), and not the Logical Device (setup_json's
 // `logical`, never read here). The rule is the Device Mapping Editor's
 // (rig_find.js _findPressed and findTick, copied, not imported).
 

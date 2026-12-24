@@ -33,9 +33,8 @@ Item {
     // The right-click menu (FlowCanvasMenu.qml): its rows' model by context.
     readonly property alias menu: _menu
 
-    // The drag key the Action Library panel's rows carry (EDFRAME). Their drag
-    // stays inside the window (Drag.Internal), which carries no mime data, so
-    // the row's shown name is read from the dragged item's `flowItem`.
+    // The drag key the Action Library rows carry (EDFRAME): the DropArea's filter.
+    // Their drag is Drag.Internal (no mime data); the name is the item's `flowItem`.
     readonly property string dragKey: "application/x-gremlin-flow-item"
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
