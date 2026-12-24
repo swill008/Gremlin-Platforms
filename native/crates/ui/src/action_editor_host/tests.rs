@@ -63,6 +63,16 @@ struct Open {
     backend: Arc<RustEditorBackend>,
 }
 
+/// The backend slot is process-wide, and the Binding Flow Editor's Library offers its kinds
+/// through it (`flow_editor_window::edits::offered`): a test's backend is taken away when its
+/// `Open` goes, so a later test in the same process starts with none installed. This world's
+/// person's order hides Macro.
+impl Drop for Open {
+    fn drop(&mut self) {
+        editors::uninstall();
+    }
+}
+
 impl Open {
     /// The editor of a box: a draft of its settings and the editor over it.
     fn editor(&self, box_id: &str) -> Handle {
@@ -330,4 +340,36 @@ fn a_changed_part_re_reads_the_feedback_once_and_an_unchanged_one_not_at_all() {
         part(true, vec![Effect::Signal("actionChanged")]),
         ["sig:actionChanged"]
     );
+}
+
+/// Checkpoint C (D9): a test's backend is gone when the test ends. Fails on the old fixture,
+/// which left this world's backend installed for the rest of the run.
+#[test]
+fn a_test_s_backend_is_taken_away_when_the_test_ends() {
+    let _g = serial();
+    drop(open());
+    assert!(editors::installed().is_none());
+}
+
+/// Checkpoint C (D9): this module's tests, then the Binding Flow Editor's Find (16 S153), in one
+/// process in the full run's order, in a child copy of the test program. Fails on the old
+/// fixture: the leftover backend's person's order hid Macro, so "sequence" found no row.
+#[test]
+fn the_flow_editor_s_find_still_finds_macro_after_these_tests_in_one_process() {
+    let exe = std::env::current_exe().expect("the test program");
+    let out = std::process::Command::new(exe)
+        .args([
+            "--exact",
+            "action_editor_host::tests::a_failed_read_reads_as_nothing",
+            "flow_editor_window::tests::find_matches_the_name_or_the_one_line_what_it_does",
+            "--test-threads=1",
+        ])
+        .output()
+        .expect("the child test program");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(out.status.success() && text.contains("2 passed"), "{text}");
 }
