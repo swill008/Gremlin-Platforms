@@ -3477,3 +3477,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Box job 48: Opus review of the PC's 14 wave 1 branches (5 reviewers, by subject) | box review | box estimate | about 20 min; 21 blockers | 20:15-20:35 |
 | 2026-12-23 | Box job 49: wave 2 prep for 10 groups (4 Sonnet) | prep read | box estimate | about 10 min | 20:15-20:25 |
 | 2026-12-23 | Lead: three gate 46+47 test and lint fixes (check_result_for test-only, the trace date line test, the previous-run test's check) | lead fix from gate output | 1-3 min each | 2-3 min each | 20:21-20:30 |
+| 2026-12-23 | Scout compile 1 (bf/stage1 89d73cbb5, j3 core+actions, j3b workspace + Qt crates) | warm cargo check of a merged branch | rough 10-15 min (no data) | 4.5 min (core+actions 17 s; workspace 14 s; ui qt 4 min, cold-ish) | 20:39:48-20:44:12 |
+| 2026-12-23 | Scout compile 3 (scout copy past core and actions: workspace, ui qt, app qt in j3) | warm cargo check | rough 10-20 min | 4 min | 20:44:53-20:48:46 |
+| 2026-12-23 | Scout 4: cargo test core + actions on the scout copy (j3) | test suites, warm | rough 6-12 min | 2.8 min (core 2 min of tests) | 20:51:47-20:54:33 |
+| 2026-12-23 | Scout 5: fixture conversion (3 s) + core + actions tests again | conversion run + test suites | rough 6-10 min | 2.7 min | 20:55:03-20:57:45 |
+| 2026-12-23 | PLUG-LIST (Opus, cargo app tests) + CHECK-PLUG-LIST: test.plug's listed came before the device list | test root cause with cargo | rough 20-35 min | 16 min + 6 min check | 20:37-20:59 |
