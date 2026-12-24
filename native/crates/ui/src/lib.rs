@@ -316,6 +316,8 @@ pub mod output_devices_model; // MH-OUTDEV
 #[cfg(all(test, feature = "qt_base"))]
 mod config_group_heading_qml_tests;
 #[cfg(all(test, feature = "qt_base"))]
+mod control_tree_reveal_qml_tests; // ROWS-QML (F5): a jump still queued when its page is rebuilt writes no error
+#[cfg(all(test, feature = "qt_base"))]
 mod device_map_gg3a_qml_tests; // GG3-A: gripes 30, 31, 65, 71, 73, 74 of the mapping editor, as QML runs them
 #[cfg(feature = "qt_base")]
 pub mod device_names_model;

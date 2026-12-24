@@ -171,6 +171,12 @@ Item {
     // The row last shown by showKey(); _flashKey outlines it for a moment.
     property string highlightKey: ""
     property string _flashKey: ""
+    // False once the tree is being torn down. An unloading Loader ends the
+    // page's context (and so the tree's) before it deletes the page; the
+    // tree's functions can't run after that, so a call queued before it
+    // (showKey()'s second look) checks this first.
+    property bool _alive: true
+    Component.onDestruction: _alive = false
 
     // Selected parent keys; open parents; folded groups. No [] / {} here:
     // a literal is a binding, and select() / toggleOpen() / toggleGroup()
@@ -609,8 +615,14 @@ Item {
         highlightKey = key
         _flashKey = key
         _flashTimer.restart()
+        // Once more on the next pass, after the folds open. The page may be
+        // rebuilt before then (a Loader unloads it): the queued call belongs
+        // to this tree and does nothing once the tree is gone.
+        var tree = _tree
         Qt.callLater(function() {
-            var again = _rowOf(key)
+            if (!tree || !tree._alive)
+                return
+            var again = tree._rowOf(key)
             if (again >= 0)
                 _list.positionViewAtIndex(again, ListView.Contain)
         })
