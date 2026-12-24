@@ -999,11 +999,11 @@ Item {
     function _layoutMenuModel() {
         return ControlMenu.standardMenu(_root, {
             layout: _layout, tree: _tree, kind: "osc", actionKey: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
-            quickAfterInsert: function(st) {
+            quickAfterAdd: function(st) {
                 return st.many ? [] : [ControlMenu.actionRow(_root, "osc.row.addFeedback", "Add Feedback",
                                                              undefined, null, { row: _menuKey })]
             },
-            quickAfterFind: function(st) {
+            quickBeforeHistory: function(st) {
                 var q = []
                 if (!st.many)
                     q.push(ControlMenu.actionRow(_root, "osc.row.changeAddress", "Change Address…",

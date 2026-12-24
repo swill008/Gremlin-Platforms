@@ -87,7 +87,7 @@ def test_the_row_menu_order_is_s132s() -> None:
     body = text[text.index("function standardMenu"):]
     order = [
         "Edit in Flow Editor", "Insert.insertRow", '"Rename"', '"Clear Name"',
-        '"History"', '"Find uses…"', "quickAfterFind", "quickEnd",
+        '"History"', '"Find uses…"', "quickBeforeHistory", "quickEnd",
         '"Appearance…"', "rowItems",
     ]
     at = [body.index(word) for word in order]

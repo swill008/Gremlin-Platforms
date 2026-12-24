@@ -32,8 +32,8 @@
 //   clearName()       overrides page._askClearName(key, title, user)
 //   clearNameEnabled(st)  default: the row has a name of the user's
 //   rowSingleOnly     Rename only for one row (Insert always is)
-//   quickAfterInsert(st)  rows after Insert
-//   quickAfterFind(st) rows after Find uses…, before quickEnd
+//   quickAfterAdd(st)  rows after Insert
+//   quickBeforeHistory(st) rows after Find uses…, before quickEnd
 //   quickEnd(st)      rows before Appearance…
 //   rowItems(st)      the row's delete, after Appearance… (red)
 //   sortSystemLabel   "By System Name" / "By Key Name" / "By Address"
@@ -415,7 +415,7 @@ function standardMenu(page, opts) {
         var single = !o.rowSingleOnly || !many
         if (o.tree)
             quick.push(Insert.insertRow(page, o.tree, L, key, firstKey))
-        quick = quick.concat(_call(o.quickAfterInsert, st))
+        quick = quick.concat(_call(o.quickAfterAdd, st))
         if (single)
             quick.push(_row(page, key + ".row.rename", "Rename", undefined, null, rowArgs))
         var clearOn = o.clearNameEnabled ? !!o.clearNameEnabled(st)
@@ -427,7 +427,7 @@ function standardMenu(page, opts) {
             quick.push(_row(page, key + ".row.findUses", "Find uses…",
                             !!searchTextOf(_withTitle(L.findQuery(page._menuKey), page._menuTitle)).length,
                             null, rowArgs))
-        quick = quick.concat(_call(o.quickAfterFind, st))
+        quick = quick.concat(_call(o.quickBeforeHistory, st))
     }
     if (onGroup)
         quick.push(_row(page, key + ".group.rename", "Rename Group", undefined, null, groupArgs))
