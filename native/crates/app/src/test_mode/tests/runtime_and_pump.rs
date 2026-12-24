@@ -446,6 +446,9 @@ fn the_device_list_has_a_stick_as_soon_as_test_plug_answers() {
         engine.follow_device_changes(Arc::new(move || {
             let ran = Arc::clone(&ran);
             main.post(Box::new(move || {
+                // Slow on purpose: only a settle mark queued BEHIND this job sees the new count,
+                // so an answer that stopped waiting for the main thread fails the check.
+                SystemClock.sleep(Duration::from_millis(100));
                 ran.fetch_add(1, Ordering::SeqCst);
             }));
         }));
