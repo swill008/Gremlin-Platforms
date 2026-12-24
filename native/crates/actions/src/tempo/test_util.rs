@@ -414,3 +414,34 @@ pub fn switchers() -> Vec<String> {
 /// The switcher bindings: 9 in Default, 8 in Other.
 pub const SWITCH_INPUTS: [(u32, &str, &str); 2] =
     [(9, "Default", "r-to-other"), (8, "Other", "r-to-default")];
+
+/// The reason records of one stick (each event's, 06 S196), for the live view's tests. Each test
+/// names its own stick, so the tests running beside it add none of its records.
+pub struct DeviceRecords(pub Mutex<Vec<gremlin_core::wiring::PathRecord>>, pub &'static str);
+
+impl gremlin_core::wiring::RunObserver for DeviceRecords {
+    fn path(&self, record: &gremlin_core::wiring::PathRecord) {
+        if record
+            .device
+            .trim_matches(['{', '}'])
+            .eq_ignore_ascii_case(self.1)
+        {
+            lock(&self.0).push(record.clone());
+        }
+    }
+
+    fn wants_path(&self) -> bool {
+        true
+    }
+}
+
+/// The records of sends made from a Run timer (no connection into the first box, 06 S196,
+/// D-06-TIMER-RECORD).
+pub fn later_records(
+    records: &[gremlin_core::wiring::PathRecord],
+) -> Vec<&gremlin_core::wiring::PathRecord> {
+    records
+        .iter()
+        .filter(|r| r.steps.first().is_some_and(|s| s.came_in_on.is_none()))
+        .collect()
+}

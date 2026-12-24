@@ -856,4 +856,38 @@ mod tests {
             assert_eq!(g.buttons(), [] as [u32; 0]);
         });
     }
+
+    /// The stick of the long-press record test (its own, so no other test's records mix in).
+    const LONG_PRESSED: &str = "7e570016-0107-4e57-8e57-000000000109";
+
+    /// 06 S196, D-06-TIMER-RECORD: a Tempo on press, long press to Map to vJoy button 5. The
+    /// long send comes from the threshold timer, a record of its own that starts with the Tempo
+    /// box, has no connection into it and names the output. Fails on the old code: only a Wait
+    /// box's timer send made a record, so the output was written with no record.
+    #[test]
+    fn a_tempos_long_press_records_its_send_from_the_threshold_timer() {
+        use gremlin_core::wiring::{observers, RunObserver};
+        let p = profile_on(
+            &[(LONG_PRESSED, 3, "Default", "r")],
+            &[
+                map_vjoy("v5", 5),
+                tempo_box("t", "press", "0.3", &[], &["v5"]),
+                start("r", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        let mut run = Run::new(&p).on(LONG_PRESSED);
+        let watch = std::sync::Arc::new(DeviceRecords(std::sync::Mutex::default(), LONG_PRESSED));
+        let id =
+            observers().add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
+        run.press(3);
+        run.step(400);
+        observers().remove(id);
+        let records = gremlin_core::sync::lock(&watch.0).clone();
+        let later = later_records(&records);
+        assert_eq!(later.len(), 1, "{records:?}");
+        assert_eq!(later[0].steps[0].box_id, "t");
+        assert_eq!(later[0].steps[0].took[0].point, "long");
+        assert_eq!(later[0].outputs, ["vJoy 1 button 5"], "{:?}", later[0]);
+    }
 }

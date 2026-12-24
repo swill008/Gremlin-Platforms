@@ -94,8 +94,8 @@ impl<'a> ActionContext<'a> {
     /// the timer's properties: those passed down when it was set for a
     /// [`timer_keeping_properties`](Self::timer_keeping_properties) (contract 3.6: an Axis
     /// Delta's release keeps a Smart Toggle's DisableAutoRelease), none but OneEnd for a plain
-    /// timer (Double Tap's timeout), with what the timer's own code adds around it. A Wait box's
-    /// send is a record of its own, a round of its loop when it has one (16 S108). From a timer
+    /// timer (Double Tap's timeout), with what the timer's own code adds around it. The sending box's send (a Wait,
+    /// Tempo, Double Tap or Axis Delta timer) is a record of its own, a round of its loop when it has one (16 S108). From a timer
     /// fired at Stop it still reaches the outputs (Tempo's, Double Tap's and Axis Delta's pulse
     /// release); what the boxes it reaches request or send to the Logical Device is dropped.
     pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {

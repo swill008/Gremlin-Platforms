@@ -75,7 +75,8 @@ pub struct PathStep {
     /// The kind's shown name.
     pub name: String,
     /// The connection that brought it the value, the start's own for a box reached straight
-    /// from the start (06 S196); None only for the Wait box that begins a later send's record.
+    /// from the start (06 S196); None only for the sending box that begins a later
+    /// send's record (a Wait, Tempo, Double Tap or Axis Delta timer).
     pub came_in_on: Option<String>,
     /// The connections it sent on, in the order it sent (16 S19).
     pub took: Vec<TakenConnection>,
@@ -337,7 +338,8 @@ pub(super) struct PathBuilder {
     /// Write the PATH line (the Path row); else only the observers get it.
     line: bool,
     round: Option<u32>,
-    /// A Wait box's later send: only the binding it belongs to, no other binding of the control.
+    /// The sending box's later send: only the binding it belongs to, no other binding of
+    /// the control.
     later: bool,
     bindings: Vec<BindingReason>,
     steps: Vec<PathStep>,
@@ -371,7 +373,7 @@ impl PathBuilder {
         }
     }
 
-    /// The record of a Wait box's later send: the boxes its timer runs, for the binding it
+    /// The record of the sending box's later send: the boxes its timer runs, for the binding it
     /// belongs to, with no other binding of the control. `round`: round n of its loop (the first
     /// is 1, 16 S108); None for a plain delay's send or a loop's closing release.
     pub(super) fn later(clock: Arc<dyn Clock>, line: bool, round: Option<u32>) -> Self {

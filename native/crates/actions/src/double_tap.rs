@@ -648,4 +648,43 @@ mod tests {
             assert_eq!(g.buttons(), NONE);
         });
     }
+
+    /// The stick of the single-tap record test (its own, so no other test's records mix in).
+    const SINGLE_TAPPED: &str = "7e570016-0107-4e57-8e57-00000000010a";
+
+    /// 06 S196, D-06-TIMER-RECORD: an exclusive Double Tap's single tap is sent when the
+    /// threshold runs out, from a Run timer: a record of its own that starts with the Double
+    /// Tap box, has no connection into it and names the output. Fails on the old code: only a
+    /// Wait box's timer send made a record.
+    #[test]
+    fn an_exclusive_double_taps_single_tap_records_its_send_from_the_timer() {
+        use gremlin_core::wiring::{observers, RunObserver};
+        let p = profile_on(
+            &[(SINGLE_TAPPED, 3, "Default", "r")],
+            &[
+                map_vjoy("v5", 5),
+                double_tap("d", "exclusive", "0.1", &["v5"], &[]),
+                start("r", &["d"]),
+            ],
+            ONE_MODE,
+        );
+        let mut run = Run::new(&p).on(SINGLE_TAPPED);
+        let watch =
+            std::sync::Arc::new(DeviceRecords(std::sync::Mutex::default(), SINGLE_TAPPED));
+        let id =
+            observers().add(std::sync::Arc::clone(&watch) as std::sync::Arc<dyn RunObserver>);
+        run.press(3);
+        run.step(30);
+        run.release(3);
+        run.step(500);
+        observers().remove(id);
+        let records = gremlin_core::sync::lock(&watch.0).clone();
+        let later = later_records(&records);
+        assert!(!later.is_empty(), "{records:?}");
+        assert!(later.iter().all(|r| r.steps[0].box_id == "d"), "{later:?}");
+        assert!(
+            later.iter().any(|r| r.outputs == ["vJoy 1 button 5"]),
+            "{later:?}"
+        );
+    }
 }

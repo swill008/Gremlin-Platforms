@@ -447,27 +447,11 @@ mod tests {
         );
     }
 
-    /// The reason records of [`TAPPED`] (each event's, 06 S196), for the live view's tests.
-    struct TapRecords(std::sync::Mutex<Vec<gremlin_core::wiring::PathRecord>>);
-
     /// The stick of the tap test, so the tests running beside it add none of its records.
     const TAPPED: &str = "7e570016-0107-4e57-8e57-000000000107";
 
-    impl gremlin_core::wiring::RunObserver for TapRecords {
-        fn path(&self, record: &gremlin_core::wiring::PathRecord) {
-            if record
-                .device
-                .trim_matches(['{', '}'])
-                .eq_ignore_ascii_case(TAPPED)
-            {
-                gremlin_core::sync::lock(&self.0).push(record.clone());
-            }
-        }
-
-        fn wants_path(&self) -> bool {
-            true
-        }
-    }
+    /// The stick of the Tempo pulse test (its own, so the two tests' records never mix).
+    const PULSED: &str = "7e570016-0107-4e57-8e57-000000000108";
 
     /// Each record's boxes (in run order) with the points they sent on, and its outputs.
     fn tap_steps(
@@ -499,22 +483,10 @@ mod tests {
         use gremlin_core::output::{Outputs, VJoyWrite, Write};
         use gremlin_core::wiring::{observers, RunObserver, Wiring};
         use std::sync::{Arc, Mutex};
-        let map = crate::testkit::action(
-            "v5",
-            "map-to-vjoy",
-            &[
-                crate::testkit::prop("int", "vjoy-device-id", "1"),
-                crate::testkit::prop("int", "vjoy-input-id", "5"),
-                crate::testkit::prop("input_type", "vjoy-input-type", "button"),
-                crate::testkit::prop("bool", "button-inverted", "False"),
-                crate::testkit::prop("activation-mode", "activation-mode", "both"),
-            ]
-            .concat(),
-        );
         let p = profile_on(
             &[(TAPPED, 3, "Default", "r")],
             &[
-                map,
+                map_vjoy("v5", 5),
                 tempo_box("t", "press", "0.3", &["s"], &[]),
                 action(
                     "s",
@@ -526,8 +498,7 @@ mod tests {
             ],
             ONE_MODE,
         );
-        let mut f = factory();
-        crate::map_to_vjoy::register(&mut f);
+        let f = factory();
         let mut w = Wiring::build(&p, &f).unwrap();
         let (outputs, rec) = Outputs::recording();
         w.set_outputs(outputs);
@@ -540,7 +511,7 @@ mod tests {
                 InputValue::Button(pressed),
             )
         };
-        let watch = Arc::new(TapRecords(Mutex::default()));
+        let watch = Arc::new(DeviceRecords(Mutex::default(), TAPPED));
         let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
         let mut taps = Vec::new();
         for _ in 0..2 {
@@ -627,7 +598,7 @@ mod tests {
         use gremlin_core::wiring::{observers, RunObserver};
         use std::sync::{Arc, Mutex};
         let p = profile_on(
-            &[(TAPPED, 3, "Default", "r")],
+            &[(PULSED, 3, "Default", "r")],
             &[
                 map_vjoy("v5", 5),
                 tempo_box("t", "release", "0.3", &["s"], &[]),
@@ -641,8 +612,8 @@ mod tests {
             ],
             ONE_MODE,
         );
-        let mut run = Run::new(&p).on(TAPPED);
-        let watch = Arc::new(TapRecords(Mutex::default()));
+        let mut run = Run::new(&p).on(PULSED);
+        let watch = Arc::new(DeviceRecords(Mutex::default(), PULSED));
         let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
         for _ in 0..2 {
             run.press(3);

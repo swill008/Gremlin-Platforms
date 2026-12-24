@@ -141,7 +141,7 @@ impl Dispatch {
             ),
             Some(mut builder) => {
                 let probe = walk.start.map(|_| builder.call_begin());
-                // The record starts with the Wait box, so the connections it takes are noted
+                // The record starts with the sending box, so the connections it takes are noted
                 // (06 S196).
                 let started = self.run_scope.clock().monotonic();
                 if probe.is_some() {
