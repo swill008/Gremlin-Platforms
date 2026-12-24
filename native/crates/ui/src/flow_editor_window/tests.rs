@@ -1239,7 +1239,10 @@ fn a_pause_with_no_press_redraws_the_gates() {
     let mut ed = editor(&env);
     env.running.store(true, Ordering::SeqCst);
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        Value::Null
+    );
 
     env.paused.store(true, Ordering::SeqCst);
     assert!(
@@ -1247,7 +1250,10 @@ fn a_pause_with_no_press_redraws_the_gates() {
         "the whole window moves"
     );
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        json!({"text": "paused", "state": "not active"})
+    );
     assert!(
         !ed.live(LiveNews::RunState, env.stamp()),
         "same state: nothing"
@@ -1259,7 +1265,10 @@ fn a_pause_with_no_press_redraws_the_gates() {
         "Resume moves it back"
     );
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        Value::Null
+    );
 }
 
 /// REV should-fix 4: one name for a control in the whole window: the Logical Device's first
