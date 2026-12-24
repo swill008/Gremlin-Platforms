@@ -5,7 +5,7 @@
 //! the modes the insert makes, which only the insert's own Undo step takes back (the Stage 1
 //! question after 3.4, answered a: `Capture` keeps no modes).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::Ordering;
 
 use super::refusal::Refusal;
@@ -58,9 +58,14 @@ impl ProfileModel {
 
     /// 16 S191, contract D 3.2: [`copy_flow`] with the model's one id source (random UUIDs;
     /// tests: [`set_id_source`](Self::set_id_source)), so a library item's local ids never reach
-    /// the profile.
-    pub fn copy_for_insert(&mut self, flow: &SavedFlow, choices: &InsertChoices) -> CopiedFlow {
-        copy_flow(flow, &mut *self.new_id, choices)
+    /// the profile. `osc_target_moves` is the plan's (`FlowPlan::osc_target_moves`, 09 S200).
+    pub fn copy_for_insert(
+        &mut self,
+        flow: &SavedFlow,
+        choices: &InsertChoices,
+        osc_target_moves: &BTreeMap<String, String>,
+    ) -> CopiedFlow {
+        copy_flow(flow, &mut *self.new_id, choices, osc_target_moves)
     }
 
     /// 16 S196: each of `modes` the profile lacks made at the top (`add_mode`), then put under

@@ -18,7 +18,9 @@ use crate::profile_xml::{Element, Node};
 /// The flow's boxes made ready for this profile, in these steps (contract D 3.3):
 /// 1. a new id from `new_id` for every box, then for every connection in file order (3.2: A's
 ///    local ids `b1`/`c1` never reach a profile);
-/// 2. the outputs `choices.outputs` moves ("vJoy 4" -> "vJoy 1", "Xbox 2" -> "Xbox 1"; one sent
+/// 2. the outputs `choices.outputs` moves, and each OSC target the boxes name that this profile
+///    holds under another id by its name (`osc_target_moves`: the boxes' id -> the id here, D-PLAN's
+///    `FlowPlan::osc_target_moves`, 09 S200; empty when none), ("vJoy 4" -> "vJoy 1", "Xbox 2" -> "Xbox 1"; one sent
 ///    to itself stays) rewritten in every box by `pack_refs::rewrite` (through A's
 ///    `rewrite_element`), the same rewrite Copy and Restore use (S195), so the step's Undo of the
 ///    boxes takes the choice back (S198);
@@ -32,6 +34,7 @@ pub fn copy_flow(
     flow: &SavedFlow,
     new_id: &mut dyn FnMut() -> String,
     choices: &InsertChoices,
+    osc_target_moves: &BTreeMap<String, String>,
 ) -> CopiedFlow {
     // 1. The id map: boxes first, then connections in file order.
     let mut map: HashMap<String, String> = HashMap::new();
@@ -55,7 +58,14 @@ pub fn copy_flow(
         }
     }
     // 2. The outputs the Before box moved.
-    let moves = output_moves(&choices.outputs);
+    let moves = RefMoves {
+        osc_targets: osc_target_moves
+            .iter()
+            .filter(|(from, to)| from != to)
+            .map(|(from, to)| (from.clone(), to.clone()))
+            .collect(),
+        ..output_moves(&choices.outputs)
+    };
     let boxes = flow
         .boxes
         .iter()

@@ -184,13 +184,13 @@ fn insert_step(
     let label = format!("Insert {}", flow.name);
     m.record_step(StepPlace::FlowEditor, StepKind::Wiring, &label, |m| {
         m.make_modes_for_insert(&choices.make_modes)?;
-        let copied = m.copy_for_insert(flow, choices);
+        let copied = m.copy_for_insert(flow, choices, &BTreeMap::new());
         m.insert_flow(copied, at)
     })
 }
 
 fn insert(m: &mut ProfileModel, flow: &SavedFlow, at: &InsertAt) -> Vec<String> {
-    let copied = m.copy_for_insert(flow, &InsertChoices::default());
+    let copied = m.copy_for_insert(flow, &InsertChoices::default(), &BTreeMap::new());
     m.insert_flow(copied, at).unwrap().boxes
 }
 
@@ -375,7 +375,7 @@ fn inserting_replaces_and_removes_nothing() {
 #[test]
 fn open_end_1_connects_from_the_controls_first_binding_numbered_last() {
     let mut m = model();
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default());
+    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
     let done = m
         .insert_flow(
             copied,
@@ -428,7 +428,7 @@ fn a_control_with_no_binding_gets_one_in_the_step() {
 #[test]
 fn open_ends_nobody_connects_stay_and_are_saved() {
     let mut m = model();
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default());
+    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
     let done = m
         .insert_flow(
             copied,
@@ -461,7 +461,7 @@ fn dropped_on_empty_chart_nothing_is_connected() {
     let mut m = model();
     m.sync();
     let inputs = m.doc.inputs.clone();
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default());
+    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
     let done = m.insert_flow(copied, &on_chart(DEFAULT, 0, 0)).unwrap();
     assert_eq!(done.connected_from, None);
     m.sync();
@@ -470,7 +470,7 @@ fn dropped_on_empty_chart_nothing_is_connected() {
         assert!(m.flow_graph().starts_reaching(id).is_empty());
     }
     // Use in Flow Editor with everything shown (InsertAt::Lane) connects nothing either.
-    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default());
+    let copied = m.copy_for_insert(&two_ends(), &InsertChoices::default(), &BTreeMap::new());
     let done = m
         .insert_flow(
             copied,
@@ -501,7 +501,7 @@ fn a_flow_that_doesnt_fit_is_refused_and_changes_nothing() {
     let modes = mode_names(&m);
     // An axis flow on Button 4: refused with the check's own words (the S190 sentence is the
     // editor's, the lead's D-2), nothing changed, no step.
-    let copied = m.copy_for_insert(&axis_curve(), &InsertChoices::default());
+    let copied = m.copy_for_insert(&axis_curve(), &InsertChoices::default(), &BTreeMap::new());
     let refused = m
         .insert_flow(
             copied,
@@ -545,7 +545,7 @@ fn a_flow_that_doesnt_fit_is_refused_and_changes_nothing() {
         ],
         &[(1, "b1"), (2, "b2")],
     );
-    let copied = m.copy_for_insert(&mixed, &InsertChoices::default());
+    let copied = m.copy_for_insert(&mixed, &InsertChoices::default(), &BTreeMap::new());
     let refused = m
         .insert_flow(
             copied,
@@ -580,7 +580,7 @@ fn insert_is_refused_while_the_profile_is_running() {
     let running = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let lock = Arc::clone(&running);
     m.set_edit_lock(Some(Box::new(move || lock.load(Ordering::SeqCst))));
-    let copied = m.copy_for_insert(&press(1), &InsertChoices::default());
+    let copied = m.copy_for_insert(&press(1), &InsertChoices::default(), &BTreeMap::new());
     for at in [
         on_chart(DEFAULT, 0, 0),
         InsertAt::Control {
@@ -916,7 +916,7 @@ fn a_captured_insert_carries_its_made_modes() {
     let before = m.xml_text();
     let (done, mut change) = m.capture_change(|m| {
         m.make_modes_for_insert(&["Landing".to_owned()])?;
-        let copied = m.copy_for_insert(&landing(1), &InsertChoices::default());
+        let copied = m.copy_for_insert(&landing(1), &InsertChoices::default(), &BTreeMap::new());
         m.insert_flow(
             copied,
             &InsertAt::Control {

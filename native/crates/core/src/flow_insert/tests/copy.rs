@@ -10,7 +10,7 @@ use crate::action_write::first_property;
 use crate::flow::{connections_of, lane_of, place_of, Lane, Place};
 use crate::flow_insert::copy::copy_flow;
 use crate::flow_insert::{CopiedFlow, InsertChoices};
-use crate::profile_xml::{Element, Node};
+use crate::profile_xml::{parse_element, Element, Node};
 
 const GOLDEN: &str =
     include_str!("../../../../../../test/golden_files/flows/short_long_press.gflow");
@@ -40,7 +40,7 @@ fn uuids() -> (
 
 fn copy(flow: &SavedFlow, choices: &InsertChoices) -> (CopiedFlow, Vec<String>) {
     let (mut source, given) = uuids();
-    let copied = copy_flow(flow, &mut source, choices);
+    let copied = copy_flow(flow, &mut source, choices, &BTreeMap::new());
     let given = given.borrow().clone();
     (copied, given)
 }
@@ -206,4 +206,45 @@ fn an_inserted_box_is_its_settings_place_connections_and_lane_only() {
     let mut settings = crate::flow::settings_of(b2);
     settings.set_attribute("id", "b2");
     assert_eq!(settings, saved);
+}
+
+#[test]
+fn a_same_name_osc_target_here_takes_the_profiles_id() {
+    // 09 S200: the plan found the flow's target "a1b2c3" here under the id "here-7" (same name);
+    // the copy's Send OSC box names the id here, and a target it doesn't move stays as it is.
+    let flow = SavedFlow {
+        boxes: vec![
+            parse_element(
+                r#"<action id="b1" type="send-osc"><property type="string"><name>target</name><value>a1b2c3</value></property><property type="string"><name>target-name</name><value>Mixer</value></property></action>"#,
+            )
+            .unwrap(),
+            parse_element(
+                r#"<action id="b2" type="send-osc"><property type="string"><name>target</name><value>other</value></property></action>"#,
+            )
+            .unwrap(),
+        ],
+        open_ends: Vec::new(),
+        ..golden()
+    };
+    let moves = BTreeMap::from([("a1b2c3".to_owned(), "here-7".to_owned())]);
+    let (mut source, _) = uuids();
+    let copied = copy_flow(&flow, &mut source, &InsertChoices::default(), &moves);
+    assert_eq!(
+        setting(&copied.boxes[0], "target").as_deref(),
+        Some("here-7")
+    );
+    assert_eq!(
+        setting(&copied.boxes[0], "target-name").as_deref(),
+        Some("Mixer")
+    );
+    assert_eq!(
+        setting(&copied.boxes[1], "target").as_deref(),
+        Some("other")
+    );
+    // With no moves the target is the flow's own.
+    let (copied, _) = copy(&flow, &InsertChoices::default());
+    assert_eq!(
+        setting(&copied.boxes[0], "target").as_deref(),
+        Some("a1b2c3")
+    );
 }
