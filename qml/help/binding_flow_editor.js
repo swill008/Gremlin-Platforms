@@ -1,0 +1,429 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+// Help chapter: the Binding Flow Editor (16 S54-S115, S116-S150): the window,
+// boxes and connections, loops through Wait, the live layer, Undo, the docked
+// Plain actions, and the small paths on the binding pages' rows. The window is
+// called the Binding Flow Editor everywhere; "Flow Editor" is only the toolbar
+// caption and the row menu's "Edit in Flow Editor" (16 S56). Written to
+// claude/plans/help-style-guide.md.
+
+.pragma library
+
+var chapter = { id: "binding-flow-editor", title: "Binding Flow Editor" }
+
+function _how(items) {
+    return "<h4>How to</h4><ol><li>" + items.join("</li><li>") + "</li></ol>"
+}
+
+function _see(items) {
+    return "<h4>What you see</h4><ul><li>" + items.join("</li><li>") + "</li></ul>"
+}
+
+function _good(items) {
+    return "<h4>Good to know</h4><ul><li>" + items.join("</li><li>") + "</li></ul>"
+}
+
+function _link(id, title) {
+    return "<a href=\"topic:binding-flow-editor-" + id + "\">" + title + "</a>"
+}
+
+function _table(head, rows) {
+    var out = "<table cellpadding=\"3\"><tr>"
+    for (var i = 0; i < head.length; ++i)
+        out += "<th align=\"left\">" + head[i] + "</th>"
+    out += "</tr>"
+    for (var r = 0; r < rows.length; ++r)
+        out += "<tr><td>" + rows[r].join("</td><td>") + "</td></tr>"
+    return out + "</table>"
+}
+
+function topics() {
+    var window_ = "The window"
+    var build = "Build a binding"
+    var watch = "Watch, move and undo"
+    var questions = "Common questions"
+    return [
+        // ---- The window ----
+        {
+            id: "binding-flow-editor-about",
+            section: window_,
+            title: "The Binding Flow Editor",
+            body: "<p>The Binding Flow Editor shows a binding as boxes joined by connections. A control's box leads to the actions it runs, and they lead to the outputs. Use it to build bindings, and to watch them work.</p>"
+                + "<p>There is one Binding Flow Editor for the whole program. You can leave it open and keep using the rest of the program.</p>"
+                + _how([
+                    "Choose the toolbar button <b>Flow Editor</b>, or <b>Tools › Mapping › Binding Flow Editor</b>. It opens as you left it, and shows everything the first time.",
+                    "Or open one control. On a binding page, double-click the control's row, or select it and press <b>Enter</b> or <b>Ctrl+E</b>.",
+                    "You can also right-click the row and choose <b>Edit in Flow Editor</b>, or point at the row and choose the button of that name.",
+                    "In Health, choose <b>Open</b> on a <b>Loop without a Wait box</b> line to see the loop."
+                ])
+                + _see([
+                    "A menu bar, the <b>Setup</b> panel on the left, the chart in the middle, the <b>Action Library</b> panel on the right and a status bar.",
+                    "The right end of the menu bar says <b>Running</b> while the profile is running and <b>Stopped</b> while it isn't."
+                ])
+                + _good([
+                    "If the window is already open, every way in brings it to the front and shows that control. Opening it from the toolbar changes nothing in it.",
+                    "With several rows selected, the editor shows the first selected control only.",
+                    "The window remembers its size, its place, and whether each side panel is pinned or open."
+                ]),
+            related: ["binding-flow-editor-window", "binding-flow-editor-setup", "binding-flow-editor-connections",
+                      "device-bindings-actions-add-action"]
+        },
+        {
+            id: "binding-flow-editor-window",
+            section: window_,
+            title: "Menus, keys and the status bar",
+            body: "<p>The Binding Flow Editor has the Device Mapping Editor's frame. It has a menu bar, side panels, a chart with rulers and a status bar. Each menu row has a declared action, so an agent can do what you do.</p>"
+                + _table(["Menu", "What it holds"], [
+                    ["<b>File</b>", "<b>Close</b> (Ctrl+W)"],
+                    ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
+                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0), <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Follow Presses</b>, <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
+                    ["<b>Insert</b>", "<b>Action…</b>"],
+                    ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
+                    ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter"]
+                ])
+                + _see([
+                    "The status bar shows, from the left, the zoom (\"View 100%\"), what is shown, the mode (\"Mode Default\") and the last change.",
+                    "The last change reads, for example, \"Last change: Add connection Tempo (short) → Smart Toggle\".",
+                    "While a box's settings are open it says \"Editing: &lt;action&gt; (OK is one Undo step)\".",
+                    "While the profile is running it shows the last event and its whole time instead, for example \"Last press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\"."
+                ])
+                + _good([
+                    "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
+                    "<b>Insert</b> is grayed while the profile is running.",
+                    "The two side panels can be pinned and folded, and you can drag their inner edge to resize them. In a narrow window they give way to the chart."
+                ]),
+            related: ["binding-flow-editor-about", "binding-flow-editor-undo", "binding-flow-editor-live"]
+        },
+        {
+            id: "binding-flow-editor-setup",
+            section: window_,
+            title: "Pick a control in the Setup panel",
+            body: "<p>The <b>Setup</b> panel lists every device with its controls, the Logical Device, the modes and the outputs. Pick a control to see only its paths on the chart.</p>"
+                + _how([
+                    "Type in <b>Find a control…</b> to narrow the tree.",
+                    "Choose <b>All</b>, <b>Bound</b> or <b>\"Not bound\"</b> to show every control, the ones with a binding, or the ones with none.",
+                    "Click a control. The chart shows its paths in every mode, and the status bar says what is shown, for example \"Showing: T.16000M (4 controls)\".",
+                    "Choose <b>View › Show Everything</b> to show every path again. <b>Show Only the Picked Control</b> does what picking does."
+                ])
+                + _good([
+                    "A control dropped on empty chart does nothing.",
+                    "To start a binding on a control that has none, see " + _link("start-binding", "Start a binding on a control with no binding") + "."
+                ]),
+            related: ["binding-flow-editor-start-binding", "binding-flow-editor-lanes", "binding-flow-editor-about"]
+        },
+        // ---- Build a binding ----
+        {
+            id: "binding-flow-editor-start-binding",
+            section: build,
+            title: "Start a binding on a control with no binding",
+            body: "<p>You can build a new binding in the editor, not only change one. Pick the control, and the editor draws its control box with an empty <b>out</b> point.</p>"
+                + _how([
+                    "In the <b>Setup</b> panel, pick a control that has no binding in the mode shown.",
+                    "Drag from its out point to a box, or choose <b>Insert › Action…</b> after it.",
+                    "The binding is made with that first connection, as one Undo step."
+                ])
+                + _good([
+                    "The empty control box isn't saved. A binding with no connection out of it and no boxes placed for it never reaches the profile file.",
+                    "This is how two controls can feed one action. Start a binding on each control, and connect both to the same box.",
+                    "You can't start a binding while the profile is running."
+                ]),
+            related: ["binding-flow-editor-share-box", "binding-flow-editor-setup", "binding-flow-editor-connections"]
+        },
+        {
+            id: "binding-flow-editor-connections",
+            section: build,
+            title: "Boxes, connection points and connections",
+            body: "<p>A binding is boxes joined by connections. A connection runs from a named point on one box to another box. Several connections can leave one point, and several can arrive at one box.</p>"
+                + _how([
+                    "To connect, drag from a box's connection point to another box, or the other way. Press <b>Esc</b> during the drag to cancel it.",
+                    "To select a connection, click it. To delete it, press <b>Delete</b> or choose <b>Edit › Delete</b>.",
+                    "To select several boxes and connections, drag a rectangle on empty chart, or choose <b>Edit › Select All</b>.",
+                    "To add a box, choose <b>Insert › Action…</b> or drag an item from the <b>Action Library</b> panel onto the chart."
+                ])
+                + _see([
+                    "A box with several points names them beside the points: a Condition's <b>true</b> and <b>false</b>, a Tempo's <b>short</b> and <b>long</b>.",
+                    "Response Curve and Axis Sensitivity have an <b>out</b> point. Only the connections that leave it get the changed value. Every other point gets the value as it arrived.",
+                    "Connections are light lines between small round points. Green, red and blue show state only: lit, stopped and selected."
+                ])
+                + _good([
+                    "Deleting a connection removes that connection alone and keeps both boxes.",
+                    "Deleting a box removes it and its connections, as one Undo step with no question. The boxes after it stay in the profile.",
+                    "Every change takes effect on the open profile at once. There is no Apply.",
+                    "The program refuses a connection into a box that can't take what arrives, or that brings a different input type. See " + _link("q-refused", "Why was my connection refused?") + "."
+                ])
+                + "<h4>The order of connections</h4>"
+                + "<p>Connections that leave one point run one after another, lowest number first. A number shows on a point that has two or more connections.</p>"
+                + _good([
+                    "To change the order, right-click a connection and choose <b>Move Earlier</b> or <b>Move Later</b>. Each is one named Undo step.",
+                    "A new connection takes the next number. Deleting one closes the gap.",
+                    "If one connection stops, for example at a Condition that is false, the others on the same point still run."
+                ]),
+            related: ["binding-flow-editor-share-box", "binding-flow-editor-box-settings", "binding-flow-editor-loops",
+                      "binding-flow-editor-q-refused"]
+        },
+        {
+            id: "binding-flow-editor-share-box",
+            section: build,
+            title: "Use one action from two places",
+            body: "<p>To use one box from two places, connect both places into that box. The box runs each time either connection brings it something, with the value that connection brings.</p>"
+                + _how([
+                    "Show both controls, by picking both or by showing everything.",
+                    "Draw a connection from each control's box, or from any point, to the same action box.",
+                    "To get a separate copy instead, select the box and choose <b>Edit › Duplicate</b> (Ctrl+D), or right-click it and choose <b>Duplicate</b>."
+                ])
+                + _good([
+                    "A box with several connections in is one live box with one memory. It doesn't wait for its other connections.",
+                    "Two controls into one Smart Toggle means a press of either flips the same toggle.",
+                    "A box that needs a separate memory for each place is two boxes. Use <b>Duplicate</b>.",
+                    "A test that needs two controls at once is a Condition set to <b>All</b>.",
+                    "If one press reaches a box by two connections, the box runs twice, in the order of the connections.",
+                    "The Reference action is gone. This is its replacement."
+                ]),
+            related: ["binding-flow-editor-connections", "device-bindings-actions-smart-toggle", "device-bindings-actions-condition"]
+        },
+        {
+            id: "binding-flow-editor-box-settings",
+            section: build,
+            title: "Change a box's settings",
+            body: "<p>Each action has its own settings form. You open it from the box. The form holds only the action's own settings, because what used to be its lists are now the box's connection points.</p>"
+                + _how([
+                    "Double-click the box, or select it and press <b>Enter</b>. The form opens, titled with the action, the device, the control and the mode, for example \"Tempo · T.16000M · Button 3 · Mode Default\".",
+                    "Change the settings. Above them, <b>Label</b> names the box, and <b>Activate on press</b> and <b>Activate on release</b> choose when it runs.",
+                    "Choose <b>OK</b> to apply the settings as one Undo step, or <b>Cancel</b> to change nothing."
+                ])
+                + _see([
+                    "While the form is open, the box stays outlined.",
+                    "Each form of a branching action says, in one line, that its points are connected on the chart."
+                ])
+                + _good([
+                    "The form doesn't block the editor. You can scroll and zoom the chart and move boxes while it is open.",
+                    "Undo and Redo are grayed until the form closes. <b>OK</b> with nothing changed makes no step.",
+                    "Moving a box never makes <b>OK</b> fail, because a box's place isn't part of its settings.",
+                    "If the same input is changed in another window, the chart follows. Then <b>OK</b> is refused with \"This input was changed while its action editor was open.\"",
+                    "If the mode is deleted while the form is open, it closes with a notice that names the mode.",
+                    "A form stays on the mode it was opened for when the mode on the bar changes."
+                ]),
+            related: ["binding-flow-editor-connections", "binding-flow-editor-control-box", "device-bindings-actions-choose-action"]
+        },
+        {
+            id: "binding-flow-editor-control-box",
+            section: build,
+            title: "The control box: Treat as, Note and order",
+            body: "<p>The first box of every path is the control's own box. Double-click it to set <b>Treat as</b>, the control's virtual button settings and its <b>Note</b>.</p>"
+                + _how([
+                    "Double-click the control box.",
+                    "Set <b>Treat as</b> for an axis or a hat, or write a <b>Note</b>.",
+                    "To change the order of a control's bindings in the mode, right-click the control box and choose <b>Move Earlier</b> or <b>Move Later</b>."
+                ])
+                + _see([
+                    "A control box whose <b>Treat as</b> isn't the control's own kind carries a small label beside its name, for example \"axis as button\"."
+                ])
+                + _good([
+                    "Each binding has its own control box, with its own <b>Treat as</b>. One axis can hold several bindings in a mode, each with its own virtual button.",
+                    "Bindings run in the order of their control boxes. <b>Move Earlier</b> and <b>Move Later</b> are Undo steps.",
+                    "If the binding has connections, changing <b>Treat as</b> asks you first."
+                ]),
+            related: ["device-bindings-actions-treat-as", "device-bindings-actions-bindings", "binding-flow-editor-box-settings"]
+        },
+        {
+            id: "binding-flow-editor-loops",
+            section: build,
+            title: "Loops and the Wait box",
+            body: "<p>A loop of connections is allowed only when every way round it passes a <a href=\"topic:device-bindings-actions-wait\">Wait</a> box. This stops a loop from running with no pause.</p>"
+                + _how([
+                    "Add a <b>Wait</b> box (<b>Insert › Logic and Timing › Wait</b>).",
+                    "Draw a connection from an action after it back to an earlier box.",
+                    "Set Wait's <b>Repeat</b> to <b>Hold</b>, <b>Count</b> or <b>Toggle</b>."
+                ])
+                + _see([
+                    "The connection a Wait box sends back is drawn dashed, with a loop mark.",
+                    "While you drag a connection that would make a loop with no Wait box, the line turns red and the reason shows at the pointer.",
+                    "A loop frame notes \"loops through the Wait box\". On a row's small path, a loop shows as a turn-back arrow with the word \"repeats\"."
+                ])
+                + _good([
+                    "A connection that would make a loop with no Wait box is refused, however it is made. That holds for the editor, the control API and the plugin Applier.",
+                    "A profile file that holds such a loop still opens. Health lists it as <b>Loop without a Wait box</b>, and the number on the toolbar counts it.",
+                    "When the profile runs, only the boxes of that loop are left out, and the user log names them. The rest of the profile runs."
+                ]),
+            related: ["device-bindings-actions-wait", "binding-flow-editor-q-loop-health", "binding-flow-editor-q-refused"]
+        },
+        // ---- Watch, move and undo ----
+        {
+            id: "binding-flow-editor-lanes",
+            section: watch,
+            title: "Modes, gates and claims on the chart",
+            body: "<p>Each mode is a lane on the chart, in Manage Modes' order. A binding is drawn in the lane of the mode it lives in.</p>"
+                + _see([
+                    "A lane is titled \"Mode Default\", or \"Mode Squad · inherits from Default\" when the mode has a parent.",
+                    "Every path starts with its control, then two dashed gates, then its boxes.",
+                    "The <b>Mode</b> gate says \"active\" when the path's mode is the current mode, and \"not active\" when it isn't. A path a child mode inherits reads \"active (inherited by &lt;child&gt;)\".",
+                    "The <b>Claim</b> gate says \"claimed: &lt;device&gt;\" or \"not claimed\". Double-click it to open Module Setup for that device.",
+                    "A child's lane shows only its own bindings as boxes. The bindings it inherits are one dashed chip that names the controls.",
+                    "While the profile is paused, a <b>Pause</b> gate is drawn on each path, and the boxes that keep running while paused are marked."
+                ])
+                + _good([
+                    "The gates are read-only. They aren't saved in the profile and they aren't Undo steps.",
+                    "A mode's own bindings for a control replace its parent's. For a control it has no bindings for, the parent's run.",
+                    "When a lane has more bindings than are drawn, its title says how many are shown, for example \"Mode Default · 12 of 74 bindings shown (the lane scrolls)\".",
+                    "Switching modes stays allowed while the profile is running. The status bar and the Mode gates follow the current mode."
+                ]),
+            related: ["binding-flow-editor-setup", "modes-modes", "binding-flow-editor-running"]
+        },
+        {
+            id: "binding-flow-editor-move-and-tidy",
+            section: watch,
+            title: "Move, tidy and zoom the boxes",
+            body: "<p>Drag boxes to put them where you want. A box you haven't moved is laid out for you, left to right inside its lane. The control comes first, then its gates, each step by its depth, then the outputs.</p>"
+                + _how([
+                    "Drag a box, or several selected boxes. The move is one Undo step, made when you let go.",
+                    "Choose <b>Arrange › Tidy Everything</b> to lay out every box in the shown lanes, or <b>Tidy Selection</b> for the selected boxes.",
+                    "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
+                    "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything."
+                ])
+                + _good([
+                    "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
+                    "A move doesn't write a recovery copy by itself, and it makes no History entry. It is saved with your next ordinary save.",
+                    "Tidy is one Undo step named \"Tidy Everything\" or \"Tidy Selection\", however many boxes move.",
+                    "Zoomed out below 60%, a box shrinks to a chip with its title only, and a path's two gates become one dashed \"Mode · Claim\" chip.",
+                    "Moving and tidying boxes still work while the profile is running."
+                ]),
+            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes"]
+        },
+        {
+            id: "binding-flow-editor-running",
+            section: watch,
+            title: "While the profile is running",
+            body: "<p>While the profile is running, the Binding Flow Editor is for looking. You can't change what the profile does, but you can move boxes and tidy them.</p>"
+                + _see([
+                    "You can pick a control, filter, scroll, zoom, select, press a control to find it, and open a box's settings to read them.",
+                    "Drawing, deleting, dropping, <b>OK</b> in a settings form and <b>Insert</b> are grayed out or do nothing.",
+                    "The Action Library rows in the docked panel are grayed. The running note reads \"The profile is running.\""
+                ])
+                + _good([
+                    "Every way in to the editor opens it for looking and moving boxes only. A drop on a row does nothing.",
+                    "<b>Undo</b> works only when the newest step is a move of boxes. It is grayed when the newest step is a change to the connections, and the list stays in order.",
+                    "Stop the profile to change a binding."
+                ]),
+            related: ["binding-flow-editor-live", "binding-flow-editor-move-and-tidy", "device-bindings-actions-q-cannot-edit"]
+        },
+        {
+            id: "binding-flow-editor-live",
+            section: watch,
+            title: "Watch a press: the lights",
+            body: "<p>While the editor is open and the profile is running, every event on a control lights its path. A press, a release, an axis move or a hat change all light it.</p>"
+                + _see([
+                    "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray.",
+                    "The light fades 2 seconds after the event. A new event replaces the lights of the earlier one.",
+                    "A box that ran more than once for one press shows a small count, \"×3\", or \"round 3\" inside a Wait loop.",
+                    "Where a press stopped, the box turns red and says why, for example \"stopped here: Button 5 isn't held (nothing on false)\". A binding that didn't run shows \"not run: another mode\" or \"not run: paused\" on its gate.",
+                    "For an axis, a small label on the lit connections shows the value, such as 0.42 into a Response Curve and 0.31 out of it.",
+                    "Point at a lit connection to see that step's time. The status bar shows the whole time, end to end."
+                ])
+                + _good([
+                    "With the profile stopped, the chart shows no lights, and stopping the profile clears them.",
+                    "Showing the lights changes nothing about what a press does. It doesn't count a press twice.",
+                    "Axis labels update no more often than Trace's axis rate, and end on the real final value when the axis stops.",
+                    "The stop reason says the same words as Trace's Path row."
+                ])
+                + "<h4>Find a control by pressing it</h4>"
+                + "<p>With the editor open, press a control on a device. The editor selects it in <b>Setup</b>, brings its path into view in every lane that has one, outlines it, and writes \"found: you pressed it\" beside it. This works whether the profile is running or not.</p>"
+                + _good([
+                    "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
+                    "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."
+                ]),
+            related: ["binding-flow-editor-running", "tools-trace", "binding-flow-editor-lanes"]
+        },
+        {
+            id: "binding-flow-editor-undo",
+            section: watch,
+            title: "Undo and Redo in the Binding Flow Editor",
+            body: "<p>The Binding Flow Editor and the four binding pages share one Undo list. <b>Ctrl+Z</b> in either window takes back the latest change made in either, and each step's name says where it was made.</p>"
+                + _see([
+                    "<b>Edit › Undo</b> and <b>Redo</b> read \"Undo &lt;name&gt;\" and \"Redo &lt;name&gt;\".",
+                    "One step is one change to the connections, one <b>OK</b> in a box's settings, one Delete, or one move of boxes.",
+                    "A Tidy, Align or Distribute is one step, and so is one change a page makes to groups, order or names."
+                ])
+                + _good([
+                    "The list keeps 50 steps. A new change clears Redo, and opening another profile empties the list.",
+                    "While a box's settings are open, Undo and Redo are grayed.",
+                    "Changes made by the control API, the plugin Applier, Search's fix and Manage Modes have their own Undo. They show in an open chart but aren't steps here.",
+                    "Saved changes are also kept in <a href=\"topic:tools-history\">History</a>. A move of boxes makes no History entry."
+                ]),
+            related: ["device-bindings-actions-undo", "binding-flow-editor-running", "tools-history"]
+        },
+        {
+            id: "binding-flow-editor-library-panel",
+            section: watch,
+            title: "The Action Library panel",
+            body: "<p>The panel on the right of the editor lists the actions you can add. Drag one onto the chart, or onto a control's box, to add it.</p>"
+                + _see([
+                    "A box <b>Find an action or a flow...</b>. Type in it and the list narrows as you type.",
+                    "One line, <b>Fits</b>, that follows the control you picked. It reads \"Fits: &lt;control&gt; (a button / an axis / a hat)\", or \"Fits: any control\" when several controls are shown or none is picked.",
+                    "The group <b>Plain actions (n)</b>, with every action your Add Action Menu in Options offers, in its order."
+                ])
+                + _good([
+                    "Click the <b>Fits</b> line to switch the filter off, and click it again to follow the picked control.",
+                    "Options › Actions › Add Action Menu keeps ordering and hiding the actions here, in the <b>Insert</b> menus and in the row menu's <b>Insert</b>.",
+                    "The panel can be pinned and folded like the Device Mapping Editor's panels, and it remembers its width.",
+                    "While the profile is running, the rows are grayed."
+                ]),
+            related: ["options-profile-add-action-menu", "device-bindings-actions-right-click", "binding-flow-editor-connections"]
+        },
+        {
+            id: "binding-flow-editor-small-path",
+            section: watch,
+            title: "Read the small path on a row",
+            body: "<p>On the binding pages, a row whose binding is more than one plain output shows a small path in place of the output box. It reads the same on Device Bindings, Keyboard, Logical Device and OSC.</p>"
+                + _see([
+                    "One tag for each box, in order. A tag names the action and where it goes, as the output box does.",
+                    "A fork is drawn as a split with each point named, such as short and long, or true and false. A join is drawn as the branches meeting at one output.",
+                    "A loop through a Wait box is a turn-back arrow with the word \"repeats\".",
+                    "A control with more than one binding shows one path for each, on its own line, in the order they run. After three it says \"+N more bindings\".",
+                    "A path of more than about six tags folds into \"… +N\". Point at the row to see the whole path."
+                ])
+                + _good([
+                    "Point at a row to see a small picture of the binding's chart with its gates. The button <b>Edit in Flow Editor</b> is there too.",
+                    "The line \"Double-click the row or press Enter to open it in the Binding Flow Editor.\" shows there too.",
+                    "The path changes at once when the binding changes, whether in the editor, by Undo, by a History restore or from another window.",
+                    "A Map to vJoy box that can't be sent shows the red \"⚠\" and its tooltip on its tag."
+                ]),
+            related: ["device-bindings-actions-device-bindings-page", "binding-flow-editor-about"]
+        },
+        // ---- Common questions ----
+        {
+            id: "binding-flow-editor-q-refused",
+            section: questions,
+            title: "Why was my connection refused?",
+            body: "<p>The program refuses a connection it can't make, and says why in one line in the status bar. Nothing changes and no message box opens.</p>"
+                + _see([
+                    "\"Not connected: that would make a loop without a Wait box.\" Send one connection of the loop through a <b>Wait</b> box.",
+                    "\"Not connected: Tempo takes a button, and X Axis is an axis.\" A box takes the input type of the connections that reach it.",
+                    "A connection from a box to itself is refused too."
+                ])
+                + _good([
+                    "The control API gives the same sentence as its reason."
+                ]),
+            related: ["binding-flow-editor-connections", "binding-flow-editor-loops"]
+        },
+        {
+            id: "binding-flow-editor-q-add-action-gone",
+            section: questions,
+            title: "How do I add an action now?",
+            body: "<p>The binding pages no longer have an action pane or a tree of actions. Use <b>Insert</b> in the row menu to add an action, and the Binding Flow Editor to set it up.</p>"
+                + "<p>Double-click a row, or press <b>Enter</b>, to open the editor on that control.</p>",
+            related: ["device-bindings-actions-add-action", "binding-flow-editor-about"]
+        },
+        {
+            id: "binding-flow-editor-q-loop-health",
+            section: questions,
+            title: "What is \"Loop without a Wait box\"?",
+            body: "<p>Health lists it when a profile holds boxes that make a loop with no Wait box in it. The profile doesn't run those boxes.</p>"
+                + _how([
+                    "Choose <b>Open</b> on the line. The Binding Flow Editor opens at that control with the loop shown.",
+                    "Send one connection of the loop through a <b>Wait</b> box, or delete a connection."
+                ]),
+            related: ["binding-flow-editor-loops", "tools-health"]
+        }
+    ]
+}

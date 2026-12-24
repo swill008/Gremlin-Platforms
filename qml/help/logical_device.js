@@ -217,16 +217,16 @@ function topics() {
             id: "logical-device-add-action",
             section: main,
             title: "Add an action to a control",
-            body: "<p>A Logical Device control has actions of its own. You set them up in the same editor as on the Device Bindings page.</p>"
+            body: "<p>A Logical Device control has actions of its own. You add them with <b>Insert</b>, and you set them up in the Binding Flow Editor, as on the Device Bindings page.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
-                + "<li>Right-click the control and choose <b>Add Action</b>. The action editor opens beside the list.</li>"
-                + "<li>Choose the action and set it up.</li>"
-                + "<li>Choose <b>OK</b>.</li>"
+                + "<li>Right-click the control and choose <b>Insert</b>, then pick the action.</li>"
+                + "<li>To set it up, double-click the control's row. The <b>Binding Flow Editor</b> opens on that control.</li>"
+                + "<li>Double-click the action's box, change its settings and choose <b>OK</b>.</li>"
                 + "</ol>"
                 + _good([
-                    "To change an action, click its row.",
-                    "Right-click an action row to <b>Open</b> or <b>Delete</b> it. Delete asks first; <b>Undo</b> puts it back.",
+                    "To change an action, double-click its box in the Binding Flow Editor.",
+                    "To remove every action on a control, right-click it and choose <b>Delete actions…</b>. It asks first, and <b>Undo</b> puts them back.",
                     "Actions belong to the current <a href=\"topic:modes-modes\">mode</a>."
                 ]),
             related: ["device-bindings-actions-add-action", "device-bindings-actions-choose-action",
@@ -240,7 +240,7 @@ function topics() {
                 + "<p>The whole path: physical control, Assign Hardware, Logical Device control, Map to Xbox or Map to vJoy, then the Xbox 360 Controller or vJoy device.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
-                + "<li>Right-click the control (for example Hat 1) and choose <b>Add Action</b>.</li>"
+                + "<li>Right-click the control (for example Hat 1) and choose <b>Insert</b>.</li>"
                 + "<li>Choose <b>Map to Xbox</b> or <b>Map to vJoy</b>.</li>"
                 + "<li>Pick the <b>Target</b>. The list offers only what fits: a hat can drive the D-pad, a button or a stick.</li>"
                 + "<li>Choose <b>OK</b>.</li>"
@@ -248,8 +248,8 @@ function topics() {
                 + "<h4>Example: send to vJoy</h4>"
                 + "<ol>"
                 + "<li>Select the vJoy outputs you will use in " + _link("home-devices-vjoy-output", "Output Module Setup") + " <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>, then choose <b>Save Module</b>. The output list offers only selected outputs.</li>"
-                + "<li>Right-click Axis 1 on the Logical Device and choose <b>Add Action</b>.</li>"
-                + "<li>Choose <b>Map to vJoy</b>, pick the vJoy device, then an axis (for example X). Choose <b>OK</b>.</li>"
+                + "<li>Right-click Axis 1 on the Logical Device and choose <b>Insert › Map to vJoy</b>.</li>"
+                + "<li>Double-click the row. In the Binding Flow Editor, double-click the Map to vJoy box, pick the vJoy device, then an axis (for example X). Choose <b>OK</b>.</li>"
                 + "<li>Save the profile and choose <b>Run</b> <a href=\"show:toolbar/Run\">Show me ›</a>; see " + _link("getting-started-run", "Run and Stop") + ".</li>"
                 + "</ol>"
                 + _good([
@@ -286,9 +286,8 @@ function topics() {
                 + "<table>"
                 + "<tr><th>Right-click on</th><th>Menu</th></tr>"
                 + "<tr><td>Empty space</td><td><b>Appearance…</b>, then the sections <b>Add Inputs</b>, <b>Groups</b> (<b>New Group</b>) and <b>Order</b>. <b>Undo</b> and <b>Redo</b> sit beside the title.</td></tr>"
-                + "<tr><td>A control</td><td><b>Add Action</b>, <b>Rename</b>, <b>Assign Hardware</b> and <b>History</b>. Then <b>Row</b> (<b>Clear Name</b>, <b>Delete</b>) and <b>Group</b> (<b>Group as</b>, <b>Move to</b>).</td></tr>"
+                + "<tr><td>A control</td><td><b>Edit in Flow Editor</b>, <b>Insert</b>, <b>Rename</b>, <b>Clear Name</b>, <b>History</b>, <b>Assign Hardware</b> and <b>Delete actions…</b> (last). Then <b>Group</b> (<b>Group as</b>, <b>Move to</b>).</td></tr>"
                 + "<tr><td>A group header</td><td><b>Rename Group</b>, then <b>Groups</b>: <b>Move Group Up</b>, <b>Move Group Down</b>, <b>Delete Group</b>.</td></tr>"
-                + "<tr><td>An action row</td><td><b>Open</b> and <b>Delete</b>.</td></tr>"
                 + "</table>"
                 + _good(["With several controls selected, the menu's title counts them and <b>History</b> is left out."]),
             related: ["logical-device-group-controls", "logical-device-undo"]

@@ -37,17 +37,16 @@ function topics() {
             section: page,
             title: "The Device Bindings page",
             body: "<p>The Device Bindings page is where you decide what each input on a device does. It lists the device's inputs and the actions on each.</p>"
-                + "<p>It works like the <a href=\"topic:logical-device-about\">Logical Device</a> page, with the same Find bar, list, menus and action editor.</p>"
+                + "<p>It works like the <a href=\"topic:logical-device-about\">Logical Device</a> page, with the same Find bar, list and menus. Its actions are set up in the <a href=\"topic:binding-flow-editor-about\">Binding Flow Editor</a>.</p>"
                 + _how([
                     "Double-click a card on <a href=\"topic:home-devices-home\">Home</a>, or choose <b>View › Device Bindings</b> <a href=\"show:menu/View/Device Bindings\">Show me ›</a>.",
                     "Pick the mode you want to edit in the <b>Mode</b> box on the mode bar <a href=\"show:modebar\">Show me ›</a>.",
-                    "Click an input's row to open all its actions in the editor beside the list.",
-                    "Click an action's row to open only that action."
+                    "Double-click an input's row, or select it and press <b>Enter</b>, to open it in the <b>Binding Flow Editor</b>. <b>Ctrl+E</b> does the same.",
+                    "Right-click the row and choose <b>Insert</b> to add an action without opening the editor."
                 ])
                 + _see([
                     "Click the device's name (it has a small arrow beside it) to open a list of devices, then pick one. The arrows beside the title still step to the previous or next device.",
-                    "While the action pane is open, its title shows the mode it belongs to in small gray letters, for example \"in Default mode\".",
-                    "Each input's row shows its <b>Note</b>. The rows under it show each action and where it sends: a vJoy output, keys, a mode or a file.",
+                    "Each input's row shows its <b>Note</b>. A row with one plain output shows it as a box, and a row with more shows a small path. See <a href=\"topic:binding-flow-editor-small-path\">Read the small path on a row</a>.",
                     "After an input's name, <b>Bindings [2]</b> shows how many bindings it has in this mode. A box follows for each target, for example [vJoy 1 · Button 1].",
                     "The boxes line up in one column. If they don't all fit, the row ends with \"…\", and you can point at it to see them all.",
                     "A row with nothing bound shows no Bindings count."
@@ -55,7 +54,7 @@ function topics() {
                 + _good([
                     "The page lists only the inputs you selected in the device's <b>Module Setup…</b>. To add or remove inputs, go there.",
                     "With no inputs selected, the page says so. To select some, right-click the page and choose <b>Module Setup…</b>.",
-                    "<b>OK</b> puts an action in the open profile. It reaches the disk only when you choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>.",
+                    "A change goes into the open profile at once. It reaches the disk only when you choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>.",
                     "Groups, order and custom names are kept in the device's <a href=\"topic:home-devices-module-files\">module file</a>, so every profile shows them. See " + _link("layout", "Group, order and name inputs") + ".",
                     "With <b>Show LED dots</b> and <b>Show live bars</b> on, a pressed input lights up its row and the list jumps to it.",
                     "To change what each row shows, see " + _link("appearance-details", "Choose the details on groups and rows") + ".",
@@ -99,15 +98,13 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<table cellpadding=\"3\"><tr><th align=\"left\">Right-click on</th><th align=\"left\">Menu items</th></tr>"
                 + "<tr><td>Empty space</td><td><b>Module Setup…</b>, <b>Appearance…</b>, <b>Groups</b> (<b>New Group</b>), <b>Order</b></td></tr>"
-                + "<tr><td>An input</td><td><b>Add Action</b>, <b>Rename</b>, <b>History</b>, <b>Row</b> (<b>Clear Name</b>, <b>Delete actions…</b>), <b>Group</b> (<b>Group as</b>, <b>Move to</b>); on an axis also <b>Sensitivity…</b></td></tr>"
+                + "<tr><td>An input</td><td><b>Undo</b>, <b>Redo</b>, <b>Edit in Flow Editor</b>, <b>Insert</b>, <b>Rename</b>, <b>Clear Name</b>, <b>History</b>, <b>Find uses…</b>, <b>Module Setup…</b>, <b>Appearance…</b> and <b>Delete actions…</b> (red, last). An axis also has <b>Sensitivity…</b>. Below them the <b>Group</b> section (<b>Group as</b>, <b>Move to</b>)</td></tr>"
                 + "<tr><td>A group header</td><td><b>Rename Group</b>, <b>Groups</b> (<b>Move Group Up</b>, <b>Move Group Down</b>, <b>Delete Group</b>)</td></tr>"
-                + "<tr><td>An action row</td><td><b>Open</b>, <b>Delete</b></td></tr>"
                 + "</table>"
                 + _good([
                     "<b>Undo</b> and <b>Redo</b> always sit beside the menu's title.",
                     "<b>Delete actions…</b> asks you to confirm first. The red <b>Delete Actions</b> removes every action on that input in this mode. The input itself stays.",
-                    "<b>Delete actions…</b> isn't offered for the input open in the editor.",
-                    "When you select several inputs, the menu's title counts them, and <b>Add Action</b>, <b>Rename</b> and <b>History</b> aren't offered.",
+                                        "When you select several inputs, the menu's title counts them, and <b>Rename</b> and <b>History</b> aren't offered. <b>Edit in Flow Editor</b> and <b>Insert</b> work on the first selected input.",
                     "<b>History</b> opens <a href=\"topic:tools-history\">History</a> showing only that input in this mode.",
                     "<b>Sensitivity…</b> opens the " + _link("sensitivity-window", "Sensitivity window") + " for that axis. It's hidden while the profile runs."
                 ]),
@@ -142,39 +139,35 @@ function topics() {
             id: "device-bindings-actions-add-action",
             section: page,
             title: "Add an action to an input",
-            body: "<p>Add an action to tell the program what an input should do when you press a button, move an axis or push a hat.</p>"
+            body: "<p>Add an action to tell the program what an input should do when you press a button, move an axis or push a hat. You add it with <b>Insert</b> and set it up in the <a href=\"topic:binding-flow-editor-about\">Binding Flow Editor</a>.</p>"
                 + _how([
                     "Open the device's Device Bindings page.",
-                    "Right-click the input's row and choose <b>Add Action</b>. The action editor opens beside the list.",
-                    "Pick the action and set it up.",
-                    "Choose <b>OK</b> to add it to the open profile.",
+                    "Right-click the input's row, choose <b>Insert</b> and pick the action. The row's small path shows it at once.",
+                    "To change its settings, double-click the row. The Binding Flow Editor opens on that input.",
+                    "Double-click the action's box, change the settings and choose <b>OK</b>.",
                     "To keep it on disk, choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a> (<b>Ctrl+S</b>)."
                 ])
                 + _good([
-                    "With <b>Close pane after OK</b> on, the editor closes after you choose <b>OK</b>. To make the editor wider, drag its left edge.",
-                    "If the editor has unsaved changes and you open another input or action, a box asks first:<ul>"
-                        + "<li><b>Save</b> keeps the changes.</li>"
-                        + "<li><b>Discard</b> drops them.</li>"
-                        + "<li><b>Cancel</b> stays on the input you were editing.</li></ul>",
-                    "Leaving the page asks the same.",
-                    "If you switch modes while the editor is open, the editor stays on its own mode, and <b>OK</b> saves to that mode. If you delete that mode, the editor closes and a notice tells you why.",
-                    "You can't edit actions while the profile runs. If the editor has changes, <b>Run</b> asks you what to do first."
+                    "<b>Insert</b> adds the box to the input's binding in the mode the page shows, as one Undo step named \"Insert\" and the action's name. On an input with no binding, it makes one.",
+                    "<b>Insert</b> is not offered while the profile is running. You can look at a binding and move its boxes, but you can't change it.",
+                    "If you switch modes while a box's settings are open, they stay on their own mode, and <b>OK</b> saves to that mode.",
+                    "If you delete that mode, the settings close and a notice tells you why."
                 ]),
             related: ["device-bindings-actions-choose-action", "device-bindings-actions-right-click",
-                      "device-bindings-actions-delete-action", "device-bindings-actions-undo"]
+                      "device-bindings-actions-delete-action", "device-bindings-actions-undo", "binding-flow-editor-about"]
         },
         {
             id: "device-bindings-actions-right-click",
             section: page,
-            title: "Add an action from the right-click menu",
-            body: "<p>To add another action next to one you already have, right-click it in the editor.</p>"
+            title: "Choose what Insert offers",
+            body: "<p><b>Insert</b> is a submenu of the actions that fit the input. The row menu has it, and so does the Binding Flow Editor's <b>Insert</b> menu.</p>"
                 + _see([
                     "The first three items are the top three actions in your <b>Actions offered</b> list <a href=\"show:option/Actions offered\">Show me ›</a>.",
-                    "The rest are grouped under <b>Add: Map to</b>, <b>Add: Axis and Hat</b>, <b>Add: Logic and Timing</b> and <b>Add: Other</b>.",
-                    "<b>Delete</b> removes the action you right-clicked."
+                    "The rest are grouped under <b>Map to</b>, <b>Axis and Hat</b>, <b>Logic and Timing</b> and <b>Other</b>.",
+                    "An axis shows axis actions, a button shows button actions, and a hat shows hat actions."
                 ])
                 + _good([
-                    "Actions offered sets the order here and in the <b>Add Action</b> list."
+                    "Actions offered sets the order and hides the actions you never use, in the Insert menus and in the editor's <b>Plain actions</b> list."
                 ]),
             related: ["device-bindings-actions-add-action", "device-bindings-actions-choose-action"]
         },
@@ -182,27 +175,25 @@ function topics() {
             id: "device-bindings-actions-bindings",
             section: page,
             title: "Arrange the bindings on an input",
-            body: "<p>Use more than one binding on an input when you want separate sets of actions for it. Each binding has its own actions.</p>"
+            body: "<p>Use more than one binding on an input when you want separate sets of actions for it. Each binding starts at its own box for the input, with its own <b>Treat as</b> and <b>Note</b>.</p>"
                 + _how([
-                    "To label a binding, type a <b>Note</b> in its header. The note shows on the input's row.",
-                    "To change the order, drag a binding by its handle.",
-                    "To remove a binding, choose the remove button in its header.",
-                    "If the binding has actions, a box tells you how many will go with it. Choose the red <b>Remove Binding</b> to confirm."
+                    "To label a binding, double-click its control box in the Binding Flow Editor and type a <b>Note</b>.",
+                    "To change the order, right-click the control box and choose <b>Move Earlier</b> or <b>Move Later</b>.",
+                    "To remove every binding of an input in this mode, right-click the input's row and choose <b>Delete actions…</b>. It asks first."
                 ])
                 + _good([
-                    "You can't undo removing a binding.",
-                    "Each action has its own label box. Leave it blank if you don't want a label.",
-                    "On a button, some actions have switches for press and release. If you turn both off, the action never runs, and it tells you so."
+                    "The order is the order the bindings run in. Each move is one Undo step.",
+                    "A binding with no connections and no boxes isn't saved."
                 ]),
-            related: ["device-bindings-actions-add-action", "device-bindings-actions-treat-as"]
+            related: ["device-bindings-actions-add-action", "device-bindings-actions-treat-as", "binding-flow-editor-control-box"]
         },
         {
             id: "device-bindings-actions-treat-as",
             section: page,
             title: "Treat an axis or hat as a button",
-            body: "<p>Use <b>Treat as</b> in a binding's header to make an axis or hat run button actions. For example, press a button when a throttle passes a point. Buttons and keys don't have <b>Treat as</b>.</p>"
+            body: "<p>Use <b>Treat as</b> in the control box's settings to make an axis or hat run button actions. For example, press a button when a throttle passes a point. Buttons and keys don't have <b>Treat as</b>.</p>"
                 + _how([
-                    "Choose <b>Treat as</b> <b>Button</b>. Add Action now offers the button actions.",
+                    "Double-click the control's box and choose <b>Treat as</b> <b>Button</b>. <b>Insert</b> now offers the button actions.",
                     "For an axis, set the range in <b>Activate between</b>. Entering the range presses; leaving it releases.",
                     "Set <b>when entered from</b> to <b>Anywhere</b>, <b>Above</b> (only from higher values) or <b>Below</b> (only from lower values).",
                     "For a hat, select the directions under <b>Activate on</b>. Any of them presses the button."
@@ -250,14 +241,14 @@ function topics() {
             title: "Delete an action",
             body: "<p>Delete an action when you don't want that input to do it any more. This removes it from the input in the current mode only.</p>"
                 + _how([
-                    "Open the device's Device Bindings page.",
-                    "Right-click the action's row and choose <b>Delete</b>.",
-                    "A box asks first. Choose the red <b>Delete Action</b>."
+                    "Open the input in the <a href=\"topic:binding-flow-editor-about\">Binding Flow Editor</a>.",
+                    "Select the action's box and press <b>Delete</b>, or choose <b>Edit › Delete</b>.",
+                    "To delete every action of an input in this mode, right-click its row on the page and choose <b>Delete actions…</b>."
                 ])
                 + _good([
-                    "<b>Enter</b> and <b>Esc</b> both cancel the box, so you can't delete by accident.",
-                    "If the editor is open on that input and has unsaved changes, the box tells you. Deleting then closes the editor and drops those changes.",
-                    "To delete every action of an input in this mode, right-click the input and choose <b>Row › Delete actions…</b>.",
+                    "<b>Delete</b> in the editor asks no question. It removes the box and its connections, and it is one Undo step.",
+                    "The boxes that came after it stay in the profile. Connect them again, or delete them too.",
+                    "<b>Delete actions…</b> asks first. The red <b>Delete Actions</b> removes every action on that input in this mode, and the input itself stays.",
                     "To take a delete back, see " + _link("undo", "Undo a change on the Device Bindings page") + ".",
                     "The profile on disk changes only when you save it."
                 ]),
@@ -267,34 +258,35 @@ function topics() {
             id: "device-bindings-actions-undo",
             section: page,
             title: "Undo a change on the Device Bindings page",
-            body: "<p>Made a mistake? <b>Undo</b> and <b>Redo</b> step back and forward through the changes you made with OK and Delete, and through changes to groups, order and names.</p>"
+            body: "<p>Made a mistake? <b>Undo</b> and <b>Redo</b> step back and forward through your changes to bindings, groups, order and names.</p>"
+                + "<p>The Device Bindings, Keyboard, Logical Device and OSC pages and the Binding Flow Editor share one list. <b>Ctrl+Z</b> in either window takes back the latest change made in either.</p>"
                 + _how([
                     "Choose Undo or Redo under the Find bar, or beside the right-click menu's title.",
                     "Or press <b>Ctrl+Z</b> to undo, and <b>Ctrl+Y</b> or <b>Ctrl+Shift+Z</b> to redo."
                 ])
                 + _see([
-                    "Beside the buttons, \"Last change\" names your newest change. After an Undo it reads \"Undone\".",
+                    "Beside the buttons, \"Last change\" names your newest change, and the name says where you made it.",
                     "Point at a button to see the change it takes back or does again."
                 ])
                 + _good([
-                    "Undo and Redo don't work while an action is open in the editor. Choose <b>OK</b> or close the editor first.",
-                    "They don't work while the profile runs either.",
-                    "If you open another device, the program clears every step. If you load another profile, it keeps the steps for groups, order and names.",
-                    "If a change can't be undone, it stays in the list and a notice tells you.",
+                    "Undo and Redo wait while a box's settings are open. Choose <b>OK</b> or <b>Cancel</b> first.",
+                    "They don't work while the profile runs, except that Undo takes back a move of boxes.",
+                    "The list keeps the last 50 steps. A new change clears Redo, and opening another profile empties the list.",
+                    "Changes made by the control API, the plugin Applier, Search's fix and Manage Modes have their own Undo. They show in an open chart, but they are not in this list.",
                     "Saved changes are also kept in <a href=\"topic:tools-history\">History</a> (<b>Tools › History</b> <a href=\"show:menu/Tools/History\">Show me ›</a>)."
                 ]),
-            related: ["device-bindings-actions-add-action", "device-bindings-actions-delete-action", "tools-history"]
+            related: ["device-bindings-actions-add-action", "device-bindings-actions-delete-action", "tools-history", "binding-flow-editor-undo"]
         },
         {
             id: "device-bindings-actions-keyboard-page",
             section: page,
             title: "Set up keyboard keys",
-            body: "<p>Use the <b>Keyboard</b> page when you want a key on your keyboard to trigger an action. It lists the keys you added and the actions on each. It works like the Device Bindings page, with the same Find bar, menus, action editor and Undo.</p>"
+            body: "<p>Use the <b>Keyboard</b> page when you want a key on your keyboard to trigger an action. It lists the keys you added and the actions on each. It works like the Device Bindings page, with the same Find bar, menus, Binding Flow Editor and Undo.</p>"
                 + _how([
                     "Double-click the Keyboard card on Home.",
                     "Choose <b>Add Key…</b> on the Find bar, then press the key. To stop adding keys, hold <b>Esc</b>.",
-                    "Click the key's row to open its actions, or right-click it and choose <b>Add Action</b>.",
-                    "Set up the action and choose <b>OK</b>."
+                    "Right-click the key's row and choose <b>Insert</b>, or double-click the row to open it in the Binding Flow Editor.",
+                    "Set up the action in the editor and choose <b>OK</b>."
                 ])
                 + _good([
                     "Add Key… is also in the right-click menu, under <b>Add Inputs</b>.",
@@ -306,7 +298,7 @@ function topics() {
                     "To name a key, right-click it and choose <b>Rename</b>. <b>Key › Clear Name</b> removes the name.",
                     "The key's <b>Note</b> shows on its row.",
                     "<b>Order</b> offers <b>By Key Name</b>, <b>By Your Name</b> and <b>Group Names A to Z</b>. See " + _link("layout", "Group, order and name inputs") + ".",
-                    "Undo covers OK, Delete, Add Key and changes to groups, order and names. See " + _link("undo", "Undo a change on the Device Bindings page") + "."
+                    "Undo covers box changes, Add Key and changes to groups, order and names. See " + _link("undo", "Undo a change on the Device Bindings page") + "."
                 ]),
             related: ["device-bindings-actions-add-action", "device-bindings-actions-map-to-keyboard",
                       "device-bindings-actions-layout", "device-bindings-actions-menus"]
@@ -430,18 +422,18 @@ function topics() {
             id: "device-bindings-actions-choose-action",
             section: actions,
             title: "Choose an action",
-            body: "<p>Choose the action that matches what you want the input to do. <b>Add Action</b> lists only the actions that suit the input type: axis, button, hat or key.</p>"
+            body: "<p>Choose the action that matches what you want the input to do. <b>Insert</b> lists only the actions that suit the input type: axis, button, hat or key.</p>"
                 + _see([
                     "Most actions do one thing, such as " + _link("map-to-vjoy", "Map to vJoy") + " or " + _link("map-to-keyboard", "Map to Keyboard") + ".",
-                    "Some actions hold other actions, for example Condition, Chain, Double Tap and Split Axis. Add that action first, then add the actions it should run inside it.",
-                    "The others that hold actions are Tempo, Smart Toggle, Merge Axis, Dual Axis Deadzone, Axis Delta and Hat as Buttons."
+                    "Some actions branch. Condition, Tempo, Double Tap, Chain and the others in <b>Logic and Timing</b> have connection points. You connect each point to the actions it should run.",
+                    "<b>Wait</b> pauses, and it can send a loop round again. See <a href=\"topic:device-bindings-actions-wait\">Wait</a>."
                 ])
                 + _good([
                     "<b>Actions offered</b> <a href=\"show:option/Actions offered\">Show me ›</a> in <a href=\"topic:options-profile-options\">Options</a> sets the order of the list. It can also hide actions you never use.",
                     "<b>Map to vJoy</b> is listed only when at least one vJoy device can be an output.",
-                    "You can't drag an action into one of its own actions. The program refuses the drop, and the action stays where it was."
+                    "To use one action from two places, connect both places to the same box. See <a href=\"topic:binding-flow-editor-share-box\">Use one action from two places</a>."
                 ]),
-            related: ["device-bindings-actions-add-action", "device-bindings-actions-right-click", "device-bindings-actions-reference", "options-profile-options"]
+            related: ["device-bindings-actions-add-action", "device-bindings-actions-right-click", "binding-flow-editor-connections", "options-profile-options"]
         },
         {
             id: "device-bindings-actions-map-to-vjoy",
@@ -737,158 +729,6 @@ function topics() {
                       "device-bindings-actions-menus", "device-bindings-actions-undo", "home-devices-edit-unplugged"]
         },
         {
-            id: "device-bindings-actions-split-axis",
-            section: actions,
-            title: "Split Axis",
-            body: "<p>Use Split Axis to give the two halves of one axis different jobs, for example brake and throttle on one pedal axis. <b>Split axis at</b> sets where the lower or left part ends and the upper or right part begins. The program stretches each part to the full range, so each one works like a whole axis.</p>",
-            related: ["device-bindings-actions-merge-axis", "device-bindings-actions-response-curve"]
-        },
-        {
-            id: "device-bindings-actions-merge-axis",
-            section: actions,
-            title: "Merge Axis",
-            body: "<p>Use Merge Axis to combine two axes into one value, for example two pedals into one rudder. The actions in its <b>Actions</b> list receive that value.</p>"
-                + _how([
-                    "Pick or create a <b>Merge axis instance</b>: a named merge setup that several inputs can share.",
-                    "On the first axis, press <b>Use This Axis</b> beside <b>First axis</b>. It takes the axis whose actions you are editing.",
-                    "Choose the <b>Merge operation</b> (see below), add the actions, and press <b>OK</b>.",
-                    "Add a Merge Axis to the second axis too, with the same instance, and press <b>Use This Axis</b> beside <b>Second axis</b>."
-                ])
-                + _see([
-                    "<b>Average</b>, <b>Minimum</b>, <b>Maximum</b> and <b>Sum</b> combine the two values that way.",
-                    "<b>Maximum Deflection</b> uses whichever axis is furthest from center. When both are equally far, the second axis wins.",
-                    "<b>Bidirectional</b> and <b>Closest to Center</b> are also offered."
-                ])
-                + _good([
-                    "A new Merge Axis joins the first setup that exists. If there isn't one, it starts its own, \"Merge Axis 1\".",
-                    "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
-                    "The list offers the one you're editing, a new one, and any that other inputs already use. It doesn't list deleted ones.",
-                    "If you pick one that another input uses, both inputs share it, and it keeps its name.",
-                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered. The program then works out the merged value again."
-                ]),
-            related: ["device-bindings-actions-split-axis", "device-bindings-actions-dual-axis-deadzone"]
-        },
-        {
-            id: "device-bindings-actions-dual-axis-deadzone",
-            section: actions,
-            title: "Dual Axis Deadzone",
-            body: "<p>Use Dual Axis Deadzone to ignore small movements around the center of a pair of axes, such as a stick's X and Y. It has one round <b>Inner</b> deadzone and a square <b>Outer</b> limit.</p>"
-                + _how([
-                    "Pick or create a <b>Deadzone instance</b>: a named deadzone setup that several inputs can share.",
-                    "On the first axis, press <b>Use This Axis</b> beside <b>First axis</b>. It takes the axis whose actions you are editing.",
-                    "Add a Dual Axis Deadzone to the second axis too, with the same instance, and press <b>Use This Axis</b> beside <b>Second axis</b>.",
-                    "Add the actions for each axis's result to its own action list."
-                ])
-                + _good([
-                    "A new Dual Axis Deadzone joins the first setup that exists. If there isn't one, it starts its own, \"Dual Axis Deadzone 1\".",
-                    "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
-                    "The list offers the one you're editing, a new one, and any that other inputs already use. It doesn't list deleted ones.",
-                    "If you pick one that another input uses, both inputs share it, and it keeps its name.",
-                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered. The program then works out the result again."
-                ]),
-            related: ["device-bindings-actions-response-curve", "device-bindings-actions-merge-axis"]
-        },
-        {
-            id: "device-bindings-actions-axis-delta",
-            section: actions,
-            title: "Axis Delta",
-            body: "<p>Use Axis Delta to turn axis movement into button presses, for example to step through a list with a dial. Each time the axis moves by the <b>Change threshold</b>, it presses and releases one set of actions.</p>"
-                + _see([
-                    "<b>Positive change</b> holds the actions for the axis value going up.",
-                    "<b>Negative change</b> holds the actions for the axis value going down."
-                ])
-                + _good([
-                    "A new Axis Delta starts with the <b>Threshold</b> set in Options under <b>Axis Delta</b> <a href=\"show:option/Threshold\">Show me ›</a>."
-                ]),
-            related: ["device-bindings-actions-split-axis"]
-        },
-        {
-            id: "device-bindings-actions-condition",
-            section: actions,
-            title: "Condition",
-            body: "<p>Use Condition to run one list of actions when something is true and another when it isn't, for example while a button is held. It can run when any one condition is true, or only when all are.</p>"
-                + _how([
-                    "Choose <b>Any</b> (one condition is enough) or <b>All</b> (every condition must be true).",
-                    "Choose <b>Add Condition</b> and pick its kind: Joystick, Keyboard, Current Input, vJoy or Logical Device state.",
-                    "Add the actions for true and for false."
-                ])
-                + _see([
-                    "A stick button or key condition can test <b>Pressed</b> or <b>Toggled on</b>. <b>Toggled on</b> turns on with one press and off with the next, while the profile runs.",
-                    "New button and key conditions start on <b>Pressed</b>.",
-                    "A new vJoy condition starts on the first selected vJoy output. If none is selected, it isn't added and a notice says why."
-                ])
-                + _good([
-                    "A condition on an input that isn't selected in Module Setup sees it as not pressed or centered.",
-                    "A condition on a stick plugged in later works once it's connected.",
-                    "If a stick is unplugged, its conditions count as false, so later presses run the actions for false. Nothing runs at the moment you unplug it, and OSC conditions aren't affected.",
-                    "In the editor, an unplugged stick keeps the name saved in the profile.",
-                    "When you release an input, the release goes to the same actions its press ran, even if the condition changed while you held it.",
-                    "Every button and key is toggled off each time the profile starts, and hat conditions don't offer <b>Toggled on</b>.",
-                    "<b>Toggled on</b> isn't the " + _link("smart-toggle", "Smart Toggle") + " action. They can disagree on the same button, because a long hold in Smart Toggle acts only while you hold it."
-                ]),
-            related: ["device-bindings-actions-chain", "device-bindings-actions-tempo", "device-bindings-actions-smart-toggle",
-                      "device-bindings-actions-sensitivity-window"]
-        },
-        {
-            id: "device-bindings-actions-chain",
-            section: actions,
-            title: "Chain",
-            body: "<p>Use Chain to make one input do something different each time you press it. Each press runs the next <b>Sequence</b> of actions, in order.</p>"
-                + _how([
-                    "Choose <b>Add Chain Sequence</b> for each sequence, and add its actions.",
-                    "Set <b>Timeout (sec, 0 = never)</b>."
-                ])
-                + _good([
-                    "If the timeout passes with no press, the chain starts again at the first sequence."
-                ]),
-            related: ["device-bindings-actions-double-tap", "device-bindings-actions-condition"]
-        },
-        {
-            id: "device-bindings-actions-double-tap",
-            section: actions,
-            title: "Double Tap",
-            body: "<p>Use Double Tap to give a single tap and a double tap different actions. Two taps within <b>Double-tap threshold (sec)</b> count as a double tap.</p>"
-                + _see([
-                    "With <b>exclusive</b>, a single tap waits to see whether a second tap comes, so only the single-tap or the double-tap actions run.",
-                    "With <b>combined</b>, the single-tap actions run at once on every press, and a double tap also runs the double-tap actions."
-                ])
-                + _good([
-                    "A new Double Tap starts with the <b>Duration</b> set in Options under <b>Double Tap</b> <a href=\"show:option/Double Tap duration\">Show me ›</a>."
-                ]),
-            related: ["device-bindings-actions-tempo", "device-bindings-actions-chain"]
-        },
-        {
-            id: "device-bindings-actions-tempo",
-            section: actions,
-            title: "Tempo",
-            body: "<p>Use Tempo to give a quick tap (<b>Short press</b>) and a long hold (<b>Long press</b>) different actions. A press longer than <b>Long-press threshold (sec)</b> counts as a long press. <b>Activate on</b> decides whether the actions run when you press or when you release.</p>"
-                + _good([
-                    "A new Tempo starts with the <b>Duration</b> set in Options under <b>Tempo</b> <a href=\"show:option/Tempo duration\">Show me ›</a>."
-                ]),
-            related: ["device-bindings-actions-double-tap", "device-bindings-actions-smart-toggle"]
-        },
-        {
-            id: "device-bindings-actions-smart-toggle",
-            section: actions,
-            title: "Smart Toggle",
-            body: "<p>Use Smart Toggle when you want one input to work as either a toggle or a hold, depending on how long you press it. A quick press (let go within <b>Hold time (sec)</b>) turns its actions on until you press again. A longer hold keeps them on only while you hold it.</p>"
-                + _good([
-                    "A Smart Toggle that's on stays on when you change mode. It ends with a quick press in its own mode, or when you stop the profile.",
-                    "A new Smart Toggle starts with the <b>Duration</b> set in Options under <b>Smart Toggle</b> <a href=\"show:option/Smart Toggle duration\">Show me ›</a>."
-                ]),
-            related: ["device-bindings-actions-tempo"]
-        },
-        {
-            id: "device-bindings-actions-hat-as-buttons",
-            section: actions,
-            title: "Hat as Buttons",
-            body: "<p>Use Hat as Buttons to give each hat direction its own list of actions. With <b>Button mode</b> set to <b>4 way</b>, you get up, down, left and right. <b>8 way</b> adds the four diagonals.</p>"
-                + _good([
-                    "If the diagonals have actions, switching from 8 way to 4 way asks you first. Choose <b>Switch to 4 way</b> to remove them."
-                ]),
-            related: ["device-bindings-actions-choose-action"]
-        },
-        {
             id: "device-bindings-actions-change-mode",
             section: actions,
             title: "Change Mode",
@@ -1045,8 +885,8 @@ function topics() {
             title: "Description",
             body: "<p>Use Description to leave a note for yourself on an input. It does nothing when you press the input.</p>"
                 + _how([
-                    "Right-click the input and choose <b>Add Action</b>. The action editor opens beside the list.",
-                    "In the editor, pick <b>Description</b> in the action list and choose <b>Add Action</b>.",
+                    "Right-click the input and choose <b>Insert › Description</b>.",
+                    "Double-click the row, then double-click the Description box.",
                     "Type your note in the <b>Description</b> box.",
                     "Choose <b>OK</b>."
                 ])
@@ -1054,31 +894,6 @@ function topics() {
                     "The note shows on the input's row."
                 ]),
             related: ["device-bindings-actions-choose-action"]
-        },
-        {
-            id: "device-bindings-actions-reference",
-            section: actions,
-            title: "Reference",
-            body: "<p>Use Reference to reuse an action you already added, on an input of the same type, instead of building it twice.</p>"
-                + _how([
-                    "Add a <b>Reference</b> action to the input.",
-                    "Pick the action you want to reuse. The list shows only actions you added yourself.",
-                    "Press one of the two icons to the right of the list: <b>Share this action</b> or <b>Duplicate this action</b>. Rest the pointer on an icon to see its name. The action takes the place of the Reference.",
-                    "Choose <b>OK</b>."
-                ])
-                + _see([
-                    "<b>Share</b> makes both inputs use the same action, so a change to one changes both.",
-                    "<b>Duplicate</b> makes a separate copy that you can change on its own.",
-                    "Each entry shows the mode in brackets, the device and input, and the action after an arrow. For example: '[Default] Joystick - Button 2' then 'Map to vJoy'.",
-                    "The list is in order, with numbers sorted by value, so Button 2 comes before Button 10. Each action is listed once.",
-                    "Actions you are editing and haven't saved yet are listed the same way."
-                ])
-                + _good([
-                    "The red warning icon stays until you press one of the two icons. Picking an action in the list isn't enough, because a Reference on its own does nothing and isn't saved.",
-                    "A shared action's editor says <b>Shared with …</b> and names the other inputs.",
-                    "<b>OK</b> changes a shared action for every input that uses it. <b>Undo</b> puts it back for all of them."
-                ]),
-            related: ["device-bindings-actions-choose-action", "device-bindings-actions-undo"]
         },
 
         // ---- Common questions ----
@@ -1093,7 +908,7 @@ function topics() {
         {
             id: "device-bindings-actions-q-action-missing",
             section: questions,
-            title: "Why is an action missing from the Add Action list?",
+            title: "Why is an action missing from the Insert list?",
             body: "<p>The list shows only the actions that suit the input type. You can also hide actions with <b>Actions offered</b> in <a href=\"topic:options-profile-options\">Options</a> <a href=\"show:option/Actions offered\">Show me ›</a>.</p>",
             related: ["device-bindings-actions-choose-action"]
         },
@@ -1128,8 +943,9 @@ function topics() {
             id: "device-bindings-actions-q-same-action",
             section: questions,
             title: "How do I use the same action on two inputs?",
-            body: "<p>Add a " + _link("reference", "Reference") + " action to the second input, then choose <b>Share this action</b> to use the first input's action there.</p>",
-            related: ["device-bindings-actions-reference"]
+            body: "<p>Open the first input in the Binding Flow Editor, draw a connection from the second input's control box into the same action's box. Both inputs now run that one box.</p>"
+                + "<p>To get an independent copy instead, select the box and choose <b>Edit › Duplicate</b>.</p>",
+            related: ["binding-flow-editor-share-box"]
         }
     ]
 }

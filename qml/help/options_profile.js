@@ -208,7 +208,7 @@ function topics() {
             id: "options-profile-add-action-menu",
             section: "Options",
             title: "Choose the actions you can add",
-            body: "<p>The <b>Add Action Menu</b> in Options sets which actions the add-action menus offer, and in what order.</p><p>Each action with settings also has its own group: <b>Macro</b>, <b>Change Mode</b>, <b>Double Tap</b>, <b>Smart Toggle</b>, <b>Tempo</b>, <b>Axis Delta</b>, <b>Play Sound</b> and <b>Text to Speech</b>. The <b>Text to Speech</b> group only points to Voice Settings.</p>"
+            body: "<p>The <b>Add Action Menu</b> in Options sets which actions the Insert menus and the Binding Flow Editor's <b>Plain actions</b> list offer, and in what order.</p><p>Each action with settings also has its own group: <b>Macro</b>, <b>Change Mode</b>, <b>Double Tap</b>, <b>Smart Toggle</b>, <b>Tempo</b>, <b>Axis Delta</b>, <b>Play Sound</b> and <b>Text to Speech</b>. The <b>Text to Speech</b> group only points to Voice Settings.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Choose <b>Tools › Options</b>, then <b>Actions</b>.</li>"
