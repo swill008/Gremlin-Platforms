@@ -669,3 +669,26 @@ Next: fetch from-box-bf-stage1-c.bundle; check its report; merge mem/tools into 
 every suite, window audit, picture compare against claude/plans PICTURE-CHECKLIST.md in the scratch); then the overnight
 install (backup the data folder, keep the previous installer, silent install, wait for the setup log) and the
 check-every-function loop; the morning list (claude/plans/2026-12-23-binding-flow-stage1-questions.md, its last section).
+
+## 18. State at 01:27 (2026-12-24): wave 2 merged on the box; the C cleanup running
+
+**Read this first after a compaction** (then 17, 16, 15). The box (job 69) merged ALL wave 2 batches 8-12 into
+bf/stage1-c (3c6f96331, then cleanup commits to c59f037c9+): the whole workspace compiles (ui qt_base, app qt, the
+no-features build, non-Qt), action_guard green (53/0). The C cleanup runs as five box fixers F1-F5 (LEAD-CHECK.md last
+lines: F1 NoteEdit/EditNoted removed, gate on a real change; F2 to_json + one axis setter; F3 the fake Recycle Bin
+(13 S189, test.recycle_bin); F4 one settings-have-edits fact owned by core ProfileModel, hub topic from the Lent drop,
+one Qt signal on ControlLayoutModel; F5 window key, comparator picker, What's New intro, then ModeShown on F4).
+The box's merge order: F3, F1, F2, F4, F5, F5b, job61-follow (with the caller mapping), item 14, the C regenerations
+(throwaway capture patches recorded under claude/audits/2026-12-23-binding-flow-stage1/), item 4 renames, git am of
+src\mem-tools-57da65ac7.patch, then checkpoint C.
+
+On the PC: bf/job61-follow (ids canonical on every way in through flow::xml::for_each_id; add_inputs(.., shared) ->
+AddedInputs; Device Pack apply on the one id list, module file written last) is on its LAST round (5); bundle it as
+src\from-pc-bf-job61-follow.bundle with round 5's caller mapping table. bf/edcanvas 2642cdc6c (noAction) sent.
+bf/map-w2 4ec61b969 holds the wave 2 map; the PC merges it into the box's result (11 hunks: stage1's tag repoints win,
+except the S33 tag) with the map pass: SPEC-PENDING.md's map items (S109 test tags, test.recycle_bin on 13 sections 2/4,
+README counts, gap lines).
+mem/tools: spec pass 4 merged (2976b6b69: 04 S109, 13 S189, 05 S21/S24/S155, 13 S58(4), 15 S9), the morning list
+(questions file, last sections) holds every overnight decision. Check fixtures in E:/RustBuild/tmp/check-stage1/; the check
+plan in the scratch stage1/CHECK-EVERY-FUNCTION.md; the runbook stage1/STAGE1-END-RUNBOOK.md (backup script
+E:/RustBuild/stage1-backup.ps1; previous installer kept in E:/RustBuild/backup/installers; first start: Not Now).
