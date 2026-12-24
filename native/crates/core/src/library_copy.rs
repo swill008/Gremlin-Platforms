@@ -122,6 +122,10 @@ pub struct OutputUse {
     pub choices: Vec<String>,
     /// How many other actions of the setup go to that output too: two may share a button.
     pub shared: usize,
+    /// How many other actions of the profile, in any mode, already send to a vJoy button, axis
+    /// or hat these actions send to (16 S195, contract D D-Q11 b). Only the plan for inserting
+    /// a flow fills it; Copy and Restore leave it 0.
+    pub in_use: usize,
 }
 
 /// What a Copy or Make Active would do besides the stick's own settings: the window says it
@@ -148,7 +152,7 @@ impl Before {
             .iter()
             .map(|o| {
                 json!({"name": o.name, "actions": o.actions, "here": o.here, "to": o.to,
-                       "choices": o.choices, "shared": o.shared})
+                       "choices": o.choices, "shared": o.shared, "inUse": o.in_use})
             })
             .collect();
         let modes: Vec<Value> = self
@@ -539,6 +543,7 @@ pub fn output_uses(actions: &[String], choices: &Choices, world: &dyn PackWorld)
             to,
             choices: offered,
             shared,
+            in_use: 0,
         });
     }
     uses

@@ -15,6 +15,9 @@
 //! item it came from, so neither ever follows the other (S188).
 
 pub mod copy;
+pub mod lacks;
+pub mod plan;
+pub mod plan_facts;
 
 #[cfg(test)]
 mod tests;
