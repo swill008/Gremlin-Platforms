@@ -612,6 +612,24 @@ fn a_changed_curve_is_a_sensitivity_row_only() {
     expect(&linear, &right, &[]);
 }
 
+/// What a curve passes on is part of the binding, not of the curve (10 S79): a changed output
+/// after a curve is a Bindings row, and the curve itself still has no row.
+#[test]
+fn a_changed_output_after_a_curve_is_a_bindings_row() {
+    let left = setup();
+    let mut right = setup();
+    right.binds[2].3[1] = vjoy(1, "axis", 2);
+    let rows = differences(&left, &right);
+    assert!(
+        rows.iter().any(|row| row[0].starts_with("Bindings")),
+        "no Bindings row: {rows:?}"
+    );
+    assert!(
+        rows.iter().all(|row| row[0] != "Sensitivity"),
+        "the curve did not change: {rows:?}"
+    );
+}
+
 #[test]
 fn names_claims_map_and_calibration_each_have_their_row() {
     let left = setup();

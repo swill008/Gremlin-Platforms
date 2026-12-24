@@ -41,7 +41,7 @@ use crate::references::{
     input_to_ui_string, Target,
 };
 use crate::usages::actions::{prop, prop_int, tag_of};
-use crate::usages::{id_key, item_usages_alone, AskOnce, UsageFacts};
+use crate::usages::{id_key, item_usages_for, AskOnce, Ref, UsageFacts};
 
 use canon::{digest, json_text, module_text, picture_word, Actions, Doc};
 pub use compare::{compare, Counts, Diff, DiffRow, Section};
@@ -243,13 +243,19 @@ impl Contents {
         let mut rows: Vec<Row> = {
             let reader = Reader {
                 facts,
-                profile: &bound.profile,
                 view: SummaryView::of(&bound.profile),
                 actions: Actions::new(&bound.profile.library, &own, &loaded.wires, sounds),
                 doc: &doc,
                 osc: &osc,
             };
-            bound.profile.inputs.iter().map(|i| reader.row(i)).collect()
+            // One graph and one set of answers from the program for every input.
+            let inputs: Vec<&Input> = bound.profile.inputs.iter().collect();
+            let uses = item_usages_for(&bound.profile, facts, &inputs);
+            inputs
+                .into_iter()
+                .zip(uses)
+                .map(|(input, uses)| reader.row(input, &uses))
+                .collect()
         };
         let modes = bound.modes;
         let place = |mode: &str| modes.iter().position(|(name, _)| name == mode);
@@ -569,7 +575,6 @@ fn input_key(input: &Input) -> String {
 
 struct Reader<'a> {
     facts: &'a dyn UsageFacts,
-    profile: &'a Profile,
     /// The profile's graph and boxes, made once for every row.
     view: SummaryView<'a>,
     actions: Actions<'a>,
@@ -579,7 +584,8 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn row(&self, input: &Input) -> Row {
+    /// `uses`: what the input's bindings do (`item_usages_for`).
+    fn row(&self, input: &Input, uses: &[Ref]) -> Row {
         let no_names: InputName<'_> = &|_, _, _| None;
         let is_axis = input.input_type == "axis";
         let mut canon: Vec<String> = Vec::new();
@@ -606,7 +612,7 @@ impl Reader<'_> {
             if words != LINEAR {
                 curves.push(words);
                 let curve = first.unwrap_or_default();
-                curve_canon.push(self.actions.action(curve, &mut Vec::new()));
+                curve_canon.push(self.actions.settings(curve));
             }
         }
         let number = python_int(&input.input_id).unwrap_or(i64::MAX);
@@ -623,7 +629,7 @@ impl Reader<'_> {
             canon: canon.join(" "),
             curve: curves.join(", "),
             curve_canon: curve_canon.join(" "),
-            sends: self.sends(input),
+            sends: Self::sends(uses),
         }
     }
 
@@ -647,16 +653,15 @@ impl Reader<'_> {
         friendly_name(&friendly_names(self.doc), &input_key(input))
     }
 
-    fn sends(&self, input: &Input) -> BTreeSet<(u8, i64, String)> {
+    fn sends(uses: &[Ref]) -> BTreeSet<(u8, i64, String)> {
         let built_in = crate::device_class::internal_input_name;
-        item_usages_alone(self.profile, self.facts, input)
-            .into_iter()
+        uses.iter()
             .filter(|found| found.usage.role == "sends-output")
             .filter_map(|found| {
-                let name = match found.target {
-                    Target::Vjoy(n, _, _) => return Some((0, n, format!("vJoy {n}"))),
-                    Target::Xbox(n, _) => return Some((1, n, format!("Xbox {n}"))),
-                    Target::Input(guid, _, _) => built_in(&guid)?,
+                let name = match &found.target {
+                    Target::Vjoy(n, _, _) => return Some((0, *n, format!("vJoy {n}"))),
+                    Target::Xbox(n, _) => return Some((1, *n, format!("Xbox {n}"))),
+                    Target::Input(guid, _, _) => built_in(guid)?,
                     Target::Mouse(_) => "Mouse",
                     Target::OscOut(..) => "OSC",
                     Target::Mode(_) | Target::Action(_) | Target::Profile(_) => return None,

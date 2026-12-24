@@ -247,9 +247,11 @@ impl<'a> Actions<'a> {
         }
     }
 
-    /// A binding start: how it is used, its Note and what its connections lead to, without the
-    /// box `curve` when that is the one the start connects to (compared on its own). Ids, places
-    /// and the ids of connections are left out; the order of the connections on a point is not.
+    /// A binding start: how it is used, its Note and what its connections lead to. The box
+    /// `curve`, when the start connects to it, is compared on its own (`settings`); its
+    /// connections take the place of the start's connection to it, so what follows a curve is
+    /// still part of the binding (10 S79). Ids, places and the ids of connections are left out;
+    /// the order of the connections on a point is not.
     pub(super) fn binding(&self, binding: &Binding, curve: Option<&str>) -> String {
         let mut parts = vec![binding.behavior.trim().to_lowercase()];
         if let Some(button) = &binding.virtual_button {
@@ -260,12 +262,18 @@ impl<'a> Actions<'a> {
             parts.push(format!("note {note}"));
         }
         let skip = curve.map(normalize_uuid);
-        let leaving: Vec<BoxConnection> = binding
-            .connections
-            .iter()
-            .filter(|c| skip.as_deref() != Some(normalize_uuid(&c.to).as_str()))
-            .cloned()
-            .collect();
+        let mut leaving: Vec<BoxConnection> = Vec::new();
+        for connection in &binding.connections {
+            let to = normalize_uuid(&connection.to);
+            match self
+                .library
+                .get(&to)
+                .filter(|_| skip.as_deref() == Some(to.as_str()))
+            {
+                Some(curve) => leaving.extend(connections_of(curve)),
+                None => leaving.push(connection.clone()),
+            }
+        }
         parts.push(self.points(&leaving, &mut Vec::new()));
         // Boxes only its lane holds (no connection reaches them) are part of it too.
         let mut lane: Vec<String> = self
@@ -327,7 +335,25 @@ impl<'a> Actions<'a> {
         text
     }
 
+    /// A box's own settings, without the boxes it connects to (a curve, compared on its own).
+    pub(super) fn settings(&self, id: &str) -> String {
+        match self.library.get(&normalize_uuid(id)) {
+            Some(found) => digest(self.element_in(found, &mut Vec::new(), false).as_bytes()),
+            None => "nothing".to_owned(),
+        }
+    }
+
     fn element(&self, node: &Element, above: &mut Vec<String>) -> String {
+        self.element_in(node, above, true)
+    }
+
+    /// `with_connections`: whether the boxes the box connects to are part of its text.
+    fn element_in(
+        &self,
+        node: &Element,
+        above: &mut Vec<String>,
+        with_connections: bool,
+    ) -> String {
         // An input that has its number: the permanent id beside it differs between PCs.
         let numbered = ["input-id", "logical-input-id"]
             .iter()
@@ -364,7 +390,7 @@ impl<'a> Actions<'a> {
             }
         }
         let connections = connections_of(node);
-        if !connections.is_empty() {
+        if with_connections && !connections.is_empty() {
             parts.push(("connections".to_owned(), self.points(&connections, above)));
         }
         if node.elements().next().is_none() {
