@@ -675,6 +675,23 @@ their edits never call `record_step`. A journal step keeps, before and after, th
 (each box's element, or none when it didn't exist) and puts back exactly those; it never removes a box by a rule
 (13 S188: the box `bindings.disconnect` leaves unreached stays through Undo and Redo).
 
+Side tables of a step (U-12, `undo_record.rs`). Beside the library the model keeps three tables per box id:
+`obj_gen` (the box's object generation: a new object is a new generation, 05 S41), `made_types` (the input type the box
+was made with, set by `duplicate_box` and the draft's make) and `bound_types` (the type a binding read from the file
+gave it; it wins over `made_types`). A step's change carries, for each box it changed, those three entries before and
+after (`BoxTables { generation, made, bound }`, None meaning no entry), and every play of a side writes that side's
+`made_types` and `bound_types` entries back. The split rule, by how a side is played (`Play`):
+
+| Play | `made_types` and `bound_types` | `obj_gen` (the object) |
+|---|---|---|
+| Rollback: a refused edit, or a locked Move that changed more than places (`record_step`'s Err arm) | restored to the entry the box had before the edit | restored too: a rolled-back edit never happened, so the box keeps its old object (U2-1) |
+| Undo, Redo: carried per side | the step's own side, so Undo gives back the type the box had before the step and Redo the type after it | U-12's rule: a new object when the box is put back where none is, or over a box of another type; the same object when it is put back over one of its own type (an Undo or Redo is a change) |
+
+A mode delete drops only the parts of a step that name the mode (16 S91): the mode's inputs, the boxes put into or taken
+from its lane, the mode among those the step names, and a page part that names it. A step whose boxes all still exist
+keeps its other parts and stays playable; it goes only when the delete took a box the step changes or nothing is left
+of it (`forget_mode_in_binding_steps`, the same split `forget_page_steps` makes for a combined step's page part).
+
 The edit lock (UNDO, `load.rs` 184-200): `refuse_edit` stays for every edit; `move_boxes`, `record_step` with
 `StepKind::Move` and a page step with `passes_lock` pass it; Undo and Redo while the profile is running run only for
 those steps (04 S49). UNDO adds two `ProfileModel` fields, `binding_undo: undo_list::BindingUndo` and
