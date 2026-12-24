@@ -96,7 +96,7 @@ const PROFILE: &str = r#"<?xml version="1.0" ?>
             </binding>
         </input>
     </inputs>
-    <settings/>
+    <settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings>
     <library>
         <action id="t1" type="tempo">
             <property type="float"><name>threshold</name><value>0.75</value></property>

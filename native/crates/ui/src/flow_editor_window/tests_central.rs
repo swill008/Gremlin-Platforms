@@ -321,11 +321,12 @@ fn not_run(button: u32, why: Reason) -> PathRecord {
     }
 }
 
-/// The lights of `record`, heard during a Run.
+/// The lights of `record`, heard during a Run: those of its control, the newest in the window's
+/// `lights_json` (each control has its own, D-16-LIGHTS-PER-CONTROL).
 fn lights_after(env: &Env, ed: &mut FlowEditor, record: PathRecord) -> Value {
     env.running.store(true, Ordering::SeqCst);
     ed.live(LiveNews::Path(record), Stamp::of(&*env.clock()));
-    serde_json::from_str(&ed.lights_json()).expect("JSON")
+    super::tests::newest(ed)
 }
 
 /// 16 S70, S71 (D-6; answers 1 and 5): six bindings of one device in a lane pass one Mode gate

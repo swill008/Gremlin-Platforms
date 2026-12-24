@@ -576,14 +576,12 @@ pub fn build_with(
             if let Some(through) = through {
                 entry["through"] = through;
             }
-            // Its drawn gates are items too (D-16-MOVE-ANY): each only where it is drawn on
-            // this binding (16 S71; a gate the path passes once with others is drawn once).
+            // Its drawn gates are items too (D-16-MOVE-ANY): the Claim gate only where it is
+            // drawn (16 S71).
             if let Some((mode_at, claim_at)) = laid.gates.get(&start.start) {
-                for (gate, at, key) in [
-                    (Gate::Mode, *mode_at, "mode"),
-                    (Gate::Claim, *claim_at, "claim"),
-                ] {
-                    if entry["gate_places"].get(key).is_some() {
+                let claim = entry["gate_places"].get("claim").is_some();
+                for (gate, at) in [(Gate::Mode, *mode_at), (Gate::Claim, *claim_at)] {
+                    if gate == Gate::Mode || claim {
                         let id = flow::gate_id(&start.start, gate);
                         drawn.insert(id.clone());
                         items.push((id, at, BOX));
