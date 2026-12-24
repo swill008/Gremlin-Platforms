@@ -40,16 +40,14 @@ def _uid(text: str) -> str:
 def _profile() -> str:
     """The wires above: two Map to vJoy (profile_xml) and one Change Mode."""
     text = ph.profile_xml([(1, "Default", "vjoy", 1), (2, "Combat", "vjoy", 2)], MODES)
-    root, leaf = _uid("root5"), _uid("leaf5")
+    root, link, leaf = _uid("root5"), _uid("link5"), _uid("leaf5")
     change_input = (
         f"<input><device-id>{STICK_ID}</device-id><input-type>button</input-type>"
-        f"<mode>Default</mode><input-id>5</input-id><action-configuration>"
-        f"<root-action>{root}</root-action><behavior>button</behavior>"
-        "</action-configuration></input>"
+        f"<mode>Default</mode><input-id>5</input-id>"
+        f'<binding id="{root}"><behavior>button</behavior>'
+        f'<connect id="{link}" to="{leaf}"/></binding></input>'
     )
     change_actions = (
-        f'<action id="{root}" type="root"><actions><action-id>{leaf}</action-id>'
-        "</actions></action>"
         f'<action id="{leaf}" type="change-mode">'
         '<property type="string"><name>change-type</name><value>Temporary</value>'
         '</property><target-mode><property type="string"><name>name</name>'

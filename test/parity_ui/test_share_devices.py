@@ -196,6 +196,7 @@ def add_binding(
     """A button of `device` in `mode` with one action of this kind."""
     seed = f"{device}{mode}{button}"
     top = str(uuid.uuid5(uuid.NAMESPACE_DNS, "root" + seed))
+    link = str(uuid.uuid5(uuid.NAMESPACE_DNS, "link" + seed))
     leaf = str(uuid.uuid5(uuid.NAMESPACE_DNS, "leaf" + seed))
     inputs = root.find("inputs")
     library = root.find("library")
@@ -203,20 +204,9 @@ def add_binding(
     inputs.append(
         ET.fromstring(
             f"<input><device-id>{device}</device-id><input-type>button</input-type>"
-            f"<mode>{mode}</mode><input-id>{button}</input-id><action-configuration>"
-            f"<root-action>{top}</root-action><behavior>button</behavior>"
-            "</action-configuration></input>"
-        )
-    )
-    library.append(
-        ET.fromstring(
-            f'<action id="{top}" type="root"><actions><action-id>{leaf}</action-id>'
-            "</actions>"
-            + _props(
-                ("string", "action-label", "Root"),
-                ("activation-mode", "activation-mode", "disallowed"),
-            )
-            + "</action>"
+            f"<mode>{mode}</mode><input-id>{button}</input-id>"
+            f'<binding id="{top}"><behavior>button</behavior>'
+            f'<connect id="{link}" to="{leaf}"/></binding></input>'
         )
     )
     library.append(

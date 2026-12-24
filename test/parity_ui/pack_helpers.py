@@ -71,20 +71,14 @@ def profile_xml(
     for wire in wires:
         button, mode, kind, target = wire[:4]
         device = wire[4] if len(wire) > 4 else STICK_ID
-        root = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"root{device}{button}{mode}"))
+        binding = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"root{device}{button}{mode}"))
+        link = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"link{device}{button}{mode}"))
         leaf = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"leaf{device}{button}{mode}"))
         inputs.append(
             f"<input><device-id>{device}</device-id><input-type>button</input-type>"
-            f"<mode>{mode}</mode><input-id>{button}</input-id><action-configuration>"
-            f"<root-action>{root}</root-action><behavior>button</behavior>"
-            "</action-configuration></input>"
-        )
-        actions.append(
-            f'<action id="{root}" type="root"><actions><action-id>{leaf}</action-id>'
-            '</actions><property type="string"><name>action-label</name>'
-            "<value>Root</value></property>"
-            '<property type="activation-mode"><name>activation-mode</name>'
-            "<value>disallowed</value></property></action>"
+            f"<mode>{mode}</mode><input-id>{button}</input-id>"
+            f'<binding id="{binding}"><behavior>button</behavior>'
+            f'<connect id="{link}" to="{leaf}"/></binding></input>'
         )
         if kind == "vjoy":
             actions.append(
@@ -120,7 +114,7 @@ def profile_xml(
         for name, parent in modes
     )
     return (
-        '<?xml version="1.0" ?>\n<profile version="16">'
+        '<?xml version="1.0" ?>\n<profile version="17">'
         f"<inputs>{''.join(inputs)}</inputs>"
         "<settings><startup-mode>Default</startup-mode>"
         "<macro-default-delay>0.05</macro-default-delay></settings>"
