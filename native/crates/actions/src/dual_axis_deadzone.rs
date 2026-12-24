@@ -119,6 +119,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/dual_axis_deadzone/DualAxisDeadzoneAction.qml",
         icon: "\u{f1de}",
         modes: None,
+        box_values: &[],
     }
 }
 

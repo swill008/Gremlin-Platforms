@@ -100,6 +100,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/pause_resume/PauseResumeAction.qml",
         icon: "\u{f4c4}",
         modes: None,
+        box_values: &[],
     }
 }
 

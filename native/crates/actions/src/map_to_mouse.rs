@@ -519,6 +519,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_mouse/MapToMouseAction.qml",
         icon: "\u{f49b}",
         modes: None,
+        box_values: &[],
     }
 }
 

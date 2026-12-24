@@ -457,6 +457,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/tempo/TempoAction.qml",
         icon: "\u{f580}",
         modes: None,
+        box_values: &[],
     }
 }
 

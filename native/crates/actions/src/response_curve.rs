@@ -189,6 +189,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/response_curve/ResponseCurveAction.qml",
         icon: "\u{f18c}",
         modes: None,
+        box_values: &[],
     }
 }
 

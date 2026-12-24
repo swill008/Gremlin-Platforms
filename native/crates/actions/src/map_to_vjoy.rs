@@ -488,6 +488,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_vjoy/MapToVjoyAction.qml",
         icon: "\u{f448}",
         modes: None,
+        box_values: &[],
     }
 }
 

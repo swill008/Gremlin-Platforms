@@ -138,6 +138,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/run_command/RunCommandAction.qml",
         icon: "\u{f5c3}",
         modes: None,
+        box_values: &[],
     }
 }
 

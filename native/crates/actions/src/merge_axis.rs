@@ -100,6 +100,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/merge_axis/MergeAxisAction.qml",
         icon: "\u{f85c}",
         modes: None,
+        box_values: &[],
     }
 }
 

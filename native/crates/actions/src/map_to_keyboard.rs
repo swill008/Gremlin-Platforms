@@ -86,6 +86,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_keyboard/MapToKeyboardAction.qml",
         icon: "\u{f451}",
         modes: None,
+        box_values: &[],
     }
 }
 

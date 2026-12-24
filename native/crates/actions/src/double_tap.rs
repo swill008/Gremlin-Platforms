@@ -307,6 +307,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/double_tap/DoubleTapAction.qml",
         icon: "\u{f26f}",
         modes: None,
+        box_values: &[],
     }
 }
 

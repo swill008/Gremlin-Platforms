@@ -81,6 +81,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/load_profile/LoadProfileAction.qml",
         icon: "\u{f37b}",
         modes: None,
+        box_values: &[],
     }
 }
 

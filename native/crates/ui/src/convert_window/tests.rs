@@ -272,6 +272,7 @@ fn declared(tag: &'static str, name: &'static str) -> action_registry::ActionDec
         form: "",
         icon: "",
         modes: None,
+        box_values: &[],
     }
 }
 

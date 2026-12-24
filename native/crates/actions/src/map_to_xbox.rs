@@ -226,6 +226,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_xbox/MapToXboxAction.qml",
         icon: "\u{f11b}",
         modes: None,
+        box_values: &[],
     }
 }
 

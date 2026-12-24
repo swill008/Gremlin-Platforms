@@ -154,6 +154,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/hat_buttons/HatButtonsAction.qml",
         icon: "\u{f687}",
         modes: None,
+        box_values: &[],
     }
 }
 

@@ -468,6 +468,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/wait/WaitAction.qml",
         icon: "\u{f41f}",
         modes: None,
+        box_values: &[],
     }
 }
 

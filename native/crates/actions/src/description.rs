@@ -60,5 +60,6 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/description/DescriptionAction.qml",
         icon: "\u{f3b9}",
         modes: None,
+        box_values: &[],
     }
 }

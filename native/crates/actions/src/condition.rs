@@ -914,6 +914,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/condition/ConditionAction.qml",
         icon: "\u{f109}",
         modes: Some(mode_test::modes_named),
+        box_values: &[],
     }
 }
 

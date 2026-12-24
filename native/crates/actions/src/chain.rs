@@ -140,6 +140,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/chain/ChainAction.qml",
         icon: "\u{f813}",
         modes: None,
+        box_values: &[],
     }
 }
 

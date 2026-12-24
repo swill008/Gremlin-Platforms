@@ -281,6 +281,7 @@ fn chain_declaration() -> ActionDeclaration {
         form: "action_plugins/chain/ChainAction.qml",
         icon: "",
         modes: None,
+        box_values: &[],
     }
 }
 

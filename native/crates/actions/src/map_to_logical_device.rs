@@ -386,6 +386,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/map_to_logical_device/MapToLogicalDeviceAction.qml",
         icon: "\u{f6e7}",
         modes: None,
+        box_values: &[],
     }
 }
 

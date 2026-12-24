@@ -1172,6 +1172,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/macro/MacroAction.qml",
         icon: "\u{f585}",
         modes: None,
+        box_values: &[],
     }
 }
 

@@ -221,6 +221,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/send_osc/SendOscAction.qml",
         icon: "\u{f1d8}",
         modes: None,
+        box_values: &[],
     }
 }
 

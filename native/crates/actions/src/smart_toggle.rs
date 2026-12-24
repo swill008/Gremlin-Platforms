@@ -217,6 +217,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/smart_toggle/SmartToggleAction.qml",
         icon: "\u{f41e}",
         modes: None,
+        box_values: &[],
     }
 }
 

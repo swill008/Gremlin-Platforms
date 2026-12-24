@@ -206,6 +206,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/change_mode/ChangeModeAction.qml",
         icon: "\u{f544}",
         modes: Some(target_modes),
+        box_values: &[],
     }
 }
 

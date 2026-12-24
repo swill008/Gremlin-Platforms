@@ -87,6 +87,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/split_axis/SplitAxisAction.qml",
         icon: "\u{f859}",
         modes: None,
+        box_values: &[],
     }
 }
 

@@ -105,6 +105,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/axis_delta/AxisDeltaAction.qml",
         icon: "\u{f303}",
         modes: None,
+        box_values: &[],
     }
 }
 

@@ -162,6 +162,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/text_to_speech/TextToSpeechAction.qml",
         icon: "\u{f484}",
         modes: None,
+        box_values: &[],
     }
 }
 

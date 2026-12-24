@@ -88,6 +88,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/axis_sensitivity/AxisSensitivityAction.qml",
         icon: "\u{f552}",
         modes: None,
+        box_values: &[],
     }
 }
 

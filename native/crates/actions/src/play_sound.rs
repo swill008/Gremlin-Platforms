@@ -120,6 +120,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/play_sound/PlaySoundAction.qml",
         icon: "\u{f49e}",
         modes: None,
+        box_values: &[],
     }
 }
 
