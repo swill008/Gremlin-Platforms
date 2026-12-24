@@ -192,7 +192,6 @@ impl RustEditorBackend {
         Some(BaseState {
             activation: data.activation,
             label: data.label.clone(),
-            root_error: Some(no_attribute("root_action").detail().to_owned()),
             detached: true,
         })
     }

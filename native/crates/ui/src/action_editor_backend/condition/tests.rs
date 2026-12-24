@@ -750,7 +750,7 @@ fn the_condition_editor_has_no_child_list_calls() {
         "append_action",
         "drop_action",
         "remove_action",
-        "root_action_id",
+        concat!("root", "_action_id"),
         "compatible_actions",
     ] {
         assert!(!bridge.contains(gone), "the bridge still has {gone}");

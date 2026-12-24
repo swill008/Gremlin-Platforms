@@ -241,19 +241,31 @@ fn errors_come_after_the_effects() {
     assert_eq!(sink.seen, ["sig:changed", "sig:point.changed[2]"]);
 }
 
+/// A detached editor (the Sensitivity window's Response Curve) sets its label and says `edited`
+/// once, and raises nothing: the old Python stand-in's "no attribute root_action" error after the
+/// signal has no job in version 17 (a detached box draft has no root). Fails on the old code,
+/// which logged "actionLabel raised: ... root_action" after the label was written.
 #[test]
-fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
+fn a_detached_label_edit_says_edited_once_and_raises_nothing() {
     let _g = serial();
+    crate::test_log::capture_logs();
+    let raised = || {
+        crate::test_log::lines()
+            .iter()
+            .filter(|l| l.contains("actionLabel raised"))
+            .count()
+    };
     let o = open();
     let curve = default_curve(Kind::PiecewiseLinear).expect("a curve");
     let handle = o
         .backend
         .open_detached("d1".to_owned(), curve, [-1.0, 0.0, 0.0, 1.0]);
+    let before = raised();
     let mut sink = rec();
     set_action_label(handle, "new", &mut sink);
-    // action edited is the editor's `edited`, then QML's actionChanged; the label is
-    // already written when the root read raises.
+    // action edited is the editor's `edited` (once), then QML's actionChanged.
     assert_eq!(sink.seen, ["sig:edited", "sig:actionChanged"]);
+    assert_eq!(raised(), before, "the label set raises nothing");
     let state = o.backend.base_state(handle).unwrap().unwrap();
     assert_eq!(state.label, "new");
     assert!(state.detached);

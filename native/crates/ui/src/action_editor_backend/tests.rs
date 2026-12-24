@@ -179,7 +179,7 @@ pub(crate) fn golden_call(
         }),
         "base_state" => {
             base(backend.base_state(handle).map(|state| {
-                state.map(|s| json!([s.activation, s.label, s.root_error, s.detached]))
+                state.map(|s| json!([s.activation, s.label, s.detached]))
             }))
         }
         "base_get" => {

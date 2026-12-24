@@ -30,8 +30,6 @@ pub struct BaseState {
     /// The activation's `ActionActivationMode` name ("Both", "Press", ...).
     pub activation: &'static str,
     pub label: String,
-    /// Reading the binding's root action fails (a detached editor): the error's text.
-    pub root_error: Option<String>,
     /// The editor is detached (the Sensitivity window's Response Curve).
     pub detached: bool,
 }
@@ -113,7 +111,6 @@ impl RustEditorBackend {
         Ok(Some(BaseState {
             activation,
             label,
-            root_error: None,
             detached: false,
         }))
     }

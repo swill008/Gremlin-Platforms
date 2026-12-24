@@ -180,22 +180,18 @@ pub fn trace_on(handle: Handle) -> bool {
 /// What the base flows need beyond the rules' state.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BaseExtra {
-    /// Reading the binding's root action raises (a detached editor's stand-in binding has
-    /// none): the error text.
-    pub root_error: Option<String>,
     /// The editor is detached (Response Curve in the Sensitivity window): its
     /// edit emits `edited` instead of the program's `actionsChanged`.
     pub detached: bool,
 }
 
 /// The base rules on the data as it is now: `base_state` gives the activation's name, the
-/// label, the root read's error (or null) and whether the editor is detached.
+/// label and whether the editor is detached.
 pub fn base_state(handle: Handle, what: &str) -> Option<(ActionBase, BaseExtra)> {
     let state = typed(what, |be| be.base_state(handle))?;
     let activation = Activation::from_name(state.activation)?;
     let base = ActionBase::new(activation, state.label);
     let extra = BaseExtra {
-        root_error: state.root_error,
         detached: state.detached,
     };
     Some((base, extra))
@@ -235,13 +231,9 @@ pub fn set_action_label(handle: Handle, value: &str, sink: &mut dyn Sink) {
     let Some((mut base, extra)) = base_state(handle, "actionLabel") else {
         return;
     };
-    let mut outcome = base.set_action_label(value);
+    let outcome = base.set_action_label(value);
     if !outcome.effects.is_empty() {
         typed("actionLabel", |be| be.set_label(handle, value));
-        // A root action that no longer matches the model's raises its error after the signal.
-        if let Some(text) = &extra.root_error {
-            outcome.result = Err(SlotError::NoSuchPart(text.clone()));
-        }
     }
     finish_base(handle, "actionLabel", outcome, &extra, sink);
 }
