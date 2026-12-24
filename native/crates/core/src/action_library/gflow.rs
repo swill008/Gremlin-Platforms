@@ -7,8 +7,9 @@
 //! Root `<gremlin-flow format program>`, then, in this order: `<name>`, `<description>`,
 //! `<level>`, `<origin>` and `<saved>` (folder files only), one `<open-end n to/>` per open end
 //! in number order, `<boxes>` holding the `<action>` elements as a version 17 profile's
-//! `<library>` holds them, `<osc-targets>` (when a box names one, D-Q9 a; an exported file's rows
-//! have no host, the lead 2026-12-24), then `<texts>` (built-ins only). `program` is information
+//! `<library>` holds them, `<osc-targets>` (when a box names one, D-Q9 a; with each target's
+//! network address and port in folder files and exports alike, the user's Q4 a), then `<texts>`
+//! (built-ins only). `program` is information
 //! only, never checked.
 
 use crate::profile_xml::{document_text, parse_element, Element, Node};
@@ -191,9 +192,11 @@ pub fn write_gflow(flow: &SavedFlow, used: FileUse, program_version: &str) -> St
         push(&mut boxes, b.clone());
     }
     push(&mut root, boxes);
+    // The user's Q4 a (2026-12-24): every file, an export too, holds each named OSC target's
+    // network address and port, so an exported flow carries them to whoever gets it.
     if !flow.osc_targets.is_empty() {
         let mut targets = Element::new("osc-targets");
-        for t in flow.osc_targets.iter().map(|t| osc_target_for(used, t)) {
+        for t in &flow.osc_targets {
             let mut node = Element::new("osc-target");
             node.set_attribute("id", &t.id);
             node.set_attribute("name", &t.name);
@@ -207,20 +210,6 @@ pub fn write_gflow(flow: &SavedFlow, used: FileUse, program_version: &str) -> St
         push(&mut root, write_texts(texts));
     }
     document_text(&root)
-}
-
-/// The lead's rule (2026-12-24, D-Q9 a): an exported file keeps an OSC target's name and port
-/// and blanks its host, so it holds nothing of where it came from (16 S184); folder files and
-/// built-ins keep the whole row. On insert a blank host is D's (the profile's own target of
-/// that name, else the Before you insert box asks).
-fn osc_target_for(used: FileUse, target: &FlowOscTarget) -> FlowOscTarget {
-    match used {
-        FileUse::Export => FlowOscTarget {
-            host: String::new(),
-            ..target.clone()
-        },
-        FileUse::Folder(..) | FileUse::BuiltIn => target.clone(),
-    }
 }
 
 fn damaged(detail: &str) -> FlowFileError {

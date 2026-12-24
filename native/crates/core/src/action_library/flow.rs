@@ -92,7 +92,7 @@ pub struct FlowTexts {
 
 /// An OSC target a flow's Send OSC box names, as OSC's file holds it (id, name, host, port).
 /// Kept so an insert can Create the target when the profile lacks it (D-Q9 a; 09 S200). `id` is
-/// the id the boxes' `target` setting holds. `host` may be empty (an exported file's always is,
+/// the id the boxes' `target` setting holds. `host` may be empty (a row read with none,
 /// the lead 2026-12-24); `port` is OSC's, default 8001.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlowOscTarget {

@@ -576,7 +576,7 @@ impl ActionLibrary {
     }
 
     /// 16 S184: writes the item to `path` exactly as given (C's box adds `.gflow`), as
-    /// `FileUse::Export` (no `<origin>`, no `<saved>`, no texts, no OSC target's host); works on a
+    /// `FileUse::Export` (no `<origin>`, no `<saved>`, no texts; OSC targets whole, Q4 a); works on a
     /// built-in. Answers the path written.
     pub fn export(&self, key: &ItemKey, path: &Path) -> Result<PathBuf, StoreError> {
         let item = self.get(key).ok_or(StoreError::Gone)?;
