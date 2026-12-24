@@ -6,6 +6,8 @@
 //! ([`live`]). Installed with the other screens before any QML loads.
 
 pub(crate) mod env;
+#[cfg(feature = "qt")]
+pub(crate) mod insert_world;
 pub(crate) mod live;
 
 #[cfg(feature = "qt")]
