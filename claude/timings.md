@@ -3556,3 +3556,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | S2-BATCH (11 branches onto v3b, 110 commits, build + tests) + CHECK | Opus batch merge + check | rough guess 60-90 min | 67 min + 4 min | 11:01-12:12 |
 | 2026-12-24 | Lead swap: read brief + hand-over 22-24 + runbook + check plan, tell the box | lead reading | rough guess 5 min | 2 min | 12:13-12:15 |
 | 2026-12-24 | Lead: Stage 1 install of trial 7 on the user's PC (A0 width baseline on the old copy 1300 px, exit save, backup 788 files 355 MB, silent install 7 s, files match the build, start via Explorer, update window waited for the main window, Not Now) | install | 2-5 min (timings.md: install) | 3 min | 12:16-12:19 |
+| 2026-12-24 | Lead: merge box post-C 1 (987fbbd3b) + batch 13 (c2c040345) into pf/trial2 (both clean by merge-tree) -> ba2fe3a1a; compile check fmt + 4 clippy lines in warm j3: clean | merge + compile check | ~4 + 4-8 min | 1 + 5 min | 12:25-12:31 |
