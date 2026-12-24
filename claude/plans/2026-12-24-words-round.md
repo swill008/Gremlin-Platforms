@@ -1,5 +1,7 @@
 # Words round, 2026-12-24: every draft word or sentence waiting for the user's approval
 
+**APPROVED by the user, 2026-12-24 ~11:00: "words approved as recommended".** Every draft below stands as written (W1-W92), except W14, W15 and W87, which had no draft and come in the next words round. The spec tags that call these words "draft" become "approved 2026-12-24 ~11:00" at the next spec pass.
+
 How to answer: "approved as recommended" (every draft below is taken as written), or name the IDs to change with the new words (for example "W5: <new sentence>").
 Counts: Group A (Stage 1, ships first) W1-W33 = 33; Group B (Stage 2, in-place editing) W34-W63 = 30; Group C (Stage 2, the central box) W64-W76 = 13; Group D (Stage 2, other) W77-W92 = 16; total 92.
 
