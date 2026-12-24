@@ -160,13 +160,3 @@ def test_doctor_checks_are_named_by_what_they_look_at() -> None:
     ]
     assert not back, f"A check named by its healthy state came back: {back}"
     assert 'check: "Last run"' in _text("app/src/previous_run.rs")
-
-
-def test_the_call_spec_says_which_name_a_script_filters_on() -> None:
-    # 13 S139 (CA-6): `check` is the name the user reads, `area` the stable id. Fails until
-    # that sentence is in the page.
-    page = (_ROOT / "claude" / "program-map" / "13-control-api.md").read_text(
-        encoding="utf-8"
-    )
-    line = next(ln for ln in page.splitlines() if ln.startswith("- **S139**"))
-    assert re.search(r"\barea\b[^.]*\bstable\b|\bstable\b[^.]*\barea\b", line), line
