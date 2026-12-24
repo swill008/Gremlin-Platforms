@@ -1173,6 +1173,7 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
             <property type="int"><name>vjoy-device-id</name><value>1</value></property>
             <property type="int"><name>vjoy-input-id</name><value>1</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
             <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
             <place x="220" y="10"/>
@@ -1181,6 +1182,7 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
             <property type="int"><name>vjoy-device-id</name><value>1</value></property>
             <property type="int"><name>vjoy-input-id</name><value>2</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
             <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
             <place x="220" y="150"/>
@@ -1189,6 +1191,8 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
             <property type="int"><name>vjoy-device-id</name><value>1</value></property>
             <property type="int"><name>vjoy-input-id</name><value>1</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>axis</value></property>
+            <property type="axis_mode"><name>axis-mode</name><value>absolute</value></property>
+            <property type="float"><name>axis-scaling</name><value>1.0</value></property>
             <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
             <place x="200" y="300"/>
