@@ -872,11 +872,23 @@ fn a_batch_never_writes_back_a_closed_profile_whose_read_replaced_characters() {
 }
 
 /// The replaced-characters sentence is logged once per file, not on each re-read (a Search
-/// reads the same closed profile often). Fails on the old code: no such rule (it logged on
-/// every read).
+/// reads the same closed profile often): `load_here` asks `first_replaced_log` on each read of a
+/// file with replaced characters, and a file read clean never asks. Fails on the old code: no
+/// such rule (it logged on every read; `first_replaced_log` was not in the read at all).
 #[test]
 fn the_replaced_characters_log_line_comes_once_per_file() {
-    assert!(first_replaced_log("profiles/once-a.xml"));
-    assert!(!first_replaced_log("profiles/once-a.xml"));
-    assert!(first_replaced_log("profiles/once-b.xml"));
+    let files = FakeFiles::default();
+    lock(&files.files).insert("profiles/once-bad.xml".into(), encoded(None, 0xE9));
+    lock(&files.files).insert("profiles/once-clean.xml".into(), encoded(None, b'y'));
+    let r = rig(files, None);
+    r.profiles.read_profile("profiles/once-bad.xml").unwrap();
+    r.profiles.read_profile("profiles/once-bad.xml").unwrap();
+    r.profiles.read_profile("profiles/once-clean.xml").unwrap();
+    // The first read took the file's one turn; the clean file never asked.
+    assert!(!crate::file_text::first_replaced_log(
+        "profiles/once-bad.xml"
+    ));
+    assert!(crate::file_text::first_replaced_log(
+        "profiles/once-clean.xml"
+    ));
 }

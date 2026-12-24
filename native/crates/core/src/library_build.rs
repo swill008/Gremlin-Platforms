@@ -441,6 +441,12 @@ fn save_pack<P: ExportPort + Clone + Send + 'static>(
     }
 }
 
+/// What an Export says when the device file's `gmap.json` has bytes that aren't UTF-8 (the
+/// lead's call under the answer 13 a; its words wait for the user's): the export is refused, the
+/// file is never changed.
+const EXPORT_UNREADABLE_LABEL: &str =
+    "Export failed: some characters in the device file's gmap.json couldn't be read, so nothing was exported.";
+
 /// The device file `data` with the texts of its configuration in the label (S73): name,
 /// description, Made by and the date it was saved. A file that says the same stays as it is.
 fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, String> {
@@ -449,9 +455,7 @@ fn labelled(data: &[u8], setup: &SetupRow) -> Result<Vec<u8>, String> {
         return Err(format!("The file has no {GMAP_JSON}."));
     };
     // Read as it is, never with replaced characters: they would go into the exported file.
-    let text = std::str::from_utf8(bytes).map_err(|_| {
-        crate::file_text::kept_as_it_was(&format!("{GMAP_JSON} in the device file"))
-    })?;
+    let text = std::str::from_utf8(bytes).map_err(|_| EXPORT_UNREADABLE_LABEL.to_owned())?;
     let mut head = crate::pyjson::parse(text)?;
     let texts = LabelTexts {
         name: setup.name.clone(),
@@ -521,6 +525,8 @@ impl LibraryBuild<'_> {
         });
         let data = match data {
             Ok(data) => data,
+            // Its own sentence already says "Export failed".
+            Err(why) if why == EXPORT_UNREADABLE_LABEL => return fail(&why),
             Err(why) => return fail(&format!("Export failed. {why}")),
         };
         let out = save_pack(port, &data, &name, &size_text(data.len()), &dest);

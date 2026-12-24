@@ -117,7 +117,12 @@ fn windows_1252_unused_bytes_count_as_replaced() {
         let mut bytes = b"<?xml version=\"1.0\" encoding=\"windows-1252\"?><a>".to_vec();
         bytes.push(byte);
         bytes.extend_from_slice(b"</a>");
-        assert!(text(&bytes).1, "{byte:#x}");
+        let (decoded, replaced) = text(&bytes);
+        assert!(replaced, "{byte:#x}");
+        assert!(
+            decoded.ends_with("<a>\u{fffd}</a>"),
+            "{byte:#x}: {decoded:?}"
+        );
     }
     let used = b"<?xml version=\"1.0\" encoding=\"cp1252\"?><a>\x80\x9F</a>";
     assert!(!text(used).1);

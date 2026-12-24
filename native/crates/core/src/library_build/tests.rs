@@ -946,7 +946,7 @@ fn write_problem_words_are_the_shared_ones() {
     );
 }
 
-/// A device file whose gmap.json isn't UTF-8 is refused by Export with the shared sentence and
+/// A device file whose gmap.json isn't UTF-8 is refused by Export with its own sentence and
 /// nothing written (answer 13 a). Fails on the old code: it read the label lossily and wrote
 /// U+FFFD into the exported file.
 #[test]
@@ -972,8 +972,8 @@ fn export_refuses_a_pack_whose_label_has_bad_bytes() {
         b"{\"name\": \"caf\xE9\", \"note\": \"\", \"madeBy\": \"\", \"savedAt\": \"\"}".to_vec();
     let bad = pack.write().unwrap();
     let why = labelled(&bad, setup).unwrap_err();
-    assert!(
-        why.contains(crate::error::CHARACTERS_REPLACED_SENTENCE) && why.contains(GMAP_JSON),
-        "{why}"
+    assert_eq!(
+        why,
+        "Export failed: some characters in the device file's gmap.json couldn't be read, so nothing was exported."
     );
 }

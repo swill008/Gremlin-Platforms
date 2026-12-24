@@ -41,13 +41,13 @@ impl std::fmt::Display for RefusedEncoding {
 
 impl std::error::Error for RefusedEncoding {}
 
-/// Windows-1252's characters for the bytes 0x80..=0x9F (the five it leaves unused stay the
-/// control characters of the same number, and `decode` says they were replaced).
+/// Windows-1252's characters for the bytes 0x80..=0x9F (the five it leaves unused decode to
+/// U+FFFD, the replacement character, and `decode` says they were replaced).
 const CP1252_HIGH: [char; 32] = [
-    '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}',
-    '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}',
-    '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}',
-    '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
+    '\u{20ac}', '\u{fffd}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}',
+    '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{fffd}', '\u{17d}', '\u{fffd}',
+    '\u{fffd}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}',
+    '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{fffd}', '\u{17e}', '\u{178}',
 ];
 
 /// The bytes Windows-1252 leaves unused.
@@ -63,7 +63,7 @@ enum Declared {
 /// The encoding named by the XML declaration, if any: `Ok(None)` when there is none or it names
 /// none, `Err(name)` for one this reader doesn't support. XML puts the declaration first, so it
 /// is only looked for at the start: exactly `<?xml` and a space (so `<?xml-stylesheet` is no
-/// declaration), up to its `?>` however long its spacing makes it.
+/// declaration), up to its first `>` (its `?>`), however long its spacing makes it.
 fn declared(bytes: &[u8]) -> Result<Option<Declared>, String> {
     let Some(rest) = bytes.strip_prefix(b"<?xml") else {
         return Ok(None);
@@ -130,6 +130,17 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded<'_>, RefusedEncoding> {
             },
         },
     })
+}
+
+/// Whether the replaced-characters sentence for `path` hasn't been logged yet in this program
+/// run: a Search re-reads the same closed profile often, and the log says it once per file.
+pub fn first_replaced_log(path: &str) -> bool {
+    static SAID: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+        std::sync::OnceLock::new();
+    SAID.get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(path.to_owned())
 }
 
 /// Why a closed profile whose read replaced characters isn't written back (the lead's call under

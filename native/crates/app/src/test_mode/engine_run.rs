@@ -256,8 +256,9 @@ impl Engine {
     }
 
     /// Opens the profile file at `path`; once it has been read, the Run stops and it
-    /// replaces the open profile (a file that can't be read leaves both as they are).
-    pub(super) fn open_here(&self, path: &str) -> Result<(), String> {
+    /// replaces the open profile (a file that can't be read leaves both as they are). Answers
+    /// whether the read replaced characters (said in the log, once per file).
+    pub(super) fn open_here(&self, path: &str) -> Result<bool, String> {
         // The window's decoder (04, new encoding statement): a declared encoding honoured.
         let bytes = fs::read(path).map_err(|e| e.to_string())?;
         let decoded = gremlin_core::file_text::decode(&bytes).map_err(|e| e.to_string())?;
@@ -276,6 +277,12 @@ impl Engine {
         state.paused = false;
         state.path = path.to_owned();
         state.profile = Some(profile);
-        Ok(())
+        if decoded.replaced && gremlin_core::file_text::first_replaced_log(path) {
+            let name = std::path::Path::new(path)
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            log::warn!(target: "system", "{name}: {}", gremlin_core::error::CHARACTERS_REPLACED_SENTENCE);
+        }
+        Ok(decoded.replaced)
     }
 }

@@ -355,17 +355,6 @@ fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned()
 }
 
-/// Whether the replaced-characters sentence for `path` hasn't been logged yet in this program
-/// run: a Search re-reads the same closed profile often, and the log says it once per file.
-fn first_replaced_log(path: &str) -> bool {
-    static SAID: std::sync::OnceLock<Mutex<std::collections::HashSet<String>>> =
-        std::sync::OnceLock::new();
-    SAID.get_or_init(Mutex::default)
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .insert(path.to_owned())
-}
-
 /// `read_profile` on this thread (a file only: safe on a program thread).
 fn load_here(
     files: &dyn ProfileFiles,
@@ -403,7 +392,7 @@ fn load_here(
         format!("{name} couldn't be read: {plain}")
     })?;
     if decoded.replaced {
-        if first_replaced_log(path) {
+        if crate::file_text::first_replaced_log(path) {
             log::warn!(target: "system", "{name}: {}", crate::error::CHARACTERS_REPLACED_SENTENCE);
         }
         model.note_characters_replaced();

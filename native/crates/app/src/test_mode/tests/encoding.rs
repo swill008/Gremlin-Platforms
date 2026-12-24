@@ -7,8 +7,8 @@ use super::*;
 
 const AVJOY: &str = include_str!("../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
 
-/// A declared Latin-1 profile opens. Fails on the old code: `fs::read_to_string` refused its
-/// byte as "stream did not contain valid UTF-8".
+/// A declared Latin-1 profile opens with its characters. Fails on the old code:
+/// `fs::read_to_string` refused its byte as "stream did not contain valid UTF-8".
 #[test]
 fn a_declared_latin1_profile_opens_as_in_the_window() {
     let (engine, dir) = behaviour_engine("encoding-latin1", AVJOY);
@@ -19,10 +19,47 @@ fn a_declared_latin1_profile_opens_as_in_the_window() {
             1,
         )
         .into_bytes();
-    bytes.extend_from_slice(b"<!-- caf\xE9 -->");
+    // A second mode's name carries the byte: Latin-1 reads it as the e acute.
+    let at = bytes
+        .windows(20)
+        .rposition(|w| w == b"<mode>Default</mode>")
+        .unwrap();
+    bytes.splice(
+        at..at + 20,
+        b"<mode>Default</mode><mode>Caf\xE9</mode>".iter().copied(),
+    );
     let path = dir.join("latin1.xml");
     fs::write(&path, bytes).unwrap();
-    engine.open_here(path.to_str().unwrap()).unwrap();
+    // Honoured, not replaced: the byte is the e acute, not U+FFFD, and nothing is said.
+    let replaced = engine.open_here(path.to_str().unwrap()).unwrap();
+    assert!(!replaced, "a declared Latin-1 file has nothing replaced");
+    let modes: Vec<String> = lock(&engine.state)
+        .profile
+        .as_ref()
+        .unwrap()
+        .modes
+        .iter()
+        .map(|m| m.name.clone())
+        .collect();
+    assert_eq!(modes, vec!["Default".to_owned(), "Caf\u{e9}".to_owned()]);
+    engine.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A file with no declaration and a byte that isn't UTF-8 opens with the character replaced, and
+/// the open says so (the log says it once per file). Fails on the old code: `open_here` answered
+/// nothing about it.
+#[test]
+fn an_undeclared_bad_byte_opens_replaced_and_says_so() {
+    let (engine, dir) = behaviour_engine("encoding-bad", AVJOY);
+    let mut bytes = AVJOY.as_bytes().to_vec();
+    bytes.extend_from_slice(b"<!-- caf\xE9 -->");
+    let path = dir.join("bad.xml");
+    fs::write(&path, bytes).unwrap();
+    assert!(engine.open_here(path.to_str().unwrap()).unwrap());
+    assert!(!gremlin_core::file_text::first_replaced_log(
+        path.to_str().unwrap()
+    ));
     engine.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
