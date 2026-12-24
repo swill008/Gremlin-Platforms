@@ -12,8 +12,8 @@ OSC; each `#[base = ControlLayoutModel]`) inherit. The behaviour behind them is 
 by the Rust tests of `binding_pages/control_layout`.
 
 Each test fails on the old code: every bridge declared the pane calls, the base had
-no row calls, the plugins port held the pane check and `layout_pages.rs` made pane
-models.
+no row calls, the plugins port held the pane check, `layout_pages.rs` made pane
+models, the sinks relayed `actions_changed` and the OSC model kept its own Undo.
 """
 
 from __future__ import annotations
@@ -87,8 +87,13 @@ def test_the_base_declares_the_three_row_calls() -> None:
             assert name not in text, f"{path} declares {name} again"
     for path in _BRIDGES[1:]:
         assert "#[base = ControlLayoutModel]" in _read(path), path
-    # The Device Bindings `canDelete` only asked the pane; the Keyboard model's stays.
-    assert not re.search(r"\bcan_delete\b", _read(_BRIDGES[1]))
+    # 05 S48: the Device Bindings `canDelete` now asks whether the control has a binding
+    # in the shown mode (no longer the pane), so it stays, as the Keyboard model's does.
+    assert re.search(
+        r"#\[qinvokable\]\s+fn can_delete\(self: Pin<&mut HardwareLayoutModel>, "
+        r"parent_key: &QString\) -> bool;",
+        _read(_BRIDGES[1]),
+    )
 
 
 def test_the_base_wakes_a_page_restore_on_the_qt_thread() -> None:
@@ -99,6 +104,29 @@ def test_the_base_wakes_a_page_restore_on_the_qt_thread() -> None:
     assert "set_restore_wake(" in base
     assert "thread.queue(" in base
     assert "BaseCall::RestoreQueued" in base
+
+
+def test_the_sinks_and_the_host_keep_only_the_notification() -> None:
+    """16 S120: a page's edit is announced by its backend once the profile's lock is let
+    go, so no sink relays `actions_changed`; `LayoutHost` keeps only `notify`, so the
+    base sends no `mode_renamed` (a renamed mode reaches the page as its notice)."""
+    for path in _BRIDGES:
+        text = _read(path)
+        for word in ("actions_changed", "mode_renamed"):
+            assert not re.search(rf"\b{word}\b", text), f"{path} still names {word}"
+
+
+def test_the_osc_page_undoes_through_the_base() -> None:
+    """16 S88: the OSC page's Undo and Redo are the base's `undo` and `redo` (the one
+    list, then the page's re-read); the OSC model declares none of its own."""
+    osc = _read(_BRIDGES[4])
+    for word in ("osc_undo", "osc_redo"):
+        assert word not in osc, word
+    assert not re.search(r"\bfn (undo|redo)\(", osc)
+    base = _read(_BRIDGES[0])
+    for name in ("undo", "redo"):
+        line = rf"#\[qinvokable\]\s+fn {name}\(self: Pin<&mut ControlLayoutModel>\);"
+        assert re.search(line, base), name
 
 
 def test_the_plugins_port_has_no_pane_check() -> None:

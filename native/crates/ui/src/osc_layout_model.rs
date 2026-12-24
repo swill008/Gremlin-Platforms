@@ -3,7 +3,8 @@
 //! `OscLayoutModel`: the OSC page's row model (09 S122, S134, S141, S145-S164), made by QML
 //! (`OscLayoutModel {}`, `import Gremlin.Backend`). A subclass of
 //! [`ControlLayoutModel`](crate::control_layout_model): the roles, rows, Undo, the row calls and the
-//! base slots are the base's; this file adds the page's own names, all kept.
+//! base slots are the base's (its `undo` and `redo` play the profile's one list, 16 S88); this file
+//! adds the page's own names.
 //!
 //! The page's rules are [`OscPage`] over [`RustOscBackend`], one backend per model (made by the
 //! program's makers, [`crate::layout_pages`]). The program's notices reach the model through
@@ -54,10 +55,6 @@ pub mod qobject {
         fn get_feedback_editor(self: &OscLayoutModel) -> QMap_QString_QVariant;
         fn get_stamp(self: &OscLayoutModel) -> i32;
 
-        #[qinvokable]
-        fn undo(self: Pin<&mut OscLayoutModel>);
-        #[qinvokable]
-        fn redo(self: Pin<&mut OscLayoutModel>);
         #[qinvokable]
         fn live_line(self: &OscLayoutModel, uid: &QString) -> QString;
         #[qinvokable]
@@ -270,12 +267,6 @@ impl qobject::OscLayoutModel {
         self.read(|e| e.page.stamp()).map_or(0, |s| s as i32)
     }
 
-    fn undo(self: Pin<&mut Self>) {
-        self.slot("undo", (), |e| e.osc_undo());
-    }
-    fn redo(self: Pin<&mut Self>) {
-        self.slot("redo", (), |e| e.osc_redo());
-    }
     fn live_line(&self, uid: &QString) -> QString {
         let uid = uid.to_string();
         q(self

@@ -6,7 +6,8 @@
 //! page's own names: the properties `guid`, `deviceName`, `actionType`,
 //! `typeFilterNames`, `typeFilterKeys`, `destChoices`, the signals `deviceChanged`,
 //! `filtersChanged` and the slots `setDevice`, `setActionFilters`, `reload`,
-//! `deleteActions` and `keyForDeviceIndex`.
+//! `canDelete` (the control has a binding in the shown mode), `deleteActions` and
+//! `keyForDeviceIndex`.
 //!
 //! The page's rules are [`HardwarePage`] over [`RustHardwareBackend`], one backend per model
 //! (made by the program's makers, [`crate::layout_pages`]). The program's notices reach the model through the one hub every
@@ -75,6 +76,10 @@ pub mod qobject {
             type_key: &QString,
             dest: &QString,
         );
+        /// Whether **Delete actions…** has something to delete: the control has a binding in the
+        /// shown mode (05 S48).
+        #[qinvokable]
+        fn can_delete(self: Pin<&mut HardwareLayoutModel>, parent_key: &QString) -> bool;
         #[qinvokable]
         fn delete_actions(self: Pin<&mut HardwareLayoutModel>, parent_key: &QString) -> bool;
         #[qinvokable]
@@ -264,6 +269,12 @@ impl qobject::HardwareLayoutModel {
         self.step("setActionFilters", Call::Slot, |e| {
             e.set_action_filters(&type_key, &dest);
         });
+    }
+
+    fn can_delete(self: Pin<&mut Self>, parent_key: &QString) -> bool {
+        let key = parent_key.to_string();
+        self.step("canDelete", Call::Slot, |e| e.can_delete(&key))
+            .unwrap_or(false)
     }
 
     fn delete_actions(self: Pin<&mut Self>, parent_key: &QString) -> bool {

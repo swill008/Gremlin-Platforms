@@ -189,9 +189,6 @@ impl QtSink for LogicalSink<'_> {
     fn notify(&mut self, title: &str, text: &str) {
         self.base.notify(title, text);
     }
-    fn actions_changed(&mut self) {
-        self.base.actions_changed();
-    }
 }
 
 impl cxx_qt::Initialize for qobject::LogicalLayoutModel {

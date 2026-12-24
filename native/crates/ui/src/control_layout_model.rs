@@ -8,7 +8,7 @@
 //! the properties `canUndo`, `canRedo`, `lastChange`, `undone`, `undoTip`, `redoTip`,
 //! `parentCount`, `parentTitles`, `selectionLabel`, `groups`, the slots the pages share and the
 //! three row calls `editInFlow`, `insertKinds` and `insertItem` (16 S149).
-//! The page models (Logical, Keyboard, Device Bindings) are cxx-qt subclasses
+//! The page models (Device Bindings, Keyboard, Logical Device, OSC) are cxx-qt subclasses
 //! (`#[base = ControlLayoutModel]`) that [`install`](qobject::ControlLayoutModel::install)
 //! their page's [`LayoutDriver`]; the rules and the contract are in
 //! [`crate::binding_pages::qt_base`]. This file is the Qt shell: it turns QML's values into
@@ -349,11 +349,6 @@ impl QtSink for ModelSink<'_> {
             host.notify(title, text);
         }
     }
-    fn actions_changed(&mut self) {
-        if let Some(host) = &self.host {
-            host.actions_changed();
-        }
-    }
 }
 
 impl qobject::ControlLayoutModel {
@@ -363,11 +358,12 @@ impl qobject::ControlLayoutModel {
         driver: Rc<dyn LayoutDriver>,
         host: Arc<dyn LayoutHost>,
     ) {
-        // A restore the model's Undo list plays (the editor's Undo, or the other page's) only
-        // queues; this wake runs it on the Qt thread, never inside the model's lock (D3).
-        // `queue` posts even from the Qt thread.
+        // An Undo or Redo of a page step (the editor's, or another page's) writes the layout
+        // into the page backend's saved layout and sends its redraw notice (B1); the driver
+        // listens with this wake, which runs the page's re-read on the Qt thread, never inside
+        // the profile's lock. `queue` posts even from the Qt thread.
         let thread = self.qt_thread();
-        driver.set_restore_wake(Some(Box::new(move || {
+        driver.set_restore_wake(Some(Arc::new(move || {
             let _ = thread.queue(|model| {
                 model.call(BaseCall::RestoreQueued);
             });
@@ -392,17 +388,8 @@ impl qobject::ControlLayoutModel {
         let Some(driver) = self.rust().driver.clone() else {
             return Value::Null;
         };
-        let renamed = match &call {
-            BaseCall::OnModeRenamed(old, new) => Some((old.clone(), new.clone())),
-            _ => None,
-        };
-        let host = self.rust().host.clone();
         let mut sink = self.sink();
-        let out = driver.call(call, &mut sink);
-        if let (Some((old, new)), Some(host)) = (renamed, host) {
-            host.mode_renamed(&old, &new);
-        }
-        out
+        driver.call(call, &mut sink)
     }
 
     fn property(&self, property: BaseProperty) -> Value {
