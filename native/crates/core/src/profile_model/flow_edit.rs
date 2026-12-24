@@ -19,7 +19,8 @@ use super::{CreateEnv, InputKey, ProfileModel};
 use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::{
-    self, BoxConnection, BoxId, ConnectionId, FlowGraph, Holder, Item, Lane, Place, OUT,
+    self, BoxConnection, BoxId, ConnectionId, FlowGraph, FreeControl, Holder, Item, Lane, Place,
+    OUT,
 };
 use crate::flow_layout;
 use crate::profile_xml::{Binding, Element, Input, Profile};
@@ -43,9 +44,11 @@ impl ProfileModel {
 
     /// A new binding of the input, last among its starts, working as `behavior` (Treat as),
     /// with the virtual button an axis or hat treated as a button needs (04 S69). It is not
-    /// saved until something connects from it (04 S68).
+    /// saved until something connects from it (04 S68). The control's free control box in that
+    /// mode, if it had one, goes: the binding takes its part (16 S63, D-16-FREE-CONTROL).
     pub fn add_start(&mut self, key: &InputKey, behavior: InputType) -> Result<BoxId, Refusal> {
         self.refuse_running()?;
+        self.doc.free_controls.retain(|free| !free_is(free, key));
         self.get_or_create_input(key);
         let id = (self.new_id)();
         let virtual_button = if super::needs_virtual_button(key.input_type, behavior) {
@@ -176,6 +179,61 @@ impl ProfileModel {
         self.input(key)
             .map(|input| input.bindings.iter().map(|b| b.id.clone()).collect())
             .unwrap_or_default()
+    }
+
+    // ---- free control boxes (16 S63, D-16-FREE-CONTROL) ------------------------------------
+
+    /// A control put on the chart with no binding: its free control box in `key`'s mode, at
+    /// `place` from that lane's top (a box already there moves). Refused while the profile is
+    /// running and for a control that has a binding in that mode (the editor shows that one).
+    pub fn place_free_control(&mut self, key: &InputKey, place: Place) -> Result<(), Refusal> {
+        self.refuse_running()?;
+        if !self.starts_of(key).is_empty() {
+            return Err(Refusal(format!(
+                "{} has a binding in Mode {} already.",
+                key.descriptor(),
+                key.mode
+            )));
+        }
+        if !self.mode_exists(&key.mode) {
+            return Err(Refusal::mode_not_in_profile(&key.mode));
+        }
+        match self.doc.free_controls.iter_mut().find(|f| free_is(f, key)) {
+            Some(free) => free.place = place,
+            None => self.doc.free_controls.push(FreeControl {
+                device_id: key.device_id.clone(),
+                input_type: key.input_type.name().to_owned(),
+                input_id: key.input_id.to_string(),
+                mode: key.mode.clone(),
+                place,
+            }),
+        }
+        self.edited();
+        Ok(())
+    }
+
+    /// The free control box with this id ([`flow::free_id`]).
+    pub fn free_control(&self, id: &str) -> Option<&FreeControl> {
+        self.doc.free_controls.iter().find(|f| flow::free_id(f) == id)
+    }
+
+    /// The free control box of `key`, if it has one.
+    pub fn free_control_of(&self, key: &InputKey) -> Option<&FreeControl> {
+        self.doc.free_controls.iter().find(|f| free_is(f, key))
+    }
+
+    /// Deletes free control boxes by id (Delete on a selection). False when none was there.
+    pub fn remove_free_controls(&mut self, ids: &[&str]) -> Result<bool, Refusal> {
+        self.refuse_running()?;
+        let count = self.doc.free_controls.len();
+        self.doc
+            .free_controls
+            .retain(|f| !ids.contains(&flow::free_id(f).as_str()));
+        let changed = self.doc.free_controls.len() != count;
+        if changed {
+            self.edited();
+        }
+        Ok(changed)
     }
 
     // ---- boxes ------------------------------------------------------------------------
@@ -341,6 +399,17 @@ impl ProfileModel {
                         let places = &mut self.start_mut(at).gate_places;
                         changed |= places.get(gate) != kept;
                         places.set(gate, kept);
+                    }
+                }
+                Item::Free { .. } => {
+                    if let Some(free) = self
+                        .doc
+                        .free_controls
+                        .iter_mut()
+                        .find(|f| flow::free_id(f) == *id)
+                    {
+                        changed |= free.place != *place;
+                        free.place = *place;
                     }
                 }
                 Item::Chip { mode } => {
@@ -1091,6 +1160,14 @@ fn already_gets(name: &str, gets: InputType, sender: &str, arriving: InputType) 
 /// A connection to or from a box that isn't there is not made (05 S144).
 fn missing(id: &str) -> Refusal {
     Refusal(format!("Not connected: there is no box {id}."))
+}
+
+/// The free control box is `key`'s: its control and mode, the device compared as a uuid.
+fn free_is(free: &FreeControl, key: &InputKey) -> bool {
+    free.mode == key.mode
+        && super::normalize_uuid(&free.device_id) == key.device_id
+        && InputType::from_name(free.input_type.trim()).is_ok_and(|t| t == key.input_type)
+        && free.input_id.trim().parse::<i64>().is_ok_and(|n| n == key.input_id)
 }
 
 fn no_such(id: &str) -> Refusal {

@@ -7,8 +7,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::flow::xml::{
-    add_connection, connections_of, lane_of, lane_place_element, remove_connection,
-    set_gate_places, set_lane, set_place,
+    add_connection, connections_of, free_control_element, lane_of, lane_place_element,
+    remove_connection, set_gate_places, set_lane, set_place,
 };
 use crate::flow::{FlowGraph, Lane, OUT};
 
@@ -46,6 +46,12 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
             let node = input_node(input, &starts, &|to| !written.refused.contains(to));
             inputs.children.push(Node::Element(node));
         }
+    }
+    // The free control boxes, after the inputs (16 S63, D-16-FREE-CONTROL).
+    for free in &profile.free_controls {
+        inputs
+            .children
+            .push(Node::Element(free_control_element(free)));
     }
     let mut library = Element::new("library");
     library.children.extend(

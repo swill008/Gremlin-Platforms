@@ -159,3 +159,51 @@ fn adding_a_box_or_a_connection_moves_none_of_the_shown_ones() {
         );
     }
 }
+
+/// 16 S63 (user, 2026-12-24: "a free control box is placed where you drop it, and you can
+/// move it. It becomes a saved binding with its first connection. it is saved in the layout
+/// file but has no connection."): Button 3 dropped on empty chart is a free control box there,
+/// one step that History records nothing for; it is saved and opened again at its place with
+/// no binding; it moves; its first box (Insert after it) makes one binding where it was drawn,
+/// one Undo step, and the free box goes; Undo brings the free box back. Fails on the old code:
+/// there was no `place_control` and a drop on empty chart did nothing.
+#[test]
+fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
+    use super::tests::STICK;
+    let env = fake();
+    let mut ed = editor(&env);
+    let lane_top = ed.with_chart(|c| c.laid.lanes[0].top).unwrap();
+    let at = Place {
+        x: 1500,
+        y: lane_top + 50,
+    };
+    let before = ed.read(|m| m.xml_text()).unwrap();
+    assert_eq!(ed.place_control(STICK, "button 3", at.x, at.y), "");
+    assert_eq!(ed.undo_text(), "Undo Place Button 3");
+    let after = ed.read(|m| m.xml_text()).unwrap();
+    assert!(gremlin_core::history_profile::only_places_changed(Some(&before), &after));
+    let profile = doc(&ed);
+    assert_eq!(profile.free_controls.len(), 1);
+    let id = flow::free_id(&profile.free_controls[0]);
+    assert_eq!(drawn(&ed, &[&id])[&id], at, "drawn where it was dropped");
+    assert!(ed.with_chart(|c| c.drawn.contains(&id)).unwrap());
+    let reopened =
+        gremlin_core::profile_model::ProfileModel::load(&after, None, &Default::default()).unwrap();
+    assert_eq!(reopened.document().free_controls, profile.free_controls);
+    assert!(reopened.document().inputs.iter().all(|i| i.input_id.trim() != "3"));
+    // It moves like a box.
+    assert_eq!(ed.select_box(&id, false), "");
+    assert_eq!(ed.move_box(&id, 1600, 80), "");
+    let moved = drawn(&ed, &[&id])[&id];
+    assert_eq!(moved, Place { x: 1600, y: lane_top + 80 });
+    // Its first box makes the binding, drawn where the free box was, in one step.
+    let made = parsed(&ed.add_binding(STICK, "button 3", "Default", "", "map-to-keyboard"));
+    let start = made["binding"].as_str().unwrap_or_else(|| panic!("{made}")).to_owned();
+    assert_eq!(ed.undo_text(), "Undo Insert Map to Keyboard");
+    assert!(doc(&ed).free_controls.is_empty());
+    assert_eq!(drawn(&ed, &[&start])[&start], moved, "the binding is where the box was");
+    assert_eq!(ed.undo(), "");
+    let undone = doc(&ed);
+    assert_eq!(undone.free_controls.len(), 1, "Undo brings the free box back");
+    assert!(undone.inputs.iter().all(|i| i.bindings.iter().all(|b| b.id != start)));
+}

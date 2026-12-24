@@ -375,6 +375,16 @@ impl<'a> Names<'a> {
             flow::Item::Gate { gate: Gate::Mode, .. } => return "Mode gate".to_owned(),
             flow::Item::Gate { gate: Gate::Claim, .. } => return "Claim gate".to_owned(),
             flow::Item::Chip { .. } => return "inherited chip".to_owned(),
+            flow::Item::Free {
+                device,
+                input_type,
+                input_id,
+                ..
+            } => {
+                let kind = InputType::from_name(input_type).unwrap_or(InputType::Invalid);
+                let number = input_id.trim().parse::<i64>().unwrap_or(0);
+                return control_label(self.facts, device, kind, number);
+            }
             flow::Item::Box(_) => {}
         }
         if let Some((input, _)) = self.start(id) {
@@ -481,6 +491,21 @@ pub fn build(
                 }
             }
             bindings.push(binding);
+        }
+        // The lane's free control boxes (16 S63, D-16-FREE-CONTROL): drawn as a picked control
+        // with no binding is, at their own places, each an item.
+        let mut free: Vec<(&String, &Place)> = laid
+            .free
+            .iter()
+            .filter(|(id, _)| free_mode(id) == Some(lane.mode.as_str()))
+            .collect();
+        free.sort_by(|a, b| a.0.cmp(b.0));
+        for (id, place) in free {
+            if let Some(entry) = free_json(&names, id, *place, lane.top) {
+                drawn.insert(id.clone());
+                items.push((id.clone(), *place, BOX));
+                bindings.push(entry);
+            }
         }
         if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {
             bindings.push(pending);
@@ -755,6 +780,11 @@ fn pending_json(
         return None;
     }
     let (kind, id) = super::setup::parse_control(control)?;
+    // A control with a free control box in that mode is drawn there instead (16 S63).
+    let key = gremlin_core::profile_model::InputKey::new(device, kind, id, picked);
+    if model.free_control_of(&key).is_some() {
+        return None;
+    }
     let input = Input {
         device_id: profile_spelling(model.document(), device),
         input_type: kind.name().to_owned(),
@@ -771,6 +801,48 @@ fn pending_json(
         "control": control_json(names, &input, None),
         "place": place_json(Place { x: LEFT, y: lane.rest_top }),
         "placed": false,
+    }))
+}
+
+/// The mode of a free control box's id; None for any other id.
+fn free_mode(id: &str) -> Option<&str> {
+    match flow::item_of(id) {
+        flow::Item::Free { mode, .. } => Some(mode),
+        _ => None,
+    }
+}
+
+/// A free control box (16 S63, D-16-FREE-CONTROL): a control box with an empty out point, as a
+/// picked control with no binding is drawn, at its place; `free` is its item id and `origin` its
+/// lane's top (its saved place counts from there).
+fn free_json(names: &Names, id: &str, place: Place, lane_top: i32) -> Option<Value> {
+    let flow::Item::Free {
+        device,
+        input_type,
+        input_id,
+        mode,
+    } = flow::item_of(id)
+    else {
+        return None;
+    };
+    let input = Input {
+        device_id: device.to_owned(),
+        input_type: input_type.to_owned(),
+        mode: mode.to_owned(),
+        input_id: input_id.to_owned(),
+        osc_uid: None,
+        bindings: Vec::new(),
+        action_name: String::new(),
+    };
+    Some(json!({
+        "start": "",
+        "n": 0,
+        "pending": true,
+        "free": id,
+        "control": control_json(names, &input, None),
+        "place": place_json(place),
+        "origin": place_json(Place { x: 0, y: lane_top }),
+        "placed": true,
     }))
 }
 

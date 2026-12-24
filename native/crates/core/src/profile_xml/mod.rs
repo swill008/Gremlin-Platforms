@@ -206,6 +206,9 @@ pub struct Profile {
     /// The place of each mode lane's inherited chip (16 S74), by mode, measured from the chip's
     /// row (`<modes><place mode x y>`, D-16-MOVE-ANY); a lane with none draws it at the left.
     pub lane_places: std::collections::BTreeMap<String, crate::flow::Place>,
+    /// The control boxes put on the chart with no binding yet, in the order put there (16 S63,
+    /// D-16-FREE-CONTROL): layout entries at the end of `<inputs>`, never bindings (04 S68).
+    pub free_controls: Vec<crate::flow::FreeControl>,
     /// `<scripts>` kept as read.
     pub scripts: Element,
     pub devices: Vec<Device>,
@@ -224,6 +227,7 @@ impl Default for Profile {
                 parent: None,
             }],
             lane_places: std::collections::BTreeMap::new(),
+            free_controls: Vec::new(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),
         }

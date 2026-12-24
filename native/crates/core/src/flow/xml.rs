@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 
-use super::{BoxConnection, Gate, GatePlaces, Lane, Place, OUT};
+use super::{BoxConnection, FreeControl, Gate, GatePlaces, Lane, Place, OUT};
 use crate::action_registry;
 use crate::profile_xml::{Element, Node};
 
@@ -129,6 +129,34 @@ pub(crate) fn lane_place_element(mode: &str, place: Place) -> Element {
     node.set_attribute("x", &place.x.to_string());
     node.set_attribute("y", &place.y.to_string());
     node
+}
+
+/// A free control box's layout entry in the inputs (16 S63, D-16-FREE-CONTROL):
+/// `<place device input-type input-id mode x y>`.
+pub(crate) fn free_control_element(free: &FreeControl) -> Element {
+    let mut node = Element::new(PLACE);
+    node.set_attribute("device", &free.device_id);
+    node.set_attribute("input-type", &free.input_type);
+    node.set_attribute("input-id", &free.input_id);
+    node.set_attribute("mode", &free.mode);
+    node.set_attribute("x", &free.place.x.to_string());
+    node.set_attribute("y", &free.place.y.to_string());
+    node
+}
+
+/// The free control box of an inputs list's `<place device …>`; None for any other element.
+pub(crate) fn free_control_of(node: &Element) -> Option<FreeControl> {
+    if node.tag != PLACE {
+        return None;
+    }
+    let text = |name: &str| node.attribute(name).map(str::to_owned);
+    Some(FreeControl {
+        device_id: text("device")?,
+        input_type: text("input-type")?,
+        input_id: text("input-id")?,
+        mode: text("mode")?,
+        place: read_place(node)?,
+    })
 }
 
 /// The mode and place of a mode list's `<place mode x y>`; None for any other element.

@@ -98,6 +98,9 @@ pub struct Laid {
     pub gates: HashMap<BoxId /* start */, (Place, Place)>,
     /// Where every shown box and start is drawn: its lane, its binding and its band.
     pub members: HashMap<BoxId, Member>,
+    /// The drawn place of every shown free control box (16 S63, D-16-FREE-CONTROL), by its id:
+    /// its saved place from its lane's top.
+    pub free: HashMap<String, Place>,
     /// The connections drawn going back round a loop (16 S79: dashed with a loop mark): each
     /// connection this view's walk meets that leads into a box on the way it came, when that
     /// stretch of the way has a Wait box in it. So the mark is on the connection the view draws
@@ -182,6 +185,14 @@ impl Laid {
                     y: drawn.y.saturating_sub(top),
                 })
             }
+            Item::Free { mode, .. } => {
+                self.free.get(id)?;
+                let lane = self.lanes.iter().find(|lane| lane.mode == mode)?;
+                Some(Place {
+                    x: drawn.x,
+                    y: drawn.y.saturating_sub(lane.top),
+                })
+            }
         }
     }
 
@@ -211,6 +222,7 @@ impl Laid {
                 .iter()
                 .find(|lane| lane.mode == mode)?
                 .inherited_place,
+            Item::Free { .. } => self.free.get(id).copied(),
         }
     }
 }
@@ -319,8 +331,8 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
     out
 }
 
-/// Every saved place of a profile (16 S96), by item id: its starts', their gates', its boxes'
-/// and its lanes' inherited chips'.
+/// Every saved place of a profile (16 S96), by item id: its starts', their gates', its boxes',
+/// its lanes' inherited chips' and its free control boxes' (D-16-FREE-CONTROL).
 pub fn places_of(profile: &Profile) -> HashMap<BoxId, Place> {
     let bindings = profile.inputs.iter().flat_map(|input| &input.bindings);
     let starts = bindings
@@ -340,7 +352,16 @@ pub fn places_of(profile: &Profile) -> HashMap<BoxId, Place> {
         .lane_places
         .iter()
         .map(|(mode, place)| (flow::chip_id(mode), *place));
-    starts.chain(gates).chain(boxes).chain(chips).collect()
+    let free = profile
+        .free_controls
+        .iter()
+        .map(|free| (flow::free_id(free), free.place));
+    starts
+        .chain(gates)
+        .chain(boxes)
+        .chain(chips)
+        .chain(free)
+        .collect()
 }
 
 /// The `<lane>` of every box of a profile that has one (04 S14).

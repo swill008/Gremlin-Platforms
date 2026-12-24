@@ -36,6 +36,9 @@ Item {
     // The drag key the Action Library rows carry (EDFRAME): the DropArea's filter.
     // Their drag is Drag.Internal (no mime data); the name is the item's `flowItem`.
     readonly property string dragKey: "application/x-gremlin-flow-item"
+    // The drag key a Setup tree control row carries (16 S63, D-16-FREE-CONTROL); its row id
+    // ("<device>/<control>") is the dragged item's `flowControl`.
+    readonly property string controlKey: "application/x-gremlin-flow-control"
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
     readonly property var layout: Cull.layoutOf(chart)
@@ -414,6 +417,31 @@ Item {
         _dropAt = null
     }
 
+    // ---- a control from the Setup tree (16 S63, D-16-FREE-CONTROL) ----------
+
+    // The Setup row id a drag or drop event carries ("" for anything else).
+    function controlName(event) {
+        var source = event ? event.source : null
+        return source && source.flowControl !== undefined ? String(source.flowControl) : ""
+    }
+
+    // A control can be let go on empty chart while the profile is stopped.
+    function controlCheck(vx, vy) {
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        return !(editor && editor.running) && hit.kind === "chart" && hit.lane >= 0
+    }
+
+    // Its free control box goes where it was let go, its middle under the pointer.
+    function controlDropAt(row, vx, vy) {
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        var call = editor && editor.running ? null
+                 : FlowDrag.finishControlDrop(row, hit, hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
+        _runCall(call)
+        return call !== null
+    }
+
     // ---- inside ------------------------------------------------------------------
 
     function _runCall(call) {
@@ -704,16 +732,20 @@ Item {
 
     DropArea {
         anchors.fill: _view
-        keys: [_canvas.dragKey]
+        keys: [_canvas.dragKey, _canvas.controlKey]
         onEntered: function(drag) {
-            drag.accepted = _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
+            drag.accepted = _canvas.controlName(drag) !== "" ? _canvas.controlCheck(drag.x, drag.y)
+                          : _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
         }
         onPositionChanged: function(drag) {
-            drag.accepted = _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
+            drag.accepted = _canvas.controlName(drag) !== "" ? _canvas.controlCheck(drag.x, drag.y)
+                          : _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
         }
         onExited: _canvas.dropLeave()
         onDropped: function(drop) {
-            if (_canvas.dropAt(_canvas.dragName(drop), drop.x, drop.y))
+            var row = _canvas.controlName(drop)
+            if (row !== "" ? _canvas.controlDropAt(row, drop.x, drop.y)
+                           : _canvas.dropAt(_canvas.dragName(drop), drop.x, drop.y))
                 drop.accept()
         }
     }

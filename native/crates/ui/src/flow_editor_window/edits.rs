@@ -12,7 +12,7 @@ use std::sync::Arc;
 use gremlin_core::action_registry;
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, FlowGraph, Lane, Place, StartRef, OUT};
-use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, COLUMN, ROW};
+use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, COLUMN, GATES, ROW};
 use gremlin_core::profile_model::{
     box_name, normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
 };
@@ -390,6 +390,8 @@ impl FlowEditor {
         if selection.boxes.is_empty() && selection.connections.is_empty() {
             return String::new();
         }
+        // A free control box goes by its own rule (16 S63, D-16-FREE-CONTROL).
+        let is_free = |id: &str| matches!(flow::item_of(id), flow::Item::Free { .. });
         let label = self
             .named(
                 |m, n| match (selection.boxes.as_slice(), selection.connections.as_slice()) {
@@ -417,6 +419,11 @@ impl FlowEditor {
                 .filter(|id| !starts.contains(id))
                 .collect();
             let connections: Vec<&str> = selection.connections.iter().map(String::as_str).collect();
+            let (free, boxes): (Vec<&str>, Vec<&str>) =
+                boxes.into_iter().partition(|id| is_free(id));
+            if !free.is_empty() {
+                m.remove_free_controls(&free)?;
+            }
             m.delete_boxes(&boxes, &connections)?;
             for start in starts {
                 m.remove_start(start)?;
@@ -445,9 +452,12 @@ impl FlowEditor {
                     .any(|s| s.start == id)
             })
             .unwrap_or(false);
+        let is_free = matches!(flow::item_of(id), flow::Item::Free { .. });
         answer(self.edit(StepKind::Wiring, &label, |m| {
             if is_start {
                 m.remove_start(id)
+            } else if is_free {
+                m.remove_free_controls(&[id]).map(|_| ())
             } else {
                 m.delete_boxes(&[id], &[])
             }
@@ -701,6 +711,41 @@ impl FlowEditor {
 
     // ---- bindings (16 S21, S63; 13 S172; USER 6 a) ------------------------------------------
 
+    /// `flowEditor.control.place {device, control, x, y}` (16 S63, D-16-FREE-CONTROL): a control
+    /// dragged from the Setup tree onto empty chart at the drawn point (x, y). With a binding in
+    /// that lane's mode it shows the control, as picking it does; else its free control box goes
+    /// there, one step "Place <control>". A point the chart can't place is refused.
+    pub fn place_control(&mut self, device: &str, control: &str, x: i32, y: i32) -> String {
+        let Some((input_type, id)) = parse_control(control) else {
+            return self.refuse(format!("No control {control}."));
+        };
+        let Some(laid) = self.with_chart(|c| c.laid.clone()) else {
+            return self.refuse(NO_PROFILE.to_owned());
+        };
+        let lane = (x >= 0 && y >= 0)
+            .then(|| chart::band_at(&laid, Place { x, y }))
+            .flatten()
+            .map(|(lane, _)| lane.mode);
+        let Some(mode) = lane else {
+            return self.refuse(NOT_ON_A_ROW.to_owned());
+        };
+        let top = laid
+            .lanes
+            .iter()
+            .find(|lane| lane.mode == mode)
+            .map_or(0, |lane| lane.top);
+        let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
+        if self.read(|m| !m.starts_of(&key).is_empty()).unwrap_or(false) {
+            return self.show_control(device, control, &mode);
+        }
+        let known = self.known();
+        let name = control_label(known.facts(), &key.device_id, input_type, id);
+        let place = Place { x, y: y - top };
+        answer(self.edit(StepKind::Wiring, &format!("Place {name}"), |m| {
+            m.place_free_control(&key, place)
+        }))
+    }
+
     /// A binding on a control with none (16 S63): with `to` also connected to that box, with
     /// `kind` also a box of that kind after it, each as one step. `{"binding": start}`.
     pub fn add_binding(
@@ -738,15 +783,43 @@ impl FlowEditor {
         } else {
             format!("Add binding {control_name}")
         };
+        // A free control box of the control becomes the binding where it is (16 S63,
+        // D-16-FREE-CONTROL): its place, from its lane's top, is turned into the new binding's.
+        let free_at = self
+            .read(|m| m.free_control_of(&key).map(|f| f.place))
+            .flatten();
+        let view = self.view.clone();
+        let given = self.given_places();
         let result = self.edit(StepKind::Wiring, &label, |m| {
             let start = m.add_start(&key, input_type)?;
             if !to.is_empty() {
                 m.connect(&start, OUT, to)?;
             }
+            let mut first = None;
             if let Some(env) = &new_box {
                 let (made, _) = m.add_box_after(&start, OUT, kind, env)?;
                 if let Some(backend) = &backend {
                     backend.start_new_box(m, &made);
+                }
+                first = Some(made);
+            }
+            if let Some(free) = free_at {
+                let (_, laid) = chart::lay_out(m, &view, &given);
+                let band = laid.members.get(&start).map(|member| member.band_top);
+                let lane = laid.lanes.iter().find(|lane| lane.mode == key.mode);
+                if let (Some(band_top), Some(lane)) = (band, lane) {
+                    let place = Place {
+                        x: free.x,
+                        y: lane.top + free.y - band_top,
+                    };
+                    m.move_boxes(&[(start.as_str(), place)])?;
+                    if let Some(made) = &first {
+                        let after = Place {
+                            x: free.x + (1 + GATES) * COLUMN,
+                            y: place.y,
+                        };
+                        m.move_boxes(&[(made.as_str(), after)])?;
+                    }
                 }
             }
             Ok(start)

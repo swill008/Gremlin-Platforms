@@ -44,14 +44,16 @@ function pendingId(lane, n) {
 // Every drawn box by id: {id, kind: "start" | "pending" | "box", lane, x, y,
 // origin, box?, binding?}. `origin` is chart_json's drawn point the saved place
 // counts from (user question 16 a); a pending control box has none and never
-// moves.
+// moves, unless it is a free control box (`binding.free`, its id).
 function nodes(chart) {
     var out = {}
     for (var i = 0; i < chart.lanes.length; i++) {
         var list = chart.lanes[i].bindings || []
         for (var j = 0; j < list.length; j++) {
             var b = list[j]
-            var id = b.pending ? pendingId(i, j) : b.start
+            // A free control box (16 S63, D-16-FREE-CONTROL) is a pending one with an id of
+            // its own (`free`), which is selected and moved as a box is.
+            var id = b.free ? b.free : b.pending ? pendingId(i, j) : b.start
             out[id] = { id: id, kind: b.pending ? "pending" : "start", lane: i,
                         x: b.place.x, y: b.place.y, origin: b.origin, binding: b }
         }

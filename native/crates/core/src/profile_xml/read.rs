@@ -6,7 +6,9 @@
 use std::collections::BTreeMap;
 
 use crate::error::{ErrorText, GremlinError, Result};
-use crate::flow::xml::{connections_of, for_each_id, gate_places_of, lane_place_of, place_of};
+use crate::flow::xml::{
+    connections_of, for_each_id, free_control_of, gate_places_of, lane_place_of, place_of,
+};
 use crate::flow::Place;
 use crate::profile_model::normalize_uuid;
 
@@ -122,6 +124,12 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
     let lane_places = lane_places_of(sections("modes").flat_map(|s| s.elements()), &modes);
+    // The free control boxes of the modes the list keeps (16 S63, D-16-FREE-CONTROL).
+    let free_controls = sections("inputs")
+        .flat_map(|s| s.elements())
+        .filter_map(free_control_of)
+        .filter(|free| modes.iter().any(|m| m.name == free.mode))
+        .collect();
     let devices = sections("devices")
         .flat_map(|s| s.elements().filter(|e| e.tag == "device"))
         .map(|d| {
@@ -141,6 +149,7 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
         library,
         modes,
         lane_places,
+        free_controls,
         scripts: root
             .child("scripts")
             .cloned()

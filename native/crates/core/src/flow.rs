@@ -18,7 +18,7 @@ pub mod places;
 pub mod xml;
 
 pub use graph::{FlowGraph, Holder};
-pub use items::{chip_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
+pub use items::{chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
     add_connection, connections_of, for_each_id, gate_places_of, lane_of, move_connection,
@@ -50,6 +50,19 @@ pub struct BoxConnection {
 pub struct Place {
     pub x: i32,
     pub y: i32,
+}
+
+/// A control box put on the chart with no binding yet (16 S63, D-16-FREE-CONTROL): its control as
+/// the file spells it, the mode lane it is drawn in and its place from that lane's top. Saved as a
+/// layout entry (`<inputs><place device input-type input-id mode x y>`), never as a binding
+/// (04 S68); its first connection makes it a binding there.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct FreeControl {
+    pub device_id: String,
+    pub input_type: String,
+    pub input_id: String,
+    pub mode: String,
+    pub place: Place,
 }
 
 /// The mode lane of a box no connection reaches (04 S14), and the start it came from when it

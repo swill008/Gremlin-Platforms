@@ -37,3 +37,23 @@ section: 11
 - `native/crates/core/src/profile_xml/tests_v17.rs` `gate_and_inherited_chip_places_round_trip` (new).
 - `native/crates/ui/src/flow_editor_window/tests_items.rs` (new, 5 tests): a gate selected and moved as one step (and while running), the chip moved with its lane, Tidy puts a gate home and Undo back, Delete keeps a selected gate, adding a box or a connection moves none of three shown boxes. `tests.rs` `moving_a_selected_box_moves_the_selection_as_one_step`: the unselected box keeps its first place.
 - `test/qml/gremlin_style/tst_flow_canvas.qml` (2 new cases, 35 in all; `test_qml_pieces.py` minimum 35): a gate and the inherited chip take a click selection and a drag moves them; `tst_flow_lane_words.qml` and `tst_flow_canvas.qml` fixtures give the chip its id and place.
+
+page: 16
+section: 2
+- `core/flow.rs` `FreeControl`, `core/flow/items.rs` `Item::Free`, `free_id`, `core/flow/xml.rs` `free_control_element`, `free_control_of`, `core/profile_xml` `Profile::free_controls`, `core/profile_model/flow_edit.rs` `place_free_control`, `free_control`, `free_control_of`, `remove_free_controls` (and `add_start` takes the control's free box), `core/flow_layout/arrange.rs` `free_in` (`Laid::free`), `ui/flow_editor_window/edits.rs` `place_control` (and `add_binding` puts the binding where the free box was), `ui/flow_editor_window/chart.rs` `free_json`, `ui/flow_editor_model.rs` `place_control`, `qml/FlowSetupPanel.qml` (a control row drags), `qml/FlowCanvas.qml` (`controlKey`, `controlDropAt`), `qml/flow_drag.js` `finishControlDrop`, `qml/flow_actions.js` `control.place` (branch pf9/gates; D-16-FREE-CONTROL): free control boxes.
+
+page: 16
+section: 4
+- `flowEditor.control.place {device, control, x, y}` (new declared id, `N/app/tests/data/action_ids.txt`; branch pf9/gates; D-16-FREE-CONTROL): a Setup control let go on empty chart; greyed while the profile runs.
+
+page: 16
+section: 10
+- **FREE-CONTROL-CARRY** (open, 2026-12-24, pf9/gates; 16 S97): a free control box travels with the whole profile file (Export, Restore, recovery copies) but not yet in a Device Library configuration or a Device Pack, which carry `<input>` blocks only (`core/device_pack/plan.rs`, `core/device_zip/collect.rs`, other owners).
+
+page: 16
+section: 10
+- **FREE-CONTROL-13** (open, 2026-12-24, pf9/gates; spec wording): page 13 has no statement for `flowEditor.control.place`; one line beside 13 S172 is left for the map owner's approval.
+
+page: 16
+section: 11
+- Free control boxes (branch pf9/gates; D-16-FREE-CONTROL): `profile_xml/tests_v17.rs` `a_free_control_box_round_trips_as_a_layout_entry`; `profile_model/tests_items.rs` `a_free_control_box_is_one_step_saved_with_no_binding`; `ui/flow_editor_window/tests_items.rs` `a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection`.

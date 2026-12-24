@@ -473,3 +473,34 @@ fn gate_and_inherited_chip_places_round_trip() {
     );
     assert!(read(&stray).unwrap().lane_places.is_empty());
 }
+
+/// 16 S63 (D-16-FREE-CONTROL): a free control box is a layout entry at the end of `<inputs>`
+/// (`<place device input-type input-id mode x y>`), never a binding: it is written back and read
+/// again as it was, the inputs are as before, and one for a mode the profile doesn't have is left
+/// out. Fails on the code before this change: `Profile` had no `free_controls` and the reader
+/// dropped the entry.
+#[test]
+fn a_free_control_box_round_trips_as_a_layout_entry() {
+    let mut profile = sample();
+    let inputs = profile.inputs.clone();
+    let mode = profile.modes[0].name.clone();
+    profile.free_controls.push(crate::flow::FreeControl {
+        device_id: "11111111-1111-4111-8111-111111111111".to_owned(),
+        input_type: "button".to_owned(),
+        input_id: "9".to_owned(),
+        mode: mode.clone(),
+        place: Place { x: 700, y: 64 },
+    });
+    let text = write(&profile);
+    let entry = format!(
+        r#"<place device="11111111-1111-4111-8111-111111111111" input-type="button" input-id="9" mode="{mode}" x="700" y="64"/>"#
+    );
+    assert!(text.contains(&entry), "{text}");
+    assert!(text.find(&entry).unwrap() < text.find("</inputs>").unwrap());
+    let back = read(&text).unwrap();
+    assert_eq!(back.free_controls, profile.free_controls);
+    assert_eq!(back.inputs, inputs, "no binding is made for it");
+    assert_eq!(write(&back), text);
+    let stray = text.replace(&format!(r#"mode="{mode}" x="700""#), r#"mode="Nowhere" x="700""#);
+    assert!(read(&stray).unwrap().free_controls.is_empty());
+}

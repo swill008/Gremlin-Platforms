@@ -100,3 +100,43 @@ fn history_and_diff_skip_a_gate_or_chip_move() {
     let diff = crate::profile_diff::diff_texts(&before, &after).unwrap();
     assert!(diff.differences_json().is_empty(), "{:?}", diff.differences_json());
 }
+
+fn button_3(mode: &str) -> InputKey {
+    InputKey::new(
+        "11111111-1111-4111-8111-111111111111",
+        crate::event::InputType::JoystickButton,
+        3,
+        mode,
+    )
+}
+
+/// 16 S63, S97 (D-16-FREE-CONTROL): a control put on the chart with no binding is a free
+/// control box: one Undo step, saved as a layout entry with no binding, and History and
+/// `profile.diff` record nothing for it; it follows a mode rename and goes and comes back with
+/// a mode delete. Fails on the old code: there was no free control box.
+#[test]
+fn a_free_control_box_is_one_step_saved_with_no_binding() {
+    let mut m = model();
+    let before = m.xml_text();
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Place Button 3", |m| {
+        m.place_free_control(&button_3("Default"), AWAY)
+    })
+    .unwrap();
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Place Button 3"));
+    assert_eq!(m.free_control_of(&button_3("Default")).map(|f| f.place), Some(AWAY));
+    assert!(m.starts_of(&button_3("Default")).is_empty(), "no binding");
+    let after = m.xml_text();
+    assert!(crate::history_profile::only_places_changed(Some(&before), &after));
+    let back = ProfileModel::load(&after, None, &LoadContext::default()).unwrap();
+    assert_eq!(back.document().free_controls, m.document().free_controls);
+    assert_eq!(back.document().inputs, m.document().inputs);
+    assert_eq!(m.binding_undo(), Ok(Some(UndoOutcome::Model)));
+    assert!(m.document().free_controls.is_empty());
+    assert_eq!(m.binding_redo(), Ok(Some(UndoOutcome::Model)));
+    m.rename_mode("Default", "Ground").unwrap();
+    assert!(m.free_control_of(&button_3("Ground")).is_some());
+    // A binding of that control replaces its free box.
+    m.add_start(&button_3("Ground"), crate::event::InputType::JoystickButton)
+        .unwrap();
+    assert!(m.document().free_controls.is_empty());
+}

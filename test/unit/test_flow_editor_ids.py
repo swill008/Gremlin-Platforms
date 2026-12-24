@@ -42,7 +42,8 @@ FRAME = [
     "FlowShortcuts.qml",
 ]
 
-# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), and question 13 a.
+# Contract 3.11, the editor's ids that come with stage 1 (13 S168-S177), question 13 a and
+# D-16-FREE-CONTROL.
 STAGE1_IDS = {
     "flowEditor." + i
     for i in (
@@ -55,7 +56,9 @@ STAGE1_IDS = {
         "library.select library.filter flow.insert "
         "window.close box.ok box.cancel gate.open "
         "box.set.label box.set.activateOnPress box.set.activateOnRelease "
-        "binding.add binding.moveEarlier binding.moveLater shortcuts.open"
+        "binding.add binding.moveEarlier binding.moveLater shortcuts.open "
+        # D-16-FREE-CONTROL (user, 2026-12-24): a Setup control let go on empty chart.
+        "control.place"
     ).split()
 }
 # Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.

@@ -9,10 +9,11 @@
 //! goes through [`item_of`].
 //!
 //! A box's and a start's id is a uuid, so it never holds a `/`: a gate is `<start>/mode` or
-//! `<start>/claim`, the chip `inherited/<mode>`. The Pause gate drawn while the profile is paused
-//! (16 S75) is part of the last gate and moves with it.
+//! `<start>/claim`, the chip `inherited/<mode>`, a free control box (16 S63, D-16-FREE-CONTROL)
+//! `free/<device>/<input type>/<input id>/<mode>`. The Pause gate drawn while the profile is
+//! paused (16 S75) is part of the last gate and moves with it.
 
-use super::Place;
+use super::{FreeControl, Place};
 
 /// A binding's gates (16 S70, S71).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -77,9 +78,28 @@ pub enum Item<'a> {
     Gate { start: &'a str, gate: Gate },
     /// A mode lane's inherited chip (16 S74).
     Chip { mode: &'a str },
+    /// A control box with no binding yet (16 S63): its control as the file spells it, its mode.
+    Free {
+        device: &'a str,
+        input_type: &'a str,
+        input_id: &'a str,
+        mode: &'a str,
+    },
 }
 
 const CHIP: &str = "inherited/";
+const FREE: &str = "free/";
+
+/// The id of a free control box.
+pub fn free_id(free: &FreeControl) -> String {
+    format!(
+        "{FREE}{}/{}/{}/{}",
+        free.device_id.trim(),
+        free.input_type.trim(),
+        free.input_id.trim(),
+        free.mode
+    )
+}
 
 /// The id of a start's gate.
 pub fn gate_id(start: &str, gate: Gate) -> String {
@@ -96,6 +116,19 @@ pub fn item_of(id: &str) -> Item<'_> {
     if let Some(mode) = id.strip_prefix(CHIP) {
         return Item::Chip { mode };
     }
+    if let Some(rest) = id.strip_prefix(FREE) {
+        let mut parts = rest.splitn(4, '/');
+        if let (Some(device), Some(input_type), Some(input_id), Some(mode)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        {
+            return Item::Free {
+                device,
+                input_type,
+                input_id,
+                mode,
+            };
+        }
+    }
     if let Some((start, name)) = id.rsplit_once('/') {
         if let Some(gate) = Gate::named(name) {
             if !start.is_empty() {
@@ -107,7 +140,8 @@ pub fn item_of(id: &str) -> Item<'_> {
 }
 
 /// True for a gate or a chip: an item that can be selected and moved but not deleted,
-/// duplicated, edited or given connections (16 S72).
+/// duplicated, edited or given connections (16 S72). A free control box is not: it can be
+/// deleted, and its first connection makes it a binding.
 pub fn is_drawn_only(id: &str) -> bool {
-    !matches!(item_of(id), Item::Box(_))
+    matches!(item_of(id), Item::Gate { .. } | Item::Chip { .. })
 }

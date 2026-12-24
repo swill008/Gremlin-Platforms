@@ -778,10 +778,11 @@ impl FlowEditor {
 
     /// A box named by its id or its shown label (13 S170, S172; 2.1): `{"box": id}`; a label
     /// no box has is `not_found`, one several boxes have is `bad_args` naming their ids. A
-    /// start, a gate (`<start>/mode`, `<start>/claim`) and a lane's inherited chip
-    /// (`inherited/<mode>`) are named by their ids (D-16-MOVE-ANY). Pure.
+    /// start, a gate (`<start>/mode`, `<start>/claim`), a lane's inherited chip
+    /// (`inherited/<mode>`) and a free control box (`free/…`) are named by their ids
+    /// (D-16-MOVE-ANY, D-16-FREE-CONTROL). Pure.
     pub fn box_named(&self, name: &str) -> String {
-        if flow::is_drawn_only(name) {
+        if !matches!(flow::item_of(name), flow::Item::Box(_)) {
             let drawn = self.with_chart(|c| c.drawn.contains(name)).unwrap_or(false);
             return if drawn {
                 json!({"box": name})

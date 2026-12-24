@@ -432,6 +432,7 @@ flowEditor.connection.add
 flowEditor.connection.delete
 flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
+flowEditor.control.place
 flowEditor.delete
 flowEditor.distribute
 flowEditor.flow.insert

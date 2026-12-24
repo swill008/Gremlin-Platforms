@@ -318,6 +318,17 @@ function list(w) {
                          arg("mode", "string", true, "The mode."),
                          arg("to", "string", false, "A box to connect the new binding to, in the same step."),
                          arg("kind", "string", false, "An action tag: a box of that kind is added after it, in the same step.") ] })),
+        // A control dropped from the Setup tree on empty chart: its free control box goes there
+        // (16 S63, D-16-FREE-CONTROL); with a binding in that lane's mode it is shown instead.
+        a("control.place", "Place a Control",
+          function(args) {
+              return answer(w.editor.placeControl(String(args.device), String(args.control),
+                                                  Math.round(Number(args.x)), Math.round(Number(args.y))))
+          },
+          edit({ args: [ arg("device", "string", true, "The device's GUID."),
+                         arg("control", "string", true, "The control: \"<input type> <id>\"."),
+                         arg("x", "number", true, "Left, a drawn place on the chart."),
+                         arg("y", "number", true, "Top.") ] })),
         a("binding.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveBinding(String(args.binding), true)) },
           edit({ args: [ bindingArg ] })),
         a("binding.moveLater", "Move Later", function(args) { return answer(w.editor.moveBinding(String(args.binding), false)) },

@@ -12,7 +12,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::lanes::ShownLane;
+use super::lanes::{control_text_of, ShownLane};
 use super::order::{Band, Plan};
 use super::{
     gate_home, Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, CHIP_HOME, COLUMN,
@@ -44,6 +44,18 @@ pub(super) fn place(input: &LayoutInput, lanes: &[ShownLane], plan: &Plan) -> (L
         let rest_top = y;
         let height = sheet.band(input, plan, &lane_plan.rest, index, y);
         y = y.saturating_add(height);
+        // The lane's free control boxes (16 S63), each at its place from the lane's top; the
+        // lane reaches below the lowest.
+        let mut lowest = y;
+        for (id, saved) in free_in(input, &lane.mode) {
+            let drawn = Place {
+                x: saved.x,
+                y: top.saturating_add(saved.y),
+            };
+            lowest = lowest.max(drawn.y.saturating_add(ROW));
+            sheet.laid.free.insert(id, drawn);
+        }
+        let y = lowest;
         let height = (y - top).max(first - top + ROW).saturating_add(LANE_FOOT);
         let inherited_place = inherited_top.map(|row| {
             let saved = input
@@ -197,6 +209,44 @@ impl Sheet {
                 .insert(id.to_owned(), (gate(Gate::Mode), gate(Gate::Claim)));
         }
         self.order.push(id.to_owned());
+    }
+}
+
+/// The free control boxes of `mode` the view shows (16 S63, D-16-FREE-CONTROL), by id, with
+/// their saved places from the lane's top, in id order: the views of everything and of their
+/// control (or of their device) draw them; a row's hover picture doesn't.
+fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
+    let mut out: Vec<(String, Place)> = input
+        .placed
+        .iter()
+        .filter_map(|(id, place)| match flow::item_of(id) {
+            flow::Item::Free {
+                device,
+                input_type,
+                input_id,
+                mode: of,
+            } if of == mode && shows_free(&input.shown, device, input_type, input_id) => {
+                Some((id.clone(), near(*place)))
+            }
+            _ => None,
+        })
+        .collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
+}
+
+fn shows_free(shown: &super::Shown, device: &str, input_type: &str, input_id: &str) -> bool {
+    use crate::profile_model::normalize_uuid;
+    match shown {
+        super::Shown::Everything => true,
+        super::Shown::Control {
+            device: of,
+            control,
+        } => {
+            normalize_uuid(of) == normalize_uuid(device)
+                && (control.is_empty() || *control == control_text_of(input_type, input_id))
+        }
+        super::Shown::Binding { .. } => false,
     }
 }
 

@@ -178,6 +178,18 @@ function dropTarget(name, hit, running, checkInsert) {
     return { ok: checkInsert(name, onto) === "", onto: onto }
 }
 
+// A control dragged from the Setup tree (its row id "<device>/<control>"), let go
+// over `hit`: on empty chart it places its free control box with its top left at
+// (x, y) (16 S63, D-16-FREE-CONTROL); anywhere else nothing (an open end is 16 S204,
+// stage 2).
+function finishControlDrop(row, hit, x, y) {
+    var at = row ? row.indexOf("/") : -1
+    if (at <= 0 || !hit || hit.kind !== "chart" || hit.lane < 0)
+        return null
+    return { id: "control.place", args: { device: row.slice(0, at), control: row.slice(at + 1),
+                                          x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) } }
+}
+
 // The id a drop runs: `flow.insert` on a target, nothing elsewhere (16 S200).
 // (x, y) is where the dropped box's top left goes on empty chart (16 S99).
 function finishDrop(name, target, x, y) {
@@ -207,7 +219,8 @@ function press(hit, running, selection, lanes, add, wx, wy, scale) {
     }
     if (hit.kind === "inpoint")
         return { drag: running ? idle() : startReverse(hit.node.id, wx, wy), call: null }
-    if (hit.kind === "box" || hit.kind === "start" || hit.kind === "gate" || hit.kind === "chip") {
+    var free = hit.kind === "pending" && !!hit.node.binding.free
+    if (hit.kind === "box" || hit.kind === "start" || hit.kind === "gate" || hit.kind === "chip" || free) {
         // A gate and a lane's inherited chip are selected and moved as a box is
         // (D-16-MOVE-ANY); a folded gate chip is its Mode gate.
         var item = hit.kind === "gate" ? hit.gate : hit.kind === "chip" ? hit.chip : hit.node
