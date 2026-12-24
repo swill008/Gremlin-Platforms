@@ -3609,3 +3609,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: trial 9 release warm-up (j3b, pf9/trial9 423d2178a) | release build (warm) | 10-20 min | 4 min | 15:06-15:10 |
 | 2026-12-24 | WORLD2 (Sonnet, no cargo): answers 2a (arrival_shifts owner; Device Pack, Library configuration, profile.import) + 3a (13 S125) + Sonnet check (no defect) | agent fix + check | 15-25 min | 8 min | 15:04-15:12 |
 | 2026-12-24 | fix-trial8b-round workflow: F57 (Opus, 12 min: shared Tempo/Double Tap reset holds for the other source; 57B stopped for the user), FCHART (Sonnet, 8 min: 58, 60, 62; 67 not on trial 9), FPAGES (Sonnet, 2 min: 63, 64), each + Sonnet check (no defect) | agent fixes + checks | 10-30 min each | 12 min wall | 15:00-15:12 |
+| 2026-12-24 | NOBANDS-SCOUT (Opus, read-only): the no-bands + grid/snap contract (281 lines), 5 questions | contract scout | 15-25 min | 12 min | 15:09-15:21 |
