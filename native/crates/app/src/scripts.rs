@@ -15,7 +15,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use gremlin_actions::macro_action::{
@@ -100,9 +100,41 @@ enum MacroOp {
 /// The Run's scripts, read by the builder of [`ACTION_TAG`] while the wiring is built.
 static ACTIVE: Mutex<Option<Arc<ScriptRun>>> = Mutex::new(None);
 
-/// Makes `run` the one the wiring builds against; `None` after Stop.
-pub fn set_active(run: Option<Arc<ScriptRun>>) {
-    *lock(&ACTIVE) = run;
+/// How long a Run start waits for another Run's build; its refusal reuses `run_direct`'s words.
+const BUILD_TURN_WAIT: Duration = Duration::from_secs(10);
+
+/// One Run builds against [`ACTIVE`] at a time: engines starting together (the tests) would build
+/// each other's callbacks against the wrong scripts. The program has one engine: never contended.
+static BUILD_TURN: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+/// Makes `run` the one the wiring builds against until the guard drops; waits (bounded) for
+/// another Run's build first, else the Run is refused.
+pub fn activate(run: Arc<ScriptRun>) -> std::result::Result<ActiveRun, String> {
+    let (busy, freed) = &BUILD_TURN;
+    let (mut busy, waited) = freed
+        .wait_timeout_while(lock(busy), BUILD_TURN_WAIT, |busy| *busy)
+        .unwrap_or_else(PoisonError::into_inner);
+    if waited.timed_out() {
+        return Err(format!(
+            "The profile didn't finish its command within {} s.",
+            BUILD_TURN_WAIT.as_secs()
+        ));
+    }
+    *busy = true;
+    *lock(&ACTIVE) = Some(run);
+    Ok(ActiveRun(()))
+}
+
+/// The build's turn; clears [`ACTIVE`] and gives the turn up when dropped.
+pub struct ActiveRun(());
+
+impl Drop for ActiveRun {
+    fn drop(&mut self) {
+        *lock(&ACTIVE) = None;
+        let (busy, freed) = &BUILD_TURN;
+        *lock(busy) = false;
+        freed.notify_one();
+    }
 }
 
 /// Registers the callback action with the factory.

@@ -43,7 +43,7 @@ function topics() {
                     "Right-click a button or key and choose <b>Insert › Logic and Timing › Wait</b>.",
                     "Double-click the Wait box and set the wait time in milliseconds. The smallest time is 10 ms.",
                     "Connect the Wait box's point to the actions that should run after the wait.",
-                    "To repeat, draw a connection from an action after the Wait box back to an earlier box, so the loop goes back through the Wait box. A box can't connect to itself."
+                    "To repeat, connect an action after the Wait box back to an earlier box, so the loop goes back through the Wait box. A box can't connect to itself."
                 ])
                 + _see([
                     "With no loop through it, Wait is a plain delay for what follows. Its <b>Repeat</b> setting is grayed out.",

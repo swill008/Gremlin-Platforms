@@ -169,11 +169,11 @@ impl Engine {
         if !loading.failed.is_empty() {
             return Err(loading.failed.join("\n"));
         }
-        scripts::set_active(Some(Arc::clone(&loading.run)));
+        let active = scripts::activate(Arc::clone(&loading.run))?;
         let built = gremlin_core::trace_response::timed("run.build", || {
             Wiring::build_with_logical_device(&loading.profile, &lock(&self.factory), logical)
         });
-        scripts::set_active(None);
+        drop(active);
         let mut wiring = built.map_err(|e| e.to_string())?;
         marks.mark("profile setup");
         // Status, not a problem: Info, so it is not in a Warning log (`CodeRunner._start`). The
