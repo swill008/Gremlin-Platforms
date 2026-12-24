@@ -149,17 +149,60 @@ fn load_refuses_duplicate_labels_and_uids_and_renumbers_used_numbers() {
         {"type": "button", "id": 3},
         {"type": "button", "id": 1, "label": "Button 3"}
     ]));
-    assert_eq!(kept(&ld), vec![(B, 3), (B, 1), (B, 2), (B, 4)]);
+    // C2 (V2c, flipped from the old program's cascade): the two copies of 3 take numbers no row
+    // of the file has (2, 4), once, and are named; "Button 3" keeps its own number 1, as the
+    // editor's load gives it (logical_rows_expected.json load_dict #0).
+    assert_eq!(kept(&ld), vec![(B, 3), (B, 2), (B, 4), (B, 1)]);
     assert_eq!(ld.by_label("Fire"), Some((B, 3)));
-    assert_eq!(ld.by_label("Button 1"), Some((B, 1)));
+    assert_eq!(ld.by_label("Button 1"), None);
     assert_eq!(ld.by_label("Button 2"), Some((B, 2)));
-    assert_eq!(ld.by_label("Button 3"), Some((B, 4)));
+    assert_eq!(ld.by_label("Button 4"), Some((B, 4)));
+    assert_eq!(ld.by_label("Button 3"), Some((B, 1)));
     assert_eq!(
         warnings,
         vec![
             "Logical Device control Button 3 skipped: An input named Fire already exists. It is kept in the file as it is.",
             "Logical Device control Button 3 skipped: a control with the same uid is already there. It is kept in the file as it is.",
+            "2 Logical Device controls had the same number as others; they were given new numbers and kept: Button 3 is now Button 2, Button 3 is now Button 4.",
         ]
+    );
+}
+
+/// V2c (the lead: "the editor and the Run must never disagree about a control's number"):
+/// Q3c's O2 through both loads of the Logical Device file gives the same number for every
+/// control, and the same renumbered line. Fails on the old Run load: Button 2 moved to 3.
+#[test]
+fn the_editor_and_the_run_give_q3c_o2_the_same_numbers() {
+    let file = crate::pyjson::parse(include_str!(
+        "../../logical_device/testdata/q3c-O2-logical-two-controls-one-number.json"
+    ))
+    .expect("the file reads");
+    let layout = &file["logical-device"];
+    let mut editor = crate::logical_rows::LogicalRows::new(
+        std::sync::Arc::new(|| "fresh".to_owned()),
+        crate::wiring::LogicalValues::default(),
+    );
+    editor.load_dict(layout, false);
+    // Each control by its label: the editor's number, and the Run's.
+    let by_editor: Vec<(String, (InputType, u32))> = editor
+        .ordered()
+        .iter()
+        .map(|r| (r.label.clone(), (r.kind, u32::try_from(r.id).unwrap())))
+        .collect();
+    let (run, run_warnings) = load_rows(layout["controls"].clone());
+    let by_run: Vec<(String, (InputType, u32))> = by_editor
+        .iter()
+        .map(|(label, _)| (label.clone(), run.by_label(label).expect("the Run has it")))
+        .collect();
+    assert_eq!(by_run, by_editor);
+    use InputType::JoystickButton as B;
+    let want = [("Button 1", 1), ("Button 1 copy", 3), ("Button 2", 2)];
+    assert_eq!(by_run, want.map(|(l, n)| (l.to_owned(), (B, n))));
+    assert_eq!(kept(&run).len(), 3);
+    assert_eq!(run_warnings, editor.load_warnings);
+    assert_eq!(
+        run_warnings,
+        ["1 Logical Device control had the same number as another; it was given a new number and kept: Button 1 copy (Button 1 is now Button 3)."]
     );
 }
 
@@ -195,10 +238,16 @@ fn load_skips_unreadable_rows_with_pythons_reasons() {
         ("9", "not a control"),
         ("Hat 1", "label isn't text"),
     ];
-    let want: Vec<String> = expected
+    let mut want: Vec<String> = expected
         .iter()
         .map(|(n, why)| format!("Logical Device control {n} skipped: {why}.{tail}"))
         .collect();
+    // C2 (V2c): the second Axis 2 is named, in the editor's line.
+    want.push(
+        "1 Logical Device control had the same number as another; it was given a new number \
+         and kept: Axis 2 is now Axis 1."
+            .to_owned(),
+    );
     assert_eq!(warnings, want);
 }
 
@@ -210,7 +259,14 @@ fn load_names_a_control_after_the_lowest_free_copy_and_number() {
         {"type": "button", "id": 1},
         {"type": "button", "id": 1, "label": ""}
     ]));
-    assert!(warnings.is_empty());
+    // C2 (V2c): the second Button 1 is named, in the editor's line.
+    assert_eq!(
+        warnings,
+        [
+            "1 Logical Device control had the same number as another; it was given a new number \
+          and kept: Button 1 is now Button 3."
+        ]
+    );
     assert_eq!(kept(&ld), vec![(B, 2), (B, 1), (B, 3)]);
     assert_eq!(ld.by_label("Button 1"), Some((B, 2)));
     assert_eq!(ld.by_label("Button 1 (2)"), Some((B, 1)));

@@ -41,9 +41,10 @@ impl LoadRefusal {
 pub(super) fn load_row(
     row: &serde_json::Value,
     kept: &[LogicalControl],
+    claimed: &[(InputType, i64)],
     labels: &mut HashMap<String, (InputType, u32)>,
     names: &mut HashMap<(InputType, u32), (String, bool)>,
-) -> std::result::Result<LogicalControl, LoadRefusal> {
+) -> std::result::Result<(LogicalControl, Option<String>), LoadRefusal> {
     use serde_json::Value as J;
     let J::Object(entry) = row else {
         return Err(LoadRefusal::Value("not a control"));
@@ -119,16 +120,21 @@ pub(super) fn load_row(
             format!("An input named {label} already exists"),
         )));
     }
-    // A number already used by this type becomes the lowest free one.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let mut id = value as u32;
-    let used = |id: u32| {
-        kept.iter()
-            .any(|c| c.input_type == input_type && c.id == id)
-    };
-    if used(id) {
-        id = (1..).find(|n| !used(*n)).unwrap_or(id);
-    }
+    // The number: the editor's rule, from its one owner (C2), so the two never disagree.
+    #[allow(clippy::cast_possible_truncation)]
+    let own = value as i64;
+    let chosen = crate::logical_rows::number_at_load(
+        input_type,
+        own,
+        |n| {
+            kept.iter()
+                .any(|c| c.input_type == input_type && i64::from(c.id) == n)
+        },
+        claimed,
+    );
+    let moved =
+        (chosen != own).then(|| crate::logical_rows::moved_name(&label, input_type, own, chosen));
+    let id = u32::try_from(chosen).unwrap_or(u32::MAX);
     let label = if label.is_empty() {
         let word = match input_type {
             InputType::JoystickAxis => "Axis",
@@ -158,11 +164,14 @@ pub(super) fn load_row(
             hidden && second,
         ),
     );
-    Ok(LogicalControl {
-        input_type,
-        id,
-        uid,
-    })
+    Ok((
+        LogicalControl {
+            input_type,
+            id,
+            uid,
+        },
+        moved,
+    ))
 }
 
 /// One Logical Device control (`LogicalRows.Input`): its type, number and permanent uid.
@@ -284,20 +293,24 @@ impl LogicalDevice {
     /// The Logical Device from the module file's control rows, one at a time and in order
     /// as `LogicalRows.load_dict` does: a row that can't be read, or
     /// refuses (a label already taken, a uid already there), is skipped and named in the
-    /// returned warnings (also logged, at the `system` target); a number
-    /// already used by that type becomes the lowest free one; no label is "Button 3" with
-    /// the lowest free " (2)", " (3)"...
+    /// returned warnings (also logged, at the `system` target); a number a row kept before
+    /// has takes the editor's number (`logical_rows::number_at_load`, C2), and the ones moved
+    /// are named in one more warning (`logical_rows::renumbered_warning`); no label is
+    /// "Button 3" with the lowest free " (2)", " (3)"...
     pub fn from_rows(rows: &[serde_json::Value]) -> (Self, Vec<String>) {
         let mut controls: Vec<LogicalControl> = Vec::new();
         let mut labels: HashMap<String, (InputType, u32)> = HashMap::new();
         let mut names = HashMap::new();
         let mut warnings = Vec::new();
         let mut kept = Vec::new();
+        let mut moved = Vec::new();
+        let claimed = crate::logical_rows::claimed_numbers(rows);
         for (index, row) in rows.iter().enumerate() {
-            match load_row(row, &controls, &mut labels, &mut names) {
-                Ok(control) => {
+            match load_row(row, &controls, &claimed, &mut labels, &mut names) {
+                Ok((control, line)) => {
                     controls.push(control);
                     kept.push(index);
+                    moved.extend(line);
                 }
                 Err(error) => {
                     use crate::logical_rows::{first_with_uid, same_uid_reason, skipped_line};
@@ -312,6 +325,11 @@ impl LogicalDevice {
                     warnings.push(warning);
                 }
             }
+        }
+        // C2: the controls given a new number, in the editor's one line.
+        if let Some(warning) = crate::logical_rows::renumbered_warning(&moved) {
+            log::warn!(target: "system", "{warning}");
+            warnings.push(warning);
         }
         let ld = Self {
             controls: Arc::new(controls),

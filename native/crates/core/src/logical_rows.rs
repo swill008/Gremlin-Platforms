@@ -135,6 +135,54 @@ pub(crate) fn first_with_uid<'a>(
     })
 }
 
+/// C2's number rule, the ONE owner for both loads of the Logical Device file (the editor's,
+/// [`LogicalRows::load_dict`], and the Run's, `wiring::LogicalDevice::from_rows`), so the two
+/// never disagree about a control's number: a control keeps its own number while no control
+/// kept before it has it (`taken`); else it takes the lowest number no kept control and no
+/// control of the file (`claimed`, [`claimed_numbers`]) has, so no later control moves.
+pub(crate) fn number_at_load(
+    kind: InputType,
+    own: i64,
+    taken: impl Fn(i64) -> bool,
+    claimed: &[(InputType, i64)],
+) -> i64 {
+    if !taken(own) {
+        return own;
+    }
+    (1..)
+        .find(|n| !taken(*n) && !claimed.contains(&(kind, *n)))
+        .unwrap_or(own)
+}
+
+/// Every control's own (type, number) as the file has them, read quietly (no log line):
+/// what [`number_at_load`] keeps free.
+pub(crate) fn claimed_numbers(controls: &[Value]) -> Vec<(InputType, i64)> {
+    let _quiet = crate::error::Quiet::enter();
+    controls
+        .iter()
+        .filter_map(|entry| LogicalRows::read_control(entry).ok())
+        .map(|read| (read.kind, read.id))
+        .collect()
+}
+
+/// How the load warning names a control given a new number: "<label> (Button 1 is now
+/// Button 3)", or "Button 1 is now Button 3" when the file gave it no label.
+pub(crate) fn moved_name(label: &str, kind: InputType, from: i64, to: i64) -> String {
+    let kind = kind_title(kind);
+    let moved = format!("{kind} {from} is now {kind} {to}");
+    if label.is_empty() {
+        moved
+    } else {
+        format!("{label} ({moved})")
+    }
+}
+
+/// The one load warning for the controls both loads gave a new number (C2), in the shared
+/// form [`crate::osc_rows::renumbered_line`].
+pub(crate) fn renumbered_warning(moved: &[String]) -> Option<String> {
+    crate::osc_rows::renumbered_line("Logical Device control", "Logical Device controls", moved)
+}
+
 /// `InputType.to_string(kind).capitalize()`.
 fn kind_title(kind: InputType) -> &'static str {
     match kind {
@@ -1053,14 +1101,7 @@ impl LogicalRows {
             Some(Value::Array(items)) => items,
             _ => &[],
         };
-        let claimed: Vec<(InputType, i64)> = {
-            let _quiet = crate::error::Quiet::enter();
-            controls
-                .iter()
-                .filter_map(|entry| Self::read_control(entry).ok())
-                .map(|read| (read.kind, read.id))
-                .collect()
-        };
+        let claimed = claimed_numbers(controls);
         let mut skipped = Vec::new();
         let mut warnings = Vec::new();
         let mut moved = Vec::new();
@@ -1083,11 +1124,7 @@ impl LogicalRows {
                 }
             }
         }
-        warnings.extend(crate::osc_rows::renumbered_line(
-            "Logical Device control",
-            "Logical Device controls",
-            &moved,
-        ));
+        warnings.extend(renumbered_warning(&moved));
         self.unreadable = if keep_unreadable { held } else { skipped };
         self.load_warnings = warnings;
         self.mark_saved();
@@ -1105,15 +1142,12 @@ impl LogicalRows {
         if !read.uid.is_empty() && self.by_uid(&read.uid).is_some() {
             return Err(LoadFail::SameUid(read.uid));
         }
-        let taken =
-            |rows: &Self, n: i64| rows.inputs.iter().any(|r| r.kind == read.kind && r.id == n);
-        let id = if taken(self, read.id) {
-            (1..)
-                .find(|n| !taken(self, *n) && !claimed.contains(&(read.kind, *n)))
-                .unwrap_or(read.id)
-        } else {
-            read.id
-        };
+        let id = number_at_load(
+            read.kind,
+            read.id,
+            |n| self.inputs.iter().any(|r| r.kind == read.kind && r.id == n),
+            claimed,
+        );
         let made = self
             .create(
                 read.kind,
@@ -1129,15 +1163,7 @@ impl LogicalRows {
             })?;
         let show = read.hidden && !made.second_name().is_empty();
         let _ = self.set_hide_system(Ref::Ident(made.ident()), show);
-        Ok((id != read.id).then(|| {
-            let kind = kind_title(made.kind);
-            let moved = format!("{kind} {} is now {kind} {id}", read.id);
-            if read.label.is_empty() {
-                moved
-            } else {
-                format!("{} ({moved})", made.label)
-            }
-        }))
+        Ok((id != read.id).then(|| moved_name(&read.label, made.kind, read.id, id)))
     }
 
     /// `_load_entry`'s reading half: the control's type, number and texts, as the file has
