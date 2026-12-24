@@ -84,3 +84,11 @@ def test_no_help_text_says_add_action_or_flow_window(qapp: QtCore.QCoreApplicati
     stale = re.findall(r"Add Action(?! Menu)", text)
     assert not stale, f"{len(stale)} Help lines still say Add Action"
     assert not re.search(r"flow window", text, re.IGNORECASE)
+
+
+def test_wait_topic_never_loops_a_box_into_itself(qapp: QtCore.QCoreApplication) -> None:
+    """16 S7: a box can't connect to itself, so a loop goes back through the Wait box to an
+    earlier box; the Wait topic must not say it can loop to itself."""
+    topic = next(t for t in help_book.load()[1] if t["id"] == "device-bindings-actions-wait")
+    assert "Wait box itself" not in topic["body"]
+    assert "back through the Wait box" in topic["body"]
