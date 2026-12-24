@@ -87,9 +87,15 @@ fn an_axis_as_button_shows_its_range_and_direction() {
         item: ItemRef::Input(InputKey::new(PAD, InputType::JoystickAxis, 1, "Default")),
         root: AXIS_START.to_owned(),
     };
-    VirtualButton::new(at).set_lower_limit(&*w.port, -0.8).unwrap();
+    VirtualButton::new(at)
+        .set_lower_limit(&*w.port, -0.8)
+        .unwrap();
     let (_, written) = start(&w.profile().inputs, AXIS_START);
-    assert_eq!(Some(mine), written.virtual_button, "the same element as the window's write");
+    assert_eq!(
+        Some(mine),
+        written.virtual_button,
+        "the same element as the window's write"
+    );
     assert_eq!(edits.behavior, None);
     assert_eq!(edits.note, None);
 

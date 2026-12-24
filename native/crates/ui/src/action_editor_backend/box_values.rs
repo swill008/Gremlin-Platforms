@@ -238,7 +238,11 @@ pub fn shared_of(kind: &str, key: &str) -> Option<SharedItem> {
 /// The box's own shared item for its value `key`, with the item's shown name (3.7), on top of [`shared_of`]: a Send
 /// OSC box's target (by id), the Logical Device input a box sends to (by uid), Change Mode's mode. None for a value
 /// of the box's own, Reply to sender, or an item the box names that isn't there.
-pub fn shared_item_of(action: &Element, key: &str, facts: &ValueFacts) -> Option<(SharedRef, String)> {
+pub fn shared_item_of(
+    action: &Element,
+    key: &str,
+    facts: &ValueFacts,
+) -> Option<(SharedRef, String)> {
     match shared_of(action.attribute("type").unwrap_or_default(), key)? {
         SharedItem::OscTarget => osc::shared_target(action, facts),
         SharedItem::LogicalInput => logical::shared_input(action, facts),
@@ -364,10 +368,7 @@ pub fn number_of(editor: &ValueEditor, text: &str) -> Result<f64, String> {
         return Err("This value is not a number.".to_owned());
     };
     let trimmed = text.trim();
-    let bare = trimmed
-        .strip_suffix(unit.trim())
-        .unwrap_or(trimmed)
-        .trim();
+    let bare = trimmed.strip_suffix(unit.trim()).unwrap_or(trimmed).trim();
     let shown: f64 = bare.parse().map_err(|_| {
         let digits = usize::from(*decimals);
         format!(

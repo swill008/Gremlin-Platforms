@@ -87,7 +87,14 @@ pub(super) fn segments(values: &[BoxValue], action: &Element, facts: &ValueFacts
     }
     if let Some(v) = value(values, "values") {
         let text = values_text(&state);
-        out.push(Seg::of(v, if text.is_empty() { v.label.to_owned() } else { text }));
+        out.push(Seg::of(
+            v,
+            if text.is_empty() {
+                v.label.to_owned()
+            } else {
+                text
+            },
+        ));
     }
     if let (Some(min), Some(max)) = (value(values, "min"), value(values, "max")) {
         out.push(Seg::of(min, number_text(&min.editor, state.input_min)));
@@ -188,14 +195,23 @@ pub(super) fn write(cx: &CallCx<'_>, value: &BoxValue, to: &Value) -> Result<(),
 
 /// The Send OSC box's "host:port" (C-2) checked by Module Setup's own check, with the target's own name and id and
 /// every reader's list (3.7): split at its last ":", a missing port is the port's sentence.
-pub(super) fn check_address(id: &str, text: &str, facts: &ValueFacts) -> Result<SharedEdit, String> {
+pub(super) fn check_address(
+    id: &str,
+    text: &str,
+    facts: &ValueFacts,
+) -> Result<SharedEdit, String> {
     let Some(target) = facts.osc_targets.iter().find(|t| doc_text(t, "id") == id) else {
         return Err(format!("OSC target {id} is not Found."));
     };
     let typed = text.trim();
     let (host, port) = typed.rsplit_once(':').unwrap_or((typed, ""));
-    let (_, host, port) =
-        check_target(&doc_text(target, "name"), host, port, &facts.osc_targets, id)?;
+    let (_, host, port) = check_target(
+        &doc_text(target, "name"),
+        host,
+        port,
+        &facts.osc_targets,
+        id,
+    )?;
     Ok(SharedEdit::OscTargetAddress {
         id: id.to_owned(),
         host,

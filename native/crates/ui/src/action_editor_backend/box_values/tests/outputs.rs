@@ -11,7 +11,9 @@ use gremlin_core::binding_summary::action_destination;
 use gremlin_core::health::used_twice::UsedTwice;
 
 use super::super::{Choice, ChoiceState, ValueFacts, JOINER};
-use super::{action, button_input, facts_of, profile_text, row, text_lines, vjoy, world, PAD, STICK};
+use super::{
+    action, button_input, facts_of, profile_text, row, text_lines, vjoy, world, PAD, STICK,
+};
 
 const BOX: &str = "b0000000-0000-4000-8000-000000000001";
 const START: &str = "a0000000-0000-4000-8000-000000000001";
@@ -27,7 +29,11 @@ fn text() -> String {
             ("bool", "button-inverted", "False"),
         ],
     );
-    profile_text(&map, &button_input(PAD, 1, START, BOX), &["Default", "Combat"])
+    profile_text(
+        &map,
+        &button_input(PAD, 1, START, BOX),
+        &["Default", "Combat"],
+    )
 }
 
 /// The box's own row (Pad · Button 1 in Default) and `others` sending to vJoy 1 Button `button` in `mode`.
@@ -36,7 +42,13 @@ fn sent(facts: &mut ValueFacts, button: i64, mode: &str, others: &[(&str, &str, 
     let mut group = vec![0];
     for (guid, name, input) in others {
         group.push(rows.len());
-        rows.push(row(guid, name, *input, mode, "b0000000-0000-4000-8000-0000000000ff"));
+        rows.push(row(
+            guid,
+            name,
+            *input,
+            mode,
+            "b0000000-0000-4000-8000-0000000000ff",
+        ));
     }
     facts.rows = rows;
     facts.in_use = Arc::new(vec![UsedTwice {
@@ -50,7 +62,8 @@ fn sent(facts: &mut ValueFacts, button: i64, mode: &str, others: &[(&str, &str, 
 fn list(facts: &ValueFacts) -> Vec<Choice> {
     let w = world(&text());
     let h = w.editor(BOX);
-    w.on(h, |cx| cx.backend.value_choices(cx, "output", facts)).unwrap()
+    w.on(h, |cx| cx.backend.value_choices(cx, "output", facts))
+        .unwrap()
 }
 
 fn state(list: &[Choice], n: i64) -> ChoiceState {
@@ -85,7 +98,8 @@ fn the_vjoy_list_has_normal_used_and_not_claimed_rows() {
             format!("vJoy 1 Button {n} isn't claimed. Claim it in Output Module Setup first.")
         );
     }
-    let ticked: Vec<&serde_json::Value> = rows.iter().filter(|c| c.ticked).map(|c| &c.value).collect();
+    let ticked: Vec<&serde_json::Value> =
+        rows.iter().filter(|c| c.ticked).map(|c| &c.value).collect();
     assert_eq!(ticked, [&json!(4)]);
 }
 
@@ -116,7 +130,9 @@ fn a_not_claimed_output_is_refused() {
     let h = w.editor(BOX);
     let before = w.draft(h);
     let refused = w
-        .on(h, |cx| cx.backend.set_value(cx, "output", &json!(7), &facts))
+        .on(h, |cx| {
+            cx.backend.set_value(cx, "output", &json!(7), &facts)
+        })
         .unwrap_err();
     assert!(
         refused
@@ -125,10 +141,15 @@ fn a_not_claimed_output_is_refused() {
         "{refused}"
     );
     assert_eq!(w.draft(h), before, "nothing written");
-    w.on(h, |cx| cx.backend.set_value(cx, "output", &json!(5), &facts))
-        .unwrap();
+    w.on(h, |cx| {
+        cx.backend.set_value(cx, "output", &json!(5), &facts)
+    })
+    .unwrap();
     let profile = w.profile();
-    assert_eq!(text_lines(&w.draft(h), &facts, &profile), ["vJoy 1 · Button 5"]);
+    assert_eq!(
+        text_lines(&w.draft(h), &facts, &profile),
+        ["vJoy 1 · Button 5"]
+    );
 }
 
 /// The note and the tooltip name each other control as "<device> · <control>" (round 3 ruling 3), two joined with
@@ -140,12 +161,20 @@ fn the_used_note_names_device_and_control() {
         &mut facts,
         2,
         "Default",
-        &[(STICK, "Test Stick", 3), ("33333333-3333-4333-8333-333333333333", "Throttle", 1)],
+        &[
+            (STICK, "Test Stick", 3),
+            ("33333333-3333-4333-8333-333333333333", "Throttle", 1),
+        ],
     );
     let rows = list(&facts);
     let used = rows.iter().find(|c| c.value == json!(2)).unwrap();
-    assert_eq!(used.note, "used by Test Stick · Button 3 and Throttle · Button 1");
-    assert!(used.tip.contains("is used by Test Stick · Button 3 and Throttle · Button 1."));
+    assert_eq!(
+        used.note,
+        "used by Test Stick · Button 3 and Throttle · Button 1"
+    );
+    assert!(used
+        .tip
+        .contains("is used by Test Stick · Button 3 and Throttle · Button 1."));
 }
 
 /// For every output kind, the box's joined first line is the row chips' destination (`summarize_action`'s
@@ -168,12 +197,18 @@ fn the_words_are_the_row_chips_words() {
         action(
             "b0000000-0000-4000-8000-000000000012",
             "map-to-xbox",
-            &[("int", "xbox-device-id", "2"), ("string", "xbox-target", "a")],
+            &[
+                ("int", "xbox-device-id", "2"),
+                ("string", "xbox-target", "a"),
+            ],
         ),
         action(
             "b0000000-0000-4000-8000-000000000013",
             "map-to-mouse",
-            &[("string", "mode", "Button"), ("string", "button", "Wheel Up")],
+            &[
+                ("string", "mode", "Button"),
+                ("string", "button", "Wheel Up"),
+            ],
         ),
     ];
     let w = world(&profile_text(&boxes.concat(), "", &["Default"]));

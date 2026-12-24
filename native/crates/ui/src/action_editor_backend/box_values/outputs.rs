@@ -174,7 +174,11 @@ fn control_key(row: &Row) -> (String, String, String) {
 /// owner; this only reads them (6.2).
 /// A vJoy output as Health's Used twice names it (`health::declared`'s shape: the type by name).
 fn used_target(device: i64, input_type: InputType, id: i64) -> Target {
-    Target::Vjoy(device, references::type_name(references::type_number(input_type)), id)
+    Target::Vjoy(
+        device,
+        references::type_name(references::type_number(input_type)),
+        id,
+    )
 }
 
 pub(super) fn used_by(facts: &ValueFacts, box_id: &str, target: &Target) -> Vec<String> {

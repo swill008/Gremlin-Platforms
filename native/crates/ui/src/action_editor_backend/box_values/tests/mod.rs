@@ -100,7 +100,10 @@ impl UsageFacts for Known {
 }
 
 /// vJoy 1 with the driver's buttons `driver` and the module's claim `claimed`.
-pub(super) fn vjoy(driver: std::ops::RangeInclusive<u32>, claimed: std::ops::RangeInclusive<u32>) -> Known {
+pub(super) fn vjoy(
+    driver: std::ops::RangeInclusive<u32>,
+    claimed: std::ops::RangeInclusive<u32>,
+) -> Known {
     let claim = Claim {
         buttons: claimed.collect(),
         ..Claim::default()
@@ -228,8 +231,14 @@ impl World {
         self.backend.open_box_editor(draft).expect("an editor")
     }
 
-    pub fn on<T>(&self, handle: Handle, f: impl FnOnce(&CallCx<'_>) -> Result<T, EditorError>) -> Result<T, EditorError> {
-        self.backend.on_editor(handle, f).map(|answer| answer.expect("the draft is open"))
+    pub fn on<T>(
+        &self,
+        handle: Handle,
+        f: impl FnOnce(&CallCx<'_>) -> Result<T, EditorError>,
+    ) -> Result<T, EditorError> {
+        self.backend
+            .on_editor(handle, f)
+            .map(|answer| answer.expect("the draft is open"))
     }
 
     /// The draft's settings now.

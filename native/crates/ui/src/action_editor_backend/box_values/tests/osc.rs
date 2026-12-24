@@ -104,12 +104,20 @@ fn the_address_and_range_write_through_the_forms_write() {
     let h = w.editor(BOX);
     w.on(h, |cx| cx.backend.set_value(cx, "max", &json!(0.5), &facts))
         .unwrap();
-    w.on(h, |cx| cx.backend.set_value(cx, "address", &json!("/mixer/fader2"), &facts))
-        .unwrap();
+    w.on(h, |cx| {
+        cx.backend
+            .set_value(cx, "address", &json!("/mixer/fader2"), &facts)
+    })
+    .unwrap();
     assert_eq!(
         w.lines(h, &facts)[1..],
         ["/mixer/fader2", "Input value · 0.00 \u{2013} 0.50"]
     );
-    let bad = w.on(h, |cx| Ok(cx.backend.check_value(cx, "address", "mixer"))).unwrap();
-    assert!(bad.is_err(), "the form's addressError refuses an address with no '/'");
+    let bad = w
+        .on(h, |cx| Ok(cx.backend.check_value(cx, "address", "mixer")))
+        .unwrap();
+    assert!(
+        bad.is_err(),
+        "the form's addressError refuses an address with no '/'"
+    );
 }

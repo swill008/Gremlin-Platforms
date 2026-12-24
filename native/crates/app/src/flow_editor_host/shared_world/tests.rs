@@ -293,7 +293,10 @@ fn the_restore_is_the_insert_worlds_so_a_redos_note_reaches_it() {
     restore(&json!({"logical": {"made-by-the-insert": made}}));
     let note = outside.take_note();
     let taken = format!("{} was taken", first.label);
-    assert!(note.as_deref().is_some_and(|n| n.contains(&taken)), "{note:?}");
+    assert!(
+        note.as_deref().is_some_and(|n| n.contains(&taken)),
+        "{note:?}"
+    );
     world.finish();
 }
 

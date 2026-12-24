@@ -187,20 +187,31 @@ fn hat_words(direction: HatDirection) -> String {
 /// The control box's value lines, after today's first line (question 5 a).
 pub fn control_lines(input: &Input, binding: &Binding) -> Vec<Vec<ValuePart>> {
     let shown = shown_keys(input, binding);
-    let button = binding.virtual_button.clone().unwrap_or_else(|| Element::new("virtual-button"));
+    let button = binding
+        .virtual_button
+        .clone()
+        .unwrap_or_else(|| Element::new("virtual-button"));
     let mut segs = Vec::new();
     for v in CONTROL_VALUES.iter().filter(|v| shown.contains(&v.key)) {
         let seg = match v.key {
             "treat_as" => Some(Seg::of(v, type_word(behavior(input, binding))).after("Treat as ")),
-            "between_low" => Some(Seg::of(v, number_text(&v.editor, child_float(&button, "lower-limit")))),
-            "between_high" => {
-                Some(Seg::of(v, number_text(&v.editor, child_float(&button, "upper-limit"))).after(" to "))
-            }
+            "between_low" => Some(Seg::of(
+                v,
+                number_text(&v.editor, child_float(&button, "lower-limit")),
+            )),
+            "between_high" => Some(
+                Seg::of(
+                    v,
+                    number_text(&v.editor, child_float(&button, "upper-limit")),
+                )
+                .after(" to "),
+            ),
             "entered_from" => {
                 Some(Seg::of(v, direction_words(direction_of(&button))).after(" \u{b7} from "))
             }
             "hat_directions" => {
-                let words: Vec<String> = hat_directions(&button).into_iter().map(hat_words).collect();
+                let words: Vec<String> =
+                    hat_directions(&button).into_iter().map(hat_words).collect();
                 let text = if words.is_empty() {
                     v.label.to_owned()
                 } else {
@@ -291,7 +302,9 @@ pub fn control_write(
                 .as_str()
                 .and_then(|name| InputType::from_name(name).ok())
                 .filter(|kind| [input_type(input), InputType::JoystickButton].contains(kind))
-                .ok_or_else(|| EditorError::BadValue(format!("{to} is not how this control can be treated")))?;
+                .ok_or_else(|| {
+                    EditorError::BadValue(format!("{to} is not how this control can be treated"))
+                })?;
             edits.behavior = Some(kind);
         }
         "between_low" => {

@@ -101,11 +101,27 @@ fn activation_is_a_value_or_mixed() {
     let env = env();
     let mut ed = editor(&env);
     let same = parsed(&ed.boxes_edit(&["osc1".to_owned(), "osc2".to_owned()]));
-    assert_eq!(same["activation"]["press"], json!({ "value": true }), "{same}");
-    assert_eq!(same["activation"]["release"], json!({ "value": true }), "{same}");
+    assert_eq!(
+        same["activation"]["press"],
+        json!({ "value": true }),
+        "{same}"
+    );
+    assert_eq!(
+        same["activation"]["release"],
+        json!({ "value": true }),
+        "{same}"
+    );
     ed.closing();
     let differ = parsed(&ed.boxes_edit(&["osc1".to_owned(), "cm1".to_owned()]));
-    assert_eq!(differ["activation"]["press"], json!({ "value": true }), "{differ}");
-    assert_eq!(differ["activation"]["release"], json!({ "mixed": true }), "{differ}");
+    assert_eq!(
+        differ["activation"]["press"],
+        json!({ "value": true }),
+        "{differ}"
+    );
+    assert_eq!(
+        differ["activation"]["release"],
+        json!({ "mixed": true }),
+        "{differ}"
+    );
     ed.closing();
 }

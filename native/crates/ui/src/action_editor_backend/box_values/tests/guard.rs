@@ -19,12 +19,36 @@ use crate::profile_qml::with_open;
 /// Values a new box of its kind doesn't show, each with why (16 S67: only what applies now). A key not here must be
 /// on the new box's lines.
 const NOT_ON_A_NEW_BOX: &[(&str, &str, &str)] = &[
-    ("wait", "repeat_count", "a new Wait holds, it doesn't repeat by count"),
-    ("map-to-mouse", "speeds", "a new Map to Mouse sends a button"),
-    ("condition", "operator", "a new Condition has fewer than 2 tests"),
-    ("send-osc", "target_address", "a new Send OSC replies to the sender, which has no address"),
-    ("send-osc", "address", "a new Send OSC has no address: an empty text isn't drawn"),
-    ("map-to-logical-device", "name", "a new input has no name of its own"),
+    (
+        "wait",
+        "repeat_count",
+        "a new Wait holds, it doesn't repeat by count",
+    ),
+    (
+        "map-to-mouse",
+        "speeds",
+        "a new Map to Mouse sends a button",
+    ),
+    (
+        "condition",
+        "operator",
+        "a new Condition has fewer than 2 tests",
+    ),
+    (
+        "send-osc",
+        "target_address",
+        "a new Send OSC replies to the sender, which has no address",
+    ),
+    (
+        "send-osc",
+        "address",
+        "a new Send OSC has no address: an empty text isn't drawn",
+    ),
+    (
+        "map-to-logical-device",
+        "name",
+        "a new input has no name of its own",
+    ),
     ("description", "description", "a new Description is empty"),
     ("run-command", "executable", "a new Run Command is empty"),
     ("run-command", "arguments", "a new Run Command is empty"),
@@ -44,23 +68,28 @@ fn listed(list: &[(&str, &str, &str)], tag: &str, key: &str) -> bool {
 
 fn facts() -> ValueFacts {
     let mut facts = facts_of(vjoy(1..=8, 1..=8));
-    facts.osc_targets = vec![json!({"id": "t1", "name": "Mixer", "host": "192.168.1.20", "port": 9000})
-        .as_object()
-        .cloned()
-        .unwrap()];
-    facts.logical = [(InputType::JoystickButton, 1), (InputType::JoystickButton, 2)]
-        .into_iter()
-        .chain([(InputType::JoystickAxis, 1), (InputType::JoystickHat, 1)])
-        .map(|(kind, id)| LogicalRow {
-            kind,
-            id,
-            label: String::new(),
-            uid: format!("u-{}-{id}", kind.name()),
-            user_label: String::new(),
-            group: String::new(),
-            hide_system: false,
-        })
-        .collect();
+    facts.osc_targets = vec![
+        json!({"id": "t1", "name": "Mixer", "host": "192.168.1.20", "port": 9000})
+            .as_object()
+            .cloned()
+            .unwrap(),
+    ];
+    facts.logical = [
+        (InputType::JoystickButton, 1),
+        (InputType::JoystickButton, 2),
+    ]
+    .into_iter()
+    .chain([(InputType::JoystickAxis, 1), (InputType::JoystickHat, 1)])
+    .map(|(kind, id)| LogicalRow {
+        kind,
+        id,
+        label: String::new(),
+        uid: format!("u-{}-{id}", kind.name()),
+        user_label: String::new(),
+        group: String::new(),
+        hide_system: false,
+    })
+    .collect();
     facts
 }
 
@@ -83,7 +112,14 @@ fn keys_on(action: &Element, facts: &ValueFacts, w: &World) -> Vec<(&'static str
 
 /// A value to write: a list's first other choice (the ticked one when it has no other), the low end plus one step,
 /// a text.
-fn new_value(w: &World, handle: Handle, tag: &str, key: &str, editor: ValueEditor, facts: &ValueFacts) -> Value {
+fn new_value(
+    w: &World,
+    handle: Handle,
+    tag: &str,
+    key: &str,
+    editor: ValueEditor,
+    facts: &ValueFacts,
+) -> Value {
     match editor {
         ValueEditor::List => {
             let list = w
@@ -98,7 +134,13 @@ fn new_value(w: &World, handle: Handle, tag: &str, key: &str, editor: ValueEdito
             pick.value.clone()
         }
         // In the shown units, as the box's field holds them (S2).
-        ValueEditor::Number { step, min, max, scale, .. } => json!((min + step).min(max) * scale),
+        ValueEditor::Number {
+            step,
+            min,
+            max,
+            scale,
+            ..
+        } => json!((min + step).min(max) * scale),
         _ => json!(edited(key)),
     }
 }
@@ -130,14 +172,21 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
         let input = if action_registry::accepts(d.tag, InputType::JoystickButton) {
             InputType::JoystickButton
         } else {
-            d.inputs.first().copied().unwrap_or(InputType::JoystickButton)
+            d.inputs
+                .first()
+                .copied()
+                .unwrap_or(InputType::JoystickButton)
         };
         let id = with_open(&*w.port, |m| m.create_action(d.tag, input, &env))
             .flatten()
             .unwrap_or_else(|| panic!("{}: a new box", d.tag));
         let saved = w.saved(&id);
         let on_new = keys_on(&saved, &facts, &w);
-        assert!(!declared(d.tag).is_empty(), "{}: every kind declares a value", d.tag);
+        assert!(
+            !declared(d.tag).is_empty(),
+            "{}: every kind declares a value",
+            d.tag
+        );
         for value in declared(d.tag) {
             let shown = on_new.iter().any(|(k, _)| *k == value.key);
             assert!(
@@ -156,18 +205,28 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
             }
             let handle = w.editor(&id);
             let to = new_value(&w, handle, d.tag, value.key, value.editor, &facts);
-            w.on(handle, |cx| cx.backend.set_value(cx, value.key, &to, &facts))
-                .unwrap_or_else(|e| panic!("{} {} = {to}: {e}", d.tag, value.key));
+            w.on(handle, |cx| {
+                cx.backend.set_value(cx, value.key, &to, &facts)
+            })
+            .unwrap_or_else(|e| panic!("{} {} = {to}: {e}", d.tag, value.key));
             let after = keys_on(&w.draft(handle), &facts, &w);
             let text = after
                 .iter()
                 .find(|(k, _)| *k == value.key)
                 .map(|(_, t)| t.clone())
-                .unwrap_or_else(|| panic!("{} {}: shown after its write {after:?}", d.tag, value.key));
+                .unwrap_or_else(|| {
+                    panic!("{} {}: shown after its write {after:?}", d.tag, value.key)
+                });
             match value.editor {
                 ValueEditor::Number { scale, .. } => {
                     let n = to.as_f64().unwrap() / scale;
-                    assert_eq!(text, super::super::number_text(&value.editor, n), "{} {}", d.tag, value.key);
+                    assert_eq!(
+                        text,
+                        super::super::number_text(&value.editor, n),
+                        "{} {}",
+                        d.tag,
+                        value.key
+                    );
                 }
                 ValueEditor::Text => assert_eq!(text, edited(value.key), "{} {}", d.tag, value.key),
                 _ => {
@@ -175,7 +234,13 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
                         .on(handle, |cx| cx.backend.value_choices(cx, value.key, &facts))
                         .unwrap();
                     let ticked = list.iter().find(|c| c.ticked).map(|c| c.value.clone());
-                    assert_eq!(ticked, Some(to.clone()), "{} {}: the pick is ticked", d.tag, value.key);
+                    assert_eq!(
+                        ticked,
+                        Some(to.clone()),
+                        "{} {}: the pick is ticked",
+                        d.tag,
+                        value.key
+                    );
                 }
             }
             let draft = w.backend.record(handle).and_then(|r| r.draft()).unwrap();
@@ -189,8 +254,14 @@ fn every_declared_value_is_read_and_written_by_its_kind() {
 /// box's own value and an unknown kind or key answer None. Fails on the old code: no `shared_of`.
 #[test]
 fn shared_of_reads_the_declared_shared_item() {
-    assert_eq!(shared_of("send-osc", "target_address"), Some(SharedItem::OscTarget));
-    assert_eq!(shared_of("map-to-logical-device", "name"), Some(SharedItem::LogicalInput));
+    assert_eq!(
+        shared_of("send-osc", "target_address"),
+        Some(SharedItem::OscTarget)
+    );
+    assert_eq!(
+        shared_of("map-to-logical-device", "name"),
+        Some(SharedItem::LogicalInput)
+    );
     assert_eq!(shared_of("change-mode", "target"), Some(SharedItem::Mode));
     assert_eq!(shared_of("send-osc", "address"), None);
     assert_eq!(shared_of("send-osc", "nothing"), None);

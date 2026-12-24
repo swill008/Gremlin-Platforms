@@ -75,7 +75,10 @@ pub(super) fn segments(
         let modes = target_modes(action);
         for v in values {
             match v.key {
-                "change_type" => out.push(Seg::of(v, table::list_text("change-mode", v.key, &json!(kind)))),
+                "change_type" => out.push(Seg::of(
+                    v,
+                    table::list_text("change-mode", v.key, &json!(kind)),
+                )),
                 "target" if !modes.is_empty() => {
                     // "Switch to Combat"; a Cycle names its modes after the type.
                     let word = if kind == "Cycle" { " " } else { " to " };
@@ -135,9 +138,8 @@ pub(super) fn choices(cx: &CallCx<'_>, value: &BoxValue) -> Result<Vec<Choice>, 
             Ok(out)
         }
         ("condition", "operator") => {
-            let now = cx.with_settings(|_, a| {
-                Ok(read_string(a, "logical-operator").unwrap_or_default())
-            })?;
+            let now = cx
+                .with_settings(|_, a| Ok(read_string(a, "logical-operator").unwrap_or_default()))?;
             Ok(["all", "any"]
                 .into_iter()
                 .map(|stored| {
@@ -169,9 +171,7 @@ pub(super) fn write(
             }
             let mut values = Map::new();
             values.insert("target_modes".to_owned(), json!([name]));
-            backend
-                .simple_write(cx.record.handle, &values)
-                .map(|_| ())
+            backend.simple_write(cx.record.handle, &values).map(|_| ())
         }
         ("condition", "operator") => {
             let n = match to.as_str() {

@@ -186,7 +186,8 @@ pub mod qobject {
         #[qinvokable]
         fn value_choices(self: &FlowEditor, id: &QString, value: &QString) -> QString;
         #[qinvokable]
-        fn value_check(self: &FlowEditor, id: &QString, value: &QString, text: &QString) -> QString;
+        fn value_check(self: &FlowEditor, id: &QString, value: &QString, text: &QString)
+            -> QString;
         #[qinvokable]
         fn value_set(
             self: Pin<&mut FlowEditor>,

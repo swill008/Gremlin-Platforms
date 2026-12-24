@@ -26,7 +26,9 @@ fn the_mode_list_ends_with_new_mode() {
     let facts = ValueFacts::default();
     let h = w.editor(BOX);
     assert_eq!(w.lines(h, &facts), ["Switch to Combat"]);
-    let list = w.on(h, |cx| cx.backend.value_choices(cx, "target", &facts)).unwrap();
+    let list = w
+        .on(h, |cx| cx.backend.value_choices(cx, "target", &facts))
+        .unwrap();
     let rows: Vec<(&str, bool, ChoiceState)> = list
         .iter()
         .map(|c| (c.text.as_str(), c.ticked, c.state))
@@ -40,10 +42,18 @@ fn the_mode_list_ends_with_new_mode() {
         ]
     );
     assert_eq!(list[2].value, Value::Null);
-    w.on(h, |cx| cx.backend.set_value(cx, "target", &json!("Default"), &facts))
-        .unwrap();
+    w.on(h, |cx| {
+        cx.backend
+            .set_value(cx, "target", &json!("Default"), &facts)
+    })
+    .unwrap();
     assert_eq!(w.lines(h, &facts), ["Switch to Default"]);
     assert!(w
-        .on(h, |cx| cx.backend.set_value(cx, "target", &json!("Patrol"), &facts))
+        .on(h, |cx| cx.backend.set_value(
+            cx,
+            "target",
+            &json!("Patrol"),
+            &facts
+        ))
         .is_err());
 }

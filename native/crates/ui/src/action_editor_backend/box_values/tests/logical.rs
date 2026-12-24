@@ -60,7 +60,9 @@ fn the_input_list_is_the_boxs_kind_only() {
     let facts = facts();
     let h = w.editor(BOX);
     assert_eq!(w.lines(h, &facts), ["Button 1 · Gear lever"]);
-    let list = w.on(h, |cx| cx.backend.value_choices(cx, "input", &facts)).unwrap();
+    let list = w
+        .on(h, |cx| cx.backend.value_choices(cx, "input", &facts))
+        .unwrap();
     let rows: Vec<(String, bool)> = list.iter().map(|c| (c.text.clone(), c.ticked)).collect();
     assert_eq!(
         rows,
@@ -74,6 +76,11 @@ fn the_input_list_is_the_boxs_kind_only() {
     assert_eq!(w.lines(h, &facts), ["Button 2"]);
     // The name is shared: it is not a box setting.
     assert!(w
-        .on(h, |cx| cx.backend.set_value(cx, "name", &json!("Brakes"), &facts))
+        .on(h, |cx| cx.backend.set_value(
+            cx,
+            "name",
+            &json!("Brakes"),
+            &facts
+        ))
         .is_err());
 }

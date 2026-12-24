@@ -41,11 +41,18 @@ fn a_number_value_writes_through_the_cards_own_write() {
     let facts = ValueFacts::default();
     let tempo = w.editor(TEMPO);
     assert_eq!(w.lines(tempo, &facts), ["250 ms · release"]);
-    let to = w.on(tempo, |cx| Ok(cx.backend.check_value(cx, "threshold", "300 ms"))).unwrap();
+    let to = w
+        .on(tempo, |cx| {
+            Ok(cx.backend.check_value(cx, "threshold", "300 ms"))
+        })
+        .unwrap();
     assert_eq!(to, Ok(json!(0.3)));
     // The typed text as shown goes to `set_value` itself: "300 ms" stores 0.3 seconds.
-    w.on(tempo, |cx| cx.backend.set_value(cx, "threshold", &json!("300 ms"), &facts))
-        .unwrap();
+    w.on(tempo, |cx| {
+        cx.backend
+            .set_value(cx, "threshold", &json!("300 ms"), &facts)
+    })
+    .unwrap();
     assert_eq!(w.lines(tempo, &facts), ["300 ms · release"]);
     let by_value = et_tostring(&w.draft(tempo));
     let other = world(&boxes());
@@ -54,14 +61,27 @@ fn a_number_value_writes_through_the_cards_own_write() {
         .backend
         .simple_write(window, &values(&[("threshold", json!(0.3))]))
         .unwrap();
-    assert_eq!(by_value, et_tostring(&other.draft(window)), "the same XML as the window's write");
+    assert_eq!(
+        by_value,
+        et_tostring(&other.draft(window)),
+        "the same XML as the window's write"
+    );
 
     let wait = w.editor(WAIT);
-    assert_eq!(w.lines(wait, &facts), ["200 ms · Hold"], "Rounds only when it repeats by count");
-    w.on(wait, |cx| cx.backend.set_value(cx, "wait_ms", &json!(500.0), &facts))
-        .unwrap();
+    assert_eq!(
+        w.lines(wait, &facts),
+        ["200 ms · Hold"],
+        "Rounds only when it repeats by count"
+    );
+    w.on(wait, |cx| {
+        cx.backend.set_value(cx, "wait_ms", &json!(500.0), &facts)
+    })
+    .unwrap();
     assert_eq!(w.lines(wait, &facts), ["500 ms · Hold"]);
-    assert!(et_tostring(&w.draft(wait)).contains("<value>500</value>"), "an int field stays whole");
+    assert!(
+        et_tostring(&w.draft(wait)).contains("<value>500</value>"),
+        "an int field stays whole"
+    );
     // Nothing reaches the box until the draft is committed (05 S21).
     assert!(et_tostring(&w.saved(WAIT)).contains("<value>200</value>"));
 }
@@ -72,10 +92,15 @@ fn a_number_value_writes_through_the_cards_own_write() {
 fn a_typed_number_is_kept_in_the_forms_range() {
     let w = world(&boxes());
     let wait = w.editor(WAIT);
-    let check = |text: &str| w.on(wait, |cx| Ok(cx.backend.check_value(cx, "wait_ms", text))).unwrap();
+    let check = |text: &str| {
+        w.on(wait, |cx| Ok(cx.backend.check_value(cx, "wait_ms", text)))
+            .unwrap()
+    };
     assert_eq!(check("5"), Ok(json!(10)));
     assert_eq!(check("250 ms"), Ok(json!(250)));
-    assert!(check("soon").unwrap_err().starts_with("Type a number from 10 to 3600000"));
+    assert!(check("soon")
+        .unwrap_err()
+        .starts_with("Type a number from 10 to 3600000"));
 }
 
 /// `set_value` reads a Number in the shown units (S2): "250 ms" and 250 both store Tempo's 0.25 seconds, a number past
@@ -86,14 +111,25 @@ fn set_value_converts_the_shown_units_and_clamps() {
     let w = world(&boxes());
     let facts = ValueFacts::default();
     let tempo = w.editor(TEMPO);
-    let set = |to: serde_json::Value| w.on(tempo, |cx| cx.backend.set_value(cx, "threshold", &to, &facts));
+    let set = |to: serde_json::Value| {
+        w.on(tempo, |cx| {
+            cx.backend.set_value(cx, "threshold", &to, &facts)
+        })
+    };
     set(json!("400 ms")).unwrap();
     assert_eq!(w.lines(tempo, &facts), ["400 ms · release"]);
-    assert!(et_tostring(&w.draft(tempo)).contains("<value>0.4</value>"), "stored in seconds");
+    assert!(
+        et_tostring(&w.draft(tempo)).contains("<value>0.4</value>"),
+        "stored in seconds"
+    );
     set(json!(250)).unwrap();
     assert_eq!(w.lines(tempo, &facts), ["250 ms · release"]);
     set(json!("9999999 ms")).unwrap();
-    assert_eq!(w.lines(tempo, &facts), ["100000 ms · release"], "clamped to the form's maximum");
+    assert_eq!(
+        w.lines(tempo, &facts),
+        ["100000 ms · release"],
+        "clamped to the form's maximum"
+    );
     let before = et_tostring(&w.draft(tempo));
     let refused = set(json!("abc")).unwrap_err();
     assert_eq!(refused.detail(), "Type a number.");
@@ -107,12 +143,22 @@ fn a_list_is_the_forms_own_choices() {
     let w = world(&boxes());
     let facts = ValueFacts::default();
     let wait = w.editor(WAIT);
-    let list = w.on(wait, |cx| cx.backend.value_choices(cx, "repeat_mode", &facts)).unwrap();
+    let list = w
+        .on(wait, |cx| {
+            cx.backend.value_choices(cx, "repeat_mode", &facts)
+        })
+        .unwrap();
     let texts: Vec<(&str, bool)> = list.iter().map(|c| (c.text.as_str(), c.ticked)).collect();
     assert_eq!(texts, [("Hold", true), ("Count", false), ("Toggle", false)]);
-    w.on(wait, |cx| cx.backend.set_value(cx, "repeat_mode", &json!("count"), &facts))
-        .unwrap();
+    w.on(wait, |cx| {
+        cx.backend
+            .set_value(cx, "repeat_mode", &json!("count"), &facts)
+    })
+    .unwrap();
     assert_eq!(w.lines(wait, &facts), ["200 ms · Count · 2"]);
-    let refused = w.on(wait, |cx| cx.backend.set_value(cx, "repeat_mode", &json!("forever"), &facts));
+    let refused = w.on(wait, |cx| {
+        cx.backend
+            .set_value(cx, "repeat_mode", &json!("forever"), &facts)
+    });
     assert!(refused.is_err());
 }

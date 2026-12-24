@@ -157,9 +157,9 @@ impl Dialog {
 
     fn answer(&self) -> &str {
         match self {
-            Self::Box { answer, .. } | Self::Control { answer, .. } | Self::Boxes { answer, .. } => {
-                answer
-            }
+            Self::Box { answer, .. }
+            | Self::Control { answer, .. }
+            | Self::Boxes { answer, .. } => answer,
         }
     }
 
