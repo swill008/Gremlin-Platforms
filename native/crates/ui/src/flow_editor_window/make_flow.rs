@@ -24,8 +24,8 @@ use gremlin_core::profile_model::box_name;
 use serde_json::json;
 
 use super::chart::{Known, Names};
-use crate::action_library_files;
 use super::FlowEditor;
+use crate::action_library_files;
 
 #[cfg(test)]
 mod tests;
@@ -281,11 +281,7 @@ impl Words<'_> {
                 let mut items: Vec<String> = many
                     .iter()
                     .map(|end| {
-                        format!(
-                            "into {} ({})",
-                            self.box_name(&end.to),
-                            self.from(&end.from)
-                        )
+                        format!("into {} ({})", self.box_name(&end.to), self.from(&end.from))
                     })
                     .collect();
                 let last = items.pop().unwrap_or_default();
@@ -299,7 +295,11 @@ impl Words<'_> {
     }
 
     fn box_name(&self, id: &str) -> String {
-        self.names.profile.action(id).map(box_name).unwrap_or_default()
+        self.names
+            .profile
+            .action(id)
+            .map(box_name)
+            .unwrap_or_default()
     }
 
     /// Where a connection came from (16 S181): a control by its path's Claim gate ("Button 3's

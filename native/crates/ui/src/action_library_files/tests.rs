@@ -24,10 +24,8 @@ impl Folder {
     fn new() -> Folder {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let n = COUNT.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!(
-            "gremlin-library-files-{}-{n}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-library-files-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Folder(dir)
@@ -95,11 +93,17 @@ fn import_answers_added_and_one_message_for_the_refused() {
     let got = import_json(&lib, &[good, broken, zip]);
     assert_eq!(got["added"].as_array().unwrap().len(), 1);
     assert_eq!(got["added"][0]["name"], "Toggle");
-    assert!(got["added"][0]["key"].as_str().unwrap().starts_with("file:"));
+    assert!(got["added"][0]["key"]
+        .as_str()
+        .unwrap()
+        .starts_with("file:"));
     let message = got["message"].as_str().unwrap();
     let lines: Vec<&str> = message.lines().collect();
     assert_eq!(lines.len(), 2, "{message}");
-    assert!(lines[0].starts_with("broken.gflow can't be imported: "), "{message}");
+    assert!(
+        lines[0].starts_with("broken.gflow can't be imported: "),
+        "{message}"
+    );
     assert_eq!(lines[1], "x.zip: Only .gflow files can be added here.");
     assert_eq!(got["refused"].as_array().unwrap().len(), 2);
     assert_eq!(lib.items().len(), 1, "the refused files added nothing");

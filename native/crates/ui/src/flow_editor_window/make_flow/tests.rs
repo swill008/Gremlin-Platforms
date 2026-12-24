@@ -26,9 +26,7 @@ use serde_json::{Map, Value};
 
 use super::super::tests::parsed;
 use super::*;
-use crate::backends::flow_editor::{
-    FlowEditorEnv, FlowRunState, LiveSink, SetupSource,
-};
+use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveSink, SetupSource};
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -138,10 +136,8 @@ impl Folder {
     fn new() -> Folder {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let n = COUNT.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!(
-            "gremlin-make-flow-{}-{n}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-make-flow-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Folder(dir)
@@ -292,7 +288,11 @@ fn save_as_flow_is_greyed_until_boxes_are_selected() {
     let form = parsed(&ed.save_flow_form());
     assert_eq!(form["reason"], "Select boxes first.");
     select(&mut ed, &["s1", "t1"]);
-    assert_eq!(ed.save_flow_reason(), "", "a control selected with a box is fine");
+    assert_eq!(
+        ed.save_flow_reason(),
+        "",
+        "a control selected with a box is fine"
+    );
     select(&mut ed, &["t1"]);
     assert_eq!(ed.save_flow_reason(), "");
 }
@@ -463,7 +463,11 @@ fn a_name_mine_holds_asks_then_keep_both_saves_name_2() {
     let items = mine(&env);
     assert_eq!(items.len(), 2, "replace adds no file");
     let tempo = items.iter().find(|i| i.flow.name == "Tempo").unwrap();
-    assert_eq!(count_boxes(tempo), 3, "the new boxes took the old item's place");
+    assert_eq!(
+        count_boxes(tempo),
+        3,
+        "the new boxes took the old item's place"
+    );
 }
 
 /// S178, S183: a blank name is refused with the store's sentence. Fails on the old code: no
@@ -529,7 +533,14 @@ fn the_flow_keeps_open_end_ones_stick() {
     select(&mut ed, &["k1"]);
     assert!(parsed(&ed.save_flow("From a box", "", "", ""))["saved"].is_string());
     let items = mine(&env);
-    let by = |name: &str| items.iter().find(|i| i.flow.name == name).unwrap().flow.clone();
+    let by = |name: &str| {
+        items
+            .iter()
+            .find(|i| i.flow.name == name)
+            .unwrap()
+            .flow
+            .clone()
+    };
     assert_eq!(by("From a control").stick.as_deref(), Some(STICK));
     assert_eq!(by("From a box").stick, None);
 }
