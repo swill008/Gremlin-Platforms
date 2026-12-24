@@ -136,21 +136,15 @@ thread_local! {
     static STAND_IN: RefCell<Option<&'static [ActionDeclaration]>> = const { RefCell::new(None) };
 }
 
-/// Installs the table, from `actions::registry::install` (the program's `main`, first). The first table stays; a
-/// later call is ignored (many tests install it).
+/// Installs the table, from `actions::registry::install` (the start's first step). The first table stays; a later
+/// call is ignored (many tests install it).
 pub fn install(declarations: Vec<ActionDeclaration>) {
     let mut sorted = declarations;
     sorted.sort_by_key(|d| d.tag);
     let _ = INSTALLED.set(sorted);
 }
 
-/// The one error line of a read of the table before it was installed.
-pub const READ_BEFORE_INSTALL: &str =
-    "The action kinds were read before they were installed: every kind lookup answers \"no kinds\" \
-     until actions::registry::install runs";
-
 /// The table in use: the thread's stand-in, else the installed table, else (core's own unit tests) the golden table.
-/// Read while empty, it writes [`READ_BEFORE_INSTALL`] to the log once.
 fn table() -> &'static [ActionDeclaration] {
     if let Some(stand_in) = STAND_IN.with(|s| *s.borrow()) {
         return stand_in;
@@ -164,10 +158,6 @@ fn table() -> &'static [ActionDeclaration] {
     }
     #[cfg(not(test))]
     {
-        static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            log::error!(target: "system", "{READ_BEFORE_INSTALL}");
-        }
         &[]
     }
 }

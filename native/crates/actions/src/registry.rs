@@ -37,8 +37,8 @@ pub fn declarations() -> Vec<ActionDeclaration> {
     ]
 }
 
-/// Installs the table in core's registry: the program's `main`, before anything can read it; a
-/// test that reads kinds calls it itself.
+/// Installs the table in core's registry: the start's first step (`start_steps::install_action_kinds`,
+/// called by `main`), before anything can read it; a test that reads kinds calls that step itself.
 pub fn install() {
     action_registry::install(declarations());
 }

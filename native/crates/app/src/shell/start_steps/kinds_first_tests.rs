@@ -2,7 +2,7 @@
 
 //! The Add Action Menu's list over a start in a process of its own (05 S6, S7): the start's
 //! settings tidy (`tidy_settings`, `update_action_priorities`) reads the action kinds, so they
-//! must be installed before it: `main` does so, first. In one test process another test may
+//! must be installed before it: the start's first step (`install_action_kinds`, called by `main`) does so. In one test process another test may
 //! install the kinds first, which hid the fault (nothing installed them before the tidy, so the
 //! stored list was replaced with `[]` at every start); here the parent test runs the child test
 //! alone in a new process of this same test program.
@@ -17,7 +17,7 @@ use gremlin_core::config::{Config, Value};
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::trace::Tracer;
 
-use super::{register_settings, tidy_settings};
+use super::{install_action_kinds, open_config, register_settings, tidy_settings};
 
 /// The folder the child works in; unset, the child does nothing (a plain `--ignored` run).
 const CHILD_ENV: &str = "GREMLIN_KINDS_FIRST_CHILD";
@@ -33,10 +33,11 @@ fn stored(config: &Config) -> Vec<serde_json::Value> {
     }
 }
 
-/// The settings steps of `AppProgram::early_failure`, in its order, over the file `path`.
+/// The settings steps of `AppProgram::early_failure`, in its order, over the file `path`: the
+/// program's own `open_config`, `register_settings` and `tidy_settings`.
 fn start_settings(path: &Path, home: &Path) -> Arc<Config> {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    let config = Arc::new(Config::open(path, Arc::clone(&clock)));
+    let config = open_config(path.to_path_buf(), Arc::clone(&clock));
     let folders = DataFolders::new(home.to_path_buf(), Some(Arc::clone(&config)));
     register_settings(&config, &folders).expect("registered");
     let tracer = Tracer::new(clock, Some(home.join("logs")));
@@ -51,8 +52,9 @@ fn a_start_in_a_process_of_its_own() {
     let Some(dir) = std::env::var_os(CHILD_ENV).map(PathBuf::from) else {
         return;
     };
-    // What the program's `main` does first (`main_installs_the_kinds_first` pins it there).
-    gremlin_actions::registry::install();
+    // The start's first step, the one owner `main` calls first (`main_calls_the_kinds_step_first`
+    // pins it there). This test installs nothing itself.
+    install_action_kinds();
     let kinds = gremlin_actions::registry::declarations().len();
     // A new install: the empty default is filled with every kind, the first three first.
     let first = start_settings(&dir.join("first.json"), &dir.join("first"));
@@ -135,16 +137,18 @@ fn the_start_keeps_the_add_action_list_in_a_process_of_its_own() {
     );
 }
 
-/// The program's `main` installs the kinds before anything else can read them: before the
-/// command line, the test home and the start (whose settings tidy reads them), and only once.
+/// The program's `main` calls the start's first step, `install_action_kinds`, before anything
+/// else but the DLL rule: before the command line, the test home and the start (whose settings
+/// tidy reads the kinds); nothing else in `main` installs them.
 #[test]
-fn main_installs_the_kinds_first() {
+fn main_calls_the_kinds_step_first() {
     let source = include_str!("../../main.rs");
     let main = &source[source.find("fn main() -> ExitCode {").expect("main")..];
     let at = |text: &str| main.find(text).unwrap_or_else(|| panic!("{text}"));
-    let install = at("gremlin_actions::registry::install();");
-    assert!(install < at("std::env::args()"));
-    assert!(install < at("prepare_test_home("));
-    assert!(install < at("run(&args"));
-    assert_eq!(source.matches("registry::install()").count(), 1);
+    let step = at("shell::start_steps::install_action_kinds();");
+    assert!(at("restrict_to_application_and_system()") < step);
+    assert!(step < at("std::env::args()"));
+    assert!(step < at("prepare_test_home("));
+    assert!(step < at("run(&args"));
+    assert_eq!(source.matches("registry::install()").count(), 0);
 }
