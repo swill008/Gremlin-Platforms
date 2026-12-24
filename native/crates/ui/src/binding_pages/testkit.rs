@@ -24,6 +24,8 @@ use super::logical_layout::uuid_text;
 use super::page_restore::RedrawNotice;
 use crate::action_editors::offered::{OfferedKind, OfferedKinds};
 
+mod page_profile;
+
 /// The program's table of box kinds, installed as the program installs it
 /// (`gremlin_actions::register_all` starts with `registry::install()`). Every ui test that builds
 /// a profile model or reads kinds calls it first. Core's table is empty until one is installed
@@ -929,31 +931,25 @@ impl ProfileAccess for FakePage {
     fn control_text(&self, kind: InputType, id: i64) -> String {
         format!("{} {id}", kind.name())
     }
-    /// The fake's small paths and hover: one entry per binding, named by the binding's label.
+    /// The rows' small paths from core, over the fake's inputs as a real profile (16 S116-S122):
+    /// `SummaryView::row_paths` as `backends/layout_profile/paths.rs` asks it. The hover lists
+    /// the same bindings by their starts.
     fn paths_of(&self, guid: &str, rows: &[(InputType, i64)], mode: &str) -> Vec<RowPicture> {
+        ensure_registry();
+        let profile = page_profile::profile_of(&self.inputs, &self.modes);
+        let facts = page_profile::PageFacts::of(&self.inputs);
+        let view = gremlin_core::binding_summary::SummaryView::of(&profile);
         rows.iter()
             .map(|(kind, id)| {
-                let key = InputKey {
-                    device: guid.into(),
-                    kind: *kind,
-                    id: *id,
-                    mode: mode.into(),
-                };
-                let seqs = self
-                    .input_pos(&key)
-                    .map(|at| self.inputs[at].seqs.clone())
-                    .unwrap_or_default();
-                let all: Vec<Value> = seqs
+                let paths = view.row_paths(&facts, None, guid, kind.name(), &id.to_string(), mode);
+                let starts: Vec<Value> = paths
+                    .all
                     .iter()
-                    .map(|b| json!({"start": b["label"], "plain": b["dest"], "tags": [], "folded": 0}))
+                    .map(|p| json!({"start": p.start}))
                     .collect();
                 RowPicture {
-                    paths: json!({
-                        "paths": all.iter().take(3).cloned().collect::<Vec<_>>(),
-                        "more": all.len().saturating_sub(3),
-                        "all": all,
-                    }),
-                    hover: json!({"bindings": seqs.iter().map(|b| json!({"start": b["label"]})).collect::<Vec<_>>()}),
+                    paths: serde_json::to_value(&paths).unwrap_or(Value::Null),
+                    hover: json!({"bindings": starts}),
                 }
             })
             .collect()
