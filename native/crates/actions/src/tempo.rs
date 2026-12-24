@@ -1,69 +1,64 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tempo: a short press runs the short actions, a press held past the threshold the long
-//! ones. Also the helpers the timed containers share
-//! (Double Tap, Smart Toggle, Chain): pulses, sequence values, slot reading.
+//! Tempo: a short press sends along `short`, a press held past the threshold along `long`.
+//! Also the helpers the timed boxes share (Double Tap, Smart Toggle, Chain): pulses, sending
+//! along a point, sequence values.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use crate::action_state::{self, StateSource};
-use gremlin_core::error::{ErrorText, GremlinError, Result};
+use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::pyfloat::python_float;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
-    action_ids, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
-    BuildContext, InputState, Reason,
+    property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation, BoxIndex,
+    BuildContext, Explain, InputState,
 };
 
-// ---- Shared by the timed containers ----------------------------------------------------
-
-/// The children of one slot.
-pub(crate) type Children = Vec<Box<dyn Action>>;
+// ---- Shared by the timed boxes ---------------------------------------------------------
 
 /// How long a pulse holds before its release.
 pub(crate) const PULSE: Duration = Duration::from_millis(50);
 
-/// Every child runs.
-pub(crate) fn run_all(
-    children: &mut [Box<dyn Action>],
-    event: &Event,
-    value: &mut Value,
+/// Sends `event` and `value` along `point` (16 S19: each connection gets its own copy of the value,
+/// 16 S17). A timer sends with `emit_from` and the box it was set by; a box that is processing an
+/// event sends with `emit`.
+pub(crate) fn send(
     ctx: &mut ActionContext<'_>,
+    from: BoxIndex,
+    in_timer: bool,
+    point: &str,
+    event: &Event,
+    value: &Value,
 ) -> bool {
-    let mut acted = false;
-    for child in children {
-        if child.process(event, value, ctx) {
-            acted = true;
-        }
+    if in_timer {
+        ctx.emit_from(from, point, event, value)
+    } else {
+        ctx.emit(point, event, value)
     }
-    acted
 }
 
-/// A pulse: the children get the press now and
-/// its release 50 ms later from a Run timer that Stop fires at once. `select` finds the same
-/// children in the shared state when the release is due.
-pub(crate) fn pulse<S: Send + 'static>(
-    shared: &Arc<Mutex<S>>,
-    children: &mut [Box<dyn Action>],
-    select: fn(&mut S) -> &mut Children,
+/// A pulse: `point` gets the press now and its release 50 ms later from a Run timer that Stop fires
+/// at once. The release keeps the properties of the press (the release closure).
+pub(crate) fn pulse(
+    from: BoxIndex,
+    in_timer: bool,
+    point: &'static str,
     event_press: &Event,
-    value_press: &mut Value,
+    value_press: &Value,
     ctx: &mut ActionContext<'_>,
 ) {
-    run_all(children, event_press, value_press, ctx);
-    let mut value_release = Value::new(InputValue::Button(false), value_press.mode_type());
+    send(ctx, from, in_timer, point, event_press, value_press);
+    let value_release = Value::new(InputValue::Button(false), value_press.mode_type());
     let mut event_release = event_press.clone();
     event_release.value = InputValue::Button(false);
-    let shared = Arc::clone(shared);
-    // The release keeps the properties of the press (the release closure).
     ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
-        let mut state = lock(&shared);
-        run_all(select(&mut state), &event_release, &mut value_release, ctx);
+        ctx.emit_from(from, point, &event_release, &value_release);
     });
 }
 
@@ -102,19 +97,6 @@ pub(crate) fn required_float(element: &Element, name: &str) -> Result<f64> {
 pub(crate) fn required_text(element: &Element, name: &str) -> Result<String> {
     property_text(element, name)
         .ok_or_else(|| GremlinError::profile(format!("A property named '{name}' is missing.")))
-}
-
-/// The children of the slot element `tag` (a
-/// missing slot is an error).
-pub(crate) fn slot(element: &Element, tag: &str, ctx: &BuildContext<'_>) -> Result<Children> {
-    let node = element.child(tag).ok_or_else(|| {
-        // A missing slot node is a plain error.
-        // UNLOGGED: not a GremlinError.
-        GremlinError::Profile(ErrorText::unlogged(format!(
-            "Action has no '{tag}' element."
-        )))
-    })?;
-    ctx.build_ids(&action_ids(node))
 }
 
 /// The base `from_xml` reads the activation mode of every action.
@@ -176,13 +158,14 @@ impl StateSource for LastPress {
     }
 }
 
-/// What the timer and the action share (the functor's fields and its FSM).
+/// What the timer and the action share (the functor's fields and its FSM). One box has one of
+/// these, however many connections lead into it (16 S10, S14).
 struct Inner {
     last_press: Arc<LastPress>,
     activate_on: ActivateOn,
     threshold: Duration,
-    short: Children,
-    long: Children,
+    /// The box this is, read from the context at each event; a timer sends with it.
+    from: BoxIndex,
     state: State,
     timer: Option<ActionTimer>,
     value_press: Value,
@@ -205,44 +188,45 @@ impl Inner {
         ctx: &mut ActionContext<'_>,
     ) -> bool {
         use ActivateOn::{OnPress, OnRelease};
+        let (from, in_timer) = (self.from, step == Step::Timeout);
         let next = match (self.activate_on, self.state, step) {
             (_, State::Wait, Step::Press) => {
                 self.start_timer(me, ctx);
                 if self.activate_on == OnPress {
-                    self.press_slot(false, ctx);
+                    self.press_slot("short", in_timer, ctx);
                 }
                 State::Short
             }
             (OnRelease, State::Wait, Step::Timeout) => {
-                self.short_pulse(me, ctx);
+                self.short_pulse(in_timer, ctx);
                 State::Wait
             }
             (OnPress, State::Wait, Step::Timeout) | (_, State::Wait, Step::Release) => State::Wait,
             (OnRelease, State::Short, Step::Release) => {
-                self.short_pulse(me, ctx);
+                self.short_pulse(in_timer, ctx);
                 State::Wait
             }
             (OnPress, State::Short, Step::Release) => {
                 // `short_release`: the state is still "short" here.
                 self.last_press.set(false);
                 if let Some((event, value)) = input {
-                    run_all(&mut self.short, event, value, ctx);
+                    send(ctx, from, in_timer, "short", event, value);
                 }
                 State::Wait
             }
             (_, State::Short, Step::Timeout) => {
                 // `long_press` notes it before the long actions run.
                 self.last_press.set(true);
-                self.press_slot(true, ctx);
+                self.press_slot("long", in_timer, ctx);
                 State::Long
             }
             (_, State::Long, Step::Release) => {
                 // `short_release` after `long_release` finds the state "long": no
                 // note, the last press stays long.
                 if let Some((event, value)) = input {
-                    run_all(&mut self.long, event, value, ctx);
+                    send(ctx, from, in_timer, "long", event, value);
                     if self.activate_on == OnPress {
-                        run_all(&mut self.short, event, value, ctx);
+                        send(ctx, from, in_timer, "short", event, value);
                     }
                 }
                 State::Wait
@@ -268,39 +252,27 @@ impl Inner {
         }));
     }
 
-    /// `short_press` / `long_press`: the slot gets the stored press.
-    fn press_slot(&mut self, long: bool, ctx: &mut ActionContext<'_>) {
-        let Some(event) = self.event_press.clone() else {
+    /// `short_press` / `long_press`: the point gets the stored press.
+    fn press_slot(&self, point: &str, in_timer: bool, ctx: &mut ActionContext<'_>) {
+        let Some(event) = &self.event_press else {
             return;
         };
-        let children = if long {
-            &mut self.long
-        } else {
-            &mut self.short
-        };
-        run_all(children, &event, &mut self.value_press, ctx);
+        send(ctx, self.from, in_timer, point, event, &self.value_press);
     }
 
     /// The short pulse.
-    fn short_pulse(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
+    fn short_pulse(&mut self, in_timer: bool, ctx: &mut ActionContext<'_>) {
         self.last_press.set(false);
         if let Some(timer) = &self.timer {
             timer.cancel();
         }
-        let Some(event) = self.event_press.clone() else {
+        let Some(event) = &self.event_press else {
             return;
         };
-        pulse(
-            me,
-            &mut self.short,
-            |inner| &mut inner.short,
-            &event,
-            &mut self.value_press,
-            ctx,
-        );
+        pulse(self.from, in_timer, "short", event, &self.value_press, ctx);
     }
 
-    /// Back to the start, short then long actions get the event.
+    /// Back to the start, the short then the long connections get the event.
     fn reset_fsm(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) {
         log::warn!(target: "event", "Tempo: Resetting due to invalid FSM transition.");
         if let Some(timer) = &self.timer {
@@ -309,16 +281,16 @@ impl Inner {
         self.state = State::Wait;
         // The release that would end a press here may have been dropped (a Pause), so the
         // press only sets the buttons: no hold that nothing would end.
-        let (short, long) = (&mut self.short, &mut self.long);
+        let from = self.from;
         ctx.with_property(ActionProperty::OneEnd, |ctx| {
-            run_all(short, event, value, ctx);
-            run_all(long, event, value, ctx);
+            send(ctx, from, false, "short", event, value);
+            send(ctx, from, false, "long", event, value);
         });
     }
 }
 
 impl Action for Tempo {
-    /// Runs the action for one event.
+    /// Runs the box for one arrival (16 S12).
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let InputValue::Button(pressed) = value.current else {
             log::warn!(
@@ -330,6 +302,7 @@ impl Action for Tempo {
         };
         let me = &self.shared;
         let mut inner = lock(me);
+        inner.from = ctx.current_box();
         // From another mode (06 S38) a press never starts a sequence; a release ends the
         // one under way.
         if value.mode_type() == ModeType::Foreign && (pressed || inner.state == State::Wait) {
@@ -353,56 +326,24 @@ impl Action for Tempo {
 
     /// Held (short or long) waits for the release, even before any action ran (06 S38).
     fn waits_for_end(&self) -> bool {
-        let inner = lock(&self.shared);
-        inner.state != State::Wait
-            || inner
-                .short
-                .iter()
-                .chain(&inner.long)
-                .any(|c| c.waits_for_end())
+        lock(&self.shared).state != State::Wait
     }
 
-    /// `reset_functor_tree`: the children are reset.
-    fn reset(&mut self) {
-        let mut inner = lock(&self.shared);
-        let inner = &mut *inner;
-        for child in inner.short.iter_mut().chain(&mut inner.long) {
-            child.reset();
+    /// A button value takes `short` on a short press and `long` on a long one (it refuses any
+    /// other value).
+    fn explain(&self, value: &Value, _inputs: &dyn InputState, _mode: &str) -> Explain {
+        if matches!(value.current, InputValue::Button(_)) {
+            Explain::Points(vec!["short".to_owned(), "long".to_owned()])
+        } else {
+            Explain::Pass
         }
-    }
-
-    /// Found at the unplug; it takes a button value only (it refuses an axis), so none of
-    /// its children is worked out again.
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        let inner = lock(&self.shared);
-        inner
-            .short
-            .iter()
-            .chain(&inner.long)
-            .any(|c| c.reads_axes_of(device_guid))
-    }
-
-    /// The short actions', then the long actions' answer: a button value reaches both slots,
-    /// short or long press (it refuses any other value).
-    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
-        if !matches!(value.current, InputValue::Button(_)) {
-            return None;
-        }
-        let inner = lock(&self.shared);
-        inner
-            .short
-            .iter()
-            .chain(&inner.long)
-            .find_map(|c| c.explain(value, inputs))
     }
 }
 
-/// The data read from XML: the short and long slots, "threshold" and "activate-on"
-/// (press or release, else a ProfileError).
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+/// The data read from XML: "threshold" and "activate-on" (press or release, else a
+/// ProfileError). What leaves the points is the engine's (the box's `<connect>`s).
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
-    let short = slot(element, "short-actions", ctx)?;
-    let long = slot(element, "long-actions", ctx)?;
     let threshold = seconds(required_float(element, "threshold")?);
     let activate_on = match required_text(element, "activate-on")?.as_str() {
         "press" => ActivateOn::OnPress,
@@ -424,8 +365,8 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             last_press,
             activate_on,
             threshold,
-            short,
-            long,
+            // Set from the context at the first event, before any timer can start.
+            from: BoxIndex(0),
             state: State::Wait,
             timer: None,
             // `Value(None)` before any press: only its Native mode type is read.
@@ -461,7 +402,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     }
 }
 
-// ---- Test support shared by the timed containers' tests --------------------------------
+// ---- Test support shared by the timed boxes' tests ----------------------------------
 
 #[cfg(test)]
 pub(crate) mod test_util;
@@ -474,16 +415,7 @@ mod tests {
     /// vJoy 1, long vJoy 2, 0.2 s), button 3 a long hold that switches Default <-> Second.
     fn tempo_profile() -> gremlin_core::profile_xml::Profile {
         let tempo = |id: &str, on: &str, short: &[&str], long: &[&str]| {
-            action(
-                id,
-                "tempo",
-                &[("threshold", "0.2"), ("activate-on", on)],
-                &format!(
-                    "{}{}",
-                    ids("short-actions", short),
-                    ids("long-actions", long)
-                ),
-            )
+            tempo_box(id, on, "0.2", short, long)
         };
         let switch = |id: &str, target: &str| {
             action(
@@ -509,10 +441,10 @@ mod tests {
                 switch("s-default", "Default"),
                 tempo("t3", "release", &[], &["s-second"]),
                 tempo("t3b", "release", &[], &["s-default"]),
-                root("r1", &["t1"]),
-                root("r2", &["t2"]),
-                root("r3", &["t3"]),
-                root("r3b", &["t3b"]),
+                start("r1", &["t1"]),
+                start("r2", &["t2"]),
+                start("r3", &["t3"]),
+                start("r3b", &["t3b"]),
             ],
             "<mode>Default</mode><mode>Second</mode>",
         )
@@ -530,17 +462,8 @@ mod tests {
                 &[
                     vjoy("v1", 1),
                     vjoy("v2", 2),
-                    action(
-                        id,
-                        "tempo",
-                        &[("threshold", "0.2"), ("activate-on", on)],
-                        &format!(
-                            "{}{}",
-                            ids("short-actions", &["v1"]),
-                            ids("long-actions", &["v2"])
-                        ),
-                    ),
-                    root("r-fb", &[id]),
+                    tempo_box(id, on, "0.2", &["v1"], &["v2"]),
+                    start("r-fb", &[id]),
                 ],
                 ONE_MODE,
             );
@@ -650,17 +573,8 @@ mod tests {
             &[
                 vjoy("v1", 1),
                 vjoy("v2", 2),
-                action(
-                    "t",
-                    "tempo",
-                    &[("threshold", "0.5"), ("activate-on", "release")],
-                    &format!(
-                        "{}{}",
-                        ids("short-actions", &["v1"]),
-                        ids("long-actions", &["v2"])
-                    ),
-                ),
-                root("r", &["t"]),
+                tempo_box("t", "release", "0.5", &["v1"], &["v2"]),
+                start("r", &["t"]),
             ],
             ONE_MODE,
         );
@@ -691,17 +605,8 @@ mod tests {
         let mut library = switchers();
         library.extend([
             vjoy("v1", 1),
-            action(
-                "t",
-                "tempo",
-                &[("threshold", "0.2"), ("activate-on", on)],
-                &format!(
-                    "{}{}",
-                    ids("short-actions", &["v1"]),
-                    ids("long-actions", &[])
-                ),
-            ),
-            root("r", &["t"]),
+            tempo_box("t", on, "0.2", &["v1"], &[]),
+            start("r", &["t"]),
         ]);
         let mut inputs = vec![(1, "Default", "r")];
         inputs.extend(SWITCH_INPUTS);
@@ -759,17 +664,8 @@ mod tests {
             &[
                 vjoy("v1", 1),
                 vjoy("v2", 2),
-                action(
-                    "t",
-                    "tempo",
-                    &[("threshold", "0.2"), ("activate-on", "press")],
-                    &format!(
-                        "{}{}",
-                        ids("short-actions", &["v1"]),
-                        ids("long-actions", &["v2"])
-                    ),
-                ),
-                root("r", &["t"]),
+                tempo_box("t", "press", "0.2", &["v1"], &["v2"]),
+                start("r", &["t"]),
             ],
             ONE_MODE,
         );
@@ -787,18 +683,87 @@ mod tests {
         ] {
             let p = profile(
                 &[(1, "Default", "r")],
-                &[
-                    action(
-                        "t",
-                        "tempo",
-                        &props,
-                        &format!("{}{}", ids("short-actions", &[]), ids("long-actions", &[])),
-                    ),
-                    root("r", &["t"]),
-                ],
+                &[action("t", "tempo", &props, ""), start("r", &["t"])],
                 ONE_MODE,
             );
             assert!(build(&p).is_err());
         }
+    }
+
+    /// 16 S10, S14: two controls feed one Tempo, which has one memory and one timer. The second
+    /// control's press reaches the box while the first is held: no transition, so the box resets
+    /// and sends both points at once, and the one timer is gone. Two copies (one a place, as
+    /// before) would each hold their own press, the writes would lack vJoy 2 and two timers
+    /// would be pending.
+    #[test]
+    fn two_controls_feed_one_tempo_with_one_memory() {
+        let p = profile(
+            &[(1, "Default", "r1"), (2, "Default", "r2")],
+            &[
+                vjoy("v1", 1),
+                vjoy("v2", 2),
+                tempo_box("t", "press", "0.2", &["v1"], &["v2"]),
+                start("r1", &["t"]),
+                start("r2", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        g.press(1);
+        assert_eq!(g.writes(), [(1, true)]);
+        assert_eq!(g.pending_timers(), 1);
+        g.press(2);
+        assert_eq!(g.writes(), [(1, true), (2, true)]);
+        assert_eq!(
+            g.pending_timers(),
+            0,
+            "one timer, and the reset cancelled it"
+        );
+    }
+
+    /// 16 S19: the timers send along the points: both connections of `short` get the pulse in
+    /// order, then `long` is reached at the threshold of a held press.
+    #[test]
+    fn the_timers_send_along_short_and_long() {
+        let p = profile(
+            &[(1, "Default", "r")],
+            &[
+                vjoy("v1", 1),
+                vjoy("v2", 2),
+                vjoy("v3", 3),
+                tempo_box("t", "release", "0.2", &["v1", "v3"], &["v2"]),
+                start("r", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        g.tap(1);
+        assert_eq!(g.watch(200), [vec![1, 3], vec![]]);
+        assert_eq!(g.writes(), [(1, true), (3, true), (1, false), (3, false)]);
+        g.press(1);
+        assert_eq!(g.watch(300), [vec![], vec![2]]);
+        g.release(1);
+        assert_eq!(g.buttons(), [] as [u32; 0]);
+    }
+
+    /// 06 S30, 05 S91 (kept): no Tempo timer fires after Stop; the long press never comes.
+    #[test]
+    fn no_timer_fires_after_stop() {
+        let p = profile(
+            &[(1, "Default", "r")],
+            &[
+                vjoy("v1", 1),
+                vjoy("v2", 2),
+                tempo_box("t", "press", "0.2", &["v1"], &["v2"]),
+                start("r", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        g.press(1);
+        g.stop();
+        assert_eq!(g.pending_timers(), 0);
+        g.step(500);
+        assert!(!g.buttons().contains(&2), "the long press must not come");
     }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Smart Toggle: a short press toggles the actions on and off, a press held past the delay
-//! holds them while held.
+//! Smart Toggle: a short press toggles what its `out` point leads to on and off, a press held
+//! past the delay holds it while held.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -15,9 +15,10 @@ use gremlin_core::sync::lock;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, ActionProperty, BuildContext};
 
 use crate::action_state::{self, StateSource};
-use crate::tempo::{
-    read_activation, required_float, run_all, seconds, sequence_value, slot, truthy, Children,
-};
+use crate::tempo::{read_activation, required_float, seconds, sequence_value, truthy};
+
+/// The one point a Smart Toggle sends along.
+const OUT: &str = gremlin_core::flow::OUT;
 
 /// The FSM's states.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,11 +47,11 @@ impl StateSource for HeldFlag {
     }
 }
 
-/// What the timer and the action share (the functor's fields and its FSM).
+/// What the timer and the action share (the functor's fields and its FSM). One box has one of
+/// these, however many controls feed it: a press of either flips the same toggle (16 S11).
 struct Inner {
     held: Arc<HeldFlag>,
     delay: Duration,
-    children: Children,
     state: State,
     timer: Option<ActionTimer>,
     /// The press that started the sequence under way (06 S38).
@@ -76,7 +77,7 @@ impl Inner {
         let next = match (self.state, step) {
             (Wait, Step::Press) => {
                 if let Some((event, value)) = input {
-                    run_all(&mut self.children, event, value, ctx);
+                    ctx.emit(OUT, event, value);
                 }
                 self.start_timer(me, ctx);
                 Down
@@ -86,7 +87,7 @@ impl Inner {
             (Down, Step::Timeout) => Held,
             (Held | Toggle, Step::Release) => {
                 if let Some((event, value)) = input {
-                    run_all(&mut self.children, event, value, ctx);
+                    ctx.emit(OUT, event, value);
                 }
                 Wait
             }
@@ -118,7 +119,7 @@ impl Inner {
 }
 
 impl Action for SmartToggle {
-    /// Runs the action for one event.
+    /// Runs the box for one arrival (16 S12).
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         let me = &self.shared;
         let mut inner = lock(me);
@@ -130,7 +131,7 @@ impl Action for SmartToggle {
             }
             // No sequence runs: only inverted outputs waiting for the event act on it.
             if inner.state == State::Wait {
-                return run_all(&mut inner.children, event, value, ctx);
+                return ctx.emit(OUT, event, value);
             }
         }
         if inner.state == State::Wait {
@@ -167,34 +168,13 @@ impl Action for SmartToggle {
     /// A press still down (waiting or held) waits for its release, also after a mode
     /// change; a latched toggle ignores other modes (06 S38).
     fn waits_for_end(&self) -> bool {
-        let inner = lock(&self.shared);
-        match inner.state {
-            State::Down | State::Held => true,
-            State::Toggle => false,
-            State::Wait => inner.children.iter().any(|c| c.waits_for_end()),
-        }
-    }
-
-    fn reset(&mut self) {
-        for child in &mut lock(&self.shared).children {
-            child.reset();
-        }
-    }
-
-    /// Found at the unplug; it holds its children from a button's press, so none is worked
-    /// out again (a latched toggle stays on).
-    fn reads_axes_of(&self, device_guid: &str) -> bool {
-        lock(&self.shared)
-            .children
-            .iter()
-            .any(|c| c.reads_axes_of(device_guid))
+        matches!(lock(&self.shared).state, State::Down | State::Held)
     }
 }
 
-/// The data read from XML: the "actions" slot and the "delay".
-fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+/// The data read from XML: the "delay". What leaves `out` is the engine's (the box's `<connect>`s).
+fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     read_activation(element)?;
-    let children = slot(element, "actions", ctx)?;
     let delay = seconds(required_float(element, "delay")?);
     // Registered for Feedback under the action's id.
     let held = Arc::new(HeldFlag::default());
@@ -206,7 +186,6 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         shared: Arc::new(Mutex::new(Inner {
             held,
             delay,
-            children,
             state: State::Wait,
             timer: None,
             value_press: None,
@@ -254,9 +233,9 @@ mod tests {
                 "s",
                 "smart-toggle",
                 &[("delay", delay)],
-                &ids("actions", &["v1"]),
+                &connects("out", &["v1"]),
             ),
-            root("r", &["s"]),
+            start("r", &["s"]),
         ];
         library.extend(more);
         let mut inputs = vec![(1, "Default", "r")];
@@ -283,9 +262,9 @@ mod tests {
                     "fb-smart",
                     "smart-toggle",
                     &[("delay", "5.0")],
-                    &ids("actions", &["v1"]),
+                    &connects("out", &["v1"]),
                 ),
-                root("r-fb", &["fb-smart"]),
+                start("r-fb", &["fb-smart"]),
             ],
             ONE_MODE,
         );
@@ -397,10 +376,7 @@ mod tests {
     fn a_missing_delay_fails_the_build() {
         let p = profile(
             &[(1, "Default", "r")],
-            &[
-                action("s", "smart-toggle", &[], &ids("actions", &[])),
-                root("r", &["s"]),
-            ],
+            &[action("s", "smart-toggle", &[], ""), start("r", &["s"])],
             ONE_MODE,
         );
         assert!(build(&p).is_err());
@@ -443,9 +419,9 @@ mod tests {
                     "s",
                     "smart-toggle",
                     &[("delay", "0.2")],
-                    &ids("actions", &["p1"]),
+                    &connects("out", &["p1"]),
                 ),
-                root("r", &["s", "p2"]),
+                start("r", &["s", "p2"]),
             ],
             ONE_MODE,
         );
@@ -468,5 +444,36 @@ mod tests {
                 Write::VJoy(1, VJoyWrite::Button(7, false))
             ]
         );
+    }
+
+    /// 16 S11: two controls feed one Smart Toggle: a press of either flips the same toggle. Two
+    /// copies (one a place, as before) would each toggle on, and the second control would never
+    /// let go.
+    #[test]
+    fn two_controls_flip_one_smart_toggle() {
+        let p = profile(
+            &[(1, "Default", "r1"), (2, "Default", "r2")],
+            &[
+                vjoy("v1", 1),
+                action(
+                    "s",
+                    "smart-toggle",
+                    &[("delay", "0.2")],
+                    &connects("out", &["v1"]),
+                ),
+                start("r1", &["s"]),
+                start("r2", &["s"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        g.tap(1);
+        assert_eq!(g.buttons(), [1]);
+        g.tap(2);
+        assert_eq!(g.buttons(), NONE);
+        g.tap(2);
+        assert_eq!(g.buttons(), [1]);
+        g.tap(1);
+        assert_eq!(g.buttons(), NONE);
     }
 }

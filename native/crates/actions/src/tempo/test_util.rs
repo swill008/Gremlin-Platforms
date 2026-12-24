@@ -1,6 +1,7 @@
-//! Test support shared by the timed containers' tests (Tempo, Double Tap, Smart Toggle).
+//! Test support shared by the timed boxes' tests (Tempo, Double Tap, Smart Toggle, Chain).
 
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -26,26 +27,49 @@ pub fn prop(name: &str, value: &str) -> String {
     format!("<property type=\"string\"><name>{name}</name><value>{value}</value></property>")
 }
 
-/// A library action; activation "disallowed" (as containers are saved) unless given.
+/// A library action; activation "disallowed" (as boxes with points are saved) unless given. `body` is
+/// the box's `<connect>`s (see [`connects`]); they come after its settings (3.1).
 pub fn action(id: &str, kind: &str, props: &[(&str, &str)], body: &str) -> String {
     let mut p: String = props.iter().map(|(n, v)| prop(n, v)).collect();
     if !props.iter().any(|(n, _)| *n == "activation-mode") {
         p.push_str(&prop("activation-mode", "disallowed"));
     }
-    format!("<action id=\"{id}\" type=\"{kind}\">{body}{p}</action>")
+    format!("<action id=\"{id}\" type=\"{kind}\">{p}{body}</action>")
 }
 
-/// `<tag><action-id>..</action-id>..</tag>`.
-pub fn ids(tag: &str, ids: &[&str]) -> String {
-    let inner: String = ids
-        .iter()
-        .map(|i| format!("<action-id>{i}</action-id>"))
-        .collect();
-    format!("<{tag}>{inner}</{tag}>")
+/// Gives every connection of these tests its own id.
+static NEXT_CONNECTION: AtomicU32 = AtomicU32::new(1);
+
+/// The `<connect>` children of one point of a box: one connection to each of `to`, in order (version 17).
+pub fn connects(point: &str, to: &[&str]) -> String {
+    to.iter()
+        .map(|t| {
+            let n = NEXT_CONNECTION.fetch_add(1, Ordering::Relaxed);
+            format!("<connect id=\"c-{n}\" point=\"{point}\" to=\"{t}\"/>")
+        })
+        .collect()
 }
 
-pub fn root(id: &str, children: &[&str]) -> String {
-    action(id, "root", &[], &ids("actions", children))
+/// A binding start with its one point, `out`, connected to `to`. It stands in the library list [`profile`] is
+/// given: the input that names `id` takes it as its `<binding>`.
+pub fn start(id: &str, to: &[&str]) -> String {
+    crate::testkit::root(id, to)
+}
+
+/// A Tempo box: short and long press on `activate_on` ("press" or "release"), `threshold` in seconds.
+pub fn tempo_box(
+    id: &str,
+    activate_on: &str,
+    threshold: &str,
+    short: &[&str],
+    long: &[&str],
+) -> String {
+    action(
+        id,
+        "tempo",
+        &[("threshold", threshold), ("activate-on", activate_on)],
+        &format!("{}{}", connects("short", short), connects("long", long)),
+    )
 }
 
 /// The stand-in for Map to vJoy (activation Both): vJoy 1 `button` follows the value.
@@ -60,19 +84,20 @@ pub fn vjoy(id: &str, button: u32) -> String {
 
 pub const ONE_MODE: &str = "<mode>Default</mode>";
 
-/// A profile: each (button, mode, root id) is a binding of a stick button.
+/// A profile: each (button, mode, start id) is a binding of a stick button; `library` holds the starts
+/// (made by [`start`]) and the boxes.
 pub fn profile(inputs: &[(u32, &str, &str)], library: &[String], modes: &str) -> Profile {
-    let mut xml = String::from("<profile version=\"16\"><inputs>");
+    let mut xml = String::from("<profile version=\"17\"><inputs>");
+    let mut used = Vec::new();
     for (button, mode, r) in inputs {
         xml.push_str(&format!(
             "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-             <mode>{mode}</mode><input-id>{button}</input-id><action-configuration>\
-             <root-action>{r}</root-action><behavior>button</behavior>\
-             </action-configuration></input>"
+             <mode>{mode}</mode><input-id>{button}</input-id>{}</input>",
+            crate::testkit::binding_xml(library, r, "<behavior>button</behavior>", &mut used)
         ));
     }
     xml.push_str("</inputs><library>");
-    for a in library {
+    for a in library.iter().filter(|a| !crate::testkit::is_start(a)) {
         xml.push_str(a);
     }
     xml.push_str(&format!("</library><modes>{modes}</modes></profile>"));
@@ -301,8 +326,8 @@ pub fn switchers() -> Vec<String> {
     vec![
         switch("to-other", "Other"),
         switch("to-default", "Default"),
-        root("r-to-other", &["to-other"]),
-        root("r-to-default", &["to-default"]),
+        start("r-to-other", &["to-other"]),
+        start("r-to-default", &["to-default"]),
     ]
 }
 
