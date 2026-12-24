@@ -142,6 +142,10 @@ impl HardwareEnv for HFake {
         }
         Claim { ids, friendly }
     }
+    fn has_module(&self, _guid: &str, device_name: &str) -> bool {
+        // The file `claim` reads: found by its name, as there.
+        !device_name.is_empty() && self.sc.get("doc").is_some()
+    }
     fn mapping_name(&self, _guid: &str, kind: &str, hid: i64) -> Option<String> {
         self.sc["mapping"]
             .get(format!("{kind}:{hid}"))?
@@ -495,4 +499,108 @@ fn a_discard_forgets_only_that_devices_steps() {
         .map(|s| s.label.clone())
         .collect();
     assert_eq!(left, ["New Group Throttle"], "only Stick A's step went");
+}
+
+// -- no device shown (the lead, checkpoint C, D1 follow-up) -----------------------------------
+
+/// The null id the main window shows on Device Bindings when Home has no card.
+const NULL_DEVICE: &str = "00000000-0000-0000-0000-000000000000";
+const PLUG_IN: &str = "Plug in a device to change its layout.";
+
+fn edits_setup() -> Value {
+    golden().data["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "edits_and_undo")
+        .unwrap()["setup"]
+        .clone()
+}
+
+/// While the page shows no known device, a layout edit is refused at the page model: it makes
+/// no Undo step and holds no layout. Fails before: New Group made a step and held a layout for
+/// the null device (a Save then dropped it: "its module file is gone").
+#[test]
+fn a_layout_edit_with_no_device_makes_no_step_and_holds_no_layout() {
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&edits_setup(), log.clone())));
+    m.set_device(NULL_DEVICE, "");
+    let groups = m.page.group_names();
+    let refused = |r: Result<(), PageError>| match r {
+        Err(PageError::Refused(text)) => text == PLUG_IN,
+        _ => false,
+    };
+    assert!(refused(m.add_group("Panel")), "New Group");
+    assert!(refused(m.sort_by_name()), "sort");
+    assert!(refused(m.sort_group_names()), "sort the groups");
+    if let Some(first) = groups.first().cloned() {
+        // Rename Group shows its refusal as a notification, as it does any refused name.
+        m.rename_group(&first, "Mine").unwrap();
+        let told = format!("notify|Rename Group|{PLUG_IN}");
+        assert!(log.borrow().contains(&told), "rename a group");
+        assert!(refused(m.move_group_down(&first)), "move a group");
+    }
+    assert!(!m.can_undo(), "no Undo step");
+    assert!(m.page.b.pending_layout.borrow().is_none(), "no layout held");
+    assert_eq!(m.page.group_names(), groups);
+    // The page's device shown: the same edit is one step and holds the layout.
+    m.set_device(DEV, "Stick A");
+    m.add_group("Panel").unwrap();
+    assert!(m.can_undo());
+    assert!(m.page.b.pending_layout.borrow().is_some());
+}
+
+/// A Qt sink that keeps nothing (the driver's signals are not what this test reads).
+struct Quiet;
+
+impl crate::binding_pages::qt_base::QtSink for Quiet {
+    fn begin_insert_rows(&mut self, _: usize, _: usize) {}
+    fn end_insert_rows(&mut self) {}
+    fn begin_remove_rows(&mut self, _: usize, _: usize) {}
+    fn end_remove_rows(&mut self) {}
+    fn data_changed(&mut self, _: usize, _: usize) {}
+    fn begin_reset(&mut self) {}
+    fn end_reset(&mut self) {}
+    fn signal(&mut self, _: crate::binding_pages::qt_base::BaseSignal) {}
+    fn page_signal(&mut self, _: &str) {}
+    fn notify(&mut self, _: &str, _: &str) {}
+}
+
+/// The control API's page calls reach the page model through the same slots as the rows'
+/// menus (`bindings.group.add` runs `addGroup`, the order actions run the sorts), so the same
+/// gate refuses them, and the page says why with the same sentence (what the greyed controls
+/// and the API's refusal show).
+#[test]
+fn the_control_api_s_page_calls_are_refused_with_the_same_sentence() {
+    use crate::binding_pages::qt_base::{BaseCall, Driver, EventQueue, LayoutDriver};
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&edits_setup(), log)));
+    m.set_device(NULL_DEVICE, "");
+    let d = Driver::new(m, EventQueue::new());
+    let mut sink = Quiet;
+    for call in [
+        BaseCall::AddGroup("Panel".into()),
+        BaseCall::SortByName,
+        BaseCall::SortBySystem,
+        BaseCall::SortGroupNames,
+        BaseCall::MoveSelected("Panel".into()),
+    ] {
+        d.call(call, &mut sink);
+    }
+    let (can_undo, held, why) = d
+        .read(|e| {
+            (
+                e.can_undo(),
+                e.page.b.pending_layout.borrow().is_some(),
+                e.layout_off_reason(),
+            )
+        })
+        .unwrap();
+    assert!(!can_undo && !held);
+    assert_eq!(why, PLUG_IN);
+    // With a device shown, nothing is greyed.
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&edits_setup(), log)));
+    m.set_device(DEV, "Stick A");
+    assert_eq!(m.layout_off_reason(), "");
 }

@@ -51,6 +51,13 @@ impl<P: Page> ControlLayout<P> {
             .filter(|t| t.starts_with(UNDONE))
             .unwrap_or_default()
     }
+    /// Why the page's layout can't be changed now, "" when it can: what the layout controls show
+    /// greyed (the shared `DisabledReason`) and what the control API's page calls are refused
+    /// with.
+    pub fn layout_off_reason(&self) -> String {
+        self.page.layout_refusal().unwrap_or_default()
+    }
+
     pub fn undo_tip(&self) -> String {
         self.undo_now()
             .undo_label

@@ -187,6 +187,11 @@ pub trait Page: ProfileAccess {
     fn reload_saved(&mut self) -> Res<()> {
         Ok(())
     }
+    /// Why the page's layout can't be changed now (every layout step is refused with it, and
+    /// the controls show it greyed); `None` (the default): it can be.
+    fn layout_refusal(&self) -> Option<String> {
+        None
+    }
     fn device_guid(&self) -> String;
     fn identifier(&self, kind: InputType, input_id: i64) -> String;
     /// `_emit_store_changed`: tell the program the store changed. The engine holds
