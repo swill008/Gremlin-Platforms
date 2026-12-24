@@ -177,11 +177,11 @@ pub(crate) fn golden_call(
                 Err(error) => json!({ "error": error }),
             })
         }),
-        "base_state" => {
-            base(backend.base_state(handle).map(|state| {
-                state.map(|s| json!([s.activation, s.label, s.detached]))
-            }))
-        }
+        "base_state" => base(
+            backend
+                .base_state(handle)
+                .map(|state| state.map(|s| json!([s.activation, s.label, s.detached]))),
+        ),
         "base_get" => {
             let property = args.first().and_then(Value::as_str).unwrap_or_default();
             match base_prop(property) {
