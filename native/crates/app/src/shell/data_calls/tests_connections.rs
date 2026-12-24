@@ -17,6 +17,7 @@ use std::sync::atomic::Ordering;
 use gremlin_core::flow::xml::place_of;
 use gremlin_core::flow::{FlowGraph, Lane, Place};
 use gremlin_core::profile_diff::diff_texts;
+use gremlin_core::profile_model::CreateEnv;
 use gremlin_core::profile_xml::read;
 
 use super::tests::{desk, Desk, STICK};
@@ -285,9 +286,11 @@ fn connect_refuses_with_the_editors_words_and_changes_nothing() {
     );
 }
 
-/// 04 S49, 13 S72: while the profile is running, no connection is made or taken off ("The
-/// profile is running."), and boxes can still be moved, which `bindings.get` then shows.
-/// Fails on the old code: no connections, no `move_boxes`.
+/// 04 S49, 13 S72, 13 S58 (4): while the profile is running, no connection is made or taken off
+/// (`not_ready`, the sentence that begins "The profile is running."; the API's refusal for
+/// running is `not_ready`, only a refusal the model gives is `refused`), and boxes can still be
+/// moved, which `bindings.get` then shows: its `place` is the saved place (question 16 a)),
+/// the very numbers `move_boxes` took. Fails on the old code: no connections, no `move_boxes`.
 #[test]
 fn while_the_profile_runs_wiring_is_refused_and_a_move_goes_through() {
     let desk = desk();
@@ -298,10 +301,17 @@ fn while_the_profile_runs_wiring_is_refused_and_a_move_goes_through() {
         "bindings.connect",
         json!({"from": b.tempo, "point": "long", "to": b.wait}),
     );
-    assert_eq!(refused["error"], "The profile is running.", "{refused}");
-    assert_eq!(refused["code"], "refused");
+    let said = |answer: &Value| {
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("The profile is running.")
+    };
+    assert!(said(&refused), "{refused}");
+    assert_eq!(refused["code"], "not_ready");
     let refused = desk.call("bindings.disconnect", json!({"id": connection}));
-    assert_eq!(refused["error"], "The profile is running.", "{refused}");
+    assert!(said(&refused), "{refused}");
+    assert_eq!(refused["code"], "not_ready");
     desk.with(|m| m.move_boxes(&[(b.tempo.as_str(), Place { x: 90, y: 95 })]))
         .unwrap();
     desk.running.store(false, Ordering::SeqCst);
@@ -389,6 +399,9 @@ fn bindings_move_orders_starts_and_refuses_a_parent() {
 /// the same boxes, connections in the same order and places; `profile.export` writes it and
 /// `profile.import` into another profile adds both controls with the same flow. Fails on the old
 /// code: the starts and boxes can't be made, and the import reads the old lists.
+/// Watch point for the lead: `profile.import` adds each control on its own with
+/// `add_inputs(.., remap = true)`, so a box two controls share may come in twice (the second
+/// control finds its id taken and gets a copy); this test expects the join kept (16 S97).
 #[test]
 fn export_and_import_carry_the_flow() {
     let desk = desk();
