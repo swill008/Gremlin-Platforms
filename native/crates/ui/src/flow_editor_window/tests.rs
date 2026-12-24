@@ -380,6 +380,41 @@ fn fits_follows_the_shown_control_and_the_toggle_holds_across_picks() {
     );
 }
 
+/// 16 S153 (Plain actions, stage 1): Find matches a row's shown name or its one-line "what it
+/// does", in any case. A pin, not a fix: it passes on 29b0aca2b. Checkpoint C's dry run (F2)
+/// expected "repeat" to find Wait and Macro, but no kind's line has that word (S153's
+/// "repeat" example is a built-in flow, stage 2); a word only in Wait's line finds Wait alone.
+#[test]
+fn find_matches_the_name_or_the_one_line_what_it_does() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let names = |ed: &FlowEditor| -> Vec<String> {
+        parsed(&ed.library_json())["groups"][0]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let all = names(&ed).len();
+    assert!(all > 2);
+    // Wait's line: "Waits, then continues, once or several times."
+    ed.library_filter("SEVERAL");
+    assert_eq!(names(&ed), ["Wait"]);
+    // Macro's line: "Plays a recorded sequence of key presses, button presses and pauses."
+    ed.library_filter("sequence");
+    assert_eq!(names(&ed), ["Macro"]);
+    // A name word still finds its row.
+    ed.library_filter("macro");
+    assert_eq!(names(&ed), ["Macro"]);
+    let library = parsed(&ed.library_json());
+    assert_eq!(library["groups"][0]["title"], "Plain actions (1)");
+    ed.library_filter("repeat");
+    assert!(names(&ed).is_empty());
+    ed.library_filter("");
+    assert_eq!(names(&ed).len(), all);
+}
+
 /// 16 S80 (R3): a refused connection is not made, sets `refusal` and makes no step;
 /// `check_connection` gives the same sentence and sets nothing.
 #[test]
