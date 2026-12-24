@@ -847,7 +847,6 @@ pub(crate) struct ProgramLibrary {
     /// Export / Import Device's owners.
     pub(crate) pack_owners: Arc<AppPackOwners>,
     /// The Action Library's store (16 S170): B's and C's installs read it from here.
-    #[cfg_attr(not(test), allow(dead_code, reason = "B's and C's installs read it"))]
     pub(crate) action_library: Arc<gremlin_core::action_library::ActionLibrary>,
 }
 

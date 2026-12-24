@@ -330,14 +330,15 @@ impl AppProgram {
             if let Some(port) = profile_qml_port {
                 gremlin_ui::profile_qml::install(port);
             }
-            // TEMP (TMP-1252): removed at the lead's merge of C-UI (the store of `library` replaces None)
-            let action_library: Option<Arc<gremlin_core::action_library::ActionLibrary>> = None;
+            // Save as Flow, Import and Export (16 S178, S184): the Action Library's one store.
             crate::flow_editor_host::install(
                 profile,
                 config,
                 notices,
                 runtime,
-                action_library,
+                library
+                    .as_ref()
+                    .map(|library| Arc::clone(&library.action_library)),
                 runtime
                     .osc_files()
                     .map(|files| Arc::clone(files) as Arc<dyn OscFilesOwner>),

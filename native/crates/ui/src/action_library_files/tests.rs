@@ -68,6 +68,7 @@ fn flow(name: &str) -> SavedFlow {
         }],
         stick: None,
         osc_targets: Vec::new(),
+        osc_inputs: Vec::new(),
         texts: None,
     }
 }

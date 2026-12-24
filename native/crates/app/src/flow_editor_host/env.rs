@@ -12,7 +12,7 @@
 
 use std::sync::{Arc, Weak};
 
-use gremlin_core::action_library::{ActionLibrary, FlowOscTarget};
+use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
 use gremlin_core::config::Config;
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
@@ -87,7 +87,8 @@ pub(crate) struct ProgramFlowEnv {
     /// The Action Library's store (Save as Flow, Import, Export): None while the program has
     /// none (an unreadable Device Library).
     pub(crate) action_library: Option<Arc<ActionLibrary>>,
-    /// OSC's file, read at each Save as Flow for the targets' addresses (16 S180).
+    /// OSC's file, read at each Save as Flow for the targets' addresses and the inputs' rows
+    /// (16 S180).
     pub(crate) osc_files: Option<Arc<dyn OscFilesOwner>>,
 }
 
@@ -295,6 +296,16 @@ impl FlowEditorEnv for ProgramFlowEnv {
                 None
             }
         }
+    }
+
+    fn osc_inputs(&self) -> Vec<OscInputRow> {
+        let Some(files) = &self.osc_files else {
+            return Vec::new();
+        };
+        files.read_inputs().unwrap_or_else(|error| {
+            ::log::error!(target: "system", "OSC's inputs could not be read: {error}");
+            Vec::new()
+        })
     }
 }
 

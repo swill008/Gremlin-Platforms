@@ -15,10 +15,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use gremlin_core::action_library::cut::{cut, Cut, CutEnd, CutInput, NoBoxes, Outside};
-use gremlin_core::action_library::{FlowLevel, FlowOscTarget, NameClash, StoreError};
-use gremlin_core::action_write::py_uuid;
+use gremlin_core::action_library::flow::osc_targets_named;
+use gremlin_core::action_library::{FlowLevel, FlowOscTarget, NameClash, OscInputRow, StoreError};
 use gremlin_core::binding_summary::gates_in;
-use gremlin_core::event::InputType;
 use gremlin_core::flow::{FlowGraph, Place};
 use gremlin_core::profile_model::box_name;
 use serde_json::json;
@@ -36,7 +35,8 @@ pub const SELECT_BOXES_FIRST: &str = "Select boxes first.";
 pub const SAVED_TO: &str = "Action Library › Mine (export it from there to share it)";
 /// What the Action Library isn't there to answer (no store installed).
 pub const NO_LIBRARY: &str = "The Action Library isn't available.";
-/// What a save says when OSC's file couldn't be read and a Send OSC box is in the flow.
+/// What a save says when OSC's file couldn't be read and a Send OSC box in the flow names a
+/// target (not "reply").
 pub const OSC_UNREAD: &str =
     "The OSC file couldn't be read, so the flow is saved without its targets' addresses.";
 /// Level words the API and the box use.
@@ -50,9 +50,8 @@ struct Made {
     first_name: String,
     /// The note's lines (16 S181).
     note: Vec<String>,
-    /// Open end 1's control's stick, a device id (16 S180's stick part, question 3 a).
-    stick: Option<String>,
-    /// OSC's file couldn't be read and the cut holds a Send OSC box: the flow has no addresses.
+    /// OSC's file couldn't be read and a kept Send OSC box names a target (not "reply"): the
+    /// flow has no addresses.
     osc_unread: bool,
 }
 
@@ -97,8 +96,9 @@ impl FlowEditor {
     /// ("" is advanced); `clash` is `ask`, `replace` or `keepBoth` ("" is ask). Answers
     /// `{saved: <key>, name}`, `{asked: "A flow called <name> is already in Mine."}` or
     /// `{refused: sentence}`. A save that worked adds `warning` (the `OSC_UNREAD` sentence) when
-    /// OSC's file couldn't be read and a Send OSC box is in the flow. Changes nothing in the profile: no Undo step, no History entry, no
-    /// changed mark (S179).
+    /// OSC's file couldn't be read and a Send OSC box in the flow names a target. Changes nothing
+    /// in the profile: no Undo step, no History entry, no changed mark (S179). Open end 1's stick
+    /// is the cut's (`cut`'s rule 6, the one rule).
     pub fn save_flow(&mut self, name: &str, description: &str, level: &str, clash: &str) -> String {
         let level = match level.trim() {
             "" | ADVANCED => FlowLevel::Advanced,
@@ -124,7 +124,6 @@ impl FlowEditor {
         flow.name = name.to_owned();
         flow.description = description.to_owned();
         flow.level = level;
-        flow.stick = made.stick;
         match library.save_to_mine(flow, clash) {
             Ok(key) => {
                 let kept = library
@@ -182,6 +181,7 @@ impl FlowEditor {
         let drawn: HashMap<String, Place> = self.with_chart(|chart| chart.laid.places.clone())?;
         let osc_read: Option<Vec<FlowOscTarget>> = self.env.osc_targets();
         let osc: Vec<FlowOscTarget> = osc_read.clone().unwrap_or_default();
+        let osc_inputs: Vec<OscInputRow> = self.env.osc_inputs();
         let selected = self.selection.boxes.clone();
         self.read(|model| {
             let doc = model.document();
@@ -192,6 +192,7 @@ impl FlowEditor {
                 selected: &selected,
                 drawn: &drawn,
                 osc_targets: &osc,
+                osc_inputs: &osc_inputs,
             })?;
             let names = Names::new(doc, known.facts());
             let words = Words {
@@ -201,22 +202,15 @@ impl FlowEditor {
                 model,
             };
             let mut note = words.note(&cut);
-            let osc_unread = osc_read.is_none()
-                && cut
-                    .flow
-                    .boxes
-                    .iter()
-                    .any(|b| b.attribute("type") == Some("send-osc"));
+            let osc_unread = osc_read.is_none() && !osc_targets_named(&cut.flow.boxes).is_empty();
             if osc_unread {
                 note.push(OSC_UNREAD.to_owned());
             }
-            let stick = stick_of(&cut, &graph);
             let first_name = first_name(&cut, &drawn);
             Ok(Made {
                 cut,
                 first_name,
                 note,
-                stick,
                 osc_unread,
             })
         })
@@ -245,25 +239,6 @@ fn first_name(cut: &Cut, drawn: &HashMap<String, Place>) -> String {
         })
         .map(box_name)
         .unwrap_or_default()
-}
-
-/// Open end 1's control's stick (16 S180, S191; question 3 a): the device of the start that
-/// open end leads from, when the control is a joystick button, axis or hat and its device id
-/// is one. The store keeps it in its one form (`flow::stick_id` runs in `normalized`).
-fn stick_of(cut: &Cut, graph: &FlowGraph) -> Option<String> {
-    let first: &CutEnd = cut.ends.iter().find(|end| end.n == 1)?;
-    let Outside::Start(id) = &first.from else {
-        return None;
-    };
-    let start = graph.starts().iter().find(|s| &s.start == id)?;
-    let kind = InputType::from_name(&start.input_type).ok()?;
-    if !matches!(
-        kind,
-        InputType::JoystickButton | InputType::JoystickAxis | InputType::JoystickHat
-    ) {
-        return None;
-    }
-    py_uuid(start.device.trim())
 }
 
 /// What the note's sentences name.

@@ -9,7 +9,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::action_library::{ActionLibrary, FlowOscTarget};
+use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
 use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::ProfileModel;
@@ -58,6 +58,13 @@ pub trait FlowEditorEnv: Send + Sync {
     /// lock is held.
     fn osc_targets(&self) -> Option<Vec<FlowOscTarget>> {
         Some(Vec::new())
+    }
+    /// OSC's input rows as OSC's file holds them (`read_inputs()`), read before a cut so the
+    /// flow keeps the row of each OSC input its boxes name (16 S180, S184; the cut's
+    /// `osc_inputs`). Empty when OSC's file has none or can't be read. Only read; no profile lock
+    /// is held.
+    fn osc_inputs(&self) -> Vec<OscInputRow> {
+        Vec::new()
     }
 }
 

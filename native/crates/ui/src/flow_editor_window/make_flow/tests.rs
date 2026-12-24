@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::action_library::{
-    ActionLibrary, FlowOscTarget, ItemKey, ItemOrigin, LibraryItem,
+    ActionLibrary, FlowOscTarget, ItemKey, ItemOrigin, LibraryItem, OscInputRow,
 };
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::file_refs::Places;
@@ -159,6 +159,8 @@ struct World {
     observers: Observers,
     /// OSC's file can't be read.
     osc_unreadable: AtomicBool,
+    /// OSC's input rows (`osc_inputs`); none unless a test sets them.
+    osc_rows: Mutex<Vec<OscInputRow>>,
     _folder: Folder,
 }
 
@@ -216,6 +218,9 @@ impl FlowEditorEnv for World {
             port: 9000,
         }])
     }
+    fn osc_inputs(&self) -> Vec<OscInputRow> {
+        self.osc_rows.lock().unwrap().clone()
+    }
 }
 
 fn world_of(text: &str) -> Arc<World> {
@@ -243,6 +248,7 @@ fn world_of(text: &str) -> Arc<World> {
         announced: AtomicU32::new(0),
         observers: Observers::new(),
         osc_unreadable: AtomicBool::new(false),
+        osc_rows: Mutex::new(Vec::new()),
         _folder: folder,
     })
 }
@@ -528,8 +534,10 @@ fn a_send_osc_box_keeps_its_targets_address_and_port() {
     );
 }
 
-/// Question 3 a: the flow keeps open end 1's control's stick (its device id); a flow with no
-/// open end from a control keeps none. Fails on the old code: no `save_flow`.
+/// Question 3 a: the flow keeps open end 1's stick (its device id), from the control it comes
+/// from, or through a box not selected from the one stick that reaches it (the cut's rule 6):
+/// `k1` alone is reached through `t1` from `s1`. Fails on the old code: no `save_flow`, and
+/// before the merge the editor's own rule kept none for an open end from a box.
 #[test]
 fn the_flow_keeps_open_end_ones_stick() {
     let env = world();
@@ -548,7 +556,7 @@ fn the_flow_keeps_open_end_ones_stick() {
             .clone()
     };
     assert_eq!(by("From a control").stick.as_deref(), Some(STICK));
-    assert_eq!(by("From a box").stick, None);
+    assert_eq!(by("From a box").stick.as_deref(), Some(STICK));
 }
 
 /// S184, S185 through the editor: an item exported to a path and imported back is one Imported
@@ -607,4 +615,84 @@ fn import_with_malformed_paths_is_bad_args() {
         parsed(&ed.import_flows("{not a list")),
         json!({"error": "The files to import must be a list of paths.", "code": "bad_args"})
     );
+}
+
+/// The test profile with two more bindings, so their boxes are drawn: Button 5 into a Send OSC
+/// box that answers the sender (`reply`) and Button 6 into a Condition that tests OSC input
+/// button 5 (`osc-uid` `u-fader`).
+fn with_reply_and_osc_input() -> String {
+    let prop = |t: &str, name: &str, value: &str| {
+        format!(r#"<property type="{t}"><name>{name}</name><value>{value}</value></property>"#)
+    };
+    let input = |n: u32, binding: &str, to: &str| {
+        format!(
+            r#"<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{n}</input-id><binding id="{binding}"><behavior>button</behavior><connect id="c{binding}" to="{to}"/></binding></input>"#
+        )
+    };
+    let osc_test = prop(
+        "string",
+        "device-guid",
+        gremlin_core::device_class::UUID_OSC,
+    ) + &prop("string", "input-type", "button")
+        + &prop("int", "input-id", "5")
+        + &prop("string", "osc-uid", "u-fader");
+    let actions = format!(
+        r#"<action id="osc2" type="send-osc">{}{}</action><action id="cnd1" type="condition"><condition>{}<input>{osc_test}</input></condition></action>"#,
+        prop("string", "target", "reply"),
+        prop("string", "address", "/back"),
+        prop("string", "condition-type", "joystick"),
+    );
+    PROFILE
+        .replacen(
+            "    </inputs>",
+            &format!(
+                "{}{}\n    </inputs>",
+                input(5, "s5", "osc2"),
+                input(6, "s6", "cnd1")
+            ),
+            1,
+        )
+        .replacen("    </library>", &format!("{actions}\n    </library>"), 1)
+}
+
+/// MAKE-FLOWS-OSC-REPLY (S180): OSC's file unreadable and the flow's only Send OSC box answers
+/// the sender: no target is lost, so the note and the save say nothing of it. Fails on the old
+/// code, which warned for any Send OSC box.
+#[test]
+fn a_send_osc_box_that_answers_the_sender_needs_no_osc_file() {
+    let env = world_of(&with_reply_and_osc_input());
+    env.osc_unreadable.store(true, Ordering::SeqCst);
+    let mut ed = editor(&env);
+    select(&mut ed, &["osc2"]);
+    let form = parsed(&ed.save_flow_form());
+    assert!(!form["note"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|l| l == OSC_UNREAD));
+    let saved = parsed(&ed.save_flow("Answer back", "", "", ""));
+    assert!(saved["saved"].is_string());
+    assert!(saved.get("warning").is_none());
+}
+
+/// The cut's `osc_inputs` seam (S180, S184): the flow keeps the row of each OSC input its boxes
+/// name, from the env's `osc_inputs` (OSC's file). Fails on the old code: the editor gave the
+/// cut no rows, so the flow kept none.
+#[test]
+fn a_box_testing_an_osc_input_keeps_its_row() {
+    let env = world_of(&with_reply_and_osc_input());
+    let row = |uid: &str, number: i64, address: &str| -> OscInputRow {
+        json!({"uid": uid, "type": "button", "id": number, "label": address,
+            "address": address, "mode": "button"})
+        .as_object()
+        .unwrap()
+        .clone()
+    };
+    let fader = row("u-fader", 5, "/fader/1");
+    *env.osc_rows.lock().unwrap() = vec![row("u-other", 9, "/other"), fader.clone()];
+    let mut ed = editor(&env);
+    select(&mut ed, &["cnd1"]);
+    assert!(parsed(&ed.save_flow("Fader test", "", "", ""))["saved"].is_string());
+    let item = &mine(&env)[0];
+    assert_eq!(item.flow.osc_inputs, vec![fader]);
 }

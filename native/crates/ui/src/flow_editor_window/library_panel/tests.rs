@@ -115,7 +115,9 @@ fn flow(name: &str, kind: &str, level: FlowLevel) -> SavedFlow {
             n: 1,
             to: "b1".to_owned(),
         }],
+        stick: None,
         osc_targets: Vec::new(),
+        osc_inputs: Vec::new(),
         texts: None,
     }
 }
