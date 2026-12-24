@@ -1139,3 +1139,4 @@ approved heavy work when it does). The status window (DISPLAY6) and the agent lo
 - 17:15 Box VM clean-up 6 DONE: D:\target-c debug+release cleared; D: 17.8 -> 59.7 GB (~41.9 GB freed). flowread and s2beh stay on the VM (warm trees). Told the user.
 - 17:15 The user: "its not my rule" about the box's VM clean-up: it was the box's proposal the user approved (~14:30, "a"); call it "the clean-up rule you approved" (memory updated).
 - 17:16 The user: "irs yours. remember you are the one who deciddes if you need it": the box's VM clean-up rule is the LEAD's (I decide whether the data is needed; the user is told afterwards). Memory updated.
+- 17:17 The box: tst_flow_setup_panel's last case is a teardown timing race (an animation driver still running), shown whenever FlowGuides.qml is in the folder; lead: a) a test-only fix on the box (box/panelflake).
