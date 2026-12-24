@@ -29,6 +29,18 @@ _MAP_TEXT = {
 }
 
 
+# File -> how many Text items it draws inside the scaled chart (16 S335,
+# D-16-SHARP-TEXT). FlowCanvas.qml's two are its hidden measuring items.
+_CHART_TEXT = {
+    "FlowBox.qml": 8,
+    "FlowConnection.qml": 4,
+    "FlowGate.qml": 4,
+    "FlowLane.qml": 2,
+    "FlowInheritedChip.qml": 2,
+    "FlowCanvas.qml": 2,
+}
+
+
 def render_types(source: str) -> list[str]:
     return re.findall(r"renderType:\s*Text\.(\w+)", source)
 
@@ -45,3 +57,20 @@ def test_text_measuring_item_matches_text_boxes() -> None:
     block = re.search(r"Text\s*\{[^{}]*id:\s*_textFit[^{}]*\}", source)
     assert block, "hidden _textFit measuring item not found"
     assert render_types(block.group(0)) == ["QtRendering"], block.group(0)
+
+
+@pytest.mark.parametrize("name", sorted(_CHART_TEXT))
+def test_chart_text_uses_qt_rendering(name: str) -> None:
+    source = (_QML / name).read_text(encoding="utf-8")
+    texts = re.findall(r"^\s*Text\s*\{", source, re.M)
+    found = render_types(source)
+    assert len(texts) == _CHART_TEXT[name], (name, len(texts))
+    assert found == ["QtRendering"] * len(texts), f"{name}: {found}"
+
+
+def test_chart_measuring_items_use_qt_rendering() -> None:
+    source = (_QML / "FlowCanvas.qml").read_text(encoding="utf-8")
+    for probe in ("_titleProbe", "_foundProbe"):
+        block = re.search(r"Text\s*\{[^{}]*id:\s*%s[^{}]*\}" % probe, source)
+        assert block, probe
+        assert render_types(block.group(0)) == ["QtRendering"], probe

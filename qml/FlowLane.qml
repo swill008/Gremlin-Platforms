@@ -178,6 +178,7 @@ Item {
                         radius: height / 2
                         color: Style.bgPage
                         Text {
+                            renderType: Text.QtRendering
                             id: _words
                             objectName: "flowBoxFound"
                             x: Cull.FOUND_PAD * _found.unit
@@ -202,6 +203,7 @@ Item {
         radius: 5
         color: Style.bgPage
         Text {
+            renderType: Text.QtRendering
             id: _title
             objectName: "flowLaneTitle"
             x: 8

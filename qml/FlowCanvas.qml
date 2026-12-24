@@ -512,6 +512,7 @@ Item {
 
     Text {
         id: _titleProbe
+        renderType: Text.QtRendering
         visible: false
         text: "Mode"
         font.pixelSize: _canvas.titlePx
@@ -521,6 +522,7 @@ Item {
     // (picture 07); the lanes draw them in this font.
     Text {
         id: _foundProbe
+        renderType: Text.QtRendering
         visible: false
         text: _canvas.foundText
         font.pixelSize: 11 / _canvas.zoom

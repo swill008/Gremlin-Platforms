@@ -81,6 +81,7 @@ Item {
 
     // The title on top, as a box's name (16 S67, S70, S71).
     Text {
+        renderType: Text.QtRendering
         id: _title
         objectName: "flowGateTitle"
         visible: !_gate.folded
@@ -98,6 +99,7 @@ Item {
     // words alone, about 10 px on screen at any zoom (16 S102). A gate is made
     // folded or not (flow_cull.js gatesOf()) and stays so.
     Text {
+        renderType: Text.QtRendering
         objectName: "flowGateText"
         x: _gate.folded ? 4 : _title.x
         width: parent.width - 2 * x
@@ -135,6 +137,7 @@ Item {
             }
         }
         Text {
+            renderType: Text.QtRendering
             id: _pauseText
             objectName: "flowGatePauseText"
             x: 6
@@ -151,6 +154,7 @@ Item {
 
     // Why the binding didn't run (16 S109): one line, after the Pause gate.
     Text {
+        renderType: Text.QtRendering
         id: _noteText
         objectName: "flowGateNote"
         visible: _gate.note !== ""
