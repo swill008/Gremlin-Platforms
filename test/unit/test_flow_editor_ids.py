@@ -142,7 +142,7 @@ def _prop(block: str, name: str) -> str | None:
 def _actions_src() -> str:
     """flow_actions.js and the insert actions it adds (`.concat(InsertActions.actions(...))`)."""
     src = _code(_text("flow_actions.js"))
-    assert "InsertActions.actions(w, a, arg, edit, answer, _withBox, _place)" in src
+    assert "InsertActions.actions(w, arg, edit, answer, _withBox, _place)" in src
     return src + "\n" + _code(_text("flow_insert_actions.js"))
 
 

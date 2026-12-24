@@ -328,5 +328,5 @@ function list(w) {
           },
           { args: [ arg("find", "string", false, "The text in Find."),
                     arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] })
-    ].concat(InsertActions.actions(w, a, arg, edit, answer, _withBox, _place))
+    ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _place))
 }

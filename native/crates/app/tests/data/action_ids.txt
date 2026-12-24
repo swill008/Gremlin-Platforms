@@ -443,6 +443,7 @@ flowEditor.box.set.activateOnRelease
 flowEditor.box.set.label
 flowEditor.connection.add
 flowEditor.connection.delete
+flowEditor.connection.fromSetup
 flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
 flowEditor.delete
@@ -451,6 +452,10 @@ flowEditor.flow.insert
 flowEditor.followPresses
 flowEditor.gate.open
 flowEditor.help
+flowEditor.insert.cancel
+flowEditor.insert.create
+flowEditor.insert.ok
+flowEditor.insert.sendTo
 flowEditor.library.filter
 flowEditor.library.select
 flowEditor.panel.fold
