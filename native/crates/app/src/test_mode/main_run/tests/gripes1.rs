@@ -876,12 +876,21 @@ fn unplugging_a_merged_stick_works_the_output_out_again_at_once() {
     let device = text[..at].rfind(STICK).unwrap();
     text.replace_range(device..device + STICK.len(), &guid);
     text = text.replacen("<input-id>2</input-id>", "<input-id>1</input-id>", 1);
-    let name = text.find("<name>axis2-guid</name>").unwrap();
-    let value = name + text[name..].find(STICK).unwrap();
-    text.replace_range(value..value + STICK.len(), &guid);
-    let name = text.find("<name>axis2-axis</name>").unwrap();
-    let value = name + text[name..].find("<value>2</value>").unwrap();
-    text.replace_range(value..value + "<value>2</value>".len(), "<value>1</value>");
+    // The converter split the shared Merge Axis into one box per place (16 S307): every copy
+    // reads axis 1 of the second stick as its second axis, as the one shared box did.
+    let mut from = 0;
+    let mut copies = 0;
+    while let Some(found) = text[from..].find("<name>axis2-guid</name>") {
+        let name = from + found;
+        let value = name + text[name..].find(STICK).unwrap();
+        text.replace_range(value..value + STICK.len(), &guid);
+        let name = value + text[value..].find("<name>axis2-axis</name>").unwrap();
+        let value = name + text[name..].find("<value>2</value>").unwrap();
+        text.replace_range(value..value + "<value>2</value>".len(), "<value>1</value>");
+        from = value;
+        copies += 1;
+    }
+    assert!(copies > 0, "no Merge Axis in the profile");
     rig.run_of("merge.xml", &text);
 
     let axis = || -> f64 {

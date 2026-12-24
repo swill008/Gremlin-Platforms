@@ -795,7 +795,8 @@ fn input_profile() -> String {
     };
     format!(
         "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{}{}{}</inputs>\
-         <settings><startup-mode>Last Active</startup-mode></settings><library>{}{}</library>\
+         <settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><library>{}{}</library>\
          <modes><mode>Default</mode></modes><scripts/><devices/></profile>",
         input(1, "s1", "a"),
         input(2, "s2", "x"),

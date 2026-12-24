@@ -1130,7 +1130,7 @@ mod hooks {
     /// targets as `str(part)` tuples, an input's label, the actionsChanged notice.
     #[test]
     fn the_edit_env_reads_the_program_through_the_owner() {
-        struct WithFacts(Arc<TestEnv>);
+        struct WithFacts(Arc<TestEnv>, Arc<AtomicBool>);
         impl ProfileEnv for WithFacts {
             fn options_macro_delay(&self) -> f64 {
                 0.05
@@ -1139,7 +1139,7 @@ mod hooks {
                 Some(Arc::new(Facts1))
             }
             fn editing_locked(&self) -> bool {
-                true
+                self.1.load(Ordering::SeqCst)
             }
             fn alias_name(&self, _uid: &str) -> String {
                 "Alias".into()
@@ -1167,8 +1167,9 @@ mod hooks {
             }
         }
         let base = world("edit-env", 0);
+        let locked = Arc::new(AtomicBool::new(true));
         let host = ProfileHost::new(
-            Arc::new(WithFacts(Arc::clone(&base.env))),
+            Arc::new(WithFacts(Arc::clone(&base.env), Arc::clone(&locked))),
             Arc::new(TestHistory(Arc::clone(&base.env))),
             Arc::new(AppProfileFiles::new(
                 base.dir.0.clone(),
@@ -1246,6 +1247,12 @@ mod hooks {
         assert_eq!(env.osc_target, Some(("t1".into(), "Mixer".into())));
         assert_eq!(env.logical_first, Some((2, "u2".into())));
         assert_eq!(env.vjoy_first, Some((1, Some(3))));
+        // A new box is an edit: refused while a Run goes (04 S49), made once it stops.
+        assert_eq!(
+            made_box(&host, "map-to-vjoy", InputType::JoystickButton),
+            None
+        );
+        locked.store(false, Ordering::SeqCst);
         let id = made_box(&host, "map-to-vjoy", InputType::JoystickButton).unwrap();
         let made = host.with_open(|m| m.action(&id).cloned()).unwrap();
         assert_eq!(made.attribute("type"), Some("map-to-vjoy"));
@@ -1405,7 +1412,8 @@ fn placed_profile() -> String {
         "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
          <binding id=\"s1\"><behavior>button</behavior><connect id=\"c1\" to=\"b1\"/></binding>\
-         </input></inputs><settings><startup-mode>Last Active</startup-mode></settings><library>\
+         </input></inputs><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><library>\
          <action id=\"b1\" type=\"description\"><property type=\"string\"><name>action-label</name>\
          <value>Note</value></property><place x=\"10\" y=\"10\"/></action></library>\
          <modes><mode>Default</mode></modes><scripts/></profile>"
@@ -1421,6 +1429,9 @@ fn a_move_alone_writes_no_recovery_copy_and_no_history_entry() {
     let path = w.dir.0.join("moved.xml");
     std::fs::write(&path, placed_profile()).unwrap();
     w.host.load(&path).unwrap();
+    // A first save puts the hand-written file in the program's own form, so the saves below
+    // differ from the file on disk only by what the test changes.
+    w.host.save(&path).unwrap();
     w.host.keep_recovery_copy();
     assert!(copies(&w).is_empty());
     w.host

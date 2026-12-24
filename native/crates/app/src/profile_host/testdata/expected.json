@@ -21,15 +21,14 @@
   "merge-axis",
   "pause-resume",
   "play-sound",
-  "reference",
   "response-curve",
-  "root",
   "run-command",
   "send-osc",
   "smart-toggle",
   "split-axis",
   "tempo",
-  "text-to-speech"
+  "text-to-speech",
+  "wait"
  ],
  "scenarios": [
   {
