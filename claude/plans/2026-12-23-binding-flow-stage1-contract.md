@@ -5,7 +5,7 @@ and the contract comes first. Reviewed 17:52-18:12 (the PC's Opus review, `CONTR
 17:53-17:56; the helper box's three-part review, job 26, 17:58-18:06) and corrected by CONTRACT-FIX (Opus) from 18:13
 (its report, `CONTRACT-FIX.md` in the same scratch folder, lists every finding and what was done with it), confirmed
 18:44-18:58 (`CONTRACT-CONFIRM.md`) and corrected again by CONTRACT-FIX2 (Opus) from 19:00 (`CONTRACT-FIX2.md`: the
-confirm's 16 items and the owners of the lead's fixture list, `FIXTURE-LIST.md`). Stage 1 is R1-R16 and R23 of the design: connections in the profile (format 17), the
+confirm's 16 items and the owners of the lead's fixture list, `FIXTURE-LIST.md`), then by CONTRACT-FIX3 (Sonnet) from 19:46 (`CONTRACT-FIX3.md`: the second confirm's open items and the lead's decisions on the wave 0 reports and the wave 1 questions). Stage 1 is R1-R16 and R23 of the design: connections in the profile (format 17), the
 action registry, the engine, the one Undo list, the Binding Flow Editor with its live layer and docked Plain actions,
 the small paths on the binding pages and the ways in, the control API, the one-time converter and its window, and the
 removal of the tree editor and the Reference action. Stage 2 (Action Library window, flows) and stage 3 (Preview,
@@ -173,7 +173,7 @@ boxes:
 
 - `<binding id>` is a binding start: the control's box (16 S70, S85). It replaces `<action-configuration>` and the
   `root` action. Children, in this order: `<behavior>` (Treat as), `<virtual-button>` (optional, as today),
-  `<note>` (optional, the Note; was the Root's `action-label`), `<place>` (optional), then its `<connect>`s. A start has
+  `<note>` (optional, the Note; was the Root's `action-label`), `<place>` (optional), then its `<connect>`s. The binding may carry the attribute `plugin-command="<plugin id>:<command id>"` (15 S10: the link of a binding made from a plugin; it was a property of the old root action; **pending the user's question 20 a)**; `actions/gmap_write/root.rs`, which LEAVES deletes, carried it into `.gmap` files, and where PACK writes it then is part of question 20). A start has
   one point, `out`, so its `<connect>` has no `point` attribute. A converted file keeps the old Root's id as the
   start's id. Each input keeps its starts in order: a start's place among them is its `BindingId.n` (from 1) and is
   what `bindings.move {id, to}` changes (question 2 in section 12). A start with no `<connect>` and no box whose
@@ -236,10 +236,13 @@ pub struct Binding {
     pub behavior: String,
     pub virtual_button: Option<Element>,
     pub note: String,
+    pub plugin_command: Option<String>, // the `plugin-command` attribute (15 S10); pending the user's question 20 a)
     pub place: Option<crate::flow::Place>,
     pub connections: Vec<crate::flow::BoxConnection>, // point "out", in order; `from` is `id`
 }
 ```
+
+`plugin_command` is pending the user's question 20 a): FORMAT's reader and writer keep the attribute as read, and the lead adds the field to the merged wave 0 code as a follow-up if it is not there; CONVERT moves the old root action's `plugin-command` property onto the start (3.13); API and the plugin Applier write it on the start (`app/binding_builder.rs`, `app/plugin_host/apply.rs`); READERS' `core/search_index/profile_rows.rs` reads it from the start.
 
 `Input`, `Profile`, `Mode`, `Device` keep their fields (`Input.bindings: Vec<Binding>`; `Profile.library:
 Vec<Element>` holds the boxes). `root_action` is gone. The reader and writer of a start's `<connect>` children are
@@ -328,11 +331,12 @@ impl FlowGraph {
     pub fn outs(&self, from: &str) -> Vec<&BoxConnection>;     // all points, point order then number
     pub fn ins(&self, to: &str) -> &[BoxConnection];
     pub fn starts(&self) -> &[StartRef];
+    pub fn boxes(&self) -> &[BoxId];                          // every box's id, in the order the graph was given them (lists a box on a loop no start reaches)
     pub fn reach(&self, from: &[&str]) -> Vec<BoxId>;          // each box once, in first-reached order
     pub fn starts_reaching(&self, id: &str) -> Vec<StartRef>;  // users of a box (04 S71, 05 S62)
     pub fn would_loop_without_wait(&self, from: &str, to: &str) -> bool;   // 16 S24
     pub fn loops_without_wait(&self) -> Vec<Vec<BoxId>>;       // 16 S25, S26: the boxes of each such loop
-    pub fn loop_returns(&self) -> HashSet<ConnectionId>;       // connections that come back round a loop into its Wait box
+    pub fn loop_returns(&self) -> HashSet<ConnectionId>;       // 16 S79 (lead, RF-3, 19:48): a connection that LEAVES a Wait box and whose target can reach that Wait box again, whatever the entry; loops without a Wait get none
     pub fn on_paths_to(&self, start: &str, target: &dyn Fn(&str) -> bool) -> HashSet<BoxId>; // 06 S36: boxes on a path from `start` to a target
     pub fn unreached(&self) -> Vec<BoxId>;                     // boxes no connection reaches
 }
@@ -477,9 +481,9 @@ switches its list in its own wave; GUARDS (wave 3) makes the guard test cover ev
 | `core/profile_model/validity.rs` names, `register_reuse_by_default` | names from the registry; reuse goes (16 S16) | LOAD |
 | `actions/validity.rs:581-660` names, `reference` and `root` rules and templates | names from the registry; the reference and root rules and templates go; Wait's rule and template and the mode test's rule are registered (3.4a) | LEAVES |
 | `qml/action_kinds.js:12-31` | read from the registry through `ActionKinds` (3.10) | FORMS-QML |
-| `core/usages.rs` `children_of`, `leaf_actions` | points from the registry; walks through `FlowGraph` | READERS |
+| `core/usages.rs` `children_of`, `leaf_actions`, `walk_actions` | deleted; `usages::reached_boxes(profile, start)` (the boxes in `FlowGraph::reach` order) replaces them, and points come from the registry | READERS |
 | `core/profile_model/actions.rs:107` `child_behavior` | `point_type` | EDIT |
-| `core/health.rs:484-514` `action_name` (and `binding_summary::action_name`) | `action_registry::shown_name(tag)`; readers switched by their owners: SUMMARY (`binding_summary.rs`, `binding_text.rs`), READERS (`binding_edit.rs`, `mode_notice.rs`, `usages/actions.rs`), ENGINE (`wiring/callbacks.rs`), HISTORY (`app/history_host.rs`), APPREAD (`app/monitor_tap.rs`, `app/test_mode/screens.rs`); HEALTH deletes `action_name` and merges after them (section 9) | HEALTH, SUMMARY |
+| `core/health.rs:484-514` `action_name` (and `binding_summary::action_name`) | `action_registry::shown_name(tag)`; readers switched by their owners: SUMMARY (`binding_summary.rs`, `binding_text.rs`), READERS (`binding_edit.rs`, `mode_notice.rs`, `usages/actions.rs`), ENGINE (`wiring/callbacks.rs`, `core/wiring/tests/monitor.rs:70`), RECORD (`core/wiring/path_record.rs:552`), HISTORY (`app/history_host.rs`), APPREAD (`app/monitor_tap.rs`, `app/test_mode/screens.rs`); HEALTH deletes `action_name` and merges after them (section 9). In the ui and app crates, which compile only at checkpoint C, these readers stay expected errors until their wave 2 owner switches them: API (`binding_summary::action_name` in `app/plugin_host/apply.rs:26, 736`, `app/shell/data_calls.rs:29`, `app/shell/data_calls/helpers.rs:282`), PAGEBACK (`ui/backends/sensitivity/read.rs:10, 105`), FORMS-A (`health::action_name` in `ui/action_editor_backend.rs:36, 337, 345`) | HEALTH, SUMMARY |
 | `core/action_tree.rs` `KNOWN_TAGS` (and the whole tree editor's core half) | deleted with the file by READERS in wave 1; readers switched: `actions/action_feedback.rs` (LEAVES), `core/action_analysis.rs` (READERS); the ui readers (`ui/action_editor_backend.rs`, `base_calls.rs`, `fields.rs`, `reference.rs`) by FORMS-A in wave 2 | READERS, LEAVES, FORMS-A |
 | `actions/plugin_table.rs` `PLUGINS`, `OFFERED_FIRST`, `plugin_names()`, `actions_for()` | `inputs`, `OFFERED_FIRST`, `offered_order()`, `offered_for()`; the file and its golden deleted by LEAVES; readers switched by REG (`N/actions/tests/registry.rs`), API (`app/binding_builder.rs`, `app/shell/data_calls/{bindings_read,bindings_write,tests}.rs`), FORMS-B (`app/editor_world.rs:170`), CONVWIN (`app/shell/start_steps.rs:569`, `app/shell/start_steps/tests.rs:733,763`), FORMS-A (`ui/options_window.rs:360,440`, `ui/action_editor_backend/registry.rs:81`) | LEAVES (file), the readers' owners |
 | `actions/gmap_write/mod.rs` `TAGS` | from the registry | LEAVES |
@@ -514,6 +518,8 @@ of `crate::condition::mode_rule::finished` for each mode test, `mod wait;` and
 `if wait::DONE { rules.register_writer("wait", wait::write); }` in `gmap_write/mod.rs`.
 
 ### 3.5 Model operations, drafts and the one Undo list (EDIT, DRAFT, UNDO)
+
+> Lead, 20:04 (UNDO-FIX after the box review part U, merged on bf/stage1): also public now: `ModelChange` (`is_empty`, `modes`, `rename_mode`), `ProfileModel::capture_change(f) -> (R, ModelChange)` and `play_change(&change, back) -> Result<(), Refusal>` (the control API journal and the plugin Applier hold a `ModelChange` and play it; API, wave 2), `forget_page_steps(place)` (PAGEBACK and ROWS-RUST call it on Discard and when a page's file is read again), `Refusal::mode_not_in_profile(mode)` ("The mode '<name>' isn't in the profile.", 04 S48), the labels `binding_undo_label_in`, `binding_redo_label_in`, `last_change_in`, and `CANT_PUT_BACK`. A step's modes include those of the starts and lane boxes that reach a changed box, before or after. A `record_step` inside another one, or inside `capture_change`, makes no step: only the window or page that owns the gesture records. A Move that changes more than places is kept as a Wiring step. A page restore only queues and takes no lock; it is registered on every `ProfileHost::bind` of a new model. Question 21 (19:53): the old-layout Python comparison tests of binding edits and History are dropped.
 
 All in `core/profile_model/`. A refusal is one line, the same words the editor's status bar and the control API show.
 UNDO creates the type in wave 0, in its own file, so the Undo list compiles at checkpoint A and EDIT imports it:
@@ -929,7 +935,7 @@ uses the shown control's type), `library_filter(find)`, `fits_toggle()`, `insert
 `library`: pinned, open, width, kept in the program settings through `ui/device_map/options.rs`
 `side_panel_state(cfg, "flow-setup")` and `"flow-library"`, the dict the Device Mapping Editor's panels use, 16 S55,
 S65, 01 S261; EDBACK adds the two ids' defaults beside `register_panels` if `clean_side` needs them), `reset_panels()`.
-Only if the user answers a) to questions 9 and 10 (the readings this contract is written to): `add_binding(device,
+Questions 9 and 10 are answered a) (the user): `add_binding(device,
 control, mode)` (a start on a control with none in that mode, through `add_start`, as one Undo step; the id
 `flowEditor.binding.add`) and `move_binding(start, earlier)` (through `move_start`, among that control's starts in the
 mode; the ids `flowEditor.binding.moveEarlier` and `flowEditor.binding.moveLater`).
@@ -943,7 +949,7 @@ Editor's algorithm (`qml/rig_find.js` `findTick` and `_findPressed` over the har
 `press_found`; EDBACK sets `found_json`. It reads the hardware, not the Run, so it works while the profile is stopped.
 
 Opening: `Main.openBindingFlowEditor(device, control, mode)` (SHELL, `qml/MainWindows.qml` beside
-`openBlankDeviceMappingEditor`; empty arguments open it as it was left). One window (`Helpers.createHere` already
+`openBlankDeviceMappingEditor`; empty arguments open it as it was left). The arguments are strings: `device` the device's guid text, `control` `"<input_type> <input_id>"` (for example `"button 3"`), `mode` the mode's name; they are also the `args` of `window.open {id: tools.bindingFlowEditor, args}`. A Setup tree row id is `"<device>/<control>"`, with the same device and control texts. One window (`Helpers.createHere` already
 returns the open one). The live observer is added when the window opens and removed when it closes (06 S202); it hands
 records to the Qt thread through a channel (precedent `app/test_mode/main_run.rs` `RunEvents`), sets `axis_rate` to
 Trace's axis rate, and the lights fade in QML 2 s after the event (16 S107).
@@ -994,7 +1000,7 @@ with `write_action_ids`):
 | Wait's form | its own `editor.wait.*` ids, as the other forms declare theirs (WAIT lists them in its report; the lead adds them to the expected diff) |
 | Not named by the spec (question 4) | `flowEditor.window.close`, `flowEditor.box.ok`, `flowEditor.box.cancel` (also the control box dialog's), `message.updateFiles`, `flowEditor.gate.open` (double-click on a Claim gate opens Module Setup, 16 S72) |
 | The box dialog's own rows (question 3) | `flowEditor.box.set.label`, `flowEditor.box.set.activateOnPress`, `flowEditor.box.set.activateOnRelease` |
-| Only if the user answers a) to questions 9 and 10 | `flowEditor.binding.add` (a binding on an unbound control); `flowEditor.binding.moveEarlier`, `flowEditor.binding.moveLater` (a control's bindings) |
+| Questions 9 and 10, answered a) | `flowEditor.binding.add` (a binding on an unbound control); `flowEditor.binding.moveEarlier`, `flowEditor.binding.moveLater` (a control's bindings) |
 | Need no new id | the canvas right-click menu's rows (they run the ids above with their arguments); the Treat as question's answers (the shared question's `message.yes`, `message.cancel`) |
 
 The 36 ids that go (13 S166, 16 S150), each removed by the group that removes its control: `bindings.action.delete`,
@@ -1274,7 +1280,7 @@ and report any fact you change.
 `core/wiring/tests.rs` (passed from TESTKIT: its new `mod` lines). New: `core/wiring/graph.rs` and
 `core/wiring/graph/{build,run,pause}.rs` (split by subject, each well under 1,500),
 `core/wiring/tests/{graph,order,pause_path,loops}.rs`. Changes its tests: `core/wiring/tests/{build,dispatch,modes,
-context,monitor,run_timers,logical,state,virtual_buttons}.rs`. It owns every observer call site in its files, the
+context,monitor,run_timers,logical,state,virtual_buttons}.rs`. `core/wiring/callbacks.rs` and `core/wiring/tests/monitor.rs:70` call `health::action_name` and switch to `action_registry::shown_name` (3.4; HEALTH deletes the function in batch 7, after ENGINE's batch 4). It owns every observer call site in its files, the
 `note_step_*` calls, the round numbering, the property travel and the axis rate window (3.6, 3.7); it is merged with
 RECORD in one batch. Spec: 16 S5 (an unknown box runs nothing), S10, S12, S13, S19, S22, S26, S28, S40, S42 (the mode
 reaches `current_mode`), S43 (engine side); 06 S20, S30, S35, S36, S38, S94, S94a, S100, S104, S198, S199, S203
@@ -1290,7 +1296,7 @@ mode change reaches the boxes the press went through (rewritten from
 
 **RECORD** (Opus; H for core, Q for the app files). Changes: `core/wiring/{path_record,observe,binding_stats}.rs`
 (split `path_record.rs` by subject into `path_record/{record,explain,line}.rs` when it passes 1,100), their tests,
-`app/shell/path_calls.rs`, `app/shell/bstats_calls.rs`, `app/session_record.rs`, `app/test_mode/live.rs`. It owns the
+`app/shell/path_calls.rs`, `app/shell/bstats_calls.rs`, `app/session_record.rs`, `app/test_mode/live.rs`. It switches `core/wiring/path_record.rs:552` from `health::action_name` to `action_registry::shown_name` (3.4; HEALTH deletes the function in batch 7, after RECORD's batch 4). It owns the
 types and functions of 3.7; the call sites in `runtime.rs` and `dispatch.rs` are ENGINE's (same merge batch). Spec: 06
 S196, S197, S201, S202 (registry side), S203 (the observer's rate); 16 S107-S112, S114 (record side); 13 S147. Tests:
 a press through Condition and Tempo records each box with the connection it came in on and took (fails: the record is
@@ -1348,7 +1354,7 @@ registry), `actions/validity.rs` and `actions/validity/tests.rs` (from REG's mov
 `actions/macro_action/tests.rs` (its old-layout XML), `actions/unplug_tests.rs`, `actions/map_to_vjoy/tests.rs`,
 `actions/gmap_write/mod.rs` (`TAGS` from the registry; `mod wait;` and its writer line; `mod reference;` and
 `mod root;` out), `N/actions/tests/common/mod.rs` (`ACTION_TAGS`: no `reference`, `wait` added),
-`N/actions/tests/gmap_write.rs`, `N/actions/tests/plugin_link.rs`, `test/golden_files/README.md` (from REG: the
+`N/actions/tests/gmap_write.rs`, `N/actions/tests/plugin_link.rs`, `N/actions/tests/pack_refs_types.rs` (`NAMES_NOTHING`, `:33-49`: `wait` in, `reference` and `root` out, or `every_action_type_says_whether_it_names_something` fails once `TAGS` comes from the registry), `test/golden_files/README.md` (from REG: the
 `plugin_table_expected.json` line out). Deletes: `actions/plugin_table.rs` and
 `test/golden_files/plugin_table_expected.json`, `actions/reference.rs`, `actions/gmap_write/reference.rs`,
 `actions/gmap_write/root.rs`, `N/actions/testdata/gmap_in/reference.xml` and `gmap_out/reference.json`,
@@ -1406,7 +1412,7 @@ delete}.rs` and `core/converter/tests/` with `core/converter/testdata/` (old-sha
 only here), `N/core/tests/convert_fixtures.rs` (an `#[ignore]` tool test the lead runs once to convert the test data,
 section 6), `test/unit/test_one_time_code.py`. Changes: `claude/todo.md`, the new section "One-time code" only (OT-8,
 section 8). The old-list table, the Tempo order, the Chain's `steps` and the folders outside the data folder are as
-3.1 and 3.13 say. Spec: 16 S279, S286, S287, S288, S289, S290, S291, S292, S293 (no History entry), S296, S297, S302
+3.1 and 3.13 say. It moves the old root action's `plugin-command` property onto the start as the attribute `plugin-command` (3.1; pending question 20 a)). Spec: 16 S279, S286, S287, S288, S289, S290, S291, S292, S293 (no History entry), S296, S297, S302
 (the in-memory API), S306 (recovery carrier), S307-S314; 04 S25 (converter part), S94. Tests: every old fixture
 converts and `same_meaning` passes; a shared Tempo and a shared Condition become one box per place and a shared Map
 to vJoy one box with several connections in (fails today: no converter, and so for all); a Reference becomes a
@@ -1432,15 +1438,15 @@ tests and testdata), after switching its core reader `core/action_analysis.rs:18
 fields of `search_index::SearchRow` and `binding_edit::RowRef` and the signatures of `binding_edit`'s public functions
 (`remove_binding(model, env, row)`, `change_vjoy_target`, `link_file`, `undo`, `describe`): `binding_index` is the
 start's place (`n - 1`) and `path` the box ids from the start in reach order, so their ui callers
-(`ui/backends/{binding_edits,health,search}.rs`, `ui/health_window.rs`, `ui/search_model.rs`, `ui/search_window/`),
-which no group owns, need no change; a field that must change goes to the lead first. Spec: 16 S4
+(`ui/backends/{binding_edits,search}.rs`, `ui/health_window.rs`, `ui/search_model.rs`, `ui/search_window/`),
+which no group owns (`ui/backends/health.rs` is HEALTH's), need no change; a field that must change goes to the lead first. `usages::reached_boxes(profile, start) -> Vec<BoxId>` (the boxes in `FlowGraph::reach` order) replaces `children_of`, `leaf_actions` and `walk_actions`, which are deleted; their callers (SUMMARY's and the wave 2 owners') switch at the merge; `collect_leaves` keeps its shape; `read_action_ids` and `action_ids_node` are deleted (SHAPES and LEAVES are told at the merge). `RowRef.path` is box ids; `Usage.path` and `SearchRow.path` are names. `PackRef::Mode` is given for each mode a mode test lists. The list of wrapper kinds (Chain, Tempo, Condition, Double Tap, Smart Toggle, Description) stays in READERS with a guard test (follow-up: move it into the registry). `core/search_index/profile_rows.rs:55` reads the plugin link from the start (3.1; pending question 20 a)). Known gap, not built: a mode test is not yet a "use" of its modes in Who uses what (it needs a role: a spec question for later). Spec: 16 S4
 (Search's text, Auto Mapping, Search's fix), S27 (seen-sets); 06 S200; 01 S164; 08 S90, S95, S98. Tests: Search's
 binding text and the axis row's warnings finish on a looped file and count each box once (fails: `extract_sequences`
 and `leaf_actions` have no seen-set); Auto Mapping writes a start with a connection.
 
 **HEALTH** (Sonnet; H for core, Q for app, P for QML). Changes: `core/health.rs` (`action_name` out, merged after
-every reader's owner; the loop check added to `CHECKS`), `app/search_health.rs` and its tests, `qml/DialogHealth.qml`.
-New: `core/health/loops.rs` (+ tests). Spec: 16 S25, S148; 01 S197, S269, S270, S271, S272; 13 S74 (the check and its
+every reader's owner; the loop check added to `CHECKS`), `app/search_health.rs` and its tests, `ui/backends/health.rs` (the loop findings are merged there, at `:214`), `app/main_health.rs` (the toolbar count adds the kind "loop"), `qml/DialogHealth.qml`.
+New: `core/health/loops.rs` (+ tests): `health::loops::loop_lines(profile) -> Vec<LoopLine>` (loop findings are profile-level: it reads `FlowGraph::of(profile).loops_without_wait()` with each loop's control and mode) and `health::loop_findings(&[LoopLine])`; `compute(rows)` is unchanged. The Why text (01 S271) and the fix text (13 S74) are two texts, each as written. Spec: 16 S25, S148; 01 S197, S269, S270, S271, S272; 13 S74 (the check and its
 `fix`). Tests: a loaded loop gives one **Loop without a Wait box** line naming the boxes and counts in the toolbar
 number (fails: no check); a source check that the line's Open in `DialogHealth.qml` calls
 `Main.openBindingFlowEditor(device, control, mode)` (SHELL writes that function in wave 2; E2E opens it for real);
@@ -1449,8 +1455,8 @@ other lines open the page.
 **HISTORY** (Sonnet; H for core, Q for app). Changes: `core/{history_profile,profile_diff,recovery}.rs` and the
 `core/history_profile/` files, `core/history/restore.rs`, `core/history/describe_text.rs` (it reads
 `<action-configuration>` and `<root-action>` today, `:197-198`, so a version 17 entry would read "No actions."),
-`core/library/{record,history_search}.rs`, `app/history_host.rs`, `app/profile_host.rs` (only `record_save`'s skip and
-the recovery-copy check), `app/shell/diff_calls.rs` and its tests (`profile.diff`, `history.diff`). Spec: 16 S97,
+`app/history_host.rs`, `app/profile_host.rs` (only `record_save`'s skip and
+the recovery-copy check), `app/shell/diff_calls.rs` and its tests (`profile.diff`, `history.diff`). `core/library/{record,history_search}.rs` stay unchanged (still HISTORY's). `strip_places_text` (3.3) is the compare in the recovery copy's `tick_copy`, in `profile_host`'s `before != text` and in `record_save`. History describes a Wait return as in 08 S30 (the loop-back mark); `profile.diff` lists boxes by reach index, with no ids and no places; the restore message names "<device> <control> in <mode>" for each other control that reaches a restored box. Spec: 16 S97,
 S302, S306; 08 S2, S3, S15, S30, S40, S141, S142, S143, S144, S145, S146; 04 S94, S104; 13 S150. Tests: a save in
 which only places changed records no entry (fails: History keeps every attribute but `id`); `profile.diff` never
 reports a moved box; a version 17 entry is described by its boxes, each once, not "No actions." (fails: the old tags);
@@ -1473,7 +1479,7 @@ check).
 **LIBRARY** (Sonnet; H for core, Q for app and ui). Changes: `core/library_copy/*`, `core/library_profiles.rs`,
 `core/library_contents/canon.rs`, `core/library/{importing,setups,doc}.rs`, `core/imported_setup/tests.rs`,
 `app/library_owners.rs`, `app/library_owners/*`, `app/library_store*.rs`, `app/imported_setups/tests.rs`,
-`app/library_wiring/tests.rs`, `ui/device_library_window/slots.rs`. Spec: 16 S97 (Library), 08 S147; 10 S79, S82, S85,
+`app/library_wiring/tests.rs`, `ui/device_library_window/slots.rs`. `app/library_store*.rs` means `app/library_store.rs` and `app/library_store/`. `canon` keeps `Actions::binding(&Binding, curve)` (`curve` = the id of the box the start's connection leads to; LIBRARY tells SUMMARY at the merge) and `Actions::action(id, above)`; an old-layout configuration is refused with `OLD_LAYOUT_SENTENCE` alone; `tidy()` drops `source.actions` (the list) as it drops `source.action`. Spec: 16 S97 (Library), 08 S147; 10 S79, S82, S85,
 S86 (reader side), S87. Tests: Save Configuration then Restore keeps boxes, connections and places; "Edited since
 saved" ignores a moved box (fails: canon keeps attributes); an old-layout configuration is not made active.
 
@@ -1522,7 +1528,7 @@ and below 60% boxes draw as chips (fails today: no canvas).
 `ui/profile_qml/bindings.rs` (keyed by a start's id; `BindingAt` keeps its fields and methods, 3.5),
 `ui/profile_qml/buttons.rs` (it holds a `BindingAt`; only if a `BindingAt` method it calls changes),
 `ui/profile_qml_model.rs` and `ui/profile_qml_model/bindings.rs` (off `action_tree_editors`), `ui/profile_qml/tests.rs`
-(their parts). Deletes: the ui half of the tree editor,
+(their parts) with its golden `test/golden_files/profile_qml_expected.json` (it pins `roots` and `signal:rootActionChanged`, `:1786-1902`). Deletes: the ui half of the tree editor,
 `ui/action_tree_editors.rs` and `ui/action_tree_editors/tests.rs`, `ui/profile_qml/action_tree.rs` and
 `ui/profile_qml/action_tree/` (their readers are switched in this wave: `app/editor_world.rs` FORMS-B;
 `ui/action_editor_backend.rs`, `base_calls.rs`, `fields.rs` FORMS-A; CONTROLBOX's own files), merged in the batch
@@ -1532,7 +1538,7 @@ the Note writes `<note>`.
 
 **API** (Opus; Q, and H for ctl). Changes: `app/shell/data_calls.rs` (the environment's `settings_have_edits`),
 `app/shell/data_calls/{bindings_read,bindings_write,helpers,undo}.rs` and their tests, `app/binding_builder.rs`,
-`app/plugin_host/apply.rs` (the Applier reads `settings_have_edits`), `app/plugin_host/tests.rs`, `app/api_journal.rs`
+`app/plugin_host/apply.rs` (the Applier reads `settings_have_edits`, and writes the link as the start's `plugin-command` attribute, 3.1, as `app/binding_builder.rs` does: pending question 20 a)), `app/plugin_host/tests.rs`, `app/api_journal.rs`
 (`follow_mode`/`forget_mode` reach the mode test; a step keeps the boxes it touched, 3.5),
 `N/app/tests/control_api_guard.rs` (the two new calls), `tools/gremlin_mcp/server.py` (the bindings tools; new
 `bindings_connect`, `bindings_disconnect`), `test/unit/test_gremlin_mcp.py`, the ctl crate's `bindings.move` help
@@ -1547,17 +1553,17 @@ add builds a start through the same builder. All fail today.
 options_host,scripts,viewer_owners}.rs` and their tests, `app/test_mode/screens.rs` (`STATEFUL` becomes
 `has_feedback_state`; the names from `shown_name`), and the test files with old-layout XML
 `app/doctor_checks/profile/tests.rs`, `app/mapper_wiring/tests.rs`, `app/test_mode/main_run/tests/{e2e,gripes1}.rs`,
-`app/test_mode/tests/{osc_and_options,seed_and_hooks}.rs`. Spec: 16 S4 (the rest of the carriers), S47 (names). Tests:
+`app/test_mode/tests/{osc_and_options,seed_and_hooks}.rs`. It also changes `ui/device_map/labels.rs` (`has_actions`, `:117`, skips `tag == "root"` in the walks that `app/hardware_world.rs:189-206` sends: dead once no root entry is sent), `ui/device_map/labels/tests.rs` (`:79`) and `ui/device_map/testdata/{labels,chips}_golden.json`. Spec: 16 S4 (the rest of the carriers), S47 (names). Tests:
 the test-mode screens send a state only for the kinds with `has_feedback_state` (fails: no registry; the same two
 kinds as today); kept pin: the screens fixture runs a Tempo connected to a Smart Toggle (rewritten from its
 `long-actions` fixture).
 
 **FORMS-A** (Sonnet; Q). Changes: `ui/action_editors/base.rs` (+ tests: `append_action`, `drop_action`,
-`remove_action` go), `ui/action_editor_host.rs` (+ tests), `ui/action_editor_backend.rs` and
+`remove_action` go), `ui/action_editors/simple.rs` with `ui/action_editors/simple/tests.rs` and `ui/action_editors/testdata/simple_golden.json` (the Chain form's `chainCount`, `addSequence` and `removeSequence` are its `chain_sequences` slots, `:407, :981-997, :1124`, which hold lists of child ids: they become the `steps` setting, 16 S23, fed by `fields.rs`' `chain_sequences`, `:395-410`; the `root` model at `:573` goes with the Root kind), `ui/action_editors/testdata/base_golden.json` (`:92, :164` pin `root`), `ui/action_editor_host.rs` (+ tests), `ui/action_editor_backend.rs` and
 `ui/action_editor_backend/{base_calls,registry,fields,detached,play_sound}.rs` (records keyed by a box's `DraftId`,
 3.5, with the box's point counts for the asking forms; Wait's `FIELDS` entry; names, forms and icons from the
 registry; off `action_tree` and `KNOWN_TAGS`), `ui/action_editors.cpp` (the Reference `#include` and branch out),
-`ui/action_editor_backend/{tests,rest_tests,unknown_tests}.rs`, `ui/action_editor_backend/macro_tag/tests.rs` and the
+`ui/action_editor_backend/{tests,rest_tests,unknown_tests}.rs` (`unknown_tests.rs:23` `include_str!`s `core/action_tree/testdata/expected.json`, which READERS deletes in wave 1: it takes its own copy of what it reads into `ui/action_editor_backend/testdata/`), `ui/action_editor_backend/macro_tag/tests.rs` and the
 testdata (`detached.json`), and the rest of the backend folder, which follows the record's new shape (3.5: `item`
 for `at`, the readers of `item_input`): `ui/action_editor_backend/{response_curve,map_to_xbox,map_to_keyboard,
 map_to_logical_device,send_osc,rest_world,macro_tag,shared_vjoy_tests,vjoy_button_targets_tests}.rs`,
@@ -1578,7 +1584,7 @@ map_editors,response_curve,simple_editors}_bridge.rs` (`get_actions`, `append_ac
 declarations and `root_action_id` out; `pub mod reference_model;` out), `ui/action_editor_models/{group_b,qt_support,
 macro_editor}.rs`, `ui/action_editor_backend/{axis_pair,condition,merge_axis}.rs`,
 `ui/action_editor_backend/condition/tests.rs` and `ui/action_editor_backend/testdata/condition.json` (pick lists out;
-the mode test's rows), the forms' pick-list rule `ui/action_editors/axis_pair.rs` (`:100-131` emits
+the mode test's rows), the Condition editor's engine, which gains the mode-test kind (16 S41, S45): `ui/action_editors/condition.rs` (`Kind`, `:216-222`) with `ui/action_editors/condition/tests.rs` and `ui/action_editors/testdata/condition_golden.json`, and `ui/action_editor_models/condition_model.rs` (`kind_index`, `:67-74`, an exhaustive match that the new kind breaks), the forms' pick-list rule `ui/action_editors/axis_pair.rs` (`:100-131` emits
 `library.used_elsewhere`, `library.adopt`, `binding.append_action`, `binding.remove_action` and
 `binding.rootActionChanged`, which 16 S16 removes) with `ui/action_editors/axis_pair/tests.rs` and
 `ui/action_editors/testdata/axis_pair_golden.json`, `app/editor_world.rs` (`actions_for` from `offered_for`; off
@@ -1595,20 +1601,20 @@ reaches the box (`curve_world`, fails: no box drafts).
 dual_axis_deadzone,merge_axis,chain,smart_toggle,hat_buttons}/*Action.qml` (no child lists, drop areas or
 `ActionSelector`; Merge Axis and Dual Axis Deadzone keep only First axis and Second axis; the Condition's mode test
 row; Steps and 4-way / 8-way ask first when a point with connections would go), `qml/action_kinds.js` (3.10: the kinds
-from the registry, and `_types` keyed by kind and window), `qml/OptionActionSequenceOrdering.qml`. Deletes:
+from the registry, and `_types` keyed by kind and window), `qml/OptionActionSequenceOrdering.qml`, and `action_plugins/macro/MacroAction.qml` (only the comment at `:991` that names `InputConfiguration.qml`, which REMOVE deletes). Deletes:
 `action_plugins/reference/`. Spec: 16 S23, S45, S46 (label data), S52, S128, S129, S130, S131; 05 S49, S191, S192,
 S195; 13 S167. Tests: `test/unit/test_forms_have_no_lists.py` (new: no `ActionNode`, `ActionDragDropArea` or
 `ActionSelector` in `action_plugins/`; fails today), a QML test with the Response Curve form open in two windows, each
 declaring under its own window (fails: the cache is keyed by kind), and the action guard.
 
-**SHELL** (Sonnet; P, and Q for the two Rust files). Changes: `qml/MainToolbar.qml`, `qml/MainMenuBar.qml`,
+**SHELL** (Sonnet; P, and Q for the three Rust files). Changes: `qml/MainToolbar.qml`, `qml/MainMenuBar.qml`,
 `qml/main_commands.js` (also `actionList()` answers `not_ready` for the closed update window, with 13 S161's words),
 `qml/MainWindows.qml` (`openBindingFlowEditor`), `qml/Main.qml` (the pane forwarders go; Search's and Health's "go to
 binding" open the editor; the lines CONVWIN gives: `MainConvert {}` and no Forget It for an old-layout last profile),
 `qml/MainPanes.qml`, `qml/MainRun.qml`, `qml/MainDialogs.qml`, `qml/helpers.js` (`closeActionPanes` goes),
 `qml/open_ids.js`, `qml/help_links.js`, `qml/DialogAutoMappingTool.qml`, `qml/DialogDevicePack.qml`,
 `qml/DialogHistory.qml`, `qml/SensitivityWindow.qml` (their pane calls), `app/shell/window_calls.rs`,
-`ui/main_window/backend/open_ids/tests.rs`. Spec: 16 S54 (one window), S139, S140, S141, S142, S143 (stage 1 item),
+`ui/main_window/backend/open_ids/tests.rs`, `ui/window_plumbing/tools/window_calls/tests.rs` (`:58, 148, 153, 211` pin `editor.bindingAction`, `bindings.action.open` and `editor.pane.close`, which go). Spec: 16 S54 (one window), S139, S140, S141, S142, S143 (stage 1 item),
 S144, S147, S148 (the open call); 01 S58, S65, S67, S68, S167, S255, S256, S257, S259, S260; 13 S161 (the update
 window's `not_ready`), S162. Tests: `test/unit/test_flow_editor_ways_in.py` (new: the toolbar button after Mapping
 Editor with its caption, tooltip and id; Tools › Mapping order; palette words flow, connection, library; fails
@@ -1628,12 +1634,12 @@ PINS S132's order with no Add Action.
 trait's calls to PAGEBACK's layout profile backend; each forwarded call the trait drops or changes,
 `control_layout/traits.rs:39, 41, 66, 74, 86, 246`, follows it: `undo_waits(pane_open)`, `sequences`, `leaves`,
 `remove_binding(real, index)`, `draft_open`, `draft_reopen`, `draft_state`, `draft_commit`, `draft_discard`),
-`ui/binding_pages/control_layout.rs` (`mod pane;` out, `mod flow_calls;` in),
+`ui/binding_pages/control_layout.rs` (`mod pane;` out, `mod flow_calls;` and `mod read_calls;` in),
 `ui/binding_pages/control_layout/{rows,rows_build,traits,edit,state,undo,events,filter}.rs` and their tests,
 `ui/binding_pages/testkit.rs`, `ui/binding_pages/random_walk.rs`; `ui/binding_pages/{hardware_layout,keyboard_layout,
 logical_layout,qt_base,keyboard_qt}.rs` and `ui/binding_pages/osc_layout/*` with their tests and goldens;
 `ui/binding_catalog.rs` (`EditLock`). New: `ui/binding_pages/control_layout/flow_calls.rs` (the row calls of 3.16,
-so `hardware_layout.rs`, 1155 lines, gains nothing). Deletes: `ui/binding_pages/control_layout/pane.rs`. Each page
+so `hardware_layout.rs`, 1155 lines, gains nothing). Deletes: `ui/binding_pages/control_layout/pane.rs`, apart from the methods in it that are not the pane's (`:224-294`): ROWS-RUST keeps `can_undo`, `can_redo`, `last_change`, `undone`, `undo_tip`, `redo_tip`, `selection_label`, `key_at` and `groups`, moved with the same signatures into a new `ui/binding_pages/control_layout/read_calls.rs` (so PAGEBACK's `osc_layout` tests and the pages keep calling them); `parent_count`, `parent_titles` and `top_label` go with the pane unless something else reads them. Each page
 registers its `set_page_restore` (3.5) and pushes its layout steps with `push_page_step` (OSC feedback with
 `passes_lock`). Spec: 16 S88, S89, S90, S91 (pages on the one list), S120 (rows follow every change), S121 (the
 `hover` role), S123, S124, S125, S134 (`insert_item`), S135 (the row Insert's order), S137, S149; 05 S35, S36, S37,
@@ -1660,8 +1666,8 @@ that declared one declares `edit_in_flow`, `insert_kinds` and `insert_item` (fai
 `ui/sensitivity_world.rs`, `ui/sensitivity_world/{side,window,tests}.rs` (the `pane_dirty` they implement),
 `ui/sensitivity_world/qt.rs` (an `EditorWorld`: `binding_redrawn` and `editor_objects` out, 3.5),
 `ui/sensitivity_window/texts.rs` (`kept_write_problem`'s `pane_open` callback and its `PANE_OPEN` text, `:66-84`,
-05 S156: the caller's fact is now "a settings dialog has edits"),
-`ui/backends/logical_layout/links.rs`, `ui/backends/keyboard_layout*`, and the test files with old-layout XML
+05 S156: the caller's fact is now "a settings dialog has edits"; the constant's name `PANE_OPEN` stays, so its other readers `ui/sensitivity_window/properties.rs` (`:231, 248`) need no change, and PAGEBACK changes the expected sentence in `ui/sensitivity_window/tests.rs:720`),
+`ui/backends/logical_layout/links.rs`, `ui/backends/keyboard_layout*`, the four test files that build the pages' models: `ui/backends/layout_profile/test_world.rs` (`PaneModels`, `RustLayoutProfile::new(…, panes, …)`, `:298-308`), `ui/backends/osc_layout/tests.rs`, `ui/backends/osc_layout/tests/races.rs` (`ControlLayout::new`, `key_at` `:86, :191`, `undo` `:104, :193`) and `ui/backends/osc_layout/tests/walk.rs`, and the test files with old-layout XML
 `ui/backends/device_map_pairing/card_tests.rs`, `ui/backends/xbox_page/count_tests.rs`,
 `ui/control_picker_model/tests.rs`, `ui/backends/logical_layout/tests.rs` (section 4.5). PAGEBACK is merged in batch
 10 with ROWS-RUST, whose page forwarder (`binding_pages.rs`) forwards to `layout_profile.rs`; between FORMS-A's trait change (batch
@@ -1697,7 +1703,7 @@ ids is on when either is on (fails: one id today); the editor shows such a row a
 
 **REMOVE** (Haiku; Q for the window placement pair, P for the rest). Deletes: `qml/{ActionPane,ActionNode,
 RootActionNode,ActionDragDropArea,InputItemBinding,InputItemBindingConfigurationHeader,InputConfiguration,
-ActionSelector}.qml` and any file of the Reference action left. Changes: `ui/window_placement.rs`
+ActionSelector,TriggerMode}.qml` (`TriggerMode.qml` is used only by `ActionNode.qml:315` and declares `editor.node.set.activateOnPress` and `.activateOnRelease`, two of the 36 ids that go; question 3's rows in the box dialog replace it) and any file of the Reference action left. Changes: `ui/window_placement.rs`
 (`action_pane_width`, `set_action_pane_width`, `:539-545`) and `ui/window_placement_model.rs` (`:114`, `:117`,
 `:434-440`): read only by `qml/ActionPane.qml:300`, so they go with it; `test/unit/test_scroll_bars_and_growing_text_qml.py`
 (from PINS: the `_KNOWN_UNFIXED` entries of the files it deletes, `ActionPane.qml` and `ActionSelector.qml`, out, or
@@ -1834,7 +1840,7 @@ their order) and places. Fails today: there are no connections to carry.
 pane, and is the one owner of each in wave 2: `test/unit/control_menu_harness.qml`, `control_menu_pages.js`,
 `control_menu_expected.json` (S132's order, from ROWS-QML's report), `test_control_menu.py`, `test_open_ids.py` (the
 new open id, from SHELL's report), `test_help_show_links.py`, `test/unit/qml/SidePanelHarness.qml` (if question 5 is
-a)), `test/parity_ui/test_every_window_opens.py` (adds `tools.bindingFlowEditor`),
+a)), `test/parity_ui/test_every_window_opens.py` (adds `tools.bindingFlowEditor`), `test/parity_ui/test_actions_219_more.py` (`:135, 166` pin `bindings.action.open` and `editor.pane.close`, which go),
 `test/unit/test_scroll_bars_and_growing_text_qml.py` (the `_KNOWN_UNFIXED` ratchet, `:216-260`: the counts of the
 QML files wave 2 changes, from the QML groups' reports; today it lists ConditionAction, DualAxisDeadzoneAction,
 OptionActionSequenceOrdering, ControlTree, DeviceBindingsPage and LogicalPage among them; and the new QML under its
@@ -1846,8 +1852,7 @@ reports). It changes only expectations that the spec changes, and lists each wit
 
 **The fixture conversion** (lead, at checkpoint B, once the core and actions crates compile):
 `cargo test -p gremlin_core --test convert_fixtures -- --ignored`, run from the lead's `bf/stage1` checkout with
-`CARGO_TARGET_DIR=E:\RustBuild\j3`, converts in place every text fixture in the named test folders (167 text files by the scan of 4.5;
-the 9 tracked `.gmap` and `.zip` packs through `convert_pack`), keeps the old-shape copies only under
+`CARGO_TARGET_DIR=E:\RustBuild\j3`, converts in place every text fixture in these folders: `native/crates/*/src/**/testdata/`, `test/behaviour/profiles/`, `test/golden_files/` and `test/unit/xml/` (167 text files by the scan of 4.5; the 9 tracked `.gmap` and `.zip` packs through `convert_pack`). The 130 `.xml` files and the one `.txt` file that is a whole profile are converted as profiles. Of the 35 `.json` files the tool converts each string value that holds old-layout profile or pack XML (by `is_old_layout`) and leaves every other value; a file whose old shape is in its keys or its expected output is listed in the report for FIXTURES. The one Markdown file, `test/behaviour/README.md`, is not converted: it is listed in the report for FIXTURES (the contract's reading). The run keeps the old-shape copies only under
 `core/converter/testdata/`, and prints what it could not convert. The lead reads the diff and commits it to
 `bf/stage1` as one commit (`Spec: 16 S290`) before the crates' tests run and before wave 2's worktrees are cut. The
 174 Rust files with old-layout XML written inline are rewritten by the group that owns each file, in its own wave
@@ -2133,6 +2138,8 @@ a spec text fix that the user's earlier answers already settle.
 
 **9. How does a person start a binding on a control that has none, inside the editor?**
 
+   Answered a) by the user.
+
    The Setup tree lists **Not bound** controls (16 S62), but picking a control "should show only that control's paths"
    (16 S63) and "Every path should start with its control" (16 S70), so a control with no binding shows nothing; a
    control dropped on empty chart does nothing (S63), and the drop onto an open end is stage 2 (S204). Section 3.10
@@ -2149,6 +2156,8 @@ a spec text fix that the user's earlier answers already settle.
    Blocks: EDBACK, EDCANVAS, EDIT.
 
 **10. How does a person reorder a control's bindings once the tree editor goes?**
+
+   Answered a) by the user.
 
    This follows question 2 a). `editor.binding.move` goes (13 S166). 04 S76's "right-click a connection › **Move
    Earlier**" moves connections, and under question 2 a) a control's bindings are starts, not connections. That leaves
@@ -2265,6 +2274,8 @@ a spec text fix that the user's earlier answers already settle.
 
 **19. Confirm how 16 S118 and S85 read under question 2 a)?**
 
+   Put to the user 19:45; answered a) at 19:53 ("approved as recommended").
+
    Question 2 a) gives each binding its own start, ordered by `BindingId.n`, and names the rewrites of 04 S68, 06 S197
    and 04 S76. Two more page 16 lines were written for one start per control and mode: S118 shows a control's small
    paths "in the order of its connections out of the control (16 S19)", and S85 edits Treat as, the virtual button
@@ -2279,6 +2290,24 @@ a spec text fix that the user's earlier answers already settle.
      and the build does another).
 
    Blocks: SUMMARY, ROWS-RUST, ROWS-QML, EDBACK, EDFRAME, CONTROLBOX.
+
+**20. Does the plugin link move from the root action to the binding's start?**
+
+   Put to the user 19:45; answered a) at 19:53 ("approved as recommended").
+
+   15 S10 says a binding made from a plugin keeps its link "(a property on the binding's root action holding the plugin
+   id and the command id)". Under question 2 a) the root action is gone and a binding is a start (3.1), so the link has
+   no root to sit on. Today the link is the root's `plugin-command` property (`core/search_index/profile_rows.rs:55`,
+   `actions/gmap_write/root.rs:26`).
+
+   - a) The link is the attribute `plugin-command="<plugin id>:<command id>"` on the binding's start (`<binding ...
+     plugin-command="...">`, 3.1); the lead rewords 15 S10's "on the binding's root action" to "on the binding's
+     start". Why: the link stays with its binding through load, save, Undo, Export / Import Device and the Library, as
+     S10 says, and nothing else in S10 changes.
+   - b) Drop the link: a binding made by a plugin keeps no record of where it came from (15's `linkedBindings()` and the
+     plugin's "changed" check, S20, would go).
+
+   Blocks: FORMAT, CONVERT, API, READERS, PACK, LEAVES.
 
 ### Details decided by the contract
 
