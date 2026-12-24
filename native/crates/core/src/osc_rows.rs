@@ -1127,14 +1127,9 @@ impl OscRows {
         let mut input_id = read.input_id;
         let mut was = None;
         if let Kind::Type(t) = read.kind {
-            let taken = input_id.is_some_and(|n| self.by_number(t, n).is_some());
-            if taken || input_id.is_none() {
-                let free = (1..)
-                    .find(|n| self.by_number(t, *n).is_none() && !claimed.contains(&(t, *n)))
-                    .unwrap_or(1);
-                was = input_id.filter(|_| taken);
-                input_id = Some(free);
-            }
+            let chosen = number_at_load(t, input_id, |n| self.by_number(t, n).is_some(), claimed);
+            was = input_id.filter(|n| *n != chosen);
+            input_id = Some(chosen);
         }
         let row = self
             .create_kind(&read.kind, &read.label, read.uid, input_id, &read.settings)
@@ -1217,6 +1212,26 @@ fn control_word(kind: InputType) -> &'static str {
         InputType::VirtualButton => "Virtual button",
         InputType::Invalid => "Input",
     }
+}
+
+/// C2's number rule, the ONE owner for every load that numbers inputs from a file: OSC's
+/// ([`OscRows::load_dict`]) and both of the Logical Device file's (the editor's,
+/// `LogicalRows::load_dict`, and the Run's, `wiring::LogicalDevice::from_rows`), so no two of them
+/// disagree about an input's number. An input keeps its own number while no input kept before it
+/// has it (`taken`); else, or when it has none (`None`), it takes the lowest number no kept input
+/// and no input of the file (`claimed`) has, so no later input moves.
+pub fn number_at_load(
+    kind: InputType,
+    own: Option<i64>,
+    taken: impl Fn(i64) -> bool,
+    claimed: &[(InputType, i64)],
+) -> i64 {
+    if let Some(own) = own.filter(|n| !taken(*n)) {
+        return own;
+    }
+    (1..)
+        .find(|n| !taken(*n) && !claimed.contains(&(kind, *n)))
+        .unwrap_or_else(|| own.unwrap_or(1))
 }
 
 /// The one load warning for the inputs a load gave a new number (C2), in the form of the

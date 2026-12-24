@@ -197,6 +197,69 @@ fn a_file_with_no_shared_number_gives_no_line() {
     assert_eq!(renumbered_line("OSC input", "OSC inputs", &[]), None);
 }
 
+/// rv4-N2: OSC's load and the Logical Device's (editor and Run) take one number rule
+/// (`number_at_load`), so the same duplicates in the same order give the same numbers in all
+/// three, and the same moved names.
+#[test]
+fn osc_and_the_logical_device_give_the_same_numbers_for_the_same_duplicates() {
+    // (type, number) in file order: two copies of Button 1, one of Axis 2, a later Button 2 and
+    // Button 3, and an Axis 1 after its number was wanted.
+    let file = [
+        ("button", 1),
+        ("button", 1),
+        ("axis", 2),
+        ("axis", 2),
+        ("button", 2),
+        ("button", 1),
+        ("button", 3),
+        ("axis", 1),
+    ];
+    let osc = loaded(&json!({"inputs": file
+        .iter()
+        .enumerate()
+        .map(|(i, (t, n))| json!({"uid": format!("u{i}"), "type": t, "id": n,
+            "label": format!("/c{i}"), "mode": if *t == "axis" { "axis" } else { "button" }}))
+        .collect::<Vec<_>>()}));
+    let controls: Vec<Value> = file
+        .iter()
+        .enumerate()
+        .map(|(i, (t, n))| json!({"type": t, "id": n, "label": format!("C{i}")}))
+        .collect();
+    let mut editor = crate::logical_rows::LogicalRows::new(
+        Arc::new(String::new),
+        crate::wiring::LogicalValues::default(),
+    );
+    editor.load_dict(&json!({"controls": controls, "groups": []}), false);
+    let (run, _) = crate::wiring::LogicalDevice::from_rows(&controls);
+    let by_osc: Vec<i64> = osc.rows().iter().map(|r| r.input_id).collect();
+    let by_editor: Vec<i64> = (0..file.len())
+        .map(|i| {
+            editor
+                .ordered()
+                .iter()
+                .find(|r| r.label == format!("C{i}"))
+                .map(|r| r.id)
+                .unwrap()
+        })
+        .collect();
+    let by_run: Vec<i64> = (0..file.len())
+        .map(|i| i64::from(run.by_label(&format!("C{i}")).unwrap().1))
+        .collect();
+    assert_eq!(by_osc, [1, 4, 2, 3, 2, 5, 3, 1]);
+    assert_eq!(by_editor, by_osc);
+    assert_eq!(by_run, by_osc);
+    let moves =
+        "(Button 1 is now Button 4), {p}3 (Axis 2 is now Axis 3), {p}5 (Button 1 is now Button 5).";
+    let line = |noun: &str, p: &str| {
+        format!(
+            "3 {noun} had the same number as others; they were given new numbers and kept: {p}1 {}",
+            moves.replace("{p}", p)
+        )
+    };
+    assert_eq!(osc.load_warnings, [line("OSC inputs", "/c")]);
+    assert_eq!(editor.load_warnings, [line("Logical Device controls", "C")]);
+}
+
 // -- the editable rows against what the old program's OscRows did (osc_rows_expected.json) ----
 
 mod golden {

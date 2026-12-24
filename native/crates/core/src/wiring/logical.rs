@@ -120,12 +120,13 @@ pub(super) fn load_row(
             format!("An input named {label} already exists"),
         )));
     }
-    // The number: the editor's rule, from its one owner (C2), so the two never disagree.
+    // The number: the editor's rule, from its one owner (C2, `osc_rows::number_at_load`), so
+    // the two never disagree.
     #[allow(clippy::cast_possible_truncation)]
     let own = value as i64;
-    let chosen = crate::logical_rows::number_at_load(
+    let chosen = crate::osc_rows::number_at_load(
         input_type,
-        own,
+        Some(own),
         |n| {
             kept.iter()
                 .any(|c| c.input_type == input_type && i64::from(c.id) == n)
@@ -294,7 +295,7 @@ impl LogicalDevice {
     /// as `LogicalRows.load_dict` does: a row that can't be read, or
     /// refuses (a label already taken, a uid already there), is skipped and named in the
     /// returned warnings (also logged, at the `system` target); a number a row kept before
-    /// has takes the editor's number (`logical_rows::number_at_load`, C2), and the ones moved
+    /// has takes the editor's number (`osc_rows::number_at_load`, C2), and the ones moved
     /// are named in one more warning (`logical_rows::renumbered_warning`); no label is
     /// "Button 3" with the lowest free " (2)", " (3)"...
     pub fn from_rows(rows: &[serde_json::Value]) -> (Self, Vec<String>) {

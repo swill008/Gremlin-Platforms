@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use serde_json::{json, Map, Value};
 
 use crate::event::{HatDirection, InputType, InputValue};
-use crate::osc_rows::{IdSource, RowError};
+use crate::osc_rows::{number_at_load, IdSource, RowError};
 use crate::py_repr::value_repr;
 use crate::pyfloat::python_float;
 use crate::pytext::{casefold, is_space, natural_key, strip};
@@ -133,25 +133,6 @@ pub(crate) fn first_with_uid<'a>(
             .and_then(Value::as_str)
             .is_some_and(|u| crate::pack_refs::canonical_logical_uid(u) == uid)
     })
-}
-
-/// C2's number rule, the ONE owner for both loads of the Logical Device file (the editor's,
-/// [`LogicalRows::load_dict`], and the Run's, `wiring::LogicalDevice::from_rows`), so the two
-/// never disagree about a control's number: a control keeps its own number while no control
-/// kept before it has it (`taken`); else it takes the lowest number no kept control and no
-/// control of the file (`claimed`, [`claimed_numbers`]) has, so no later control moves.
-pub(crate) fn number_at_load(
-    kind: InputType,
-    own: i64,
-    taken: impl Fn(i64) -> bool,
-    claimed: &[(InputType, i64)],
-) -> i64 {
-    if !taken(own) {
-        return own;
-    }
-    (1..)
-        .find(|n| !taken(*n) && !claimed.contains(&(kind, *n)))
-        .unwrap_or(own)
 }
 
 /// Every control's own (type, number) as the file has them, read quietly (no log line):
@@ -1144,7 +1125,7 @@ impl LogicalRows {
         }
         let id = number_at_load(
             read.kind,
-            read.id,
+            Some(read.id),
             |n| self.inputs.iter().any(|r| r.kind == read.kind && r.id == n),
             claimed,
         );
