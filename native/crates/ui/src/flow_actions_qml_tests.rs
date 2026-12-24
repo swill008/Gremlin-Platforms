@@ -2,8 +2,9 @@
 
 //! The Binding Flow Editor's rows that work on the selection have one rule (13 S127: an
 //! action's state is its control's; checkpoint C, dry-run fault F1). `qml/flow_actions.js`
-//! owns it (`canDelete`, `canDuplicate`, `canTidySelection`, `canAlign`), its declared actions
-//! read it, and `qml/FlowMenuBar.qml` binds each row's `enabled` to the same function.
+//! owns it (`canDelete`, `canDuplicate`, `canTidySelection`, `canAlign`, `canDistribute`), its
+//! declared actions read it, and `qml/FlowMenuBar.qml` binds each row's `enabled` to the same
+//! function.
 //!
 //! The real `flow_actions.js` is declared through the program's real command list
 //! (`theme/Gremlin/Menus/commands.js`, the `Gremlin.Menus` module) for a stand-in window whose
@@ -26,6 +27,7 @@ use crate::profile_qml_model::qml_check;
 use crate::qml_text_tests::src;
 
 const NAME: &str = "flow_actions_qml_tests::action_list_reads_the_menus_rule";
+const DISTRIBUTE: &str = "flow_actions_qml_tests::distribute_reads_the_menus_rule";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
 /// A folder of the repository (from its root).
@@ -116,14 +118,67 @@ Item {
     tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
 }
 
-/// Runs this test alone in a child copy of the test program; the wait is bounded (2 min).
+/// Distribute (Arrange › Distribute Across and Down): three boxes, as its menu rows; it only
+/// moves boxes, so it works while the profile is running.
+fn distribute_qml() -> String {
+    let tpl = r#"
+import QtQuick
+import Gremlin.Menus
+import "FLOW_ACTIONS" as FlowActions
+
+Item {
+    id: host
+    property string result: ""
+
+    QtObject {
+        id: _editor
+        property bool running: false
+        property string selectionJson: '{"boxes":["b1","b2"],"connections":[]}'
+    }
+    QtObject {
+        id: _w
+        property string title: "Binding Flow Editor"
+        property bool visible: true
+        property var editor: _editor
+    }
+    property bool row: FlowActions.canDistribute(_w)
+
+    Component.onCompleted: result = run()
+
+    function listed() {
+        var l = Commands.listActions("Binding Flow Editor")
+        for (var j = 0; j < l.actions.length; j++)
+            if (l.actions[j].id === "flowEditor.distribute")
+                return (l.actions[j].enabled ? "on" : "off:" + l.actions[j].reason) + " row " + row
+        return "missing"
+    }
+    function run() {
+        var token = Commands.openWindow(_w, "flowEditor")
+        Commands.defineActions(token, FlowActions.list(_w))
+        var lines = []
+        lines.push("two " + listed())
+        lines.push("run " + JSON.stringify(Commands.runAction("Binding Flow Editor", "flowEditor.distribute",
+                                                               { how: "horizontal" })))
+        _editor.selectionJson = '{"boxes":["b1","b2","b3"],"connections":[]}'
+        lines.push("three " + listed())
+        _editor.running = true
+        lines.push("running " + listed())
+        Commands.closeWindow(token)
+        return lines.join("\n")
+    }
+}
+"#;
+    tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
+}
+
+/// Runs the test `name` alone in a child copy of the test program; the wait is bounded (2 min).
 #[allow(clippy::expect_used)] // a test helper: a failed spawn must fail the test
-fn in_own_process() {
+fn in_own_process(name: &str) {
     use std::process::{Command, Stdio};
     use std::time::Duration;
     let exe = std::env::current_exe().expect("the test program");
     let mut child = Command::new(exe)
-        .args(["--exact", NAME, "--test-threads=1", "--nocapture"])
+        .args(["--exact", name, "--test-threads=1", "--nocapture"])
         .env(CHILD, "1")
         .env("QML_IMPORT_PATH", repo_path("theme"))
         .stdout(Stdio::piped())
@@ -158,7 +213,7 @@ fn in_own_process() {
 #[test]
 fn action_list_reads_the_menus_rule() {
     if std::env::var_os(CHILD).is_none() {
-        in_own_process();
+        in_own_process(NAME);
         return;
     }
     if app_shim::app_platform_name().is_empty() {
@@ -185,6 +240,31 @@ fn action_list_reads_the_menus_rule() {
     assert_eq!(got, want);
 }
 
+/// Distribute is listed disabled under three boxes, as its menu rows grey it, and refused by
+/// `action.run` with the shared reason; it follows the selection and works while running.
+#[test]
+fn distribute_reads_the_menus_rule() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(DISTRIBUTE);
+        return;
+    }
+    if app_shim::app_platform_name().is_empty() {
+        let args = vec!["gremlin_ui_flow_actions_test.exe".to_owned()];
+        assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    }
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let got = qml_check(&distribute_qml(), &[]);
+    let want = [
+        "two off:It can't be used now. row false",
+        r#"run {"ran":false,"reason":"It can't be used now."}"#,
+        "three on row true",
+        "running on row true",
+    ]
+    .join("\n");
+    assert_eq!(got, want);
+}
+
 /// The menu rows read the same rule: each row's `enabled` is the `flow_actions.js` function.
 #[test]
 fn the_menu_rows_bind_to_the_declared_rule() {
@@ -198,6 +278,7 @@ fn the_menu_rows_bind_to_the_declared_rule() {
             "FlowActions.canTidySelection(_win)",
         ),
         ("flowEditor.align", "FlowActions.canAlign(_win)"),
+        ("flowEditor.distribute", "FlowActions.canDistribute(_win)"),
     ] {
         let at = menu
             .find(&format!("actionId: \"{id}\""))
@@ -215,6 +296,7 @@ fn the_menu_rows_bind_to_the_declared_rule() {
         ("a(\"delete\"", "canDelete(w)"),
         ("a(\"tidy.selection\"", "canTidySelection(w)"),
         ("a(\"align\"", "canAlign(w)"),
+        ("a(\"distribute\"", "canDistribute(w)"),
     ] {
         let at = actions.find(id).unwrap_or_else(|| panic!("{id}"));
         let next = actions[at + 1..]

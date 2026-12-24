@@ -79,9 +79,9 @@ function _selected(w) {
 // When the rows that work on the selection can be used: the one rule that both the menus
 // (FlowMenuBar.qml binds each row's enabled to it) and the declared actions (action.list,
 // action.run) read, so an action's state is its control's (13 S127). Delete and Duplicate
-// change the profile, so not while it is running; Tidy and Align only move boxes and work
-// while it is running (16 S93, S100, S101). A duplicate of a named box (the box's right-click
-// menu) needs no selection.
+// change the profile, so not while it is running; Tidy, Align and Distribute only move boxes
+// and work while it is running (16 S93, S100, S101). A duplicate of a named box (the box's
+// right-click menu) needs no selection.
 function canDelete(w) {
     return !w.editor.running && _selected(w).all > 0
 }
@@ -93,6 +93,9 @@ function canTidySelection(w) {
 }
 function canAlign(w) {
     return _selected(w).boxes > 1
+}
+function canDistribute(w) {
+    return _selected(w).boxes > 2
 }
 
 function list(w) {
@@ -239,7 +242,8 @@ function list(w) {
           { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ],
             enabled: function() { return canAlign(w) } }),
         a("distribute", "Distribute", function(args) { return answer(w.editor.distribute(String(args.how))) },
-          { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ] }),
+          { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ],
+            enabled: function() { return canDistribute(w) } }),
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) } }),

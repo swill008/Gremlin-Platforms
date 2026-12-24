@@ -244,13 +244,13 @@ ThemedMenuBar {
         ThemedMenuItem {
             actionId: "flowEditor.distribute"
             text: "Distribute Across"
-            enabled: _menuBar._selectedBoxes > 2
+            enabled: FlowActions.canDistribute(_win)
             onTriggered: _win.act("distribute", { how: "horizontal" }, "menu-item")
         }
         ThemedMenuItem {
             actionId: "flowEditor.distribute"
             text: "Distribute Down"
-            enabled: _menuBar._selectedBoxes > 2
+            enabled: FlowActions.canDistribute(_win)
             onTriggered: _win.act("distribute", { how: "vertical" }, "menu-item")
         }
         ThemedMenuSeparator {}
