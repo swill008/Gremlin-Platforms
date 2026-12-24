@@ -195,6 +195,9 @@ pub struct FlowEditor {
     /// The press whose lights are shown now and when it was made (its stamp's monotonic time),
     /// for its quick release (16 S107).
     press: Option<(PathRecord, Duration)>,
+    /// The records whose lights are shown (a press, a tap's press and release, and a box's
+    /// later sends added to them, 16 S107): what a later send is added to.
+    shown: Vec<PathRecord>,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
     out: Vec<Out>,
@@ -229,6 +232,7 @@ impl FlowEditor {
             lights: None,
             last_event: None,
             press: None,
+            shown: Vec::new(),
             dialog: None,
             chart: RefCell::new(None),
             out: Vec::new(),
@@ -1048,6 +1052,7 @@ impl FlowEditor {
         }
         self.last_event = None;
         self.press = None;
+        self.shown.clear();
     }
 
     /// What the live observer heard (06 S202): the newest record replaces the lights (16
@@ -1096,17 +1101,25 @@ impl FlowEditor {
                         lights::quick_tap(press, *pressed_at, &record, at.monotonic)
                     })
                     .map(|(press, _)| press);
+                // 16 S107: a box's later timer send adds to the tap whose lights are shown.
+                let added = self.lights.is_some() && lights::adds_to(&self.shown, &record);
+                let mut shown = std::mem::take(&mut self.shown);
+                if !added {
+                    shown.clear();
+                    shown.extend(press);
+                }
+                shown.push(record.clone());
                 let built = self.read(|m| {
                     let doc = m.document();
                     let graph = FlowGraph::of(doc);
                     let names = chart::Names::new(doc, known.facts());
-                    match &press {
-                        Some(press) => {
-                            lights::tap_lights_json(press, &record, &graph, &names, at_ms)
-                        }
-                        None => lights::lights_json(&record, &graph, &names, at_ms),
+                    let records: Vec<&PathRecord> = shown.iter().collect();
+                    match records.len() {
+                        1 => lights::lights_json(&record, &graph, &names, at_ms),
+                        _ => lights::joined_lights_json(&records, &graph, &names, at_ms),
                     }
                 });
+                self.shown = shown;
                 if let Some(lights) = built {
                     let status = lights["status"].as_str().unwrap_or_default().to_owned();
                     self.lights = Some(lights);

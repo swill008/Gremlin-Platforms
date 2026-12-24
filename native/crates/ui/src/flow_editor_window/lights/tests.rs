@@ -1108,3 +1108,82 @@ fn a_press_and_a_release_on_another_device_or_binding_never_join() {
         status_of(&lit, "Last release: Button 3 ");
     }
 }
+
+/// The switch-off tap of [`TAP_PROFILE`]'s Smart Toggle, as a Run records it: its press and
+/// release both stop at the toggle (v5 dark), and the later send of the Tempo's pulse release,
+/// a record of its own that begins at the Tempo box (no connection brought it) and reaches
+/// Map to vJoy (the engine's shape, 06 S196, as a Wait box's later send has).
+fn off_tap_and_pulse_release() -> (PathRecord, PathRecord, PathRecord) {
+    let on = tap_records(&[(3, true), (3, false)]);
+    let mut press = on[1].clone();
+    press.raw = 1.0;
+    let release = on[1].clone();
+    let mut later = on[0].clone();
+    later.raw = 0.0;
+    later.steps[0].came_in_on = None;
+    (press, release, later)
+}
+
+/// 16 S107, S112 (item 13, D-16-LATER-LIGHTS): a box's later timer send, a Tempo's pulse
+/// release that lets go of the vJoy button after a switch-off tap, is a record of its own with
+/// no press or release of the control, and it adds its output to the tap's lights: Map to vJoy
+/// lights beside the tap's boxes and the line reads "Last press and release: Button 3 → vJoy 1
+/// Button 5 in … ms end to end". Fails on 648d35666: only a Wait box's later send was known as
+/// one, so the Tempo's was shown as a release of its own that replaced the tap's lights and the
+/// line read "Last release: Button 3 → …".
+#[test]
+fn a_tempo_pulse_that_switches_a_toggle_off_lights_map_to_vjoy() {
+    let (press, release, later) = off_tap_and_pulse_release();
+    assert!(!lit_boxes(&lit_after(press.clone(), release.clone())).contains(&"v5".to_owned()));
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(press), env.stamp());
+    env.step(Duration::from_millis(60));
+    ed.live(LiveNews::Path(release), env.stamp());
+    env.step(Duration::from_millis(50));
+    ed.live(LiveNews::Path(later), env.stamp());
+    let lit = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
+    assert!(lit_ids(&lit).contains(&"c1".to_owned()), "{lit}");
+    assert_eq!(lit["at_ms"], 1_000_000_110_u64, "the later send's time");
+    status_of(
+        &lit,
+        "Last press and release: Button 3 \u{2192} vJoy 1 Button 5 in ",
+    );
+    assert_eq!(
+        parsed(&ed.status_json())["last"],
+        lit["status"],
+        "the status bar says the same"
+    );
+}
+
+/// 16 S107: a box's later send adds only to the control and binding whose lights are shown.
+/// One of another control replaces the lights as any newer record does; so does a Wait box's
+/// round (16 S108). A guard: it passes on 648d35666 too.
+#[test]
+fn a_later_send_of_another_control_or_a_wait_box_replaces_the_lights() {
+    let (press, release, later) = off_tap_and_pulse_release();
+    let mut other = later.clone();
+    other.control = "button 4".to_owned();
+    for reason in &mut other.bindings {
+        reason.binding.control = "button 4".to_owned();
+    }
+    let mut wait = later.clone();
+    wait.steps[0].kind = WAIT.to_owned();
+    for (what, next) in [("control", other), ("wait", wait)] {
+        let (env, mut ed) = tap_window();
+        ed.live(LiveNews::Path(press.clone()), env.stamp());
+        env.step(Duration::from_millis(60));
+        ed.live(LiveNews::Path(release.clone()), env.stamp());
+        env.step(Duration::from_millis(50));
+        ed.live(LiveNews::Path(next), env.stamp());
+        let lit = parsed(&ed.lights_json());
+        assert!(
+            !lit["status"]
+                .as_str()
+                .unwrap_or_default()
+                .starts_with("Last press and release"),
+            "{what}: {lit}"
+        );
+        assert!(!lit_boxes(&lit).contains(&"s3".to_owned()), "{what}: {lit}");
+    }
+}

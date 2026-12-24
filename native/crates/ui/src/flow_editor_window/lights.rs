@@ -2,9 +2,9 @@
 
 //! The live layer's words (16 S105, S107-S113; 06 S202): `lights_json` from the newest reason
 //! record (a press, release, move or one Wait round), each replacing the last, but for a quick
-//! tap's release (`quick_tap`), whose `tap_lights_json` keeps its press's lights beside its own;
-//! and `found_json` from press to find. QML fades the lights 2 s after the newest record; a
-//! stop of the profile clears them. Every word is made here: "×3", "round 3", "stopped here:
+//! tap's release (`quick_tap`), whose `joined_lights_json` keeps its press's lights beside its
+//! own, and a box's later timer send (`adds_to`), which it adds to them; and `found_json` from
+//! press to find. QML fades the lights 2 s after the newest record; a stop of the profile clears them. Every word is made here: "×3", "round 3", "stopped here:
 //! <words>" (`Reason::words`, the Path row's words, 16 S109), a gate's "not run: <words>", a
 //! lit connection's tip ("Tempo → Smart Toggle · 0.02 ms", 16 S111) and the status line ("Last
 //! press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end", "Last press and release: …",
@@ -45,13 +45,34 @@ pub fn event_word(record: &PathRecord) -> &'static str {
     }
 }
 
-/// A Wait box's later send (16 S108): its record begins at the Wait box, which no connection
-/// brought (06 S196). No event came through the control and its gates then.
-fn later_send(record: &PathRecord) -> bool {
+/// A box's later timer send (16 S107, S108): its record begins at the box that sends, which
+/// no connection brought (06 S196). No event came through the control and its gates then.
+pub fn later_send(record: &PathRecord) -> bool {
+    record.steps.first().is_some_and(|s| s.came_in_on.is_none())
+}
+
+/// A Wait box's later send: a loop's round, which replaces the lights as any newer event does
+/// (16 S108); any other box's later send adds to its tap's (16 S107).
+pub fn is_wait_send(record: &PathRecord) -> bool {
     record
         .steps
         .first()
         .is_some_and(|s| s.kind == WAIT && s.came_in_on.is_none())
+}
+
+/// `later` is a box's later send (not a Wait box's) of the control and binding that `shown`
+/// (the records whose lights are on) came through (16 S107).
+pub fn adds_to(shown: &[PathRecord], later: &PathRecord) -> bool {
+    later_send(later)
+        && !is_wait_send(later)
+        && shown.first().is_some_and(|first| {
+            normalize_uuid(&first.device) == normalize_uuid(&later.device)
+                && first.control.trim() == later.control.trim()
+                && first
+                    .bindings
+                    .iter()
+                    .any(|p| later.bindings.iter().any(|r| r.binding == p.binding))
+        })
 }
 
 fn value_text(value: f64) -> String {
@@ -93,25 +114,33 @@ pub fn status_line(record: &PathRecord, names: &Names) -> String {
     event_line(word, record, &outputs(record, names), names, record)
 }
 
-/// The status bar's line for a quick tap (16 S112): where either event went, in run order,
-/// and the end-to-end time of the event whose outputs it names: the press's when only the
-/// press reached them, otherwise the release's.
-pub fn tap_status_line(press: &PathRecord, release: &PathRecord, names: &Names) -> String {
-    let from_press = outputs(press, names);
-    let from_release = outputs(release, names);
-    let timed = if from_release.is_empty() && !from_press.is_empty() {
-        press
-    } else {
-        release
-    };
-    let mut shown = from_press;
-    for to in from_release {
-        if !shown.contains(&to) {
-            shown.push(to);
+/// The status line of records that are one tap (16 S107, S112): the press, its release and any
+/// later send of a box: where each went, in run order, and the time of the newest record that
+/// reached an output, else the last record's. The control is the last record's (the same
+/// control, the same device).
+pub fn joined_status_line(records: &[&PathRecord], names: &Names) -> String {
+    let mut shown: Vec<String> = Vec::new();
+    for record in records {
+        for to in outputs(record, names) {
+            if !shown.contains(&to) {
+                shown.push(to);
+            }
         }
     }
-    // The release's control, which is the press's (the same control, the same device).
-    event_line(TAP_WORD, release, &shown, names, timed)
+    let last = records[records.len() - 1];
+    let timed = records
+        .iter()
+        .rev()
+        .find(|r| !outputs(r, names).is_empty())
+        .copied()
+        .unwrap_or(last);
+    // A tap with a release says so; a press with only a box's later send is still a press.
+    let word = if records.iter().any(|r| event_word(r) == "release") {
+        TAP_WORD
+    } else {
+        "Last press"
+    };
+    event_line(word, last, &shown, names, timed)
 }
 
 /// "<word>: <control> → <outputs> in <timed's time> ms end to end"; the control is `record`'s.
@@ -282,25 +311,28 @@ pub fn quick_tap(
         && released_at.saturating_sub(pressed_at) < QUICK_TAP
 }
 
-/// `lights_json` of a quick tap (16 S107, S112): the press's path kept lit beside the
-/// release's, each box, connection and gate once, with the release's own marks (a stop note)
-/// where both lit it; the release's time, so the fade runs from it, and the tap's status line.
-pub fn tap_lights_json(
-    press: &PathRecord,
-    release: &PathRecord,
+/// `lights_json` of records that are one tap (16 S107): each record's path kept lit beside the
+/// next's, a box's later send (a Tempo's pulse release) included, so the output it reaches
+/// lights as part of the tap it belongs to. The newest record's time and event, the tap's
+/// status line.
+pub fn joined_lights_json(
+    records: &[&PathRecord],
     graph: &FlowGraph,
     names: &Names,
     at_ms: u64,
 ) -> Value {
-    let kept = lights_json(press, graph, names, at_ms);
-    let mut out = lights_json(release, graph, names, at_ms);
-    let by_id = |entry: &Value| entry["id"].to_string();
-    out["boxes"] = once_each(&kept["boxes"], &out["boxes"], by_id);
-    out["connections"] = once_each(&kept["connections"], &out["connections"], by_id);
-    out["gates"] = once_each(&kept["gates"], &out["gates"], |gate| {
-        format!("{}/{}", gate["start"], gate["gate"])
-    });
-    out["status"] = json!(tap_status_line(press, release, names));
+    let mut out = lights_json(records[0], graph, names, at_ms);
+    for next in &records[1..] {
+        let kept = out;
+        out = lights_json(next, graph, names, at_ms);
+        let by_id = |entry: &Value| entry["id"].to_string();
+        out["boxes"] = once_each(&kept["boxes"], &out["boxes"], by_id);
+        out["connections"] = once_each(&kept["connections"], &out["connections"], by_id);
+        out["gates"] = once_each(&kept["gates"], &out["gates"], |gate| {
+            format!("{}/{}", gate["start"], gate["gate"])
+        });
+    }
+    out["status"] = json!(joined_status_line(records, names));
     out
 }
 
