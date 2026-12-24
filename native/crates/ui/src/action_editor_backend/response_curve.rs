@@ -28,7 +28,6 @@ use gremlin_core::action_write::{
     all_properties, raw_value, read_bool_or, read_float, read_string,
 };
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::py_repr::float_repr;
@@ -41,7 +40,6 @@ use crate::action_editors::Num;
 use crate::editor_error::EditorError;
 
 use super::fields::set_property;
-use super::rest_world::action_of;
 use super::{CallCx, Record, RustEditorBackend};
 
 /// What Response Curve needs from outside the profile.
@@ -454,9 +452,10 @@ impl ResponseCurveCalls {
 
     /// `rc_state`: the action's curve and deadzone, None while the editor has seen them.
     pub fn state(&self, cx: &CallCx<'_>) -> Result<Option<RcState>, EditorError> {
-        let (mut curve, deadzone, key) = cx.with_action(|m, id| {
-            let (curve, deadzone) = read_data(action_of(m, id)?)?;
-            let key = (m.id(), id.to_owned(), m.object_generation(id));
+        let id = cx.record.action.clone();
+        let (mut curve, deadzone, key) = cx.with_settings(|m, a| {
+            let (curve, deadzone) = read_data(a)?;
+            let key = (m.id(), id.clone(), m.object_generation(&id));
             Ok((curve, deadzone, key))
         })?;
         let mut seen = self.seen();
@@ -506,8 +505,11 @@ impl ResponseCurveCalls {
     /// `rc_write`: the editor's `state` (`curve`, `deadzone`) into the action, the curve a
     /// new object when `replace`.
     pub fn write(&self, cx: &CallCx<'_>, state: &Value, replace: bool) -> Result<(), EditorError> {
-        let (curve, deadzone, fitted) = cx.with_action(|m, id| {
-            let (current, mut deadzone) = read_data(action_of(m, id)?)?;
+        let id = cx.record.action.clone();
+        // What a deadzone assignment did stays when the curve's step raises, so the closure
+        // answers Ok with the step's own error inside.
+        let written = cx.write_settings(|m, settings| {
+            let (current, mut deadzone) = read_data(settings)?;
             if let Some(list) = state.get("deadzone").and_then(Value::as_array) {
                 if list.len() > 4 {
                     return Err(EditorError::OutOfRange("index out of range".into()));
@@ -526,8 +528,8 @@ impl ResponseCurveCalls {
                 match Kind::from_name(name) {
                     Some(kind) => kind,
                     None => {
-                        m.edit_action(id, |a| write_data(a, None, &deadzone));
-                        return Err(EditorError::NotFound(format!("'{name}'")));
+                        write_data(settings, None, &deadzone);
+                        return Ok(Err(EditorError::NotFound(format!("'{name}'"))));
                     }
                 }
             } else {
@@ -536,22 +538,23 @@ impl ResponseCurveCalls {
             let filled = fill(kind, curve_state);
             match filled.error {
                 None => {
-                    m.edit_action(id, |a| write_data(a, Some(&filled.curve), &deadzone));
-                    self.remember(m, id, &filled.curve);
-                    Ok((filled.curve, deadzone, filled.fits))
+                    write_data(settings, Some(&filled.curve), &deadzone);
+                    self.remember(m, &id, &filled.curve);
+                    Ok(Ok((filled.curve, deadzone, filled.fits)))
                 }
                 Some(e) => {
                     // A raise in `fit` left the points as given in the curve that is in
                     // place; a new curve object is not put in.
                     let put = (!replace).then_some(&filled.curve);
-                    m.edit_action(id, |a| write_data(a, put, &deadzone));
+                    write_data(settings, put, &deadzone);
                     if let Some(curve) = put {
-                        self.remember(m, id, curve);
+                        self.remember(m, &id, curve);
                     }
-                    Err(e)
+                    Ok(Err(e))
                 }
             }
         })?;
+        let (curve, deadzone, fitted) = written?;
         let mut seen = self.seen();
         let entry = seen.objects.entry(cx.record.action.clone()).or_default();
         if replace {
@@ -576,15 +579,9 @@ impl ResponseCurveCalls {
     /// `rc_connect_feed`: an editor of an axis input follows its input's values, once
     /// per editor.
     pub fn connect_feed(&self, cx: &CallCx<'_>) -> Result<(), EditorError> {
-        let item = cx.record.at.item.clone();
-        let axis = cx.with_action(|m, _| {
-            Ok(match &item {
-                ItemRef::Input(key) => key.input_type == InputType::JoystickAxis,
-                ItemRef::Draft(d) => m.draft(*d).is_some_and(|d| {
-                    InputType::from_name(&d.item().input_type).ok() == Some(InputType::JoystickAxis)
-                }),
-            })
-        })?;
+        let id = cx.record.action.clone();
+        let axis =
+            cx.with_settings(|m, _| Ok(m.input_type_of(&id) == Some(InputType::JoystickAxis)))?;
         if axis && self.seen().feeds.insert(cx.record.handle) {
             self.world.connect_feed(&cx.record);
         }

@@ -124,7 +124,7 @@ pub fn from_py_enum_name(name: &str) -> Option<InputType> {
     .find(|k| py_enum_name(*k) == name)
 }
 
-/// The editor's action in the open profile.
+/// An action of the open profile by its id (a box's settings come from `CallCx::settings`).
 pub fn action_of<'a>(
     model: &'a gremlin_core::profile_model::ProfileModel,
     id: &str,
@@ -166,16 +166,11 @@ pub fn commit(
     edit: impl FnOnce(&mut Element),
 ) -> Result<(), EditorError> {
     let hidden = cx.backend.hidden_of(&cx.record.action);
-    let kept = cx.with_action(|m, id| {
-        let mut action = action_of(m, id)?.clone();
+    let kept = cx.write_settings(|m, settings| {
+        let mut action = settings.clone();
         edit(&mut action);
         let first_mode = m.first_mode();
-        let ids: std::collections::HashSet<String> = m
-            .library()
-            .iter()
-            .filter_map(|a| a.attribute("id").map(str::to_owned))
-            .collect();
-        let has = |i: &str| ids.contains(i);
+        let has = |_: &str| true;
         let wcx = super::fields::WriteCx {
             first_mode: &first_mode,
             has_action: &has,
@@ -188,7 +183,7 @@ pub fn commit(
             &serde_json::Map::new(),
             &wcx,
         );
-        m.edit_action(id, |a| *a = new);
+        *settings = new;
         Ok(kept)
     })?;
     cx.backend.set_hidden(&cx.record.action, kept);

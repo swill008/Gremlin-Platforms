@@ -380,9 +380,9 @@ pub fn moved_among(
 /// The order and choice a new install starts with: Map to vJoy, Macro and Response Curve
 /// first, the rest by name, every one offered (the list `update_action_priorities` makes).
 pub fn default_order() -> Vec<(String, bool)> {
-    gremlin_actions::plugin_table::plugin_names()
+    gremlin_core::action_registry::offered_order()
         .into_iter()
-        .map(|n| (n, true))
+        .map(|tag| (gremlin_core::action_registry::shown_name(tag), true))
         .collect()
 }
 
@@ -451,16 +451,20 @@ mod tests {
         assert!(moved_among(&rows, &[0, 2], 2, -1).is_none(), "already last");
     }
 
-    /// Reset to Default is the program's own plugin list, whatever the stored list was
-    /// (even a stored empty one): the first three, then the rest by name, all offered.
+    /// Reset to Default is the registry's own list, whatever the stored list was (even a stored
+    /// empty one): the first three, then the rest by name, all offered; Wait is in and Reference
+    /// is gone (05 S3; 16 S131).
     #[test]
-    fn defaults_are_every_plugin_with_three_first_and_all_offered() {
+    fn the_add_action_menu_defaults_list_wait_and_no_reference() {
+        gremlin_actions::registry::install();
         let out = default_order();
         assert_eq!(
             names(&out)[..4],
             ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]
         );
-        assert_eq!(out.len(), gremlin_actions::plugin_table::PLUGINS.len());
+        assert_eq!(out.len(), gremlin_core::action_registry::all().len());
+        assert!(names(&out).contains(&"Wait"));
+        assert!(!names(&out).contains(&"Reference"));
         assert!(out.iter().all(|(_, shown)| *shown));
     }
 

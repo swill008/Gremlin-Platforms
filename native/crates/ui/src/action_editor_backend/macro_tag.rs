@@ -32,7 +32,6 @@ use serde_json::{json, Map, Value};
 
 use gremlin_core::action_write::{first_property, py_uuid};
 use gremlin_core::json_value::truthy;
-use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::{py_bool, Element, Node};
 use gremlin_core::py_repr::float_repr;
 

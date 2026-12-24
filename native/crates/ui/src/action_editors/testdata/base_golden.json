@@ -3,8 +3,6 @@
 "name": "base-0",
 "action_label": "My label",
 "mode": "Deactivated",
-"is_root": true,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": false,
@@ -14,23 +12,6 @@
 },
 "steps": [
 [
-"append",
-"bad",
-"children"
-],
-[
-"append",
-"pick",
-"container"
-],
-[
-"drop",
-1,
-1,
-"container",
-true
-],
-[
 "label",
 "Other"
 ],
@@ -41,20 +22,8 @@ true
 "behavior"
 ],
 [
-"drop",
-3,
-0,
-"append",
-false
-],
-[
 "label",
 "Other"
-],
-[
-"append",
-"pick",
-"children"
 ],
 [
 "behavior"
@@ -86,21 +55,8 @@ true
 [
 "Gamma",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
-],
-[
-"append",
-"pick",
-"children"
-],
-[
-"remove",
-5
 ],
 [
 "release",
@@ -115,11 +71,6 @@ false
 false
 ],
 [
-"append",
-"pick",
-"children"
-],
-[
 "label",
 "Other"
 ],
@@ -130,10 +81,6 @@ false
 [
 "label",
 ""
-],
-[
-"remove",
-0
 ],
 [
 "label",
@@ -160,10 +107,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Beta",
 "t"
 ],
@@ -178,10 +121,6 @@ true
 true
 ],
 [
-"remove",
-0
-],
-[
 "release",
 false
 ],
@@ -191,11 +130,6 @@ false
 [
 "release",
 true
-],
-[
-"append",
-"bad",
-"children"
 ],
 [
 "release",
@@ -210,18 +144,8 @@ false
 "My label"
 ],
 [
-"append",
-"ok",
-"container"
-],
-[
 "press",
 true
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "press",
@@ -231,69 +155,6 @@ true
 "results": [
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -324,10 +185,8 @@ true
 },
 {
 "effects": [
-"backend:binding.can_move_action:3,0,None",
-"backend:binding.sync_data:",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
+"program:actionsChanged",
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -341,24 +200,6 @@ true
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -429,39 +270,6 @@ true
 },
 {
 "effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -506,24 +314,6 @@ true
 }
 },
 {
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -538,8 +328,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -565,24 +354,8 @@ true
 },
 {
 "effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -652,21 +425,6 @@ true
 },
 {
 "effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -711,21 +469,6 @@ true
 }
 },
 {
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -743,39 +486,6 @@ true
 "ret": null,
 "state": {
 "actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
 "activateOnPress": false,
 "activateOnRelease": true,
 "mode": "Release",
@@ -791,16 +501,16 @@ true
 "ret": null,
 "state": {
 "actionLabel": "My label",
-"activateOnPress": true,
+"activateOnPress": false,
 "activateOnRelease": true,
-"mode": "Both",
+"mode": "Release",
 "canChangeActivation": true
 }
 },
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
+"program:actionsChanged",
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -830,8 +540,6 @@ true
 "name": "base-1",
 "action_label": "My label",
 "mode": "Press",
-"is_root": false,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -843,10 +551,6 @@ true
 [
 "label",
 "My label"
-],
-[
-"remove",
-1
 ],
 [
 "press",
@@ -864,10 +568,6 @@ true
 "behavior"
 ],
 [
-"remove",
-1
-],
-[
 "release",
 false
 ],
@@ -884,10 +584,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ],
@@ -902,48 +598,17 @@ false
 false
 ],
 [
-"append",
-"pick",
-"children"
-],
-[
-"append",
-"ok",
-"children"
-],
-[
-"remove",
-5
-],
-[
-"remove",
-5
-],
-[
 "behavior"
-],
-[
-"remove",
-0
 ],
 [
 "press",
 false
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "label",
 "My label"
 ],
 [
-"remove",
-5
-],
-[
 "compat",
 "[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
 [
@@ -958,10 +623,6 @@ false
 [
 "Beta",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Delta",
@@ -977,10 +638,6 @@ false
 "[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
 [
 [
-"Alpha",
-"root"
-],
-[
 "Beta",
 "t"
 ],
@@ -1006,11 +663,6 @@ true
 "behavior"
 ],
 [
-"append",
-"bad",
-"children"
-],
-[
 "release",
 false
 ],
@@ -1019,57 +671,16 @@ false
 true
 ],
 [
-"remove",
-5
-],
-[
-"append",
-"ok",
-"children"
-],
-[
 "release",
 true
-],
-[
-"drop",
-3,
-0,
-"container",
-false
 ],
 [
 "press",
 false
 ],
 [
-"drop",
-2,
-0,
-"append",
-true
-],
-[
-"drop",
-1,
-1,
-"container",
-false
-],
-[
 "press",
 true
-],
-[
-"remove",
-0
-],
-[
-"drop",
-0,
-4,
-"container",
-false
 ],
 [
 "compat",
@@ -1084,10 +695,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Beta",
 "t"
 ],
@@ -1096,10 +703,6 @@ false
 "t"
 ]
 ]
-],
-[
-"remove",
-1
 ]
 ],
 "results": [
@@ -1116,21 +719,6 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -1173,21 +761,6 @@ false
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -1245,88 +818,8 @@ false
 },
 {
 "effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -1352,38 +845,8 @@ false
 },
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -1475,21 +938,6 @@ false
 },
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -1519,38 +967,6 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -1563,55 +979,7 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.can_move_action:3,0,container",
-"backend:binding.sync_data:",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:2,0,None",
-"backend:binding.move_action:2,0,None",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.sync_data:"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -1638,37 +1006,6 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:0,4,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": [
@@ -1676,21 +1013,6 @@ false
 "Epsilon",
 "Delta"
 ],
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -1705,8 +1027,6 @@ false
 "name": "base-2",
 "action_label": "",
 "mode": "Release",
-"is_root": true,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "",
 "activateOnPress": false,
@@ -1716,30 +1036,12 @@ false
 },
 "steps": [
 [
-"drop",
-1,
-2,
-"children",
-false
-],
-[
-"drop",
-3,
-0,
-"container",
-true
-],
-[
 "compat",
 "[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
 [
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Delta",
@@ -1764,10 +1066,6 @@ false
 "\"broken\"",
 [
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ],
@@ -1802,10 +1100,6 @@ false
 "[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
 [
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ],
@@ -1828,21 +1122,12 @@ false
 true
 ],
 [
-"remove",
-5
-],
-[
 "label",
 "My label"
 ],
 [
 "press",
 false
-],
-[
-"append",
-"bad",
-"children"
 ],
 [
 "press",
@@ -1873,16 +1158,7 @@ true
 "behavior"
 ],
 [
-"remove",
-5
-],
-[
 "behavior"
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "behavior"
@@ -1904,10 +1180,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Beta",
 "t"
 ]
@@ -1930,19 +1202,10 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ]
 ]
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "compat",
@@ -1953,10 +1216,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ],
@@ -1971,63 +1230,21 @@ true
 ]
 ],
 [
-"drop",
-3,
-0,
-"container",
-true
-],
-[
 "release",
 false
-],
-[
-"drop",
-1,
-2,
-"append",
-false
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "label",
 "Other"
 ],
 [
-"drop",
-2,
-0,
-"container",
-false
-],
-[
 "label",
 ""
-],
-[
-"append",
-"ok",
-"container"
-],
-[
-"drop",
-1,
-2,
-"container",
-false
 ],
 [
 "compat",
 "[[\"Delta\", true]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Delta",
 "t"
@@ -2048,39 +1265,6 @@ false
 ]
 ],
 "results": [
-{
-"effects": [
-"backend:binding.can_move_action:1,2,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:3,0,container",
-"backend:binding.move_action:3,0,container",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
 {
 "effects": [],
 "error": null,
@@ -2129,8 +1313,7 @@ false
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -2202,24 +1385,8 @@ false
 },
 {
 "effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -2233,21 +1400,6 @@ false
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -2371,38 +1523,8 @@ false
 },
 {
 "effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
 ],
 "error": null,
 "ret": null,
@@ -2455,21 +1577,6 @@ false
 "Beta",
 "Gamma"
 ],
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -2496,23 +1603,6 @@ false
 },
 {
 "effects": [
-"backend:binding.can_move_action:3,0,container",
-"backend:binding.move_action:3,0,container",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -2528,57 +1618,8 @@ false
 },
 {
 "effects": [
-"backend:binding.can_move_action:1,2,None",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:2,0,container",
-"backend:binding.sync_data:",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -2593,41 +1634,7 @@ false
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:1,2,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -2662,8 +1669,6 @@ false
 "name": "base-3",
 "action_label": "My label",
 "mode": "Both",
-"is_root": false,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -2673,17 +1678,8 @@ false
 },
 "steps": [
 [
-"append",
-"pick",
-"container"
-],
-[
 "press",
 false
-],
-[
-"remove",
-1
 ],
 [
 "compat",
@@ -2704,19 +1700,8 @@ false
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
-],
-[
-"drop",
-2,
-0,
-"container",
-true
 ],
 [
 "compat",
@@ -2731,10 +1716,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ],
@@ -2745,11 +1726,6 @@ true
 ]
 ],
 [
-"append",
-"pick",
-"container"
-],
-[
 "release",
 true
 ],
@@ -2758,24 +1734,9 @@ true
 "My label"
 ],
 [
-"remove",
-5
-],
-[
-"drop",
-0,
-4,
-"container",
-true
-],
-[
 "compat",
 "[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Epsilon",
 "t"
@@ -2802,48 +1763,12 @@ true
 false
 ],
 [
-"append",
-"ok",
-"container"
-],
-[
-"append",
-"ok",
-"children"
-],
-[
 "label",
 "My label"
 ],
 [
 "label",
 "My label"
-],
-[
-"remove",
-1
-],
-[
-"append",
-"bad",
-"container"
-],
-[
-"append",
-"bad",
-"children"
-],
-[
-"append",
-"bad",
-"children"
-],
-[
-"drop",
-2,
-0,
-"children",
-true
 ],
 [
 "release",
@@ -2862,26 +1787,12 @@ true
 "My label"
 ],
 [
-"append",
-"bad",
-"container"
-],
-[
 "press",
 true
 ],
 [
 "press",
 false
-],
-[
-"append",
-"bad",
-"container"
-],
-[
-"remove",
-1
 ],
 [
 "compat",
@@ -2896,10 +1807,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ],
@@ -2913,11 +1820,6 @@ false
 "behavior"
 ],
 [
-"append",
-"ok",
-"children"
-],
-[
 "release",
 false
 ],
@@ -2925,10 +1827,6 @@ false
 "compat",
 "[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Epsilon",
 "t"
@@ -2960,10 +1858,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ],
@@ -2974,36 +1868,11 @@ false
 ]
 ],
 [
-"drop",
-2,
-0,
-"append",
-true
-],
-[
 "release",
 false
 ]
 ],
 "results": [
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
 {
 "effects": [
 "program:actionsChanged",
@@ -3020,12 +1889,13 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
+"effects": [],
 "error": null,
-"ret": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
 "state": {
 "actionLabel": "My label",
 "activateOnPress": false,
@@ -3051,57 +1921,6 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.can_move_action:2,0,container",
-"backend:binding.move_action:2,0,container",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": [
-"Beta",
-"Delta",
-"Epsilon"
-],
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -3115,37 +1934,6 @@ false
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:0,4,container",
-"backend:binding.move_action:0,4,container",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -3200,40 +1988,6 @@ false
 }
 },
 {
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -3247,83 +2001,6 @@ false
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:2,0,children",
-"backend:binding.move_action:2,0,children",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -3392,21 +2069,6 @@ false
 }
 },
 {
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -3422,36 +2084,6 @@ false
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -3497,23 +2129,6 @@ false
 },
 {
 "effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -3552,23 +2167,6 @@ false
 "Delta",
 "Epsilon"
 ],
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:2,0,None",
-"backend:binding.move_action:2,0,None",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "My label",
 "activateOnPress": false,
@@ -3595,8 +2193,6 @@ false
 "name": "base-4",
 "action_label": "",
 "mode": "Disallowed",
-"is_root": true,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "",
 "activateOnPress": false,
@@ -3610,17 +2206,6 @@ false
 ],
 [
 "press",
-true
-],
-[
-"remove",
-1
-],
-[
-"drop",
-0,
-4,
-"children",
 true
 ],
 [
@@ -3639,10 +2224,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ],
@@ -3657,28 +2238,8 @@ true
 ""
 ],
 [
-"drop",
-1,
-1,
-"children",
-true
-],
-[
-"remove",
-1
-],
-[
-"remove",
-0
-],
-[
 "press",
 true
-],
-[
-"append",
-"bad",
-"children"
 ],
 [
 "compat",
@@ -3691,10 +2252,6 @@ true
 [
 "Beta",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Delta",
@@ -3712,10 +2269,6 @@ false
 ],
 [
 "behavior"
-],
-[
-"remove",
-1
 ],
 [
 "compat",
@@ -3730,10 +2283,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ],
@@ -3772,10 +2321,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ]
@@ -3789,18 +2334,7 @@ true
 false
 ],
 [
-"drop",
-0,
-4,
-"children",
-true
-],
-[
 "behavior"
-],
-[
-"remove",
-5
 ],
 [
 "release",
@@ -3810,10 +2344,6 @@ true
 "compat",
 "[[\"Delta\", true]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Beta",
 "t"
@@ -3833,13 +2363,6 @@ true
 ]
 ],
 [
-"drop",
-1,
-2,
-"children",
-true
-],
-[
 "press",
 true
 ],
@@ -3850,11 +2373,6 @@ true
 [
 "press",
 true
-],
-[
-"append",
-"pick",
-"children"
 ],
 [
 "behavior"
@@ -3868,11 +2386,6 @@ true
 "My label"
 ],
 [
-"append",
-"bad",
-"container"
-],
-[
 "compat",
 "[[\"Delta\", true]]",
 [
@@ -3891,10 +2404,6 @@ true
 [
 "Gamma",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
 ],
@@ -3940,37 +2449,6 @@ true
 },
 {
 "effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:0,4,children",
-"backend:binding.move_action:0,4,children",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -4014,66 +2492,7 @@ true
 }
 },
 {
-"effects": [
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -4119,21 +2538,6 @@ true
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -4252,39 +2656,8 @@ true
 },
 {
 "effects": [
-"backend:binding.can_move_action:0,4,children",
-"backend:binding.move_action:0,4,children",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -4327,22 +2700,6 @@ true
 },
 {
 "effects": [
-"backend:binding.can_move_action:1,2,children",
-"backend:binding.move_action:1,2,children",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -4370,24 +2727,6 @@ true
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -4428,23 +2767,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -4488,8 +2811,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -4507,8 +2829,6 @@ true
 "name": "base-5",
 "action_label": "",
 "mode": "Deactivated",
-"is_root": false,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "",
 "activateOnPress": false,
@@ -4550,10 +2870,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ]
@@ -4561,11 +2877,6 @@ false
 ],
 [
 "behavior"
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "label",
@@ -4591,26 +2902,14 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ]
 ]
 ],
 [
-"remove",
-0
-],
-[
 "release",
 true
-],
-[
-"remove",
-1
 ],
 [
 "compat",
@@ -4619,10 +2918,6 @@ true
 [
 "Beta",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Epsilon",
@@ -4639,20 +2934,6 @@ true
 ]
 ],
 [
-"drop",
-1,
-1,
-"append",
-true
-],
-[
-"drop",
-1,
-2,
-"container",
-true
-],
-[
 "behavior"
 ],
 [
@@ -4662,10 +2943,6 @@ true
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Gamma",
@@ -4686,19 +2963,7 @@ true
 ""
 ],
 [
-"drop",
-1,
-1,
-"append",
-false
-],
-[
 "behavior"
-],
-[
-"append",
-"ok",
-"children"
 ],
 [
 "compat",
@@ -4719,10 +2984,6 @@ false
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
 ],
@@ -4746,17 +3007,9 @@ true
 "My label"
 ],
 [
-"remove",
-0
-],
-[
 "compat",
 "[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Gamma",
 "t"
@@ -4778,10 +3031,6 @@ true
 [
 "label",
 "Other"
-],
-[
-"remove",
-0
 ],
 [
 "label",
@@ -4810,20 +3059,12 @@ false
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
 ],
 [
 "label",
 "My label"
-],
-[
-"remove",
-5
 ],
 [
 "compat",
@@ -4844,19 +3085,8 @@ false
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
-],
-[
-"drop",
-1,
-2,
-"container",
-true
 ],
 [
 "behavior"
@@ -4949,21 +3179,6 @@ true
 }
 },
 {
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -5009,38 +3224,8 @@ true
 },
 {
 "effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -5061,36 +3246,6 @@ true
 "Gamma",
 "Delta"
 ],
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:1,2,container",
-"backend:binding.move_action:1,2,container",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "",
 "activateOnPress": false,
@@ -5144,39 +3299,8 @@ true
 },
 {
 "effects": [
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -5277,21 +3401,6 @@ true
 }
 },
 {
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": [
@@ -5311,21 +3420,6 @@ true
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -5400,21 +3494,6 @@ true
 }
 },
 {
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": [
@@ -5423,22 +3502,6 @@ true
 "Beta",
 "Epsilon"
 ],
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:1,2,container",
-"backend:binding.move_action:1,2,container",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -5468,8 +3531,6 @@ true
 "name": "base-6",
 "action_label": "My label",
 "mode": "Press",
-"is_root": true,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -5482,10 +3543,6 @@ true
 "compat",
 "\"broken\"",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Epsilon",
 "t"
@@ -5505,21 +3562,8 @@ true
 ]
 ],
 [
-"append",
-"pick",
-"container"
-],
-[
-"remove",
-1
-],
-[
 "release",
 false
-],
-[
-"remove",
-5
 ],
 [
 "compat",
@@ -5536,10 +3580,6 @@ false
 [
 "Gamma",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Beta",
@@ -5571,10 +3611,6 @@ false
 "[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
 [
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ],
@@ -5613,10 +3649,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ]
@@ -5639,28 +3671,10 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ]
 ]
-],
-[
-"drop",
-3,
-0,
-"container",
-false
-],
-[
-"drop",
-1,
-2,
-"container",
-false
 ],
 [
 "label",
@@ -5669,15 +3683,6 @@ false
 [
 "press",
 true
-],
-[
-"remove",
-5
-],
-[
-"append",
-"bad",
-"children"
 ],
 [
 "label",
@@ -5693,13 +3698,6 @@ true
 ],
 [
 "press",
-true
-],
-[
-"drop",
-1,
-2,
-"append",
 true
 ],
 [
@@ -5715,21 +3713,7 @@ false
 false
 ],
 [
-"append",
-"bad",
-"children"
-],
-[
 "behavior"
-],
-[
-"remove",
-5
-],
-[
-"append",
-"pick",
-"children"
 ],
 [
 "press",
@@ -5739,10 +3723,6 @@ true
 "compat",
 "[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Delta",
 "t"
@@ -5760,11 +3740,6 @@ true
 "t"
 ]
 ]
-],
-[
-"append",
-"ok",
-"container"
 ],
 [
 "press",
@@ -5781,10 +3756,6 @@ false
 [
 "Delta",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Gamma",
@@ -5824,55 +3795,7 @@ true
 }
 },
 {
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -5948,8 +3871,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -6040,42 +3962,8 @@ true
 },
 {
 "effects": [
-"backend:binding.can_move_action:3,0,container",
-"backend:binding.sync_data:",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:1,2,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -6104,39 +3992,8 @@ true
 },
 {
 "effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -6151,8 +4008,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -6167,8 +4023,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -6182,22 +4037,6 @@ true
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:1,2,None",
-"backend:binding.move_action:1,2,None",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -6223,8 +4062,7 @@ true
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -6253,56 +4091,8 @@ true
 },
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -6338,23 +4128,6 @@ true
 "Delta",
 "Gamma"
 ],
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -6427,8 +4200,6 @@ true
 "name": "base-7",
 "action_label": "My label",
 "mode": "Release",
-"is_root": false,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": false,
@@ -6440,18 +4211,6 @@ true
 [
 "label",
 "Other"
-],
-[
-"append",
-"pick",
-"children"
-],
-[
-"drop",
-2,
-0,
-"children",
-true
 ],
 [
 "release",
@@ -6466,10 +4225,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Beta",
 "t"
 ],
@@ -6484,28 +4239,12 @@ false
 ]
 ],
 [
-"drop",
-0,
-4,
-"container",
-true
-],
-[
 "press",
 false
 ],
 [
 "press",
 true
-],
-[
-"append",
-"ok",
-"children"
-],
-[
-"remove",
-1
 ],
 [
 "label",
@@ -6517,11 +4256,6 @@ true
 ],
 [
 "behavior"
-],
-[
-"append",
-"bad",
-"children"
 ],
 [
 "compat",
@@ -6536,10 +4270,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ],
@@ -6548,13 +4278,6 @@ true
 "t"
 ]
 ]
-],
-[
-"drop",
-3,
-0,
-"children",
-false
 ],
 [
 "behavior"
@@ -6576,18 +4299,6 @@ true
 true
 ],
 [
-"drop",
-1,
-2,
-"append",
-true
-],
-[
-"append",
-"bad",
-"container"
-],
-[
 "release",
 false
 ],
@@ -6596,32 +4307,8 @@ false
 true
 ],
 [
-"drop",
-2,
-0,
-"append",
-false
-],
-[
-"remove",
-0
-],
-[
-"remove",
-1
-],
-[
 "release",
 false
-],
-[
-"append",
-"bad",
-"children"
-],
-[
-"remove",
-0
 ],
 [
 "press",
@@ -6642,10 +4329,6 @@ false
 [
 "Beta",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Delta",
@@ -6670,10 +4353,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ],
@@ -6688,20 +4367,12 @@ false
 false
 ],
 [
-"remove",
-1
-],
-[
 "behavior"
 ],
 [
 "compat",
 "[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
 [
-[
-"Alpha",
-"root"
-],
 [
 "Beta",
 "t"
@@ -6719,13 +4390,6 @@ false
 "t"
 ]
 ]
-],
-[
-"drop",
-0,
-4,
-"container",
-false
 ]
 ],
 "results": [
@@ -6746,41 +4410,6 @@ false
 },
 {
 "effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:2,0,children",
-"backend:binding.move_action:2,0,children",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -6812,22 +4441,6 @@ false
 }
 },
 {
-"effects": [
-"backend:binding.can_move_action:0,4,container",
-"backend:binding.move_action:0,4,container",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -6856,38 +4469,6 @@ false
 },
 {
 "effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -6920,21 +4501,6 @@ false
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
 ],
 "error": null,
 "ret": null,
@@ -6964,23 +4530,6 @@ false
 },
 {
 "effects": [
-"backend:binding.can_move_action:3,0,children",
-"backend:binding.sync_data:",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -7050,37 +4599,6 @@ false
 },
 {
 "effects": [
-"backend:binding.can_move_action:1,2,None",
-"backend:binding.move_action:1,2,None",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -7111,85 +4629,8 @@ false
 },
 {
 "effects": [
-"backend:binding.can_move_action:2,0,None",
-"backend:binding.sync_data:",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": false,
-"mode": "Press",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -7278,21 +4719,6 @@ false
 },
 {
 "effects": [
-"backend:binding.remove_action:1",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -7314,22 +4740,6 @@ false
 "Epsilon",
 "Delta"
 ],
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:0,4,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
 "state": {
 "actionLabel": "",
 "activateOnPress": false,
@@ -7344,8 +4754,6 @@ false
 "name": "base-8",
 "action_label": "My label",
 "mode": "Both",
-"is_root": true,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": true,
@@ -7357,18 +4765,6 @@ false
 [
 "label",
 "My label"
-],
-[
-"append",
-"pick",
-"container"
-],
-[
-"drop",
-3,
-0,
-"children",
-true
 ],
 [
 "behavior"
@@ -7386,10 +4782,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ],
@@ -7404,10 +4796,6 @@ true
 ]
 ],
 [
-"remove",
-5
-],
-[
 "behavior"
 ],
 [
@@ -7415,18 +4803,8 @@ true
 ""
 ],
 [
-"append",
-"bad",
-"container"
-],
-[
 "release",
 true
-],
-[
-"append",
-"ok",
-"children"
 ],
 [
 "release",
@@ -7439,10 +4817,6 @@ true
 [
 "Gamma",
 "t"
-],
-[
-"Alpha",
-"root"
 ],
 [
 "Epsilon",
@@ -7459,16 +4833,6 @@ true
 ]
 ],
 [
-"append",
-"bad",
-"container"
-],
-[
-"append",
-"pick",
-"children"
-],
-[
 "press",
 false
 ],
@@ -7476,24 +4840,8 @@ false
 "behavior"
 ],
 [
-"remove",
-0
-],
-[
-"drop",
-1,
-2,
-"container",
-false
-],
-[
 "label",
 "My label"
-],
-[
-"append",
-"pick",
-"container"
 ],
 [
 "press",
@@ -7519,10 +4867,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ],
@@ -7545,18 +4889,8 @@ false
 ""
 ],
 [
-"append",
-"bad",
-"container"
-],
-[
 "press",
 false
-],
-[
-"append",
-"bad",
-"children"
 ],
 [
 "press",
@@ -7585,16 +4919,8 @@ false
 [
 "Delta",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
-],
-[
-"remove",
-0
 ],
 [
 "press",
@@ -7627,41 +4953,6 @@ false
 },
 {
 "effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:3,0,children",
-"backend:binding.move_action:3,0,children",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -7678,8 +4969,7 @@ false
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -7710,8 +5000,8 @@ false
 },
 {
 "effects": [
-"backend:binding.remove_action:5",
-"later:inputItemChanged:7"
+"program:actionsChanged",
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -7731,37 +5021,6 @@ false
 "error": null,
 "ret": null,
 "state": {
-"actionLabel": "Other",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
 "actionLabel": "",
 "activateOnPress": true,
 "activateOnRelease": true,
@@ -7771,23 +5030,6 @@ false
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -7829,39 +5071,6 @@ false
 },
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": true,
-"activateOnRelease": true,
-"mode": "Both",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -7892,58 +5101,8 @@ false
 },
 {
 "effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:1,2,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -8041,23 +5200,7 @@ false
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -8071,21 +5214,6 @@ false
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -8145,21 +5273,6 @@ false
 },
 {
 "effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -8176,8 +5289,7 @@ false
 {
 "effects": [
 "program:actionsChanged",
-"sig:actionChanged",
-"later:inputItemChanged:7"
+"sig:actionChanged"
 ],
 "error": null,
 "ret": null,
@@ -8222,8 +5334,6 @@ false
 "name": "base-9",
 "action_label": "My label",
 "mode": "Disallowed",
-"is_root": false,
-"enumeration_index": 7,
 "state0": {
 "actionLabel": "My label",
 "activateOnPress": false,
@@ -8251,24 +5361,8 @@ false
 [
 "Epsilon",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
-],
-[
-"drop",
-1,
-1,
-"children",
-true
-],
-[
-"append",
-"pick",
-"children"
 ],
 [
 "behavior"
@@ -8276,11 +5370,6 @@ true
 [
 "label",
 ""
-],
-[
-"append",
-"ok",
-"container"
 ],
 [
 "compat",
@@ -8299,44 +5388,17 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Epsilon",
 "t"
 ]
 ]
 ],
 [
-"append",
-"bad",
-"children"
-],
-[
-"append",
-"bad",
-"container"
-],
-[
-"remove",
-0
-],
-[
 "press",
 false
 ],
 [
-"remove",
-0
-],
-[
 "behavior"
-],
-[
-"append",
-"bad",
-"container"
 ],
 [
 "release",
@@ -8367,10 +5429,6 @@ true
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Gamma",
 "t"
 ]
@@ -8384,11 +5442,6 @@ true
 "My label"
 ],
 [
-"append",
-"pick",
-"container"
-],
-[
 "release",
 true
 ],
@@ -8400,22 +5453,7 @@ false
 "behavior"
 ],
 [
-"append",
-"pick",
-"children"
-],
-[
-"append",
-"bad",
-"children"
-],
-[
 "behavior"
-],
-[
-"append",
-"pick",
-"container"
 ],
 [
 "compat",
@@ -8426,10 +5464,6 @@ false
 "t"
 ],
 [
-"Alpha",
-"root"
-],
-[
 "Delta",
 "t"
 ],
@@ -8446,18 +5480,6 @@ false
 [
 "label",
 "My label"
-],
-[
-"append",
-"pick",
-"container"
-],
-[
-"drop",
-3,
-0,
-"container",
-true
 ],
 [
 "compat",
@@ -8478,10 +5500,6 @@ true
 [
 "Beta",
 "t"
-],
-[
-"Alpha",
-"root"
 ]
 ]
 ],
@@ -8501,18 +5519,8 @@ false
 false
 ],
 [
-"append",
-"bad",
-"container"
-],
-[
 "release",
 true
-],
-[
-"append",
-"bad",
-"container"
 ]
 ],
 "results": [
@@ -8535,38 +5543,6 @@ true
 },
 {
 "effects": [
-"backend:binding.sync_data:"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
 ],
@@ -8584,23 +5560,6 @@ true
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
-"backend:library.create:ok,JoystickButton",
-"backend:data.insert_action:ok,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -8629,67 +5588,7 @@ true
 }
 },
 {
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
-"backend:binding.remove_action:0",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -8704,21 +5603,6 @@ true
 "effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Disallowed",
-"canChangeActivation": false
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
 ],
 "error": null,
 "ret": null,
@@ -8823,24 +5707,6 @@ true
 }
 },
 {
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
 "effects": [],
 "error": null,
 "ret": null,
@@ -8884,59 +5750,8 @@ true
 },
 {
 "effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,children",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
 ],
 "error": null,
 "ret": null,
@@ -8966,41 +5781,6 @@ true
 },
 {
 "effects": [],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:pick,JoystickButton",
-"backend:action.start_new:",
-"backend:data.insert_action:pick,container",
-"backend:binding.sync_data:",
-"later:inputItemChanged:7"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:binding.can_move_action:3,0,container",
-"backend:binding.move_action:3,0,container",
-"program:reloadCurrentInputItem",
-"later:inputItemChanged:7"
-],
 "error": null,
 "ret": null,
 "state": {
@@ -9081,38 +5861,8 @@ true
 },
 {
 "effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": false,
-"mode": "Deactivated",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
 "program:actionsChanged",
 "sig:actionChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"actionLabel": "My label",
-"activateOnPress": false,
-"activateOnRelease": true,
-"mode": "Release",
-"canChangeActivation": true
-}
-},
-{
-"effects": [
-"backend:library.create:bad,JoystickButton",
-"log:ERROR:Failed to create action of type bad"
 ],
 "error": null,
 "ret": null,

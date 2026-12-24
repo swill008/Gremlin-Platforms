@@ -23,7 +23,7 @@ use crate::action_editors::send_osc::ValueRow;
 use crate::editor_error::EditorError;
 
 use super::fields::set_property;
-use super::rest_world::{action_of, py_float_of};
+use super::rest_world::py_float_of;
 use super::{CallCx, RustEditorBackend};
 
 /// One target of the OSC device file as the editor shows it.
@@ -236,7 +236,7 @@ impl SendOscCalls {
 
     /// `osc_state`: the action's fields as they are now.
     pub fn state(&self, cx: &CallCx<'_>) -> Result<OscState, EditorError> {
-        cx.with_action(|m, id| read_data(action_of(m, id)?))
+        cx.with_settings(|_, a| read_data(a))
     }
 
     /// `osc_targets`: the targets of the OSC device file, read now.
@@ -246,8 +246,8 @@ impl SendOscCalls {
 
     /// `osc_cant_send`: why the action can't send ("" when it can).
     pub fn cant_send_text(&self, cx: &CallCx<'_>) -> Result<String, EditorError> {
-        cx.with_action(|m, id| {
-            let d = read_data(action_of(m, id)?)?;
+        cx.with_settings(|_, a| {
+            let d = read_data(a)?;
             Ok((d.target, d.target_name))
         })
         .map(|(target, name)| self.world.cant_send_text(&target, &name))
@@ -262,14 +262,16 @@ impl SendOscCalls {
         } else {
             Vec::new()
         };
-        cx.with_action(|m, id| {
-            let mut d = read_data(action_of(m, id)?)?;
+        // A change that stops at a bad value keeps what was applied before it, so the closure
+        // answers Ok with the apply's own result inside.
+        cx.write_settings(|_, a| {
+            let mut d = read_data(a)?;
             let result = Self::apply(&mut d, changed, &targets);
             if !changed.is_empty() {
-                m.edit_action(id, |a| write_data(a, &d));
+                write_data(a, &d);
             }
-            result
-        })
+            Ok(result)
+        })?
     }
 }
 

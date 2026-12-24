@@ -22,7 +22,7 @@ use gremlin_core::profile_xml::Element;
 use crate::editor_error::EditorError;
 
 use super::fields::set_property;
-use super::rest_world::{action_of, IdFields, Identifiers, PickerFacts};
+use super::rest_world::{IdFields, Identifiers, PickerFacts};
 use super::{CallCx, RustEditorBackend};
 
 /// Map to Logical Device's calls.
@@ -125,7 +125,7 @@ fn target_of(action: &Element) -> Result<(InputType, i64), EditorError> {
 
 impl MapToLogicalDeviceCalls {
     fn target(cx: &CallCx<'_>) -> Result<(InputType, i64), EditorError> {
-        cx.with_action(|m, id| target_of(action_of(m, id)?))
+        cx.with_settings(|_, a| target_of(a))
     }
 
     /// `logicalInputIdentifier`: a new identifier object of the target; its address.
@@ -147,11 +147,8 @@ impl MapToLogicalDeviceCalls {
     /// What the editor's control picker shows ([`picker_state`] over the program's facts).
     pub fn picker(&self, cx: &CallCx<'_>) -> Result<PickerState, EditorError> {
         let (kind, id) = Self::target(cx)?;
-        let uid = cx.with_action(|m, a| {
-            Ok(
-                read_text_of(action_of(m, a)?, "logical-input-uid", &["string"])
-                    .filter(|u| !u.is_empty()),
-            )
+        let uid = cx.with_settings(|_, a| {
+            Ok(read_text_of(a, "logical-input-uid", &["string"]).filter(|u| !u.is_empty()))
         })?;
         let facts = self.ids.picker_facts(&cx.record, kind, id, uid.as_deref());
         Ok(picker_state(&facts, kind, id))

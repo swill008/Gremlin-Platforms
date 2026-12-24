@@ -16,7 +16,7 @@ fn kind_of(name: &Value) -> InputType {
 }
 
 #[test]
-fn the_picker_answers_as_pythons_control_picker() {
+fn the_picker_answers_as_the_saved_control_picker() {
     let golden: Value = serde_json::from_str(include_str!(
         "../../action_editors/testdata/control_picker_golden.json"
     ))

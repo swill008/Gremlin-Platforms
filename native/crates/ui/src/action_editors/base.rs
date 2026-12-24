@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The base of every action editor: the
-//! activation switches, the label, the menu of compatible actions, the "shared with" note
-//! and the append, drop and remove flows. No Qt: [`Effect`]s as in the other editors. What
+//! activation switches, the label, the rule of which kinds fit an input and the "shared with"
+//! note. No Qt: [`Effect`]s as in the other editors. What
 //! the editor asks of its binding and library comes as [`Effect::Backend`] lines in the order
 //! they are made, and what they answer is passed in.
 
@@ -64,36 +64,18 @@ impl Activation {
     }
 }
 
-/// An action just made by `library.create`: its id and whether it has a `start_new` hook.
-#[derive(Clone, Debug)]
-pub struct Created {
-    pub id: String,
-    pub start_new: bool,
-}
-
 /// The state the base editor keeps of its action.
 pub struct ActionBase {
     activation: Activation,
     label: String,
-    /// The action is the root of its binding (a root's label is shown on the input button).
-    is_root: bool,
-    /// The binding's input item's enumeration index.
-    enumeration_index: i64,
     out: Vec<Effect>,
 }
 
 impl ActionBase {
-    pub fn new(
-        activation: Activation,
-        label: String,
-        is_root: bool,
-        enumeration_index: i64,
-    ) -> Self {
+    pub fn new(activation: Activation, label: String) -> Self {
         ActionBase {
             activation,
             label,
-            is_root,
-            enumeration_index,
             out: Vec::new(),
         }
     }
@@ -183,102 +165,7 @@ impl ActionBase {
             if value != s.label {
                 s.label = value.to_owned();
                 s.emit_action_changed();
-                if s.is_root {
-                    s.out
-                        .push(Effect::Later("inputItemChanged", s.enumeration_index));
-                }
             }
-            Ok(())
-        })
-    }
-
-    /// `appendAction(name, selector)` after `library.create(name, type, item)`: `created` is
-    /// what it returned (None: it failed).
-    pub fn append_action(
-        &mut self,
-        name: &str,
-        selector: &str,
-        behavior_type: &str,
-        created: Option<&Created>,
-    ) -> Outcome {
-        self.run(|s| {
-            s.out.push(Effect::Backend(
-                "library.create",
-                format!("{name},{behavior_type}"),
-            ));
-            match created {
-                Some(action) => {
-                    if action.start_new {
-                        s.out
-                            .push(Effect::Backend("action.start_new", String::new()));
-                    }
-                    s.out.push(Effect::Backend(
-                        "data.insert_action",
-                        format!("{},{selector}", action.id),
-                    ));
-                    s.out
-                        .push(Effect::Backend("binding.sync_data", String::new()));
-                    s.out
-                        .push(Effect::Later("inputItemChanged", s.enumeration_index));
-                }
-                None => s.out.push(Effect::Log(
-                    "ERROR",
-                    format!("Failed to create action of type {name}"),
-                )),
-            }
-            Ok(())
-        })
-    }
-
-    /// `dropAction(source, target, method)`; `can_move` is what `can_move_action` answers.
-    pub fn drop_action(
-        &mut self,
-        source: i64,
-        target: i64,
-        method: &str,
-        can_move: bool,
-    ) -> Outcome {
-        self.run(|s| {
-            if source == target {
-                s.out
-                    .push(Effect::Backend("binding.sync_data", String::new()));
-                return Ok(());
-            }
-            let container = if method == "append" {
-                None
-            } else {
-                Some(method)
-            };
-            let shown = container.unwrap_or("None");
-            s.out.push(Effect::Backend(
-                "binding.can_move_action",
-                format!("{source},{target},{shown}"),
-            ));
-            if can_move {
-                s.out.push(Effect::Backend(
-                    "binding.move_action",
-                    format!("{source},{target},{shown}"),
-                ));
-            } else {
-                s.out
-                    .push(Effect::Backend("binding.sync_data", String::new()));
-            }
-            if target == 0 {
-                s.out.push(Effect::Program("reloadCurrentInputItem"));
-            }
-            s.out
-                .push(Effect::Later("inputItemChanged", s.enumeration_index));
-            Ok(())
-        })
-    }
-
-    /// `removeAction(index)`.
-    pub fn remove_action(&mut self, index: i64) -> Outcome {
-        self.run(|s| {
-            s.out
-                .push(Effect::Backend("binding.remove_action", index.to_string()));
-            s.out
-                .push(Effect::Later("inputItemChanged", s.enumeration_index));
             Ok(())
         })
     }
@@ -293,19 +180,15 @@ fn unhashable(v: &Value) -> Option<&'static str> {
     }
 }
 
-/// `compatibleActions`: the names of the actions that fit, sorted as the user's
-/// "action-priorities" setting lists them and without the ones it hides. Damaged settings
-/// never empty the menu: unlisted names go to the end (05 S6, S7). `available` is the
-/// plugin list for the input type as (name, tag); the root action is never offered.
+/// The names of the actions that fit, sorted as the user's "action-priorities" setting lists them
+/// and without the ones it hides: the one rule of the Add Action Menu ([`super::offered`]).
+/// Damaged settings never empty the menu: unlisted names go to the end (05 S6, S7). `available`
+/// is the kinds that fit the input type as (name, tag).
 pub fn compatible_actions(
     priority: &Value,
     available: &[(String, String)],
 ) -> Result<Vec<String>, SlotError> {
-    let all: Vec<&str> = available
-        .iter()
-        .filter(|(_, tag)| tag != "root")
-        .map(|(name, _)| name.as_str())
-        .collect();
+    let all: Vec<&str> = available.iter().map(|(name, _)| name.as_str()).collect();
     let entries: Vec<&Vec<Value>> = match priority {
         Value::Array(list) => list
             .iter()

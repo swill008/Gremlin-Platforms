@@ -62,17 +62,20 @@ pub(super) fn index_of(row: i64, len: usize) -> Option<usize> {
         .then(|| usize::try_from(at).unwrap_or(0))
 }
 
-/// Applies the edits: the change to the element (counted once by the profile) and the
-/// rest of the count (`_pad`: at least `total` edits).
-pub(super) fn commit(m: &mut ProfileModel, id: &str, total: usize, change: Option<Change<'_>>) {
-    let mut left = total;
+/// Applies the change to the draft's settings. Nothing counts as an edit until OK (16 S83: the
+/// dialog's OK is one step), so the rule's edit count (`_total`) is not kept.
+pub(super) fn commit(
+    cx: &CallCx<'_>,
+    _total: usize,
+    change: Option<Change<'_>>,
+) -> Result<(), EditorError> {
     if let Some(change) = change {
-        m.edit_action(id, change);
-        left = left.saturating_sub(1);
+        cx.write_settings(|_, a| {
+            change(a);
+            Ok(())
+        })?;
     }
-    for _ in 0..left {
-        m.note_edit();
-    }
+    Ok(())
 }
 
 /// A change to the macro's element.

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! UNKNOWN-ACTION (coverage map, the old program's Unknown Action model): an action of a type
+//! UNKNOWN-ACTION (16 S5; coverage map, the old program's Unknown Action model): a box of a kind
 //! this program doesn't have (04 Q7) is opened by its editor like any other. The page is
-//! `qml/UnknownAction.qml`, its `note` is `unknown_note` and the action's saved data is
-//! untouched. Before, `qmlPath` raised `KeyError: 'future-thing'` (no entry in `qml_file`)
-//! and `note` was no name the backend knew.
+//! `qml/UnknownAction.qml`, its `note` is `unknown_note` and the box's saved data is untouched.
+//! Its fixture is `testdata/unknown.xml`, a version 17 profile whose box `type="future-thing"`
+//! keeps a `<connect>` and a `<place>`.
 
 #![allow(clippy::unwrap_used, reason = "test code")]
 
@@ -12,27 +12,24 @@ use std::sync::Arc;
 
 use serde_json::json;
 
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
+use gremlin_core::profile_model::{LoadContext, ProfileModel};
 
 use super::base_calls::BaseProp;
 use super::tests::FakeWorld;
 use super::*;
 use crate::profile_qml::fake::FakePort;
 
-const FIXTURE: &str = include_str!("../../../core/src/action_tree/testdata/expected.json");
+const FIXTURE: &str = include_str!("testdata/unknown.xml");
 
 /// The old unknown-action note for "future-thing", as the old program's text reads.
 pub(crate) const NOTE: &str =
     "This program has no 'future-thing' action. It is kept as it is and saved \
                     with the profile, but does nothing.";
 
-/// A profile with an unknown action (`type="future-thing"`) under Button 1's tree, and a
-/// backend over it.
+/// A profile with an unknown box (`type="future-thing"`), and a backend over it.
 pub(crate) fn open() -> (Arc<FakePort>, RustEditorBackend) {
-    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
-    let text = fixture["fake"].as_str().unwrap();
-    let model = ProfileModel::load(text, None, &LoadContext::default()).unwrap();
+    gremlin_actions::registry::install();
+    let model = ProfileModel::load(FIXTURE, None, &LoadContext::default()).unwrap();
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {
         port: Arc::clone(&port),
@@ -43,42 +40,38 @@ pub(crate) fn open() -> (Arc<FakePort>, RustEditorBackend) {
     (port, backend)
 }
 
-/// The editors of every node of every binding: (tag, handle).
+/// The editors of every box of the library, each over a draft of its own: (tag, handle).
 pub(crate) fn editors(port: &FakePort, backend: &RustEditorBackend) -> Vec<(String, Handle)> {
-    let ats: Vec<BindingAt> = with_open(port, |m| {
-        m.inputs()
-            .flat_map(|i| {
-                i.bindings
-                    .iter()
-                    .map(|b| (i.clone(), b.root_action.clone()))
-                    .collect::<Vec<_>>()
-            })
-            .map(|(i, root)| BindingAt {
-                item: ItemRef::Input(InputKey::of(&i)),
-                root,
-            })
+    let drafts: Vec<DraftId> = with_open(port, |m| {
+        let ids: Vec<String> = m
+            .library()
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect();
+        ids.iter()
+            .filter_map(|id| m.open_box_draft(id).ok())
             .collect()
     })
     .unwrap();
-    let mut out = Vec::new();
-    for at in ats {
-        for node in 0..backend.tree(&at).tree().nodes().len() {
-            let handle = backend.open_editor(&at, node, 0).expect("an editor");
-            out.push((backend.record(handle).unwrap().tag, handle));
-        }
-    }
-    out
+    drafts
+        .into_iter()
+        .map(|draft| {
+            let handle = backend.open_box_editor(draft).expect("an editor");
+            (backend.record(handle).unwrap().tag, handle)
+        })
+        .collect()
 }
 
+/// Fails today: the fixture was the deleted core action-tree file, and editors opened by a
+/// binding's tree node.
 #[test]
-fn an_unknown_actions_editor_page_and_note_are_pythons() {
+fn an_unknown_kind_opens_its_note_page() {
     let (port, backend) = open();
     let all = editors(&port, &backend);
     let (_, unknown) = all
         .iter()
         .find(|(tag, _)| tag == "future-thing")
-        .expect("the unknown action has an editor");
-    // The old program: `UnknownActionModel._qml_path_impl` is the program's `qml:UnknownAction.qml`.
+        .expect("the unknown box has an editor");
     assert_eq!(
         backend.base_get(*unknown, BaseProp::QmlPath).unwrap(),
         Some(json!("file:///qml:UnknownAction.qml"))
@@ -91,20 +84,19 @@ fn an_unknown_actions_editor_page_and_note_are_pythons() {
         backend.base_get(*unknown, BaseProp::Name).unwrap(),
         Some(json!("Unknown Action"))
     );
-    // The action's own warning is the same text.
     let feedback = backend
         .base_get(*unknown, BaseProp::UserFeedback)
         .unwrap()
         .unwrap();
     assert_eq!(feedback[0]["message"], json!(NOTE));
-    // Only an unknown action has a note: a known one still answers KeyError.
+    // Only an unknown kind has a note: a known one still answers KeyError.
     let (_, known) = all.iter().find(|(tag, _)| tag == "description").unwrap();
     let err = backend.base_get(*known, BaseProp::Note).unwrap_err();
     assert_eq!(err.to_string(), "not found: 'note'");
 }
 
 #[test]
-fn an_unknown_action_is_saved_back_as_the_file_had_it() {
+fn an_unknown_box_is_saved_back_as_the_file_had_it() {
     let (port, backend) = open();
     let before = port.xml();
     assert!(before.contains("type=\"future-thing\""), "{before}");
@@ -123,4 +115,6 @@ fn an_unknown_action_is_saved_back_as_the_file_had_it() {
     }
     assert_eq!(port.xml(), before, "reading the editors changed the data");
     assert!(before.contains("knob"), "{before}");
+    assert!(before.contains("<place"), "its place stays");
+    assert!(before.contains("<connect"), "its connection stays");
 }

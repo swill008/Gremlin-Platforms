@@ -19,7 +19,6 @@ use gremlin_core::pyfloat::PyInt;
 use crate::editor_error::EditorError;
 
 use super::fields::set_property;
-use super::rest_world::action_of;
 use super::{CallCx, RustEditorBackend};
 
 /// What Map to Xbox reads from the output layer.
@@ -129,10 +128,7 @@ impl MapToXboxCalls {
     fn data(cx: &CallCx<'_>) -> Result<(&'static str, i64, InputType), EditorError> {
         let behavior = cx.behavior()?;
         let kind = InputType::from_name(&behavior).unwrap_or(InputType::Invalid);
-        cx.with_action(|m, id| {
-            let a = action_of(m, id)?;
-            Ok((target_of(a, kind), pad_of(a), kind))
-        })
+        cx.with_settings(|_, a| Ok((target_of(a, kind), pad_of(a), kind)))
     }
 
     /// `xboxTarget`: the target's stored value.
@@ -169,18 +165,17 @@ impl MapToXboxCalls {
         })
     }
 
-    /// `xboxTarget = text`: None when the target is the same, else the input's row (its
-    /// `inputItemChanged`).
-    pub fn set_target(&self, cx: &CallCx<'_>, text: &str) -> Result<Option<i64>, EditorError> {
+    /// `xboxTarget = text`: true when the target changed.
+    pub fn set_target(&self, cx: &CallCx<'_>, text: &str) -> Result<bool, EditorError> {
         let parsed = from_string(text)?;
         let (current, _, _) = Self::data(cx)?;
         if parsed == current {
-            return Ok(None);
+            return Ok(false);
         }
         super::rest_world::commit(cx, "map-to-xbox", |a| {
             set_property(a, "xbox-target", "string", parsed);
         })?;
-        Ok(Some(cx.record.enumeration_index))
+        Ok(true)
     }
 
     /// `padChoices`: (pad, label) of the pads that are on, and the action's own pad.

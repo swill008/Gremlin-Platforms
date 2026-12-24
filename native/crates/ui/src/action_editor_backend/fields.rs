@@ -19,8 +19,7 @@
 use serde_json::{json, Map, Value};
 
 use gremlin_core::action_write::{first_property, property_node, raw_value};
-use gremlin_core::profile_model::actions as xml_actions;
-use gremlin_core::profile_model::{NoWriteEnv, ProfileModel, WriteCtx, WriteEnv, Written};
+use gremlin_core::profile_model::{NoWriteEnv, WriteCtx, WriteEnv, Written};
 use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyfloat::{python_float, PyInt};
@@ -46,8 +45,6 @@ pub enum Kind {
     /// Change Mode's `target_modes`: the `<target-mode>` entries; the setter checks the
     /// count for the type.
     TargetModes,
-    /// Chain's `chain_sequences`: the ids of each `chain-<n>` container.
-    ChainSequences,
 }
 
 /// One field of an action type.
@@ -130,7 +127,7 @@ pub const FIELDS: &[(&str, &[Field])] = &[
         "chain",
         &[
             fl("timeout", "timeout"),
-            f("chain_sequences", "", "", Kind::ChainSequences, None),
+            f("steps", "steps", "int", Kind::Int, Some("1")),
         ],
     ),
     (
@@ -294,7 +291,6 @@ pub const FIELDS: &[(&str, &[Field])] = &[
         "play-sound",
         &[s("sound_filename", "filename"), i("sound_volume", "volume")],
     ),
-    ("root", &[]),
     (
         "run-command",
         &[s("executable", "executable"), s("arguments", "arguments")],
@@ -316,6 +312,20 @@ pub const FIELDS: &[(&str, &[Field])] = &[
             fl("playback_rate", "playback-rate"),
             fl("playback_volume", "playback-volume"),
             fl("playback_pitch", "playback-pitch"),
+        ],
+    ),
+    (
+        "wait",
+        &[
+            f("wait_ms", "wait-ms", "int", Kind::Int, Some("200")),
+            f(
+                "repeat_mode",
+                "repeat-mode",
+                "string",
+                Kind::Str,
+                Some("hold"),
+            ),
+            f("repeat_count", "repeat-count", "int", Kind::Int, Some("2")),
         ],
     ),
 ];
@@ -366,7 +376,7 @@ fn value_of(field: &Field, text: &str) -> Result<Value, EditorError> {
             .find(|(stored, _)| *stored == text)
             .map(|(_, name)| *name)
             .ok_or_else(|| bad_value(field))?),
-        Kind::TargetModes | Kind::ChainSequences => return Err(bad_value(field)),
+        Kind::TargetModes => return Err(bad_value(field)),
     })
 }
 
@@ -391,24 +401,10 @@ fn target_modes(action: &Element) -> Vec<String> {
     out
 }
 
-/// Chain's sequences: each `chain-<n>` container's ids, by `n` (one empty one when none).
-fn chain_sequences(model: &ProfileModel, action: &Element) -> Vec<Vec<String>> {
-    let sels = gremlin_core::action_tree::selectors(action);
-    sels.iter()
-        .map(|s| gremlin_core::action_tree::container_ids(model, action, s).unwrap_or_default())
-        .collect()
-}
-
-fn read_one(
-    model: &ProfileModel,
-    action: &Element,
-    hidden: &[Element],
-    field: &Field,
-) -> Result<Value, EditorError> {
-    match field.kind {
-        Kind::TargetModes => return Ok(json!(target_modes(action))),
-        Kind::ChainSequences => return Ok(json!(chain_sequences(model, action))),
-        _ => {}
+/// One field as the settings hold it (its default when the property is not there).
+fn read_one(action: &Element, hidden: &[Element], field: &Field) -> Result<Value, EditorError> {
+    if field.kind == Kind::TargetModes {
+        return Ok(json!(target_modes(action)));
     }
     let property = find(action, hidden, field.property);
     if property.is_none() {
@@ -424,7 +420,6 @@ fn read_one(
 
 /// The `fields` of the editor's state: each wanted field the action has.
 pub fn read(
-    model: &ProfileModel,
     tag: &str,
     action: &Element,
     hidden: &[Element],
@@ -436,7 +431,7 @@ pub fn read(
     };
     for name in wanted {
         if let Some(field) = table.iter().find(|f| f.field == name) {
-            out.insert(name.clone(), read_one(model, action, hidden, field)?);
+            out.insert(name.clone(), read_one(action, hidden, field)?);
         }
     }
     Ok(out)
@@ -498,24 +493,6 @@ fn set_target_modes(action: &mut Element, modes: &[String]) {
         t.children
             .push(Node::Element(property_node("string", "name", m)));
         action.children.push(Node::Element(t));
-    }
-}
-
-fn set_chain(action: &mut Element, sequences: &[Vec<String>]) {
-    let first = action.children.iter().position(
-        |n| matches!(n, Node::Element(e) if e.tag.starts_with("chain-") && e.attributes.is_empty()),
-    );
-    action.children.retain(
-        |n| !matches!(n, Node::Element(e) if e.tag.starts_with("chain-") && e.attributes.is_empty()),
-    );
-    let at = first.unwrap_or(0).min(action.children.len());
-    for (k, seq) in sequences.iter().enumerate().rev() {
-        let mut c = Element::new(&format!("chain-{k}"));
-        for id in seq {
-            c.children
-                .push(Node::Element(Element::with_text("action-id", id)));
-        }
-        action.children.insert(at, Node::Element(c));
     }
 }
 
@@ -593,33 +570,6 @@ fn write_one(
                 ));
             }
             set_target_modes(action, &modes);
-        }
-        Kind::ChainSequences => {
-            let new: Vec<Vec<String>> = value
-                .as_array()
-                .ok_or_else(|| bad_value(field))?
-                .iter()
-                .map(|l| {
-                    l.as_array()
-                        .map(|ids| {
-                            ids.iter()
-                                .map(|id| id.as_str().unwrap_or_default().to_owned())
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .collect();
-            let old: Vec<String> = xml_actions::child_ids(action);
-            set_chain(action, &new);
-            // `_actions_by_id`: the actions the rule took out, for library.release.
-            let left: std::collections::HashSet<&String> = new.iter().flatten().collect();
-            let mut released: Vec<String> = Vec::new();
-            for id in old {
-                if !left.contains(&id) && !released.contains(&id) {
-                    released.push(id);
-                }
-            }
-            return Ok(released);
         }
         _ => {
             let text = text_of(field, value)?;
@@ -724,71 +674,44 @@ pub fn set_activation(action: &mut Element, stored: &str) {
     set_property(action, "activation-mode", "activation-mode", stored);
 }
 
-/// Hat Buttons' `set_button_count(count)`: the directions both counts have keep their
-/// actions; the others' containers go.
+/// Hat Buttons' `set_button_count(count)`: only the `button-count` setting is written; the
+/// connections of a direction that goes are `commit_box_draft`'s (16 S23).
 pub fn set_hat_count(action: &mut Element, count: i64) -> Result<(), EditorError> {
-    let names: &[&str] = match count {
-        4 => &["North", "East", "South", "West", "Center"],
-        8 => &[
-            "North",
-            "North-East",
-            "East",
-            "South-East",
-            "South",
-            "South-West",
-            "West",
-            "North-West",
-            "Center",
-        ],
-        _ => {
-            return Err(EditorError::Refused(format!(
-                "Invalid button count {count} for HatButtons"
-            )))
-        }
-    };
-    let old: Vec<(String, Element)> = action
-        .elements()
-        .filter(|e| e.tag != "property" && xml_actions::is_container(e))
-        .map(|e| (e.tag.clone(), e.clone()))
-        .collect();
-    action.children.retain(
-        |n| !matches!(n, Node::Element(e) if e.tag != "property" && xml_actions::is_container(e)),
-    );
-    set_property(action, "button-count", "int", &count.to_string());
-    for name in names {
-        let kept = old
-            .iter()
-            .find(|(t, _)| t == name)
-            .map(|(_, e)| e.clone())
-            .unwrap_or_else(|| Element::new(name));
-        action.children.push(Node::Element(kept));
+    if !matches!(count, 4 | 8) {
+        return Err(EditorError::Refused(format!(
+            "Invalid button count {count} for HatButtons"
+        )));
     }
+    set_property(action, "button-count", "int", &count.to_string());
     Ok(())
 }
 
-/// Hat Buttons' `actions_dropped_by(count)`: actions in directions `count` doesn't have.
-pub fn hat_dropped_by(model: &ProfileModel, action: &Element, count: i64) -> i64 {
-    let keep: &[&str] = match count {
-        4 => &["North", "East", "South", "West", "Center"],
-        8 => &[
-            "North",
-            "North-East",
-            "East",
-            "South-East",
-            "South",
-            "South-West",
-            "West",
-            "North-West",
-            "Center",
-        ],
-        _ => &[],
-    };
-    gremlin_core::action_tree::selectors(action)
-        .iter()
-        .filter(|s| !keep.contains(&s.as_str()))
-        .map(|s| {
-            gremlin_core::action_tree::container_ids(model, action, s)
-                .map_or(0, |ids| ids.len() as i64)
-        })
-        .sum()
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 16 S47: the table names kinds the registry declares; Wait has an entry and no kind
+    /// called `root` is left.
+    #[test]
+    fn the_fields_table_follows_the_registry() {
+        gremlin_actions::registry::install();
+        for (tag, _) in FIELDS {
+            assert!(
+                gremlin_core::action_registry::get(tag).is_some(),
+                "{tag} is not a registry kind"
+            );
+        }
+        assert!(fields_of("wait").is_some());
+        assert!(fields_of("root").is_none());
+        let chain = fields_of("chain").unwrap();
+        assert!(chain.iter().any(|f| f.field == "steps"));
+    }
+
+    #[test]
+    fn a_hat_count_other_than_4_or_8_is_refused_and_writes_only_the_count() {
+        let mut hat = Element::new("action");
+        set_hat_count(&mut hat, 8).unwrap();
+        assert_eq!(hat.children.len(), 1, "no containers are made");
+        assert!(set_hat_count(&mut hat, 5).is_err());
+    }
 }

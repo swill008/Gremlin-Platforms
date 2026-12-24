@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Every action type's own editor calls, registered in one place (ACT-INSTALL): the 10
+//! Every action type's own editor calls, registered in one place (ACT-INSTALL): the 9
 //! families (each one's `register`) over the worlds the program supplies. The
 //! tags with no calls of their own (the table-driven editors) are answered by `fields`.
 
@@ -13,7 +13,7 @@ use super::map_to_xbox::XboxWorld;
 use super::response_curve::CurveWorld;
 use super::rest_world::{Identifiers, SelectionLists};
 use super::send_osc::OscWorld;
-use super::{axis_pair, map_to_keyboard, map_to_logical_device, map_to_xbox, reference};
+use super::{axis_pair, map_to_keyboard, map_to_logical_device, map_to_xbox};
 use super::{response_curve, send_osc, RustEditorBackend};
 
 /// What the families need from the program, one world each.
@@ -37,7 +37,7 @@ pub struct Registered {
 }
 
 /// The action types with calls of their own (a family each), sorted.
-pub const TAGS: [&str; 10] = [
+pub const TAGS: [&str; 9] = [
     "condition",
     "dual-axis-deadzone",
     "macro",
@@ -45,7 +45,6 @@ pub const TAGS: [&str; 10] = [
     "map-to-logical-device",
     "map-to-xbox",
     "merge-axis",
-    "reference",
     "response-curve",
     "send-osc",
 ];
@@ -59,7 +58,6 @@ pub fn register_all(backend: &RustEditorBackend, worlds: FamilyWorlds) -> Regist
     map_to_xbox::register(backend, worlds.xbox);
     send_osc::register(backend, worlds.osc);
     response_curve::register(backend, worlds.curve);
-    reference::register(backend, Arc::clone(&worlds.lists));
     axis_pair::register(backend, worlds.ids, worlds.lists);
     Registered {
         condition,
@@ -72,18 +70,20 @@ mod tests {
     use super::*;
 
     /// The registry covers every tag a family agent registered (a new family's tag must be
-    /// added here and to `TAGS`).
+    /// added here and to `TAGS`), and each is a kind the action registry declares (16 S47).
     #[test]
-    fn the_tags_are_the_ten_family_tags_in_order() {
+    fn the_tags_are_the_nine_family_tags_in_order_and_registry_kinds() {
+        gremlin_actions::registry::install();
         let mut sorted = TAGS;
         sorted.sort_unstable();
         assert_eq!(sorted, TAGS);
-        let table: Vec<&str> = gremlin_actions::plugin_table::PLUGINS
+        let declared: Vec<&str> = gremlin_core::action_registry::all()
             .iter()
-            .map(|(tag, _, _)| *tag)
+            .map(|d| d.tag)
             .collect();
         for tag in TAGS {
-            assert!(table.contains(&tag), "{tag} is not an action type");
+            assert!(declared.contains(&tag), "{tag} is not an action type");
         }
+        assert!(!TAGS.contains(&"reference"));
     }
 }

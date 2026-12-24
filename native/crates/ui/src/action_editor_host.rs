@@ -11,7 +11,7 @@
 //!
 //! Effects: `Signal`/`ItemSignal`, `Program` and model-specific `Backend` lines go to the
 //! model's [`Sink`]; the program-wide ones go to the backend (`actions_changed`,
-//! `note_edit`, `trace`, `item_changed`, `later`, the last a notice once the current slot
+//! `note_edit`, `trace`, `later`, the last a notice once the current slot
 //! has returned). `EditNoted` is not replayed: the write-back counted the edit. A
 //! [`SlotError`] is logged after the replay as `<slot> raised: <error>`, the error in the
 //! program's words ([`EditorError`]; RUST-H8-SLOT-RAISE: the effects before it were
@@ -25,7 +25,7 @@ use crate::action_editors::base::{self, ActionBase, Activation};
 use crate::action_editors::{Effect, Outcome, SlotError};
 use crate::editor_error::EditorError;
 
-/// The backend's number for one open editor (its record: binding, node, action, indices).
+/// The backend's number for one open editor (its record: the box draft and the box).
 pub type Handle = u64;
 
 /// A typed call on the installed backend: the error when it failed (or there is none).
@@ -77,35 +77,13 @@ pub trait Sink {
 }
 
 /// One of the base rules' `Backend` lines (`action_editors::base`, the table editors' list
-/// write) on the typed backend, logged as `<line> raised: ...` when it fails.
-pub fn base_line(handle: Handle, name: &'static str, arg: &str) {
-    typed(name, |be| match name {
-        // Lines whose answers the flow asked for first (`library_create`, `can_move`).
-        "library.create" | "binding.can_move_action" => Ok(Some(())),
-        "action.start_new" => be.start_new_action(handle),
-        "data.insert_action" => {
-            let selector = arg.split_once(',').map_or("", |(_, s)| s);
-            be.insert_pending(handle, selector)
-        }
-        "binding.sync_data" => be.sync_binding(handle),
-        "library.release" => be.release_dropped(handle),
-        "binding.move_action" => {
-            let mut parts = arg.splitn(3, ',');
-            let source: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
-            let target: i64 = parts.next().unwrap_or_default().parse().unwrap_or(-1);
-            let container = parts.next().filter(|c| *c != "None");
-            be.move_action(handle, source, target, container)
-        }
-        "binding.remove_action" => match arg.parse::<i64>() {
-            Ok(index) => be.remove_action(handle, index),
-            Err(_) => Err(EditorError::BadValue("not a whole number".into())),
-        },
-        "binding.rootActionChanged" => {
-            be.root_action_changed(handle);
-            Ok(Some(()))
-        }
-        other => Err(EditorError::NotFound(format!("'{other}'"))),
-    });
+/// write) on the typed backend, logged as `<line> raised: ...` when it fails. A box has no
+/// child lists any more (16 S129), so no base line is left: a name that arrives is an error.
+pub fn base_line(_handle: Handle, name: &'static str, _arg: &str) {
+    log::error!(
+        "{name} raised: {}",
+        EditorError::NotFound(format!("'{name}'"))
+    );
 }
 
 /// Plays `effects` in order for the editor `handle`.
@@ -134,12 +112,6 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
             Effect::Trace(control, text) => {
                 typed("trace", |be| {
                     be.trace(handle, control, &text);
-                    Ok(Some(()))
-                });
-            }
-            Effect::ItemChanged(i) => {
-                typed("inputItemChanged", |be| {
-                    be.item_changed(handle, i);
                     Ok(Some(()))
                 });
             }
@@ -230,17 +202,11 @@ pub struct BaseExtra {
 }
 
 /// The base rules on the data as it is now: `base_state` gives the activation's name, the
-/// label, whether the action is its binding's root, the input's enumeration index, the
-/// root read's error (or null) and whether the editor is detached.
+/// label, the root read's error (or null) and whether the editor is detached.
 pub fn base_state(handle: Handle, what: &str) -> Option<(ActionBase, BaseExtra)> {
     let state = typed(what, |be| be.base_state(handle))?;
     let activation = Activation::from_name(state.activation)?;
-    let base = ActionBase::new(
-        activation,
-        state.label,
-        state.is_root,
-        state.enumeration_index,
-    );
+    let base = ActionBase::new(activation, state.label);
     let extra = BaseExtra {
         root_error: state.root_error,
         detached: state.detached,
@@ -323,68 +289,6 @@ pub fn behavior_changed(handle: Handle, sink: &mut dyn Sink) {
     }
 }
 
-/// `appendAction(name, selector)`: `library.create` runs first (its answer decides the
-/// rest), then the rule's lines in order.
-pub fn append_action(handle: Handle, name: &str, selector: &str, sink: &mut dyn Sink) {
-    let Some((mut base, extra)) = base_state(handle, "appendAction") else {
-        return;
-    };
-    let made = match typed_try(|be| be.library_create(handle, name)) {
-        Ok(made) => made,
-        Err(e) => {
-            log::error!("appendAction raised: {e}");
-            return;
-        }
-    };
-    // An editor whose binding is gone: no behavior and nothing made.
-    let (behavior, created) = made.map_or(("", None), |m| (m.behavior, m.created));
-    let outcome = base.append_action(name, selector, behavior, created.as_ref());
-    finish_base(handle, "appendAction", outcome, &extra, sink);
-}
-
-/// `dropAction(source, target, method)`.
-pub fn drop_action(handle: Handle, source: i64, target: i64, method: &str, sink: &mut dyn Sink) {
-    let Some((mut base, extra)) = base_state(handle, "dropAction") else {
-        return;
-    };
-    let can_move = if source == target {
-        false
-    } else {
-        let container = (method != "append").then_some(method);
-        match typed_try(|be| be.can_move(handle, source, target, container)) {
-            Ok(v) => v.unwrap_or(false),
-            Err(e) => {
-                log::error!("dropAction raised: {e}");
-                return;
-            }
-        }
-    };
-    let outcome = base.drop_action(source, target, method, can_move);
-    finish_base(handle, "dropAction", outcome, &extra, sink);
-}
-
-/// `removeAction(index)`.
-pub fn remove_action(handle: Handle, index: i64, sink: &mut dyn Sink) {
-    if let Some((mut base, extra)) = base_state(handle, "removeAction") {
-        let outcome = base.remove_action(index);
-        finish_base(handle, "removeAction", outcome, &extra, sink);
-    }
-}
-
-/// `compatibleActions`: from the "action-priorities" setting and the plugin list for the
-/// input type as (name, tag) pairs.
-pub fn compatible_actions(handle: Handle) -> Vec<String> {
-    let (priority, available) = typed("compatibleActions", |be| be.compatible_inputs(handle))
-        .unwrap_or((Value::Null, Vec::new()));
-    match base::compatible_actions(&priority, &available) {
-        Ok(names) => names,
-        Err(e) => {
-            log_raise("compatibleActions", &e);
-            Vec::new()
-        }
-    }
-}
-
 /// `sharedWith`: the other inputs that use the action, as (device, control, mode).
 pub fn shared_with(handle: Handle) -> String {
     let names: Vec<String> = typed("sharedWith", |be| be.shared_with(handle))
@@ -393,11 +297,6 @@ pub fn shared_with(handle: Handle) -> String {
         .map(|(device, control, mode)| base::input_name(Some(device.as_str()), control, mode))
         .collect();
     base::shared_with_text(&names)
-}
-
-/// `getActions(selector)`: the editor objects' addresses of the editor's children.
-pub fn get_actions(handle: Handle, selector: &str) -> Vec<u64> {
-    typed("getActions", |be| be.get_actions(handle, selector)).unwrap_or_default()
 }
 
 #[cfg(test)]

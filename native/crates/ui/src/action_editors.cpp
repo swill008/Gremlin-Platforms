@@ -4,7 +4,6 @@
 #include "gremlin_ui/src/action_editor_models.cxxqt.h"
 #include "gremlin_ui/src/action_editor_response_curve_bridge.cxxqt.h"
 #include "gremlin_ui/src/action_editor_condition_model_bridge.cxxqt.h"
-#include "gremlin_ui/src/action_editor_reference_model_bridge.cxxqt.h"
 #include "gremlin_ui/src/action_editor_group_b_bridge.cxxqt.h"
 #include "gremlin_ui/src/action_editor_simple_editors_bridge.cxxqt.h"
 #include "gremlin_ui/src/action_editor_effect_editors_bridge.cxxqt.h"
@@ -72,9 +71,6 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("text-to-speech")) {
         return made<TextToSpeechModel>(handle, parent);
     }
-    if (tag == QStringLiteral("root")) {
-        return made<RootModel>(handle, parent);
-    }
     if (tag == QStringLiteral("map-to-vjoy")) {
         return made<MapToVjoyModel>(handle, parent);
     }
@@ -114,8 +110,8 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("map-to-logical-device")) {
         return made<MapToLogicalDeviceModel>(handle, parent);
     }
-    if (tag == QStringLiteral("reference")) {
-        return made<ReferenceModel>(handle, parent);
+    if (tag == QStringLiteral("wait")) {
+        return made<WaitModel>(handle, parent);
     }
     if (tag == QStringLiteral("condition")) {
         return made<ConditionModel>(handle, parent);
@@ -195,6 +191,8 @@ std::size_t gremlin_ui_new_cond_editor(std::int32_t kind, std::size_t parent,
         return made_ref<VJoyConditionModel>(parent, handle, key);
     case 4:
         return made_ref<LogicalDeviceConditionModel>(parent, handle, key);
+    case 5:
+        return made_ref<ModeConditionModel>(parent, handle, key);
     default:
         return 0;
     }
