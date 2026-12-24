@@ -6,7 +6,6 @@
 //! A new box gets its kind's template and its own start through FORMS-A's backend, asked
 //! before the profile's lock (`new_box_env`) and run inside the same step (`start_new_box`).
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use gremlin_core::action_registry;
@@ -785,7 +784,6 @@ impl FlowEditor {
             .read(|m| m.free_control_of(&key).map(|f| f.place))
             .flatten();
         let view = self.view.clone();
-        let given = self.given_places();
         let result = self.edit(StepKind::Wiring, &label, |m| {
             let start = m.add_start(&key, input_type)?;
             if !to.is_empty() {
@@ -800,7 +798,7 @@ impl FlowEditor {
                 first = Some(made);
             }
             if let Some(free) = free_at {
-                let (_, laid) = chart::lay_out(m, &view, &given);
+                let (_, laid) = chart::lay_out(m, &view);
                 let band = laid.members.get(&start).map(|member| member.band_top);
                 let lane = laid.lanes.iter().find(|lane| lane.mode == key.mode);
                 if let (Some(band_top), Some(lane)) = (band, lane) {
@@ -972,11 +970,10 @@ impl FlowEditor {
 
     fn tidy(&mut self, which: Option<Vec<String>>, label: &str) -> String {
         let view = self.view.clone();
-        let given: HashMap<String, Place> = self.given_places();
         answer(self.edit(StepKind::Move, label, |m| {
+            let placed = chart::kept_places(m);
             let doc = m.document();
             let graph = FlowGraph::of(doc);
-            let placed = chart::kept_places(doc, &given);
             let lanes = flow_layout::lanes_of(doc);
             let input = LayoutInput {
                 graph: &graph,

@@ -482,3 +482,77 @@ fn restore_import_takes_the_starts_boxes_and_connections_back() {
         "no start, box or connection is left"
     );
 }
+
+/// 16 S63, S97 (D-16-FREE-CONTROL; the lead, 2026-12-24: "Free control boxes travel with Device
+/// Library configurations and Device Packs"): a free control box of the stick travels with its
+/// wires: export writes it in its mode with its place, an import puts it on the stick it imports
+/// onto at its place (no binding is made for it), and Restore Import takes it away again. Fails
+/// on the old code: the wires had no free control boxes, so the import made none.
+#[test]
+fn a_free_control_box_travels_with_its_device() {
+    let source = flow_xml(FLOW).replace(
+        "</inputs>",
+        &format!(
+            "<place device=\"{LEFT_ID}\" input-type=\"button\" input-id=\"9\" mode=\"Default\" \
+             x=\"700\" y=\"64\"/></inputs>"
+        ),
+    );
+    let model = model_of(&source);
+    assert_eq!(model.document().free_controls.len(), 1, "{source}");
+    let wires = collect_wires(&model, LEFT_ID, None, &Env::new());
+    assert_eq!(
+        wires["modes"][0]["free"],
+        serde_json::json!([{"inputType": "button", "inputId": "9", "x": 700, "y": 64}]),
+        "{wires}"
+    );
+    let members = gmap_members(
+        &Env::new(),
+        LEFT,
+        BRACED,
+        Some(&wires),
+        &GmapOptions::default(),
+    )
+    .unwrap();
+    let pack = PackMembers { members }.write().unwrap();
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let world = FakeWorld::default();
+    let importer = PackImport {
+        store: &store,
+        world: &world,
+        places: Places::default(),
+    };
+    let named = empty_v17().replace(
+        "<devices/>",
+        "<devices><device><device-id>12345678-1234-1234-1234-1234567890ab</device-id>\
+         <device-name>Right stick</device-name></device></devices>",
+    );
+    let mut profile = model_of(&named);
+    let before = profile.xml_text();
+    let mut undo = ImportUndo::new();
+    let (out, _) = importer.apply_recorded(
+        &mut undo,
+        "profile-1",
+        &pack,
+        "Right stick",
+        &selection(&["wire:Default"]),
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    let right = RIGHT.trim_matches(['{', '}']).to_lowercase();
+    let free = &profile.document().free_controls;
+    assert_eq!(free.len(), 1, "{}", profile.xml_text());
+    assert_eq!(crate::profile_model::normalize_uuid(&free[0].device_id), right);
+    assert_eq!((free[0].input_type.as_str(), free[0].input_id.as_str()), ("button", "9"));
+    assert_eq!(free[0].place, crate::flow::Place { x: 700, y: 64 });
+    assert!(
+        profile.document().inputs.iter().all(|i| i.input_id.trim() != "9"),
+        "no binding is made for it"
+    );
+    let done = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
+    assert!(done.ok, "{}", done.error);
+    assert!(profile.document().free_controls.is_empty());
+    assert_eq!(profile.xml_text(), before);
+}

@@ -23,18 +23,61 @@ impl ProfileModel {
         profile_xml::write_filtered(&self.writable(), &|_| true)
     }
 
-    /// The document as it is saved: an OSC input's uid worked out from
-    /// its type and number (`InputItem.to_xml`) is applied on a copy.
+    /// The places the chart first laid out items with no saved place at (16 S99), by id.
+    pub fn first_places(&self) -> &HashMap<String, crate::flow::Place> {
+        &self.first_places
+    }
+
+    /// Keeps the places the chart first laid these items out at (16 S99: laid out once, then
+    /// they stay). An item already kept keeps its first place. A profile with no unsaved change
+    /// stays so: the places are part of what it holds, written at the next save.
+    pub fn keep_first_places(&mut self, places: &[(String, crate::flow::Place)]) {
+        let new: Vec<(String, crate::flow::Place)> = places
+            .iter()
+            .filter(|(id, _)| !self.first_places.contains_key(id))
+            .cloned()
+            .collect();
+        if new.is_empty() {
+            return;
+        }
+        let clean = self.saved_snapshot.is_some() && !self.looks_unsaved();
+        self.first_places.extend(new);
+        if clean {
+            let text = self.xml_text();
+            self.set_saved(text);
+        }
+    }
+
+    /// The document as it is saved: an OSC input's uid worked out from its type and number
+    /// (`InputItem.to_xml`) and the first places of items with no place of their own (16 S99)
+    /// are applied on a copy.
     pub(super) fn writable(&self) -> Cow<'_, Profile> {
         let osc_fill = self.osc.is_some()
             && self.doc.inputs.iter().any(|i| {
                 i.osc_uid.is_none() && is_osc_device(&i.device_id) && !i.bindings.is_empty()
             });
-        if !osc_fill {
+        let placed = crate::flow_layout::places_of(&self.doc);
+        let first = self.first_places.keys().any(|id| !placed.contains_key(id));
+        if !osc_fill && !first {
             return Cow::Borrowed(&self.doc);
         }
         let mut doc = self.doc.clone();
-        if let Some(osc) = &self.osc {
+        if first {
+            for binding in doc.inputs.iter_mut().flat_map(|i| &mut i.bindings) {
+                if binding.place.is_none() {
+                    binding.place = self.first_places.get(&binding.id).copied();
+                }
+            }
+            for action in &mut doc.library {
+                let id = action.attribute("id").unwrap_or_default().to_owned();
+                if let (None, Some(place)) =
+                    (crate::flow::place_of(action), self.first_places.get(&id))
+                {
+                    crate::flow::set_place(action, Some(*place));
+                }
+            }
+        }
+        if let Some(osc) = self.osc.as_ref().filter(|_| osc_fill) {
             for input in &mut doc.inputs {
                 if input.osc_uid.is_none() && is_osc_device(&input.device_id) {
                     let key = InputKey::of(input);

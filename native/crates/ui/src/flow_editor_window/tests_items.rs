@@ -126,8 +126,7 @@ fn delete_on_a_selection_with_a_gate_keeps_the_gate() {
 /// 16 S99 (user, 2026-12-24: "i want to select the auto arrange, not for it to fire on its
 /// own."): three boxes with no place are laid out once, when first shown, without marking the
 /// profile changed; adding a fourth box (inserted after one of them: it goes just right of it)
-/// and then a connection moves none of the three, and the next step keeps their places in the
-/// profile.
+/// and then a connection moves none of the three, and the saved text holds their places.
 #[test]
 fn adding_a_box_or_a_connection_moves_none_of_the_shown_ones() {
     let env = fake();
@@ -151,13 +150,50 @@ fn adding_a_box_or_a_connection_moves_none_of_the_shown_ones() {
     assert_eq!(beside.x, first["t1"].x + gremlin_core::flow_layout::COLUMN);
     assert_eq!(ed.connect("s3", "", &new), "");
     assert_eq!(drawn(&ed, &three), first, "the connection moved a shown box");
-    let profile = doc(&ed);
+    let saved = gremlin_core::profile_xml::read(&ed.read(|m| m.xml_text()).unwrap()).unwrap();
     for id in three {
         assert!(
-            flow::place_of(profile.action(id).unwrap()).is_some(),
-            "{id}'s first place is kept in the profile"
+            flow::place_of(saved.action(id).unwrap()).is_some(),
+            "{id}'s first place is written at the next save"
         );
     }
+}
+
+/// 16 S99 (D-16-MOVE-ANY, the user's "i want to select the auto arrange, not for it to fire on
+/// its own."): the places items were first laid out at are kept by the profile's model, not the
+/// window: an edit made while the editor is closed (Tempo's long connection taken away, so Key
+/// A becomes a box nothing reaches) moves none of them when the editor opens again; the profile
+/// is not marked changed by them, and they are in the saved text. Fails on the code before:
+/// the window held them, so they went with it, and the box nothing reaches was laid out again.
+#[test]
+fn an_edit_with_the_editor_closed_moves_nothing_already_shown() {
+    let env = fake();
+    let three = ["t1", "k1", "k2"];
+    env.with_model(|m| m.mark_clean());
+    let first = {
+        let ed = editor(&env);
+        drawn(&ed, &three)
+    };
+    assert!(
+        !env.with_model(|m| m.has_unsaved_changes()),
+        "laying out marks nothing changed"
+    );
+    env.with_model(|m| {
+        m.record_step(
+            gremlin_core::profile_model::StepPlace::FlowEditor,
+            gremlin_core::profile_model::StepKind::Wiring,
+            "Delete connection",
+            |m| m.disconnect("c4"),
+        )
+        .unwrap();
+    });
+    let ed = editor(&env);
+    assert_eq!(drawn(&ed, &three), first, "an item already shown moved");
+    let text = env.with_model(|m| m.xml_text());
+    let saved = gremlin_core::profile_xml::read(&text).unwrap();
+    assert!(three
+        .iter()
+        .all(|id| flow::place_of(saved.action(id).unwrap()).is_some()));
 }
 
 /// 16 S63 (user, 2026-12-24: "a free control box is placed where you drop it, and you can

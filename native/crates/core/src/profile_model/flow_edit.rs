@@ -236,6 +236,52 @@ impl ProfileModel {
         Ok(changed)
     }
 
+    /// A Device Pack's or a Device Library configuration's free control boxes (16 S63, S97):
+    /// the device's free boxes in `modes` go, and `free`'s come on the device (each of a mode the
+    /// profile has, for a control with no binding there).
+    pub fn replace_free_controls_of(
+        &mut self,
+        device: &str,
+        modes: &[String],
+        free: &[FreeControl],
+    ) {
+        let device = super::normalize_uuid(device);
+        let before = self.doc.free_controls.clone();
+        self.doc.free_controls.retain(|f| {
+            super::normalize_uuid(&f.device_id) != device || !modes.contains(&f.mode)
+        });
+        for entry in free {
+            let Ok(input_type) = InputType::from_name(entry.input_type.trim()) else {
+                continue;
+            };
+            let Ok(number) = entry.input_id.trim().parse::<i64>() else {
+                continue;
+            };
+            let key = InputKey::new(&device, input_type, number, &entry.mode);
+            if !self.mode_exists(&key.mode)
+                || !self.starts_of(&key).is_empty()
+                || self.free_control_of(&key).is_some()
+            {
+                continue;
+            }
+            self.doc.free_controls.push(FreeControl {
+                device_id: device.clone(),
+                ..entry.clone()
+            });
+        }
+        if self.doc.free_controls != before {
+            self.edited();
+        }
+    }
+
+    /// Puts the free control boxes back as they were (an import taken back, 08 S79).
+    pub fn set_free_controls(&mut self, free: Vec<FreeControl>) {
+        if self.doc.free_controls != free {
+            self.doc.free_controls = free;
+            self.edited();
+        }
+    }
+
     // ---- boxes ------------------------------------------------------------------------
 
     /// A new box of `kind` in `lane`, nothing connected to it, its settings from the kind's

@@ -47,6 +47,26 @@ struct Bucket {
     lines: Vec<String>,
     held: Vec<Input>,
     inputs: Vec<Element>,
+    /// The device's free control boxes in the mode (16 S63, S97; D-16-FREE-CONTROL).
+    free: Vec<Value>,
+}
+
+/// The bucket of `mode`, made after the others when there is none yet.
+fn bucket_of<'a>(buckets: &'a mut Vec<Bucket>, mode: &str) -> &'a mut Bucket {
+    let at = match buckets.iter().position(|b| b.name == mode) {
+        Some(at) => at,
+        None => {
+            buckets.push(Bucket {
+                name: mode.to_owned(),
+                lines: Vec::new(),
+                held: Vec::new(),
+                inputs: Vec::new(),
+                free: Vec::new(),
+            });
+            buckets.len() - 1
+        }
+    };
+    &mut buckets[at]
 }
 
 /// A key's name as this PC's layout gives it ("Key 30" when it can't be told).
@@ -460,25 +480,35 @@ pub fn collect_wires_report(
         } else {
             format!("{control} \u{2192} {dest}")
         };
-        let at = match buckets.iter().position(|b| b.name == mode) {
-            Some(at) => at,
-            None => {
-                buckets.push(Bucket {
-                    name: mode.clone(),
-                    lines: Vec::new(),
-                    held: Vec::new(),
-                    inputs: Vec::new(),
-                });
-                buckets.len() - 1
-            }
-        };
-        buckets[at].lines.push(line);
-        buckets[at].held.push(input.clone());
+        let bucket = bucket_of(&mut buckets, &mode);
+        bucket.lines.push(line);
+        bucket.held.push(input.clone());
         for action in reached {
             if action_seen.insert(id_of(action)) {
                 actions.push(action);
             }
         }
+    }
+    // The device's free control boxes travel with its wires, each in its mode at its place (16
+    // S63, S97; D-16-FREE-CONTROL).
+    for free in &profile.document().free_controls {
+        if guid_hex(&free.device_id).as_deref() != Some(want.as_str()) {
+            continue;
+        }
+        let mode = if free.mode.is_empty() {
+            "Default".to_owned()
+        } else {
+            free.mode.clone()
+        };
+        if only.is_some_and(|m| !m.contains(&mode)) {
+            continue;
+        }
+        bucket_of(&mut buckets, &mode).free.push(json!({
+            "inputType": free.input_type,
+            "inputId": free.input_id,
+            "x": free.place.x,
+            "y": free.place.y,
+        }));
     }
     // What the file gets: the boxes some start reaches with no left-out box on the way, and the
     // connections between them (and from the starts) only.
@@ -541,11 +571,15 @@ pub fn collect_wires_report(
     let modes: Vec<Value> = buckets
         .iter()
         .map(|b| {
-            json!({
+            let mut mode = json!({
                 "name": b.name,
                 "lines": b.lines,
                 "inputs": b.inputs.iter().map(et_tostring).collect::<Vec<_>>(),
-            })
+            });
+            if !b.free.is_empty() {
+                mode["free"] = Value::Array(b.free.clone());
+            }
+            mode
         })
         .collect();
     let mut out = Map::new();

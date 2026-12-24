@@ -80,6 +80,35 @@ impl<'a> PackImport<'a> {
                     let now = plan.count(&name);
                     plan.set_count(&name, now + 1);
                 }
+                // The mode's free control boxes (16 S63, S97), of controls the device has.
+                let free = mode.get("free").and_then(Value::as_array);
+                for entry in free.into_iter().flatten() {
+                    let text = |key: &str| first_text(&[entry.get(key)]);
+                    let (kind, number) = (text("inputType"), text("inputId"));
+                    let place = |key: &str| {
+                        entry
+                            .get(key)
+                            .and_then(Value::as_i64)
+                            .and_then(|n| i32::try_from(n).ok())
+                    };
+                    let (Some(x), Some(y)) = (place("x"), place("y")) else {
+                        continue;
+                    };
+                    let present = limits.is_none_or(|limits| {
+                        limits.get(&kind).is_none_or(|has| {
+                            number.trim().parse::<i64>().is_ok_and(|n| has.contains(&n))
+                        })
+                    });
+                    if present && !kind.is_empty() {
+                        plan.free.push(crate::flow::FreeControl {
+                            device_id: String::new(),
+                            input_type: kind,
+                            input_id: number,
+                            mode: name.clone(),
+                            place: crate::flow::Place { x, y },
+                        });
+                    }
+                }
             }
         }
         let mut by_id: Vec<(String, String)> = Vec::new();
@@ -284,6 +313,9 @@ impl<'a> PackImport<'a> {
     /// The one way back for every step of [`Self::wire_steps`] that fails.
     pub(super) fn undo_wire_steps(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
         let _ = put_inputs_back(profile, &undo.uid, &undo.restore, &undo.added);
+        if let Some(free) = &undo.free {
+            profile.set_free_controls(free.clone());
+        }
         if undo.remembered {
             profile.forget_device_name(&undo.uid);
         }
@@ -408,6 +440,9 @@ impl<'a> PackImport<'a> {
             .add_inputs(&uid, &osc_inputs, &fresh, &shared)
             .map_err(|e| e.to_string())?;
         undo.added = added.keys;
+        // The device's free control boxes in those modes are the file's (16 S63, S97).
+        undo.free = Some(profile.document().free_controls.clone());
+        profile.replace_free_controls_of(&uid, &plan.modes, &plan.free);
         if !profile
             .document()
             .devices

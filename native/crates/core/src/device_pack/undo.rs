@@ -126,6 +126,10 @@ impl ImportUndo {
                 Some((token, profile)) if token == record.profile_token => {
                     let (left_out, failed_inputs) =
                         restore_inputs(profile, &wires.uid, &wires.restore, &wires.added);
+                    // The free control boxes as they were (16 S63, S97; D-16-FREE-CONTROL).
+                    if let Some(free) = &wires.free {
+                        profile.set_free_controls(free.clone());
+                    }
                     if !left_out.is_empty() {
                         notes.push(format!(
                             "These were left out because their mode isn't in the profile: {}.",
@@ -170,6 +174,7 @@ impl ImportUndo {
                             osc: Vec::new(),
                             osc_targets: Vec::new(),
                             remembered: false,
+                            free: None,
                         });
                     }
                     let mut kept: Vec<String> = Vec::new();
