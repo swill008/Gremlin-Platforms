@@ -62,7 +62,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **See a press travel.** While the profile is running, the editor lights the control, gates, boxes and connections a press took in green, and fades them after 2 seconds. A box that ran more than once shows "×3", or "round 3" in a Wait loop. A press that stopped turns its box red and says why. An axis shows its value on the lit connections, and hovering a connection shows its time. The status bar shows the last press and its whole time. A press and its release that come almost together show both sets of lights.
 
-- **Gates show who may run.** Each path starts with its control, then a **Mode** gate (**active**, **active (inherited by <child>)** or **not active**) and a **Claim** gate. While the profile is paused a **Pause** gate shows too. A mode that inherits shows its inherited bindings as one dashed chip.
+- **Gates show who may run.** Each path starts with its control, then a **Mode** gate (**active**, **active (inherited by `<child>`)** or **not active**) and a **Claim** gate. While the profile is paused a **Pause** gate shows too. A mode that inherits shows its inherited bindings as one dashed chip.
 
 - **Follow a press.** Press a control on a device and the editor finds it in the Setup tree and in every lane. **View › Follow Presses** also switches the chart to that control.
 
@@ -72,7 +72,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Duplicate a box.** **Duplicate** (Ctrl+D, or the box's context menu) makes an independent copy of a box and its settings.
 
-- **Update your files.** At the first start, the window **Update your files for the Binding Flow Editor** finds the files in the old layout. These are profiles, Device Library configurations, Device Packs, recovery copies and OSC files. **Save Zip and Convert** first saves every original in a zip and reads it back. Then it converts each file and checks it again. The originals go to an **Old layout (before Binding Flow)** folder. **Delete Old Files…** sends that folder to the Recycle Bin. **Not Now** changes nothing. An old file opened later offers **Update Files…**. A value changer inside a Condition converts too. While the window is converting, `program.exit` answers that the program is busy. A second conversion of the same place keeps the earlier original.
+- **Update your files.** At the first start, the window **Update your files for the Binding Flow Editor** finds the files in the old layout. These are profiles, Device Library configurations, Device Packs, recovery copies and OSC files. **Save Zip and Convert** first saves every original in a zip and reads it back. Then it converts each file and checks it again. The originals go to an **Old layout (before Binding Flow)** folder. **Delete Old Files…** sends that folder to the Recycle Bin. **Not Now** changes nothing. An old file opened later offers **Update Files…**. A value changer inside a Condition converts too. While the window is converting, `program.exit` answers that the program is busy. If you put an old file back where a converted one was and convert again, the earlier original is kept as `<name> (earlier 1)`.
 
 - **Loop without a Wait box in Health.** A profile that holds such a loop opens, and Health names the boxes in a line of its own. When it runs, only those boxes are left out.
 
@@ -168,7 +168,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Help › Keyboard Shortcuts… (Ctrl+K)** lists the editor's shortcuts.
 
-- **Trace line for OSC feedback.** A row that names several copies of a box reads "action <first id> (+n copies)".
+- **Trace line for OSC feedback.** A row that names several copies of a box reads "action `<first id>` (+n copies)".
 
 ### 🗑️ Removed
 

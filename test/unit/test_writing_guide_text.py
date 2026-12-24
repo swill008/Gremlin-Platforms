@@ -59,6 +59,7 @@ ALLOW: dict[tuple[str, str], str] = {
     # 16 S62 and the program say Not bound for the Setup filter; the glossary says
     # No actions. Which word wins is the user's question 10 (waits for the user).
     ("news", "Not bound"): "waits for the user: question 10 (16 S62 vs the glossary)",
+    ("help", "Not bound"): "waits for the user: question 10 (16 S62 vs the glossary)",
 }
 
 # Release notes before 2.0.0 describe the old names when they were current
