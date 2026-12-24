@@ -52,7 +52,7 @@ function topics() {
             + "<li><b>Mine</b>: flows you saved or copied. The newest comes first.</li>"
             + "<li><b>Imported</b>: flows you brought in from a <b>.gflow</b> file. The newest comes first.</li>"
             + "</ul></li>"
-            + "<li>Each row has its name and a tag, <b>Simple</b> or <b>Advanced</b>, on a flow. A long name is cut with “...” and shows in full when you point at it.</li>"
+            + "<li>Each row has its name and a tag, <b>Simple</b> or <b>Advanced</b>, on a flow. A long name is cut with “…” and shows in full when you point at it.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
             + "<ul>"
