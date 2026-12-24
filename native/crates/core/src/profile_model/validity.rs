@@ -215,7 +215,11 @@ impl ActionRules {
         node.children.push(crate::profile_xml::Node::Element(
             crate::action_write::property_node("activation-mode", "activation-mode", mode),
         ));
-        Written::Node(node)
+        // The box's place, connections and lane come last, once for every kind (3.1: after the
+        // settings, label and mode), so a hook writes settings only.
+        let mut written = crate::flow::with_settings(action, &node);
+        written.attributes = node.attributes;
+        Written::Node(written)
     }
 
     /// Registers (or replaces) the rule of `tag`; `name` is the action type's shown name.

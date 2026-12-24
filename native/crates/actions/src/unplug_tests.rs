@@ -94,7 +94,7 @@ fn a_merge_after_a_chain_step_is_found_and_worked_out() {
         "c",
         "chain",
         &format!(
-            "{}{}{}",
+            "{}{}{}{}",
             prop("activation-mode", "activation-mode", "both"),
             prop("float", "timeout", "0"),
             prop("int", "steps", "1"),

@@ -136,18 +136,18 @@
  },
  {
   "id": "0000018b-0000-4000-8000-000000abc18c",
-  "loaded": false,
-  "xml": null
+  "loaded": true,
+  "xml": "<action id=\"0000018b-0000-4000-8000-000000abc18c\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
  },
  {
   "id": "0000018d-0000-4000-8000-000000abc18e",
-  "loaded": false,
-  "xml": null
+  "loaded": true,
+  "xml": "<action id=\"0000018d-0000-4000-8000-000000abc18e\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
  },
  {
   "id": "0000018f-0000-4000-8000-000000abc190",
-  "loaded": false,
-  "xml": null
+  "loaded": true,
+  "xml": "<action id=\"0000018f-0000-4000-8000-000000abc190\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
  },
  {
   "id": "00000191-0000-4000-8000-000000abc192",
@@ -156,8 +156,8 @@
  },
  {
   "id": "00000193-0000-4000-8000-000000abc194",
-  "loaded": false,
-  "xml": null
+  "loaded": true,
+  "xml": "<action id=\"00000193-0000-4000-8000-000000abc194\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
  },
  {
   "id": "00000195-0000-4000-8000-000000abc196",

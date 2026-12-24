@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The link "this binding is command X of plugin Y" (15-plugins S10): the root action's
-//! string property `plugin-command` (`<plugin id>:<command id>`) is kept on every road a
-//! binding travels: Save and Load, Undo, Export and Import Device, the Device Library's
-//! Copy, Swap, and configurations (built, then made active).
-//!
-//! The export, Copy and configurations all write the root through the root action's write hook
-//! (`gremlin_actions::gmap_write`), which rebuilt the root from its known parts and so dropped
-//! the property. Save, Load, Undo and Swap keep an unknown property already: their tests guard
-//! that it stays so.
+//! The link "this binding is command X of plugin Y" (15-plugins S10): the start's
+//! `plugin-command` attribute (`<plugin id>:<command id>`, `Binding.plugin_command`) is kept on
+//! every road a binding travels: Save and Load, Undo, Export and Import Device, the Device
+//! Library's Copy, Swap, and configurations (built, then made active). The link belongs to
+//! the start, so it is in the input's text, not in a box.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -17,55 +13,41 @@ use std::sync::Arc;
 
 use gremlin_core::device_zip::{collect_wires, OscResolved, WireEnv};
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::{
-    InputKey, LoadContext, ProfileModel, WriteCtx, WriteEnv, Written,
-};
-use gremlin_core::profile_xml::parse_element;
+use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
 use serde_json::Value;
 
 const GUID_A: &str = "11111111-2222-3333-4444-555555555555";
 const GUID_B: &str = "66666666-7777-8888-9999-000000000000";
 const LINK: &str = "elite-dangerous:LandingGearToggle";
-const ROOT: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const START: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const KEYS: &str = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 
-/// The link as the profile text holds it, with no spaces (compared after the white space of
-/// the text is taken out).
-const LINK_TEXT: &str =
-    "<propertytype=\"string\"><name>plugin-command</name><value>elite-dangerous:LandingGearToggle</value></property>";
-
-fn squeezed(text: &str) -> String {
-    text.split_whitespace().collect()
-}
+/// The link as the profile text holds it (the attribute has no white space).
+const LINK_TEXT: &str = "plugin-command=\"elite-dangerous:LandingGearToggle\"";
 
 fn has_link(text: &str) -> bool {
-    squeezed(text).contains(LINK_TEXT)
+    text.contains(LINK_TEXT)
 }
 
 fn link_count(text: &str) -> usize {
-    squeezed(text).matches(LINK_TEXT).count()
+    text.matches(LINK_TEXT).count()
 }
 
-/// A profile with one button of stick A bound to Left Control + L (`link`: the root's link
-/// property, as the Plugins window writes it), and no binding on stick B.
+/// A profile with one button of stick A bound to Left Control + L (`link`: the start's link
+/// attribute, as the Plugins window writes it), and no binding on stick B.
 fn profile_text(link: Option<&str>, bound: bool) -> String {
     let link = link.map_or(String::new(), |value| {
-        format!(
-            "<property type=\"string\"><name>plugin-command</name><value>{value}</value></property>"
-        )
+        format!(" plugin-command=\"{value}\"")
     });
     let (inputs, library) = if bound {
         (
             format!(
                 "<inputs><input><device-id>{GUID_A}</device-id><input-type>button</input-type>\
-<mode>Default</mode><input-id>5</input-id><action-configuration><root-action>{ROOT}</root-action>\
-<behavior>button</behavior></action-configuration></input></inputs>"
+<mode>Default</mode><input-id>5</input-id><binding id=\"{START}\"{link}>\
+<behavior>button</behavior><connect id=\"{START}-link\" to=\"{KEYS}\"/></binding></input></inputs>"
             ),
             format!(
-                "<library><action id=\"{ROOT}\" type=\"root\"><actions><action-id>{KEYS}</action-id></actions>\
-{link}<property type=\"string\"><name>action-label</name><value>Landing Gear</value></property>\
-<property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>\
-<action id=\"{KEYS}\" type=\"map-to-keyboard\">\
+                "<library><action id=\"{KEYS}\" type=\"map-to-keyboard\">\
 <input><property type=\"int\"><name>scan-code</name><value>29</value></property>\
 <property type=\"bool\"><name>is-extended</name><value>False</value></property></input>\
 <input><property type=\"int\"><name>scan-code</name><value>38</value></property>\
@@ -78,7 +60,7 @@ fn profile_text(link: Option<&str>, bound: bool) -> String {
         ("<inputs/>".to_owned(), "<library/>".to_owned())
     };
     format!(
-        "<profile version=\"14\">{inputs}\
+        "<profile version=\"17\">{inputs}\
 <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
 {library}<modes><mode>Default</mode></modes><devices/></profile>"
     )
@@ -142,7 +124,7 @@ fn wires_of(model: &ProfileModel) -> (Vec<String>, Vec<String>) {
 }
 
 /// Save writes the link and Load reads it back (guard: an unknown property was kept before, and
-/// the new root rule must not make the root unfinished, which a Save would drop).
+/// the start keeps its attribute, which a Save would drop if the start were rebuilt).
 #[test]
 fn save_and_load_keep_the_link() {
     let mut model = load(&profile_text(Some(LINK), true));
@@ -163,7 +145,7 @@ fn save_and_load_keep_the_link() {
     assert!(has_link(&again.xml_text()));
     // A binding with no link still has none.
     let plain = load(&profile_text(None, true));
-    assert!(!squeezed(&plain.xml_text()).contains("plugin-command"));
+    assert!(!plain.xml_text().contains("plugin-command"));
 }
 
 /// Undo restores an input from its snapshot (guard).
@@ -171,7 +153,7 @@ fn save_and_load_keep_the_link() {
 fn an_undo_snapshot_keeps_the_link() {
     let mut model = load(&profile_text(Some(LINK), true));
     let snapshot = model.input_snapshot(&key_a()).unwrap();
-    assert!(snapshot.actions.iter().any(|a| has_link(a)));
+    assert!(has_link(&snapshot.input), "{}", snapshot.input);
     // The user changes the control (removes the binding), then Undo puts the snapshot back.
     model.put_input(&key_a(), None, false).unwrap();
     assert!(!has_link(&model.xml_text()));
@@ -179,15 +161,15 @@ fn an_undo_snapshot_keeps_the_link() {
     assert!(has_link(&model.xml_text()));
 }
 
-/// Export Device writes the root with the link, and Import Device (the pack's inputs and
+/// Export Device writes the start with the link, and Import Device (the pack's inputs and
 /// actions added to a profile) brings it back.
 #[test]
 fn export_and_import_device_keep_the_link() {
     let source = load(&profile_text(Some(LINK), true));
     let (inputs, actions) = wires_of(&source);
     assert!(
-        actions.iter().any(|a| has_link(a)),
-        "the exported root: {actions:?}"
+        inputs.iter().any(|i| has_link(i)),
+        "the exported start: {inputs:?}"
     );
     let mut target = load(&profile_text(None, false));
     target.add_inputs(GUID_B, &inputs, &actions, false).unwrap();
@@ -241,61 +223,9 @@ fn a_configuration_built_and_made_active_keeps_the_link() {
         .map(|m| m.iter().flat_map(|mode| strings(&mode["inputs"])).collect())
         .unwrap_or_default();
     let actions = strings(&back["actions"]);
-    assert!(actions.iter().any(|a| has_link(a)), "the stored pack");
+    assert!(inputs.iter().any(|i| has_link(i)), "the stored pack");
     let mut stick = load(&profile_text(Some(LINK), true));
     stick.put_input(&key_a(), None, false).unwrap();
     stick.add_inputs(GUID_A, &inputs, &actions, true).unwrap();
     assert!(has_link(&stick.xml_text()));
-}
-
-/// Nothing outside the action to read.
-struct NoOutside;
-impl WriteEnv for NoOutside {}
-
-fn written_root(link_property: &str) -> Written {
-    let text = format!(
-        "<action id=\"{ROOT}\" type=\"root\"><actions><action-id>{KEYS}</action-id></actions>\
-{link_property}<property type=\"string\"><name>action-label</name><value>Root</value></property>\
-<property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>"
-    );
-    let action = parse_element(&text).unwrap();
-    let has_action = |_: &str| true;
-    let ctx = WriteCtx {
-        has_action: &has_action,
-        env: &NoOutside,
-    };
-    gremlin_actions::validity::rules().write(&action, &ctx)
-}
-
-/// The root's write hook keeps the link, before the label and mode that every action ends with.
-#[test]
-fn the_root_writer_carries_the_link() {
-    let link = format!(
-        "<property type=\"string\"><name>plugin-command</name><value>{LINK}</value></property>"
-    );
-    let Written::Node(node) = written_root(&link) else {
-        panic!("the root is written");
-    };
-    let text = squeezed(&gremlin_core::profile_model::actions::et_tostring(&node));
-    let at_link = text.find(LINK_TEXT).expect("the link is written");
-    let at_label = text.find("<name>action-label</name>").unwrap();
-    assert!(at_link < at_label, "{text}");
-    assert_eq!(text.matches("plugin-command").count(), 1);
-}
-
-/// With no link the root is written as before; a link that is not a string or is empty is left
-/// out, and the root is still written (the link is neutral data and never costs the binding).
-#[test]
-fn a_root_without_a_usable_link_is_written_as_before() {
-    for property in [
-        "",
-        "<property type=\"string\"><name>plugin-command</name><value></value></property>",
-        "<property type=\"int\"><name>plugin-command</name><value>3</value></property>",
-    ] {
-        let Written::Node(node) = written_root(property) else {
-            panic!("the root is written for {property:?}");
-        };
-        let text = gremlin_core::profile_model::actions::et_tostring(&node);
-        assert!(!text.contains("plugin-command"), "{property:?}: {text}");
-    }
 }

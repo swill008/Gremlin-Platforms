@@ -62,6 +62,43 @@ pub(crate) fn pulse(
     });
 }
 
+/// A send that a timer step decided on while it held its box's lock. The lock is let go
+/// before it runs (as Wait does): a Logical Device send may come back into the same box.
+pub(crate) struct Later {
+    from: BoxIndex,
+    point: &'static str,
+    event: Event,
+    value: Value,
+    pulse: bool,
+}
+
+impl Later {
+    pub(crate) fn new(
+        from: BoxIndex,
+        point: &'static str,
+        event: &Event,
+        value: &Value,
+        pulse: bool,
+    ) -> Self {
+        Self {
+            from,
+            point,
+            event: event.clone(),
+            value: *value,
+            pulse,
+        }
+    }
+
+    /// Sends it from the timer, as a press or as a pulse.
+    pub(crate) fn run(self, ctx: &mut ActionContext<'_>) {
+        if self.pulse {
+            pulse(self.from, true, self.point, &self.event, &self.value, ctx);
+        } else {
+            send(ctx, self.from, true, self.point, &self.event, &self.value);
+        }
+    }
+}
+
 /// The value as part of the
 /// sequence its press started, with the press's mode type.
 pub(crate) fn sequence_value(value: &Value, value_press: &Value) -> Value {
@@ -170,6 +207,8 @@ struct Inner {
     timer: Option<ActionTimer>,
     value_press: Value,
     event_press: Option<Event>,
+    /// What the timer step sends once the lock is let go.
+    later: Vec<Later>,
 }
 
 /// The action's functor.
@@ -244,20 +283,32 @@ impl Inner {
         }
         let me = Arc::clone(me);
         self.timer = Some(ctx.timer("tempo", self.threshold, AtStop::Cancel, move |ctx| {
-            // The timer passed.
-            let mut inner = lock(&me);
-            if !inner.perform(&me, Step::Timeout, None, ctx) {
-                log::warn!(target: "event", "Tempo: Ignoring stale timeout for current FSM state.");
+            // The timer passed. The lock is let go before the sends: one may come round to
+            // this box (a Logical Device send).
+            let later = {
+                let mut inner = lock(&me);
+                if !inner.perform(&me, Step::Timeout, None, ctx) {
+                    log::warn!(target: "event", "Tempo: Ignoring stale timeout for current FSM state.");
+                }
+                std::mem::take(&mut inner.later)
+            };
+            for send in later {
+                send.run(ctx);
             }
         }));
     }
 
     /// `short_press` / `long_press`: the point gets the stored press.
-    fn press_slot(&self, point: &str, in_timer: bool, ctx: &mut ActionContext<'_>) {
-        let Some(event) = &self.event_press else {
+    fn press_slot(&mut self, point: &'static str, in_timer: bool, ctx: &mut ActionContext<'_>) {
+        let Some(event) = self.event_press.clone() else {
             return;
         };
-        send(ctx, self.from, in_timer, point, event, &self.value_press);
+        if in_timer {
+            let later = Later::new(self.from, point, &event, &self.value_press, false);
+            self.later.push(later);
+            return;
+        }
+        send(ctx, self.from, in_timer, point, &event, &self.value_press);
     }
 
     /// The short pulse.
@@ -266,10 +317,15 @@ impl Inner {
         if let Some(timer) = &self.timer {
             timer.cancel();
         }
-        let Some(event) = &self.event_press else {
+        let Some(event) = self.event_press.clone() else {
             return;
         };
-        pulse(self.from, in_timer, "short", event, &self.value_press, ctx);
+        if in_timer {
+            let later = Later::new(self.from, "short", &event, &self.value_press, true);
+            self.later.push(later);
+            return;
+        }
+        pulse(self.from, in_timer, "short", &event, &self.value_press, ctx);
     }
 
     /// Back to the start, the short then the long connections get the event.
@@ -371,6 +427,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
             timer: None,
             // `Value(None)` before any press: only its Native mode type is read.
             value_press: Value::new(InputValue::Button(false), ModeType::Native),
+            later: Vec::new(),
             event_press: None,
         })),
     })))
@@ -410,6 +467,7 @@ pub(crate) mod test_util;
 #[cfg(test)]
 mod tests {
     use super::test_util::*;
+    use gremlin_core::event::UUID_LOGICAL_DEVICE;
 
     /// test/behaviour/profiles/tempo.xml: button 1 on release, button 2 on press (short
     /// vJoy 1, long vJoy 2, 0.2 s), button 3 a long hold that switches Default <-> Second.
@@ -765,5 +823,36 @@ mod tests {
         assert_eq!(g.pending_timers(), 0);
         g.step(500);
         assert!(!g.buttons().contains(&2), "the long press must not come");
+    }
+
+    /// 16 S14: the box's timer lets go of its lock before it sends, so a Logical Device send
+    /// that comes back into the same box does not relock it (the run stays bounded: the loop
+    /// guard ends the hops). Fails on the code that sent under the lock: the input thread never
+    /// goes idle again.
+    #[test]
+    fn a_logical_device_send_from_the_timer_may_come_back_into_the_box() {
+        let p = profile_on(
+            &[
+                (STICK, 1, "Default", "r1"),
+                (UUID_LOGICAL_DEVICE, 1, "Default", "rl"),
+            ],
+            &[
+                send_logical("s"),
+                tempo_box("t", "release", "0.2", &[], &["s"]),
+                start("r1", &["t"]),
+                start("rl", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        bounded(move || {
+            let mut g = Run::new(&p);
+            g.press(1);
+            // The threshold passes; `step` waits for the input thread, which must rest again.
+            g.step(250);
+            g.step(10);
+            g.release(1);
+            g.step(10);
+            assert_eq!(g.buttons(), [] as [u32; 0]);
+        });
     }
 }
