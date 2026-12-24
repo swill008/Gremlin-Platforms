@@ -78,8 +78,9 @@ TestCase {
         return JSON.stringify({ status: record.status || "", controls: [entry] })
     }
 
-    function binding(start, control, top, mode) {
-        return { mode: mode || 0, tag: "", start: start, n: 0, placed: false,
+    // `tag`: the mode tag chart_json gives with two or more modes ("" for one).
+    function binding(start, control, top, mode, tag) {
+        return { mode: mode || 0, tag: tag || "", start: start, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
                  place: { x: 24, y: top },
@@ -134,8 +135,9 @@ TestCase {
     // under the row (16 S79), and below it Button 3 -> Map to vJoy, whose
     // found frame runs where that loop's note runs (the trial's picture). With
     // `farBox`, Button 3 goes on to a second box at x 824, under the loop's
-    // caption, so its found frame's top runs under it (CHECK-LIVEFIX).
-    function loopUnderFound(withLoop, farBox) {
+    // caption, so its found frame's top runs under it (CHECK-LIVEFIX). `tag`:
+    // each control box's mode tag, as with two or more modes (16 S69).
+    function loopUnderFound(withLoop, farBox, tag) {
         var top2 = 40 + row
         var connections = [
             { id: "cb1", from: "sB", point: "", to: "k", order: 0, loop_back: false },
@@ -152,7 +154,7 @@ TestCase {
             boxes.push(box("m2", "map-to-vjoy", "Map to vJoy", "sA", 824, top2, []))
             connections.push({ id: "ca2", from: "m", point: "out", to: "m2", order: 0, loop_back: false })
         }
-        var bindings = [binding("sB", "button 1", 40), binding("sA", "button 3", top2)]
+        var bindings = [binding("sB", "button 1", 40, 0, tag), binding("sA", "button 3", top2, 0, tag)]
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 },
             modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: [],
@@ -425,6 +427,39 @@ TestCase {
         }
     }
 
+    // Each mode tag drawn (FlowModeTag.qml, 16 S69) is over no label: it sits
+    // in the foot of the band, over its control's column.
+    function tagsOverNoLabel(where) {
+        var all = labels()
+        var seen = 0
+        walkAll(win.contentItem, function(item) {
+            if (item.objectName !== "flowModeTag" || !item.visible)
+                return
+            seen++
+            for (var i = 0; i < all.length; i++)
+                compare(overlap(rectOf(item), all[i].r), 0, where + ": the mode tag " + JSON.stringify(rectOf(item))
+                        + " is over " + all[i].name + " " + JSON.stringify(all[i].r))
+        })
+        verify(seen >= 2, where + ": mode tags found: " + seen)
+    }
+
+    // Whether `a` is drawn over `b`, two items of one layer: a higher z, or
+    // the same z and later in its parent's children.
+    function drawnOver(a, b) {
+        verify(a.parent === b.parent, "not one layer")
+        if (a.z !== b.z)
+            return a.z > b.z
+        var kids = a.parent.children
+        var ia = -1, ib = -1
+        for (var i = 0; i < kids.length; i++) {
+            if (kids[i] === a)
+                ia = i
+            if (kids[i] === b)
+                ib = i
+        }
+        return ia > ib
+    }
+
     function showFound(control) {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: control })
         win.ed.found()
@@ -514,6 +549,60 @@ TestCase {
         atEveryZoomAndFont(function(where) {
             noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
             noOverlappingLabels(where)
+        })
+    }
+
+    // The two cases above with two modes: each control box carries its mode
+    // tag above it (16 S69, D-16-NO-BANDS), in the foot of the band between the
+    // rows, and Button 3 is found. The frame's top keeps to its room, so the
+    // loop's line, mark and note stay off its edges, and no tag is over a
+    // label. Fails on 950923b5c: the frame went round the tag, its top 18
+    // higher, and the loop's mark is on its top edge at 100% (trial 3, P05b).
+    function test_with_mode_tags_the_loops_note_and_the_found_frame_keep_apart() {
+        win.ed.chartJson = loopUnderFound(true, false, "Default")
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
+                                             boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
+                                                     { id: "m", count: "×3" }] })
+        showFound("button 3")
+        verify(find("flowModeTag", find("flowBox:sA")).visible)
+        atEveryZoomAndFont(function(where) {
+            noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
+            noOverlappingLabels(where)
+            tagsOverNoLabel(where)
+        })
+    }
+
+    // Fails on 950923b5c: as above, Button 3's box under the loop's caption.
+    function test_with_mode_tags_a_loops_caption_keeps_clear_of_the_next_rows_found_frame() {
+        win.ed.chartJson = loopUnderFound(true, true, "Default")
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
+        showFound("button 3")
+        verify(find("flowModeTag", find("flowBox:sA")).visible)
+        atEveryZoomAndFont(function(where) {
+            noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
+            noOverlappingLabels(where)
+            tagsOverNoLabel(where)
+        })
+    }
+
+    // A found control's mode tag sits on its frame's top edge and is drawn over
+    // it: the frame is drawn under the boxes (FlowItems.qml), so its line runs
+    // behind the tag, never through its words. Fails on 950923b5c: the frame
+    // went round the tag (its top edge 18 higher, off the tag) and was drawn
+    // over everything (z 1).
+    function test_a_mode_tag_is_drawn_over_its_found_frames_top_edge() {
+        win.ed.chartJson = loopUnderFound(true, false, "Default")
+        showFound("button 3")
+        atEveryZoomAndFont(function(where) {
+            var tag = find("flowModeTag", find("flowBox:sA"))
+            var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
+            verify(tag.visible, where)
+            verify(overlap(rectOf(tag), edgesOf(outline)[0]) > 0, where + ": the frame's top edge "
+                   + JSON.stringify(edgesOf(outline)[0]) + " does not run across the tag " + JSON.stringify(rectOf(tag)))
+            verify(drawnOver(find("flowBox:sA"), find("flowFoundPath:sA")),
+                   where + ": the found frame is drawn over the control box and its tag")
         })
     }
 

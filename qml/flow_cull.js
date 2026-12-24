@@ -416,7 +416,8 @@ function bringIntoView(all, ids, layout) {
 // ...", a gate's Pause gate and "not run: ..."), a found frame's bottom edge
 // (pathRect()), a Wait box's loop line and its caption, the mark and "loops
 // through the Wait box" (pathOf(), FlowConnection.qml), then the next row's
-// found frame top. The heights are fixed: the words shrink to fit them
+// found frame top, and over the next row's control column its mode tag
+// (TAG_ROOM below). The heights are fixed: the words shrink to fit them
 // (Text.VerticalFit), the band never grows with the font. Across, live words
 // are one line as long as they are (never cut, 16 S109): a found frame and a
 // loop's uprights keep clear of them by their drawn widths (wordRects()), a
@@ -449,7 +450,12 @@ var LOOP_BAND = LOOP_Y + CAPTION_DY + CAPTION_H
 
 // A control box's mode tag (16 S69, D-16-NO-BANDS; FlowModeTag.qml): a pill
 // TAG_H high whose bottom sits TAG_GAP above the box, in the room TAG_ROOM
-// above it (flow_layout's TOP leaves the first row that room).
+// above it (flow_layout's TOP leaves the first row that room). Between two
+// rows it takes the foot of the band (UNDER_ROW less TAG_ROOM is below the row
+// above's words and its found frame's bottom edge), where only its own row's
+// found frame top runs: the frame leaves the tag out (pathRect()) and runs
+// under it (FlowItems.qml draws the frames under the boxes). A loop's caption
+// there hangs under its Wait box's run, right of the control and gate columns.
 var TAG_H = 16
 var TAG_GAP = 2
 var TAG_ROOM = TAG_H + TAG_GAP
@@ -524,15 +530,15 @@ function wordRects(made, widths, layout) {
     return out
 }
 
-// The rectangle round one binding's path (16 S105): its control's box with its
-// mode tag (FlowModeTag.qml, TAG_ROOM above the box), its gates and the boxes
-// laid out with it, and their live words (`words`,
+// The rectangle round one binding's path (16 S105): its control's box, its
+// gates and the boxes laid out with it, and their live words (`words`,
 // wordRects()), in chart places. Inside its border (`foundEdge(zoom)` wide,
 // counted here): at the sides a loop's uprights (pathOf()) and edgeGap() past
 // the boxes or their words, whichever reaches further; foundTop() above and
 // the band of live words below, so those words sit inside the frame, and the
-// row above's band and a loop's run under the row stay outside it. {x, y, w,
-// h}, or null when the start is not drawn.
+// row above's band and a loop's run under the row stay outside it. The
+// control's mode tag is left out: its top edge runs under the tag (TAG_ROOM).
+// {x, y, w, h}, or null when the start is not drawn.
 function pathRect(chart, all, start, layout, zoom, words) {
     var n = all[start]
     if (!n)
@@ -540,8 +546,6 @@ function pathRect(chart, all, start, layout, zoom, words) {
     var bw = layout.box.w
     var bh = layout.box.h
     var rects = [{ x: n.x, y: n.y, w: bw, h: bh }]
-    if (n.binding && n.binding.tag)
-        rects.push({ x: n.x, y: n.y - TAG_ROOM, w: 1, h: TAG_H })
     var places = n.binding && n.binding.gate_places ? n.binding.gate_places : {}
     for (var g in places)
         rects.push({ x: places[g].x, y: places[g].y, w: bw, h: bh })

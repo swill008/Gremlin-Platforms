@@ -13,7 +13,8 @@ import "flow_drag.js" as FlowDrag
 // world points; an item can be moved anywhere. A control box names its mode
 // with a tag when the profile has two or more modes (FlowModeTag.qml). Only
 // what the canvas culled is made (16 S103): `made` is flow_cull.js visible()'s
-// answer. A found control's path is outlined here, above the rest (16 S105).
+// answer. A found control's path is outlined here (16 S105), over the lines,
+// under the boxes and their mode tags.
 Item {
     id: _items
     objectName: "flowItems"
@@ -112,6 +113,33 @@ Item {
         }
     }
 
+    // The found control's paths, outlined (16 S105): over the lines and the
+    // gates drawn once, under the paths' own gates and boxes (which the frame
+    // goes round), so a control box's mode tag is drawn over the frame's top
+    // edge (flow_cull.js TAG_ROOM).
+    Repeater {
+        model: _items.canvas ? _items.canvas.foundPaths : []
+        delegate: Item {
+            id: _found
+            required property var modelData
+            readonly property real unit: 1 / Math.max(0.01, _items.canvas.zoom)
+            objectName: "flowFoundPath:" + modelData.start
+            x: modelData.x
+            y: modelData.y
+            width: modelData.w
+            height: modelData.h
+            Rectangle {
+                objectName: "flowFoundOutline"
+                anchors.fill: parent
+                radius: Math.min(height / 2, 12 * _found.unit)
+                color: "transparent"
+                border.color: Style.okBright
+                // About 2 px on screen; pathRect() counted it in the frame.
+                border.width: Cull.foundEdge(_items.canvas.zoom)
+            }
+        }
+    }
+
     Repeater {
         model: _items.made.gates
         delegate: FlowGate {
@@ -157,31 +185,6 @@ Item {
             // Edit on the chart (16 S83): the values take a click while stopped.
             editable: !!_items.canvas.editor && !_items.canvas.editor.running
             valueOpen: _items.canvas.valueOpen
-        }
-    }
-
-    // The found control's paths, outlined (16 S105), above everything else.
-    Repeater {
-        model: _items.canvas ? _items.canvas.foundPaths : []
-        delegate: Item {
-            id: _found
-            required property var modelData
-            readonly property real unit: 1 / Math.max(0.01, _items.canvas.zoom)
-            objectName: "flowFoundPath:" + modelData.start
-            z: 1
-            x: modelData.x
-            y: modelData.y
-            width: modelData.w
-            height: modelData.h
-            Rectangle {
-                objectName: "flowFoundOutline"
-                anchors.fill: parent
-                radius: Math.min(height / 2, 12 * _found.unit)
-                color: "transparent"
-                border.color: Style.okBright
-                // About 2 px on screen; pathRect() counted it in the frame.
-                border.width: Cull.foundEdge(_items.canvas.zoom)
-            }
         }
     }
 }
