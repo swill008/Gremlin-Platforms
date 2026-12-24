@@ -18,9 +18,10 @@
 //! - A new change clears Redo. At most [`STEPS`] steps are kept.
 //! - The journal never reaches a window's own Undo (the pages', Search's, Manage Modes').
 //! - A step may also hold the profile's settings as they were before and after
-//!   (`profile.settings`, answer 4 of batch 2); a mode renamed or deleted through the API
-//!   carries into the steps ([`Journal::follow_mode`]: the keys, the inputs, the boxes' mode
-//!   tests, lanes and Change Mode targets; [`Journal::forget_mode`]: a step that names it goes).
+//!   (`profile.settings`, answer 4 of batch 2); a mode renamed or deleted, by any window or
+//!   call, carries into the steps: the model tells the journal (`OutsideSteps`; S2:
+//!   [`Journal::follow_mode`]: the keys, the inputs, the boxes' mode tests, lanes and Change
+//!   Mode targets; a delete: the person's list's rule, `DeleteJudge`).
 //! - A step may also carry its own play-back ([`Replay`]) for a change kept outside the
 //!   profile's inputs and settings (`scripts.set`: a script's variables, a script added or
 //!   renamed); it runs after the profile's checks, with the profile let go.
@@ -29,7 +30,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::profile_model::modes::rename_mode_in_whole_box;
-use gremlin_core::profile_model::{ModelChange, Settings, LAST_ACTIVE};
+use gremlin_core::profile_model::{DeleteJudge, ModelChange, OutsideSteps, Settings, LAST_ACTIVE};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::sync::lock;
 
@@ -79,6 +80,40 @@ struct Stacks {
 #[derive(Default)]
 pub(crate) struct Journal {
     stacks: Mutex<Stacks>,
+}
+
+/// S2 (review-undo-four, the lead: one owner for mode renames and deletes): the model tells the
+/// journal of every mode renamed or deleted, whichever window or call did it (Manage Modes'
+/// window, the API, a plugin), once the journal took a step from it
+/// (`data_calls::helpers::finish_step`). A delete judges the steps by the person's list's rule
+/// (`DeleteJudge`: the parts that name the mode or that the delete changed go, then the parts
+/// that would connect to a box that won't be there, newest first), and a step left with nothing
+/// goes. Settings steps stay: a Startup Mode that is gone is Last Active when they play. The
+/// journal's stacks are locked inside the model's lock (no path takes them the other way).
+impl OutsideSteps for Journal {
+    fn mode_renamed(&self, _profile: u64, old: &str, new: &str) {
+        self.follow_mode(old, new);
+    }
+
+    fn mode_deleted(&self, profile: u64, _mode: &str, judge: &DeleteJudge<'_>) {
+        let mut stacks = lock(&self.stacks);
+        let Stacks { undo, redo } = &mut *stacks;
+        for (steps, is_redo) in [(undo, false), (redo, true)] {
+            let changes = steps
+                .iter_mut()
+                .rev()
+                .map(|s| {
+                    if s.profile == profile {
+                        s.change.as_mut()
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            let mut stays = judge.judge(changes, is_redo).into_iter().rev();
+            steps.retain(|_| stays.next().unwrap_or(true));
+        }
+    }
 }
 
 impl Journal {
@@ -212,20 +247,6 @@ impl Journal {
                 }
             }
         }
-    }
-
-    /// A mode was deleted: the steps whose change names it go (its inputs, or boxes its
-    /// bindings reach; the Manage Modes Undo brings the mode back, not the API's steps).
-    /// Settings steps stay: a Startup Mode that is gone is Last Active when they play.
-    pub(crate) fn forget_mode(&self, name: &str) {
-        let mut stacks = lock(&self.stacks);
-        let keep = |s: &Step| {
-            !s.change
-                .as_ref()
-                .is_some_and(|c| c.modes().iter().any(|m| m == name))
-        };
-        stacks.undo.retain(keep);
-        stacks.redo.retain(keep);
     }
 
     /// Every step goes (a change the journal can't follow was made, e.g. a Device Pack import).
@@ -445,14 +466,26 @@ mod tests {
         assert_eq!(text(&slot), changed);
     }
 
+    /// The journal, told by the model it took a step from (as `data_calls::helpers::finish_step`
+    /// sets it).
+    fn watched(slot: &OpenSlot, journal: &Arc<Journal>) {
+        let weak: std::sync::Weak<dyn OutsideSteps> = Arc::downgrade(journal) as _;
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .watch_outside_steps(weak);
+    }
+
     /// A rename of a mode reaches the steps' keys, inputs and boxes and the settings, so Undo
-    /// still finds the binding; a deleted mode takes the steps that name it. Fails on the old
-    /// code: a step held `Touched` inputs, not a `change` that follows the rename.
+    /// still finds the binding; a deleted mode takes the steps that name it. Both come from the
+    /// model, which tells the journal (S2: one owner, whichever window or call made them). Fails
+    /// on the old code: a step held `Touched` inputs, not a `change` that follows the rename.
     #[test]
     fn a_renamed_mode_is_followed_and_a_deleted_one_forgotten() {
         let running = Arc::new(AtomicBool::new(false));
         let slot = slot(&running);
-        let journal = Journal::default();
+        let journal = Arc::new(Journal::default());
+        watched(&slot, &journal);
         let (_, made) = add_in(&slot, &journal, 3, "Flight");
         let settings = Settings {
             startup_mode: "Flight".to_owned(),
@@ -473,7 +506,6 @@ mod tests {
             .unwrap()
             .rename_mode("Flight", "Air")
             .unwrap();
-        journal.follow_mode("Flight", "Air");
         {
             let stacks = lock(&journal.stacks);
             let (before, after) = stacks.undo[1].settings.as_ref().unwrap();
@@ -491,10 +523,35 @@ mod tests {
         journal.redo(&slot).unwrap();
         assert!(with(&slot, |m| m.action(&made).is_some()));
 
-        journal.forget_mode("Other");
-        assert_eq!(journal.texts().0.len(), 2);
-        journal.forget_mode("Air");
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .delete_mode("Air")
+            .unwrap();
         assert_eq!(journal.texts().0, ["settings"]);
+    }
+
+    /// S2 (review-undo-four F3): a mode deleted in the Manage Modes window (its ModeHierarchy
+    /// plays `edit_modes`, not the API's `modes.remove`) reaches the journal through the model,
+    /// so the API's step on that mode's input goes instead of being refused on every Undo.
+    /// Fails on the old code: only `modes.remove` told the journal, and the step stayed, refused.
+    #[test]
+    fn a_mode_deleted_in_the_manage_modes_window_reaches_the_journal() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Arc::new(Journal::default());
+        watched(&slot, &journal);
+        add_in(&slot, &journal, 3, "Flight");
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .edit_modes(&ModeEdit::Delete {
+                name: "Flight".to_owned(),
+                led_to: None,
+            })
+            .unwrap();
+        assert!(journal.texts().0.is_empty(), "the step went with the mode");
+        assert_eq!(journal.undo(&slot).unwrap_err(), NOTHING_TO_UNDO);
     }
 
     /// 04 S44 (addendum 2.5 Q3): a held step's Change Mode target follows a rename of the mode

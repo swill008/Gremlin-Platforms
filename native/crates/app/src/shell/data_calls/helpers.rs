@@ -130,6 +130,14 @@ pub(super) fn finish_step(w: &World, step: Step) -> String {
         ::log::info!(target: "system", "API: {text} (nothing changed)");
         return text;
     }
+    // S2: the model tells the journal of every mode renamed or deleted from now on.
+    let journal: Weak<dyn gremlin_core::profile_model::OutsideSteps> =
+        Arc::downgrade(&w.journal) as _;
+    w.open.with(&mut |model| {
+        if let Some(model) = model {
+            model.watch_outside_steps(journal.clone());
+        }
+    });
     w.journal.push(step);
     w.open.announce();
     ::log::info!(target: "system", "API: {text}");

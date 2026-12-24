@@ -9,7 +9,8 @@
 //!
 //! - `profile.settings {set}` is one API Undo step holding the settings before and after.
 //! - Mode edits are Manage Modes' own steps (`undo {scope: modes}`); a rename or delete is
-//!   carried into the API journal's steps ([`Journal::follow_mode`], [`Journal::forget_mode`]).
+//!   carried into the API journal's steps by the model, whichever window or call made it
+//!   (`OutsideSteps`; the journal watches the model once it took a step from it).
 //! - `scripts.set` `set`, `add` and `rename` are API Undo steps (S111), played back through the
 //!   Scripts list ([`Replay`]); `remove` is not (the answer says so). `add` runs the file's
 //!   top-level code, `remove` drops the script's saved values: both need `confirm: true` (2a).
@@ -947,8 +948,6 @@ fn modes_rename(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
         }
         Ok(m.mode_names())
     })?;
-    // The API's own steps that name the mode follow it.
-    w.journal.follow_mode(&old, &new);
     ::log::info!(target: "system", "API: mode '{old}' renamed '{new}'");
     Ok(json!({"ok": true, "old": old, "new": new, "modes": modes, "undo": "undo {scope: modes}"}))
 }
@@ -997,8 +996,6 @@ fn modes_remove(w: &World, args: &Map<String, Value>) -> Result<Value, CallError
         }
         Ok(m.mode_names())
     })?;
-    // Steps that touched the mode's inputs can't be played any more.
-    w.journal.forget_mode(&name);
     ::log::info!(target: "system", "API: mode '{name}' removed ({bindings} bindings)");
     Ok(json!({
         "ok": true,

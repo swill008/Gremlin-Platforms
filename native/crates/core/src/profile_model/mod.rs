@@ -63,7 +63,8 @@ pub use refusal::Refusal;
 pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
 pub use undo_list::{
-    PagePart, PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
+    DeleteJudge, OutsideSteps, PagePart, PageRestore, StepKind, StepPlace, UndoOutcome,
+    BINDING_UNDO_STEPS, CANT_PUT_BACK,
 };
 pub use undo_record::ModelChange;
 pub use unfinished_ask::check_unfinished;
