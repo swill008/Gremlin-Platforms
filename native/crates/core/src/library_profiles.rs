@@ -368,9 +368,14 @@ fn load_here(
     let bytes = files
         .read(path)
         .map_err(|e| format!("{name} couldn't be read: {e}"))?;
-    let text = String::from_utf8_lossy(&bytes);
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    ProfileModel::load(text, Some(PathBuf::from(path)), ctx).map_err(|e| {
+    // The one decoder (04, new encoding statement): a declared encoding honoured, any other
+    // refused by name, bad bytes replaced and said.
+    let decoded = crate::file_text::decode(&bytes).map_err(|refused| {
+        log::warn!(target: "system", "{name} couldn't be read: {refused}");
+        format!("{name} couldn't be read: {refused}")
+    })?;
+    let text = decoded.text.as_ref();
+    let mut model = ProfileModel::load(text, Some(PathBuf::from(path)), ctx).map_err(|e| {
         // XML that is not well formed: ElementTree's own words for it.
         // A `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
         let reason =
@@ -385,7 +390,12 @@ fn load_here(
             &reason,
         );
         format!("{name} couldn't be read: {plain}")
-    })
+    })?;
+    if decoded.replaced {
+        log::warn!(target: "system", "{name}: {}", crate::error::CHARACTERS_REPLACED_SENTENCE);
+        model.note_characters_replaced();
+    }
+    Ok(model)
 }
 
 // ---- Profiles ----------------------------------------------------------------------
@@ -635,8 +645,13 @@ impl Profiles {
     }
 
     /// `save_profile`: saves a profile that isn't open, written safely, with a History
-    /// entry.
+    /// entry. One whose read replaced characters is refused ([`crate::file_text::kept_as_it_was`]).
     pub fn save_profile(&self, profile: &mut ProfileModel, path: &str) -> Result<(), GremlinError> {
+        if profile.characters_replaced() {
+            return Err(GremlinError::profile(crate::file_text::kept_as_it_was(
+                &file_name_of(path),
+            )));
+        }
         // The file is written through background("save profile", ...): a program thread
         // inside the Device Library's changes.
         let saved = profile.save(Path::new(path), &*self.name_of, |p, bytes| {
@@ -754,6 +769,12 @@ impl Profiles {
             result.notes.extend(answer.notes);
             result.warnings.extend(answer.warnings);
             return String::new();
+        }
+        if profile.characters_replaced() {
+            // Nothing lost silently: the file keeps the characters this read couldn't.
+            let refused = crate::file_text::kept_as_it_was(&name);
+            log::warn!(target: "system", "{path}: {refused}");
+            return refused;
         }
         if let Err(e) = self.save_profile(&mut profile, path) {
             log::error!(target: "system", "Copy/Swap: {path} couldn't be saved: {e}");

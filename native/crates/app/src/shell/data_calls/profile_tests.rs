@@ -84,3 +84,54 @@ fn an_import_gives_a_device_one_add_with_the_shared_box_once() {
     );
     assert_eq!(batches[1].actions, vec![shared]);
 }
+
+/// The open profile exported, its declaration replaced by `head` and `body` put before its root.
+fn exported_with(desk: &super::tests::Desk, head: &str, body: &[u8]) -> std::path::PathBuf {
+    let path = desk.dir.0.join("exported.xml");
+    desk.ok(
+        "profile.export",
+        json!({"path": path.display().to_string()}),
+    );
+    let bytes = std::fs::read(&path).unwrap();
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    let root = bytes.windows(8).position(|w| w == b"<profile").unwrap();
+    let mut out = head.as_bytes().to_vec();
+    out.extend_from_slice(body);
+    out.extend_from_slice(&bytes[root..]);
+    let import = desk.dir.0.join("import.xml");
+    std::fs::write(&import, out).unwrap();
+    import
+}
+
+/// 04 (new encoding statement, answer 13 a): the API's import reads through the one decoder, so
+/// a declared encoding the program can't read answers `failed`, naming it. Fails on the old
+/// code: the file was read as UTF-8 and imported.
+#[test]
+fn profile_import_of_another_declared_encoding_answers_failed_naming_it() {
+    let desk = desk();
+    let path = exported_with(&desk, "<?xml version=\"1.0\" encoding=\"Shift_JIS\"?>", b"");
+    let answer = desk.call(
+        "profile.import",
+        json!({"path": path.display().to_string()}),
+    );
+    assert_eq!(answer["code"], "failed", "{answer}");
+    let error = answer["error"].as_str().unwrap_or_default();
+    assert!(error.contains("the encoding 'Shift_JIS'"), "{answer}");
+}
+
+/// Characters the read replaced are said in the import's answer (`load_warnings`), never
+/// silently. Fails on the old code: the answer had no `load_warnings`.
+#[test]
+fn profile_import_says_the_characters_its_read_replaced() {
+    let desk = desk();
+    let path = exported_with(&desk, "<?xml version=\"1.0\"?>", b"<!-- caf\xE9 -->");
+    let answer = desk.ok(
+        "profile.import",
+        json!({"path": path.display().to_string()}),
+    );
+    assert_eq!(
+        answer["load_warnings"],
+        json!([gremlin_core::error::CHARACTERS_REPLACED_SENTENCE]),
+        "{answer}"
+    );
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The plain sentence for an old-layout file and for the versions around 17.
+//! The plain sentence for an old-layout file, for the versions around 17 and for a refused
+//! encoding.
 
 use super::{plain_read_reason, FileKind};
 use crate::error::GremlinError;
@@ -40,4 +41,21 @@ fn version_18_is_newer_and_17_is_not() {
             "{n}"
         );
     }
+}
+
+/// 04 (new encoding statement, answer 13 a): a declared encoding the program can't read is
+/// named in the window, as the reader says it, also inside a caller's context. Old code: there
+/// was no case for it, so the window showed the generic sentence.
+#[test]
+fn a_refused_encoding_keeps_its_own_sentence_naming_it() {
+    let said = "This profile says it is written in the encoding 'Shift_JIS', which this program \
+                can't read. Save it as UTF-8, ISO-8859-1 or Windows-1252.";
+    assert_eq!(plain_read_reason(FileKind::Profile, said), said);
+    assert_eq!(
+        plain_read_reason(
+            FileKind::Profile,
+            &format!("p.xml couldn't be read: {said} (more)")
+        ),
+        said
+    );
 }

@@ -22,10 +22,15 @@ impl DiskProfiles {
             Ok(b) => b,
             Err(_) => return Err(format!("{name}: the file isn't there.")),
         };
-        let text = String::from_utf8_lossy(&bytes);
-        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-        ProfileModel::load(text, Some(PathBuf::from(path)), &self.ctx)
-            .map_err(|e| format!("{name} couldn't be read: {e}"))
+        // The one decoder (04, new encoding statement).
+        let decoded = crate::file_text::decode(&bytes)
+            .map_err(|refused| format!("{name} couldn't be read: {refused}"))?;
+        let mut model = ProfileModel::load(&decoded.text, Some(PathBuf::from(path)), &self.ctx)
+            .map_err(|e| format!("{name} couldn't be read: {e}"))?;
+        if decoded.replaced {
+            model.note_characters_replaced();
+        }
+        Ok(model)
     }
 }
 
@@ -67,6 +72,10 @@ impl ProfilePort for DiskProfiles {
                     result.notes.extend(answer.notes);
                     result.warnings.extend(answer.warnings);
                     return Ok(());
+                }
+                if model.characters_replaced() {
+                    // Nothing lost silently: the file keeps what this read couldn't.
+                    return Err(crate::file_text::kept_as_it_was(&name));
                 }
                 model
                     .save(

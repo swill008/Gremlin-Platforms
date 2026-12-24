@@ -303,12 +303,16 @@ pub enum FileKind {
 /// "This file uses the old layout. Update it to open it." (a profile or pack in the layout
 /// before the Binding Flow Editor), "The file is empty." (no XML at all), "This isn't a
 /// profile file." / "This isn't a device file." (not XML, or not a device file), "This
-/// profile was made by a newer version of the program." and otherwise "This file can't be
-/// read.".
+/// profile was made by a newer version of the program.", a declared encoding this program
+/// can't read (its own sentence, naming it: [`crate::file_text::RefusedEncoding`]) and
+/// otherwise "This file can't be read.".
 pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
     // ONE-TIME (OT-8): before "newer version" and the generic sentence (16 S304, S305).
     if reason.contains(crate::error::OLD_LAYOUT_SENTENCE) {
         return crate::error::OLD_LAYOUT_SENTENCE.to_owned();
+    }
+    if let Some(refused) = refused_encoding(reason) {
+        return refused.to_owned();
     }
     let xml_parse = reason.contains(": line ") && reason.contains(", column ");
     if reason.contains("no element found") {
@@ -334,6 +338,14 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
         }
     }
     "This file can't be read. Check that it's the right file and try again.".to_owned()
+}
+
+/// The refused-encoding sentence inside `reason`, the encoding's name and all.
+fn refused_encoding(reason: &str) -> Option<&str> {
+    use crate::file_text::{REFUSED_ENCODING_END, REFUSED_ENCODING_START};
+    let from = reason.find(REFUSED_ENCODING_START)?;
+    let to = from + reason[from..].find(REFUSED_ENCODING_END)? + REFUSED_ENCODING_END.len();
+    Some(&reason[from..to])
 }
 
 /// "This profile is of version N; only version 17 can be read." with N above every version

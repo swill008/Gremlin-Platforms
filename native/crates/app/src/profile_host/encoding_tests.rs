@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! F8 (04 S26): a profile file's encoding is read as declared, bad UTF-8 opens with the
-//! replaced-characters warning, and a clean file says nothing.
+//! F8 (04, new encoding statement; answer 13 a): a profile file's encoding is read as declared
+//! (by the one decoder, `gremlin_core::file_text`), bad UTF-8 opens with the replaced-characters
+//! warning, and a clean file says nothing.
 
 use gremlin_core::error::CHARACTERS_REPLACED_SENTENCE;
 
@@ -104,4 +105,57 @@ fn an_unsupported_declared_encoding_is_refused_with_its_name() {
     assert!(matches!(issue, ProfileLoadError::Refused(_)), "{issue}");
     assert!(issue.detail().contains("Shift_JIS"), "{issue}");
     assert_eq!(w.host.profile_path(), None);
+}
+
+/// CHECK-F8 nit 4: a declared UTF-8 with a bad byte warns like an undeclared one. Passes on the
+/// old code too (its UTF-8 arm replaced and said it); it pins that a declaration hides nothing.
+#[test]
+fn a_declared_utf8_file_with_a_bad_byte_warns() {
+    let mut bytes = profile("<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "Caf@ Stick");
+    let at = bytes.iter().position(|&b| b == b'@').unwrap();
+    bytes[at] = 0xE9;
+    let (name, warnings) = open("f8-utf8-bad", &bytes);
+    assert_eq!(name.as_deref(), Some("Caf\u{fffd} Stick"));
+    assert_eq!(warnings, vec![CHARACTERS_REPLACED_SENTENCE.to_owned()]);
+}
+
+/// Answer 13 a: ASCII (a strict subset of UTF-8) is honoured. Fails on the old code: it was
+/// refused as an encoding the program can't read.
+#[test]
+fn a_declared_ascii_profile_opens() {
+    for ascii in ["US-ASCII", "ascii"] {
+        let head = format!("<?xml version=\"1.0\" encoding=\"{ascii}\"?>");
+        let (name, warnings) = open(&format!("f8-{ascii}"), &profile(&head, "Plain Stick"));
+        assert_eq!(name.as_deref(), Some("Plain Stick"), "{ascii}");
+        assert!(warnings.is_empty(), "{ascii}: {warnings:?}");
+    }
+}
+
+/// CHECK-F8 nit 5: the declaration is read however far its spacing takes it. Fails on the old
+/// code: only 256 bytes were looked at, so the Latin-1 byte was replaced with a warning.
+#[test]
+fn a_declaration_spread_past_256_bytes_is_still_read() {
+    let head = format!(
+        "<?xml version=\"1.0\"{}encoding=\"ISO-8859-1\"?>",
+        " ".repeat(300)
+    );
+    let mut bytes = profile(&head, "Caf@ Stick");
+    let at = bytes.iter().position(|&b| b == b'@').unwrap();
+    bytes[at] = 0xE9;
+    let (name, warnings) = open("f8-long-decl", &bytes);
+    assert_eq!(name.as_deref(), Some("Caf\u{e9} Stick"));
+    assert!(warnings.is_empty(), "{warnings:?}");
+}
+
+/// CHECK-F8 nit 5: a stylesheet instruction (`<?xml-stylesheet`) is no declaration. Fails on the
+/// old code: "encoding" inside its href was taken for a declared encoding and refused.
+#[test]
+fn a_stylesheet_instruction_declares_no_encoding() {
+    let bytes = profile(
+        "<?xml-stylesheet href=\"encoding='Big5'.xsl\"?>",
+        "Plain Stick",
+    );
+    let (name, warnings) = open("f8-stylesheet", &bytes);
+    assert_eq!(name.as_deref(), Some("Plain Stick"));
+    assert!(warnings.is_empty(), "{warnings:?}");
 }

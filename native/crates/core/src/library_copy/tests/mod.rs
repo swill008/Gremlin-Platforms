@@ -9,6 +9,7 @@ use crate::sync::lock;
 mod active;
 mod connections;
 mod copy;
+mod encoding;
 mod other;
 mod outputs;
 mod undo;

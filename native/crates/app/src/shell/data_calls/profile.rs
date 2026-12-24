@@ -175,7 +175,8 @@ pub(super) fn folded(path: &Path) -> PathBuf {
 }
 
 /// `profile.import` (answer 8a, S69): another profile's bindings added to the open one, as
-/// one API Undo step. An input with bindings in both is left out (merge) or replaced
+/// one API Undo step. The file is read by the one decoder (04, new encoding statement) and its
+/// load warnings are in the answer. An input with bindings in both is left out (merge) or replaced
 /// (replace_inputs); a mode or a device the open profile lacks is left out, never made. Each
 /// one left out says why.
 pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -193,20 +194,31 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
             path.display()
         ))
     })?;
-    let text = String::from_utf8_lossy(&raw);
-    let text = text.trim_start_matches('\u{feff}');
+    // The one decoder (04, new encoding statement; answer 13 a): a declared encoding honoured,
+    // any other refused by name, bad bytes replaced and said in `load_warnings`.
+    let decoded = gremlin_core::file_text::decode(&raw).map_err(|refused| {
+        CallError::failed(format!(
+            "The profile '{}' couldn't be read: {refused}",
+            path.display()
+        ))
+    })?;
+    let text = decoded.text.as_ref();
     // A file in the old layout never opens the update window through the API: `failed` with the
     // sentence alone (13 S185, 16 S305).
     if gremlin_core::converter::is_old_layout_profile(text) {
         return Err(CallError::failed(OLD_LAYOUT_SENTENCE));
     }
-    let other =
-        ProfileModel::load(text, Some(path.to_path_buf()), &(w.load_context)()).map_err(|e| {
+    let mut other = ProfileModel::load(text, Some(path.to_path_buf()), &(w.load_context)())
+        .map_err(|e| {
             CallError::failed(format!(
                 "The profile '{}' couldn't be read: {e}",
                 path.display()
             ))
         })?;
+    if decoded.replaced {
+        other.note_characters_replaced();
+    }
+    let load_warnings = other.load_warnings().to_vec();
     // (key, the input and its actions, the device's name in the file)
     let incoming: Vec<(InputKey, InputSnapshot, String)> = other
         .inputs()
@@ -315,6 +327,8 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
                 "replaced": replaced,
                 "left_out": left_out,
                 "undo": undo,
+                // What the read of the file says (the replaced-characters sentence among them).
+                "load_warnings": load_warnings,
             }),
             undo.then_some(step),
         ))

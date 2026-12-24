@@ -35,7 +35,7 @@ use crate::profile_host::{ProfileHost, RestoreOutcome};
 
 const LOAD_A: &str =
     include_str!("../../../../../../../test/behaviour/profiles/amore_load_profile.xml");
-const LOAD_B: &str =
+pub(super) const LOAD_B: &str =
     include_str!("../../../../../../../test/behaviour/profiles/amore_load_profile_b.xml");
 const MERGE: &str = include_str!("../../../../../../../test/behaviour/profiles/merge_axis.xml");
 const SCRIPT_PROFILE: &str =
@@ -629,17 +629,17 @@ impl BackendObject for Object {
 
 /// The main window over a Run of profile A (button 2 is its Load Profile): the rules of the
 /// Backend over a real link, and what the user was shown.
-struct Window {
+pub(super) struct Window {
     rig: Rig,
     link: RustBackendLink,
     rules: BackendRules,
     shown: Arc<Mutex<Vec<String>>>,
     a_path: PathBuf,
-    b_path: PathBuf,
+    pub(super) b_path: PathBuf,
 }
 
 impl Window {
-    fn new(tag: &str) -> Self {
+    pub(super) fn new(tag: &str) -> Self {
         let rig = Rig::new(tag, PROFILE);
         let b_path = rig.dir.join("b.xml");
         let a_text = LOAD_A.replace("__B_PATH__", &b_path.display().to_string());
@@ -697,7 +697,15 @@ impl Window {
         self.rig.heard();
     }
 
-    fn shown(&self) -> Vec<String> {
+    /// File › Load Profile… of `path` (`Backend.loadProfile`).
+    pub(super) fn load_profile(&self, path: &Path) {
+        self.rules
+            .load_profile(&mut *self.link.host(&Object), &path.display().to_string())
+            .expect("load_profile");
+        self.rig.heard();
+    }
+
+    pub(super) fn shown(&self) -> Vec<String> {
         lock(&self.shown).clone()
     }
 
