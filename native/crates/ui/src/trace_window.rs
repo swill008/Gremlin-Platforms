@@ -404,7 +404,7 @@ pub struct TraceView {
     warnings_only: bool,
     points: HashSet<String>,
     all: Vec<Line>,
-    /// The State blocks opened by a click, by their first line's time.
+    /// The State blocks opened by a click, by their [`fold::block_id`].
     open_states: HashSet<String>,
     since: String,
     notice: String,
@@ -768,16 +768,12 @@ impl TraceView {
 
     /// Opens or closes the State block a shown line stands for (01 S185 (1)).
     pub fn toggle_fold(&mut self, line: i32) {
-        let Some(row) = usize::try_from(line)
+        let Some(id) = usize::try_from(line)
             .ok()
-            .and_then(|at| self.lines.rows.get(at))
+            .and_then(|at| fold::shown_block_id(&self.lines.rows, at))
         else {
             return;
         };
-        if row.5 == FOLD_NONE {
-            return;
-        }
-        let id = fold::block_id(&row.0);
         if !self.open_states.remove(&id) {
             self.open_states.insert(id);
         }

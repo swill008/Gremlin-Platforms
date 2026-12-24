@@ -198,23 +198,27 @@ impl Tracer {
             .unwrap_or_else(|_| vec![format!("{section}: not available")])
     }
 
-    /// The `State (<reason>)` line, then each section's
-    /// provider is called (lock free) and its lines are written.
+    /// The `State (<reason>)` line and every section's lines, as one block (S185): each
+    /// section's provider is called first (lock free), then the header and all the lines are
+    /// added in one hold of the lock, so no other line lands inside the block (a line a
+    /// provider writes itself comes before it). Nothing is written when tracing went off
+    /// while the providers ran.
     pub(super) fn write_section_lines(&self, reason: &str, sections: &[String]) {
         if !self.enabled() {
             return;
         }
-        let providers = {
-            let mut s = self.state();
-            s.add(EVENT, STATE, &format!("State ({reason})"), false, None);
-            s.providers_of(sections)
-        };
-        for (section, provider) in providers {
-            let lines = Self::section_lines(&section, provider.as_ref());
-            let mut s = self.state();
-            for line in lines {
-                s.add(EVENT, STATE, &line, false, None);
-            }
+        let providers = self.state().providers_of(sections);
+        let lines: Vec<String> = providers
+            .into_iter()
+            .flat_map(|(section, provider)| Self::section_lines(&section, provider.as_ref()))
+            .collect();
+        let mut s = self.state();
+        if !self.enabled() {
+            return;
+        }
+        s.add(EVENT, STATE, &format!("State ({reason})"), false, None);
+        for line in lines {
+            s.add(EVENT, STATE, &line, false, None);
         }
     }
 

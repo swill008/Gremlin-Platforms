@@ -926,6 +926,81 @@ fn snapshot_providers_run_with_the_tracer_lock_free() {
     assert_eq!(t.recent_lines().len(), 3);
 }
 
+/// A-TRC-3 (S185): the snapshot is one block, the State line and then every section's lines,
+/// with no other line inside it, also when a line is written while the sections are read (here
+/// a provider writes one itself; in the program a RAW or Window line from another thread).
+/// Fails on the old code, which wrote the State line, then each section in its own hold of the
+/// lock: the second provider's line sat between the first section's lines and the second's.
+#[test]
+fn the_state_block_is_one_block_when_a_line_comes_while_it_is_read() {
+    let (t, _clock, dir) = make("state_block");
+    t.register_snapshot("First", || {
+        vec!["First: one".to_owned(), "First: two".to_owned()]
+    });
+    let probe = t.clone();
+    t.register_snapshot("Second", move || {
+        probe.event("a line written while the sections are read");
+        vec!["Second: one".to_owned()]
+    });
+    t.set_enabled(true);
+    let lines: Vec<(String, String)> = t
+        .lines()
+        .iter()
+        .map(|l| (l.control.clone(), l.detail.clone()))
+        .collect();
+    let at = |text: &str| lines.iter().position(|(_, d)| d == text);
+    let head = at("State (tracing on)").expect("the State line");
+    let block: Vec<&str> = lines[head..]
+        .iter()
+        .take(4)
+        .map(|(_, d)| d.as_str())
+        .collect();
+    assert_eq!(
+        block,
+        [
+            "State (tracing on)",
+            "First: one",
+            "First: two",
+            "Second: one"
+        ],
+        "{lines:?}"
+    );
+    assert!(lines[head..head + 4].iter().all(|(c, _)| c == STATE));
+    // The provider's own line is kept, before the block.
+    let other = at("a line written while the sections are read").expect("the provider's line");
+    assert!(other < head, "{lines:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A-TRC-3: tracing turned off while the sections are read (another thread; here the provider
+/// itself) leaves "Tracing off" the last line: the block is written before it or not at all.
+/// Fails on the old code: the State line was written before the providers ran and their lines
+/// after "Tracing off".
+#[test]
+fn a_snapshot_read_while_tracing_goes_off_writes_nothing_after_the_off_line() {
+    let (t, _clock, dir) = make("state_off");
+    let go_off = Arc::new(AtomicBool::new(false));
+    let (probe, now) = (t.clone(), Arc::clone(&go_off));
+    t.register_snapshot("Probe", move || {
+        if now.load(Ordering::SeqCst) {
+            probe.set_enabled(false);
+        }
+        vec!["Probe: read".to_owned()]
+    });
+    t.set_enabled(true);
+    go_off.store(true, Ordering::SeqCst);
+    t.snapshot_changed("Probe");
+    assert!(!t.enabled());
+    let details: Vec<String> = t.lines().iter().map(|l| l.detail.clone()).collect();
+    assert_eq!(
+        details.last().map(String::as_str),
+        Some("Tracing off"),
+        "{details:?}"
+    );
+    assert!(!details.iter().any(|d| d == "State (Probe changed)"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// The control-column label is the caller's code: it runs with the state lock free (the
 /// same rule). The old code called it under the lock: the label's `recent_lines` waited on
 /// the lock its own thread held and the 5 s wait failed.
