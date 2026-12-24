@@ -1,4 +1,4 @@
-# Deferred fixes from the 2026-12-24 night (one list, DF-1 to DF-84)
+# Deferred fixes from the 2026-12-24 night (one list, DF-1 to DF-85)
 
 Written 2026-12-24 about 10:40 by DEFER-MERGE from three readers' lists (the PC checks, the helper box's findings, the map gaps and lead notes). Records only: nothing here is fixed by this file and nothing was committed.
 
@@ -23,7 +23,7 @@ Written 2026-12-24 about 10:40 by DEFER-MERGE from three readers' lists (the PC 
 | Library and flows (Stage 2) | 8 | DF-40 to DF-47 |
 | Stage 2 in-place editing | 3 | DF-48 to DF-50 |
 | Stage 2 central box and gates | 5 | DF-51 to DF-54, DF-84 |
-| Program internals (tray, threads, registry, texts) | 6 | DF-55 to DF-60 |
+| Program internals (tray, threads, registry, texts) | 7 | DF-55 to DF-60, DF-85 |
 | Tests and guards | 12 | DF-61 to DF-72 |
 | Spec and map records | 8 | DF-73 to DF-80 |
 | Help and words | 3 | DF-81 to DF-83 |
@@ -44,6 +44,8 @@ Standing rules that limit these items: the converter is frozen except for refusa
 # Area 1: History and Undo
 
 **DF-1 · History flush: a held write can still let "Undo this run" restore twice, and the new words have no spec line**
+
+FIXED in e2ebef595 on pf8/histflush (HIST-FLUSH-3, checked clean 10:46): can_undo_run flushes before its Restore check, so a second press answers busy and never restores twice; it merges into pf/trial2 with trial build 7. The spec line for the busy words goes in with GATES-SPEC (page 08).
 - What's wrong: `can_undo_run` reads the run's entry without a flush. While a write is held, Undo this run could restore twice (a second restore and a second History entry). `flush()` had no overall deadline, and the writer is not fair, so a flush can give up while the writer makes progress. The words "History is still writing; try again in a moment." and the Undo button staying on have no statement in 08 S24 or S97.
 - Checked: commits `d6701b544` (the handle goes in turn), `bec49c643` (whole-call bound, mark, refused-undo answers refused) and `e2ebef595` (Undo this run flushes before its earlier-Restore check) exist on `pf8/histflush` (HIST-FLUSH rounds 1 to 3). `git branch --contains e2ebef595` lists only `pf8/histflush`, so it is not yet merged into `pf/trial2`. The PC reader's "double restore" finding and the MAP reader's HIST-FLUSH-3 are the same fault; the code part looks fixed on that branch. Still open: the spec words, and the flaky test `a_restore_while_the_writer_writes_leaves_whole_files_and_every_entry` re-run under load after the merge.
 - Where: `core/src/history/record.rs`, `core/src/history/writer.rs`; branch `pf8/histflush`.
@@ -624,6 +626,14 @@ Standing rules that limit these items: the converter is frozen except for refusa
 - Touches: program. Reported as: PC 18, MAP 42(a).
 
 ---
+
+**DF-85 · Three more process-wide statics are set and cleared around a Run with no turn guard**
+
+- What's wrong: scripts::activate now takes a build turn (the box's relflake fix, bf/c-relflake e82f9912b), but three other process-wide statics follow the same set-then-clear pattern with no guard: RUNNING (native/crates/scripting/src/services.rs:149, set at app scripts.rs:292, cleared at :82), RUN_SAVED_PATH (scripting/src/lib.rs:1180, restored at scripts.rs:85) and action_state::clear() (app test_mode/engine_run.rs:44, :119). With one engine and one Run at a time (the shipped program) they never clash; two Runs starting together in one process (tests) could.
+- Where: the files above; found by the box's relflake (findings\relflake.md, 2026-12-24 ~10:55).
+- Why deferred: unreachable in the shipped program; a test-only hazard.
+- Suggested fix: put each under the same build turn as ACTIVE (one guard owns all four), with a test that starts several Runs together.
+- Effort: rough guess 15-30 min (no timing data).
 
 # Area 10: Tests and guards
 
