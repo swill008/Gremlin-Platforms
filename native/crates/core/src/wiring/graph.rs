@@ -24,8 +24,6 @@ use super::runtime::LdPath;
 use crate::event::{Event, Value};
 use crate::flow::{BoxId, ConnectionId};
 
-pub(super) use run::Explained;
-
 /// One connection of the Run: where it goes (None: to a box the profile doesn't have, 05 S67).
 #[derive(Clone, Debug)]
 pub(super) struct Link {

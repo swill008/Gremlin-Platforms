@@ -84,6 +84,11 @@ impl Action for UnknownAction {
     fn process(&mut self, _: &Event, _: &mut Value, _: &mut ActionContext<'_>) -> bool {
         false
     }
+
+    /// Nothing leaves it (16 S5): `binding.explain` follows none of its points.
+    fn explain(&self, _: &Value, _: &dyn InputState, _: &str) -> Explain {
+        Explain::Points(Vec::new())
+    }
 }
 
 /// An action's activation mode.

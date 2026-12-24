@@ -198,7 +198,7 @@ impl Dispatch {
     pub(in crate::wiring) fn out_of_range(&self, cb: usize) -> bool {
         matches!(
             &self.callbacks[cb].kind,
-            Some(CallbackKind::Virtual { button, .. }) if !button.is_down()
+            CallbackKind::Virtual { button, .. } if !button.is_down()
         )
     }
 

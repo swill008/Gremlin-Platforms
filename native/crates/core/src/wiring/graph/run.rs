@@ -12,24 +12,12 @@ use std::sync::Arc;
 use super::{Link, Reentry, Walk};
 use crate::action_registry::WAIT;
 use crate::event::{Event, InputValue, ModeType, Value};
-use crate::flow::ConnectionId;
 use crate::log::panic_text;
 use crate::output::Outputs;
 use crate::wiring::actions::Explain;
 use crate::wiring::context::{ActionContext, ActionProperty, Arrival, BoxIndex};
 use crate::wiring::path_record::{self, Reason};
 use crate::wiring::runtime::Dispatch;
-
-/// One box `binding.explain` would reach (13 S147), running nothing.
-#[derive(Clone, Debug)]
-pub(in crate::wiring) struct Explained {
-    pub(in crate::wiring) index: BoxIndex,
-    pub(in crate::wiring) came_in_on: Option<ConnectionId>,
-    /// The points it would take, each with its connections' ids, lowest number first.
-    pub(in crate::wiring) took: Vec<(String, Vec<ConnectionId>)>,
-    /// Where the press would stop.
-    pub(in crate::wiring) stop: Option<Reason>,
-}
 
 /// An axis value, for the reason record's steps.
 fn axis_of(value: &Value) -> Option<f64> {
@@ -145,9 +133,26 @@ impl Dispatch {
             ),
             Some(mut builder) => {
                 let probe = walk.start.map(|_| builder.call_begin());
+                // The round's record starts with the Wait box, so the connections it takes are
+                // noted (06 S196).
+                let started = self.run_scope.clock().monotonic();
+                if probe.is_some() {
+                    path_record::note_step_begin(
+                        &self.boxes[from.0 as usize].id,
+                        None,
+                        axis_of(value),
+                    );
+                }
                 let acted = self.emit_point(
                     outputs, from, point, event, value, properties, walk, round, true,
                 );
+                if probe.is_some() {
+                    let took = self.run_scope.clock().monotonic().saturating_sub(started);
+                    path_record::note_step_end(
+                        axis_of(value),
+                        u64::try_from(took.as_micros()).unwrap_or(u64::MAX),
+                    );
+                }
                 if let (Some(cb), Some(probe)) = (walk.start, probe) {
                     builder.call_end(self, cb, probe, &Ok(true));
                 }
@@ -179,7 +184,19 @@ impl Dispatch {
         let Some(slot) = self.boxes.get_mut(i) else {
             return false;
         };
-        if slot.left_out || !walk.reaches(index) {
+        if !walk.reaches(index) {
+            return false;
+        }
+        if slot.left_out {
+            // The press stops at it: the record marks the box left out (16 S26, 06 S196).
+            if self.recording {
+                path_record::note_step_begin(
+                    &slot.id,
+                    arrival.connection.as_deref(),
+                    axis_of(&value),
+                );
+                path_record::note_step_end(None, 0);
+            }
             return false;
         }
         let Some(mut action) = slot.action.take() else {
@@ -354,68 +371,21 @@ impl Dispatch {
         }
     }
 
-    /// `binding.explain` (13 S147) from a start, running nothing: each box a press of `value`
-    /// would reach, each once, in run order, with the points it would take
-    /// ([`Action::explain`](crate::wiring::Action::explain)) and where it would stop.
-    pub(in crate::wiring) fn explain_walk(
+    /// `binding.explain` (13 S147) at one box, running nothing: what box `id` would do with
+    /// `value` in `mode` ([`Action::explain`](crate::wiring::Action::explain)). None when the box
+    /// is not in the Run (left out, 16 S26, 05 S99); the reason record walks the connections.
+    pub(in crate::wiring) fn explain_box(
         &self,
-        links: &[Link],
-        value: InputValue,
-    ) -> Vec<Explained> {
-        let mode = self.modes.current();
-        let asked = Value::new(value, ModeType::Native);
-        let mut seen: HashSet<BoxIndex> = HashSet::new();
-        let mut found = Vec::new();
-        let mut stack: Vec<(BoxIndex, Option<ConnectionId>)> = links
-            .iter()
-            .rev()
-            .filter_map(|l| l.to.map(|to| (to, None)))
-            .collect();
-        while let Some((index, came_in_on)) = stack.pop() {
-            if !seen.insert(index) {
-                continue;
-            }
-            let Some(slot) = self.boxes.get(index.0 as usize) else {
-                continue;
-            };
-            let answer = if slot.left_out {
-                Explain::Stop(Reason::LeftOut {
-                    boxes: vec![slot.id.clone()],
-                })
-            } else {
-                slot.action
-                    .as_ref()
-                    .map_or(Explain::Pass, |a| a.explain(&asked, &self.inputs, mode))
-            };
-            let (points, stop): (Vec<&str>, Option<Reason>) = match &answer {
-                Explain::Pass => (slot.points.iter().map(|p| p.name.as_str()).collect(), None),
-                Explain::Points(names) => (names.iter().map(String::as_str).collect(), None),
-                Explain::Stop(reason) => (Vec::new(), Some(reason.clone())),
-            };
-            let mut took = Vec::new();
-            let mut next = Vec::new();
-            for point in points {
-                let Some(point_links) = slot.links(point) else {
-                    continue;
-                };
-                took.push((
-                    point.to_owned(),
-                    point_links.iter().map(|l| l.connection.clone()).collect(),
-                ));
-                next.extend(
-                    point_links
-                        .iter()
-                        .filter_map(|l| l.to.map(|to| (to, Some(l.connection.clone())))),
-                );
-            }
-            stack.extend(next.into_iter().rev());
-            found.push(Explained {
-                index,
-                came_in_on,
-                took,
-                stop,
-            });
+        id: &str,
+        value: &Value,
+        mode: &str,
+    ) -> Option<Explain> {
+        let slot = self.boxes.get(self.box_index.get(id)?.0 as usize)?;
+        if slot.left_out {
+            return None;
         }
-        found
+        slot.action
+            .as_ref()
+            .map(|action| action.explain(value, &self.inputs, mode))
     }
 }

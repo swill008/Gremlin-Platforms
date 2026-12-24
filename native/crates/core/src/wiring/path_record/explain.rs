@@ -67,7 +67,7 @@ impl Dispatch {
                 }
                 // An axis or hat used as a button: its start's boxes get the press.
                 let value = match &self.callbacks[cb].kind {
-                    Some(CallbackKind::Virtual { .. }) => InputValue::Button(true),
+                    CallbackKind::Virtual { .. } => InputValue::Button(true),
                     _ => event.value,
                 };
                 let found = self.explain_start(binding, value, &event.mode, paused, &steps);

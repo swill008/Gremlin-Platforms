@@ -17,7 +17,7 @@ use super::graph::{LeftOut, Reentry, RunBox};
 use super::logical::LogicalDevice;
 use super::modes::ModeStack;
 use super::observe::{observers, BindingId, Observers};
-use super::path_record::PathRecord;
+use super::path_record::{PathRecord, RecordBoxes};
 use super::state::{InputState, Inputs, NoInputState};
 use super::virtual_buttons::VirtualButton;
 use crate::error::Result;
@@ -69,6 +69,8 @@ pub(super) struct Dispatch {
     pub(super) graph: FlowGraph,
     /// The boxes left out of the Run (16 S26, 05 S99).
     pub(super) left_out: Vec<LeftOut>,
+    /// What the reason record names of the boxes and starts (06 S196), built with the Run.
+    pub(super) record_boxes: RecordBoxes,
     pub(super) observers: ObserverSet,
     /// A start's release that reaches these boxes while paused: a Hold loop's (16 S39).
     pub(super) held_releases: HashMap<usize, HashSet<BoxIndex>>,
@@ -281,6 +283,7 @@ impl Wiring {
                 box_index: built.index,
                 graph: built.graph,
                 left_out: built.left_out,
+                record_boxes: RecordBoxes::of(profile),
                 observers,
                 held_releases: HashMap::new(),
                 recording: false,

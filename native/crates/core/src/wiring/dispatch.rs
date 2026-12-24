@@ -386,7 +386,7 @@ impl Dispatch {
         if !line && !self.observers.get().wants_path() {
             return None;
         }
-        Some(PathBuilder::new(self.run_scope.clock(), line).with_round(round))
+        Some(PathBuilder::new_round(self.run_scope.clock(), line, round))
     }
 
     /// The Path row is selected and, for an axis, its last PATH line is older than the axis
