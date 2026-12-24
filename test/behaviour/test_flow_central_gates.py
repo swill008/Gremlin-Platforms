@@ -57,6 +57,7 @@ BASE = """<?xml version="1.0" ?>
     <inputs/>
     <settings>
         <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
     </settings>
     <library/>
     <modes>
