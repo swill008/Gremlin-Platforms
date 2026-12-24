@@ -14,6 +14,11 @@
 //! the one Undo step (S191-S193, S196, S198). The copy holds no key back to the Action Library
 //! item it came from, so neither ever follows the other (S188).
 
+pub mod copy;
+
+#[cfg(test)]
+mod tests;
+
 use crate::action_library::OpenEnd;
 use crate::flow::{BoxId, Lane, Place};
 use crate::profile_model::InputKey;
