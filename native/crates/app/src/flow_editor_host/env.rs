@@ -6,26 +6,27 @@
 //! Setup tree, the outputs, R8's state) and the Run's observers (the live layer). The Setup
 //! tree's plugged devices are the program's device list (`physical_devices`, the list
 //! `devices.info` and the Trace tab read; it follows `test.plug`), named by the engine's
-//! `device_shown_name`, their controls by `references::input_label` (the lead, 21:59).
+//! `device_shown_name`, their controls by the editor's one naming rule (`references::input_label`, the lead, 21:59).
 //!
 //! It also holds the one reading of R8 for the pages: [`gate_state`].
 
-use std::sync::{Arc, Weak};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::config::Config;
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
-use gremlin_core::health::Facts;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
-use gremlin_core::references::{control_word, input_label, IdKey};
+use gremlin_core::sync::lock;
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::observe::ObserverId;
 use gremlin_ui::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveSink, SetupControl, SetupDevice, SetupOutput, SetupSource,
 };
 use gremlin_ui::device_map::options;
+use gremlin_ui::flow_editor_window::{control_label, Known};
 use serde_json::{Map, Value};
 
 use super::live::Watches;
@@ -34,25 +35,20 @@ use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
 /// R8, the one reading of the gates' state, shared by the editor's chart and the rows' hover
-/// (PAGEBACK's `app/layout_world.rs`). It reads exactly `profile.state`'s sources, so the two
-/// cannot drift: the active mode is the Run's `state()["mode"]` while `run_active()` (as
-/// `profile.state`'s `run_mode`, `app/shell/data_calls.rs:388-393`), else the main window's mode
-/// (`program_screens::shown_mode()`, `profile.state`'s `mode`), "" when neither; paused is the
-/// main window's `gremlin_paused` (`profile.state`'s `paused`, `data_calls/profile.rs:44`).
-/// Never called inside the profile's lock (R7): the Run's `state()` counts Health through it.
+/// (PAGEBACK's `app/layout_world.rs`): while the Run is active (`run_active()`), its mode
+/// (`run_mode()`, the field `profile.state`'s `run_mode` reads) and whether it is paused
+/// (`run_paused()`, the fact `gremlin_paused` shows); else the main window's mode
+/// (`program_screens::shown_mode()`, `profile.state`'s `mode`) and not paused; "" when neither.
+/// Cheap (no Health count). The Run's two facts read from any thread; the main window's mode
+/// only on the Qt thread (off it, "", as `shown_mode` says). Never inside the profile's lock (R7).
 pub(crate) fn gate_state() -> (String /* active mode */, bool /* paused */) {
-    let running = crate::listener_host::program_engine().filter(|e| e.run_active());
-    let mode = match running {
-        Some(engine) => engine.state()["mode"]
-            .as_str()
-            .map(str::to_owned)
-            .unwrap_or_default(),
-        None => shown_mode(),
-    };
-    (mode, window_paused())
+    match crate::listener_host::program_engine().filter(|e| e.run_active()) {
+        Some(engine) => (engine.run_mode(), engine.run_paused()),
+        None => (shown_mode(), false),
+    }
 }
 
-/// The main window's mode; "" with no main window.
+/// The main window's mode; "" with no main window or off the Qt thread.
 fn shown_mode() -> String {
     #[cfg(feature = "qt")]
     {
@@ -64,39 +60,19 @@ fn shown_mode() -> String {
     }
 }
 
-/// The main window's `gremlin_paused`; false with no main window.
-fn window_paused() -> bool {
-    #[cfg(feature = "qt")]
-    {
-        crate::program_screens::backend_owner().is_some_and(|address| {
-            gremlin_ui::backend_model::call_address(
-                address,
-                "gremlin_paused",
-                &serde_json::json!([]),
-            )
-            .get("ok")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        })
-    }
-    #[cfg(not(feature = "qt"))]
-    {
-        false
-    }
-}
-
-/// A control's name by the one rule the forms use (`EditorWorld::input_label`:
-/// `references::input_label` over the program's facts), else core's control word.
+/// A control's name by the editor's one rule (`flow_editor_window::control_label`, the
+/// forms' `references::input_label` over the program's facts).
 fn label(
     facts: Option<&Arc<dyn UsageFacts + Send + Sync>>,
     guid: &str,
     kind: InputType,
     n: u32,
 ) -> String {
-    match facts {
-        Some(facts) => input_label(&**facts as &dyn Facts, kind, &IdKey::Num(i64::from(n))),
-        None => control_word(guid, kind.name(), &n.to_string()),
-    }
+    let known = Known {
+        facts: facts.cloned(),
+        run: FlowRunState::default(),
+    };
+    control_label(known.facts(), guid, kind, i64::from(n))
 }
 
 /// The env over the program's owners.
@@ -107,6 +83,8 @@ pub(crate) struct ProgramFlowEnv {
     pub(crate) devices: Option<Arc<DeviceList>>,
     pub(crate) engine: Option<Weak<Engine>>,
     pub(crate) watches: Watches,
+    /// The open editor's held-edits flag (USER 1 a); a dropped editor's reads false.
+    pub(crate) edits: Mutex<Weak<AtomicBool>>,
 }
 
 impl ProgramFlowEnv {
@@ -255,5 +233,14 @@ impl FlowEditorEnv for ProgramFlowEnv {
 
     fn unwatch(&self, id: ObserverId) {
         self.watches.unwatch(id);
+    }
+
+    fn edits_flag(&self, flag: Arc<AtomicBool>) {
+        *lock(&self.edits) = Arc::downgrade(&flag);
+    }
+
+    fn control_box_has_edits(&self) -> bool {
+        let flag = lock(&self.edits).upgrade();
+        flag.is_some_and(|f| f.load(Ordering::SeqCst))
     }
 }

@@ -47,12 +47,11 @@ fn refused(sentence: &str) -> String {
 
 /// What a point passes (16 S6): a start its Treat as; a box's point its declared type, else
 /// what reaches the box.
-fn sent_type(m: &ProfileModel, from: &str, point: &str) -> Option<InputType> {
+fn sent_type(m: &ProfileModel, from: &str) -> Option<InputType> {
     let doc = m.document();
     let Some(action) = doc.action(from) else {
         return m.input_type_of(from);
     };
-    let _ = point;
     let kind = action.attribute("type").unwrap_or_default();
     action_registry::get(kind)
         .and_then(|d| d.point_type)
@@ -430,7 +429,7 @@ impl FlowEditor {
                 .unwrap_or(InputType::JoystickButton)
         };
         let found = self.read(|m| match target {
-            Target::After { from, point } => sent_type(m, from, point),
+            Target::After { from, .. } => sent_type(m, from),
             Target::Control { key } => {
                 let starts = m.starts_of(key);
                 starts
@@ -559,18 +558,16 @@ impl FlowEditor {
         self.fit_problem(tag, &target).unwrap_or_default()
     }
 
-    /// The kinds that fit what `box`'s `point` passes (the canvas menu's Insert); with no box,
-    /// the shown control's type (3.10): `OfferedKinds` as JSON.
-    pub fn insert_menu(&self, from: &str, point: &str) -> String {
+    /// The kinds that fit what `box`'s point passes (the canvas menu's Insert); with no box,
+    /// the shown control's type (3.10): `OfferedKinds` as JSON. Every point of a box passes
+    /// one type (the registry's `point_type`, else what reaches the box), so the point named
+    /// changes nothing.
+    pub fn insert_menu(&self, from: &str, _point: &str) -> String {
         let input = if from.is_empty() {
             let known = self.known();
             self.shown_control(&known).map(|f| f.input)
         } else {
-            self.read(|m| {
-                let point = point_of(m, from, point).unwrap_or_else(|_| OUT.to_owned());
-                sent_type(m, from, &point)
-            })
-            .flatten()
+            self.read(|m| sent_type(m, from)).flatten()
         };
         serde_json::to_string(&offered(input)).unwrap_or_else(|_| "{}".to_owned())
     }
@@ -679,8 +676,24 @@ impl FlowEditor {
     /// saved place (x, y) and, when it is selected, every other selected box moves by the
     /// same offset, all as one step.
     pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
+        // A box the view doesn't draw (13 S171: the API may name a box of another binding)
+        // moves alone: (x, y) is already its saved place, and nothing selected goes with it.
         let Some(from) = self.saved_now(id) else {
-            return self.refuse(format!("No box is named {id}."));
+            let exists = self
+                .read(|m| {
+                    let doc = m.document();
+                    doc.action(id).is_some()
+                        || FlowGraph::of(doc).starts().iter().any(|s| s.start == id)
+                })
+                .unwrap_or(false);
+            if !exists {
+                return self.refuse(format!("No box is named {id}."));
+            }
+            let name = self.named(|_, n| n.name(id)).unwrap_or_default();
+            return self.save_places(
+                &format!("Move {name}"),
+                vec![(id.to_owned(), Place { x, y })],
+            );
         };
         let (dx, dy) = (x - from.x, y - from.y);
         let mut places = vec![(id.to_owned(), Place { x, y })];

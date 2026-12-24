@@ -136,6 +136,8 @@ struct Fake {
     announced: AtomicU32,
     panels: Mutex<Map<String, Value>>,
     observers: Observers,
+    paused: AtomicBool,
+    edits: Mutex<std::sync::Weak<AtomicBool>>,
 }
 
 /// A Run observer that hears nothing (the rules are handed news directly).
@@ -157,7 +159,7 @@ impl FlowEditorEnv for Fake {
     fn run_state(&self) -> FlowRunState {
         FlowRunState {
             running: self.running.load(Ordering::SeqCst),
-            paused: false,
+            paused: self.paused.load(Ordering::SeqCst),
             mode: self.mode.lock().unwrap().clone(),
         }
     }
@@ -198,6 +200,13 @@ impl FlowEditorEnv for Fake {
     fn unwatch(&self, id: ObserverId) {
         self.observers.remove(id);
     }
+    fn edits_flag(&self, flag: Arc<AtomicBool>) {
+        *self.edits.lock().unwrap() = Arc::downgrade(&flag);
+    }
+    fn control_box_has_edits(&self) -> bool {
+        let flag = self.edits.lock().unwrap().upgrade();
+        flag.is_some_and(|f| f.load(Ordering::SeqCst))
+    }
 }
 
 fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
@@ -232,6 +241,8 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
         announced: AtomicU32::new(0),
         panels: Mutex::new(Map::new()),
         observers: Observers::new(),
+        paused: AtomicBool::new(false),
+        edits: Mutex::new(std::sync::Weak::new()),
     })
 }
 
@@ -815,14 +826,14 @@ fn the_control_box_dialog_writes_its_edits_at_ok() {
     assert!(ed.take_out().contains(&Out::MakeControlModel));
     assert!(!ed.can_undo());
     ed.edits_flag().store(true, Ordering::SeqCst);
-    assert!(ed.control_box_has_edits());
+    assert!(env.control_box_has_edits());
     let edits = ControlEdits {
         note: Some("Fire".to_owned()),
         ..ControlEdits::default()
     };
     assert_eq!(ed.box_ok_control(edits), "");
     assert!(!ed.settings_open());
-    assert!(!ed.control_box_has_edits(), "the model is let go");
+    assert!(!env.control_box_has_edits(), "the model is let go");
     assert_eq!(undo_label(&env).as_deref(), Some("Edit Button 1"));
     let model = env.model.lock().unwrap();
     let note = model
@@ -874,4 +885,127 @@ fn the_chart_names_lanes_boxes_and_points() {
         "Mode Default · 1 of 2 bindings shown (the lane scrolls)"
     );
     assert_eq!(ed.lane_title("Default", 2), "Mode Default");
+}
+
+/// USER 1 a), REV-W2-EDBACK should-fix 3 (the lead's (c)): each editor's held-edits flag is
+/// its own, reached through its own env; one editor's held edits never show in another's
+/// env, and a dropped editor's flag reads false. Fails on the old code: one process-wide list
+/// answered for every editor.
+#[test]
+fn two_editors_never_see_each_others_held_edits() {
+    let (first_env, second_env) = (fake(), fake());
+    let first = editor(&first_env);
+    let second = editor(&second_env);
+    first.edits_flag().store(true, Ordering::SeqCst);
+    assert!(first_env.control_box_has_edits());
+    assert!(!second_env.control_box_has_edits());
+    drop(first);
+    assert!(!first_env.control_box_has_edits(), "drop clears it");
+    drop(second);
+}
+
+/// REV should-fix 1: a record asks only for the lights; the rest of the window (`changed`) is
+/// read again only for a stop. Fails on the old code: `live` asked for everything each time.
+#[test]
+fn a_record_asks_only_for_the_lights() {
+    let env = fake();
+    let mut ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    ed.chart_json();
+    assert!(!ed.live(LiveNews::Path(record(1.0, "t1", 1))));
+    assert!(ed.take_out().contains(&Out::Lights));
+    assert!(!ed.live(LiveNews::Path(record(0.0, "t1", 1))));
+    assert!(ed.live(LiveNews::Stopped));
+}
+
+/// REV should-fix 5 (16 S70, S73, S75): during a Run the gates follow a mode switch (a Change
+/// Mode action) and a Pause, which no notice reports: the record that comes after asks for the
+/// whole window, and the chart is made for the new state. Fails on the old code: the cached
+/// chart kept the old gates.
+#[test]
+fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
+    let env = fake();
+    let mut ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    *env.mode.lock().unwrap() = "Default".to_owned();
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["active"], true);
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+
+    *env.mode.lock().unwrap() = "Combat".to_owned();
+    env.paused.store(true, Ordering::SeqCst);
+    assert!(
+        ed.live(LiveNews::Path(record(1.0, "t1", 1))),
+        "the whole window moves"
+    );
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["lanes"][0]["active"], false);
+    assert_eq!(chart["lanes"][1]["active"], true);
+    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert!(
+        !ed.live(LiveNews::Path(record(0.0, "t1", 1))),
+        "same state: lights only"
+    );
+}
+
+/// REV should-fix 4: one name for a control in the whole window: the Logical Device's first
+/// axis reads "X Axis" (`references::input_label`, the rule the Setup tree's env uses) in the
+/// status bar, and `show_control` finds it by that name. Fails on the old code: the window's
+/// own words said "Axis 1" (`control_word`).
+#[test]
+fn one_name_for_a_control_everywhere() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let logical = gremlin_core::device_class::UUID_LOGICAL_DEVICE;
+    assert_eq!(ed.show_control(logical, "axis 1", ""), "");
+    assert_eq!(
+        parsed(&ed.status_json())["shown"],
+        "Showing: Logical Device · X Axis"
+    );
+    assert_eq!(
+        setup::control_label(
+            chart::Known {
+                facts: None,
+                run: FlowRunState::default()
+            }
+            .facts(),
+            logical,
+            InputType::JoystickAxis,
+            1
+        ),
+        "X Axis"
+    );
+}
+
+/// REV should-fix 6 (13 S171, USER 16 a): a box the view doesn't draw moves to the saved place
+/// it is given, alone. Fails on the old code: "No box is named rc1." for a box that exists.
+#[test]
+fn moving_a_box_the_view_doesnt_draw() {
+    let env = fake();
+    let mut ed = editor(&env);
+    ed.show_control(STICK, "button 1", "");
+    assert!(!ed.with_chart(|c| c.drawn.contains("rc1")).unwrap());
+    assert_eq!(ed.move_box("rc1", 100, 20), "");
+    assert_eq!(undo_label(&env).as_deref(), Some("Move Response Curve"));
+    let model = env.model.lock().unwrap();
+    assert_eq!(
+        flow::place_of(model.document().action("rc1").unwrap()),
+        Some(gremlin_core::flow::Place { x: 100, y: 20 })
+    );
+    drop(model);
+    assert_eq!(ed.move_box("nothing", 1, 1), "No box is named nothing.");
+    assert_eq!(ed.refusal(), "No box is named nothing.");
+}
+
+/// REV nit 2 (R3): a refusing call sets `refusal` as it answers the sentence.
+#[test]
+fn refused_looks_set_refusal_too() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.select_box("nothing", false), "No box is named nothing.");
+    assert_eq!(ed.refusal(), "No box is named nothing.");
+    assert_eq!(ed.setup_filter("some", ""), "No filter some.");
+    assert_eq!(ed.refusal(), "No filter some.");
+    assert_eq!(ed.box_cancel(7), "No settings dialog 7 is open.");
+    assert_eq!(ed.refusal(), "No settings dialog 7 is open.");
 }

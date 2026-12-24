@@ -38,9 +38,9 @@ use serde_json::{json, Value};
 
 pub use chart::{Chart, Known};
 pub use library_panel::{FitsControl, LibraryState};
-pub use setup::{Filter, SetupState};
+pub use setup::{control_label, Filter, SetupState};
 
-use crate::backends::flow_editor::{self as env_mod, FlowEditorEnv, FlowRunState, LiveNews};
+use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews};
 use crate::device_map::options::FLOW_PANELS;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
@@ -138,6 +138,9 @@ impl Dialog {
     /// The dialog's mode was renamed (05 S29): it stays open on the new name, its answer
     /// retitled ("… · Mode <new>").
     fn rename_mode(&mut self, new: &str) {
+        if let Self::Control { key, .. } = self {
+            new.clone_into(&mut key.mode);
+        }
         let (Self::Box { mode, answer, .. } | Self::Control { mode, answer, .. }) = self;
         if let Ok(mut json) = serde_json::from_str::<Value>(answer) {
             let title = json["title"].as_str().unwrap_or_default();
@@ -192,6 +195,13 @@ pub struct FlowEditor {
     out: Vec<Out>,
 }
 
+impl Drop for FlowEditor {
+    /// The window goes: its held-edits flag reads false (USER 1 a; the env keeps no other).
+    fn drop(&mut self) {
+        self.edits_flag.store(false, Ordering::SeqCst);
+    }
+}
+
 /// "" when done, else the sentence.
 fn answer(result: Result<(), Refusal>) -> String {
     result.err().map(|r| r.0).unwrap_or_default()
@@ -207,6 +217,8 @@ fn now_ms() -> u64 {
 impl FlowEditor {
     /// A window opened as it was left: everything shown the first time (16 S141).
     pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
+        let edits_flag = Arc::new(AtomicBool::new(false));
+        env.edits_flag(Arc::clone(&edits_flag));
         Self {
             env,
             view: View::Everything,
@@ -223,7 +235,7 @@ impl FlowEditor {
             last_event: None,
             dialog: None,
             chart: RefCell::new(None),
-            edits_flag: env_mod::new_edits_flag(),
+            edits_flag,
             out: Vec::new(),
         }
     }
@@ -240,11 +252,6 @@ impl FlowEditor {
     /// The held-edits flag CONTROLBOX's model stores into (`set_edits_flag`).
     pub fn edits_flag(&self) -> Arc<AtomicBool> {
         Arc::clone(&self.edits_flag)
-    }
-
-    /// USER 1 a): this window's control box dialog holds edits not applied yet.
-    pub fn control_box_has_edits(&self) -> bool {
-        self.edits_flag.load(Ordering::SeqCst)
     }
 
     // ---- reading the profile --------------------------------------------------------------
@@ -282,9 +289,16 @@ impl FlowEditor {
     }
 
     /// `f` over the chart last made (made now when there is none).
+    /// The gates read the Run's mode and pause (R8; 16 S70, S73, S75), and no notice reports a
+    /// mode switch or a Pause during a Run, so a chart made for another state is made again.
     fn with_chart<T>(&self, f: impl FnOnce(&Chart) -> T) -> Option<T> {
-        if self.chart.borrow().is_none() {
-            let known = self.known();
+        let known = self.known();
+        let stale = self
+            .chart
+            .borrow()
+            .as_ref()
+            .is_none_or(|c| !c.made_for(&known.run));
+        if stale {
             let picked = self.shown_mode(&known.run);
             let built = self.read(|m| chart::build(m, &known, &self.view, &picked));
             *self.chart.borrow_mut() = built;
@@ -534,7 +548,7 @@ impl FlowEditor {
     /// The Setup tree's filter and Find (16 S62; 13 S169).
     pub fn setup_filter(&mut self, filter: &str, find: &str) -> String {
         let Some(filter) = Filter::named(filter) else {
-            return format!("No filter {filter}.");
+            return self.refuse(format!("No filter {filter}."));
         };
         self.setup.filter = filter;
         find.clone_into(&mut self.setup.find);
@@ -549,7 +563,7 @@ impl FlowEditor {
             return String::new();
         }
         let Some((device, control)) = row.split_once('/') else {
-            return format!("No row {row}.");
+            return self.refuse(format!("No row {row}."));
         };
         if control.is_empty() {
             self.setup.selected = format!("{}/", normalize_uuid(device));
@@ -562,9 +576,14 @@ impl FlowEditor {
             return String::new();
         }
         let shown = self.show_control(device, control, "");
-        match serde_json::from_str::<Value>(&shown) {
+        let sentence = match serde_json::from_str::<Value>(&shown) {
             Ok(v) => v["error"].as_str().unwrap_or_default().to_owned(),
             Err(_) => shown,
+        };
+        if sentence.is_empty() {
+            sentence
+        } else {
+            self.refuse(sentence)
         }
     }
 
@@ -601,10 +620,10 @@ impl FlowEditor {
 
     pub fn set_panel_state(&mut self, panel: &str, state: &str) -> String {
         let Some((_, id)) = PANELS.iter().find(|(name, _)| *name == panel) else {
-            return format!("No panel {panel}.");
+            return self.refuse(format!("No panel {panel}."));
         };
         let Ok(state) = serde_json::from_str::<Value>(state) else {
-            return format!("The state of {panel} isn't JSON.");
+            return self.refuse(format!("The state of {panel} isn't JSON."));
         };
         self.env.set_panel_state(id, &state);
         String::new()
@@ -649,7 +668,7 @@ impl FlowEditor {
     pub fn select_box(&mut self, id: &str, add: bool) -> String {
         let drawn = self.with_chart(|c| c.drawn.contains(id)).unwrap_or(false);
         if !drawn {
-            return format!("No box is named {id}.");
+            return self.refuse(format!("No box is named {id}."));
         }
         if !add {
             self.selection = Selection::default();
@@ -669,7 +688,7 @@ impl FlowEditor {
             .with_chart(|c| connection_ids(c).iter().any(|c| c == id))
             .unwrap_or(false);
         if !known {
-            return format!("No connection {id}.");
+            return self.refuse(format!("No connection {id}."));
         }
         self.selection = Selection {
             boxes: Vec::new(),
@@ -945,7 +964,7 @@ impl FlowEditor {
             None => false,
         };
         if !open {
-            return format!("No settings dialog {draft} is open.");
+            return self.refuse(format!("No settings dialog {draft} is open."));
         }
         self.close_dialog();
         String::new()
@@ -1029,14 +1048,25 @@ impl FlowEditor {
 
     /// What the live observer heard (06 S202): the newest record replaces the lights (16
     /// S107), only while the profile is running (16 S113); a stop clears them.
-    pub fn live(&mut self, news: LiveNews) {
+    /// True when the rest of the window must be read again too (`changed`): a stop, or a run
+    /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
+    /// A record alone asks only for the lights: its status line is `lights_json.status`.
+    pub fn live(&mut self, news: LiveNews) -> bool {
         match news {
-            LiveNews::Stopped => self.clear_lights(),
+            LiveNews::Stopped => {
+                self.clear_lights();
+                true
+            }
             LiveNews::Path(record) => {
                 let known = self.known();
                 if !known.run.running {
-                    return;
+                    return false;
                 }
+                let gates_stale = self
+                    .chart
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|c| !c.made_for(&known.run));
                 let built = self.read(|m| {
                     let doc = m.document();
                     let graph = FlowGraph::of(doc);
@@ -1050,6 +1080,10 @@ impl FlowEditor {
                     self.last_event = Some(status);
                     self.out.push(Out::Lights);
                 }
+                if gates_stale {
+                    self.refresh();
+                }
+                gates_stale
             }
         }
     }

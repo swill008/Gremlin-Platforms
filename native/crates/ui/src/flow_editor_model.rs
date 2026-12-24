@@ -162,9 +162,9 @@ pub mod qobject {
         #[qinvokable]
         fn edit_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
         #[qinvokable]
-        fn box_ok(self: Pin<&mut FlowEditor>, draft: i32) -> QString;
+        fn box_ok(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
         #[qinvokable]
-        fn box_cancel(self: Pin<&mut FlowEditor>, draft: i32) -> QString;
+        fn box_cancel(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
         /// The control box dialog's binding model (CONTROLBOX's `new_binding`); null when the
         /// open dialog is not the control box's.
         #[qinvokable]
@@ -376,12 +376,19 @@ impl qobject::FlowEditor {
         });
     }
 
+    /// A record asks only for the lights (`lightsChanged`); `changed` only when the rules say
+    /// the rest of the window moved too (a stop, a mode switch or Pause during a Run).
     fn live(mut self: Pin<&mut Self>, news: LiveNews) {
-        if let Some(rules) = self.as_mut().rust_mut().rules.as_mut() {
-            rules.live(news);
-        }
+        let whole = self
+            .as_mut()
+            .rust_mut()
+            .rules
+            .as_mut()
+            .is_some_and(|rules| rules.live(news));
         self.as_mut().play();
-        self.changed();
+        if whole {
+            self.changed();
+        }
     }
 
     fn get_title(&self) -> QString {
@@ -592,7 +599,7 @@ impl qobject::FlowEditor {
     }
 
     /// OK: a box's draft, or (`draft` 0) the control box model's held edits (USER 1 a).
-    fn box_ok(self: Pin<&mut Self>, draft: i32) -> QString {
+    fn box_ok(self: Pin<&mut Self>, draft: i64) -> QString {
         let draft = u64::try_from(draft).unwrap_or(u64::MAX);
         if draft != 0 {
             return self.step(|r| r.box_ok(draft));
@@ -608,7 +615,7 @@ impl qobject::FlowEditor {
         self.step(|r| r.box_ok_control(edits))
     }
 
-    fn box_cancel(self: Pin<&mut Self>, draft: i32) -> QString {
+    fn box_cancel(self: Pin<&mut Self>, draft: i64) -> QString {
         let draft = u64::try_from(draft).unwrap_or(u64::MAX);
         self.step(|r| r.box_cancel(draft))
     }

@@ -7,8 +7,8 @@
 //!
 //! No env call is made while `with_profile` runs: the profile's lock is held then (R7).
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
@@ -47,6 +47,14 @@ pub trait FlowEditorEnv: Send + Sync {
     fn watch(&self, sink: LiveSink) -> ObserverId;
     /// Removes the observer `watch` added; an id not added does nothing.
     fn unwatch(&self, id: ObserverId);
+    /// USER 1 a): the open editor hands over its own held-edits flag, the one CONTROLBOX's
+    /// control box model stores into (`set_edits_flag`). The program's one editor (16 S54)
+    /// replaces an earlier one; a dropped editor's flag reads false.
+    fn edits_flag(&self, flag: Arc<AtomicBool>);
+    /// USER 1 a): the open editor's control box dialog holds edits not applied yet (the
+    /// control API's `settings_have_edits`, 2.5). Answered from the flag `edits_flag` gave:
+    /// no Qt object, safe off the Qt thread and inside a lend.
+    fn control_box_has_edits(&self) -> bool;
 }
 
 /// R8: whether the profile runs, whether it is paused, and the mode the gates read (the Run's
@@ -121,29 +129,4 @@ pub fn uninstall() {
 /// The installed env. The lock is let go before the caller uses it.
 pub fn env() -> Option<Arc<dyn FlowEditorEnv>> {
     ENV.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
-
-/// The held-edits flags of the open editors: each `FlowEditor` makes its own (USER 1 a)
-/// and the control box model stores into it (CONTROLBOX's `set_edits_flag`).
-static EDIT_FLAGS: Mutex<Vec<Weak<AtomicBool>>> = Mutex::new(Vec::new());
-
-/// A new held-edits flag for one editor, read by [`control_box_has_edits`] while it lives.
-pub fn new_edits_flag() -> Arc<AtomicBool> {
-    let flag = Arc::new(AtomicBool::new(false));
-    let mut flags = EDIT_FLAGS.lock().unwrap_or_else(|e| e.into_inner());
-    flags.retain(|f| f.strong_count() > 0);
-    flags.push(Arc::downgrade(&flag));
-    flag
-}
-
-/// USER 1 a): an editor's control box dialog holds edits not applied yet (the control API's
-/// `settings_have_edits` reads it, 2.5). Safe off the Qt thread and inside a lend: it reads
-/// only the editors' own flags.
-pub fn control_box_has_edits() -> bool {
-    EDIT_FLAGS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .iter()
-        .filter_map(Weak::upgrade)
-        .any(|flag| flag.load(Ordering::SeqCst))
 }

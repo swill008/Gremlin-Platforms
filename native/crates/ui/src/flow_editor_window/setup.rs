@@ -14,7 +14,7 @@ use gremlin_core::health::Facts;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
-use gremlin_core::references::control_word;
+use gremlin_core::references::{input_label, input_to_ui_string, IdKey};
 use serde_json::{json, Value};
 
 use crate::backends::flow_editor::{SetupControl, SetupSource};
@@ -71,19 +71,21 @@ pub fn control_text(kind: InputType, id: i64) -> String {
     format!("{} {id}", kind.name())
 }
 
-/// A control as it is shown: "Button 3", "X Axis", a key's name ("Key 30" when the layout has
-/// none).
-pub fn control_label(facts: &dyn Facts, device: &str, kind: InputType, id: i64) -> String {
-    if kind == InputType::Keyboard {
-        let scan = u32::try_from(id & 0xFF).unwrap_or(0);
-        let name = facts.key_name(scan, (id >> 8) & 1 == 1);
-        return if name.is_empty() {
-            format!("Key {id}")
-        } else {
-            name
-        };
+/// A control as it is shown, by the one rule the forms use (`EditorWorld::input_label`, the
+/// lead's choice, 21:59): `references::input_label` ("Button 3", "X Axis", a key's name), for
+/// the Setup tree, the status bar, the titles, Fits and `show_control`'s match by name alike;
+/// "Key 30" for a key the keyboard layout has no name for. `device` is not part of the rule.
+pub fn control_label(facts: &dyn Facts, _device: &str, kind: InputType, id: i64) -> String {
+    let key = if kind == InputType::Keyboard {
+        IdKey::Key(id & 0xFF, (id >> 8) & 1 == 1)
+    } else {
+        IdKey::Num(id)
+    };
+    match input_to_ui_string(facts, kind, &key) {
+        Some(label) => label,
+        None if kind == InputType::Keyboard => format!("Key {id}"),
+        None => input_label(facts, kind, &key),
     }
-    control_word(device, kind.name(), &id.to_string())
 }
 
 /// A device's shown name by the one rule (02 S151); the Keyboard and the Logical Device by

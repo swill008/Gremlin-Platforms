@@ -110,6 +110,15 @@ pub struct Chart {
     pub starts: Vec<StartRef>,
     /// Each lane's mode and its shown total (for `lane_title`).
     pub lanes: Vec<(String, u32)>,
+    /// The Run's mode and pause its gates were made for (R8).
+    made_for: (String, bool),
+}
+
+impl Chart {
+    /// The gates were made for this run state.
+    pub fn made_for(&self, run: &FlowRunState) -> bool {
+        self.made_for.0 == run.mode && self.made_for.1 == run.paused
+    }
 }
 
 /// The start whose binding the view of one control shows in `mode`, by its device and
@@ -459,6 +468,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         drawn,
         starts,
         lanes,
+        made_for: (known.run.mode.clone(), known.run.paused),
     }
 }
 
