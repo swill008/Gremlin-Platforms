@@ -86,7 +86,7 @@ ApplicationWindow {
         _raise()
         var r = String(_editor.showControl(String(device), String(control), String(mode || "")) || "")
         if (!r.length)
-            _remember({ device: String(device), control: String(control), mode: String(mode || "") })
+            rememberShown({ device: String(device), control: String(control), mode: String(mode || "") })
         return r
     }
 
@@ -273,9 +273,21 @@ ApplicationWindow {
 
     property var _shown: null
 
-    function _remember(shown) {
+    function rememberShown(shown) {
         _shown = shown
         keepView()
+    }
+
+    // A Setup pick: a control row "<device>/<control>" is shown alone, a device row shows
+    // that device; a mode or output row only selects (16 S62, S63).
+    function rememberPick(row) {
+        if (row.indexOf("mode/") === 0 || row.indexOf("output/") === 0)
+            return
+        var at = row.indexOf("/")
+        if (at <= 0 || at === row.length - 1)
+            rememberShown(null)
+        else
+            rememberShown({ device: row.substring(0, at), control: row.substring(at + 1), mode: "" })
     }
 
     function keepView() {
@@ -320,7 +332,7 @@ ApplicationWindow {
         function onFound() {
             var f = _win._parse(_editor.foundJson)
             if (f && _editor.followPresses)
-                _win._remember({ device: String(f.device), control: String(f.control), mode: "" })
+                _win.rememberShown({ device: String(f.device), control: String(f.control), mode: "" })
         }
     }
 

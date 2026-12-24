@@ -98,14 +98,30 @@ function list(w) {
         // ---- Looking (13 S169): allowed while the profile is running -----------------------
         a("show.control", "Show Only the Picked Control",
           function(args) {
-              return answer(w.editor.showControl(String(args.device), String(args.control),
-                                                 args.mode === undefined ? "" : String(args.mode)))
+              var shown = { device: String(args.device), control: String(args.control),
+                            mode: args.mode === undefined ? "" : String(args.mode) }
+              var r = answer(w.editor.showControl(shown.device, shown.control, shown.mode))
+              if (r === undefined)
+                  w.rememberShown(shown)
+              return r
           },
           { args: [ arg("device", "string", true, "The device's GUID."),
                     arg("control", "string", true, "The control: \"<input type> <id>\" (\"button 3\") or its shown name."),
                     arg("mode", "string", false, "The mode; left out, the mode shown.") ] }),
-        a("show.everything", "Show Everything", function() { return answer(w.editor.showEverything()) }),
-        a("setup.select", "Pick in Setup", function(args) { return answer(w.editor.setupSelect(String(args.row))) },
+        a("show.everything", "Show Everything",
+          function() {
+              var r = answer(w.editor.showEverything())
+              if (r === undefined)
+                  w.rememberShown(null)
+              return r
+          }),
+        a("setup.select", "Pick in Setup",
+          function(args) {
+              var r = answer(w.editor.setupSelect(String(args.row)))
+              if (r === undefined)
+                  w.rememberPick(String(args.row))
+              return r
+          },
           { args: [ arg("row", "string", true, "The Setup row's id: \"<device>/<control>\", \"<device>/\", \"mode/<name>\" or \"output/<name>\".") ] }),
         a("setup.filter", "Filter Setup",
           function(args) {
