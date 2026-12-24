@@ -102,3 +102,5 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 32. (chat 32, ~16:30, the box held the glossary row because WORDS-T9.md suggested "Show All Modes" while the lead's
     question 30 said "All Modes") What is the submenu's first row called? ANSWERED ~16:31: "approved as recommended"
     = a) "All Modes" (View > Show Only a Mode > All Modes). Sent to the box's GLOSS.
+31. (chat 31, ~16:12, FRAMES-A's FRAMES-RUNNING-INSERT) Can you draw a new frame while the profile runs? ANSWERED ~16:33:
+    "approved as recommended" = a) only the Insert > Frame row works while running; 16 S60 and S92 name frames as layout.
