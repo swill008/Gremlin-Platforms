@@ -346,6 +346,8 @@ pub struct History {
     writer: Mutex<Option<ThreadHandle>>,
     stop: Arc<Event>,
     reads: Mutex<HashMap<String, Read>>,
+    /// The areas whose file was last read with a byte that isn't UTF-8 replaced (H2).
+    replaced: Mutex<HashSet<String>>,
     write: Mutex<()>,
     group: Mutex<Option<Group>>,
     closing: AtomicBool,

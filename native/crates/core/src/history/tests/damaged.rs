@@ -112,3 +112,25 @@ fn a_line_with_a_replaced_character_is_never_trimmed() {
         PruneStep::Same(_)
     ));
 }
+
+/// H2, the read (the lead: "the F8 warning on read"): a History file read with a replaced
+/// character gives the shared sentence for the window to show; a clean one gives none. Old
+/// code: nothing said it.
+#[test]
+fn a_file_read_with_a_replaced_character_gives_the_shared_warning() {
+    let (h, _, dir, _) = setup(FakeHost::default());
+    put(&dir, "profile", OLD_LINE);
+    assert_eq!(h.entries(None).len(), 1);
+    assert_eq!(h.read_warning(), None);
+    put(&dir, "settings", H2);
+    assert_eq!(h.entries(None).len(), 2);
+    assert_eq!(
+        h.read_warning(),
+        Some(crate::error::CHARACTERS_REPLACED_SENTENCE)
+    );
+    // The file put right: no warning any more.
+    put(&dir, "settings", OLD_LINE);
+    assert_eq!(h.entries(None).len(), 2);
+    assert_eq!(h.read_warning(), None);
+    let _ = std::fs::remove_dir_all(dir);
+}

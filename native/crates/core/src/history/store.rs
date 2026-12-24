@@ -40,6 +40,7 @@ impl History {
         let from = start.saturating_sub(TAIL);
         let Some(mut data) = self.files.read_area_from(area, from) else {
             reads.remove(&key);
+            lock(&self.replaced).remove(area);
             return Vec::new();
         };
         if start > 0 {
@@ -64,7 +65,7 @@ impl History {
         // again, with what comes after it, next time.
         let whole = data.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
         self.parsed.fetch_add(whole as u64, Ordering::Relaxed);
-        found.extend(history_parse(&String::from_utf8_lossy(&data[..whole])));
+        found.extend(self.parse_read(area, &data[..whole], start == 0));
         let offset = start + whole;
         let mut tail = data[whole.saturating_sub(TAIL)..whole].to_vec();
         if start > 0 && tail.len() < TAIL {
@@ -92,9 +93,40 @@ impl History {
     /// The file read whole, into new objects the caller may change (`fresh`).
     pub(super) fn lines_fresh(&self, area: &str) -> Vec<Entry> {
         match self.files.read_area(area) {
-            Some(data) => history_parse(&String::from_utf8_lossy(&data)),
-            None => Vec::new(),
+            Some(data) => self.parse_read(area, &data, true),
+            None => {
+                lock(&self.replaced).remove(area);
+                Vec::new()
+            }
         }
+    }
+
+    /// `history_parse` of whole lines read from an area file, noting whether a byte that isn't
+    /// UTF-8 had to be replaced (H2; one log line when a file first reads so). `from_start`: the
+    /// file is read from its beginning, so a clean read clears the note.
+    fn parse_read(&self, area: &str, data: &[u8], from_start: bool) -> Vec<Entry> {
+        let text = String::from_utf8_lossy(data);
+        let mut marks = lock(&self.replaced);
+        if matches!(text, std::borrow::Cow::Owned(_)) {
+            if marks.insert(area.to_owned()) {
+                log::warn!(
+                    "History: {}: {}",
+                    self.files.area_file(area),
+                    crate::error::CHARACTERS_REPLACED_SENTENCE
+                );
+            }
+        } else if from_start {
+            marks.remove(area);
+        }
+        drop(marks);
+        history_parse(&text)
+    }
+
+    /// The lead's H2 words, "the F8 warning on read": the shared sentence
+    /// ([`crate::error::CHARACTERS_REPLACED_SENTENCE`]) when a History file was last read with a
+    /// byte that isn't UTF-8 replaced, for the History window to show; None when none was.
+    pub fn read_warning(&self) -> Option<&'static str> {
+        (!lock(&self.replaced).is_empty()).then_some(crate::error::CHARACTERS_REPLACED_SENTENCE)
     }
 
     /// Every entry (of one area, or all), newest first. An id two entries have is given anew to
