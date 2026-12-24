@@ -19,9 +19,10 @@ use gremlin_core::auto_mapping::{
     generate, generate_recorded, DestRow, Limits, MapperWorld, Options, SourceRow,
 };
 use gremlin_core::event::InputType;
+use gremlin_core::flow::{settings_of, FlowGraph, Lane, OUT};
 use gremlin_core::modules::Claim;
 use gremlin_core::profile_model::{
-    CreateEnv, InputKey, ItemRef, LoadContext, ProfileModel, EDIT_REFUSED_TEXT,
+    CreateEnv, InputKey, LoadContext, ProfileModel, EDIT_REFUSED_TEXT,
 };
 use gremlin_core::profile_xml::{Element, Node};
 use serde_json::Value;
@@ -30,7 +31,7 @@ use serde_json::Value;
 const PYTHON_NOT_SAVED_NOTE: &str = " The new actions are in the open profile and not saved yet. \
 Use File › Save Profile to keep them, or load the profile again to undo.";
 const GOLDEN: &str = include_str!("testdata/auto_mapping.json");
-const EMPTY: &str = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+const EMPTY: &str = "<profile version=\"17\"><settings><startup-mode>Last Active</startup-mode>\
      <macro-default-delay>0.05</macro-default-delay></settings>\
      <modes><mode>Default</mode><mode>Flight</mode><mode>Other</mode></modes></profile>";
 
@@ -203,49 +204,47 @@ fn add_existing(model: &mut ProfileModel, ex: &Value) {
         vjoy_first: Some((1, Some(1))),
         ..CreateEnv::default()
     };
-    let item = ItemRef::Input(key.clone());
-    let action = model
-        .create_action("map-to-vjoy", key.input_type, Some(&item), false, &env)
+    let lane = Lane {
+        mode: key.mode.clone(),
+        binding: None,
+    };
+    let made = model
+        .add_box("map-to-vjoy", key.input_type, lane, None, &env)
         .unwrap();
-    model.edit_action_unnoted(&action, |a| {
-        set_value(a, "vjoy-device-id", &vjoy[0].to_string());
-        set_value(a, "vjoy-input-type", vjoy[1].as_str().unwrap());
-        set_value(a, "vjoy-input-id", &vjoy[2].to_string());
-    });
-    let root = model.add_binding(&key);
-    model
-        .insert_action(&root, "actions", None, &action)
-        .unwrap();
+    let mut settings = settings_of(model.action(&made).unwrap());
+    set_value(&mut settings, "vjoy-device-id", &vjoy[0].to_string());
+    set_value(&mut settings, "vjoy-input-type", vjoy[1].as_str().unwrap());
+    set_value(&mut settings, "vjoy-input-id", &vjoy[2].to_string());
+    model.set_box_settings(&made, &settings).unwrap();
+    let start = model.add_start(&key, key.input_type).unwrap();
+    model.connect(&start, OUT, &made).unwrap();
 }
 
 /// Every Map to vJoy action an input has: (device, type, id, mode, vJoy, vJoy type, vJoy input).
 fn sends(model: &ProfileModel) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
+    let graph = FlowGraph::of(model.document());
     for input in model.inputs() {
-        for binding in &input.bindings {
-            for child in model
-                .container(&binding.root_action, "actions")
-                .unwrap_or_default()
-            {
-                let Some(action) = model.action(&child) else {
-                    continue;
-                };
-                if action.attribute("type") != Some("map-to-vjoy") {
-                    continue;
-                }
-                found.insert(
-                    Value::Array(vec![
-                        Value::from(input.device_id.clone()),
-                        Value::from(input.input_type.clone()),
-                        Value::from(input.input_id.parse::<i64>().unwrap()),
-                        Value::from(input.mode.clone()),
-                        Value::from(property(action, "vjoy-device-id").parse::<i64>().unwrap()),
-                        Value::from(property(action, "vjoy-input-type")),
-                        Value::from(property(action, "vjoy-input-id").parse::<i64>().unwrap()),
-                    ])
-                    .to_string(),
-                );
+        let starts: Vec<&str> = input.bindings.iter().map(|b| b.id.as_str()).collect();
+        for child in graph.reach(&starts) {
+            let Some(action) = model.action(&child) else {
+                continue;
+            };
+            if action.attribute("type") != Some("map-to-vjoy") {
+                continue;
             }
+            found.insert(
+                Value::Array(vec![
+                    Value::from(input.device_id.clone()),
+                    Value::from(input.input_type.clone()),
+                    Value::from(input.input_id.parse::<i64>().unwrap()),
+                    Value::from(input.mode.clone()),
+                    Value::from(property(action, "vjoy-device-id").parse::<i64>().unwrap()),
+                    Value::from(property(action, "vjoy-input-type")),
+                    Value::from(property(action, "vjoy-input-id").parse::<i64>().unwrap()),
+                ])
+                .to_string(),
+            );
         }
     }
     found
@@ -477,4 +476,39 @@ fn a_vjoy_with_no_module_gets_its_module_and_the_run_is_recorded() {
         )
     );
     assert!(!line.contains("not saved yet"), "{line}");
+}
+
+/// 08 S90, 16 S4: each made binding is a start with one connection to its Map to vJoy box, the box
+/// has no place and no lane (a connected box needs none). Fails on the old code: a binding was a
+/// root action holding the box in a list, so no start had a connection.
+#[test]
+fn a_made_binding_is_a_start_with_a_connection() {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let case = golden["cases"][0].clone();
+    let world = World {
+        case: case.clone(),
+        written: RefCell::new(Vec::new()),
+    };
+    let mut model = new_model();
+    generate(
+        &mut model,
+        &world,
+        &slugs(&case["select"][0]),
+        &slugs(&case["select"][1]),
+        &options_of(&case),
+    )
+    .unwrap();
+    let mut starts = 0;
+    for input in model.inputs() {
+        for binding in &input.bindings {
+            starts += 1;
+            assert_eq!(binding.connections.len(), 1, "{}", input.input_id);
+            let to = &binding.connections[0].to;
+            let made = model.action(to).unwrap();
+            assert_eq!(made.attribute("type"), Some("map-to-vjoy"));
+            assert!(gremlin_core::flow::place_of(made).is_none());
+            assert!(gremlin_core::flow::lane_of(made).is_none());
+        }
+    }
+    assert!(starts > 0, "the case makes bindings");
 }
