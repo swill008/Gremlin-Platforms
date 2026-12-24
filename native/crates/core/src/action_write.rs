@@ -158,41 +158,11 @@ pub fn read_action_id(action: &Element) -> Option<String> {
     py_uuid(action.attribute("id")?)
 }
 
-/// `util.read_action_ids`: every `<action-id>` below the node (any depth), in order.
-pub fn read_action_ids(node: &Element) -> Option<Vec<String>> {
-    fn walk(node: &Element, out: &mut Vec<Option<String>>) {
-        for child in node.elements() {
-            if child.tag == "action-id" {
-                out.push(
-                    child
-                        .text()
-                        .filter(|t| !t.is_empty())
-                        .and_then(|t| py_uuid(&t)),
-                );
-            }
-            walk(child, out);
-        }
-    }
-    let mut found = Vec::new();
-    walk(node, &mut found);
-    found.into_iter().collect()
-}
-
 /// `util.create_action_node(type, id)`.
 pub fn action_node(tag: &str, id: &str) -> Element {
     let mut node = Element::new("action");
     node.set_attribute("id", id);
     node.set_attribute("type", tag);
-    node
-}
-
-/// `util.create_action_ids(name, ids)`.
-pub fn action_ids_node(name: &str, ids: &[String]) -> Element {
-    let mut node = Element::new(name);
-    for id in ids {
-        node.children
-            .push(Node::Element(Element::with_text("action-id", id)));
-    }
     node
 }
 

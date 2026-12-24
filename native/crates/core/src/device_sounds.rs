@@ -223,31 +223,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&modules);
     }
 
-    /// Copying an action onto another input or stick keeps the path text: it names the device
+    /// Duplicating a box (16 S15) onto another input or stick keeps the path text: it names the device
     /// by id, so the copy still plays the sound kept for the first stick (03 S152).
     #[test]
-    fn a_copied_action_keeps_the_kept_sounds_path() {
+    fn a_copied_box_keeps_the_kept_sounds_path() {
         use crate::profile_model::{LoadContext, ProfileModel};
         let path = Kept {
             device: "03357ca0-a6e3-11f1-8001-444553540000".into(),
             file: "beep.wav".into(),
         }
         .path();
-        let (a, r) = (
-            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-            "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-        );
+        let a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
         let xml = format!(
-            "<profile version=\"16\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>\
+            "<profile version=\"17\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>\
              <action id=\"{a}\" type=\"play-sound\"><property type=\"string\"><name>filename</name>\
              <value>{}</value></property><property type=\"int\"><name>volume</name><value>50</value>\
-             </property></action>\
-             <action id=\"{r}\" type=\"root\"><actions><action-id>{a}</action-id></actions></action>\
+             </property><lane mode=\"Default\"/></action>\
              </library><modes><mode>Default</mode></modes></profile>",
             path.replace('<', "&lt;").replace('>', "&gt;")
         );
         let mut model = ProfileModel::load(&xml, None, &LoadContext::default()).unwrap();
-        let copy = model.duplicate(a).unwrap();
+        let copy = model.duplicate_box(a).unwrap();
         let held = crate::action_write::read_string(model.action(&copy).unwrap(), "filename");
         assert_eq!(held.as_deref(), Some(path.as_str()));
     }
