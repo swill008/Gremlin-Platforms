@@ -63,9 +63,10 @@ pub fn axis_name(axes: &[serde_json::Value], key: &str) -> String {
         .unwrap_or_else(|| key.to_owned())
 }
 
-/// What stops a kept axis being written, asked of the page only at Save (05 S156,
-/// D-SENS-CLEANUP 2a): its axis row is gone, or its action editor is open with changes. `keys`
-/// are the kept axes in write order; the first with a problem is named, "" when none has one.
+/// What stops a kept axis being written, asked only at Save (05 S156, D-SENS-CLEANUP 2a): its
+/// axis row is gone, or a settings dialog of the profile has edits (`pane_open`; the sentence
+/// still says "action editor", 16 S87). `keys` are the kept axes in write order; the first with
+/// a problem is named, "" when none has one.
 pub fn kept_write_problem(
     axes: &[serde_json::Value],
     keys: &[String],

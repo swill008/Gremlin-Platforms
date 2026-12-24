@@ -3,15 +3,17 @@
 //! Reading an axis back from the open profile for the Sensitivity window (PACK-SENS piece
 //! B; the read functions `c_read`, `_ours`, `_read_curve`, `_left_out_names`, `_sens_adv`
 //! and `_sens_data`; 05 S157, S160): the window's pieces on the axis's binding (found by
-//! `core::binding_summary::recognise`), each slot as Basic values or an Advanced curve
-//! copy, the other actions the window leaves out, and the device's axes.
+//! `SummaryView::recognise` over the input's starts and their connections, 16 S2), each slot
+//! as Basic values or an Advanced curve copy, the other boxes the window leaves out, and the
+//! device's axes.
 
 use gremlin_actions::math::{clamp_curvature, clamp_output_range};
-use gremlin_core::binding_summary::{action_name, recognise, InputName, Shape};
+use gremlin_core::action_registry::shown_name;
+use gremlin_core::binding_summary::{InputName, Shape, SummaryView};
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::{normalize_uuid, InputKey, ProfileModel};
 use gremlin_core::profile_xml::Element;
-use gremlin_core::usages::{children_of, UsageFacts};
+use gremlin_core::usages::UsageFacts;
 use serde_json::{json, Map, Value};
 
 use super::{kind_word, Button, SensitivityRust};
@@ -19,9 +21,6 @@ use crate::action_editor_backend::response_curve::{fill, read_data_as_stored};
 use crate::action_editors::curve::{Curve, Kind};
 use crate::binding_pages::control_layout::parse_parent;
 use crate::editor_error::EditorError;
-
-/// The tree is walked no deeper than this (an action that holds itself would never end).
-const DEPTH: usize = 64;
 
 /// What the window reads of one axis's binding.
 struct Analysis {
@@ -59,9 +58,10 @@ fn tag_of(action: &Element) -> &str {
     action.attribute("type").unwrap_or("")
 }
 
-/// `_ours(real)`: the binding holding the window's pieces (and what they are), else the
-/// first binding and None.
+/// `_ours(real)`: the start whose first connection leads to the window's pieces (and what
+/// they are), else the first start and None.
 fn find_ours<'a>(
+    view: &SummaryView<'a>,
     model: &'a ProfileModel,
     key: &InputKey,
     facts: Option<&dyn UsageFacts>,
@@ -71,11 +71,8 @@ fn find_ours<'a>(
         return (None, None);
     };
     if let Some(facts) = facts {
-        for (index, binding) in input.bindings.iter().enumerate() {
-            let Some(root) = model.action(&binding.root_action) else {
-                continue;
-            };
-            if let Some(found) = recognise(facts, model.document(), root, input_name) {
+        for (index, start) in input.bindings.iter().enumerate() {
+            if let Some(found) = view.recognise(facts, start, input_name) {
                 return (Some(index), Some(found));
             }
         }
@@ -95,26 +92,34 @@ fn changes_axis_value(action: &Element) -> bool {
     }
 }
 
-/// `_sens_changers(action)`: names of the actions in this tree that change the axis value.
-fn changers(model: &ProfileModel, action: &Element, depth: usize, out: &mut Vec<String>) {
-    if changes_axis_value(action) {
-        let tag = tag_of(action);
-        out.push(if tag.is_empty() {
-            "Action".to_owned()
-        } else {
-            action_name(tag)
-        });
-    }
-    if depth >= DEPTH {
-        return;
-    }
-    for kid in children_of(model.document(), action) {
-        changers(model, kid, depth + 1, out);
+/// `_sens_changers(action)`: names of the boxes reached from `from` (a start or a box, itself
+/// included) that change the axis value, in the order a press reaches them.
+fn changers(view: &SummaryView<'_>, from: &str, out: &mut Vec<String>) {
+    for id in view.graph().reach(&[from]) {
+        let Some(action) = view.box_of(&id) else {
+            continue;
+        };
+        if changes_axis_value(action) {
+            let tag = tag_of(action);
+            out.push(if tag.is_empty() {
+                "Action".to_owned()
+            } else {
+                shown_name(tag)
+            });
+        }
     }
 }
 
-/// `_left_out_names`: the axis's actions that are not the window's pieces, by name.
+/// The id of a box.
+fn box_id(action: &Element) -> &str {
+    action.attribute("id").unwrap_or_default()
+}
+
+/// `_left_out_names`: what the axis does besides the window's pieces, by name: the boxes of
+/// its other connections (after the pieces, and beside them) and what they reach; every other
+/// start's boxes whole.
 fn left_out_names(
+    view: &SummaryView<'_>,
     model: &ProfileModel,
     key: &InputKey,
     ours: &(Option<usize>, Option<Shape<'_>>),
@@ -123,28 +128,23 @@ fn left_out_names(
         return Vec::new();
     };
     let mut names: Vec<String> = Vec::new();
-    let mut note = |action: &Element| {
+    let mut note = |from: &str| {
         let mut found = Vec::new();
-        changers(model, action, 0, &mut found);
+        changers(view, from, &mut found);
         for name in found {
             if !names.contains(&name) {
                 names.push(name);
             }
         }
     };
-    for (index, binding) in input.bindings.iter().enumerate() {
-        let Some(root) = model.action(&binding.root_action) else {
-            continue;
-        };
-        if ours.0 == Some(index) {
-            match &ours.1 {
-                Some(found) => found.others.iter().for_each(|other| note(other)),
-                None => children_of(model.document(), root)
-                    .into_iter()
-                    .for_each(&mut note),
-            }
-        } else {
-            note(root);
+    for (index, start) in input.bindings.iter().enumerate() {
+        match &ours.1 {
+            Some(found) if ours.0 == Some(index) => found
+                .others
+                .iter()
+                .chain(&found.beside)
+                .for_each(|other| note(box_id(other))),
+            _ => note(&start.id),
         }
     }
     names
@@ -385,8 +385,10 @@ impl SensitivityRust {
         let input_name =
             |guid: &str, kind: InputType, id: i64| self.world.input_name(guid, kind, id);
         self.with_profile(|model| -> Result<Analysis, EditorError> {
+            let view = SummaryView::of(model.document());
             let mut out = Analysis::empty();
             let ours = find_ours(
+                &view,
                 model,
                 key,
                 facts.as_deref().map(|f| f as &dyn UsageFacts),
@@ -407,7 +409,7 @@ impl SensitivityRust {
                     }
                 }
             }
-            out.left_out = left_out_names(model, key, &ours);
+            out.left_out = left_out_names(&view, model, key, &ours);
             Ok(out)
         })
         .unwrap_or_else(|| Ok(Analysis::empty()))

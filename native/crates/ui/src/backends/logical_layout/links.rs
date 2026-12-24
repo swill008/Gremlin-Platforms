@@ -1,37 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `Map to Logical Device` links in the open profile's bindings (the page's
-//! `links_for`, `link_record`, `add_link`, `remove_link`,
-//! `detach_links`, action by id and the writers' settings), over [`ProfileModel`].
+//! The `Map to Logical Device` links in the open profile's bindings (the page's `links_for`,
+//! `link_record`, action by id and the writers' settings), over [`ProfileModel`], and the free
+//! functions that edit them inside the caller's one step: [`add_logical_links`],
+//! [`remove_logical_links`] and, for the Delete of a Logical Device control,
+//! [`detach_logical_links`].
 //!
-//! A link's control is the one its saved uid names now (a uid the Logical Device lacks keeps
-//! the saved type and number). A link's action XML is what
-//! the action writes (`ActionRules::write`), so an Undo puts back exactly the
-//! action that was taken out, under a new id.
+//! A link is a `Map to Logical Device` box a hardware control's starts reach (16 S134). Assign
+//! Hardware adds one box, connected from the control's first start after that start's other
+//! connections (the start is made when the control has none), and removes one box with its
+//! connections, the boxes after it staying (16 S9). The functions make no step of their own: the
+//! caller (the page's `edit_step`) holds the gesture's one step on the profile's Undo list.
+//! A link's control is the one its saved uid names now (a uid the Logical Device lacks keeps the
+//! saved type and number).
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gremlin_core::event::InputType;
+use gremlin_core::flow::{FlowGraph, OUT};
 use gremlin_core::logical_device::LogicalDeviceRows;
-use gremlin_core::profile_model::actions::et_tostring;
 use gremlin_core::profile_model::{
-    normalize_uuid, CreateEnv, InputKey as ProfileKey, ItemRef, ProfileModel, WriteCtx, WriteEnv,
-    Written,
+    normalize_uuid, CreateEnv, InputKey as ProfileKey, ProfileModel, Refusal,
 };
-use gremlin_core::profile_xml::{parse_element, py_bool, Binding, Element, Node};
+use gremlin_core::profile_xml::{py_bool, Element, Node};
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::wiring::property_text;
 use serde_json::{json, Map, Value};
 
 use super::{is_osc, LogicalLinks};
+use crate::action_editor_backend::installed;
 use crate::binding_pages::control_layout::{PageError, Res};
 use crate::binding_pages::logical_layout::{LinkSource, SrcId};
 
 const TAG: &str = "map-to-logical-device";
-/// The Root action's list.
-const ROOT_LIST: &str = "actions";
 
 /// The open profile, for the links (`ProfileHost::with_open`; `None` with no profile).
 pub trait ProfileModels {
@@ -41,14 +44,6 @@ pub trait ProfileModels {
 
 /// OSC's rows as an Assign Hardware link names an OSC input (`osc_persist`).
 pub trait OscRefs {
-    /// `resolve_osc_reference(uid, type, number)`: the input's current (type, number) and
-    /// uid; `None` when OSC's file lacks it (never re-targeted by number).
-    fn resolve(
-        &self,
-        uid: Option<&str>,
-        kind: InputType,
-        id: i64,
-    ) -> Option<(InputType, i64, String)>;
     /// `osc_rows().uid_of(type, number)`.
     fn uid_of(&self, kind: InputType, id: i64) -> Option<String>;
 }
@@ -93,10 +88,6 @@ fn type_of_value(value: &Value) -> Option<InputType> {
     })
 }
 
-fn kind_of_text(text: &str) -> InputType {
-    InputType::from_name(text).unwrap_or(InputType::Invalid)
-}
-
 /// `uuid.UUID(text)` accepts it.
 fn is_uuid(text: &str) -> bool {
     let n = normalize_uuid(text);
@@ -110,15 +101,15 @@ fn is_uuid(text: &str) -> bool {
         })
 }
 
-/// A found link: the input, its binding's Root and the action.
+/// A found link: the hardware input, the start of it whose connections reach the box, and the box.
 #[derive(Clone, Debug)]
 struct Found {
     key: ProfileKey,
-    root: String,
+    start: String,
     action: String,
 }
 
-/// What a link's action says.
+/// What a link's box says.
 struct LinkState {
     kind: InputType,
     id: i64,
@@ -128,18 +119,31 @@ struct LinkState {
     inverted: bool,
 }
 
-/// The rows' answers for [`ActionRules::write`]: a uid's control now, a control's uid.
-struct RowsEnv<'a>(&'a LogicalDeviceRows);
+/// The control a `Map to Logical Device` box names in its settings, as saved (its uid not read).
+fn saved_control(action: &Element) -> Option<(InputType, i64)> {
+    let id: i64 = property_text(action, "logical-input-id")?
+        .trim()
+        .parse()
+        .ok()?;
+    let kind = InputType::from_name(&property_text(action, "logical-input-type")?).ok()?;
+    Some((kind, id))
+}
 
-impl WriteEnv for RowsEnv<'_> {
-    fn logical_identifier_of_uid(&self, uid: &str) -> Option<(String, i64)> {
-        self.0
-            .identifier_of_uid(uid)
-            .map(|i| (i.kind.name().to_owned(), i.id))
-    }
-    fn logical_uid_of(&self, kind: &str, number: i64) -> Option<String> {
-        self.0.uid_of(InputType::from_name(kind).ok()?, number)
-    }
+/// The Logical Device's controls with their uids (`LayoutWorld::logical_uids`).
+pub(crate) type Uids<'a> = &'a [(InputType, i64, String)];
+
+/// The control a `Map to Logical Device` box names: the one its `logical-input-uid` names when
+/// the Logical Device has it (the box follows a renumbered control), else its saved type and
+/// number.
+fn named_control(action: &Element, uids: Uids<'_>) -> Option<(InputType, i64)> {
+    let by_uid = property_text(action, "logical-input-uid")
+        .filter(|u| !u.is_empty())
+        .and_then(|uid| {
+            uids.iter()
+                .find(|(_, _, u)| *u == uid)
+                .map(|(kind, id, _)| (*kind, *id))
+        });
+    by_uid.or_else(|| saved_control(action))
 }
 
 /// `<property>`'s value set in place; false when the action has no such property.
@@ -161,21 +165,217 @@ fn set_property(action: &mut Element, name: &str, value: &str) -> bool {
     false
 }
 
-/// The element without the white space a pretty file put between its children (a virtual
-/// button is written from its values, with none).
-fn compact(element: &Element) -> Element {
-    let mut out = element.clone();
-    let has_elements = out.elements().next().is_some();
-    out.children = out
-        .children
-        .iter()
-        .filter_map(|n| match n {
-            Node::Element(e) => Some(Node::Element(compact(e))),
-            Node::Text(t) if has_elements && t.trim().is_empty() => None,
-            other => Some(other.clone()),
-        })
+/// Every `Map to Logical Device` box that `wanted` accepts and a start of a hardware input
+/// reaches (the Logical Device's own inputs are left out: a control that writes itself or another
+/// would loop), in profile order, each box once per input.
+fn linked(model: &ProfileModel, wanted: &dyn Fn(&Element) -> bool) -> Vec<Found> {
+    let logical = normalize_uuid(gremlin_core::event::UUID_LOGICAL_DEVICE);
+    let graph = FlowGraph::of(model.document());
+    let mut found: Vec<Found> = Vec::new();
+    for input in model.inputs() {
+        if normalize_uuid(&input.device_id) == logical {
+            continue;
+        }
+        let key = ProfileKey::of(input);
+        for binding in &input.bindings {
+            for reached in graph.reach(&[binding.id.as_str()]) {
+                let Some(action) = model.action(&reached) else {
+                    continue;
+                };
+                if action.attribute("type") != Some(TAG) || !wanted(action) {
+                    continue;
+                }
+                if found.iter().any(|f| f.key == key && f.action == reached) {
+                    continue;
+                }
+                found.push(Found {
+                    key: key.clone(),
+                    start: binding.id.clone(),
+                    action: reached,
+                });
+            }
+        }
+    }
+    found
+}
+
+/// Delete of a Logical Device control (09 S26): every `Map to Logical Device` box a hardware
+/// start reaches that writes this control (the one its uid names) is deleted with its
+/// connections; the boxes after it stay (16 S9). The caller makes it one step ([`ProfileModel::
+/// record_step`], or the page's `edit_step`).
+pub(crate) fn detach_logical_links(
+    model: &mut ProfileModel,
+    kind: InputType,
+    id: i64,
+    uids: Uids<'_>,
+) -> Result<(), Refusal> {
+    let mut doomed: Vec<String> = linked(model, &|a| named_control(a, uids) == Some((kind, id)))
+        .into_iter()
+        .map(|f| f.action)
         .collect();
-    out
+    doomed.sort();
+    doomed.dedup();
+    if doomed.is_empty() {
+        return Ok(());
+    }
+    let doomed: Vec<&str> = doomed.iter().map(String::as_str).collect();
+    model.delete_boxes(&doomed, &[])
+}
+
+/// The input and OSC uid a record names (`uuid.UUID(guid)`); `None` for a bad guid, type or id.
+fn record_key(record: &Value) -> Option<(ProfileKey, Option<String>)> {
+    let guid = record["guid"]
+        .as_str()
+        .map_or_else(|| record["guid"].to_string(), str::to_owned);
+    if !is_uuid(&guid) {
+        return None;
+    }
+    let kind = type_of_value(&record["src_type"])?;
+    let id = match &record["src_id"] {
+        Value::Array(pair) => {
+            let scan = pair.first()?.as_i64()?;
+            let ext = pair.get(1).and_then(Value::as_bool).unwrap_or(false);
+            i64::from(ext) << 8 | scan
+        }
+        other => other.as_i64()?,
+    };
+    let osc_uid = if is_osc(&guid) {
+        record["osc_uid"]
+            .as_str()
+            .filter(|u| !u.is_empty())
+            .map(str::to_owned)
+    } else {
+        None
+    };
+    let mode = record["mode"]
+        .as_str()
+        .map_or_else(|| record["mode"].to_string(), str::to_owned);
+    Some((ProfileKey::new(&guid, kind, id, &mode), osc_uid))
+}
+
+/// The Logical Device control a record writes.
+fn record_control(record: &Value) -> Option<(InputType, i64)> {
+    Some((
+        type_of_value(&record["logical_type"])?,
+        record["logical_id"].as_i64()?,
+    ))
+}
+
+/// The settings of a new link's box: the record's control (its uid from `uid_of`) and its axis or
+/// button settings, with the label and activation mode the box was made with.
+fn link_settings(
+    created: &Element,
+    record: &Value,
+    (kind, id): (InputType, i64),
+    uids: Uids<'_>,
+) -> Element {
+    let mut node = Element::new("action");
+    node.set_attribute("type", TAG);
+    let prop = gremlin_core::profile_model::actions::property;
+    let mut push = |p: Element| node.children.push(Node::Element(p));
+    push(prop("int", "logical-input-id", &id.to_string()));
+    push(prop("input_type", "logical-input-type", kind.name()));
+    let uid = uids
+        .iter()
+        .find(|(k, i, _)| *k == kind && *i == id)
+        .map(|(_, _, uid)| uid.clone());
+    if let Some(uid) = uid {
+        push(prop("string", "logical-input-uid", &uid));
+    }
+    if kind == InputType::JoystickAxis {
+        let mode = record["axis_mode"].as_str().unwrap_or("absolute");
+        let scale = record.get("scale").and_then(Value::as_f64).unwrap_or(1.0);
+        push(prop(
+            "axis_mode",
+            "axis-mode",
+            &gremlin_core::pytext::lower(mode),
+        ));
+        push(prop("float", "axis-scaling", &float_repr(scale)));
+    }
+    if kind == InputType::JoystickButton {
+        let invert = record
+            .get("invert")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        push(prop("bool", "button-inverted", py_bool(invert)));
+    }
+    for name in ["action-label", "activation-mode"] {
+        if let Some(p) = created.elements().find(|p| {
+            p.tag == "property" && p.child("name").and_then(Element::text).as_deref() == Some(name)
+        }) {
+            push(p.clone());
+        }
+    }
+    node
+}
+
+/// Assign Hardware (16 S134): for each record, a Map to Logical Device box connected from the
+/// hardware control's first start after that start's other connections, the start made when the
+/// control has none; a control already linked in the record's mode is left as it is. A record
+/// that names no input or control is skipped. `env` was read before the profile's lock (R7);
+/// `uids` are the Logical Device's controls with their uids, read before the lock. Makes no step: the caller's `edit_step` does.
+pub(crate) fn add_logical_links(
+    model: &mut ProfileModel,
+    records: &[Value],
+    env: &CreateEnv,
+    uids: Uids<'_>,
+) -> Result<(), Refusal> {
+    let editor = installed();
+    for record in records {
+        let (Some((key, osc_uid)), Some(control)) = (record_key(record), record_control(record))
+        else {
+            continue;
+        };
+        let wanted = |a: &Element| named_control(a, uids) == Some(control);
+        if linked(model, &wanted).iter().any(|f| f.key == key) {
+            continue;
+        }
+        // An OSC input takes its uid at once.
+        model.get_or_create_input(&key);
+        if let Some(uid) = osc_uid {
+            model.set_input_osc_uid(&key, &uid);
+        }
+        let start = match model.starts_of(&key).into_iter().next() {
+            Some(start) => start,
+            None => model.add_start(&key, key.input_type)?,
+        };
+        let (made, _) = model.add_box_after(&start, OUT, TAG, env)?;
+        let created = model
+            .action(&made)
+            .cloned()
+            .unwrap_or_else(|| Element::new("action"));
+        model.set_box_settings(&made, &link_settings(&created, record, control, uids))?;
+        if let Some(editor) = &editor {
+            editor.start_new_box(model, &made);
+        }
+    }
+    Ok(())
+}
+
+/// Assign Hardware turned off: for each record, the box of its link and its connections go, the
+/// boxes after it stay (16 S9). Of several links from the input to the control, the last one of
+/// the first start that has one. A record with no such link is skipped. The control is matched
+/// by the one its box's uid names. Makes no step.
+pub(crate) fn remove_logical_links(
+    model: &mut ProfileModel,
+    records: &[Value],
+    uids: Uids<'_>,
+) -> Result<(), Refusal> {
+    for record in records {
+        let (Some((key, _)), Some(control)) = (record_key(record), record_control(record)) else {
+            continue;
+        };
+        let mut mine = linked(model, &|a| named_control(a, uids) == Some(control));
+        mine.retain(|f| f.key == key);
+        let Some(start) = mine.first().map(|f| f.start.clone()) else {
+            continue;
+        };
+        let Some(last) = mine.iter().rev().find(|f| f.start == start) else {
+            continue;
+        };
+        model.delete_boxes(&[last.action.as_str()], &[])?;
+    }
+    Ok(())
 }
 
 /// The profile's links, for the Logical Device page.
@@ -201,14 +401,9 @@ impl ProfileLinks {
         }
     }
 
-    /// The control a link's action writes, as the XML reader resolved it.
+    /// The control a link's box writes, as the XML reader resolved it.
     fn state(&self, action: &Element) -> Option<LinkState> {
-        let saved_id: i64 = property_text(action, "logical-input-id")?
-            .trim()
-            .parse()
-            .ok()?;
-        let saved_type =
-            InputType::from_name(&property_text(action, "logical-input-type")?).ok()?;
+        let (saved_type, saved_id) = saved_control(action)?;
         let uid = property_text(action, "logical-input-uid").unwrap_or_default();
         let (ident, _) = self
             .rows
@@ -235,41 +430,12 @@ impl ProfileLinks {
         Some(state)
     }
 
-    /// Every input but the Logical Device's own, each binding, each
-    /// `Map to Logical Device` in its Root that writes this control.
+    /// Every `Map to Logical Device` box a hardware input's start reaches that writes this control.
     fn find(&self, model: &ProfileModel, kind: InputType, id: i64) -> Vec<Found> {
-        let logical = normalize_uuid(gremlin_core::event::UUID_LOGICAL_DEVICE);
-        let mut found = Vec::new();
-        for input in model.inputs() {
-            if normalize_uuid(&input.device_id) == logical {
-                continue;
-            }
-            let key = ProfileKey::of(input);
-            for binding in &input.bindings {
-                let Some(kids) = model.container(&binding.root_action, ROOT_LIST) else {
-                    continue;
-                };
-                for kid in kids {
-                    let Some(action) = model.action(&kid) else {
-                        continue;
-                    };
-                    if action.attribute("type") != Some(TAG) {
-                        continue;
-                    }
-                    if self
-                        .state(action)
-                        .is_some_and(|s| s.kind == kind && s.id == id)
-                    {
-                        found.push(Found {
-                            key: key.clone(),
-                            root: binding.root_action.clone(),
-                            action: kid,
-                        });
-                    }
-                }
-            }
-        }
-        found
+        linked(model, &|action| {
+            self.state(action)
+                .is_some_and(|s| s.kind == kind && s.id == id)
+        })
     }
 
     fn src_id(key: &ProfileKey) -> SrcId {
@@ -280,11 +446,9 @@ impl ProfileLinks {
         }
     }
 
-    /// Makes the link record for (item, action, op, binding) and passes it out.
+    /// The link record of one writer for the page (`op` "remove" is what Remove takes).
     fn record(&self, model: &ProfileModel, found: &Found, op: &str) -> Value {
         let mut out = Map::new();
-        let action = model.action(&found.action);
-        let state = action.and_then(|a| self.state(a));
         let key = &found.key;
         out.insert("op".into(), json!(op));
         out.insert("guid".into(), json!(normalize_uuid(&key.device_id)));
@@ -297,7 +461,7 @@ impl ProfileLinks {
             },
         );
         out.insert("mode".into(), json!(key.mode));
-        if let Some(s) = &state {
+        if let Some(s) = model.action(&found.action).and_then(|a| self.state(a)) {
             out.insert("logical_type".into(), json!(type_value(s.kind)));
             out.insert("logical_id".into(), json!(s.id));
             out.insert("axis_mode".into(), json!(s.axis_mode));
@@ -305,326 +469,15 @@ impl ProfileLinks {
             out.insert("scale".into(), json!(scale));
             out.insert("invert".into(), json!(s.inverted));
         }
-        let input = model.input(key);
         if is_osc(&key.device_id) {
-            let uid = input
+            let uid = model
+                .input(key)
                 .and_then(|i| i.osc_uid.clone())
                 .filter(|u| !u.is_empty())
                 .or_else(|| self.osc.uid_of(key.input_type, key.input_id));
             out.insert("osc_uid".into(), json!(uid));
         }
-        let place = input.and_then(|i| {
-            i.bindings
-                .iter()
-                .position(|b| b.root_action == found.root)
-                .map(|n| (n, &i.bindings[n]))
-        });
-        if let (Some((index, binding)), Some(kids)) =
-            (place, model.container(&found.root, ROOT_LIST))
-        {
-            out.insert("binding_index".into(), json!(index));
-            out.insert(
-                "behavior".into(),
-                json!(type_value(kind_of_text(&binding.behavior))),
-            );
-            out.insert("alone".into(), json!(kids.len() == 1));
-            out.insert(
-                "child_index".into(),
-                json!(kids
-                    .iter()
-                    .position(|k| *k == found.action)
-                    .unwrap_or(kids.len())),
-            );
-            if let Some(button) = &binding.virtual_button {
-                out.insert(
-                    "virtual_button".into(),
-                    json!(et_tostring(&compact(button))),
-                );
-            }
-            if let Some(action) = action {
-                out.insert("action".into(), json!(self.action_text(model, action)));
-            }
-        }
         Value::Object(out)
-    }
-
-    /// `ElementTree.tostring(action.to_xml(True))`.
-    fn action_text(&self, model: &ProfileModel, action: &Element) -> String {
-        match self.written(model, action) {
-            Some(node) => et_tostring(&node),
-            None => et_tostring(&compact(action)),
-        }
-    }
-
-    /// The XML the action writes as it loads (`ActionRules::write`); `None`: no rules
-    /// or the action couldn't load.
-    fn written(&self, model: &ProfileModel, action: &Element) -> Option<Element> {
-        let rules = model.rules()?;
-        let has = |id: &str| model.action(id).is_some();
-        let env = RowsEnv(&self.rows);
-        let ctx = WriteCtx {
-            has_action: &has,
-            env: &env,
-        };
-        match rules.write(&compact(action), &ctx) {
-            Written::Node(node) => Some(node),
-            _ => None,
-        }
-    }
-
-    /// Takes one link's action out of its Root; the Root's binding goes too when that was its
-    /// last action (`detach_links` / `remove_link`).
-    fn take_out(model: &mut ProfileModel, key: &ProfileKey, root: &str, index: usize) {
-        let Ok(child) = model.remove_action(root, ROOT_LIST, index) else {
-            return;
-        };
-        model.release(&[child]);
-        if model
-            .container(root, ROOT_LIST)
-            .is_some_and(|kids| kids.is_empty())
-        {
-            let place = model
-                .input(key)
-                .and_then(|i| i.bindings.iter().position(|b| b.root_action == root));
-            if let Some(place) = place {
-                let _ = model.remove_binding(key, place);
-            }
-            model.release(&[root.to_owned()]);
-        }
-    }
-
-    /// The input a record names (`uuid.UUID(guid)`, the OSC input by its uid); `None` where
-    /// the lookup failed.
-    fn record_key(&self, record: &Value) -> Option<(ProfileKey, Option<String>)> {
-        let guid = record["guid"]
-            .as_str()
-            .map_or_else(|| record["guid"].to_string(), str::to_owned);
-        if !is_uuid(&guid) {
-            return None;
-        }
-        let mut kind = type_of_value(&record["src_type"])?;
-        let mut id = match &record["src_id"] {
-            Value::Array(pair) => {
-                let scan = pair.first()?.as_i64()?;
-                let ext = pair.get(1).and_then(Value::as_bool).unwrap_or(false);
-                i64::from(ext) << 8 | scan
-            }
-            other => other.as_i64()?,
-        };
-        let mut osc_uid = None;
-        if is_osc(&guid) {
-            let uid = record["osc_uid"].as_str().filter(|u| !u.is_empty());
-            let (k, i, u) = self.osc.resolve(uid, kind, id)?;
-            (kind, id, osc_uid) = (k, i, Some(u));
-        }
-        let mode = record["mode"]
-            .as_str()
-            .map_or_else(|| record["mode"].to_string(), str::to_owned);
-        Some((ProfileKey::new(&guid, kind, id, &mode), osc_uid))
-    }
-
-    /// The new link's action: the record's own XML under the new id when it has one and it
-    /// loads, else the created action set to the record's control and settings.
-    fn link_action(
-        &self,
-        model: &ProfileModel,
-        created: &Element,
-        record: &Value,
-        kind: InputType,
-        id: i64,
-    ) -> Element {
-        let id_text = created.attribute("id").unwrap_or_default().to_owned();
-        if let Some(text) = record["action"].as_str().filter(|t| !t.is_empty()) {
-            if let Ok(mut node) = parse_element(text) {
-                node.set_attribute("id", &id_text);
-                if let Some(written) = self.written(model, &node) {
-                    return written;
-                }
-            }
-        }
-        let mut node = Element::new("action");
-        node.set_attribute("id", &id_text);
-        node.set_attribute("type", TAG);
-        let prop = gremlin_core::profile_model::actions::property;
-        node.children.push(Node::Element(prop(
-            "int",
-            "logical-input-id",
-            &id.to_string(),
-        )));
-        node.children.push(Node::Element(prop(
-            "input_type",
-            "logical-input-type",
-            kind.name(),
-        )));
-        if let Some(uid) = self.rows.uid_of(kind, id) {
-            node.children
-                .push(Node::Element(prop("string", "logical-input-uid", &uid)));
-        }
-        if kind == InputType::JoystickAxis {
-            let mode = record["axis_mode"].as_str().unwrap_or("absolute");
-            let scale = record.get("scale").and_then(Value::as_f64).unwrap_or(1.0);
-            node.children.push(Node::Element(prop(
-                "axis_mode",
-                "axis-mode",
-                &gremlin_core::pytext::lower(mode),
-            )));
-            node.children.push(Node::Element(prop(
-                "float",
-                "axis-scaling",
-                &float_repr(scale),
-            )));
-        }
-        if kind == InputType::JoystickButton {
-            let invert = record
-                .get("invert")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            node.children.push(Node::Element(prop(
-                "bool",
-                "button-inverted",
-                py_bool(invert),
-            )));
-        }
-        // The label and activation mode the new action was made with.
-        for name in ["action-label", "activation-mode"] {
-            if let Some(p) = created.elements().find(|p| {
-                p.tag == "property"
-                    && p.child("name").and_then(Element::text).as_deref() == Some(name)
-            }) {
-                node.children.push(Node::Element(p.clone()));
-            }
-        }
-        node
-    }
-
-    fn add(&self, model: &mut ProfileModel, record: &Value) -> bool {
-        // An OSC input takes its uid at once.
-        let Some((key, osc_uid)) = self.record_key(record) else {
-            return false;
-        };
-        let src_type = key.input_type;
-        model.get_or_create_input(&key);
-        if let Some(uid) = osc_uid.filter(|u| !u.is_empty()) {
-            model.set_input_osc_uid(&key, &uid);
-        }
-        let Some(logical_type) = type_of_value(&record["logical_type"]) else {
-            return false;
-        };
-        let Some(logical_id) = record["logical_id"].as_i64() else {
-            return false;
-        };
-        if self
-            .find(model, logical_type, logical_id)
-            .iter()
-            .any(|f| f.key == key)
-        {
-            return false;
-        }
-        let index = record["binding_index"].as_i64();
-        let mut behavior = type_of_value(&record["behavior"]).unwrap_or(src_type);
-        let virtual_button = record["virtual_button"]
-            .as_str()
-            .filter(|_| {
-                behavior == InputType::JoystickButton
-                    && matches!(src_type, InputType::JoystickAxis | InputType::JoystickHat)
-            })
-            .and_then(|text| parse_element(text).ok());
-        if behavior != src_type && virtual_button.is_none() {
-            behavior = src_type;
-        }
-        let bindings: Vec<Binding> = model
-            .input(&key)
-            .map(|i| i.bindings.clone())
-            .unwrap_or_default();
-        let alone = record["alone"].as_bool().unwrap_or(false);
-        let existing = index
-            .and_then(|i| usize::try_from(i).ok())
-            .filter(|i| !alone && *i < bindings.len())
-            .filter(|i| kind_of_text(&bindings[*i].behavior) == behavior)
-            .map(|i| bindings[i].root_action.clone());
-        let Some(made) = model.create_action(
-            TAG,
-            behavior,
-            Some(&ItemRef::Input(key.clone())),
-            true,
-            &CreateEnv::default(),
-        ) else {
-            return false;
-        };
-        let Some(created) = model.action(&made).cloned() else {
-            return false;
-        };
-        let action = self.link_action(model, &created, record, logical_type, logical_id);
-        model.add_action(action);
-        match existing {
-            Some(root) => {
-                let kids = model.container(&root, ROOT_LIST).unwrap_or_default();
-                let at = record["child_index"].as_i64().map_or(kids.len(), |i| {
-                    usize::try_from(i.max(0)).unwrap_or(0).min(kids.len())
-                });
-                let _ = model.insert_action(&root, ROOT_LIST, Some(at), &made);
-            }
-            None => {
-                let root = model.add_binding(&key);
-                let count = model.input(&key).map_or(0, |i| i.bindings.len());
-                let last = count.saturating_sub(1);
-                let _ = model.remove_binding(&key, last);
-                let place =
-                    index.map_or(last, |i| usize::try_from(i.max(0)).unwrap_or(0).min(last));
-                let _ = model.insert_binding(
-                    &key,
-                    place,
-                    Binding {
-                        root_action: root.clone(),
-                        behavior: behavior.name().to_owned(),
-                        virtual_button,
-                    },
-                );
-                let _ = model.insert_action(&root, ROOT_LIST, None, &made);
-            }
-        }
-        true
-    }
-
-    fn remove(&self, model: &mut ProfileModel, record: &Value) -> bool {
-        let Some((key, _)) = self.record_key(record) else {
-            return false;
-        };
-        let Some(input) = model.input(&key) else {
-            return false;
-        };
-        let (Some(logical_type), Some(logical_id)) = (
-            type_of_value(&record["logical_type"]),
-            record["logical_id"].as_i64(),
-        ) else {
-            return false;
-        };
-        let roots: Vec<String> = input
-            .bindings
-            .iter()
-            .map(|b| b.root_action.clone())
-            .collect();
-        for root in roots {
-            let Some(kids) = model.container(&root, ROOT_LIST) else {
-                continue;
-            };
-            for index in (0..kids.len()).rev() {
-                let Some(action) = model.action(&kids[index]) else {
-                    continue;
-                };
-                if action.attribute("type") != Some(TAG) {
-                    continue;
-                }
-                if self
-                    .state(action)
-                    .is_some_and(|s| s.kind == logical_type && s.id == logical_id)
-                {
-                    Self::take_out(model, &key, &root, index);
-                    return true;
-                }
-            }
-        }
-        false
     }
 
     /// The action, else `None` (a GremlinError logged for an id the
@@ -667,7 +520,7 @@ impl LogicalLinks for ProfileLinks {
                 return Vec::new();
             };
             let found = self.find(model, kind, id);
-            let rows = found
+            let rows: Vec<LinkSource> = found
                 .iter()
                 .enumerate()
                 .filter_map(|(handle, f)| {
@@ -701,37 +554,6 @@ impl LogicalLinks for ProfileLinks {
         };
         with(&*self.profile, |model| {
             model.map_or(Value::Null, |m| self.record(m, &found, op))
-        })
-    }
-
-    fn add_link(&mut self, record: &Value) -> bool {
-        with(&*self.profile, |model| {
-            model.is_some_and(|m| self.add(m, record))
-        })
-    }
-
-    fn remove_link(&mut self, record: &Value) -> bool {
-        with(&*self.profile, |model| {
-            model.is_some_and(|m| self.remove(m, record))
-        })
-    }
-
-    fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value> {
-        with(&*self.profile, |model| {
-            let Some(model) = model else {
-                return Vec::new();
-            };
-            let mut records = Vec::new();
-            for found in self.find(model, kind, id) {
-                records.push(self.record(model, &found, "remove"));
-                let Some(kids) = model.container(&found.root, ROOT_LIST) else {
-                    continue;
-                };
-                if let Some(index) = kids.iter().position(|k| *k == found.action) {
-                    Self::take_out(model, &found.key, &found.root, index);
-                }
-            }
-            records
         })
     }
 

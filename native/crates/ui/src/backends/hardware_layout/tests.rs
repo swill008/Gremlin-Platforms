@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::backends::held_test_files::{pairs, pairs_json, pending_json, MemFiles};
 use crate::backends::test_support::{hub, NoFacts};
-use crate::binding_pages::control_layout::{ControlLayout, PageError};
+use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::hardware_layout::HardwarePage;
 use crate::binding_pages::random_walk::{exact, run_all};
 use crate::binding_pages::testkit::{FakePage, Log};
@@ -84,9 +84,6 @@ impl HardwareNotes for NoNotes {
     fn sequence_leaves(&self, _: &InputKey, _: usize) -> Vec<Leaf> {
         Vec::new()
     }
-    fn sequence_is_simple(&self, _: Option<&InputKey>, _: usize) -> bool {
-        true
-    }
 }
 
 impl FollowsDevice for FakePage {
@@ -119,6 +116,7 @@ fn world(devices: &Value) -> World {
             offline: Rc::clone(&offline),
         }),
         hub: Arc::clone(&hub),
+        redraw: crate::binding_pages::page_restore::RedrawNotice::new(),
     };
     World {
         files,
@@ -315,13 +313,12 @@ fn the_page_says_its_signals_and_announces_an_input_through_the_hub() {
             }
         }),
     );
-    b.hardware_event(&HardwareEvent::PaneChanged);
     b.hardware_event(&HardwareEvent::FiltersChanged);
     b.hardware_event(&HardwareEvent::DeviceChanged);
-    assert_eq!(queue.len(), 3);
+    assert_eq!(queue.len(), 2);
     b.hardware_event(&HardwareEvent::InputItemChanged(7));
     b.hardware_event(&HardwareEvent::InputItemChanged(2));
-    assert_eq!(queue.len(), 5, "each announcement waits as a page signal");
+    assert_eq!(queue.len(), 4, "each announcement waits as a page signal");
     assert!(
         heard.lock().unwrap().is_empty(),
         "nothing is sent until the model asks"
@@ -335,27 +332,6 @@ fn the_page_says_its_signals_and_announces_an_input_through_the_hub() {
     assert_eq!(b.plain_name("axis", 1), "X Axis");
     assert_eq!(b.plain_name("hat", 2), "Hat 2");
     assert_eq!(b.plain_name("button", 5), "Button 5");
-}
-
-#[test]
-fn the_sensitivity_edit_runs_inside_apply_edit_and_its_raise_is_the_edit_s() {
-    let golden = golden();
-    let w = world(&golden["devices"]);
-    let b = backend(&w, plain_profile());
-    assert!(b.run_edit().is_ok(), "no edit set: nothing runs");
-    let ran = Rc::new(AtomicUsize::new(0));
-    let r = Rc::clone(&ran);
-    b.set_pending_edit(Some(Rc::new(move || {
-        if r.fetch_add(1, Ordering::SeqCst) == 0 {
-            Ok(())
-        } else {
-            Err(PageError::Refused("no".into()))
-        }
-    })));
-    assert!(b.run_edit().is_ok());
-    // It stays set, as the old program's `pending_edit` did.
-    assert_eq!(b.run_edit().unwrap_err(), PageError::Refused("no".into()));
-    assert_eq!(ran.load(Ordering::SeqCst), 2);
 }
 
 #[test]
@@ -486,15 +462,10 @@ mod notes_over_the_profile {
                 let want = binding_summary::binding_leaves(&facts, &direct, item, index).unwrap();
                 leaves_seen += want.len();
                 assert_eq!(notes.sequence_leaves(&real, index), want);
-                assert_eq!(
-                    notes.sequence_is_simple(Some(&real), index),
-                    binding_summary::sequence_is_simple(&direct, item, index as i64)
-                );
             }
-            // Past the last binding: the old program's out-of-range error, logged, nothing answered; simple.
+            // Past the last binding: the old program's out-of-range error, logged, nothing answered.
             let past = item.bindings.len();
             assert!(notes.sequence_leaves(&real, past).is_empty());
-            assert!(notes.sequence_is_simple(Some(&real), past));
         }
         assert!(leaves_seen > 20, "{leaves_seen}");
         assert!(crate::test_log::lines()
@@ -518,8 +489,6 @@ mod notes_over_the_profile {
             let notes = ProfileNotes::new(profile, Rc::new(NoFacts));
             assert_eq!(notes.item_note(Some(&key), None), "");
             assert_eq!(notes.item_note(None, None), "");
-            assert!(notes.sequence_is_simple(Some(&key), 0));
-            assert!(notes.sequence_is_simple(None, 3));
             assert!(notes.sequence_leaves(&key, 0).is_empty());
         }
     }
@@ -826,7 +795,7 @@ mod over_the_real_profile {
         (tw, m)
     }
 
-    /// Gripe 86 with 112: the page's own Undo steps agree with Undo and Redo in Manage Modes. A
+    /// Gripe 86 with 112: the one Undo list's steps agree with Undo and Redo in Manage Modes. A
     /// step puts its binding back in the mode as it is called then, its Change Mode actions
     /// name modes that exist, and a deleted mode takes the steps with it.
     #[test]
@@ -846,9 +815,9 @@ mod over_the_real_profile {
         };
         let start = (bound(1, "Default").unwrap(), bound(3, "Combat").unwrap());
         assert!(start.0.contains("<value>Combat</value>"));
-        assert!(m.delete_action("parent:button:1", 0).unwrap());
+        assert!(m.delete_actions("parent:button:1").unwrap());
         m.set_mode("Combat");
-        assert!(m.delete_action("parent:button:3", 0).unwrap());
+        assert!(m.delete_actions("parent:button:3").unwrap());
         assert_eq!((bound(1, "Default"), bound(3, "Combat")), (None, None));
 
         tell_page(
@@ -893,7 +862,7 @@ mod over_the_real_profile {
         tell_page(&mut m, Manage.undo(&port));
         assert!(bound(3, "Fight").is_some());
         m.set_mode("Fight");
-        assert!(m.delete_action("parent:button:3", 0).unwrap());
+        assert!(m.delete_actions("parent:button:3").unwrap());
         m.undo().unwrap();
         assert!(m.can_redo());
         tell_page(&mut m, Manage.redo(&port));
@@ -921,4 +890,33 @@ mod over_the_real_profile {
         );
         assert!(counts.steps >= crate::binding_pages::random_walk::STEPS);
     }
+}
+
+/// B1: an Undo or Redo of a page step lands in the device's held layout through the backend's
+/// restore, with no page loaded, and the redraw notice goes out once. Fails on the code before
+/// the follow-up: only a page registered a restore, so an unloaded page's step was lost.
+#[test]
+fn the_backend_puts_a_page_step_back_into_the_held_layout_with_no_page() {
+    let golden = golden();
+    let w = world(&golden["devices"]);
+    let notice = crate::binding_pages::page_restore::RedrawNotice::new();
+    let told = Arc::new(AtomicUsize::new(0));
+    let count = Arc::clone(&told);
+    notice.listen(Arc::new(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    }));
+    let mut restore = restore_maker(Arc::clone(&w.parts.held), notice)();
+    restore(&json!({
+        "guid": DEV,
+        "device_name": "Stick",
+        "layout": {"groups": ["Grip"], "order": ["button:1"], "group_of": {"button:1": "Grip"}},
+        "names": {"button:1": "Fire"},
+    }));
+    let held = w
+        .parts
+        .held
+        .pending_layout(DEV)
+        .expect("the layout was held");
+    assert_eq!(held.names, [("button:1".to_owned(), "Fire".to_owned())]);
+    assert_eq!(told.load(Ordering::SeqCst), 1, "the notice went out once");
 }

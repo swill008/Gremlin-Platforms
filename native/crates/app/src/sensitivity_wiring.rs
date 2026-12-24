@@ -165,6 +165,18 @@ impl LayoutWorld for AppSensitivityWorld {
     fn actions_changed(&self) {
         self.layout.actions_changed();
     }
+
+    fn active_mode(&self) -> String {
+        self.layout.active_mode()
+    }
+
+    fn paused(&self) -> bool {
+        self.layout.paused()
+    }
+
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        self.layout.logical_uids()
+    }
 }
 
 impl SensitivityWorld for AppSensitivityWorld {

@@ -370,6 +370,7 @@ impl Rig {
             env: env.clone(),
             clock: clock.clone(),
             clipboard: clipboard.clone(),
+            redraw: crate::binding_pages::page_restore::RedrawNotice::new(),
         };
         let queue = EventQueue::new();
         let notices: Notices = Rc::default();
@@ -947,4 +948,38 @@ fn the_page_edits_without_a_row_give_nothing_and_do_not_panic() {
             .update_settings("nope", &json!({"mode": "axis"}))
             != "x"
     );
+}
+
+/// B1: an Undo or Redo of an OSC page step lands in OSC's owners through the backend's restore,
+/// with no page loaded, and the redraw notice goes out once. Fails on the code before the
+/// follow-up: only a page registered a restore, so an unloaded page's step was lost.
+#[test]
+fn the_backend_puts_a_page_step_back_into_osc_s_owners_with_no_page() {
+    let rig = Rig::walking();
+    let device = Arc::clone(rig.backend.device());
+    let uid = rig.backend.inputs()[0].uid.clone();
+    let notice = crate::binding_pages::page_restore::RedrawNotice::new();
+    let told = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = Arc::clone(&told);
+    notice.listen(Arc::new(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    }));
+    let mut restore = restore_maker(device, Arc::clone(&rig.files), notice)();
+    restore(&json!({
+        "rows": rig.backend.rows_dict(),
+        "feedback": Value::Array(rig.backend.stored_feedback()),
+        "groups": ["Pads"],
+        "order": [uid],
+        "group_of": {uid.clone(): "Pads"},
+        "names": {uid.clone(): "Mine"},
+    }));
+    let (layout, names) = rig.backend.layout();
+    let key = format!("osc:{uid}");
+    assert!(layout.groups.contains(&"Pads".to_owned()), "{layout:?}");
+    assert!(
+        layout.group_of.contains(&(key.clone(), "Pads".to_owned())),
+        "{layout:?}"
+    );
+    assert!(names.contains(&(key, "Mine".to_owned())), "{names:?}");
+    assert_eq!(told.load(Ordering::SeqCst), 1, "the notice went out once");
 }

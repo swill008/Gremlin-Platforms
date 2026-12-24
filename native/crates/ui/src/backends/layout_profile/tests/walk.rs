@@ -3,9 +3,9 @@
 //! Journey j11 on Rust over the real profile: the seeded random walks of the pages
 //! (`binding_pages/random_walk.rs`) with the shared engine ([`ControlLayout`]) over a page
 //! whose profile questions are [`RustLayoutProfile`] on a real [`ProfileModel`], not a fake.
-//! Every step checks the rows are consistent and Undo / Redo give the state back, so a
-//! snapshot, restore, draft or removal that differs from the old program's shows here as a row or
-//! store that does not come back.
+//! Every step checks the rows are consistent and Undo / Redo give the state back (the one Undo
+//! list of the model, 16 S88-S91), so an edit step or removal that is not put back whole shows
+//! here as a row or store that does not come back.
 
 use std::cell::RefCell;
 
@@ -73,20 +73,16 @@ fn random_walk_over_the_real_profile() {
             let name = format!("{} {id}", kind.name());
             m.apply(&format!("Add {name}"), |page| {
                 page.items.push(item(kind, id, &name));
-                Ok(vec![])
+                Ok(())
             })
             .map(|_| ())
         },
         crate::binding_pages::random_walk::exact,
     );
     assert!(counts.steps >= crate::binding_pages::random_walk::STEPS);
-    // The seeds reached the profile: actions were added and deleted, and inputs removed.
-    for op in [
-        "action_ok",
-        "action_discard",
-        "delete_action",
-        "delete_input",
-    ] {
+    // The seeds reached the profile: actions were inserted from the rows' menu and inputs removed
+    // (the pane's `action_ok`, `action_discard` and `delete_action` are gone with the pane).
+    for op in ["insert", "delete_input"] {
         assert!(
             counts.by_op.get(op).copied().unwrap_or(0) > 0,
             "no {op} in {counts:?}"

@@ -13,7 +13,6 @@ use serde_json::{json, Value};
 
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::{CreateEnv, ProfileModel};
 use gremlin_core::profile_xml::Element;
 use gremlin_ui_shim::app_ffi::app_shim;
@@ -22,7 +21,6 @@ use super::side::SensitivityQt;
 use super::tests::FakeWorld;
 use crate::action_editor_backend::{self as backend, EditorWorld, RustEditorBackend};
 use crate::editor_error::EditorError;
-use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::fake::FakePort;
 use crate::profile_qml_model::qml_check;
 use crate::sensitivity_backend::{self, SensitivityBackend};
@@ -40,9 +38,6 @@ impl EditorWorld for World {
     fn action_priorities(&self) -> Value {
         Value::Array(Vec::new())
     }
-    fn actions_for(&self, _behavior: InputType) -> Vec<(String, String)> {
-        Vec::new()
-    }
     fn plugin_file(&self, relative: &str) -> String {
         format!("core_plugins:{relative}")
     }
@@ -52,7 +47,7 @@ impl EditorWorld for World {
     fn create_env(&self, _behavior: InputType) -> CreateEnv {
         CreateEnv::default()
     }
-    fn start_new(&self, _m: &mut ProfileModel, _tag: &str, _action: &str, _item: &ItemRef) {}
+    fn start_new(&self, _m: &mut ProfileModel, _tag: &str, _action: &str) {}
     fn action_feedback(&self, _model: &ProfileModel, _action: &Element) -> Vec<Value> {
         Vec::new()
     }
@@ -61,10 +56,6 @@ impl EditorWorld for World {
         false
     }
     fn later(&self, _name: &str, _arg: i64) {}
-    fn binding_redrawn(&self, _at: &BindingAt) {}
-    fn editor_objects(&self, _at: &BindingAt, _nodes: &[usize]) -> Vec<u64> {
-        Vec::new()
-    }
 }
 
 /// The backend the model calls: the Qt calls are `SensitivityQt`'s, everything else reads as

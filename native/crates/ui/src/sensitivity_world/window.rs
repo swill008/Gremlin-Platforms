@@ -12,7 +12,6 @@ use serde_json::Value;
 
 use super::side::{QtPage, SensitivityQt};
 use crate::action_editor_host::Handle;
-use crate::backends::hardware_layout::{set_page_pending_edit, PendingEdit};
 use crate::backends::sensitivity::{EditorViews, SensitivityPage, SensitivityRust};
 use crate::editor_error::EditorError;
 use crate::sensitivity_backend::SensitivityBackend;
@@ -56,30 +55,8 @@ impl SensitivityPage for QtPage {
         QtPage::ordered_items(self)
     }
 
-    fn can_delete(&self, key: &str) -> bool {
-        QtPage::can_delete(self, key)
-    }
-
-    fn pane_dirty(&self) -> bool {
-        QtPage::pane_dirty(self)
-    }
-
-    fn end_pane(&self) {
-        QtPage::end_pane(self);
-    }
-
-    fn apply_edit(&self, key: &str, label: &str) -> bool {
-        QtPage::apply_edit(self, key, label)
-    }
-
     fn device_name(&self) -> String {
         QtPage::device_name(self)
-    }
-
-    /// `backend.pending_edit = edit` of the page model's own backend (the model's address
-    /// the window got in `set_layout`).
-    fn set_pending_edit(&self, edit: Option<PendingEdit>) {
-        set_page_pending_edit(self.address(), edit);
     }
 }
 

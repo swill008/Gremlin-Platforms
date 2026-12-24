@@ -23,11 +23,17 @@ use crate::profile_host::ProfileHost;
 pub struct AppLayoutWorld {
     host: Arc<ProfileHost>,
     names: Option<Arc<AppInputNames>>,
+    /// The Logical Device's rows, for its controls' uids.
+    logical: Option<Arc<gremlin_core::logical_device::LogicalDeviceRows>>,
 }
 
 impl AppLayoutWorld {
     pub fn new(host: Arc<ProfileHost>) -> Self {
-        Self { host, names: None }
+        Self {
+            host,
+            names: None,
+            logical: None,
+        }
     }
 
     /// The names a stick gives its inputs (`DeviceDatabase().get_mapping_by_uuid(...)`); the
@@ -36,11 +42,25 @@ impl AppLayoutWorld {
         self.names = Some(names);
         self
     }
+
+    /// The Logical Device's rows: Assign Hardware names a control by its uid.
+    pub(crate) fn with_logical_rows(
+        mut self,
+        rows: Arc<gremlin_core::logical_device::LogicalDeviceRows>,
+    ) -> Self {
+        self.logical = Some(rows);
+        self
+    }
 }
 
 impl OpenProfile for AppLayoutWorld {
     fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
         self.host.with_open(|model| f(Some(model)));
+    }
+
+    /// R6: the pages and the editor follow every change, once the lock is let go.
+    fn announce(&self) {
+        OpenProfile::announce(self.host.as_ref());
     }
 }
 
@@ -66,6 +86,24 @@ impl LayoutWorld for AppLayoutWorld {
 
     fn actions_changed(&self) {
         self.host.send_notice(Notice::Plain(Topic::ActionsChanged));
+    }
+
+    fn active_mode(&self) -> String {
+        crate::flow_editor_host::env::gate_state().0
+    }
+
+    fn paused(&self) -> bool {
+        crate::flow_editor_host::env::gate_state().1
+    }
+
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        self.logical.as_ref().map_or_else(Vec::new, |rows| {
+            rows.ordered()
+                .into_iter()
+                .filter(|row| !row.uid.is_empty())
+                .map(|row| (row.kind, row.id, row.uid))
+                .collect()
+        })
     }
 }
 
@@ -133,5 +171,41 @@ mod tests {
         layout.show_notification("Title", "Text");
         layout.actions_changed();
         assert_eq!(*heard.lock().unwrap(), ["Title|Text", "ActionsChanged"]);
+    }
+
+    /// Fails on the old code: `AppLayoutWorld` implemented only `with`, so `announce` was the
+    /// trait's empty default and a page's edit told nobody (R6, 16 S120).
+    #[test]
+    fn a_page_edit_through_the_world_counts_one_announce() {
+        use std::sync::atomic::Ordering;
+        let w = world("layout-world-announce", 0);
+        let layout = AppLayoutWorld::new(Arc::clone(&w.host));
+        let heard: Arc<Mutex<Vec<Topic>>> = Arc::default();
+        for topic in [Topic::ConfigChanged, Topic::ProfileChanged] {
+            let heard = Arc::clone(&heard);
+            w.hub.subscribe(
+                topic,
+                Delivery::Auto,
+                Arc::new(move |notice| heard.lock().unwrap().push(notice.topic())),
+            );
+        }
+        let key = InputKey::new(
+            "11111111-1111-4111-8111-111111111111",
+            InputType::JoystickButton,
+            3,
+            "Default",
+        );
+        layout.with(&mut |model| {
+            model
+                .expect("the owner always holds a profile")
+                .get_or_create_input(&key);
+        });
+        layout.announce();
+        w.main.run_pending();
+        assert_eq!(
+            *heard.lock().unwrap(),
+            vec![Topic::ConfigChanged, Topic::ProfileChanged]
+        );
+        assert_eq!(w.env.bindings_notified.load(Ordering::SeqCst), 1);
     }
 }

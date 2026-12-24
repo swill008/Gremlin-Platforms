@@ -4,29 +4,40 @@
 //! `claude/plans/rust-port-sensitivity-backend.md`; the old
 //! `_SensitivityBackend.c_save_write`, `c_remove_write`, `_write`, `_new_piece`, `_ours`).
 //!
-//! Each axis is one Undo step on the Device Bindings page (S127): the write sets the page's
-//! pending edit, asks the page for `applyEdit(key, label)` (the page snapshots the input
-//! around the edit) and clears it again. The edit takes the window's pieces off the axis's
-//! binding (found by `core::binding_summary::recognise`), keeps the other actions in order,
-//! and puts the new pieces first: an Axis Sensitivity or a Response Curve for each of Normal
-//! and Precision, and, with a Precision button, a Condition holding them (TRUE = Precision,
-//! FALSE = Normal). The same new actions go to every selected axis. The edit asks the page
-//! nothing: what it needs of the page (device, mode, the items) is read first and held, as
-//! `rec.held` did, because the page's step is running while the edit runs.
+//! Each axis is one step on the profile's one Undo list (05 S127, S156; 16 S88): the write
+//! records `record_step(DeviceBindings, Wiring, "Sensitivity of <axis>")` itself on the model
+//! the world lends it and announces the change once the profile's lock is let go (16 S120).
+//! The edit finds the window's pieces on the axis's start (`SummaryView::recognise`), puts the
+//! new ones first and takes the old ones off:
+//!
+//! - Precision off: start -> an Axis Sensitivity or a Response Curve (Normal) -> the axis's
+//!   other boxes, in order, from its `out` point.
+//! - Precision on: start -> a Condition testing the button, its `true` point to the Precision
+//!   piece and its `false` point to the Normal piece, and the `out` point of each to the
+//!   axis's other boxes, in order (they run once, 05 S80a).
+//!
+//! The start's own later connections stay on the start (they get the value as it came, 16
+//! S17). A start with no pieces of the window's keeps what it had as the other boxes: they
+//! follow the pieces, as the old actions did. Every selected axis gets its own pieces with
+//! the same settings (a Condition and a piece with boxes after it keep their own memory, 16
+//! S16); the boxes of an axis's old pieces another start still reaches stay.
 //!
 //! The functions are free functions over [`WriteEnv`] so the backend struct (piece B) plugs
-//! them in: `save_write` and `remove_write` are the calls of the same names.
+//! them in: `save_write` and `remove_write` are the calls of the same names. Nothing inside
+//! the profile's lock asks the program (R7): the facts, the page and the private curves are
+//! read first.
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
 
+use gremlin_core::binding_summary::SummaryView;
 use gremlin_core::event::InputType;
+use gremlin_core::flow::{self, FlowGraph, Lane, OUT};
 use gremlin_core::layout_world::LayoutWorld;
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::{CreateEnv, InputKey, ProfileModel};
+use gremlin_core::profile_model::{
+    CreateEnv, InputKey, ProfileModel, Refusal, StepKind, StepPlace,
+};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::usages::UsageFacts;
 
@@ -34,20 +45,19 @@ use crate::action_editor_backend::condition::{cond_element, insert_condition};
 use crate::action_editor_backend::fields::{set_label, set_property};
 use crate::action_editor_backend::response_curve::write_data;
 use crate::action_editors::curve::Curve;
-use crate::backends::hardware_layout::PendingEdit;
-use crate::backends::sensitivity::PageItem;
-use crate::binding_pages::control_layout::{parent_key, PageError, Res};
+use crate::backends::sensitivity::{PageItem, PANE_OPEN};
 use crate::editor_error::EditorError;
 
 /// `_SENS_NORMAL_LABEL`, `_SENS_PRECISION_LABEL`, `_SENS_CONDITION_LABEL`.
 const NORMAL_LABEL: &str = "Normal";
 const PRECISION_LABEL: &str = "Precision";
 const CONDITION_LABEL: &str = "Precision";
+/// Why a write waits for the program's facts.
+const FACTS_NOT_READY: &str = "The program's facts are not ready";
 
 /// What the write asks of the Device Bindings page (the layout asks of the golden's `layout`
-/// lists), and the page's pending edit. The window's page world implements it over the page
-/// model (`itemInfo`, `deviceUuid`, `layoutState`, `orderedItems`, `applyEdit`, and
-/// [`set_page_pending_edit`](crate::backends::hardware_layout::set_page_pending_edit)).
+/// lists). The window's page world implements it over the page model (`itemInfo`,
+/// `deviceUuid`, `layoutState`); the page takes no part in the step.
 pub trait WritePage {
     /// `itemInfo(key)`: None for no such item, or no page.
     fn item_info(&self, key: &str) -> Option<PageItem>;
@@ -55,12 +65,6 @@ pub trait WritePage {
     fn device_uuid(&self) -> String;
     /// `layoutState()`'s mode (`"Default"` when none).
     fn mode(&self) -> String;
-    /// `orderedItems()`.
-    fn ordered_items(&self) -> Vec<PageItem>;
-    /// `backend.pending_edit = edit` (None clears it).
-    fn set_pending_edit(&self, edit: Option<PendingEdit>);
-    /// `applyEdit(key, label)`: the page runs the pending edit as one Undo step.
-    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, EditorError>;
 }
 
 /// The precision button as the Condition tests it: `kind` is the condition's type
@@ -108,7 +112,7 @@ pub type CurveData = (Curve, [f64; 4]);
 
 /// What the write needs from the window's backend and the program.
 pub struct WriteEnv<'a> {
-    /// The open profile and the facts `recognise` reads.
+    /// The open profile, the facts `recognise` reads, and the announcement of a change.
     pub world: Arc<dyn LayoutWorld>,
     pub page: &'a dyn WritePage,
     /// The window's private Advanced curve of a slot (`"normal"`, `"precision"`): its curve
@@ -177,194 +181,339 @@ impl State {
     }
 }
 
-/// The new actions of one Save, made once for the first axis and shared by every selected one.
-struct Pieces {
-    normal: String,
-    precision: Option<String>,
+/// One slot's curve as it is written: an Axis Sensitivity's two numbers (Basic) or a Response
+/// Curve copied from the private data (Advanced). The selected kind only: a kept other side is
+/// never written (S156).
+enum Piece {
+    Basic([i64; 2]),
+    Advanced(Curve, [f64; 4]),
 }
 
-fn raise(text: &str) -> PageError {
-    PageError::Refused(text.to_owned())
+/// The Precision half of a Save: its curve, its button and what the button is tested for.
+struct Precision {
+    piece: Piece,
+    button: ButtonInput,
+    /// Toggled on (Toggle) rather than Pressed (Hold, S161).
+    switched: bool,
 }
 
-/// `Library.create(tag, JoystickAxis, item=real)` and its first edit.
-fn create(
-    model: &mut ProfileModel,
-    tag: &str,
-    key: &InputKey,
-    set: impl FnOnce(&mut Element),
-) -> Res<String> {
-    let id = model
-        .create_action(
-            tag,
-            InputType::JoystickAxis,
-            Some(&ItemRef::Input(key.clone())),
-            true,
-            &CreateEnv::default(),
-        )
-        .ok_or_else(|| raise(&format!("Unable to create an action of type {tag}")))?;
-    model.edit_action(&id, set);
-    Ok(id)
+/// What a Save writes on every selected axis, read once before any step.
+struct Plan {
+    shape: String,
+    gentle_end: String,
+    normal: Piece,
+    /// Only with Precision on and its button.
+    precision: Option<Precision>,
 }
 
-/// `change(real, binding, others)` as `_write` calls it: rebuilds the binding's root children
-/// (the root is empty); `others` are the actions that were on it besides the window's pieces.
-type Change = dyn Fn(&mut ProfileModel, &InputKey, &str, &[String]) -> Res<()>;
+impl Plan {
+    fn of(
+        state: &State,
+        button: Option<ButtonInput>,
+        data: &dyn Fn(&str) -> Option<CurveData>,
+    ) -> Self {
+        let piece = |slot: &str| {
+            let (advanced, values) = if slot == "normal" {
+                (state.normal_advanced, state.normal)
+            } else {
+                (state.precision_advanced, state.precision)
+            };
+            match advanced.then(|| data(slot)).flatten() {
+                Some((curve, deadzone)) => Piece::Advanced(curve, deadzone),
+                None => Piece::Basic(values),
+            }
+        };
+        Self {
+            shape: state.shape.clone(),
+            gentle_end: state.gentle_end.clone(),
+            normal: piece("normal"),
+            precision: match (button, state.precision_on) {
+                (Some(button), true) => Some(Precision {
+                    piece: piece("precision"),
+                    button,
+                    switched: state.works == "switched",
+                }),
+                _ => None,
+            },
+        }
+    }
+}
 
-/// The window's pieces on an input's bindings (`_ours`): the binding to rebuild (None: the
-/// input has none), and, when `recognise` finds the pieces on it, the action to release (the
-/// Condition, else the Normal action) and the other actions in order.
+/// What one axis's write does.
+enum Job<'a> {
+    Save(&'a Plan),
+    Remove,
+}
+
+/// The window's pieces on an input's starts (`_ours`): the start to write on (None: the input
+/// has none), the boxes of the pieces to take off (the Condition, the Normal and the Precision
+/// piece, when `recognise` finds them), the axis's other boxes in order, and, for a start
+/// without the window's pieces, the connections of the start that move behind the new ones.
+#[derive(Default)]
 struct Ours {
-    binding: Option<usize>,
-    old: Option<String>,
+    start: Option<String>,
+    old: Vec<String>,
     others: Vec<String>,
+    moved: Vec<String>,
 }
 
-fn ours(
-    model: &ProfileModel,
-    key: &InputKey,
-    facts: &dyn UsageFacts,
-    world: &dyn LayoutWorld,
-) -> Ours {
+fn id_of(element: &Element) -> String {
+    element.attribute("id").unwrap_or_default().to_owned()
+}
+
+/// `_ours(real)`: the start whose first connection leads to the window's pieces, else the
+/// input's first start with its connections as the other boxes.
+fn ours(model: &ProfileModel, key: &InputKey, facts: &dyn UsageFacts) -> Ours {
     let Some(input) = model.input(key) else {
-        return Ours {
-            binding: None,
-            old: None,
-            others: Vec::new(),
-        };
+        return Ours::default();
     };
-    let name = |device: &str, kind: InputType, id: i64| world.input_name(device, kind, id);
-    for (index, binding) in input.bindings.iter().enumerate() {
-        let Some(root) = model.action(&binding.root_action) else {
-            continue;
-        };
-        if let Some(found) =
-            gremlin_core::binding_summary::recognise(facts, model.document(), root, &name)
-        {
-            let id = |e: &Element| e.attribute("id").unwrap_or_default().to_owned();
+    let view = SummaryView::of(model.document());
+    let no_name = |_: &str, _: InputType, _: i64| -> Option<String> { None };
+    for start in &input.bindings {
+        if let Some(found) = view.recognise(facts, start, &no_name) {
             return Ours {
-                binding: Some(index),
-                old: Some(id(found.condition.unwrap_or(found.normal))),
-                others: found.others.iter().map(|e| id(e)).collect(),
+                start: Some(start.id.clone()),
+                old: [found.condition, Some(found.normal), found.precision]
+                    .into_iter()
+                    .flatten()
+                    .map(id_of)
+                    .collect(),
+                others: found.others.into_iter().map(id_of).collect(),
+                moved: Vec::new(),
             };
         }
     }
+    let Some(first) = input.bindings.first() else {
+        return Ours::default();
+    };
+    let links = view.graph().out(&first.id, OUT);
     Ours {
-        binding: (!input.bindings.is_empty()).then_some(0),
-        old: None,
-        others: Vec::new(),
+        start: Some(first.id.clone()),
+        old: Vec::new(),
+        others: links.iter().map(|c| c.to.clone()).collect(),
+        moved: links.iter().map(|c| c.id.clone()).collect(),
     }
 }
 
-/// The edit of `_write`, run inside the page's `applyEdit`.
-fn rebuild_in_world(world: &dyn LayoutWorld, key: &InputKey, change: &Change) -> Res<()> {
-    let Some(facts) = world.facts() else {
-        return Err(raise("The program's facts are not ready"));
-    };
-    let mut result: Res<()> = Ok(());
-    world.with(&mut |model| {
-        let Some(model) = model else {
-            return;
-        };
-        result = rebuild(model, key, change, &*facts, world);
-    });
-    result
-}
-
-fn rebuild(
+/// A new box of `tag` in `lane` with its settings set by `set` (`Library.create` and its first
+/// edit): its place is the layout's own.
+fn make(
     model: &mut ProfileModel,
-    key: &InputKey,
-    change: &Change,
-    facts: &dyn UsageFacts,
-    world: &dyn LayoutWorld,
-) -> Res<()> {
-    let mut found = ours(model, key, facts, world);
-    let index = match found.binding {
-        Some(index) => index,
-        None => {
-            model.add_binding(key);
-            model.input(key).map_or(0, |i| i.bindings.len() - 1)
-        }
+    lane: &Lane,
+    tag: &str,
+    set: impl FnOnce(&mut Element),
+) -> Result<String, Refusal> {
+    let id = model.add_box(
+        tag,
+        InputType::JoystickAxis,
+        lane.clone(),
+        None,
+        &CreateEnv::default(),
+    )?;
+    let mut settings = model
+        .action(&id)
+        .map(flow::settings_of)
+        .ok_or_else(|| Refusal(format!("Unable to create an action of type {tag}")))?;
+    set(&mut settings);
+    model.set_box_settings(&id, &settings)?;
+    Ok(id)
+}
+
+/// `_new_piece`: the slot's box, a Response Curve (Advanced) or an Axis Sensitivity (Basic).
+fn make_piece(
+    model: &mut ProfileModel,
+    lane: &Lane,
+    plan: &Plan,
+    piece: &Piece,
+    label: &str,
+) -> Result<String, Refusal> {
+    match piece {
+        Piece::Basic(values) => make(model, lane, "axis-sensitivity", |action| {
+            set_property(action, "shape", "string", &plan.shape);
+            set_property(action, "gentle-end", "string", &plan.gentle_end);
+            set_property(action, "curvature", "int", &values[0].to_string());
+            set_property(action, "output-range", "int", &values[1].to_string());
+            set_label(action, label);
+        }),
+        Piece::Advanced(curve, deadzone) => make(model, lane, "response-curve", |action| {
+            write_data(action, Some(curve), deadzone);
+            set_label(action, label);
+        }),
+    }
+}
+
+/// The Condition that tests the button (its true and false points are connected by the caller).
+fn make_condition(
+    model: &mut ProfileModel,
+    lane: &Lane,
+    precision: &Precision,
+) -> Result<String, Refusal> {
+    let test = if precision.switched {
+        "switched"
+    } else {
+        "pressed"
     };
-    let root = model
-        .input(key)
-        .and_then(|i| i.bindings.get(index))
-        .map(|b| b.root_action.clone())
-        .ok_or_else(|| raise("The input has no binding"))?;
-    if found.old.is_none() {
-        // Not the window's: every action on the root is kept, in order.
-        found.others = model.container(&root, "actions").unwrap_or_default();
+    let cond = cond_element(&json!({
+        "kind": precision.button.kind,
+        "comparator": {"type": "pressed", "is_pressed": true, "test": test},
+        "states": [precision.button.state],
+    }))
+    .map_err(|e| Refusal(e.to_string()))?;
+    make(model, lane, "condition", |action| {
+        set_label(action, CONDITION_LABEL);
+        insert_condition(action, cond);
+    })
+}
+
+/// The old pieces leave the axis: their boxes are deleted, except those another start still
+/// reaches (the old `release` kept an action another binding held), which only lose this
+/// start's connection.
+fn remove_old(model: &mut ProfileModel, start: &str, old: &[String]) -> Result<(), Refusal> {
+    if old.is_empty() {
+        return Ok(());
     }
-    while !model
-        .container(&root, "actions")
-        .unwrap_or_default()
-        .is_empty()
-    {
-        model
-            .remove_action(&root, "actions", 0)
-            .map_err(|e| raise(&e.to_string()))?;
-    }
-    change(model, key, &root, &found.others)?;
-    if model
-        .container(&root, "actions")
-        .unwrap_or_default()
-        .is_empty()
-    {
-        model
-            .remove_binding(key, index)
-            .map_err(|e| raise(&e.to_string()))?;
-        model.release(&[root]);
-    }
-    if let Some(old) = found.old {
-        model.release(&[old]);
+    let graph = FlowGraph::of(model.document());
+    let shared: Vec<&str> = old
+        .iter()
+        .map(String::as_str)
+        .filter(|id| {
+            graph
+                .starts_reaching(id)
+                .iter()
+                .any(|reaching| reaching.start != start)
+        })
+        .collect();
+    let doomed: Vec<&str> = old
+        .iter()
+        .map(String::as_str)
+        .filter(|id| !shared.contains(id))
+        .collect();
+    let links: Vec<String> = graph
+        .out(start, OUT)
+        .iter()
+        .filter(|c| shared.contains(&c.to.as_str()))
+        .map(|c| c.id.clone())
+        .collect();
+    model.delete_boxes(&doomed, &[])?;
+    for link in &links {
+        model.disconnect(link)?;
     }
     Ok(())
 }
 
-/// `_write`: one Undo step on the page; false when the page or the profile lacks the input.
-fn write(
-    env: &WriteEnv<'_>,
-    key: &str,
-    label: &str,
-    change: Rc<Change>,
-) -> Result<bool, EditorError> {
+/// One axis of a Save, inside its step: the new pieces first on the start, the other boxes
+/// behind them, the old pieces off.
+fn save_axis(
+    model: &mut ProfileModel,
+    key: &InputKey,
+    ours: Ours,
+    plan: &Plan,
+) -> Result<(), Refusal> {
+    let start = match &ours.start {
+        Some(start) => start.clone(),
+        None => model.add_start(key, InputType::JoystickAxis)?,
+    };
+    let lane = Lane {
+        mode: key.mode.clone(),
+        binding: Some(start.clone()),
+    };
+    let normal = make_piece(model, &lane, plan, &plan.normal, NORMAL_LABEL)?;
+    let mut pieces = vec![normal.clone()];
+    let mut condition = None;
+    let top = match &plan.precision {
+        None => normal.clone(),
+        Some(precision) => {
+            let piece = make_piece(model, &lane, plan, &precision.piece, PRECISION_LABEL)?;
+            let cond = make_condition(model, &lane, precision)?;
+            condition = Some((cond.clone(), piece.clone()));
+            pieces.push(piece);
+            cond
+        }
+    };
+    model.connect_at(&start, OUT, &top, 1)?;
+    if let Some((cond, precision)) = &condition {
+        model.connect(cond, "true", precision)?;
+        model.connect(cond, "false", &normal)?;
+    }
+    for piece in &pieces {
+        for other in &ours.others {
+            model.connect(piece, OUT, other)?;
+        }
+    }
+    for link in &ours.moved {
+        model.disconnect(link)?;
+    }
+    remove_old(model, &start, &ours.old)
+}
+
+/// One axis of a Remove (05 S159), inside its step: the other boxes connect from the start
+/// where the pieces were, the pieces go, and a start with nothing left goes too.
+fn remove_axis(model: &mut ProfileModel, ours: Ours) -> Result<(), Refusal> {
+    let Some(start) = ours.start else {
+        return Ok(());
+    };
+    if !ours.old.is_empty() {
+        for (at, other) in ours.others.iter().enumerate() {
+            let order = u32::try_from(at + 1).unwrap_or(u32::MAX);
+            model.connect_at(&start, OUT, other, order)?;
+        }
+        remove_old(model, &start, &ours.old)?;
+    }
+    if FlowGraph::of(model.document()).out(&start, OUT).is_empty() {
+        model.remove_start(&start)?;
+    }
+    Ok(())
+}
+
+/// `_write`: one step on the one list for the axis `key` names; false when the page or the
+/// profile lacks the input.
+fn write(env: &WriteEnv<'_>, key: &str, label: &str, job: &Job<'_>) -> Result<bool, EditorError> {
     let Some(item) = env.page.item_info(key) else {
         return Ok(false);
     };
-    let guid = env.page.device_uuid();
-    let mode = env.page.mode();
-    let real = InputKey::new(&guid, item.kind, item.id, &mode);
-    // `get_input_item(..., create_if_missing=True)`: before the step, as in the old program.
-    let mut open = false;
+    let real = InputKey::new(
+        &env.page.device_uuid(),
+        item.kind,
+        item.id,
+        &env.page.mode(),
+    );
+    // The program's facts are asked before the profile's lock (R7).
+    let facts = env.world.facts();
+    let mut outcome: Option<Result<(), Refusal>> = None;
     env.world.with(&mut |model| {
-        if let Some(model) = model {
-            model.get_or_create_input(&real);
-            open = true;
-        }
+        let Some(model) = model else {
+            return;
+        };
+        let Some(facts) = facts.as_deref().map(|f| f as &dyn UsageFacts) else {
+            // Not a spec sentence: logged, and nothing is written (as for a missing page).
+            log::info!(target: "system", "Sensitivity: not written: {FACTS_NOT_READY}");
+            return;
+        };
+        outcome = Some(model.record_step(
+            StepPlace::DeviceBindings,
+            StepKind::Wiring,
+            label,
+            |model| {
+                if model.box_drafts_have_edits() {
+                    return Err(Refusal(PANE_OPEN.to_owned()));
+                }
+                let found = ours(model, &real, facts);
+                match job {
+                    Job::Save(plan) => save_axis(model, &real, found, plan),
+                    Job::Remove => remove_axis(model, found),
+                }
+            },
+        ));
     });
-    if !open {
-        return Ok(false);
+    match outcome {
+        None => Ok(false),
+        Some(Err(refusal)) => Err(EditorError::Refused(refusal.0)),
+        Some(Ok(())) => {
+            // Every page follows the change (16 S120), the lock let go.
+            env.world.announce();
+            Ok(true)
+        }
     }
-    // What the edit reads of the page is read first (the page's step is running then).
-    let held: Vec<(String, PageItem)> = env
-        .page
-        .ordered_items()
-        .into_iter()
-        .map(|i| (parent_key(i.kind, i.id), i))
-        .collect();
-    let held_guid = env.page.device_uuid();
-    let held_mode = env.page.mode();
-    let held_key = held
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, i)| InputKey::new(&held_guid, i.kind, i.id, &held_mode))
-        .unwrap_or(real);
-    let world = Arc::clone(&env.world);
-    let edit: PendingEdit = Rc::new(move || rebuild_in_world(&*world, &held_key, &*change));
-    env.page.set_pending_edit(Some(edit));
-    let done = env.page.apply_edit(key, label);
-    env.page.set_pending_edit(None);
-    done
 }
 
 /// The page's item, or the error the old program gave for a missing one.
@@ -377,159 +526,25 @@ fn item_of(env: &WriteEnv<'_>, key: &str) -> Result<PageItem, EditorError> {
 /// `save_write(keys, state)`: writes the axis and each selected "Also use for" axis, one Undo
 /// step each (S156); the outputs stay after the pieces, in order.
 pub fn save_write(env: &WriteEnv<'_>, keys: &[String], state: &Value) -> Result<bool, EditorError> {
-    let state = Rc::new(State::read(state)?);
-    let shared: Rc<RefCell<Option<Pieces>>> = Rc::new(RefCell::new(None));
+    let state = State::read(state)?;
     let button = state
         .button
         .as_deref()
         .and_then(|ident| (env.button)(ident));
-    // The data is read now: the page's step is running when the edit asks.
-    let data: Rc<std::collections::HashMap<&'static str, Option<CurveData>>> = Rc::new(
-        ["normal", "precision"]
-            .into_iter()
-            .map(|slot| (slot, (env.data)(slot)))
-            .collect(),
-    );
-    let lookup = {
-        let data = Rc::clone(&data);
-        move |slot: &str| data.get(slot).cloned().flatten()
-    };
+    // The data is read now, before any step.
+    let plan = Plan::of(&state, button, env.data);
     let mut done = true;
     for key in keys {
         let item = item_of(env, key)?;
-        let (state, shared, button, lookup) = (
-            Rc::clone(&state),
-            Rc::clone(&shared),
-            button.clone(),
-            lookup.clone(),
-        );
-        let change: Rc<Change> = Rc::new(move |model, real, root, others| {
-            let made = pieces(model, &lookup, &state, real, &shared)?;
-            let (normal, precision) = (made.0, made.1);
-            match (&button, state.precision_on, precision) {
-                (Some(button), true, Some(precision)) => {
-                    let condition = condition_of(model, real, &state, button, &precision, &normal)?;
-                    model
-                        .insert_action(root, "actions", None, &condition)
-                        .map_err(|e| raise(&e.to_string()))?;
-                }
-                _ => model
-                    .insert_action(root, "actions", None, &normal)
-                    .map_err(|e| raise(&e.to_string()))?,
-            }
-            for action in others {
-                model
-                    .insert_action(root, "actions", None, action)
-                    .map_err(|e| raise(&e.to_string()))?;
-            }
-            Ok(())
-        });
         let ok = write(
             env,
             key,
             &format!("Sensitivity of {}", item.choice_label),
-            change,
+            &Job::Save(&plan),
         )?;
         done = ok && done;
     }
     Ok(done)
-}
-
-/// Made once: every selected axis gets the same actions (S156). `(normal, precision)`.
-fn pieces(
-    model: &mut ProfileModel,
-    data: &dyn Fn(&str) -> Option<CurveData>,
-    state: &State,
-    key: &InputKey,
-    shared: &RefCell<Option<Pieces>>,
-) -> Res<(String, Option<String>)> {
-    if shared.borrow().is_none() {
-        let normal = new_piece(model, data, state, key, "normal")?;
-        let precision = if state.precision_on {
-            Some(new_piece(model, data, state, key, "precision")?)
-        } else {
-            None
-        };
-        *shared.borrow_mut() = Some(Pieces { normal, precision });
-    }
-    let made = shared.borrow();
-    let made = made.as_ref().ok_or_else(|| raise("no pieces"))?;
-    Ok((made.normal.clone(), made.precision.clone()))
-}
-
-/// `_new_piece`: the slot's action, a Response Curve copied from the private data (Advanced)
-/// or an Axis Sensitivity (Basic) (S156): the selected kind only; a kept other side is never
-/// written.
-fn new_piece(
-    model: &mut ProfileModel,
-    data: &dyn Fn(&str) -> Option<CurveData>,
-    state: &State,
-    key: &InputKey,
-    slot: &str,
-) -> Res<String> {
-    let (advanced, label, values) = if slot == "normal" {
-        (state.normal_advanced, NORMAL_LABEL, state.normal)
-    } else {
-        (state.precision_advanced, PRECISION_LABEL, state.precision)
-    };
-    let data = if advanced { data(slot) } else { None };
-    build_piece(model, state, key, label, values, data)
-}
-
-fn build_piece(
-    model: &mut ProfileModel,
-    state: &State,
-    key: &InputKey,
-    label: &str,
-    values: [i64; 2],
-    data: Option<CurveData>,
-) -> Res<String> {
-    match data {
-        None => create(model, "axis-sensitivity", key, |action| {
-            set_property(action, "shape", "string", &state.shape);
-            set_property(action, "gentle-end", "string", &state.gentle_end);
-            set_property(action, "curvature", "int", &values[0].to_string());
-            set_property(action, "output-range", "int", &values[1].to_string());
-            set_label(action, label);
-        }),
-        Some((curve, deadzone)) => create(model, "response-curve", key, |action| {
-            write_data(action, Some(&curve), &deadzone);
-            set_label(action, label);
-        }),
-    }
-}
-
-/// The Condition that tests the button: TRUE = Precision, FALSE = Normal.
-fn condition_of(
-    model: &mut ProfileModel,
-    key: &InputKey,
-    state: &State,
-    button: &ButtonInput,
-    precision: &str,
-    normal: &str,
-) -> Res<String> {
-    let test = if state.works == "switched" {
-        "switched"
-    } else {
-        "pressed"
-    };
-    let cond = cond_element(&json!({
-        "kind": button.kind,
-        "comparator": {"type": "pressed", "is_pressed": true, "test": test},
-        "states": [button.state],
-    }))
-    .map_err(|e| raise(&e.to_string()))?;
-    let id = create(model, "condition", key, |action| {
-        set_label(action, CONDITION_LABEL);
-        insert_condition(action, cond);
-    })?;
-    model
-        .insert_action(&id, "true-actions", None, precision)
-        .map_err(|e| raise(&e.to_string()))?;
-    model
-        .insert_action(&id, "false-actions", None, normal)
-        .map_err(|e| raise(&e.to_string()))?;
-    Ok(id)
 }
 
 /// `remove_write(key, label)`: takes the window's pieces off the axis, keeps the rest (S159).
@@ -543,15 +558,7 @@ pub fn remove_write(
         Some(label) => label.to_owned(),
         None => format!("Remove sensitivity of {}", item_of(env, key)?.choice_label),
     };
-    let change: Rc<Change> = Rc::new(|model, _key, root, others| {
-        for action in others {
-            model
-                .insert_action(root, "actions", None, action)
-                .map_err(|e| raise(&e.to_string()))?;
-        }
-        Ok(())
-    });
-    write(env, key, &label, change)
+    write(env, key, &label, &Job::Remove)
 }
 
 #[cfg(test)]

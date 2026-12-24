@@ -7,9 +7,9 @@
 //! This file holds the backend struct, the per-model record, the dispatch of the calls and
 //! the small ones (`running`, `item_present`, `pane_holds`, `pane_block`, `trace`,
 //! `editor_new`, `editor_drop`, `data_state`); `read.rs` reads an axis back from the open
-//! profile; `button.rs` is the Precision button (`make_button`, `button_name`,
-//! `button_test`, and the Condition built for it). Held to `testdata/expected.json`,
-//! saved answers, kept by hand.
+//! profile; `write.rs` is Save and Remove, one Undo step per axis on the profile's one list;
+//! `button.rs` is the Precision button (`make_button`, `button_name`, `button_test`, and the
+//! Condition built for it). Held to `testdata/expected.json`, saved answers, kept by hand.
 //!
 //! Three ports keep the backend free of Qt and of the program: [`SensitivityPage`] (what
 //! the Device Bindings page's model answers: one ask per `layout_call`),
@@ -17,12 +17,9 @@
 //! names, the input state, the log and the Window trace) and [`DetachedEditors`] /
 //! [`EditorViews`] (the window's private Response Curve data and the Qt object that edits it).
 //!
-//! Extension points for the other pieces (see the contract, `claude/plans/
-//! rust-port-sensitivity-backend.md`): piece C adds `mod write;` and the match arms of
-//! `save_write` / `remove_write` in [`SensitivityRust::dispatch`]; piece E wraps this
-//! backend in its own [`SensitivityBackend`] that answers `created`, `set_layout`,
-//! `connect_feed`, `cached_live`, `timer` and `trace_opened`'s model side, and hands every
-//! other name on.
+//! Piece E wraps this backend in its own [`SensitivityBackend`] that answers `created`,
+//! `set_layout`, `connect_feed`, `cached_live`, `timer` and `trace_opened`'s model side, and
+//! hands every other name on.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
@@ -35,7 +32,6 @@ use serde_json::{json, Value};
 
 use crate::action_editor_host::Handle;
 use crate::action_editors::curve::{Curve, Kind};
-use crate::backends::hardware_layout::PendingEdit;
 use crate::binding_pages::control_layout::parent_key;
 use crate::editor_error::EditorError;
 use crate::sensitivity_backend::SensitivityBackend;
@@ -50,7 +46,7 @@ pub use button::Button;
 
 /// The curve colour of each slot.
 const COLORS: [(&str, &str); 2] = [("normal", "#3e65ff"), ("precision", "#ff7f0e")];
-/// The refusal shown while the pane is open.
+/// The refusal shown while a settings dialog has edits (05 S156).
 const PANE_OPEN: &str = "Close the action editor on this axis first.";
 
 /// One input of the page: what `itemInfo` and `orderedItems` answer.
@@ -91,15 +87,6 @@ impl PageItem {
     }
 }
 
-/// What the page held when a write began: while the page runs its one
-/// Undo step its slots cannot be asked, so what the edit reads of it is read first.
-#[derive(Clone, Debug)]
-pub struct Held {
-    pub guid: String,
-    pub mode: String,
-    pub items: BTreeMap<String, PageItem>,
-}
-
 /// What the backend asks the Device Bindings page's model: one function per
 /// `layout_call(layout, name, *args)`. The program's implementation (piece E) calls the
 /// page model's invokables; the model is main-thread only, as the backend is.
@@ -112,19 +99,8 @@ pub trait SensitivityPage: Send + Sync {
     fn layout_state(&self) -> String;
     /// `orderedItems()`: JSON text, a list of items.
     fn ordered_items(&self) -> String;
-    /// `canDelete(key)`: false while an action pane is open on it.
-    fn can_delete(&self, key: &str) -> bool;
-    /// `paneDirty()`: the open pane has unsaved changes.
-    fn pane_dirty(&self) -> bool;
-    /// `endPane()`: closes the (clean) open pane.
-    fn end_pane(&self);
-    /// `applyEdit(key, label)`: one Undo step running the pending edit; false when refused.
-    fn apply_edit(&self, key: &str, label: &str) -> bool;
     /// The page's `deviceName` property.
     fn device_name(&self) -> String;
-    /// `backend.pending_edit = edit` on the page's own backend (None clears it): what
-    /// `applyEdit` then runs as one Undo step.
-    fn set_pending_edit(&self, edit: Option<PendingEdit>);
 }
 
 /// What the backend asks of the program (the open profile through [`LayoutWorld`], and
@@ -189,7 +165,6 @@ pub trait EditorViews: Send + Sync {
 pub(crate) struct Record {
     pub(crate) page: Option<Arc<dyn SensitivityPage>>,
     pub(crate) views: Option<Arc<dyn EditorViews>>,
-    pub(crate) held: Option<Held>,
     /// The axis last read (for the live feed).
     pub(crate) device: Option<String>,
     pub(crate) axis_id: i64,
@@ -267,11 +242,6 @@ impl SensitivityRust {
         self.record(handle, |rec| (rec.device.clone(), rec.axis_id))
     }
 
-    /// Piece C: what the page held for the length of a write (`rec.held`).
-    pub fn set_held(&self, handle: u64, held: Option<Held>) {
-        self.record(handle, |rec| rec.held = held);
-    }
-
     /// Runs `f` on the record of `handle`, made at the first call.
     pub(crate) fn record<T>(&self, handle: u64, f: impl FnOnce(&mut Record) -> T) -> T {
         f(lock(&self.records).entry(handle).or_default())
@@ -285,14 +255,7 @@ impl SensitivityRust {
     /// The page's input of that key, None when the page lacks it (or
     /// there is no page).
     pub(crate) fn item(&self, handle: u64, key: &str) -> Result<Option<PageItem>, EditorError> {
-        let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
-        if page.is_none() {
-            return Ok(None);
-        }
-        if let Some(held) = held {
-            return Ok(held.items.get(key).cloned());
-        }
-        let Some(page) = page else {
+        let Some(page) = self.page(handle) else {
             return Ok(None);
         };
         let text = page.item_info(key);
@@ -306,22 +269,16 @@ impl SensitivityRust {
 
     /// The device id of the page's record.
     pub(crate) fn device_guid(&self, handle: u64) -> String {
-        let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
-        if let Some(held) = held {
-            return held.guid;
-        }
-        page.map(|p| p.device_uuid()).unwrap_or_default()
+        self.page(handle)
+            .map(|p| p.device_uuid())
+            .unwrap_or_default()
     }
 
     /// The page's mode, "Default" with no page.
     pub(crate) fn mode(&self, handle: u64) -> String {
-        let (page, held) = self.record(handle, |rec| (rec.page.clone(), rec.held.clone()));
-        let Some(page) = page else {
+        let Some(page) = self.page(handle) else {
             return "Default".to_owned();
         };
-        if let Some(held) = held {
-            return held.mode;
-        }
         serde_json::from_str::<Value>(&page.layout_state())
             .ok()
             .and_then(|state| state.get("mode").and_then(Value::as_str).map(str::to_owned))
@@ -382,8 +339,8 @@ impl SensitivityRust {
         match name {
             "running" => Ok(json!(self.world.editing_locked())),
             "item_present" => Ok(json!(self.item(handle, arg_str(args, 0)?)?.is_some())),
-            "pane_holds" => Ok(json!(self.pane_holds(handle, &arg_keys(args, 0)?))),
-            "pane_block" => Ok(self.pane_block(handle, &arg_keys(args, 0)?)),
+            "pane_holds" => Ok(json!(self.pane_holds(&arg_keys(args, 0)?))),
+            "pane_block" => Ok(self.pane_block(&arg_keys(args, 0)?)),
             "trace" => {
                 for line in args.first().and_then(Value::as_array).into_iter().flatten() {
                     self.world.window_trace(&python_str(line));
@@ -472,33 +429,32 @@ impl SensitivityRust {
         })
     }
 
-    // ---- the open pane ---------------------------------------------------------------
+    // ---- a settings dialog with edits ---------------------------------------------------
 
-    /// `c_pane_holds`: a refused write's pane is still open with changes.
-    fn pane_holds(&self, handle: u64, keys: &[String]) -> bool {
-        let Some(page) = self.page(handle) else {
-            return false;
-        };
-        keys.iter()
-            .any(|key| !page.can_delete(key) && page.pane_dirty())
+    /// A settings dialog of the open profile has edits (05 S156): one fact for every axis, the
+    /// profile's (`box_drafts_have_edits`). False with no profile open.
+    fn dialog_has_edits(&self) -> bool {
+        self.with_profile(ProfileModel::box_drafts_have_edits)
+            .unwrap_or(false)
     }
 
-    /// `c_pane_block`: an open action pane on a written axis is closed when it has no
-    /// changes, else the write waits (the window says so until the pane closes).
-    fn pane_block(&self, handle: u64, keys: &[String]) -> Value {
-        if let Some(page) = self.page(handle) {
-            for key in keys {
-                if !page.can_delete(key) {
-                    if page.pane_dirty() {
-                        self.world
-                            .log_info(&format!("Sensitivity: not written: {PANE_OPEN}"));
-                        return json!({"blocked": true, "held": [key]});
-                    }
-                    page.end_pane();
-                }
+    /// `c_pane_holds`: a write of these axes is refused while a settings dialog has edits.
+    fn pane_holds(&self, keys: &[String]) -> bool {
+        !keys.is_empty() && self.dialog_has_edits()
+    }
+
+    /// `c_pane_block`: the write of these axes waits while a settings dialog has edits (the
+    /// window says so until the dialog's edits are applied or dropped); the first axis is the
+    /// one named, as the old pane's was. Nothing is closed.
+    fn pane_block(&self, keys: &[String]) -> Value {
+        match keys.first() {
+            Some(key) if self.dialog_has_edits() => {
+                self.world
+                    .log_info(&format!("Sensitivity: not written: {PANE_OPEN}"));
+                json!({"blocked": true, "held": [key]})
             }
+            _ => json!({"blocked": false, "held": []}),
         }
-        json!({"blocked": false, "held": []})
     }
 
     // ---- Advanced curves and their editors ---------------------------------------------
@@ -590,32 +546,6 @@ impl write::WritePage for PageForWrite {
             .and_then(|v| v.get("mode").and_then(Value::as_str).map(str::to_owned))
             .filter(|mode| !mode.is_empty())
             .unwrap_or_else(|| "Default".to_owned())
-    }
-
-    fn ordered_items(&self) -> Vec<PageItem> {
-        let Some(page) = &self.0 else {
-            return Vec::new();
-        };
-        serde_json::from_str::<Value>(&page.ordered_items())
-            .ok()
-            .and_then(|v| {
-                v.as_array().map(|l| {
-                    l.iter()
-                        .filter_map(|i| PageItem::from_json(i).ok())
-                        .collect()
-                })
-            })
-            .unwrap_or_default()
-    }
-
-    fn set_pending_edit(&self, edit: Option<PendingEdit>) {
-        if let Some(page) = &self.0 {
-            page.set_pending_edit(edit);
-        }
-    }
-
-    fn apply_edit(&self, key: &str, label: &str) -> Result<bool, EditorError> {
-        Ok(self.0.as_ref().is_some_and(|p| p.apply_edit(key, label)))
     }
 }
 

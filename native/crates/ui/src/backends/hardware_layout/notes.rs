@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Bindings page's notes over the open profile (`item_note`,
-//! `sequence_leaves`, `sequence_is_simple`): the shared rules are
+//! `sequence_leaves`): the shared rules are
 //! `core::binding_summary`'s; this finds the input the page's key names.
 
 use std::rc::Rc;
@@ -77,19 +77,5 @@ impl HardwareNotes for ProfileNotes {
             log::error!("Device Bindings page: sequence_leaves raised: out of range: no binding at that place");
         }
         leaves
-    }
-
-    fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool {
-        let mut found = false;
-        let simple = self.with_item(real, |model, item| {
-            found = true;
-            binding_summary::sequence_is_simple(
-                model.document(),
-                item,
-                i64::try_from(index).unwrap_or(i64::MAX),
-            )
-        });
-        // No input: simple (`sequence_is_simple(None, index)`).
-        !found || simple
     }
 }

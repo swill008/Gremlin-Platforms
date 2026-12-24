@@ -18,14 +18,19 @@ use std::sync::{Arc, Mutex};
 use gremlin_core::held_layouts::{normalize_layout, HeldLayouts, Layout, ListenerId};
 use gremlin_core::keys::{KeyLayout as CoreKeyLayout, KeyTables};
 use gremlin_core::modules::guid_key;
+use gremlin_core::profile_model::StepPlace;
+use serde_json::Value;
 
 use super::hardware_layout::{dedupe_pairs, HardwareNotes};
+use super::layout_profile::{MakeRestore, RustLayoutProfile};
 use super::logical_layout::KEYBOARD_GUID;
 use crate::binding_pages::control_layout::{Event, InputKey, ProfileAccess, RowChange};
 use crate::binding_pages::keyboard_layout::{
-    key_code, Code, KeyHooks, KeyLayout, KeyboardBackend, KeyboardEnv, KeyboardEvent, DEVICE_NAME,
+    key_code, keyboard_held_of_memento, Code, KeyHooks, KeyLayout, KeyboardBackend, KeyboardEnv,
+    KeyboardEvent, DEVICE_NAME,
 };
 use crate::binding_pages::live_follow::FollowState;
+use crate::binding_pages::page_restore::RedrawNotice;
 use crate::binding_pages::qt_base::EventQueue;
 
 #[cfg(test)]
@@ -65,6 +70,55 @@ impl KeyHooks for RustKeyHooks {
     fn follow_state(&self) -> FollowState {
         (self.follow)()
     }
+}
+
+/// The Keyboard's held layout set to `layout` and `names` (`set_pending`, and the restore of an
+/// Undo or Redo of a page step).
+fn write_held(held: &HeldLayouts, layout: &KeyLayout, names: &[(String, String)]) {
+    // `store.normalize_layout({"groups", "order", "group_of": dict(group_of)})`.
+    let raw = Layout {
+        groups: layout.groups.clone(),
+        order: layout.order.clone(),
+        group_of: dedupe_pairs(&layout.group_of),
+    };
+    let normal = normalize_layout(&raw.to_value());
+    held.set_pending_layout(
+        KEYBOARD_GUID,
+        Some(&normal.to_value()),
+        &dedupe_pairs(names),
+        DEVICE_NAME,
+    );
+}
+
+/// B1: what the Keyboard page's Undo and Redo put back, kept by the backend (not by a page that
+/// may be unloaded): the Keyboard's held layout is written from the step's memento (a name that
+/// went is reset to the file's friendly name), then the notice tells a loaded page to read it.
+/// The restore holds only `Arc`s: the held layouts and the notice.
+pub fn restore_maker(held: Arc<HeldLayouts>, notice: RedrawNotice) -> MakeRestore {
+    Arc::new(move || {
+        let (held, notice) = (Arc::clone(&held), notice.clone());
+        Box::new(move |memo: &Value| {
+            let now = held
+                .pending_layout(KEYBOARD_GUID)
+                .map(|p| p.names)
+                .unwrap_or_default();
+            let file_name =
+                |id: i64| held.friendly_name(KEYBOARD_GUID, &format!("key:{id}"), DEVICE_NAME);
+            let (layout, names) = keyboard_held_of_memento(memo, &now, &file_name);
+            write_held(&held, &layout, &names);
+            notice.notify();
+        })
+    })
+}
+
+/// The Keyboard place's restore, registered once on the profile questions of the page being
+/// made (they put it on every model they edit, B1).
+pub fn keep_restore(profile: &RustLayoutProfile, parts: &KeyboardPageParts) {
+    profile.keep_restore(
+        StepPlace::Keyboard,
+        parts.redraw.clone(),
+        restore_maker(Arc::clone(&parts.held), parts.redraw.clone()),
+    );
 }
 
 /// The page's backend.
@@ -124,19 +178,7 @@ impl<P: ProfileAccess> KeyboardEnv for RustKeyboardBackend<P> {
     }
 
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
-        // `store.normalize_layout({"groups", "order", "group_of": dict(group_of)})`.
-        let raw = Layout {
-            groups: layout.groups.clone(),
-            order: layout.order.clone(),
-            group_of: dedupe_pairs(&layout.group_of),
-        };
-        let normal = normalize_layout(&raw.to_value());
-        self.held.set_pending_layout(
-            KEYBOARD_GUID,
-            Some(&normal.to_value()),
-            &dedupe_pairs(names),
-            DEVICE_NAME,
-        );
+        write_held(&self.held, layout, names);
     }
 
     fn profile_codes(&self) -> Vec<Code> {
@@ -218,6 +260,8 @@ pub struct KeyboardPageParts {
     pub layout: Arc<dyn CoreKeyLayout + Send + Sync>,
     /// The options and the run state `follows` reads.
     pub follow: FollowSource,
+    /// The place's "the saved layout changed" notice, one for the program (B1).
+    pub redraw: RedrawNotice,
 }
 
 /// The backend of one new `KeyboardLayoutModel` (`keyboard_python::new_parts` over

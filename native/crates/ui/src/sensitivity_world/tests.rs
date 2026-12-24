@@ -69,9 +69,6 @@ impl QtOps for FakeQt {
             "deviceUuid" => json!(STICK),
             "layoutState" => json!(r#"{"mode":"Default"}"#),
             "orderedItems" => json!("[]"),
-            "canDelete" => json!(false),
-            "paneDirty" => json!(true),
-            "applyEdit" => json!(true),
             _ => Value::Null,
         })
     }
@@ -405,7 +402,6 @@ fn the_page_is_asked_by_slot_name_and_answers_nothing_once_gone() {
     // No page set yet.
     assert!(!page.is_some());
     assert_eq!(page.item_info("parent:axis:1"), "");
-    assert!(!page.can_delete("parent:axis:1"));
     r.call(1, "set_layout", vec![json!(PAGE)]);
     r.qt.take();
     assert!(page.is_some());
@@ -417,22 +413,19 @@ fn the_page_is_asked_by_slot_name_and_answers_nothing_once_gone() {
     assert_eq!(page.device_uuid(), STICK);
     assert_eq!(page.layout_state(), r#"{"mode":"Default"}"#);
     assert_eq!(page.ordered_items(), "[]");
-    assert!(!page.can_delete("parent:axis:1"));
-    assert!(page.pane_dirty());
-    page.end_pane();
-    assert!(page.apply_edit("parent:axis:1", "Sensitivity of X Axis"));
     assert_eq!(page.device_name(), "Test Stick");
     let asked = r.qt.take();
     assert_eq!(asked[0], "page deviceUuid([])");
-    assert!(
-        asked.contains(&r#"page applyEdit(["parent:axis:1","Sensitivity of X Axis"])"#.to_owned())
-    );
-    assert!(asked.contains(&"page endPane([])".to_owned()));
+    // The page takes no part in a write's step: it is asked for the item only.
+    assert!(asked.iter().all(|ask| !ask.contains("applyEdit")
+        && !ask.contains("endPane")
+        && !ask.contains("paneDirty")
+        && !ask.contains("canDelete")));
     // The page is destroyed: nothing is held, nothing is there.
     r.qt.dead.lock().unwrap().insert(PAGE);
     assert!(!page.is_some());
     assert_eq!(page.item_info("parent:axis:1"), "");
-    assert!(!page.pane_dirty());
+    assert_eq!(page.device_uuid(), "");
     // A page taken away.
     r.qt.dead.lock().unwrap().remove(&PAGE);
     r.call(1, "set_layout", vec![json!(0)]);
@@ -475,16 +468,18 @@ fn a_curve_editor_object_is_wired_coloured_and_dropped_by_its_record() {
 // ---- the window's backend: the inner backend and the Qt side together ---------------------
 
 mod window {
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
+    use gremlin_core::event::InputType;
     use gremlin_core::layout_world::LayoutWorld;
     use gremlin_core::library_profiles::OpenProfile;
-    use gremlin_core::profile_model::ProfileModel;
+    use gremlin_core::profile_model::{InputKey, ProfileModel};
     use gremlin_core::usages::UsageFacts;
 
     use super::*;
     use crate::action_editor_host::Handle;
     use crate::action_editors::curve::Curve;
+    use crate::backends::layout_profile::test_world::{ScenarioFacts, TestWorld};
     use crate::backends::sensitivity::SensitivityWorld as BackendWorld;
     use crate::backends::sensitivity::{DetachedEditors, SensitivityRust};
     use crate::sensitivity_backend::SensitivityBackend;
@@ -511,6 +506,15 @@ mod window {
         }
         fn show_notification(&self, _title: &str, _text: &str) {}
         fn actions_changed(&self) {}
+        fn active_mode(&self) -> String {
+            String::new()
+        }
+        fn paused(&self) -> bool {
+            false
+        }
+        fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+            Vec::new()
+        }
     }
 
     impl BackendWorld for World {
@@ -611,5 +615,113 @@ mod window {
         assert_eq!(editors.open.lock().unwrap().len(), 1);
         super::super::model_gone(7000);
         assert!(editors.open.lock().unwrap().is_empty());
+    }
+
+    /// A world with a real profile: X Axis of the stick, nothing on it; counts the
+    /// announcements (16 S120).
+    struct Card {
+        inner: Arc<TestWorld>,
+        announced: AtomicUsize,
+    }
+
+    impl OpenProfile for Card {
+        fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+            self.inner.with(f);
+        }
+        fn announce(&self) {
+            self.announced.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    impl LayoutWorld for Card {
+        fn editing_locked(&self) -> bool {
+            false
+        }
+        fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+            self.inner.facts()
+        }
+        fn show_notification(&self, _title: &str, _text: &str) {}
+        fn actions_changed(&self) {}
+        fn active_mode(&self) -> String {
+            self.inner.active_mode()
+        }
+        fn paused(&self) -> bool {
+            self.inner.paused()
+        }
+        fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+            self.inner.logical_uids()
+        }
+    }
+
+    impl BackendWorld for Card {
+        fn shown_name(&self, _device: &str) -> Option<String> {
+            Some("Unknown Joystick".to_owned())
+        }
+        fn key_name(&self, _scan: i64, _extended: bool) -> String {
+            String::new()
+        }
+        fn button_state(&self, _device: &str, _input_id: i64, _switched: bool) -> bool {
+            false
+        }
+        fn key_state(&self, _scan: i64, _extended: bool, _switched: bool) -> bool {
+            false
+        }
+        fn log_info(&self, _text: &str) {}
+        fn window_trace(&self, _text: &str) {}
+    }
+
+    /// 05 S127, S156, 16 S88: a Save from the window beside a page is one step of the profile's
+    /// one Undo list, labelled for its axis, announced once; the page's own Undo (the list's
+    /// Undo) takes it back, and the window's read then finds no pieces. Fails on the old code:
+    /// the step was the page's, recorded through the page's pending edit.
+    #[test]
+    fn a_save_from_the_card_is_a_step_in_the_one_list() {
+        let r = rig();
+        gremlin_actions::registry::install();
+        let inner = TestWorld::empty();
+        inner.set_facts(ScenarioFacts::from_spec(&json!({}), &json!({})));
+        let world = Arc::new(Card {
+            inner: inner.clone(),
+            announced: AtomicUsize::new(0),
+        });
+        let inner_backend = Arc::new(SensitivityRust::new(
+            world.clone(),
+            Arc::new(Editors::default()),
+        ));
+        let window = SensitivityWindow::new(inner_backend, r.side.clone());
+        let call = |name: &str, args: Vec<Value>| window.call(7100, name, args).unwrap();
+        call("created", vec![json!(MODEL)]);
+        call("set_layout", vec![json!(PAGE)]);
+        let key = InputKey::new(STICK, InputType::JoystickAxis, 1, "Default");
+        assert_eq!(
+            call("read", vec![json!("parent:axis:1")])["has"],
+            json!(false)
+        );
+        let state = json!({
+            "precision_on": false, "button": null, "works": "held",
+            "shape": "one-end", "gentle_end": "start", "normal": [30, 80],
+            "precision": [0, 50], "kind": {"normal": "basic", "precision": "basic"},
+        });
+        assert_eq!(
+            call("save_write", vec![json!(["parent:axis:1"]), state]),
+            json!(true)
+        );
+        assert_eq!(world.announced.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            inner.run_model(|m| m.binding_undo_label()).flatten(),
+            Some("Sensitivity of X Axis".to_owned())
+        );
+        assert_eq!(inner.run_model(|m| m.starts_of(&key).len()), Some(1));
+        let read = call("read", vec![json!("parent:axis:1")]);
+        assert_eq!(read["has"], json!(true));
+        assert_eq!(read["normal"]["curvature"], json!(30));
+        // The page's Undo is the list's: the step goes, start and box with it.
+        let undone = inner.run_model(|m| m.binding_undo()).expect("a profile");
+        assert!(undone.expect("no refusal").is_some());
+        assert_eq!(inner.run_model(|m| m.starts_of(&key).len()), Some(0));
+        assert_eq!(
+            call("read", vec![json!("parent:axis:1")])["has"],
+            json!(false)
+        );
     }
 }

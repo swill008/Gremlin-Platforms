@@ -595,12 +595,6 @@ impl QtPage {
         self.ask(name, args)?.as_str().map(str::to_owned)
     }
 
-    fn flag(&self, name: &str, args: &[Value]) -> bool {
-        self.ask(name, args)
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false)
-    }
-
     /// There is a page and it is alive (`_layout(rec) is not None`).
     pub fn is_some(&self) -> bool {
         self.ask("deviceUuid", &[]).is_some()
@@ -626,23 +620,6 @@ impl QtPage {
             .unwrap_or_else(|| "[]".to_owned())
     }
 
-    pub fn can_delete(&self, key: &str) -> bool {
-        self.flag("canDelete", &[json!(key)])
-    }
-
-    pub fn pane_dirty(&self) -> bool {
-        self.flag("paneDirty", &[])
-    }
-
-    pub fn end_pane(&self) {
-        self.ask("endPane", &[]);
-    }
-
-    /// `applyEdit(key, label)`: the page runs its pending edit as one Undo step.
-    pub fn apply_edit(&self, key: &str, label: &str) -> bool {
-        self.flag("applyEdit", &[json!(key), json!(label)])
-    }
-
     /// The page's `deviceName` property.
     pub fn device_name(&self) -> String {
         self.side
@@ -651,7 +628,7 @@ impl QtPage {
             .unwrap_or_default()
     }
 
-    /// The page's address (what the pending-edit accessor is keyed by; 0: none).
+    /// The page's address (0: none).
     pub fn address(&self) -> usize {
         self.side.as_ref().map_or(0, |s| lock(&s.st).layout)
     }
