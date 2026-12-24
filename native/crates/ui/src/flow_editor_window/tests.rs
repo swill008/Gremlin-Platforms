@@ -653,6 +653,50 @@ fn a_renamed_mode_keeps_the_dialog_and_retitles_it() {
     assert!(ed.take_out().contains(&Out::CloseSettings));
 }
 
+/// 05 S62: a box that connections from two bindings reach shows "Shared with …" naming the
+/// other control in its settings dialog's answer; a box one binding reaches has none. On the
+/// old code the answer had no `shared_with`.
+#[test]
+fn a_box_two_bindings_reach_says_shared_with_the_other() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let alone = parsed(&ed.edit_box("st1"));
+    assert_eq!(alone["shared_with"], "");
+    assert_eq!(ed.box_cancel(alone["draft"].as_u64().unwrap()), "");
+    assert_eq!(ed.connect("s1", "", "st1"), "");
+    let opened = parsed(&ed.edit_box("st1"));
+    assert_eq!(
+        opened["shared_with"],
+        "Shared with Stick Button 2 (Combat). OK changes it for every input that uses it."
+    );
+}
+
+/// 16 S21: Move Earlier on the first connection of a point and Move Later on the last say
+/// why and make no Undo step; a middle one moves. On the old code both answered "" and an
+/// Undo step was made.
+#[test]
+fn a_first_or_last_connection_says_why_and_makes_no_undo_step() {
+    let env = fake();
+    let mut ed = editor(&env);
+    // Button 1's start now has two connections on its one point: c1 (to Tempo), then the new one.
+    assert_eq!(ed.connect("s1", "", "st1"), "");
+    assert_eq!(
+        ed.connection_move_reason("c1", true),
+        "It is already the first connection."
+    );
+    assert_eq!(ed.connection_move_reason("c1", false), "");
+    assert_eq!(ed.connection_move_reason("nope", true), "");
+    let before = undo_label(&env);
+    assert_eq!(ed.move_earlier("c1"), "It is already the first connection.");
+    assert_eq!(undo_label(&env), before, "no Undo step for a move that moves nothing");
+    assert_eq!(ed.move_later("c1"), "");
+    assert_ne!(undo_label(&env), before);
+    assert_eq!(
+        ed.connection_move_reason("c1", false),
+        "It is already the last connection."
+    );
+}
+
 /// 2.1: every panel id the editor keeps is one of `options::FLOW_PANELS`, so the Device
 /// Mapping Editor's Reset Panels keeps it; the editor's own Reset Panels puts back its two
 /// panels and leaves the Keyboard Shortcuts pin.

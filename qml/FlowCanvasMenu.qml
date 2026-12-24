@@ -37,6 +37,11 @@ ContextMenu {
         return function() { _menu.canvas.act(id, args) }
     }
 
+    // Why a connection can't move earlier (or later): "" when it can (16 S21).
+    function _moveWhy(c, earlier) {
+        return String(_menu.canvas.editor.connectionMoveReason(c, earlier) || "")
+    }
+
     function _editing() {
         return !(_menu.canvas && _menu.canvas.editor && _menu.canvas.editor.running)
     }
@@ -61,9 +66,11 @@ ContextMenu {
         if (ctx.kind === "connection") {
             var c = ctx.connection
             return MenuModel.menu("flow-connection", "", [
-                MenuModel.action(qsTr("Move Earlier"), _run("connection.moveEarlier", { connection: c }), on,
+                MenuModel.action(qsTr("Move Earlier"), _run("connection.moveEarlier", { connection: c }),
+                                 on && !_moveWhy(c, true),
                                  { actionId: "flowEditor.connection.moveEarlier" }),
-                MenuModel.action(qsTr("Move Later"), _run("connection.moveLater", { connection: c }), on,
+                MenuModel.action(qsTr("Move Later"), _run("connection.moveLater", { connection: c }),
+                                 on && !_moveWhy(c, false),
                                  { actionId: "flowEditor.connection.moveLater" }),
                 MenuModel.action(qsTr("Delete"), _run("connection.delete", { connection: c }), on,
                                  { danger: true, hint: "Delete", actionId: "flowEditor.connection.delete" })

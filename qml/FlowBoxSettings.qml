@@ -34,6 +34,8 @@ Rectangle {
     property string title: ""
     property string mode: ""
     property bool inLoop: false
+    // "Shared with …" (05 S62): the other controls whose bindings reach this box; "" when none.
+    property string sharedWith: ""
     // A refused OK's sentence (16 S87), shown under the buttons until the next try.
     property string error: ""
     property bool _placed: false
@@ -62,6 +64,7 @@ Rectangle {
         if (isOpen && String(j.box) === boxId && Number(j.draft) === draft) {
             title = String(j.title || "")
             mode = String(j.mode || "")
+            sharedWith = String(j.shared_with || "")
             if (_form.item && _form.item.shownMode !== undefined)
                 _form.item.shownMode = mode
             _flash.restart()
@@ -74,6 +77,7 @@ Rectangle {
         title = String(j.title || "")
         mode = String(j.mode || "")
         inLoop = !!j.in_loop
+        sharedWith = String(j.shared_with || "")
         error = ""
         isOpen = true
         if (!_placed && parent) {
@@ -125,6 +129,7 @@ Rectangle {
         _form.source = ""
         _boxForm.draft = 0
         isOpen = false
+        sharedWith = ""
         boxId = ""
         draft = 0
         error = ""
@@ -218,6 +223,15 @@ Rectangle {
                 ToolTip.visible: _closeArea.containsMouse
                 ToolTip.text: "Close"
             }
+        }
+
+        Label {
+            objectName: "flowBoxShared"
+            Layout.fillWidth: true
+            visible: _dlg.sharedWith.length > 0
+            text: _dlg.sharedWith
+            wrapMode: Text.WordWrap
+            color: Style.fgMuted
         }
 
         // The box's label and its activation (16 S83, question 3).
