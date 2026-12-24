@@ -36,9 +36,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "description",
          "description": "  Gear up  "
         },
@@ -59,9 +56,6 @@
       "input_id": 2,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "map-to-keyboard",
          "keys": [
@@ -84,9 +78,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "response-curve"
         }
        ]
@@ -98,9 +89,6 @@
       "input_id": 1,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "change-mode",
          "change_type": "Cycle",
@@ -119,9 +107,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "change-mode",
          "change_type": "Previous",
          "target_modes": []
@@ -134,11 +119,7 @@
       "kind": "btn",
       "input_id": 1,
       "sequences": [
-       [
-        {
-         "tag": "root"
-        }
-       ]
+       []
       ]
      },
      {
@@ -147,9 +128,6 @@
       "input_id": 1,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "deadzone"
         }
@@ -162,9 +140,6 @@
       "input_id": 1,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "change-mode",
          "change_type": "Unwind"
@@ -179,9 +154,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "change-mode",
          "change_type": "Cycle",
          "target_modes": []
@@ -195,9 +167,6 @@
       "input_id": 4,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "change-mode",
          "change_type": "Switch",
@@ -216,9 +185,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "change-mode",
          "change_type": "Switch",
          "target_modes": []
@@ -232,9 +198,6 @@
       "input_id": 6,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "text-to-speech",
          "text": " hello "
@@ -354,9 +317,6 @@
       "input_id": 1,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "map-to-keyboard",
          "keys": [

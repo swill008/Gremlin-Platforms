@@ -62,22 +62,10 @@ fn vjoy_button(id: &str, button: u32) -> String {
     )
 }
 
-/// A root action over `children`.
-fn root(id: &str, children: &[&str]) -> String {
-    let list: String = children
-        .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
-        .collect();
-    format!(
-        "<action id=\"{id}\" type=\"root\"><actions>{list}</actions>\
-         <property type=\"string\"><name>action-label</name><value>Root</value></property>{NONE}</action>"
-    )
-}
-
 /// A Smart Toggle over one child.
 fn smart_toggle(id: &str, child: &str) -> String {
     format!(
-        "<action id=\"{id}\" type=\"smart-toggle\"><actions><action-id>{child}</action-id></actions>\
+        "<action id=\"{id}\" type=\"smart-toggle\"><connect id=\"{id}-link\" to=\"{child}\"/>\
          <property type=\"float\"><name>delay</name><value>0.2</value></property>\
          <property type=\"string\"><name>action-label</name><value>Smart Toggle</value></property>{NONE}</action>"
     )
@@ -102,12 +90,13 @@ fn one_step_macro(id: &str, button: u32, down: bool) -> String {
     )
 }
 
-/// An input of the Test Stick: button `button` in `mode`, root action `root_id`.
-fn input(mode: &str, button: u32, root_id: &str) -> String {
+/// An input of the Test Stick: button `button` in `mode`, one binding start `start` connected to
+/// the box `to`.
+fn input(mode: &str, button: u32, start: &str, to: &str) -> String {
     format!(
         "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>{mode}</mode>\
-         <input-id>{button}</input-id><action-configuration><root-action>{root_id}</root-action>\
-         <behavior>button</behavior></action-configuration></input>"
+         <input-id>{button}</input-id><binding id=\"{start}\"><behavior>button</behavior>\
+         <connect id=\"{start}-link\" to=\"{to}\"/></binding></input>"
     )
 }
 
@@ -115,7 +104,7 @@ fn input(mode: &str, button: u32, root_id: &str) -> String {
 fn profile(modes: &[&str], inputs: &[String], library: &[String]) -> String {
     let modes: String = modes.iter().map(|m| format!("<mode>{m}</mode>")).collect();
     format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs>{}</inputs>\
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{}</inputs>\
          <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
          <library>{}</library><modes>{modes}</modes><scripts/><devices/></profile>",
         inputs.concat(),
@@ -130,9 +119,8 @@ fn two_inputs_one_button(modes: &[&str]) -> String {
     for (m, mode) in modes.iter().enumerate() {
         for button in [1_u32, 2] {
             let tag = format!("{m}{button}");
-            inputs.push(input(mode, button, &format!("r{tag}")));
+            inputs.push(input(mode, button, &format!("r{tag}"), &format!("v{tag}")));
             library.push(vjoy_button(&format!("v{tag}"), 10));
-            library.push(root(&format!("r{tag}"), &[&format!("v{tag}")]));
         }
     }
     profile(modes, &inputs, &library)
@@ -269,13 +257,16 @@ fn a_macro_release_lets_go_at_once() {
     let mut inputs = Vec::new();
     let mut library = Vec::new();
     for button in [1_u32, 2] {
-        inputs.push(input("Default", button, &format!("r{button}")));
+        inputs.push(input(
+            "Default",
+            button,
+            &format!("r{button}"),
+            &format!("v{button}"),
+        ));
         library.push(vjoy_button(&format!("v{button}"), 10));
-        library.push(root(&format!("r{button}"), &[&format!("v{button}")]));
     }
-    inputs.push(input("Default", 3, "r3"));
+    inputs.push(input("Default", 3, "r3", "m3"));
     library.push(one_step_macro("m3", 10, false));
-    library.push(root("r3", &["m3"]));
     rig.run_of("d1x.xml", &profile(&["Default"], &inputs, &library));
     rig.button(1, true);
     rig.button(2, true);
@@ -324,13 +315,14 @@ fn a_latched_smart_toggle_ignores_the_other_mode() {
     let rig = Rig::new("g1-d3", PROFILE);
     let text = profile(
         &["Default", "Other"],
-        &[input("Default", 1, "rd"), input("Other", 1, "ro")],
+        &[
+            input("Default", 1, "rd", "st"),
+            input("Other", 1, "ro", "v7"),
+        ],
         &[
             vjoy_button("v1", 1),
             smart_toggle("st", "v1"),
-            root("rd", &["st"]),
             vjoy_button("v7", 7),
-            root("ro", &["v7"]),
         ],
     );
     rig.run_of("d3.xml", &text);
@@ -741,7 +733,7 @@ fn load_profile_to_a_missing_file_keeps_the_run() {
 #[test]
 fn load_profile_to_a_damaged_file_keeps_the_run() {
     let w = Window::new("g1-load-damaged");
-    fs::write(&w.b_path, "<profile version=\"16\"><inputs><input>").unwrap();
+    fs::write(&w.b_path, "<profile version=\"17\"><inputs><input>").unwrap();
     w.run_profile(&w.b_path.clone());
     w.assert_a_goes_on("damaged file");
     assert!(
@@ -795,13 +787,11 @@ fn a_profile_with_a_missing_action_opens_and_runs_the_rest() {
     let rig = Rig::new("g1-missing", PROFILE);
     let text = profile(
         &["Default"],
-        &[input("Default", 1, "r1"), input("Default", 3, "r3")],
         &[
-            vjoy_button("v1", 5),
-            root("r1", &["v1"]),
-            // The link to "ghost", an action the library doesn't have.
-            root("r3", &["ghost"]),
+            input("Default", 1, "r1", "v1"),
+            input("Default", 3, "r3", "ghost"),
         ],
+        &[vjoy_button("v1", 5)],
     );
     let path = rig.host.dir.0.join("missing.xml");
     fs::write(&path, &text).unwrap();
@@ -815,7 +805,7 @@ fn a_profile_with_a_missing_action_opens_and_runs_the_rest() {
         .chain(rig.host.host.load_warnings().iter())
         .any(|w| {
             w.contains(
-                "1 action is missing from this profile and was left out: Button 3 (Default).",
+                "1 connection to a box this profile doesn't have was left out: Button 3 (Default).",
             )
         });
     assert!(said, "{warnings:?} / {:?}", rig.host.host.load_warnings());
@@ -933,8 +923,8 @@ fn undo_and_redo_put_the_binding_under_the_renamed_mode() {
     let rig = Rig::new("g1-rename", PROFILE);
     let text = profile(
         &["Default", "Other"],
-        &[input("Other", 1, "r1")],
-        &[vjoy_button("v1", 5), root("r1", &["v1"])],
+        &[input("Other", 1, "r1", "v1")],
+        &[vjoy_button("v1", 5)],
     );
     rig.window_load("rename.xml", &text);
     let old = InputKey::new(STICK, InputType::JoystickButton, 1, "Other");

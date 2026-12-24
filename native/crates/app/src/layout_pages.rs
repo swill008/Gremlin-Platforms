@@ -34,7 +34,7 @@ use gremlin_core::osc_device::OscDevice;
 use gremlin_core::owners::ModuleStoreOwner;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::store_host::StoreHost;
-use gremlin_core::usages::{children_of, UsageFacts};
+use gremlin_core::usages::{reached_boxes_in, UsageFacts};
 use gremlin_ui::backends::hardware_layout::{DeviceFacts, HardwareDevices};
 use gremlin_ui::backends::keyboard_layout::FollowSource;
 use gremlin_ui::backends::logical_layout::{LogicalPageEnv, OscRefs, ProfileModels};
@@ -539,7 +539,7 @@ impl OscRuntime for AppOscRuntime {
     }
 }
 
-/// The open profile's OSC inputs with the id of every action under each
+/// The open profile's OSC inputs with the id of every box each start reaches
 /// (`osc_feedback_model.action_inputs`' walk).
 pub(crate) struct AppOscActions(pub(crate) Arc<ProfileHost>);
 
@@ -548,6 +548,7 @@ impl OscProfileActions for AppOscActions {
         let osc = guid_key(UUID_OSC);
         self.0.with_open(|model| {
             let profile = model.document();
+            let graph = gremlin_core::flow::FlowGraph::of(profile);
             let mut out = Vec::new();
             for item in &profile.inputs {
                 if guid_key(&item.device_id) != osc {
@@ -559,16 +560,13 @@ impl OscProfileActions for AppOscActions {
                 ) else {
                     continue;
                 };
-                let mut actions = Vec::new();
-                let mut stack: Vec<&gremlin_core::profile_xml::Element> = item
+                // The id of every box each start of the input reaches (16 S4).
+                let actions: Vec<String> = item
                     .bindings
                     .iter()
-                    .filter_map(|b| profile.action(&b.root_action))
+                    .flat_map(|b| reached_boxes_in(&graph, profile, &b.id))
+                    .map(|action| action.attribute("id").unwrap_or("").to_owned())
                     .collect();
-                while let Some(action) = stack.pop() {
-                    actions.push(action.attribute("id").unwrap_or("").to_owned());
-                    stack.extend(children_of(profile, action));
-                }
                 out.push(OscInputActions { kind, id, actions });
             }
             out

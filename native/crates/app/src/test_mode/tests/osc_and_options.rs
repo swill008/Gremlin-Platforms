@@ -27,21 +27,14 @@ fn vjoy_button(id: &str, button: u32) -> String {
         )
 }
 
-fn root_action(id: &str, child: &str) -> String {
-    format!(
-        "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>\
-             <property type=\"activation-mode\"><name>activation-mode</name>\
-             <value>disallowed</value></property></action>"
-    )
-}
-
-fn input_item(device: &str, kind: &str, id: u32, uid: Option<&str>, root: &str) -> String {
+/// An input with one binding start (`s<id>-<to>`) connected to the box `to`.
+fn input_item(device: &str, kind: &str, id: u32, uid: Option<&str>, to: &str) -> String {
     let uid = uid.map_or_else(String::new, |u| format!("<osc-uid>{u}</osc-uid>"));
     format!(
         "<input><device-id>{device}</device-id><input-type>{kind}</input-type>\
-             <mode>Default</mode><input-id>{id}</input-id>{uid}<action-configuration>\
-             <root-action>{root}</root-action><behavior>{kind}</behavior>\
-             </action-configuration></input>"
+             <mode>Default</mode><input-id>{id}</input-id>{uid}<binding id=\"s{id}-{to}\">\
+             <behavior>{kind}</behavior><connect id=\"s{id}-{to}-link\" to=\"{to}\"/>\
+             </binding></input>"
     )
 }
 
@@ -58,30 +51,28 @@ fn a_failing_vjoy_driver_pauses_the_run_at_a_condition_and_not_at_map_to_vjoy() 
              <value>True</value></property></comparator><property type=\"int\">\
              <name>vjoy-id</name><value>1</value></property><property type=\"input_type\">\
              <name>input-type</name><value>button</value></property><property type=\"int\">\
-             <name>input-id</name><value>1</value></property></condition><true-actions>\
-             </true-actions><false-actions></false-actions><property type=\"activation-mode\">\
+             <name>input-id</name><value>1</value></property></condition>\
+             <property type=\"activation-mode\">\
              <name>activation-mode</name><value>both</value></property></action>";
     let profile = format!(
-        "<profile version=\"16\"><inputs>{}{}</inputs><settings><startup-mode>Default\
+        "<profile version=\"17\"><inputs>{}{}</inputs><settings><startup-mode>Default\
              </startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
-             <library>{}{}{}{condition}</library><modes><mode>Default</mode></modes></profile>",
+             <library>{}{condition}</library><modes><mode>Default</mode></modes></profile>",
         input_item(
             "7e570001-0001-7e57-7e57-000000000001",
             "button",
             1,
             None,
-            "r1"
+            "b1"
         ),
         input_item(
             "7e570001-0001-7e57-7e57-000000000001",
             "button",
             2,
             None,
-            "r2"
+            "cond"
         ),
         vjoy_button("b1", 1),
-        root_action("r1", "b1"),
-        root_action("r2", "cond"),
     );
     let (engine, dir) = behaviour_engine("vjoy-failing", &profile);
     engine.test_fakes().vjoy.set_failing(1, true);
@@ -121,7 +112,7 @@ fn a_script_write_the_vjoy_driver_refuses_pauses_the_run_once() {
     let script = scripts.join("writes_vjoy.py");
     fs::write(&script, WRITES).unwrap();
     let profile = format!(
-        "<profile version=\"16\"><inputs/><settings><startup-mode>Default</startup-mode>\
+        "<profile version=\"17\"><inputs/><settings><startup-mode>Default</startup-mode>\
              <macro-default-delay>0.05</macro-default-delay></settings><library/><modes>\
              <mode>Default</mode></modes><scripts>\
              <script id=\"2b3c4d5e-6f70-4a81-9b2c-3d4e5f607182\"><property type=\"path\">\
@@ -168,28 +159,26 @@ fn osc_profile() -> String {
              </comparator><input><property type=\"uuid\"><name>device-guid</name>\
              <value>{OSC_GUID}</value></property><property type=\"input_type\">\
              <name>input-type</name><value>button</value></property><property type=\"int\">\
-             <name>input-id</name><value>1</value></property></input></condition><true-actions>\
-             <action-id>b5</action-id></true-actions><false-actions></false-actions>\
+             <name>input-id</name><value>1</value></property></input></condition>\
+             <connect id=\"cond-b5\" point=\"true\" to=\"b5\"/>\
              <property type=\"activation-mode\"><name>activation-mode</name><value>both</value>\
              </property></action>"
         );
     format!(
-        "<profile version=\"16\"><inputs>{}{}{}</inputs><settings><startup-mode>Default\
+        "<profile version=\"17\"><inputs>{}{}{}</inputs><settings><startup-mode>Default\
              </startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
-             <library>{}{}{}{}{}</library><modes><mode>Default</mode></modes></profile>",
-        input_item(OSC_GUID, "button", 9, Some("fire"), "r1"),
-        input_item(OSC_GUID, "button", 77, Some("gone"), "r1"),
+             <library>{}{}{}</library><modes><mode>Default</mode></modes></profile>",
+        input_item(OSC_GUID, "button", 9, Some("fire"), "b1"),
+        input_item(OSC_GUID, "button", 77, Some("gone"), "b1"),
         input_item(
             "7e570001-0001-7e57-7e57-000000000001",
             "button",
             1,
             None,
-            "r2"
+            "cond"
         ),
         vjoy_button("b1", 1),
         vjoy_button("b5", 5),
-        root_action("r1", "b1"),
-        root_action("r2", "cond"),
         condition,
     )
 }
@@ -296,18 +285,16 @@ fn a_macro_osc_step_plays_the_input_through_the_app() {
             step("fire")
         );
     let xml = format!(
-            "<profile version=\"16\"><inputs>{}{}</inputs><settings><startup-mode>Default             </startup-mode><macro-default-delay>0.05</macro-default-delay></settings>             <library>{}{macro_xml}{}{}</library><modes><mode>Default</mode></modes></profile>",
-            input_item(OSC_GUID, "button", 9, Some("fire"), "r1"),
+            "<profile version=\"17\"><inputs>{}{}</inputs><settings><startup-mode>Default             </startup-mode><macro-default-delay>0.05</macro-default-delay></settings>             <library>{}{macro_xml}</library><modes><mode>Default</mode></modes></profile>",
+            input_item(OSC_GUID, "button", 9, Some("fire"), "b1"),
             input_item(
                 "7e570001-0001-7e57-7e57-000000000001",
                 "button",
                 1,
                 None,
-                "r2"
+                "m"
             ),
             vjoy_button("b1", 1),
-            root_action("r1", "b1"),
-            root_action("r2", "m"),
         );
     let (engine, dir) = osc_engine("macro-osc", &xml);
     engine
@@ -389,7 +376,7 @@ fn the_options_macro_delay_reaches_the_macro() {
         step(2)
     );
     let xml = format!(
-        "<profile version=\"16\"><inputs>{}</inputs><settings><startup-mode>Default\
+        "<profile version=\"17\"><inputs>{}</inputs><settings><startup-mode>Default\
              </startup-mode><macro-delay-source>options</macro-delay-source>\
              <macro-default-delay>0.05</macro-default-delay></settings><library>{macro_xml}{}\
              </library><modes><mode>Default</mode></modes></profile>",
@@ -398,9 +385,8 @@ fn the_options_macro_delay_reaches_the_macro() {
             "button",
             1,
             None,
-            "r"
-        ),
-        root_action("r", "m"),
+            "m"
+        )
     );
     let (engine, dir) = osc_engine("macro-delay", &xml);
     engine

@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use gremlin_core::action_registry;
 use gremlin_core::dest_text::{self, DestFacts};
 use gremlin_core::event::Event;
 use gremlin_core::input_monitor::{callback_text, ActionLabel, Callback, InputMonitor};
@@ -78,7 +79,7 @@ fn label(action: &MonitorAction, facts: &dyn DestFacts) -> ActionLabel {
         _ => String::new(),
     };
     ActionLabel {
-        name: gremlin_core::health::action_name(&action.tag),
+        name: action_registry::shown_name(&action.tag),
         dest,
     }
 }
@@ -94,5 +95,51 @@ impl MonitorTap for EngineMonitorTap {
 
     fn callback_texts(&self, callbacks: &[MonitorBinding]) -> Vec<String> {
         self.named(callbacks).iter().map(callback_text).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::event::InputType;
+
+    /// 16 S47: a kind's shown name is the registry's. A stand-in kind with its own name shows it
+    /// in the monitor's label. Old code: `health::action_name`, a hand table that knows no
+    /// stand-in kind and shows its tag.
+    #[test]
+    fn the_names_come_from_the_registry() {
+        let kind = ActionDeclaration {
+            tag: "stand-in",
+            name: "Stand In Name",
+            heading: Heading::Other,
+            inputs: &[InputType::JoystickButton],
+            points: Points::Out,
+            point_type: None,
+            changes_value: false,
+            runs_while_paused: false,
+            keeps_memory: false,
+            has_feedback_state: false,
+            is_timing_box: false,
+            what_it_does: "",
+            form: "",
+            icon: "",
+        };
+        let action = MonitorAction {
+            tag: "stand-in".to_owned(),
+            vjoy: None,
+            xbox: None,
+        };
+        struct Nothing;
+        impl DestFacts for Nothing {
+            fn vjoy_module_name(&self, _vjoy_id: i64) -> String {
+                String::new()
+            }
+            fn vjoy_claim(&self, _vjoy_id: i64) -> Value {
+                Value::Object(Map::new())
+            }
+        }
+        let shown = action_registry::with_declarations(vec![kind], || label(&action, &Nothing));
+        assert_eq!(shown.name, "Stand In Name");
     }
 }

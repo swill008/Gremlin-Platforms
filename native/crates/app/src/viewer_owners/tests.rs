@@ -852,11 +852,10 @@ fn the_output_module_of_a_vjoy_is_the_first_one_that_resolves_to_it() {
 
 // ---- vJoy Viewer follows the mode (03 S154-S157, to-do 211 VIEWER-COMPLAINT) --------------
 
-/// A Map to vJoy action (`id`) and its root (`root`).
-fn map_action(root: &str, id: &str, vjoy: i64, kind: &str, input: i64) -> String {
+/// A Map to vJoy action (`id`).
+fn map_action(id: &str, vjoy: i64, kind: &str, input: i64) -> String {
     format!(
-        r#"<action id="{root}" type="root"><actions><action-id>{id}</action-id></actions></action>
-        <action id="{id}" type="map-to-vjoy">
+        r#"<action id="{id}" type="map-to-vjoy">
             <property type="int"><name>vjoy-device-id</name><value>{vjoy}</value></property>
             <property type="int"><name>vjoy-input-id</name><value>{input}</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>{kind}</value></property>
@@ -864,8 +863,8 @@ fn map_action(root: &str, id: &str, vjoy: i64, kind: &str, input: i64) -> String
     )
 }
 
-/// A Change Mode action (`id`) of `change` type to `target` (none for "") and its root.
-fn change_action(root: &str, id: &str, change: &str, target: &str) -> String {
+/// A Change Mode action (`id`) of `change` type to `target` (none for "").
+fn change_action(id: &str, change: &str, target: &str) -> String {
     let target = if target.is_empty() {
         String::new()
     } else {
@@ -874,21 +873,20 @@ fn change_action(root: &str, id: &str, change: &str, target: &str) -> String {
         )
     };
     format!(
-        r#"<action id="{root}" type="root"><actions><action-id>{id}</action-id></actions></action>
-        <action id="{id}" type="change-mode">
+        r#"<action id="{id}" type="change-mode">
             <property type="string"><name>change-type</name><value>{change}</value></property>
             {target}
         </action>"#
     )
 }
 
-/// An input of Left stick in `mode` whose binding is the root `root`.
-fn bound_input(kind: &str, id: i64, mode: &str, root: &str) -> String {
+/// An input of Left stick in `mode` whose binding is the start `start`, connected to the box `to`.
+fn bound_input(kind: &str, id: i64, mode: &str, start: &str, to: &str) -> String {
     let device = LEFT.to_lowercase();
     format!(
         r#"<input><device-id>{device}</device-id><input-type>{kind}</input-type><mode>{mode}</mode>
-        <input-id>{id}</input-id><action-configuration><root-action>{root}</root-action>
-        <behavior>{kind}</behavior></action-configuration></input>"#
+        <input-id>{id}</input-id><binding id="{start}"><behavior>{kind}</behavior>
+        <connect id="{start}-link" to="{to}"/></binding></input>"#
     )
 }
 
@@ -904,28 +902,28 @@ fn load_mode_profile(r: &Rig) {
 fn load_mode_profile_with(r: &Rig, more_library: &[String], more_inputs: &[String]) {
     let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
     let library = [
-        map_action(&ids(1), &ids(101), 1, "axis", 2),
-        map_action(&ids(2), &ids(102), 1, "axis", 7),
-        map_action(&ids(3), &ids(103), 1, "button", 1),
-        map_action(&ids(4), &ids(104), 2, "button", 30),
-        map_action(&ids(5), &ids(105), 1, "button", 3),
-        map_action(&ids(6), &ids(106), 1, "axis", 8),
-        change_action(&ids(7), &ids(107), "Temporary", "Extra"),
-        change_action(&ids(8), &ids(108), "Previous", ""),
+        map_action(&ids(101), 1, "axis", 2),
+        map_action(&ids(102), 1, "axis", 7),
+        map_action(&ids(103), 1, "button", 1),
+        map_action(&ids(104), 2, "button", 30),
+        map_action(&ids(105), 1, "button", 3),
+        map_action(&ids(106), 1, "axis", 8),
+        change_action(&ids(107), "Temporary", "Extra"),
+        change_action(&ids(108), "Previous", ""),
     ]
     .into_iter()
     .chain(more_library.iter().cloned())
     .collect::<Vec<_>>()
     .join("\n");
     let inputs = [
-        bound_input("axis", 2, "Run", &ids(1)),
-        bound_input("axis", 2, "Extra", &ids(2)),
-        bound_input("button", 1, "Run", &ids(3)),
-        bound_input("button", 2, "Extra", &ids(4)),
-        bound_input("button", 3, "Run", &ids(5)),
-        bound_input("button", 3, "Extra", &ids(6)),
-        bound_input("button", 5, "Run", &ids(7)),
-        bound_input("button", 4, "Run", &ids(8)),
+        bound_input("axis", 2, "Run", &ids(1), &ids(101)),
+        bound_input("axis", 2, "Extra", &ids(2), &ids(102)),
+        bound_input("button", 1, "Run", &ids(3), &ids(103)),
+        bound_input("button", 2, "Extra", &ids(4), &ids(104)),
+        bound_input("button", 3, "Run", &ids(5), &ids(105)),
+        bound_input("button", 3, "Extra", &ids(6), &ids(106)),
+        bound_input("button", 5, "Run", &ids(7), &ids(107)),
+        bound_input("button", 4, "Run", &ids(8), &ids(108)),
     ]
     .into_iter()
     .chain(more_inputs.iter().cloned())
@@ -933,7 +931,7 @@ fn load_mode_profile_with(r: &Rig, more_library: &[String], more_inputs: &[Strin
     .join("\n");
     let text = format!(
         r#"<?xml version="1.0" ?>
-<profile version="16">
+<profile version="17">
     <inputs>{inputs}</inputs>
     <settings><startup-mode>Run</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
     <library>{library}</library>
@@ -1050,18 +1048,13 @@ fn the_rows_follow_the_running_mode_with_inheritance() {
 fn a_child_modes_own_keyboard_binding_replaces_the_parents_vjoy_target() {
     let r = rig("viewer-modes-keyboard");
     let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
-    let key = format!(
-        r#"<action id="{root}" type="root"><actions><action-id>{id}</action-id></actions></action>
-        <action id="{id}" type="map-to-keyboard"/>"#,
-        root = ids(20),
-        id = ids(120)
-    );
+    let key = format!(r#"<action id="{}" type="map-to-keyboard"/>"#, ids(120));
     load_mode_profile_with(
         &r,
-        &[map_action(&ids(21), &ids(121), 1, "button", 6), key],
+        &[map_action(&ids(121), 1, "button", 6), key],
         &[
-            bound_input("button", 6, "Run", &ids(21)),
-            bound_input("button", 6, "Extra", &ids(20)),
+            bound_input("button", 6, "Run", &ids(21), &ids(121)),
+            bound_input("button", 6, "Extra", &ids(20), &ids(120)),
         ],
     );
     let six = |rows: &[gremlin_core::module_pairing::PairRow]| by_id(rows, 6).clone();
@@ -1086,8 +1079,8 @@ fn a_hat_row_reads_hat_in_full() {
     let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
     load_mode_profile_with(
         &r,
-        &[map_action(&ids(30), &ids(130), 1, "hat", 1)],
-        &[bound_input("hat", 1, "Run", &ids(30))],
+        &[map_action(&ids(130), 1, "hat", 1)],
+        &[bound_input("hat", 1, "Run", &ids(30), &ids(130))],
     );
     let hats = module_pair_rows(&*r.owners, LEFT, "Left stick", 4).unwrap();
     let hat = by_id(&hats, 1);
@@ -1301,4 +1294,30 @@ fn one_viewer_build_reads_the_vjoy_list_at_most_twice_and_the_next_build_is_fres
             "the new claim is read: {rows:?}"
         );
     });
+}
+
+/// 03 S155, 16 S4: the partner of a Change Mode that sits two connections from the start (after a
+/// Tempo's long point) is found, taking the first in reach order. Old code: it walked
+/// `root_action` and the old child lists; a start has neither.
+#[test]
+fn item_change_mode_finds_a_change_mode_after_a_tempo() {
+    let r = rig("viewer-modes-tempo");
+    let ids = |n: u32| format!("00000000-0000-4000-8000-{n:012}");
+    let tempo = format!(
+        r#"<action id="{}" type="tempo"><connect id="{}" point="long" to="{}"/></action>"#,
+        ids(139),
+        ids(239),
+        ids(140)
+    );
+    load_mode_profile_with(
+        &r,
+        &[tempo, change_action(&ids(140), "Switch", "Extra")],
+        &[bound_input("button", 9, "Run", &ids(40), &ids(139))],
+    );
+    let rows = r.owners.items(&LEFT.to_lowercase()).unwrap();
+    let index = rows
+        .iter()
+        .position(|row| row.input_type == Some(3) && row.input_id == json!(9))
+        .expect("button 9 is listed");
+    assert_eq!(r.owners.item_change_mode(index).as_deref(), Some("Extra"));
 }

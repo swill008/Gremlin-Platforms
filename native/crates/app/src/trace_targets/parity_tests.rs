@@ -2,7 +2,8 @@
 
 //! Parity with the old program's ``targets`. Golden:
 //! `test/golden_files/parity2_expected.json` (saved answers, kept by hand: the old
-//! function over fake profile objects and the real `usages.walk_actions`; `dest_label` is
+//! function over fake profile objects and the real `usages.walk_actions`; a root's children
+//! are the boxes its start connects to, 16 S4; `dest_label` is
 //! faked to the action's own label, since its text is covered by `dest_text`'s golden).
 //! The same profile is written as XML here and read by `targets_in`.
 //!
@@ -22,7 +23,10 @@ fn golden() -> serde_json::Value {
     all["trace_targets"].clone()
 }
 
-fn input_xml(spec: &serde_json::Value) -> String {
+/// The input as version 17 XML: each root of the golden's `roots` map becomes a binding start
+/// (its id `<root>@<n>`, `n` the input's place in the golden, so two inputs naming one root
+/// get two starts) connected to that root's children in order (`roots`: root -> children).
+fn input_xml(n: usize, spec: &serde_json::Value, roots: &serde_json::Value) -> String {
     let kind = spec["type"].as_str().unwrap();
     let id = match &spec["id"] {
         serde_json::Value::String(s) => s.clone(),
@@ -32,12 +36,20 @@ fn input_xml(spec: &serde_json::Value) -> String {
         .as_array()
         .unwrap()
         .iter()
-        .map(|r| {
-            format!(
-                "<action-configuration><root-action>{}</root-action><behavior>{kind}</behavior>\
-                 </action-configuration>",
-                r.as_str().unwrap()
-            )
+        .enumerate()
+        .map(|(i, r)| {
+            let root = r.as_str().unwrap();
+            let start = format!("{root}@{n}.{i}");
+            let connects: String = roots[root]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|kid| {
+                    let kid = kid.as_str().unwrap();
+                    format!("<connect id=\"{start}-{kid}\" to=\"{kid}\"/>")
+                })
+                .collect();
+            format!("<binding id=\"{start}\"><behavior>{kind}</behavior>{connects}</binding>")
         })
         .collect();
     format!(
@@ -55,20 +67,10 @@ fn each_query_gives_the_python_dictionary() {
         .as_array()
         .unwrap()
         .iter()
-        .map(input_xml)
+        .enumerate()
+        .map(|(n, spec)| input_xml(n, spec, &g["roots"]))
         .collect();
     let mut library = String::new();
-    for (id, kids) in g["roots"].as_object().unwrap() {
-        let ids: String = kids
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|k| format!("<action-id>{}</action-id>", k.as_str().unwrap()))
-            .collect();
-        library.push_str(&format!(
-            "<action id=\"{id}\" type=\"root\"><actions>{ids}</actions></action>"
-        ));
-    }
     for (id, action) in g["actions"].as_object().unwrap() {
         library.push_str(&format!(
             "<action id=\"{id}\" type=\"{}\"/>",
@@ -76,7 +78,7 @@ fn each_query_gives_the_python_dictionary() {
         ));
     }
     let xml = format!(
-        "<profile version=\"16\"><inputs>{inputs}</inputs><library>{library}</library>\
+        "<profile version=\"17\"><inputs>{inputs}</inputs><library>{library}</library>\
          <modes><mode>Default</mode><mode>Other</mode></modes></profile>"
     );
     let profile = gremlin_core::profile_xml::read(&xml).unwrap();
@@ -118,4 +120,26 @@ fn each_query_gives_the_python_dictionary() {
         upper.sort();
         assert_eq!(upper, want, "device {device} in capitals");
     }
+}
+
+/// 06 S200: boxes whose connections make a loop (A to B and B back to A) give each box once and
+/// do not hang the targets. Old code: no start and no connections exist to read (`root_action`),
+/// so the profile below could not be read and the test finds no target.
+#[test]
+fn a_loop_in_the_boxes_does_not_hang_the_targets() {
+    let xml = "<profile version=\"17\"><inputs><input>\
+        <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>\
+        <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+        <binding id=\"s\"><behavior>button</behavior><connect id=\"c0\" to=\"a\"/></binding>\
+        </input></inputs><library>\
+        <action id=\"a\" type=\"map-to-vjoy\"><connect id=\"c1\" point=\"out\" to=\"b\"/></action>\
+        <action id=\"b\" type=\"map-to-vjoy\"><connect id=\"c2\" point=\"out\" to=\"a\"/></action>\
+        </library><modes><mode>Default</mode></modes></profile>";
+    let profile = gremlin_core::profile_xml::read(xml).unwrap();
+    let label = |a: &gremlin_core::profile_xml::Element| a.attribute("id").unwrap_or("").to_owned();
+    let got = targets_in(&profile, "7e570001-0001-7e57-7e57-000000000001", &label);
+    assert_eq!(
+        got.get(&("button".to_owned(), 1)).map(String::as_str),
+        Some("→ a, b")
+    );
 }

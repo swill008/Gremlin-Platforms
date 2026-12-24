@@ -55,8 +55,6 @@ use gremlin_core::module_file_io;
 use gremlin_core::notices::hub::hold_back;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::os_errors::{os_error_class, os_error_text, OsStyle};
-#[cfg(test)]
-use gremlin_core::profile_model::ItemRef;
 use gremlin_core::profile_model::{
     normalize_uuid, ActionDefaults, ActionRules, CreateEnv, InputKey, LoadContext, OscLookup,
     OutsideEdits, ProfileLoadError, ProfileModel,
@@ -935,19 +933,6 @@ impl ProfileHost {
             self.env.ensure_logical(logical_control_type(behavior));
         }
         self.create_env(behavior)
-    }
-
-    /// A new action of type `tag` in the open profile (`library.create`); its id.
-    #[cfg(test)]
-    pub fn create_action(
-        &self,
-        tag: &str,
-        behavior: InputType,
-        item: Option<&ItemRef>,
-        reuse: bool,
-    ) -> Option<String> {
-        let env = self.create_env_for(tag, behavior);
-        self.with_open(|open| open.create_action(tag, behavior, item, reuse, &env))
     }
 
     // ---- recovery copies (04 S94) ---------------------------------------------------

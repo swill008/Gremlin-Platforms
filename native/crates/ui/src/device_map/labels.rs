@@ -44,7 +44,8 @@ pub struct LabelItem {
     pub kind: Option<Kind>,
     /// None: the id is no whole number (`int(item.input_id)` fails).
     pub input_id: Option<i64>,
-    /// Each sequence's walked actions; None: a sequence with no root action.
+    /// Each sequence's walked actions; None: a walk the saved answers hold as null (the program
+    /// always sends an array, empty for a start with no connection).
     pub sequences: Vec<Option<Vec<BindingAction>>>,
 }
 
@@ -114,7 +115,7 @@ fn has_actions(item: &LabelItem) -> bool {
     item.sequences
         .iter()
         .flatten()
-        .any(|walked| walked.iter().any(|a| a.tag != "root"))
+        .any(|walked| !walked.is_empty())
 }
 
 /// `_texts_for_item`.
