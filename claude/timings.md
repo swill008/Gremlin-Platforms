@@ -3537,3 +3537,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | DESIGN-MOCK round 1+2: proposal D-1..D-4 (gates once per lane, View menu, shared box, split) without the kit | mock-up round (Opus) | rough guess | 11 min (4 pictures, ~2.7 min each) | 09:02-09:13 |
 | 2026-12-24 | DESIGN-MOCK round 3: D-5, D-6 central box WITH the kit | mock-up round (Opus, kit) | 2-4 min per picture | 2.5 min (2 pictures, ~1 min each) | 09:19-09:21 |
 | 2026-12-24 | Compile check pf/trial2 1e106de14 (rowsperf merge); fmt fix 6745ac055 | compile check | 4-8 min | 5 min | 09:17-09:22 |
+| 2026-12-24 | LIVEFIX-4 + CHECK (gate words on the Mode gate, chart scroll width, 12 QML cases) | agent fix + check | 10-15 min | 30 min (23 + 6) | 09:08-09:38 |
+| 2026-12-24 | TRACE-UI (ui qt_base suite x3 on 649c41ed1) + HIST-FLUSH + check | agent test run + fix | 20-30 min | TRACE 11 min; HIST-FLUSH 43 min; check 3 min | 08:54-09:40 |
+| 2026-12-24 | EDIT-CONTRACT-2 + CHECK (8 should-fixes, 3 rulings, questions rewritten) | Opus contract revision + check | 10-15 min | 20 min (15 + 5) | 09:25-09:45 |
+| 2026-12-24 | Trial 7 pre-build (release, pf/trial2 a58c97880, warm j3, build only) | release build (warm) | 5-15 min | 4 min | 09:46-09:50 |
+| 2026-12-24 | API-SAVE-5 + CHECK (a real old-code proof, one box-name rule, records) | agent fix + check | 10-15 min | 21 min (17 + 4) | 09:30-09:51 |
+| 2026-12-24 | Compile check pf/trial2 dbf8041a7 (apisave merge): workspace clippy red (unfinished_boxes unused without qt) -> fixed f14f81f0e + rerun clean; pre-build 2 release 3.5 min | compile check + fix | 4-8 min | 5 min + 2 min fix | 09:52-09:59 |
