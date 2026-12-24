@@ -11,7 +11,8 @@
 //! this PC's user names and Desktop folder (`DiagHost`), because their owners are the app's.
 //!
 //! Failure logging: a failed collect is logged as the plain message
-//! "Diagnostics: collect failed" (no traceback, accepted by the user 2026-12-12).
+//! "Diagnostics: collect failed" (no traceback, accepted by the user 2026-12-12), then its
+//! reason as a warning ("Diagnostics: the plan couldn't be made: <why>").
 
 use std::path::Path;
 use std::sync::Arc;
@@ -144,12 +145,14 @@ impl RowSwitch for TracerControl {
     }
 }
 
-/// The plan, or `None` with the log line "Diagnostics: collect failed".
+/// The plan, or `None` with the log line "Diagnostics: collect failed" and then the reason, as
+/// the dialog's save logs them (`save::save`).
 fn plan_or_log<T: std::any::Any + Send>(plan: Result<T, String>) -> Option<Plan> {
     match plan {
         Ok(plan) => Some(Box::new(plan)),
-        Err(_) => {
+        Err(why) => {
             log::error!("Diagnostics: collect failed");
+            log::warn!("Diagnostics: the plan couldn't be made: {why}");
             None
         }
     }
@@ -374,3 +377,6 @@ mod tests;
 
 #[cfg(test)]
 mod preview_tests;
+
+#[cfg(test)]
+mod bundle_log_tests;
