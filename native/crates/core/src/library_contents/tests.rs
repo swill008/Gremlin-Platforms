@@ -57,6 +57,22 @@ fn curve(curvature: i64) -> Act {
     ("axis-sensitivity", inside)
 }
 
+/// A Precision Condition (05 S157): held, the stick's button 3 picks the curve on the true
+/// point. In a binding's acts its next two are its curves, Normal then Precision.
+fn precision_condition() -> Act {
+    let comparator = prop("string", "comparator-type", "pressed")
+        + &prop("bool", "is-pressed", "True")
+        + &prop("string", "test", "pressed");
+    let button = prop("uuid", "device-guid", OWN)
+        + &prop("input_type", "input-type", "button")
+        + &prop("int", "input-id", "3");
+    let test = prop("string", "condition-type", "joystick")
+        + &format!("<comparator>{comparator}</comparator><input>{button}</input>");
+    let inside =
+        prop("string", "logical-operator", "all") + &format!("<condition>{test}</condition>");
+    ("condition", inside)
+}
+
 fn run(path: &str) -> Act {
     ("run-command", prop("string", "executable", path))
 }
@@ -172,10 +188,15 @@ impl Setup {
         for Bind(mode, kind, number, acts) in &self.binds {
             let start = id();
             // The start's connections, and each box's: a curve passes its value on, so the
-            // boxes after it connect from its out point (16 S17), as the update makes them.
+            // boxes after it connect from its out point (16 S17), as the update makes them. A
+            // Condition's next two acts are its curves, on its false and its true point; the
+            // boxes after them connect from both (05 S80a).
             let mut from_start = String::new();
             let mut boxes: Vec<(String, &str, String, String)> = Vec::new();
-            let mut from: Option<usize> = None;
+            // The boxes the next act connects from (none: the start).
+            let mut from: Vec<usize> = Vec::new();
+            // A Condition's place and its points still without a curve.
+            let mut condition: Option<(usize, Vec<&str>)> = None;
             for (tag, inside) in acts {
                 let own = id();
                 let inside = if seed == 0 {
@@ -183,14 +204,46 @@ impl Setup {
                 } else {
                     inside.replace("<value>40</value>", "<value>+40</value>")
                 };
-                match from {
-                    None => from_start.push_str(&format!("<connect id=\"c-{own}\" to=\"{own}\"/>")),
-                    Some(at) => boxes[at].3.push_str(&format!(
-                        "<connect id=\"c-{own}\" point=\"out\" to=\"{own}\"/>"
-                    )),
+                let link = |n: usize, point: &str| {
+                    let cid = if n == 0 {
+                        format!("c-{own}")
+                    } else {
+                        format!("c{n}-{own}")
+                    };
+                    format!("<connect id=\"{cid}\" point=\"{point}\" to=\"{own}\"/>")
+                };
+                let slot = condition
+                    .as_mut()
+                    .and_then(|(at, points)| points.pop().map(|point| (*at, point)));
+                match slot {
+                    Some((at, point)) => {
+                        boxes[at].3.push_str(&link(0, point));
+                        from.push(boxes.len());
+                    }
+                    None if from.is_empty() => {
+                        from_start.push_str(&format!("<connect id=\"c-{own}\" to=\"{own}\"/>"));
+                    }
+                    None => {
+                        for (n, at) in from.iter().enumerate() {
+                            boxes[*at].3.push_str(&link(n, "out"));
+                        }
+                    }
                 }
-                if matches!(*tag, "axis-sensitivity" | "response-curve") {
-                    from = Some(boxes.len());
+                match (slot, *tag) {
+                    (Some(_), _) => {
+                        if condition
+                            .as_ref()
+                            .is_some_and(|(_, points)| points.is_empty())
+                        {
+                            condition = None;
+                        }
+                    }
+                    (None, "condition") => {
+                        condition = Some((boxes.len(), vec!["true", "false"]));
+                        from.clear();
+                    }
+                    (None, "axis-sensitivity" | "response-curve") => from = vec![boxes.len()],
+                    _ => {}
                 }
                 boxes.push((own, *tag, inside, String::new()));
             }
@@ -627,6 +680,35 @@ fn a_changed_output_after_a_curve_is_a_bindings_row() {
     assert!(
         rows.iter().all(|row| row[0] != "Sensitivity"),
         "the curve did not change: {rows:?}"
+    );
+}
+
+/// The section titles of the rows that differ.
+fn titles(rows: &[[String; 5]]) -> Vec<&str> {
+    rows.iter().map(|row| row[0].as_str()).collect()
+}
+
+/// A Precision Condition and both its curves are the Sensitivity row; what the curves send to
+/// is the binding's (05 S157, 10 S79). Old code: the Condition was left out of the binding with
+/// what follows it, so a changed output after the curves was a Sensitivity row only.
+#[test]
+fn a_precision_condition_is_the_sensitivity_and_what_follows_it_the_binding() {
+    let precise = |precision: Act, output: Act| {
+        let mut one = setup();
+        one.binds[2].3 = vec![precision_condition(), curve(40), precision, output];
+        one
+    };
+    let left = precise(curve(80), vjoy(1, "axis", 1));
+    let changed_curve = differences(&left, &precise(curve(0), vjoy(1, "axis", 1)));
+    assert_eq!(titles(&changed_curve), ["Sensitivity"], "{changed_curve:?}");
+    // Both curves send to one output: the same binding as one curve sending to it.
+    let added = differences(&setup(), &left);
+    assert_eq!(titles(&added), ["Sensitivity"], "{added:?}");
+    let changed_output = differences(&left, &precise(curve(80), vjoy(1, "axis", 2)));
+    assert_eq!(
+        titles(&changed_output),
+        ["Bindings \u{b7} Default mode"],
+        "{changed_output:?}"
     );
 }
 

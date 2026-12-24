@@ -43,7 +43,7 @@ use crate::references::{
 use crate::usages::actions::{prop, prop_int, tag_of};
 use crate::usages::{id_key, item_usages_for, AskOnce, Ref, UsageFacts};
 
-use canon::{digest, json_text, module_text, picture_word, Actions, Doc};
+use canon::{digest, json_text, module_text, picture_word, Actions, CurvePart, Doc};
 pub use compare::{compare, Counts, Diff, DiffRow, Section};
 pub use map::{MapDoc, MapLabel};
 
@@ -246,6 +246,7 @@ impl Contents {
                 view: SummaryView::of(&bound.profile),
                 actions: Actions::new(&bound.profile.library, &own, &loaded.wires, sounds),
                 doc: &doc,
+                names: friendly_names(&doc),
                 osc: &osc,
             };
             // One graph and one set of answers from the program for every input.
@@ -579,6 +580,8 @@ struct Reader<'a> {
     view: SummaryView<'a>,
     actions: Actions<'a>,
     doc: &'a Doc,
+    /// The module file's friendly names (`friendly_names`), read once for every row.
+    names: Doc,
     /// An OSC input's address by its permanent id.
     osc: &'a HashMap<String, String>,
 }
@@ -604,15 +607,18 @@ impl Reader<'_> {
                 continue;
             };
             // `recognise` finds the curve (or the Precision Condition) in the binding's first
-            // box.
-            let first = shape.condition.unwrap_or(shape.normal).attribute("id");
-            canon.push(self.actions.binding(binding, first));
+            // box: those boxes are the Sensitivity row, what follows them is the binding's.
             let words = shape_words(&shape);
             // A linear curve leaves the axis as it is.
-            if words != LINEAR {
+            let linear = words == LINEAR;
+            let part = CurvePart {
+                shape: &shape,
+                linear,
+            };
+            canon.push(self.actions.binding(binding, Some(&part)));
+            if !linear {
                 curves.push(words);
-                let curve = first.unwrap_or_default();
-                curve_canon.push(self.actions.settings(curve));
+                curve_canon.push(self.actions.curve_settings(&shape));
             }
         }
         let number = python_int(&input.input_id).unwrap_or(i64::MAX);
@@ -650,7 +656,7 @@ impl Reader<'_> {
             return logical_name(self.doc, &input.input_type, number);
         }
         // "button:3", "key:30" and "osc:<uid>" are the file's keys too.
-        friendly_name(&friendly_names(self.doc), &input_key(input))
+        friendly_name(&self.names, &input_key(input))
     }
 
     fn sends(uses: &[Ref]) -> BTreeSet<(u8, i64, String)> {
