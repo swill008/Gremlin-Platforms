@@ -1198,7 +1198,11 @@ Popup {
                 _entryField.forceActiveFocus()
             }
 
+            // A greyed row's reason, as the program's usual tooltip.
+            ToolTip.visible: !!(it && it.tip) && _entryArea.containsMouse
+            ToolTip.text: it && it.tip ? it.tip : ""
             MouseArea {
+                id: _entryArea
                 anchors.fill: parent
                 hoverEnabled: true
                 onPositionChanged: (m) => _menu.hoverRow(this, m, _entryRow.rowIndex)

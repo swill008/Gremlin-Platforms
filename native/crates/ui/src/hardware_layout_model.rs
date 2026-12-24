@@ -47,6 +47,7 @@ pub mod qobject {
         #[qproperty(QString, guid, READ = get_guid, WRITE = set_guid, NOTIFY = device_changed)]
         #[qproperty(QString, device_name, READ = get_device_name, WRITE = set_device_name, NOTIFY = device_changed)]
         #[qproperty(QString, action_type, READ = get_action_type, NOTIFY = filters_changed)]
+        #[qproperty(QString, layout_off_reason, READ = get_layout_off_reason, NOTIFY = device_changed)]
         #[qproperty(QList_QVariant, type_filter_names, READ = get_type_filter_names, CONSTANT)]
         #[qproperty(QList_QVariant, type_filter_keys, READ = get_type_filter_keys, CONSTANT)]
         #[qproperty(QList_QVariant, dest_choices, READ = get_dest_choices, NOTIFY = filters_changed)]
@@ -62,6 +63,7 @@ pub mod qobject {
         fn get_device_name(self: &HardwareLayoutModel) -> QString;
         fn set_device_name(self: Pin<&mut HardwareLayoutModel>, name: &QString);
         fn get_action_type(self: &HardwareLayoutModel) -> QString;
+        fn get_layout_off_reason(self: &HardwareLayoutModel) -> QString;
         fn get_type_filter_names(self: &HardwareLayoutModel) -> QList_QVariant;
         fn get_type_filter_keys(self: &HardwareLayoutModel) -> QList_QVariant;
         fn get_dest_choices(self: &HardwareLayoutModel) -> QList_QVariant;
@@ -228,6 +230,15 @@ impl qobject::HardwareLayoutModel {
         let guid = self.read(|e| e.page.store.guid.clone()).unwrap_or_default();
         self.apply_device(&guid, &name.to_string());
     }
+    /// Why the page's layout can't be changed now ("" when it can): the layout controls show it
+    /// greyed (the shared `DisabledReason`, 01 S206) and the control API's page calls are
+    /// refused with it. Read again on `deviceChanged`.
+    fn get_layout_off_reason(&self) -> QString {
+        QString::from(self.layout_reason().as_str())
+    }
+    fn layout_reason(&self) -> String {
+        self.read(|e| e.layout_off_reason()).unwrap_or_default()
+    }
     fn get_action_type(&self) -> QString {
         QString::from(
             self.read(|e| e.page.action_type().to_owned())
@@ -260,8 +271,18 @@ impl qobject::HardwareLayoutModel {
         self.apply_device(&guid.to_string(), &device_name.to_string());
     }
 
-    fn reload(self: Pin<&mut Self>) {
-        self.step("reload", Call::Slot, |e| e.reload());
+    fn reload(mut self: Pin<&mut Self>) {
+        let was = self.layout_reason();
+        self.as_mut().step("reload", Call::Slot, |e| e.reload());
+        self.reason_changed(&was);
+    }
+
+    /// A reload that plugs the shown device in (or finds its module) lifts the layout refusal
+    /// without a `setDevice`: `layoutOffReason` is told as `deviceChanged`.
+    fn reason_changed(self: Pin<&mut Self>, was: &str) {
+        if self.layout_reason() != was {
+            self.device_changed();
+        }
     }
 
     fn set_action_filters(self: Pin<&mut Self>, type_key: &QString, dest: &QString) {
@@ -339,16 +360,20 @@ impl qobject::HardwareLayoutModel {
         driver.slot(name, &mut sink, default, f)
     }
 
-    fn on_notice(self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {
+    fn on_notice(mut self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {
         let (first, second) = (first.to_string(), second.to_string());
+        let was = self.layout_reason();
         match what.to_string().as_str() {
             "_on_config_changed" => {
-                self.step("reload", Call::Notice, |e| e.reload());
+                self.as_mut().step("reload", Call::Notice, |e| e.reload());
+                self.reason_changed(&was);
             }
             "_on_devices_changed" => {
-                self.step("_on_devices_changed", Call::Notice, |e| {
-                    e.on_devices_changed();
-                });
+                self.as_mut()
+                    .step("_on_devices_changed", Call::Notice, |e| {
+                        e.on_devices_changed();
+                    });
+                self.reason_changed(&was);
             }
             "_on_input_changed" => {
                 if !self.rust().announcing.get() {

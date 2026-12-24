@@ -344,6 +344,8 @@ mod gripes_gg4_x1_tests; // GG4-X1: gaps found in batches 2 and 4 (17, 87/108, 1
 #[cfg(test)]
 mod gui_gripes_gg4b_tests; // GG4-B: gripes 62, 83, 85 as their QML sources ship
 #[cfg(test)]
+mod hardware_layout_gate_tests; // 05: the Device Bindings model's layoutOffReason, off-screen
+#[cfg(test)]
 mod imported_setup_qml_tests; // 03 S153: the question's words and when it may open
 #[cfg(all(test, feature = "qt_base"))]
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
