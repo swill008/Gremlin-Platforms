@@ -77,3 +77,15 @@ section: 4
 page: 13
 section: 11
 - SAVE-2 (2026-12-24, S61): `rs:app::shell::ctl_calls::tests::a_busy_window_keeps_the_program_from_ending_even_with_discard` (`program.exit` with no flag, `discard: true` and `save: true`, and `program.restart {discard: true}`, all `busy` with "The files are being converted."; old-code proof by mutation: with the `found.busy` check taken out of `end_program` the test fails at its first call, which answers the old words "Unsaved changes in "Update your files for the Binding Flow Editor"; ..."), `rs:ui_shim::window_tools_ffi::tests::a_busy_window_gives_its_reason` (a shown window's sentence; a hidden one and "" give none; `busy_windows_json` did not exist on 882ffc298).
+
+page: 01
+section: 2
+- The shared save flushes before the swap (2026-12-24, SAVE-2, `pf7/q1-save`; Spec: S242, changed 2026-12-24): `core/src/module_file_io.rs` `write_bytes`, `write_bytes_named` and `write_bytes_unnoted` go through `save_steps` over the private `SaveDisk` (the real one, `Disk`: `File::create`, `sync_all` on the same handle, `rename_guarded`): the temporary file is written, flushed to the disk and closed before it is swapped in; a flush that fails is the save's failure, with the old file as it was and no temporary file left. The settings writer (`config/writing.rs`) and History's whole files (`history/files.rs` through `write_bytes_unnoted`) use it, so they are flushed too. History's guarded append (`append_guarded`) has no temporary file and no swap: it adds the lines in place at the end, never rewrites the earlier ones, and is not flushed.
+
+page: 01
+section: 10
+- **SAVE-2-APPEND** (open, 2026-12-24; S242; for the lead): History's append-only files (`module_file_io::append_guarded`) are not flushed after the write, so a power cut right after can lose the lines just added; the earlier lines are never rewritten. Whether NTFS can then leave the added length filled with zeros is not verified. S242's flush covers the swap only.
+
+page: 01
+section: 11
+- SAVE-2 (2026-12-24, S242): `rs:core::module_file_io::tests::the_shared_save_flushes_the_temporary_file_before_the_swap` (a recording disk over the real one: create, write, flush, swap, the new bytes in place and no temporary file; a failed flush keeps the old file and leaves no temporary file). Old-code proof by mutation (the seam is new): with the flush taken out of `save_steps` the steps are create, write, swap, the old code's order, and the test fails.
