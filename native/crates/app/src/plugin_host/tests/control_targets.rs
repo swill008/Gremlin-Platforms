@@ -4,6 +4,7 @@
 
 use super::*;
 
+/// 15 G7: a heard control is followed to the vJoy inputs it sends to; a keyboard binding or no
 /// binding sends to none; two vJoy devices give both. Fails on the old code: `targets` did not
 /// exist.
 #[test]
