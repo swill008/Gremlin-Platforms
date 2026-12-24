@@ -456,7 +456,7 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 - Q3. Mode at the next Run (R3): always the toolbar mode with temporary modes cleared? **Recommend yes.**
 - Q4. Keys scripts press (R4): release only those sent during a Run? **Recommend yes.**
 - Q5. A Run that fails partway: should pressing Run again first clean up (as Stop does), and should the user always see an error and "Stopped"? Today a second press may connect everything twice (RB17) and the toolbar may say Running after a failure (RB18). **Recommend: a failed start runs Stop itself, shows one error, and the status reads Stopped.**
-- Q6. The Logical Device action editor (and the Device Bindings pane) open when Run is pressed: close it, keep it read-only, or block Run until OK/Cancel? **Recommend: ask "Save or discard the open action first?" before Run**, the same as leaving the page.
+- Q6. (superseded 2026-12-23, user, 2026-12-23 21:30: "7 approved as recommended, Run just runs" (D-BINDING-FLOW-STAGE1-ANSWERS2 question 11): Run just runs; an open settings dialog keeps its changes and its OK works again once the profile stops; the question is dropped) The Logical Device action editor (and the Device Bindings pane) open when Run is pressed: close it, keep it read-only, or block Run until OK/Cancel? **Recommend: ask "Save or discard the open action first?" before Run**, the same as leaving the page.
 - Q7. vJoy Initial Values are written only when the axis reads exactly 0 through the DirectInput readback (RB1). Is that wanted? **Recommend: always write them at Run through the output module**, then let the refresh of physical axes overwrite them.
 - Q8. Play Sound and Text to Speech have no Run check: a sound or speech queued after Stop plays (RB21). **Recommend: ignore them when no Run is on.**
 - Q9. Keyboard and mouse output go straight to Windows, not through an output module. Is that an accepted exception to the layer rule? **Recommend yes**, written down as such, with held keys and buttons tracked in one place (map 3 `run_scope`).
@@ -491,7 +491,7 @@ Code against spec or rule:
 - G9. (done, GL-083: `output.py:71-81` keeps the last good claims) A failed output-claims read blocks every vJoy output for up to 1 s (RB16). [tracker: AU-64]
 - G10. (done, GL-056: `code_runner.py:649-654` writes Initial Values through `output.write_vjoy_axis_linear`) vJoy Initial Values depend on the DirectInput readback reading 0 (S8, RB1).
 - G11. (done, GL-058: `audio_player.py:160-163`, `tts.py:157` drop a request when no Run is on) Sound and speech after Stop (RB21).
-- G12. (done, GL-169: `Main.qml:687-710` run gate "Save or discard the open action first?") Logical Device and Device Bindings action pane can stay open when Run starts (RB14).
+- G12. (done, GL-169: `Main.qml:687-710` run gate "Save or discard the open action first?"; to be removed, user, 2026-12-23 21:30: "7 approved as recommended, Run just runs" (D-BINDING-FLOW-STAGE1-ANSWERS2 question 11): Run just runs, so the run gate goes in BINDING-FLOW stage 1 and an open dialog keeps its changes, its OK working again once the profile stops) Logical Device and Device Bindings action pane can stay open when Run starts (RB14).
 - G13. (done, GL-108: `macro.py:827-833` never creates a control) Hidden Logical Device create in `LogicalDeviceAction.create()`; Logical Device condition on an empty device (RB12, Q15).
 - ~~G14. Clock rule not followed in mouse, audio, script timers, vJoy wrapper, pulses and output layer (RB9).~~ AU-62 left them on purpose; the rule says new code only. Closed 2026-12-11 (gap audit): every named place now reads `gremlin.clock` (catch-up batch 3, ae635492): mouse `sendinput.py:330-353`, audio `audio_player.py:228`, `:249`, script timers `user_script.py:245-274`, vJoy wrapper `vjoy/vjoy.py:521`, `:914`, output layer `modules/output.py:82`, `:121`, `:368`, pulses through `run_scope.timer` (`base_classes.py:752`); none of these files calls `time.time`, `time.sleep` or `time.monotonic`.
 - G15. (done, GL-059: `VJoyProxy._lock`, `vjoy/vjoy.py:926-975`; `logical_device._VALUE_LOCK`) No lock on `VJoyProxy.vjoy_devices` or on Logical Device values, written from several threads (RB10, RB11).
@@ -658,7 +658,7 @@ and Q12 as written there). Every question answered as recommended:
 | Q3 (R3) | Next Run uses the toolbar mode, temporary modes cleared |
 | Q4 (R4) | Script keys are released at Stop only if sent during a Run |
 | Q5 | A failed start runs Stop itself, shows one error, status reads Stopped |
-| Q6 | Run asks "Save or discard the open action first?" when an editor is open |
+| Q6 | Run asks "Save or discard the open action first?" when an editor is open. Superseded 2026-12-23 (user, 2026-12-23 21:30: "7 approved as recommended, Run just runs" (D-BINDING-FLOW-STAGE1-ANSWERS2 question 11)): Run just runs; an open settings dialog keeps its changes and its OK works again once the profile stops (not built yet: BINDING-FLOW stage 1) |
 | Q7 | vJoy Initial Values always written at Run through the output module |
 | Q8 | Sound and speech ignored when no Run is on |
 | Q9 | Keyboard and mouse output going straight to Windows is an accepted, written exception to the layer rule; held keys and buttons tracked in one place |

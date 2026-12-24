@@ -1030,13 +1030,10 @@ The drags (statements S202 to S207, one each):
 
 - **S315** It should drop a binding's top action label when it is exactly the old program's default "Root", and keep any other label as the binding's Note, so a converted binding shows no Note that nobody typed. [new 2026-12-23, user: "all approved as recommended" (Stage 1 question 1), D-BINDING-FLOW-STAGE1-ANSWERS2] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 
-- **S316** It should keep each library action that no binding used as a box nothing reaches, drawn where it was placed with the "Nothing reaches this box" hint (S265), and list it in the report. Such a box never runs: the engine builds only what a binding reaches. [new 2026-12-23, user: "all approved as recommended" (Stage 1 question 2), D-BINDING-FLOW-STAGE1-ANSWERS2] (not built yet: BINDING-FLOW stage 1) [test: to be written]
+- **S316** It should keep each library action that no binding used as a box nothing reaches, drawn where it was placed, and list it in the report. The "Nothing reaches this box" hint (S265) arrives with stage 3; until then the box is drawn without it. Such a box never runs: the engine builds only what a binding reaches. [new 2026-12-23, user: "all approved as recommended" (Stage 1 question 2), D-BINDING-FLOW-STAGE1-ANSWERS2] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 
 - **S317** It should list each input that has a name or an OSC id but no binding that reaches anything, by name in the report as "not carried over", because the file writer writes no input without a binding (04 S68) and normal saves do not change; the original is in the zip and the Old layout folder. [new 2026-12-23, user: "all approved as recommended" (Stage 1 question 4), D-BINDING-FLOW-STAGE1-ANSWERS2] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 
-#### Run with a settings dialog that has unapplied changes (held for the user)
-
-- **S318** It should ask "Save or discard the open settings first?" when **Run** is pressed while a box's settings dialog holds changes that are not applied: **Save** is the dialog's **OK** as one Undo step, **Discard** is its **Cancel**, and the profile then runs. This keeps the question the user decided in 06 Q6. [new 2026-12-23, taken as recommended overnight under the user's answer 9 ("all approved as recommended", 21:15; wave 2 question 7); HELD for the user: option a) (Run just runs, an open dialog keeps its changes and its OK works again once the profile stops) would remove the confirmation and 06 Q6, so b) is built meanwhile and the user is asked whether to drop it; to be confirmed, D-BINDING-FLOW-STAGE1-OVERNIGHT] (not built yet: BINDING-FLOW stage 1) [test: to be written]
 ## 9. Questions for the user
 
 None open. The 84 questions raised by the drafts and the 64 proposals were all answered on 2026-12-23; the answers are in section 12 (the user's words quoted there). Anything the answers settled sits in a section 8 statement or in a gap in section 10.
@@ -1266,7 +1263,7 @@ Not taken (16): P2 a "Go back to" shortcut on the Wait box; P7 a dashed Logical 
 | 18 | In stage 1 only `flowEditor.library.select`, `flowEditor.library.filter {find?, fits?}` and `flowEditor.flow.insert` are declared; `show`, `level` and `flowEditor.library.open` come with stage 2 (13 S176) |
 | 19-21 | (user, 2026-12-23 19:53: "approved as recommended") 19: S118 orders a control's paths by its bindings (the order Move Earlier and Move Later change), each binding's path by its connections, and S85 gives each binding's start its own settings dialog; 20: the plugin link (15 S10) is an attribute `plugin-command` on the binding's start; 21: the old-layout Python comparison tests of binding edits (READERS) and of History (HISTORY) are dropped, replaced by version 17 tests, the refusal texts still compared with Python |
 
-**D-BINDING-FLOW-STAGE1-ANSWERS2** (to-do 249; the questions are in `claude/plans/2026-12-23-binding-flow-stage1-questions.md`; user, 2026-12-23 21:15: "all approved as recommended", with questions 9 and 10 asked in the chat):
+**D-BINDING-FLOW-STAGE1-ANSWERS2** (to-do 249; the questions are in `claude/plans/2026-12-23-binding-flow-stage1-questions.md`; user, 2026-12-23 21:15: "all approved as recommended", with questions 9 and 10 asked in the chat; question 11, wave 2 question 7, at 21:30):
 
 | Q | Answer (the user's choice) |
 |---|---|
@@ -1280,22 +1277,23 @@ Not taken (16): P2 a "Go back to" shortcut on the Wait box; P7 a dashed Logical 
 | 8 | a): the glossary wins where the built program's word differs; the program text or the Help is changed to the glossary's word, and every difference is listed for the user (the glossary's header). Rejected: each difference comes to the user as a spec change first. |
 | 9 | a) (chat): each new question's recommended option is taken overnight and marked "taken as recommended overnight" in the spec and the questions file, then listed for the user in the morning; a question that would remove a feature or change a safety rule waits (see D-BINDING-FLOW-STAGE1-OVERNIGHT, question 7). |
 | 10 | a) (chat): the program is installed on the user's PC overnight once the end-of-stage build passes its suites and the picture compare, with the data folder backed up first and the previous installer kept. A process decision: no section 8 statement. |
+| 11 | a) (chat, user 21:30: "7 approved as recommended, Run just runs"): wave 2 question 7: Run just runs. An open box settings dialog keeps its changes and its OK works again once the profile stops (S92 greys it while the profile runs). The question "Save or discard the open settings first?" is not asked, and 06 Q6's question is dropped (06 Q6 and G12 reworded). Rejected: b) Run asks "Save or discard the open settings first?" (the held S318, deleted). Not built yet: BINDING-FLOW stage 1. |
 
-**D-BINDING-FLOW-STAGE1-OVERNIGHT** (the wave 2 addendum's 15 questions, `claude/plans/2026-12-23-binding-flow-stage1-wave2-addendum.md` section 7; each taken as recommended overnight under the user's answer 9 at 21:15 and listed for the user in the morning; to be confirmed; question 7 is held for the user):
+**D-BINDING-FLOW-STAGE1-OVERNIGHT** (the wave 2 addendum's 15 questions, `claude/plans/2026-12-23-binding-flow-stage1-wave2-addendum.md` section 7 (a file on the mem/tools branch that lands with its merge); each taken as recommended overnight under the user's answer 9 at 21:15 and listed for the user in the morning; to be confirmed; question 7 was answered by the user at 21:30, see D-BINDING-FLOW-STAGE1-ANSWERS2 question 11):
 
 | Q | Taken as recommended overnight; to be confirmed |
 |---|---|
 | 1 | a): the control box dialog keeps its changes until OK (one Undo step "Edit <control>"; Cancel drops them) (16 S85). |
 | 2 | a): every Sensitivity Save and Remove is one step per axis on the one Undo list, however the window was opened (05 S156, S35). |
-| 3 | a): the Python-recorded replays are kept and only what the spec removes is trimmed, with a small script run once by each group (not committed; the trimmed files are), consistent with question 5. A test rule: no section 8 statement. |
+| 3 | a): the Python-recorded replays are kept and only what the spec removes is trimmed, with a small script run once by each group (the script is kept with the stage's records under `claude/audits/`; the trimmed test files are committed), consistent with question 5. A test rule: no section 8 statement. |
 | 4 | a): one settings dialog at a time in the Binding Flow Editor (16 S84; 13 S174). |
 | 5 | a): the First axis and Second axis rows use the press-to-pick listener (`qml/InputListener.qml`); there is no Use This Axis button (16 S130, 05 S120). |
 | 6 | a): `flowEditor.binding.add {device, control, mode, to?, kind?}`: with `to` it also connects, one Undo step (16 S63; 13 S172). |
-| 7 | HELD for the user: option a) (Run just runs) would remove the confirmation the user decided in 06 Q6, a safety prompt, so it was not taken. Built as b) meanwhile: Run asks "Save or discard the open settings first?" (Save is the dialog's OK as one Undo step, Discard its Cancel) (16 S318). 06 Q6 and G12 stay as they are. The user is asked in the morning whether to drop the question. |
+| 7 | Not taken overnight: the user answered it at 21:30 (D-BINDING-FLOW-STAGE1-ANSWERS2 question 11): a) Run just runs. |
 | 8 | a): Undo puts that device's layout back in its own saved layout, whichever device is shown (05 S37). |
 | 9 | a): the Appearance settings that still act are kept and renamed for the rows that remain; the ones with nothing left are dropped (05 S125a; 09 S30). |
 | 10 | a): `bindings.list` gives `input.custom_name` and `inherited_from` in stage 1 (13 S71). |
-| 11 | a): the Setup tree lists a Keyboard entry with the keys that have bindings; pressing a key finds it only for joystick controls (16 S62, S105). |
+| 11 | a): the Setup tree lists a Keyboard entry with the keys that have bindings; pressing a control on a device finds joystick buttons, axes and hats only, not keys and not the Logical Device (16 S62, S105). |
 | 12 | a): Insert > Action... is a submenu of the kinds that fit, in the Add Action Menu's order (16 S60; 13 S174). |
 | 13 | a): Help > Keyboard Shortcuts... (Ctrl+K), id `flowEditor.shortcuts.open` (16 S60; 13 S169). |
 | 14 | a): a new "current mode is" test starts on the dialog's own mode (16 S45; 05 S195). |
