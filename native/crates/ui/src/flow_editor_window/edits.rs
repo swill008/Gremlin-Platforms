@@ -127,6 +127,7 @@ pub(super) fn open_dialog(
             name: label,
             answer,
             model: 0,
+            profile: m.id(),
         });
     }
     let Some(action) = doc.action(id) else {
@@ -176,6 +177,7 @@ pub(super) fn open_dialog(
         mode,
         name,
         answer,
+        profile: m.id(),
     })
 }
 
@@ -663,37 +665,53 @@ impl FlowEditor {
 
     // ---- places (16 S96, S99-S101; 13 S171) --------------------------------------------------
 
-    /// A drag let go (16 S96): `[{"id", "x", "y"}]` in drawn places, one step.
-    pub fn move_boxes(&mut self, places: &str) -> String {
-        let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(places) else {
-            return self.refuse("The places aren't a list.".to_owned());
+    /// A box's or start's saved place now (16 S96): its saved place, or the one its drawn
+    /// place stands for when it has none yet (R4).
+    pub(super) fn saved_now(&self, id: &str) -> Option<Place> {
+        self.with_chart(|c| {
+            let drawn = *c.laid.places.get(id)?;
+            c.laid.saved_place(id, drawn)
+        })
+        .flatten()
+    }
+
+    /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the box goes to the
+    /// saved place (x, y) and, when it is selected, every other selected box moves by the
+    /// same offset, all as one step.
+    pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
+        let Some(from) = self.saved_now(id) else {
+            return self.refuse(format!("No box is named {id}."));
         };
-        let mut saved: Vec<(String, Place)> = Vec::new();
-        for row in &rows {
-            let (Some(id), Some(x), Some(y)) =
-                (row["id"].as_str(), row["x"].as_i64(), row["y"].as_i64())
-            else {
-                continue;
-            };
-            let drawn = Place {
-                x: i32::try_from(x).unwrap_or(0),
-                y: i32::try_from(y).unwrap_or(0),
-            };
-            if let Some(place) = self.saved_place(id, drawn) {
-                saved.push((id.to_owned(), place));
+        let (dx, dy) = (x - from.x, y - from.y);
+        let mut places = vec![(id.to_owned(), Place { x, y })];
+        if self.selection().boxes.iter().any(|b| b == id) {
+            let others: Vec<String> = self
+                .selection()
+                .boxes
+                .iter()
+                .filter(|b| *b != id)
+                .cloned()
+                .collect();
+            for other in others {
+                if let Some(p) = self.saved_now(&other) {
+                    places.push((
+                        other,
+                        Place {
+                            x: p.x + dx,
+                            y: p.y + dy,
+                        },
+                    ));
+                }
             }
         }
-        if saved.is_empty() {
-            return String::new();
-        }
-        let label = match saved.as_slice() {
+        let label = match places.as_slice() {
             [(one, _)] => {
                 let name = self.named(|_, n| n.name(one)).unwrap_or_default();
                 format!("Move {name}")
             }
             more => format!("Move {} boxes", more.len()),
         };
-        self.save_places(&label, saved)
+        self.save_places(&label, places)
     }
 
     fn save_places(&mut self, label: &str, places: Vec<(String, Place)>) -> String {

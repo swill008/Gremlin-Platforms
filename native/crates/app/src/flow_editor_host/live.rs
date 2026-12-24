@@ -6,11 +6,8 @@
 //! (the wiring holds the rest back and sends the last value when the window ends), and hands
 //! each record to the window's sink, which queues it onto the window's thread and never waits.
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use gremlin_core::sync::lock;
 use gremlin_core::trace;
 use gremlin_core::wiring::path_record::PathRecord;
 use gremlin_core::wiring::{ObserverId, Observers, RunObserver};
@@ -40,42 +37,32 @@ impl RunObserver for LiveObserver {
     }
 }
 
-/// The observers the open windows added, by the number `watch` gave them.
+/// The observers the open windows add: the Run's (`observers()`), or a list of its own in tests.
 pub(crate) struct Watches {
     list: &'static Observers,
-    next: AtomicU64,
-    added: Mutex<HashMap<u64, ObserverId>>,
 }
 
 impl Watches {
-    /// Watches over the Run's observers (`observers()`), or a list of its own in tests.
     pub(crate) fn new(list: &'static Observers) -> Self {
-        Self {
-            list,
-            next: AtomicU64::new(1),
-            added: Mutex::new(HashMap::new()),
-        }
+        Self { list }
     }
 
-    /// Adds one observer for a window (06 S202); its number.
-    pub(crate) fn watch(&self, sink: LiveSink) -> u64 {
-        let id = self.next.fetch_add(1, Ordering::Relaxed);
-        let added = self.list.add(Arc::new(LiveObserver { sink }));
-        lock(&self.added).insert(id, added);
-        id
+    /// Adds one observer for a window (06 S202).
+    pub(crate) fn watch(&self, sink: LiveSink) -> ObserverId {
+        self.list.add(Arc::new(LiveObserver { sink }))
     }
 
-    /// Removes the window's observer; an unknown number does nothing.
-    pub(crate) fn unwatch(&self, id: u64) {
-        let removed = lock(&self.added).remove(&id);
-        if let Some(added) = removed {
-            self.list.remove(added);
-        }
+    /// Removes the window's observer; an id not added does nothing.
+    pub(crate) fn unwatch(&self, id: ObserverId) {
+        self.list.remove(id);
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
+    use gremlin_core::sync::lock;
     use gremlin_core::wiring::path_record::ClaimStep;
 
     use super::*;

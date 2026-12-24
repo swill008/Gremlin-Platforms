@@ -14,6 +14,7 @@ use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::observe::ObserverId;
 use gremlin_core::wiring::path_record::PathRecord;
 
 /// The program's side of the Binding Flow Editor (installed by `app/flow_editor_host.rs`).
@@ -41,10 +42,11 @@ pub trait FlowEditorEnv: Send + Sync {
     /// RunStarted, RunStopped, DevicePlugged, DeviceUnplugged: subscribed on open, dropped on
     /// close (16 S87; 05 S29, S30).
     fn hub(&self) -> Arc<dyn NoticeHub>;
-    /// Adds one Run observer (06 S202); its id.
-    fn watch(&self, sink: LiveSink) -> u64;
-    /// Removes the observer `watch` added; an unknown id does nothing.
-    fn unwatch(&self, id: u64);
+    /// Adds one Run observer (06 S202). `ObserverId`'s field is private, so the trait carries
+    /// the real type.
+    fn watch(&self, sink: LiveSink) -> ObserverId;
+    /// Removes the observer `watch` added; an id not added does nothing.
+    fn unwatch(&self, id: ObserverId);
 }
 
 /// R8: whether the profile runs, whether it is paused, and the mode the gates read (the Run's

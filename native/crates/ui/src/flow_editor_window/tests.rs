@@ -14,7 +14,7 @@ use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::path_record::{
     BindingReason, ClaimStep, PathRecord, PathStep, Reason, TakenConnection,
 };
-use gremlin_core::wiring::BindingId;
+use gremlin_core::wiring::{BindingId, ObserverId, Observers, RunObserver};
 use serde_json::{json, Map, Value};
 
 use super::*;
@@ -135,7 +135,13 @@ struct Fake {
     source: SetupSource,
     announced: AtomicU32,
     panels: Mutex<Map<String, Value>>,
+    observers: Observers,
 }
+
+/// A Run observer that hears nothing (the rules are handed news directly).
+struct Quiet(#[allow(dead_code, reason = "held as the window's sink")] LiveSink);
+
+impl RunObserver for Quiet {}
 
 impl FlowEditorEnv for Fake {
     fn with_profile(&self, f: &mut dyn FnMut(&mut ProfileModel)) -> bool {
@@ -159,8 +165,11 @@ impl FlowEditorEnv for Fake {
         self.source.clone()
     }
     fn panel_state(&self, id: &str) -> Map<String, Value> {
-        self.panels.lock().unwrap()[id]
-            .as_object()
+        self.panels
+            .lock()
+            .unwrap()
+            .get(id)
+            .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default()
     }
@@ -183,10 +192,12 @@ impl FlowEditorEnv for Fake {
     fn hub(&self) -> Arc<dyn NoticeHub> {
         Arc::new(QuietHub)
     }
-    fn watch(&self, _: LiveSink) -> u64 {
-        1
+    fn watch(&self, sink: LiveSink) -> ObserverId {
+        self.observers.add(Arc::new(Quiet(sink)))
     }
-    fn unwatch(&self, _: u64) {}
+    fn unwatch(&self, id: ObserverId) {
+        self.observers.remove(id);
+    }
 }
 
 fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
@@ -220,6 +231,7 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
         },
         announced: AtomicU32::new(0),
         panels: Mutex::new(Map::new()),
+        observers: Observers::new(),
     })
 }
 
@@ -404,9 +416,8 @@ fn undo_is_greyed_while_settings_are_open_and_while_running_unless_newest_is_a_m
     assert_eq!(ed.connect("t1", "short", "k2"), "The profile is running.");
     env.running.store(false, Ordering::SeqCst);
 
-    let place = ed.with_chart(|c| c.laid.places["k1"]).unwrap();
-    let moved = json!([{"id": "k1", "x": place.x + 40, "y": place.y}]).to_string();
-    assert_eq!(ed.move_boxes(&moved), "");
+    let place = ed.saved_now("k1").unwrap();
+    assert_eq!(ed.move_box("k1", place.x + 40, place.y), "");
     assert_eq!(undo_label(&env).as_deref(), Some("Move Key A"));
     env.running.store(true, Ordering::SeqCst);
     assert!(ed.can_undo(), "a move undoes while running");
@@ -414,21 +425,127 @@ fn undo_is_greyed_while_settings_are_open_and_while_running_unless_newest_is_a_m
     assert!(!ed.can_undo(), "the wiring step under it waits");
 }
 
-/// 13 S170: a label two boxes share answers the sentence; one box by its label is selected.
+/// 13 S170 (2.1 `box_named`): a label two boxes share is `bad_args` naming their ids; an
+/// unknown one is `not_found`; one box by its label or its id answers its id.
 #[test]
-fn select_box_by_label_with_two_of_one_name_answers_the_sentence() {
+fn a_shared_label_is_bad_args_naming_the_ids() {
+    let env = fake();
+    let ed = editor(&env);
+    assert_eq!(
+        parsed(&ed.box_named("Key A")),
+        json!({"error": "2 boxes are named Key A: k1, k2.", "code": "bad_args"})
+    );
+    assert_eq!(
+        parsed(&ed.box_named("Nothing")),
+        json!({"error": "No box is named Nothing.", "code": "not_found"})
+    );
+    assert_eq!(parsed(&ed.box_named("Tempo")), json!({"box": "t1"}));
+    assert_eq!(parsed(&ed.box_named("k2")), json!({"box": "k2"}));
+    assert_eq!(parsed(&ed.box_named("s1")), json!({"box": "s1"}));
+}
+
+/// 13 S171, 16 S96 (2.1 `move_box`, USER 16 a): moving a selected box moves the rest of the
+/// selection by the same offset, in saved units, as one step; an unselected box moves alone.
+#[test]
+fn moving_a_selected_box_moves_the_selection_as_one_step() {
     let env = fake();
     let mut ed = editor(&env);
-    assert_eq!(ed.select_box_by_label("Key A"), "2 boxes are named Key A.");
+    let saved = |ed: &FlowEditor, id: &str| ed.saved_now(id).unwrap();
+    let (k1, k2, t1) = (saved(&ed, "k1"), saved(&ed, "k2"), saved(&ed, "t1"));
+    ed.select_box("k1", false);
+    ed.select_box("k2", true);
+    assert_eq!(ed.move_box("k1", k1.x + 30, k1.y + 8), "");
+    assert_eq!(undo_label(&env).as_deref(), Some("Move 2 boxes"));
+    let model = env.model.lock().unwrap();
+    let place = |id: &str| flow::place_of(model.document().action(id).unwrap());
     assert_eq!(
-        ed.select_box_by_label("Nothing"),
-        "No box is named Nothing."
+        place("k1"),
+        Some(gremlin_core::flow::Place {
+            x: k1.x + 30,
+            y: k1.y + 8
+        })
     );
-    assert_eq!(ed.select_box_by_label("Tempo"), "");
     assert_eq!(
-        parsed(&ed.selection_json()),
-        json!({"boxes": ["t1"], "connections": []})
+        place("k2"),
+        Some(gremlin_core::flow::Place {
+            x: k2.x + 30,
+            y: k2.y + 8
+        })
     );
+    assert_eq!(place("t1"), None, "not selected, not moved");
+    drop(model);
+    // The chart's origin turns a drawn place into these numbers (drawn - origin).
+    let chart = parsed(&ed.chart_json());
+    let k1_json = chart["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "k1")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        k1_json["place"]["y"].as_i64().unwrap() - k1_json["origin"]["y"].as_i64().unwrap(),
+        i64::from(k1.y + 8)
+    );
+    // An unselected box moves alone, one step of its own.
+    assert_eq!(ed.move_box("t1", t1.x, t1.y + 80), "");
+    assert_eq!(undo_label(&env).as_deref(), Some("Move Tempo"));
+    assert_eq!(ed.undo(), "");
+    assert_eq!(ed.undo(), "");
+    let model = env.model.lock().unwrap();
+    assert_eq!(flow::place_of(model.document().action("k1").unwrap()), None);
+}
+
+/// 05 S29, S30 (B-15): a renamed mode keeps the dialog open, told again with its draft and
+/// its new title; another profile loaded under it closes it with no sentence.
+#[test]
+fn a_renamed_mode_keeps_the_dialog_and_retitles_it() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let opened = parsed(&ed.edit_box("st1"));
+    ed.take_out();
+    ed.on_notice(&Notice::ModeRenamed {
+        old: "Combat".to_owned(),
+        new: "Dogfight".to_owned(),
+    });
+    assert!(ed.settings_open());
+    let told: Vec<Out> = ed.take_out();
+    let Some(Out::OpenSettings(again)) = told.first() else {
+        panic!("{told:?}");
+    };
+    let again = parsed(again);
+    assert_eq!(again["draft"], opened["draft"]);
+    assert_eq!(again["mode"], "Dogfight");
+    assert_eq!(
+        again["title"],
+        "Smart Toggle · Stick · Button 2 · Mode Dogfight"
+    );
+
+    let other = ProfileModel::load(PROFILE, None, &LoadContext::default()).unwrap();
+    *env.model.lock().unwrap() = other;
+    ed.on_notice(&Notice::Plain(Topic::ProfileChanged));
+    assert!(!ed.settings_open());
+    assert_eq!(ed.refusal(), "");
+    assert!(ed.take_out().contains(&Out::CloseSettings));
+}
+
+/// 2.1: every panel id the editor keeps is one of `options::FLOW_PANELS`, so the Device
+/// Mapping Editor's Reset Panels keeps it; the editor's own Reset Panels puts back its two
+/// panels and leaves the Keyboard Shortcuts pin.
+#[test]
+fn the_editors_panel_ids_are_the_flow_panels() {
+    for (_, id) in PANELS {
+        assert!(FLOW_PANELS.contains(&id), "{id}");
+    }
+    let env = fake();
+    let mut ed = editor(&env);
+    for panel in ["setup", "library", "shortcuts"] {
+        assert_eq!(ed.set_panel_state(panel, r#"{"width": 333}"#), "");
+    }
+    ed.reset_panels();
+    assert_eq!(ed.panel_state("setup"), "{}");
+    assert_eq!(ed.panel_state("library"), "{}");
+    assert_eq!(parsed(&ed.panel_state("shortcuts")), json!({"width": 333}));
 }
 
 /// 16 S105, S106; USER 11 a): a press finds a shown control; with Follow Presses clear a

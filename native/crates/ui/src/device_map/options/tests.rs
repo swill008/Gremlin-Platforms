@@ -362,7 +362,7 @@ fn the_flow_panels_open_pinned_the_first_time() {
 
 /// 2.1, 16 S59: the Device Mapping Editor's Reset Panels leaves the Binding Flow Editor's
 /// panels alone, and the editor's Reset Panels (`reset_side_panels`) leaves the Device Mapping
-/// Editor's. Fails on the old code: Reset Panels dropped every id but `shortcuts` and
+/// Editor's, nor the editor's Keyboard Shortcuts pin. Fails on the old code: Reset Panels dropped every id but `shortcuts` and
 /// `options`, and there was no `reset_side_panels`.
 #[test]
 fn each_editors_reset_panels_keeps_the_others() {
@@ -386,7 +386,12 @@ fn each_editors_reset_panels_keeps_the_others() {
         );
     }
     assert!(set_side_panel_state(&cfg, "chips", &narrow).unwrap());
-    reset_side_panels(&cfg, &["flow-setup", "flow-library", "flow-shortcuts"]).unwrap();
+    // The editor's Reset Panels: its two panels; its Keyboard Shortcuts pin stays.
+    reset_side_panels(&cfg, &["flow-setup", "flow-library"]).unwrap();
+    assert_eq!(
+        side_panel_state(&cfg, "flow-shortcuts").unwrap()["width"],
+        json!(444)
+    );
     assert_eq!(
         side_panel_state(&cfg, "flow-setup").unwrap()["width"],
         json!(260)

@@ -112,7 +112,7 @@ pub mod qobject {
         #[qinvokable]
         fn select_none(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
-        fn select_box_by_label(self: Pin<&mut FlowEditor>, label: &QString) -> QString;
+        fn box_named(self: &FlowEditor, name: &QString) -> QString;
         #[qinvokable]
         fn connect(
             self: Pin<&mut FlowEditor>,
@@ -148,7 +148,7 @@ pub mod qobject {
         #[qinvokable]
         fn duplicate_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
         #[qinvokable]
-        fn move_boxes(self: Pin<&mut FlowEditor>, json: &QString) -> QString;
+        fn move_box(self: Pin<&mut FlowEditor>, id: &QString, x: i32, y: i32) -> QString;
         #[qinvokable]
         fn tidy_everything(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
@@ -227,6 +227,7 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::profile_model::ItemRef;
+use gremlin_core::wiring::observe::ObserverId;
 
 use crate::backends::flow_editor::{self as env_mod, LiveNews};
 use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
@@ -252,7 +253,7 @@ pub struct FlowEditorRust {
     rules: Option<Rules>,
     hub: Option<Arc<dyn NoticeHub>>,
     subscriptions: Vec<SubscriptionId>,
-    watch: Option<u64>,
+    watch: Option<ObserverId>,
 }
 
 impl Drop for FlowEditorRust {
@@ -506,9 +507,9 @@ impl qobject::FlowEditor {
         self.step(Rules::select_none)
     }
 
-    fn select_box_by_label(self: Pin<&mut Self>, label: &QString) -> QString {
-        let label = label.to_string();
-        self.step(|r| r.select_box_by_label(&label))
+    fn box_named(&self, name: &QString) -> QString {
+        let name = name.to_string();
+        qs(&self.read(|r| r.box_named(&name)))
     }
 
     fn connect(self: Pin<&mut Self>, from: &QString, point: &QString, to: &QString) -> QString {
@@ -555,9 +556,10 @@ impl qobject::FlowEditor {
         self.step(|r| r.duplicate_box(&id))
     }
 
-    fn move_boxes(self: Pin<&mut Self>, json: &QString) -> QString {
-        let json = json.to_string();
-        self.step(|r| r.move_boxes(&json))
+    /// `flowEditor.box.move {box, x, y}`: saved-place units (USER 16 a).
+    fn move_box(self: Pin<&mut Self>, id: &QString, x: i32, y: i32) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.move_box(&id, x, y))
     }
 
     fn tidy_everything(self: Pin<&mut Self>) -> QString {

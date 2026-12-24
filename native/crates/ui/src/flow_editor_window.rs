@@ -41,17 +41,22 @@ pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{Filter, SetupState};
 
 use crate::backends::flow_editor::{self as env_mod, FlowEditorEnv, FlowRunState, LiveNews};
+use crate::device_map::options::FLOW_PANELS;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
 pub const WINDOW_TITLE: &str = "Binding Flow Editor";
 /// The control box's settings form (16 S85).
 pub const CONTROL_FORM: &str = "qml/FlowControlSettings.qml";
-/// The panels and the ids their state is kept under (16 S55, S65; 2.1).
+/// The panels and the ids their state is kept under (16 S55, S65; 2.1), the ids of
+/// `options::FLOW_PANELS`.
 pub const PANELS: [(&str, &str); 3] = [
-    ("setup", "flow-setup"),
-    ("library", "flow-library"),
-    ("shortcuts", "flow-shortcuts"),
+    ("setup", FLOW_PANELS[0]),
+    ("library", FLOW_PANELS[1]),
+    ("shortcuts", FLOW_PANELS[2]),
 ];
+/// What View › Reset Panels puts back (16 S59): the two panels; the Keyboard Shortcuts
+/// window's pin stays, as the Device Mapping Editor's `shortcuts` does (2.1).
+pub const RESET_PANELS: [&str; 2] = [FLOW_PANELS[0], FLOW_PANELS[1]];
 /// The zoom's range (16 S102).
 pub const ZOOM_PERCENT: (i32, i32) = (10, 400);
 /// An edit with no open profile.
@@ -90,6 +95,8 @@ pub enum Dialog {
         mode: String,
         name: String,
         answer: String,
+        /// The open profile's model it was opened on (`ProfileModel::id`, 05 S30).
+        profile: u64,
     },
     /// The control box's dialog (16 S85): CONTROLBOX's model at `model` holds its edits.
     Control {
@@ -99,6 +106,7 @@ pub enum Dialog {
         name: String,
         answer: String,
         model: usize,
+        profile: u64,
     },
 }
 
@@ -121,10 +129,26 @@ impl Dialog {
         }
     }
 
-    fn set_mode(&mut self, to: &str) {
+    fn profile(&self) -> u64 {
         match self {
-            Self::Box { mode, .. } | Self::Control { mode, .. } => to.clone_into(mode),
+            Self::Box { profile, .. } | Self::Control { profile, .. } => *profile,
         }
+    }
+
+    /// The dialog's mode was renamed (05 S29): it stays open on the new name, its answer
+    /// retitled ("… · Mode <new>").
+    fn rename_mode(&mut self, new: &str) {
+        let (Self::Box { mode, answer, .. } | Self::Control { mode, answer, .. }) = self;
+        if let Ok(mut json) = serde_json::from_str::<Value>(answer) {
+            let title = json["title"].as_str().unwrap_or_default();
+            let old_tail = format!("Mode {mode}");
+            if let Some(head) = title.strip_suffix(old_tail.as_str()) {
+                json["title"] = json!(format!("{head}Mode {new}"));
+            }
+            json["mode"] = json!(new);
+            *answer = json.to_string();
+        }
+        new.clone_into(mode);
     }
 }
 
@@ -586,10 +610,9 @@ impl FlowEditor {
         String::new()
     }
 
-    /// View › Reset Panels (16 S59): this window's panels only.
+    /// View › Reset Panels (16 S59): this window's two panels only.
     pub fn reset_panels(&mut self) -> String {
-        let ids: Vec<&str> = PANELS.iter().map(|(_, id)| *id).collect();
-        self.env.reset_panels(&ids);
+        self.env.reset_panels(&RESET_PANELS);
         String::new()
     }
 
@@ -710,34 +733,31 @@ impl FlowEditor {
         String::new()
     }
 
-    /// A box by its shown label when exactly one drawn box has it (13 S170), or by its id:
-    /// "No box is named <label>.", "<n> boxes are named <label>.".
-    pub fn select_box_by_label(&mut self, label: &str) -> String {
-        let named: Vec<String> = self
-            .with_chart(|chart| {
-                if chart.drawn.contains(label) {
-                    return vec![label.to_owned()];
-                }
-                chart.json["boxes"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter(|b| b["name"] == label)
-                    .filter_map(|b| b["id"].as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default();
-        match named.as_slice() {
-            [] => format!("No box is named {label}."),
-            [one] => {
-                self.selection = Selection {
-                    boxes: vec![one.clone()],
-                    connections: Vec::new(),
-                };
-                String::new()
+    /// A box named by its id or its shown label (13 S170, S172; 2.1): `{"box": id}`; a label
+    /// no box has is `not_found`, one several boxes have is `bad_args` naming their ids. A
+    /// start is named by its id. Pure.
+    pub fn box_named(&self, name: &str) -> String {
+        let named = self.read(|m| {
+            let doc = m.document();
+            let graph = FlowGraph::of(doc);
+            if graph.starts().iter().any(|s| s.start == name) || doc.action(name).is_some() {
+                return vec![name.to_owned()];
             }
-            several => format!("{} boxes are named {label}.", several.len()),
+            doc.library
+                .iter()
+                .filter(|a| chart::box_name(a) == name)
+                .filter_map(|a| a.attribute("id").map(str::to_owned))
+                .collect()
+        });
+        match named.unwrap_or_default().as_slice() {
+            [] => json!({"error": format!("No box is named {name}."), "code": "not_found"}),
+            [one] => json!({"box": one}),
+            several => json!({
+                "error": format!("{} boxes are named {name}: {}.", several.len(), several.join(", ")),
+                "code": "bad_args",
+            }),
         }
+        .to_string()
     }
 
     // ---- Undo (16 S84, S86, S88, S93) ------------------------------------------------------
@@ -969,11 +989,27 @@ impl FlowEditor {
                 }
             }
             Notice::ModeRenamed { old, new } => {
+                // 05 S29, B-15: the dialog stays on the renamed mode, told again with its
+                // draft, new title and mode.
                 if let Some(dialog) = self.dialog.as_mut().filter(|d| d.mode() == old) {
-                    dialog.set_mode(new);
+                    dialog.rename_mode(new);
+                    let answer = dialog.answer().to_owned();
+                    self.out.push(Out::OpenSettings(answer));
                 }
                 if self.picked_mode == *old {
                     new.clone_into(&mut self.picked_mode);
+                }
+            }
+            Notice::Plain(gremlin_core::notices::Topic::ProfileChanged) => {
+                // 05 S30: another profile was loaded under the dialog: it closes, with no
+                // sentence (the guard before the load asked first, 05 S26).
+                let now = self.read(|m| m.id());
+                if self
+                    .dialog
+                    .as_ref()
+                    .is_some_and(|d| Some(d.profile()) != now)
+                {
+                    self.close_dialog();
                 }
             }
             Notice::Event { topic, .. } if *topic == gremlin_core::notices::Topic::RunStopped => {

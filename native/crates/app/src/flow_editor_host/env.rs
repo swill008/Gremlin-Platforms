@@ -3,7 +3,10 @@
 //! The Binding Flow Editor's [`FlowEditorEnv`] over the program's owners: the one open profile
 //! ([`ProfileHost`], announced through its `OpenProfile::announce`, R6), the program settings
 //! (the side panels' state, `device_map::options`), the device list and the Run's engine (the
-//! Setup tree, the outputs, R8's state) and the Run's observers (the live layer).
+//! Setup tree, the outputs, R8's state) and the Run's observers (the live layer). The Setup
+//! tree's plugged devices are the program's device list (`physical_devices`, the list
+//! `devices.info` and the Trace tab read; it follows `test.plug`), named by the engine's
+//! `device_shown_name`, their controls by `references::input_label` (the lead, 21:59).
 //!
 //! It also holds the one reading of R8 for the pages: [`gate_state`].
 
@@ -12,11 +15,13 @@ use std::sync::{Arc, Weak};
 use gremlin_core::config::Config;
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
+use gremlin_core::health::Facts;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
-use gremlin_core::references::control_word;
+use gremlin_core::references::{control_word, input_label, IdKey};
 use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::observe::ObserverId;
 use gremlin_ui::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveSink, SetupControl, SetupDevice, SetupOutput, SetupSource,
 };
@@ -29,17 +34,25 @@ use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
 /// R8, the one reading of the gates' state, shared by the editor's chart and the rows' hover
-/// (PAGEBACK's `app/layout_world.rs`): the Run's mode while the profile is running, else the
-/// main window's mode, "" when neither; and whether the Run is paused.
+/// (PAGEBACK's `app/layout_world.rs`). It reads exactly `profile.state`'s sources, so the two
+/// cannot drift: the active mode is the Run's `state()["mode"]` while `run_active()` (as
+/// `profile.state`'s `run_mode`, `app/shell/data_calls.rs:388-393`), else the main window's mode
+/// (`program_screens::shown_mode()`, `profile.state`'s `mode`), "" when neither; paused is the
+/// main window's `gremlin_paused` (`profile.state`'s `paused`, `data_calls/profile.rs:44`).
+/// Never called inside the profile's lock (R7): the Run's `state()` counts Health through it.
 pub(crate) fn gate_state() -> (String /* active mode */, bool /* paused */) {
-    let engine = crate::listener_host::program_engine();
-    match engine.filter(|e| e.run_active()) {
-        Some(engine) => (engine.run_mode(), engine.run_paused()),
-        None => (shown_mode(), false),
-    }
+    let running = crate::listener_host::program_engine().filter(|e| e.run_active());
+    let mode = match running {
+        Some(engine) => engine.state()["mode"]
+            .as_str()
+            .map(str::to_owned)
+            .unwrap_or_default(),
+        None => shown_mode(),
+    };
+    (mode, window_paused())
 }
 
-/// The main window's mode (`profile.state`'s `mode`); "" with no main window.
+/// The main window's mode; "" with no main window.
 fn shown_mode() -> String {
     #[cfg(feature = "qt")]
     {
@@ -48,6 +61,41 @@ fn shown_mode() -> String {
     #[cfg(not(feature = "qt"))]
     {
         String::new()
+    }
+}
+
+/// The main window's `gremlin_paused`; false with no main window.
+fn window_paused() -> bool {
+    #[cfg(feature = "qt")]
+    {
+        crate::program_screens::backend_owner().is_some_and(|address| {
+            gremlin_ui::backend_model::call_address(
+                address,
+                "gremlin_paused",
+                &serde_json::json!([]),
+            )
+            .get("ok")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        })
+    }
+    #[cfg(not(feature = "qt"))]
+    {
+        false
+    }
+}
+
+/// A control's name by the one rule the forms use (`EditorWorld::input_label`:
+/// `references::input_label` over the program's facts), else core's control word.
+fn label(
+    facts: Option<&Arc<dyn UsageFacts + Send + Sync>>,
+    guid: &str,
+    kind: InputType,
+    n: u32,
+) -> String {
+    match facts {
+        Some(facts) => input_label(&**facts as &dyn Facts, kind, &IdKey::Num(i64::from(n))),
+        None => control_word(guid, kind.name(), &n.to_string()),
     }
 }
 
@@ -72,6 +120,7 @@ impl ProgramFlowEnv {
             return Vec::new();
         };
         let engine = self.engine();
+        let facts = self.host.facts();
         devices
             .physical_devices()
             .into_iter()
@@ -86,20 +135,17 @@ impl ProgramFlowEnv {
                     .map(|&axis| SetupControl {
                         input_type: InputType::JoystickAxis,
                         index: axis,
-                        label: engine.as_ref().map_or_else(
-                            || control_word(&guid, "axis", &axis.to_string()),
-                            |e| e.axis_label(&guid, axis),
-                        ),
+                        label: label(facts.as_ref(), &guid, InputType::JoystickAxis, axis),
                     })
                     .collect();
-                for (kind, word, count) in [
-                    (InputType::JoystickButton, "button", d.button_count),
-                    (InputType::JoystickHat, "hat", d.hat_count),
+                for (kind, count) in [
+                    (InputType::JoystickButton, d.button_count),
+                    (InputType::JoystickHat, d.hat_count),
                 ] {
                     controls.extend((1..=count).map(|n| SetupControl {
                         input_type: kind,
                         index: n,
-                        label: control_word(&guid, word, &n.to_string()),
+                        label: label(facts.as_ref(), &guid, kind, n),
                     }));
                 }
                 SetupDevice {
@@ -141,21 +187,17 @@ impl FlowEditorEnv for ProgramFlowEnv {
     }
 
     fn setup_source(&self) -> SetupSource {
-        let logical = self
-            .facts()
-            .map(|facts| {
-                facts
-                    .logical()
+        let facts = self.facts();
+        let logical = facts
+            .as_ref()
+            .map(|f| {
+                f.logical()
                     .controls()
                     .iter()
                     .map(|c| SetupControl {
                         input_type: c.input_type,
                         index: c.id,
-                        label: control_word(
-                            UUID_LOGICAL_DEVICE,
-                            c.input_type.name(),
-                            &c.id.to_string(),
-                        ),
+                        label: label(facts.as_ref(), UUID_LOGICAL_DEVICE, c.input_type, c.id),
                     })
                     .collect()
             })
@@ -207,11 +249,11 @@ impl FlowEditorEnv for ProgramFlowEnv {
         Arc::clone(&self.notices)
     }
 
-    fn watch(&self, sink: LiveSink) -> u64 {
+    fn watch(&self, sink: LiveSink) -> ObserverId {
         self.watches.watch(sink)
     }
 
-    fn unwatch(&self, id: u64) {
+    fn unwatch(&self, id: ObserverId) {
         self.watches.unwatch(id);
     }
 }

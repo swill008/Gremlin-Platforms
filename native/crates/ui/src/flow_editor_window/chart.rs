@@ -403,6 +403,10 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
             action,
             lane: member.lane,
             binding: member.binding.as_deref(),
+            origin: Place {
+                x: 0,
+                y: member.band_top,
+            },
             place: laid.places.get(id).copied(),
             placed: saved.contains_key(id),
             looped: looped.contains(id),
@@ -546,12 +550,18 @@ fn binding_json(
         .get(&start.start)
         .copied()
         .unwrap_or(Place { x: LEFT, y: 0 });
+    // USER 16 a): a start moves by `flowEditor.box.move` too, in saved units.
+    let origin = Place {
+        x: 0,
+        y: laid.members.get(&start.start).map_or(0, |m| m.band_top),
+    };
     json!({
         "start": start.start,
         "n": start.n,
         "control": control,
         "place": place_json(place),
         "placed": saved.contains_key(&start.start),
+        "origin": place_json(origin),
         "gates": gates,
         "gate_places": Value::Object(gate_places),
     })
@@ -605,6 +615,8 @@ struct BoxParts<'a> {
     action: &'a Element,
     lane: usize,
     binding: Option<&'a str>,
+    /// The drawn point its saved place counts from (R4, USER 16 a).
+    origin: Place,
     place: Option<Place>,
     placed: bool,
     looped: bool,
@@ -633,6 +645,7 @@ fn box_json(p: BoxParts) -> Value {
         "lane": p.lane,
         "place": place_json(p.place.unwrap_or(Place { x: LEFT, y: 0 })),
         "placed": p.placed,
+        "origin": place_json(p.origin),
         "points": points,
         "keeps_running_while_paused": action_registry::get(kind).is_some_and(|d| d.runs_while_paused),
     });

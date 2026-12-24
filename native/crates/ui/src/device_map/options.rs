@@ -45,15 +45,11 @@ pub const PROPS_SPLIT_MIN: f64 = 0.2;
 pub const PROPS_SPLIT_MAX: f64 = 0.8;
 pub const PRINT_AREA_SHOWN_DEFAULT: bool = false;
 pub const PROPS_SHOWN_DEFAULT: bool = true;
-/// Windows of their own, not editor panels, and the Binding Flow Editor's panels (2.1): the
-/// Device Mapping Editor's Reset Panels keeps them.
-const RESET_KEEPS: [&str; 5] = [
-    "shortcuts",
-    "options",
-    "flow-setup",
-    "flow-library",
-    "flow-shortcuts",
-];
+/// Windows of their own, not editor panels: Reset Panels keeps their pin.
+const RESET_KEEPS: [&str; 2] = ["shortcuts", "options"];
+/// The Binding Flow Editor's panels and its Keyboard Shortcuts window's pin (2.1): the Device
+/// Mapping Editor's Reset Panels keeps them.
+pub const FLOW_PANELS: [&str; 3] = ["flow-setup", "flow-library", "flow-shortcuts"];
 pub const STYLE_KINDS: [&str; 4] = ["chip", "shape", "line", "text"];
 /// The Options pane's last group (`_PANE_GROUP`).
 pub const PANE_GROUP: (&str, &str, &str) = ("global", "internal", "device-map-options-group");
@@ -678,7 +674,9 @@ pub fn reset_panels(cfg: &dyn Settings) -> Res<()> {
         .as_object()
         .map(|m| {
             m.iter()
-                .filter(|(k, _)| RESET_KEEPS.contains(&k.as_str()))
+                .filter(|(k, _)| {
+                    RESET_KEEPS.contains(&k.as_str()) || FLOW_PANELS.contains(&k.as_str())
+                })
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect()
         })
