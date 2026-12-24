@@ -214,6 +214,8 @@ impl<P: Page> ControlLayout<P> {
             }
             return Ok(());
         }
+        // A note an earlier Redo left unread (the control API's) isn't this one's.
+        let _ = self.page.take_note();
         let played = if back {
             self.page.undo()
         } else {
@@ -230,6 +232,14 @@ impl<P: Page> ControlLayout<P> {
         // The place's backend wrote any page layout back into its saved layout (B1).
         self.page.reload_saved()?;
         self.changed();
+        // A Redo that put an insert's input back under another label says so, in the change line (the one
+        // `take_note`, as the Binding Flow Editor's status bar); the next change clears it.
+        if !back {
+            if let Some(note) = self.page.take_note() {
+                self.note = note;
+                self.emit(Event::RevisionChanged);
+            }
+        }
         Ok(())
     }
 

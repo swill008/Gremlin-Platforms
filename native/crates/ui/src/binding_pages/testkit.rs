@@ -124,6 +124,9 @@ pub(crate) struct FakePage {
     /// `scan_in` was given, in order (one set of answers per build is the rule).
     pub(crate) build_facts_calls: std::cell::Cell<usize>,
     pub(crate) scan_in_facts: RefCell<Vec<usize>>,
+    /// What the next Redo leaves for `take_note` (the program's put-back note), and what waits unread.
+    pub(crate) redo_note: Option<String>,
+    pub(crate) note: RefCell<Option<String>>,
 }
 
 impl FakePage {
@@ -171,6 +174,8 @@ impl FakePage {
             facts: None,
             build_facts_calls: std::cell::Cell::new(0),
             scan_in_facts: RefCell::new(Vec::new()),
+            redo_note: None,
+            note: RefCell::new(None),
         }
     }
 
@@ -985,7 +990,13 @@ impl ProfileAccess for FakePage {
         self.play(true)
     }
     fn redo(&mut self) -> Res<Option<UndoOutcome>> {
+        if let Some(note) = self.redo_note.clone() {
+            *self.note.borrow_mut() = Some(note);
+        }
         self.play(false)
+    }
+    fn take_note(&self) -> Option<String> {
+        self.note.borrow_mut().take()
     }
     fn undo_state(&self, shown_in: StepPlace) -> UndoState {
         let list = &self.undo;

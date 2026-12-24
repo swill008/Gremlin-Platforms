@@ -271,6 +271,9 @@ macro_rules! forward_profile {
         > {
             self.$field.redo()
         }
+        fn take_note(&self) -> Option<String> {
+            self.$field.take_note()
+        }
         fn undo_state(
             &self,
             shown_in: gremlin_core::profile_model::StepPlace,
