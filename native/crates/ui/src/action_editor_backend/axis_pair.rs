@@ -369,4 +369,40 @@ mod tests {
         }
         assert!(bridge.contains("setAxisFromInputs"));
     }
+
+    /// FORMS-QML's two axis rows call `setFirstAxisFromInput` / `setSecondAxisFromInput`, and
+    /// the shared `setAxisFromInputs(which, inputs)` stays (05 S120, USER 5 a); both models
+    /// have all three. Fails on the branch's first form, which had only the shared one.
+    #[test]
+    fn both_axis_models_take_an_axis_from_the_listener_by_the_names_the_forms_call() {
+        let bridge = include_str!("../action_editor_group_b_bridge.rs");
+        for name in [
+            "setAxisFromInputs",
+            "setFirstAxisFromInput",
+            "setSecondAxisFromInput",
+        ] {
+            assert_eq!(bridge.matches(name).count(), 2, "{name}: one per model");
+        }
+    }
+
+    /// The Wait editor's model has the three settings its form binds (no Qt build needed:
+    /// the bridge text is read). Fails on the old code: no `WaitModel`.
+    #[test]
+    fn the_wait_model_properties_exist() {
+        let bridge = include_str!("../action_editor_simple_editors_bridge.rs");
+        let from = bridge
+            .find("// BEGIN EDITOR WaitModel")
+            .expect("its marker");
+        let end = bridge
+            .find("// END EDITOR WaitModel")
+            .expect("its end marker");
+        let wait = &bridge[from..end];
+        for name in ["waitMs", "repeatMode", "repeatCount"] {
+            assert!(
+                wait.contains(&format!("cxx_name = \"{name}\"")),
+                "WaitModel has no {name}"
+            );
+        }
+        assert!(wait.contains("NOTIFY = changed"));
+    }
 }

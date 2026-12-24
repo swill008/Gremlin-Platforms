@@ -155,7 +155,7 @@ pub(super) fn text_of(value: &Value) -> QString {
 }
 
 /// Emits a signal of the object at `address` (signals go out by name, so a property read
-/// can send them; the binding model's `rootActionChanged`).
+/// can send them).
 pub fn emit(address: usize, name: &str) {
     qobject::editor_emit(address, &QString::from(name));
 }

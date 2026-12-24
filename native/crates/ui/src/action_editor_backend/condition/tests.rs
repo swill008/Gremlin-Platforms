@@ -425,7 +425,7 @@ fn open_the_condition(backend: &RustEditorBackend, port: &FakePort) -> (DraftId,
 /// edits, tells the program the same and leaves the conditions' XML as the old program's `to_xml`
 /// wrote them.
 #[test]
-fn the_condition_calls_answer_and_write_as_python() {
+fn the_condition_calls_answer_and_write_as_the_saved_answers_say() {
     let golden_text = include_str!("../testdata/condition.json");
     let expected: Value = serde_json::from_str(golden_text).unwrap();
     let mut model = fake::load("actions_all.xml");

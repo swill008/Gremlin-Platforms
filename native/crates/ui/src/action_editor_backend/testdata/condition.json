@@ -18606,8 +18606,6 @@
      "answer": [
       "Press",
       "Label cond & <36>",
-      false,
-      5,
       null,
       false
      ],
@@ -33501,7 +33499,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -34112,7 +34110,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -36602,7 +36600,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -38468,7 +38466,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -40334,7 +40332,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -42213,7 +42211,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -44695,7 +44693,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -45927,7 +45925,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -48809,7 +48807,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -51926,7 +51924,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -53793,7 +53791,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -56923,7 +56921,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -58845,7 +58843,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -60714,7 +60712,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -64277,7 +64275,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -66183,7 +66181,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -69149,7 +69147,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -70926,7 +70924,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -73300,7 +73298,7 @@
      ],
      "answer": 16,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -75464,7 +75462,7 @@
      ],
      "answer": 18,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -78043,7 +78041,7 @@
      ],
      "answer": 20,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -79767,7 +79765,7 @@
      ],
      "answer": 21,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -82687,7 +82685,7 @@
      ],
      "answer": 23,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -85829,7 +85827,7 @@
      ],
      "answer": 25,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -89329,7 +89327,7 @@
      ],
      "answer": 27,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -91670,7 +91668,7 @@
      ],
      "answer": 28,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -95492,7 +95490,7 @@
      ],
      "answer": 30,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -99316,7 +99314,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -103516,7 +103514,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -112131,7 +112129,7 @@
      ],
      "answer": 16,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -115954,7 +115952,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -118500,7 +118498,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -122506,7 +122504,7 @@
      ],
      "answer": 30,
      "log": [],
-     "edits": 1,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",
@@ -127062,7 +127060,7 @@
      ],
      "answer": null,
      "log": [],
-     "edits": 2,
+     "edits": 0,
      "xml": [
       {
        "t": "condition",

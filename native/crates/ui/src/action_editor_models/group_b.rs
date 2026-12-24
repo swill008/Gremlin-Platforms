@@ -452,7 +452,11 @@ fn axis_of_inputs(data: &QList<QVariant>) -> Option<AxisId> {
         Some(AxisId {
             device_guid: Some(v.get("deviceGuid")?.as_str()?.to_owned()),
             input_type: Some("JoystickAxis".to_owned()),
-            input_id: v.get("identifier")?.as_array()?.first()?.as_i64(),
+            // The listener sends `[number]`; the control API's ids send the bare number.
+            input_id: match v.get("identifier")? {
+                Value::Array(parts) => parts.first()?.as_i64(),
+                other => other.as_i64(),
+            },
         })
     })
 }
@@ -573,6 +577,16 @@ impl qobject::MergeAxisModel {
         let address = self.rust().address;
         ap_set_from_inputs(self.handle(), address, which, data, "setAxisFromInputs");
     }
+
+    fn set_first_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 1, data, "setFirstAxisFromInput");
+    }
+
+    fn set_second_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 2, data, "setSecondAxisFromInput");
+    }
 }
 
 /// Rust state behind `DualAxisDeadzoneModel`.
@@ -590,6 +604,16 @@ impl qobject::DualAxisDeadzoneModel {
     fn set_axis_from_inputs(self: Pin<&mut Self>, which: i32, data: &QList<QVariant>) {
         let address = self.rust().address;
         ap_set_from_inputs(self.handle(), address, which, data, "setAxisFromInputs");
+    }
+
+    fn set_first_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 1, data, "setFirstAxisFromInput");
+    }
+
+    fn set_second_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 2, data, "setSecondAxisFromInput");
     }
 
     fn inner_deadzone_get(&self) -> f64 {

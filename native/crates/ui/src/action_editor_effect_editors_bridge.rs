@@ -5,7 +5,7 @@
 //! one folder of bridge files per QML module, so it is in `src/` with the others.
 
 use super::{
-    ChainModelRust, ChangeModeModelRust, HatButtonsModelRust, PlaySoundModelRust, RootModelRust,
+    ChainModelRust, ChangeModeModelRust, HatButtonsModelRust, PlaySoundModelRust,
     RunCommandModelRust, TextToSpeechModelRust,
 };
 

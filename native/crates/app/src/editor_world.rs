@@ -7,8 +7,8 @@
 //!
 //! What no owner here answers yet is a trait the program's assembly passes: [`EditorUi`] (the Qt
 //! timer), [`OutputClaims`] (`output.first_claimed_output`) and
-//! the Qt-object worlds of the Condition, Macro, Response Curve, Reference, Merge Axis and
-//! Map to Logical Device editors (`FamilyWorlds`).
+//! the Qt-object worlds of the Condition, Macro, Response Curve, Merge Axis and Map to
+//! Logical Device editors (`FamilyWorlds`).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -615,7 +615,10 @@ mod tests {
                     binding: None,
                 },
                 None,
-                &CreateEnv::default(),
+                &CreateEnv {
+                    vjoy_first: Some((1, Some(1))),
+                    ..CreateEnv::default()
+                },
             )
             .unwrap();
         start_vjoy(&mut m, &lone, &claims);

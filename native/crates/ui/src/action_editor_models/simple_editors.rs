@@ -260,28 +260,3 @@ impl qobject::WaitModel {
     }
 }
 // END IMPL WaitModel
-
-#[cfg(test)]
-mod tests {
-    /// 05 S191 / the Wait box's form: the model has the three settings the form binds
-    /// (`ModelSpec` `wait` in `action_editors/simple.rs`, written by FORMS-A).
-    #[test]
-    fn the_wait_model_properties_exist() {
-        let bridge = include_str!("../action_editor_simple_editors_bridge.rs");
-        let at = bridge.find("type WaitModel").expect("the WaitModel type");
-        let from = bridge[..at]
-            .rfind("// BEGIN EDITOR WaitModel")
-            .expect("its marker");
-        let end = bridge
-            .find("// END EDITOR WaitModel")
-            .expect("its end marker");
-        let wait = &bridge[from..end];
-        for name in ["waitMs", "repeatMode", "repeatCount"] {
-            assert!(
-                wait.contains(&format!("cxx_name = \"{name}\"")),
-                "WaitModel has no {name}"
-            );
-        }
-        assert!(wait.contains("NOTIFY = changed"));
-    }
-}

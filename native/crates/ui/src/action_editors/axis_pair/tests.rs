@@ -34,7 +34,7 @@ fn state(e: &AxisPairEditor) -> Value {
 }
 
 #[test]
-fn matches_the_python_model_step_by_step() {
+fn matches_the_saved_answers_step_by_step() {
     let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
     let mut steps = 0;
     for sc in &golden {
