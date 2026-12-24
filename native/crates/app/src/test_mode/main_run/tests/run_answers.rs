@@ -6,6 +6,7 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
+use gremlin_core::clock::Clock as _;
 use gremlin_core::sync::lock;
 
 use super::super::answer::{Answer, START_ENDED};
@@ -68,11 +69,15 @@ fn a_refused_run_or_stop_is_an_error_and_never_answers() {
     // The held queue is still full for a moment after the gate opens: a wait asked then is
     // refused like Run and Stop were (at once, not after the wait), so ask again until the
     // thread has drained it. A refusal comes back at once, so each ask is followed by a real
-    // 2 ms wait (10 s in all): under load the input thread can need longer to run than a few
-    // hundred instant refusals take.
+    // 2 ms wait, up to a deadline of 5 s on the clock: under load the input thread can need
+    // longer to run than a few hundred instant refusals take. The deadline stays below the
+    // gate's own 10 s timeout in `fill_input_queue`, so a failure here still means the thread
+    // did not drain, not that the gate let itself go.
+    let clock = gremlin_core::clock::SystemClock;
+    let deadline = clock.monotonic() + Duration::from_secs(5);
     let pause = gremlin_core::sync::Event::new();
     let mut drained = false;
-    for _ in 0..5000 {
+    while clock.monotonic() < deadline {
         if w.engine.wait_input(Duration::from_millis(50)) {
             drained = true;
             break;

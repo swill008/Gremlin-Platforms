@@ -71,6 +71,7 @@ fn test_paths_answers_the_folders_in_use_and_the_fenced_ones() {
     let home = root.join("home");
     let data = home.join("Gremlin Platforms");
     fs::create_dir_all(&data).unwrap();
+    crate::test_mode::tests::install_actions();
     let engine = super::super::Engine::new(&data).unwrap();
     let config = engine.sources.config();
     config
