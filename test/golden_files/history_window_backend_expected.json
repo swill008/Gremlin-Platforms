@@ -11403,7 +11403,7 @@
   {
    "method": "summary",
    "args": [],
-   "out": "{\"entries\": 69, \"bytes\": 18557, \"size\": \"18 KB\"}"
+   "out": "{\"entries\": 69, \"bytes\": 19474, \"size\": \"19 KB\"}"
   },
   {
    "method": "read",
@@ -11415,7 +11415,7 @@
   {
    "method": "clear_all",
    "args": [],
-   "out": "{\"ok\": true, \"error\": \"\", \"entries\": 69, \"bytes\": 18557}"
+   "out": "{\"ok\": true, \"error\": \"\", \"entries\": 69, \"bytes\": 19474}"
   },
   {
    "method": "read",
