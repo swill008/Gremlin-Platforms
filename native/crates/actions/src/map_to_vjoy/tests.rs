@@ -650,6 +650,44 @@ fn a_latched_smart_toggle_holds_the_button() {
     assert!(!on(&live.rec));
 }
 
+/// Two controls feed one Smart Toggle (16 S11): the toggle holds the vJoy button, so either
+/// control's switch-off lets go (06 S191, D-06-HOLDER). Fails on the old code: the hold was by
+/// the start of the control that switched it on, so the release through the other control's
+/// start found no hold and the button stayed down.
+#[test]
+fn two_controls_on_one_smart_toggle_let_go_of_the_vjoy_button() {
+    use crate::props::testkit::{profile, root};
+    use crate::testkit::{action, connects, prop};
+    let activation = prop("activation-mode", "activation-mode", "disallowed");
+    let toggle = action(
+        "t",
+        "smart-toggle",
+        &format!(
+            "{}{activation}{}",
+            prop("float", "delay", "5.0"),
+            connects("t", "out", &["own"])
+        ),
+    );
+    let library = [
+        root("r1", "t"),
+        root("r2", "t"),
+        map("own", "False", "both"),
+        toggle,
+    ];
+    let p = profile(&[("button", "1", "r1"), ("button", "2", "r2")], &library);
+    for (on_with, off_with) in [(1, 2), (2, 1)] {
+        let live = Live::new(&p, register_containers);
+        let tap = |id: u32| {
+            live.send(button(id, true));
+            live.send(button(id, false));
+        };
+        tap(on_with);
+        assert!(on(&live.rec), "{on_with} switched it on");
+        tap(off_with);
+        assert!(!on(&live.rec), "{off_with} switched it off: nobody holds it");
+    }
+}
+
 /// Tempo (held past its threshold), Double Tap and Chain let go of every hold they made:
 /// another input's tap afterwards leaves the button up.
 #[test]

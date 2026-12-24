@@ -94,6 +94,10 @@ pub(super) struct Walk {
     pub(super) start: Option<usize>,
     /// While the profile is paused: the boxes the run may reach (16 S39, S40). None: every box.
     pub(super) only: Option<Arc<HashSet<BoxIndex>>>,
+    /// The box that holds what the outputs after it write, while a box sends on under
+    /// DisableAutoRelease (a Smart Toggle): every control that feeds that box holds through it,
+    /// so one control's release lets go (06 S191, S193, D-06-HOLDER). None: the start holds.
+    pub(super) holder: Option<BoxIndex>,
 }
 
 impl Walk {
@@ -103,6 +107,7 @@ impl Walk {
         Self {
             start: self.start,
             only: None,
+            holder: self.holder,
         }
     }
 

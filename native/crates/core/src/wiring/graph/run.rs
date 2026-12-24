@@ -100,8 +100,10 @@ impl Dispatch {
         acted
     }
 
-    /// [`ActionContext::emit_from`]: a timer's emit. A Wait box's send is a record of its own
-    /// while one is wanted (06 S196), so a held loop never builds one record without end. Only a
+    /// [`ActionContext::emit_from`]: a timer's emit. A box's later send (a Wait box's, a Tempo's
+    /// pulse release or long press, an exclusive Double Tap's single tap, an Axis Delta's pulse
+    /// release) is a record of its own while one is wanted (06 S196, D-06-TIMER-RECORD): it starts
+    /// with the sending box, no connection, so a held loop never builds one record without end. Only a
     /// Wait box in a loop (a connection leaving it is a loop return, 16 S31) numbers its sends,
     /// and only the presses: each is the next round of its loop (16 S108). A plain delay's send
     /// and a loop's closing release are not rounds. `live` is false for a timer fired at Stop:
@@ -124,12 +126,7 @@ impl Dispatch {
         let Some(b) = self.boxes.get_mut(from.0 as usize) else {
             return false;
         };
-        if b.kind != WAIT {
-            return self.emit_point(
-                outputs, from, point, event, value, properties, walk, None, live,
-            );
-        }
-        let round = if b.loops_back() && !is_end_value(value.current, false) {
+        let round = if b.kind == WAIT && b.loops_back() && !is_end_value(value.current, false) {
             b.round = b.round.saturating_add(1);
             Some(b.round)
         } else {

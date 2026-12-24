@@ -151,6 +151,23 @@ fn build_vjoy(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action
     Ok(Some(Box::new(VJoyButton(n))))
 }
 
+/// The real Map to vJoy (activation Both): vJoy 1 `button`, held by who feeds it (06 S191).
+pub fn map_vjoy(id: &str, button: u32) -> String {
+    use crate::testkit::prop as typed;
+    crate::testkit::action(
+        id,
+        "map-to-vjoy",
+        &[
+            typed("int", "vjoy-device-id", "1"),
+            typed("int", "vjoy-input-id", &button.to_string()),
+            typed("input_type", "vjoy-input-type", "button"),
+            typed("bool", "button-inverted", "False"),
+            typed("activation-mode", "activation-mode", "both"),
+        ]
+        .concat(),
+    )
+}
+
 /// Sends Logical Device button 1 as the value says (a send that comes back into the program).
 struct SendLogical;
 
@@ -182,6 +199,7 @@ pub fn factory() -> ActionFactory {
     crate::smart_toggle::register(&mut f);
     crate::chain::register(&mut f);
     crate::change_mode::register(&mut f);
+    crate::map_to_vjoy::register(&mut f);
     f.register("vjoy", build_vjoy);
     f
 }
@@ -199,6 +217,8 @@ pub struct Run {
     rec: Recorder,
     down: BTreeSet<u32>,
     log: Vec<(u32, bool)>,
+    /// The device the taps come from.
+    device: &'static str,
 }
 
 impl Run {
@@ -226,6 +246,7 @@ impl Run {
             rec,
             down: BTreeSet::new(),
             log: Vec::new(),
+            device: STICK,
         };
         run.until_sleeping();
         run
@@ -239,20 +260,32 @@ impl Run {
     }
 
     fn event(button: u32, pressed: bool) -> Event {
+        Self::event_on(STICK, button, pressed)
+    }
+
+    fn event_on(device: &str, button: u32, pressed: bool) -> Event {
         Event::new(
             InputType::JoystickButton,
             InputId::Index(button),
-            STICK,
+            device,
             InputValue::Button(pressed),
         )
     }
 
+    /// The taps come from `device` (a stick of the test's own, so records seen by an observer
+    /// are this test's alone).
+    #[must_use]
+    pub fn on(mut self, device: &'static str) -> Self {
+        self.device = device;
+        self
+    }
+
     pub fn press(&mut self, button: u32) {
-        lock(&self.w).process_event(Self::event(button, true));
+        lock(&self.w).process_event(Self::event_on(self.device, button, true));
     }
 
     pub fn release(&mut self, button: u32) {
-        lock(&self.w).process_event(Self::event(button, false));
+        lock(&self.w).process_event(Self::event_on(self.device, button, false));
     }
 
     pub fn tap(&mut self, button: u32) {
