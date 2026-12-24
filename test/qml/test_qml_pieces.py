@@ -60,6 +60,7 @@ _AT_LEAST = {
     "gremlin_style/tst_library_details.qml": 19,
     "gremlin_style/tst_long_name_cut.qml": 10,
     "gremlin_style/tst_message_line.qml": 1,
+    "gremlin_style/tst_module_setup_owner.qml": 2,
     "gremlin_style/tst_one_tooltip.qml": 1,
     "gremlin_style/tst_osc_feedback_copies.qml": 3,
     "gremlin_style/tst_rig_delete_spine.qml": 2,

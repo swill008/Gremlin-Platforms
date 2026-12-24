@@ -158,14 +158,15 @@ ApplicationWindow {
         _shortcutsWin.openFor(_win)
     }
 
-    // A Claim gate's double-click (16 S72): that device's Module Setup, as the pages open it.
+    // A Claim gate's double-click (16 S72): that device's Module Setup, as the pages open it,
+    // owned by this window so it comes forward on its own, not with the main window.
     // A device with none now (unplugged, no card) answers not_ready with its name (2.2).
     function openModuleSetup(guid, start) {
         var main = Helpers.mainWindow()
         var card = main && typeof main._cardForGuid === "function" ? main._cardForGuid(guid) : null
         if (!card)
             return { error: _deviceNameOf(start, guid) + " has no Module Setup now.", code: "not_ready" }
-        main.openConfigureModule("source", card)
+        main.openConfigureModule("source", card, _win)
         return undefined
     }
 

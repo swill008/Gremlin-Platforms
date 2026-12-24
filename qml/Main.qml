@@ -524,7 +524,7 @@ ApplicationWindow {
 
     function openDeviceBindingsForFocus() { return _mainPages.openDeviceBindingsForFocus() }
 
-    function openConfigureModule(direction, card) { return _mainWindows.openConfigureModule(direction, card) }
+    function openConfigureModule(direction, card, opener) { return _mainWindows.openConfigureModule(direction, card, opener) }
 
     // Module Setup for another device, asked for while the open one asks
     // about its unsaved changes: {from, direction, card}.
