@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 
 use super::refusal::{Refusal, PROFILE_RUNNING};
 use super::undo_list::{
-    PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
+    PagePart, PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
 };
 use super::*;
 use crate::flow::xml::{add_connection, lane_of, place_of, remove_connection, set_lane, set_place};
@@ -24,6 +24,7 @@ use crate::profile_xml::Binding;
 use crate::sync::lock;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
+const THROTTLE: &str = "22222222-2222-4222-8222-222222222222";
 const MODEL: std::result::Result<Option<UndoOutcome>, Refusal> = Ok(Some(UndoOutcome::Model));
 
 /// A box of the library.
@@ -82,6 +83,11 @@ fn a_start(id: &str, to: &[&str]) -> Binding {
     }
 }
 
+/// The stick, as a Device Bindings page step names the device whose layout it is.
+fn stick() -> Option<String> {
+    Some(STICK.to_owned())
+}
+
 fn key(n: i64, mode: &str) -> InputKey {
     InputKey::new(STICK, InputType::JoystickButton, n, mode)
 }
@@ -125,6 +131,24 @@ fn restore_into(seen: &Arc<Mutex<Vec<Value>>>) -> PageRestore {
 
 fn page(place: StepPlace) -> std::result::Result<Option<UndoOutcome>, Refusal> {
     Ok(Some(UndoOutcome::Page { place }))
+}
+
+/// A page's part of a step naming `modes`, on a page with one layout.
+fn layout(modes: &[&str], before: Value, after: Value) -> PagePart {
+    PagePart {
+        device: None,
+        modes: modes.iter().map(|m| (*m).to_owned()).collect(),
+        before,
+        after,
+    }
+}
+
+/// A Change Mode box switching to `mode`.
+fn change_mode(mode: &str) -> Element {
+    parse_element(&format!(
+        r#"<action id="cm" type="change-mode"><target-mode><property type="string"><name>name</name><value>{mode}</value></property></target-mode></action>"#
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -258,6 +282,7 @@ fn a_change_to_nothing_makes_no_step() {
     let same = json!({"name": "Fire"});
     m.push_page_step(
         StepPlace::DeviceBindings,
+        stick(),
         "Rename Button 3",
         vec!["Default".to_owned()],
         same.clone(),
@@ -273,7 +298,15 @@ fn a_change_to_nothing_makes_no_step() {
 fn another_profile_opened_starts_with_no_steps() {
     let mut m = ProfileModel::new();
     let place = StepPlace::DeviceBindings;
-    m.push_page_step(place, "Rename", Vec::new(), json!(1), json!(2), false);
+    m.push_page_step(
+        place,
+        stick(),
+        "Rename",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
     assert!(m.can_binding_undo());
     let opened = ProfileModel::load(&m.xml_text(), None, &LoadContext::default()).unwrap();
     assert!(!opened.can_binding_undo());
@@ -297,6 +330,7 @@ fn the_editor_and_the_pages_share_one_list() {
     let (editor, bindings) = (StepPlace::FlowEditor, StepPlace::DeviceBindings);
     m.push_page_step(
         bindings,
+        stick(),
         "Rename Button 3",
         Vec::new(),
         fire.clone(),
@@ -336,7 +370,15 @@ fn a_page_step_plays_through_its_page_restore() {
     m.set_page_restore(place, Some(restore_into(&seen)));
     let (before, after) = (json!({"name": "Fire"}), json!({"name": "Shoot"}));
     let modes = vec!["Default".to_owned()];
-    m.push_page_step(place, "Rename", modes, before.clone(), after.clone(), false);
+    m.push_page_step(
+        place,
+        None,
+        "Rename",
+        modes,
+        before.clone(),
+        after.clone(),
+        false,
+    );
     assert_eq!(m.binding_undo(), page(place));
     assert_eq!(m.binding_redo(), page(place));
     assert_eq!(*lock(&seen), [before, after]);
@@ -352,7 +394,15 @@ fn a_page_step_with_no_restore_is_dropped() {
     m.set_page_restore(StepPlace::Keyboard, Some(restore_into(&seen)));
     m.set_page_restore(StepPlace::Keyboard, None);
     let place = StepPlace::Keyboard;
-    m.push_page_step(place, "Move key A", Vec::new(), json!(1), json!(2), false);
+    m.push_page_step(
+        place,
+        None,
+        "Move key A",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
     assert_eq!(m.binding_undo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
     assert!(lock(&seen).is_empty());
     assert!(!m.can_binding_redo());
@@ -399,6 +449,7 @@ fn a_step_naming_a_deleted_mode_is_dropped() {
     let modes = vec!["Combat".to_owned()];
     m.push_page_step(
         StepPlace::Keyboard,
+        None,
         "Move key A",
         modes,
         json!(1),
@@ -566,6 +617,7 @@ fn an_osc_feedback_step_plays_while_the_profile_is_running() {
     m.set_page_restore(osc, Some(restore_into(&seen)));
     m.push_page_step(
         osc,
+        None,
         "Rename group",
         Vec::new(),
         json!("a"),
@@ -573,7 +625,15 @@ fn an_osc_feedback_step_plays_while_the_profile_is_running() {
         false,
     );
     let (off, on) = (json!({"feedback": false}), json!({"feedback": true}));
-    m.push_page_step(osc, "Feedback", Vec::new(), off.clone(), on.clone(), true);
+    m.push_page_step(
+        osc,
+        None,
+        "Feedback",
+        Vec::new(),
+        off.clone(),
+        on.clone(),
+        true,
+    );
     let running = lock_of(&mut m);
     running.store(true, Ordering::SeqCst);
     assert!(m.can_binding_undo());
@@ -699,14 +759,38 @@ fn a_page_s_steps_go_on_its_discard() {
     let (logical, bindings) = (StepPlace::LogicalDevice, StepPlace::DeviceBindings);
     m.set_page_restore(logical, Some(restore_into(&seen)));
     m.set_page_restore(bindings, Some(restore_into(&seen)));
-    m.push_page_step(logical, "Rename A", Vec::new(), json!(1), json!(2), false);
+    m.push_page_step(
+        logical,
+        None,
+        "Rename A",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
     add(&mut m, a_box("a"));
-    m.push_page_step(logical, "Rename C", Vec::new(), json!(3), json!(4), false);
-    m.push_page_step(bindings, "Rename B", Vec::new(), json!(5), json!(6), false);
+    m.push_page_step(
+        logical,
+        None,
+        "Rename C",
+        Vec::new(),
+        json!(3),
+        json!(4),
+        false,
+    );
+    m.push_page_step(
+        bindings,
+        stick(),
+        "Rename B",
+        Vec::new(),
+        json!(5),
+        json!(6),
+        false,
+    );
     assert_eq!(m.binding_undo(), page(bindings));
     assert_eq!(m.binding_undo(), page(logical));
     assert_eq!(m.last_change().as_deref(), Some("Undone: Rename C"));
-    m.forget_page_steps(logical);
+    m.forget_page_steps(logical, None);
     assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
     assert_eq!(m.binding_redo_label().as_deref(), Some("Rename B"));
     assert_eq!(m.last_change().as_deref(), Some("Last change: Add a"));
@@ -841,4 +925,316 @@ fn a_box_put_back_as_another_type_is_a_new_object() {
     assert_ne!(curve, tempo);
     assert_eq!(m.binding_redo(), MODEL);
     assert_ne!(m.object_generation("a"), curve);
+}
+
+// ---- a profile change and a page's layout in one step (`record_step_with_page`) -------------
+// Each test fails on the old code: there was no `record_step_with_page` or `PagePart`, so a
+// page's Delete made two steps.
+
+/// 16 S88, S89; 09 S26: a page's Delete changes its layout and the profile in one gesture: one
+/// step, undone and redone whole from the page or from the editor, the page's half put back
+/// through its restore after the profile's.
+#[test]
+fn a_combined_step_is_one_undo_from_either_place() {
+    let mut m = ProfileModel::new();
+    m.group_mut(STICK).push(an_input(1, "Default", "fire"));
+    m.sync();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (editor, bindings) = (StepPlace::FlowEditor, StepPlace::DeviceBindings);
+    m.set_page_restore(bindings, Some(restore_into(&seen)));
+    let before = lists(&m);
+    let (shown, gone) = (json!({"rows": ["Button 1"]}), json!({"rows": []}));
+    let part = layout(&[], shown.clone(), gone.clone());
+    let label = "Delete Button 1";
+    let answer = m.record_step_with_page(bindings, StepKind::Wiring, label, part, |m| {
+        m.groups[0].1.clear();
+        Ok(3)
+    });
+    assert_eq!(answer, Ok(3));
+    let after = lists(&m);
+    let elsewhere = "Delete Button 1 (Device Bindings)";
+    assert_eq!(m.binding_undo_label_in(bindings).as_deref(), Some(label));
+    assert_eq!(m.binding_undo_label_in(editor).as_deref(), Some(elsewhere));
+    // Ctrl+Z on the page: both halves.
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(lists(&m), before);
+    assert_eq!(*lock(&seen), std::slice::from_ref(&shown));
+    assert!(!m.can_binding_undo(), "one step");
+    // Ctrl+Y, then Ctrl+Z in the editor: the same step, whole.
+    assert_eq!(m.binding_redo_label_in(editor).as_deref(), Some(elsewhere));
+    assert_eq!(m.binding_redo(), page(bindings));
+    assert_eq!(lists(&m), after);
+    assert_eq!(
+        m.last_change_in(editor),
+        Some(format!("Last change: {elsewhere}"))
+    );
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(lists(&m), before);
+    assert_eq!(*lock(&seen), [shown.clone(), gone, shown]);
+}
+
+/// 06 S83; 16 S90: a combined step plays nothing when one half can't be put back: its page has
+/// no restore (the profile is left as it is), or its input was changed since (the restore isn't
+/// called). The step is dropped and the older ones stay.
+#[test]
+fn a_combined_step_plays_nothing_when_a_half_cant_be_put_back() {
+    let mut m = ProfileModel::new();
+    add(&mut m, a_box("a"));
+    let keyboard = StepPlace::Keyboard;
+    let add_key = |m: &mut ProfileModel, n: i64| {
+        let part = layout(&[], json!(n), json!(n + 1));
+        m.record_step_with_page(keyboard, StepKind::Wiring, "Add key", part, |m| {
+            m.group_mut(STICK).push(an_input(n, "Default", "key"));
+            Ok(())
+        })
+        .unwrap();
+    };
+    let cant: std::result::Result<Option<UndoOutcome>, Refusal> =
+        Err(Refusal(CANT_PUT_BACK.to_owned()));
+    add_key(&mut m, 1);
+    assert_eq!(m.binding_undo(), cant, "no restore");
+    assert!(m.input(&key(1, "Default")).is_some());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    m.set_page_restore(keyboard, Some(restore_into(&seen)));
+    add_key(&mut m, 2);
+    "api".clone_into(&mut m.groups[0].1[1].action_name);
+    assert_eq!(m.binding_undo(), cant, "changed since");
+    assert!(lock(&seen).is_empty());
+    let name = m.input(&key(2, "Default")).map(|i| i.action_name.clone());
+    assert_eq!(name.as_deref(), Some("api"));
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
+}
+
+/// 16 S89, S80; 04 S49: a gesture that changed only the page's layout is a page step; a refused
+/// one makes no step and puts the profile back; while the profile is running it is refused
+/// before it runs; a Move given with a page part is kept as a wiring step.
+#[test]
+fn a_combined_step_with_only_a_layout_change_is_a_page_step() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(a_box("a"));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let osc = StepPlace::Osc;
+    m.set_page_restore(osc, Some(restore_into(&seen)));
+    let part = layout(&[], json!("a"), json!("b"));
+    m.record_step_with_page(osc, StepKind::Wiring, "Rename group", part, |_| Ok(()))
+        .unwrap();
+    let before = lists(&m);
+    let refusal = Refusal("Not deleted.".to_owned());
+    let part = layout(&[], json!("b"), json!("c"));
+    let answer = m.record_step_with_page(osc, StepKind::Wiring, "Delete", part, |m| {
+        m.doc.library.push(a_box("half"));
+        Err::<(), _>(refusal.clone())
+    });
+    assert_eq!(answer, Err(refusal));
+    assert_eq!(lists(&m), before);
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Rename group"));
+    let running = lock_of(&mut m);
+    running.store(true, Ordering::SeqCst);
+    let mut ran = false;
+    let part = layout(&[], json!(1), json!(2));
+    let answer = m.record_step_with_page(osc, StepKind::Move, "Move", part, |_| {
+        ran = true;
+        Ok(())
+    });
+    assert_eq!(answer, Err(Refusal::running()));
+    assert!(!ran);
+    running.store(false, Ordering::SeqCst);
+    let part = layout(&[], json!("b"), json!("c"));
+    m.record_step_with_page(osc, StepKind::Move, "Tidy", part, |m| {
+        set_place(&mut m.doc.library[0], Some(Place { x: 1, y: 2 }));
+        Ok(())
+    })
+    .unwrap();
+    running.store(true, Ordering::SeqCst);
+    assert!(!m.can_binding_undo(), "kept as a wiring step");
+    running.store(false, Ordering::SeqCst);
+    assert_eq!(m.binding_undo(), page(osc));
+    assert_eq!(m.binding_undo(), page(osc));
+    assert_eq!(*lock(&seen), [json!("b"), json!("a")]);
+}
+
+/// 06 S83; 16 S91: a page's Discard drops the page's half of a combined step and keeps the
+/// profile's; a combined step goes with a mode its page part names.
+#[test]
+fn a_page_s_discard_keeps_the_profile_half_of_a_combined_step() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Combat").unwrap();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let logical = StepPlace::LogicalDevice;
+    m.set_page_restore(logical, Some(restore_into(&seen)));
+    for (id, modes) in [("a", &[][..]), ("b", &["Combat"][..])] {
+        let part = layout(modes, json!(1), json!(2));
+        m.record_step_with_page(logical, StepKind::Wiring, &format!("Add {id}"), part, |m| {
+            m.doc.library.push(a_box(id));
+            Ok(())
+        })
+        .unwrap();
+    }
+    m.forget_mode_in_binding_steps("Combat");
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
+    m.forget_page_steps(logical, None);
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(lock(&seen).is_empty());
+    assert_eq!(ids(&m), ["b"]);
+}
+
+/// Device Bindings' layout steps on two devices: a combined step and a page step each, then a
+/// step of the stick's layout undone (in Redo). The page's restore keeps what it is given.
+fn two_devices_steps(m: &mut ProfileModel, seen: &Arc<Mutex<Vec<Value>>>) {
+    let bindings = StepPlace::DeviceBindings;
+    m.set_page_restore(bindings, Some(restore_into(seen)));
+    for (id, device) in [("a", STICK), ("b", THROTTLE)] {
+        let part = PagePart {
+            device: Some(device.to_owned()),
+            ..layout(
+                &[],
+                json!(format!("{id} shown")),
+                json!(format!("{id} gone")),
+            )
+        };
+        m.record_step_with_page(
+            bindings,
+            StepKind::Wiring,
+            &format!("Add {id}"),
+            part,
+            |m| {
+                m.doc.library.push(a_box(id));
+                Ok(())
+            },
+        )
+        .unwrap();
+    }
+    for (device, label, n) in [
+        (STICK, "Rename A", 1),
+        (THROTTLE, "Rename B", 3),
+        (STICK, "Move A", 5),
+    ] {
+        let (before, after, device) = (json!(n), json!(n + 1), Some(device.to_owned()));
+        m.push_page_step(bindings, device, label, Vec::new(), before, after, false);
+    }
+    assert_eq!(m.binding_undo(), page(bindings));
+    lock(seen).clear();
+}
+
+/// 06 S83; 16 S88: a Discard on Device Bindings of one device's held layout forgets only that
+/// layout's steps: the other device's page steps stay, its combined step keeps both halves, and
+/// the discarded device's combined step keeps its profile half. Fails on the old code: there was
+/// no `PagePart::device` and `forget_page_steps` took the place only, so it forgot every device's
+/// layout steps (Rename B and Add b's page half went with the stick's).
+#[test]
+fn a_discard_of_one_device_keeps_the_other_device_s_steps() {
+    let mut m = ProfileModel::new();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let bindings = StepPlace::DeviceBindings;
+    two_devices_steps(&mut m, &seen);
+    m.forget_page_steps(bindings, Some(STICK));
+    assert!(!m.can_binding_redo(), "the stick's Move A went from Redo");
+    assert_eq!(m.last_change().as_deref(), Some("Last change: Rename B"));
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add b"));
+    assert_eq!(m.binding_undo(), page(bindings), "Add b: both halves");
+    assert_eq!(ids(&m), ["a"]);
+    assert_eq!(m.binding_undo(), MODEL, "Add a: its profile half");
+    assert!(ids(&m).is_empty());
+    assert_eq!(m.binding_undo(), Ok(None));
+    assert_eq!(*lock(&seen), [json!(3), json!("b shown")]);
+}
+
+/// 06 S83: a Discard naming no device (the page's file read again) forgets every device's layout
+/// steps; the combined steps keep their profile halves. Fails on the old code: `forget_page_steps`
+/// took no device and `PagePart` had none, so this does not compile there.
+#[test]
+fn a_discard_of_no_device_forgets_every_device_s_steps() {
+    let mut m = ProfileModel::new();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    two_devices_steps(&mut m, &seen);
+    m.forget_page_steps(StepPlace::DeviceBindings, None);
+    assert!(!m.can_binding_redo());
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add b"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.binding_undo(), Ok(None));
+    assert!(ids(&m).is_empty());
+    assert!(lock(&seen).is_empty());
+}
+
+/// 04 S44: the public whole-box rename (`modes::rename_mode_in_whole_box`, which the user's own
+/// rename hands the Undo list's copies and which the control API's journal uses) renames a
+/// Change Mode target too, so a held step renamed with it lets Undo find the box as the rename
+/// left it and put back its settings with the new target. No behaviour change: the function was
+/// the private wrapper in `modes.rs` under another name, so on the old code this test does not
+/// compile; API's `a_journal_steps_change_mode_target_follows_a_rename` is the one that fails.
+#[test]
+fn a_held_step_s_change_mode_target_follows_a_rename() {
+    let mut m = ProfileModel::new();
+    m.doc.library.push(change_mode("Combat"));
+    m.record_step(StepPlace::FlowEditor, StepKind::Settings, "Edit", |m| {
+        m.doc.library[0].set_attribute("gain", "2");
+        Ok(())
+    })
+    .unwrap();
+    let rename_box = |b: &mut Element| {
+        modes::rename_mode_in_whole_box(b, "Combat", "Air");
+    };
+    rename_box(&mut m.doc.library[0]);
+    m.rename_mode_in_binding_steps("Combat", "Air", &rename_box);
+    assert_eq!(m.binding_undo(), MODEL);
+    let text = actions::et_tostring(&m.doc.library[0]);
+    assert!(text.contains("<value>Air</value>"), "{text}");
+    assert_eq!(m.doc.library[0].attribute("gain"), None);
+}
+
+/// 13 S7: a change names the inputs it changed and those whose starts reach a box it changed,
+/// before or after, each once; an input reaching only boxes it left alone is not named. Fails on
+/// the old code: there was no `ModelChange::inputs`.
+#[test]
+fn model_change_inputs_lists_a_reaching_input() {
+    let mut m = ProfileModel::new();
+    let mut c = a_box("c");
+    add_connection(&mut c, "ce", OUT, "e", None);
+    m.doc.library.extend([a_box("d"), c, a_box("e")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["d"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["c"])],
+        ..an_input(2, "Default", "two")
+    };
+    m.group_mut(STICK)
+        .extend([one, two, an_input(3, "Default", "three")]);
+    m.sync();
+    let ((), change) = m.capture_change(|m| {
+        "renamed".clone_into(&mut m.groups[0].1[2].action_name);
+        // Two reaches e only before: c no longer connects to it.
+        assert!(remove_connection(&mut m.doc.library[1], "ce"));
+        m.doc.library[2].set_attribute("gain", "2");
+    });
+    assert_eq!(change.inputs(), [key(3, "Default"), key(2, "Default")]);
+    let mut renamed = change.clone();
+    renamed.rename_mode("Default", "Air", &|_: &mut Element| {});
+    assert_eq!(renamed.inputs(), [key(3, "Air"), key(2, "Air")]);
+}
+
+/// 13 S7: an input that reaches a changed box only before the change (a deleted box) or only
+/// after it (an added box) is named, the old profile's first; one reaching a box left alone is
+/// not. None of them changed. Fails on the old code: there was no `ModelChange::inputs`; and a
+/// `between` that read only one side would miss one of the two.
+#[test]
+fn model_change_inputs_lists_inputs_reaching_a_deleted_or_added_box() {
+    let mut m = ProfileModel::new();
+    m.doc.library.extend([a_box("d"), a_box("e")]);
+    let to = |n: i64, start: &str, target: &str| Input {
+        bindings: vec![a_start(start, &[target])],
+        ..an_input(n, "Default", "button")
+    };
+    m.group_mut(STICK)
+        .extend([to(1, "s1", "d"), to(2, "s2", "f"), to(3, "s3", "e")]);
+    m.sync();
+    let ((), change) = m.capture_change(|m| {
+        // One's start still connects to d, which is gone; two's to f, which comes.
+        m.doc.library.remove(0);
+        m.doc.library.push(a_box("f"));
+    });
+    assert_eq!(change.inputs(), [key(1, "Default"), key(2, "Default")]);
 }

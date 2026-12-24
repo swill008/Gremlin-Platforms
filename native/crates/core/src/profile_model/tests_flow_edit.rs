@@ -841,6 +841,47 @@ fn set_behavior_removes_the_start_s_connections_and_keeps_the_boxes() {
     );
 }
 
+/// 15 S10: a binding's link to the plugin command it came from is plain data: set, saved and
+/// cleared as one edit each (the same link again is none), refused for a start that isn't there
+/// and while the profile is running. Fails on the old code: there was no `set_plugin_command`.
+#[test]
+fn set_plugin_command_sets_and_clears_a_start_s_link() {
+    let mut m = model(
+        vec![input(
+            "button",
+            1,
+            DEFAULT,
+            vec![start("s1", "button", &[("k1", "key")])],
+        )],
+        vec![a_box("key", "map-to-keyboard")],
+    );
+    let k = key(InputType::JoystickButton, 1);
+    let link = |m: &ProfileModel| m.input(&k).unwrap().bindings[0].plugin_command.clone();
+    let edits = m.own_edit_count();
+    m.set_plugin_command("s1", Some("elite:fire")).unwrap();
+    assert_eq!(link(&m).as_deref(), Some("elite:fire"));
+    assert!(m.xml_text().contains(r#"plugin-command="elite:fire""#));
+    m.set_plugin_command("s1", Some("elite:fire")).unwrap();
+    assert_eq!(
+        m.own_edit_count(),
+        edits + 1,
+        "the same link again is no edit"
+    );
+    m.set_plugin_command("s1", None).unwrap();
+    assert_eq!(link(&m), None);
+    assert!(!m.xml_text().contains("plugin-command"));
+    assert_eq!(
+        m.set_plugin_command("gone", Some("elite:fire")),
+        Err(refused("There is no box or binding gone."))
+    );
+    m.set_edit_lock(Some(Box::new(|| true)));
+    assert_eq!(
+        m.set_plugin_command("s1", Some("elite:fire")),
+        Err(Refusal::running())
+    );
+    assert_eq!(link(&m), None);
+}
+
 /// 16 S44; 04 S44; 05 S71: a mode rename reaches the mode test and the lane, in the library and
 /// in a copy of a box.
 #[test]

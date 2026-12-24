@@ -328,6 +328,24 @@ fn an_output_that_cant_be_sent_says_why_on_its_tag() {
     assert!(chip.contains('\u{26a0}'), "{chip}");
 }
 
+/// 16 S122: a plain chip whose output can't be sent keeps the tooltip's words beside its text,
+/// as a tag does, in the row's paths and the hover's; one that can be sent has none. Fails on
+/// the old code: a plain path had no `plain_cant_send`, so the words were lost with the row's
+/// `cantSend` role.
+#[test]
+fn a_plain_chip_that_cant_be_sent_keeps_its_tooltip() {
+    let (facts, profile) = (facts(), profile());
+    let view = SummaryView::of(&profile);
+    let unsent = view.row_paths(&facts, None, DEV, "button", "8", "Default");
+    let why = crate::health::vjoy_cant_send(&facts, 1, crate::modules::Kind::Button, 20);
+    assert!(why.is_some());
+    assert_eq!(unsent.paths[0].plain_cant_send, why);
+    assert_eq!(unsent.all[0].plain_cant_send, why);
+    let sent = view.row_paths(&facts, None, DEV, "button", "1", "Default");
+    assert!(sent.paths[0].plain.is_some());
+    assert_eq!(sent.paths[0].plain_cant_send, None);
+}
+
 /// 16 S70, S73: the Mode gate is active in its own mode, "active (inherited by <child>)"
 /// while a child that has no bindings of its own for the control is current, and not active
 /// otherwise.

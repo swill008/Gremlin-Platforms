@@ -47,6 +47,8 @@ pub struct SmallPath {
     pub start: BoxId,
     /// One plain output: its chip, and no tags (16 S116).
     pub plain: Option<String>,
+    /// Why the plain output can't be sent: the chip's red "⚠" with this tooltip (16 S122).
+    pub plain_cant_send: Option<String>,
     pub tags: Vec<PathTag>,
     /// "… +N": the tags folded after the sixth.
     pub folded: u32,
@@ -178,6 +180,7 @@ impl<'v, 'a> Paths<'v, 'a> {
         let mut path = SmallPath {
             start: start.id.clone(),
             plain: None,
+            plain_cant_send: None,
             tags: Vec::new(),
             folded: 0,
         };
@@ -185,6 +188,7 @@ impl<'v, 'a> Paths<'v, 'a> {
             let output = self.view.box_of(only).filter(|e| is_output(e));
             if let Some(element) = output {
                 path.plain = Some(self.text(element));
+                path.plain_cant_send = self.cant_send(element);
                 return path;
             }
         }
@@ -402,6 +406,7 @@ fn folded(path: &SmallPath, keep: usize) -> SmallPath {
     SmallPath {
         start: path.start.clone(),
         plain: path.plain.clone(),
+        plain_cant_send: path.plain_cant_send.clone(),
         tags,
         folded: path.folded + u32::try_from(dropped).unwrap_or(u32::MAX),
     }
