@@ -159,3 +159,5 @@
 - `2026-12-24-questions-0855-editing.md` — the user's 08:56 answers on editing in the Binding Flow Editor ("approved as recommended", proposal C on every box)
 - `2026-12-24-questions-0926-central-gate-box.md` — the 09:26 record: shared gates as one central box (pictures D-5, D-6); the user said "lets try that"
 - `2026-12-24-questions-1022-editing-gates-flows.md` — the 10:22 questions and answers: in-place editing 1-5, the central box 6-9, the nine starter flows 10
+- [2026-12-24-stage1-check-every-function.md](2026-12-24-stage1-check-every-function.md) — the after-install check plan for Stage 1 (every window and function, with the MCP or gremlin-ctl call that checks it), plus 58 trial 7 additions T7.1-T7.58 (3 hands-on rows).
+- [2026-12-24-stage1-end-runbook.md](2026-12-24-stage1-end-runbook.md) — the Stage 1 end runbook: build, post-build checks, installer, backup, silent install with the setup log, first start (Not Now), the check loop.

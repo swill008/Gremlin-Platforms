@@ -3545,3 +3545,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Compile check pf/trial2 dbf8041a7 (apisave merge): workspace clippy red (unfinished_boxes unused without qt) -> fixed f14f81f0e + rerun clean; pre-build 2 release 3.5 min | compile check + fix | 4-8 min | 5 min + 2 min fix | 09:52-09:59 |
 | 2026-12-24 | T7PRE-RUST (3 suites) + T7PRE-PY (deploy + unit/parity/behaviour) | agent test run | 20-30 / 25-40 min | 20 min / 13 min | 10:03-10:24 |
 | 2026-12-24 | Compile check pf/trial2 03550c8ff (f8 + testmode + filesizes merges) | compile check | 4-8 min | 4 min, clean | 10:25-10:29 |
+| 2026-12-24 | S2 pre-warm build on core-stack v3 (ui qt_base tests + app qt, new path, pf-conv) | build only | 15-25 min | 5 min (ui tests stopped on the known osc_inputs seam; app built) | 10:38-10:43 |
+| 2026-12-24 | HIST-FLUSH-3 + TRAY-FLAKE-2 + Sonnet checks | agent fix + check | 10 min each | 9 + 6 min; 20 + 2 min | 10:28-10:52 |
+| 2026-12-24 | EDIT PC writers (6) + review; round 2 (3 fixers) + review | writers no cargo + Opus reviews | 50-85 min wave | 22 min writers + 8 review; round 2 2 min + 3 review | 10:15-10:50 |
+| 2026-12-24 | MERGE-C (checkpoint C, 540 commits, 7 conflicts) + CHECK | Opus merge + check | 30-45 min | 16 + 3 min, clean (ws 6739/2 known) | 10:39-10:58 |
+| 2026-12-24 | WORDS-APPROVED + check (19 draft tags -> approved, D-WORDS-ROUND) | Sonnet docs + check | 10 min | 3 + 4 min | 11:01-11:08 |
+| 2026-12-24 | Compile check fd95f1665 + TRIAL BUILD 7 (release, warm j3) + deploy | compile check + release build | 4-8 + 4-8 min | 3 + 2 min + deploy 2 min | 10:59-11:04 |
+| 2026-12-24 | Trial 7 installer (package_native --skip-cargo from j3/release, manifest 46/46, build_installer.ps1) | installer build | 2-5 min | 2 min | 11:13-11:15 |
