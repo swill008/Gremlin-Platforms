@@ -339,11 +339,15 @@ impl FlowGraph {
 }
 ```
 
-RF-5: ids are made canonical once, when the file is read (FORMAT's `profile_xml` reader, through
-`profile_model::normalize_uuid`: lower case, no braces, no `urn:uuid:`): every box's `id`, its `<connect to>` and
-`<lane binding>`, and every start's `id` and its connections' `from` and `to`. An id that is not a UUID stays as
-written. So LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`, which also
-compares through `normalize_uuid` (ids it hands back are the ones given).
+RF-5: ids are made canonical once, as they come in, by one owner: `profile_xml::canonical_ids` (a box's `id`, its
+`<connect to>` and `<lane binding>`, and a start's `id`, anywhere under the node), plus `read_input`, which makes the
+starts it returns canonical (a start's `id` and its connections' `from` and `to`). Canonical is `profile_model::normalize_uuid`:
+lower case, no braces, no `urn:uuid:`, hyphens in place. An id that is not a UUID stays as written. The ways in, all
+through that owner: the profile file (`read_root`), a kept copy (`check_snapshot`, so every `put_input` caller), a Device
+Pack, History, Library-copy or control API import snapshot (`add_inputs`, which canonicalises the blocks before it
+remaps ids, so an id written without hyphens is remapped like any other and never becomes one the profile has), and a
+Library file (`bound_inputs`). So LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`,
+which also compares through `normalize_uuid` (ids it hands back are the ones given).
 
 A box is a Wait box when its kind is `action_registry::WAIT`. Health's loop check and LOAD read loops through
 `FlowGraph::of(profile).loops_without_wait()`; there is no separate loop report type.
@@ -677,7 +681,7 @@ their edits never call `record_step`. A journal step keeps, before and after, th
 
 Side tables of a step (U-12, `undo_record.rs`). Beside the library the model keeps three tables per box id:
 `obj_gen` (the box's object generation: a new object is a new generation, 05 S41), `made_types` (the input type the box
-was made with, set by `duplicate_box` and the draft's make) and `bound_types` (the type a binding read from the file
+was made with, set by `create_action` (every box made from a template: `add_box` and `add_box_after` through `make_box`, and the app and UI callers) and by `duplicate_box`; a refused `add_box_after` removes it) and `bound_types` (the type a binding read from the file
 gave it; it wins over `made_types`). A step's change carries, for each box it changed, those three entries before and
 after (`BoxTables { generation, made, bound }`, None meaning no entry), and every play of a side writes that side's
 `made_types` and `bound_types` entries back. The split rule, by how a side is played (`Play`):

@@ -913,3 +913,84 @@ fn a_device_pack_snapshot_with_braced_upper_case_or_urn_ids_loads_as_one_id() {
         .unwrap();
     assert_spelled_ids_are_one(&model);
 }
+
+/// RF-5 with `remap` (Device Pack apply, Library copy, control API import): the same snapshot added
+/// to a profile that has it, written with braces, upper case, `urn:uuid:` or no hyphens, gets new
+/// ids for the box, the start and the connection, and the box already there stays. Fails on the
+/// old code: a hyphenless id was not remapped, became the existing id, and replaced that box.
+fn assert_remap_keeps_existing(box_id: &str, start_id: &str, to: &str) {
+    let existing = a_box(SPELLED_BOX, "test-holder", "");
+    let first = button(
+        7,
+        "Default",
+        &format!("<connect id=\"c7\" to=\"{SPELLED_BOX}\"/>"),
+    )
+    .replace(
+        "binding id=\"s7\"",
+        &format!("binding id=\"{SPELLED_START}\""),
+    );
+    let mut model = load(&profile(&first, &existing));
+    let kept = model.document().library[0].clone();
+    let snap = spelled_snapshot();
+    let input = snap
+        .input
+        .replace("<input-id>7</input-id>", "<input-id>8</input-id>")
+        .replace(&SPELLED_START.to_uppercase(), start_id)
+        .replace(&format!("urn:uuid:{}", SPELLED_BOX.to_uppercase()), to);
+    let actions = [a_box(box_id, "test-holder", "")];
+    let keys = model.add_inputs(STICK, &[input], &actions, true).unwrap();
+    assert_eq!(keys.len(), 1);
+    assert_eq!(model.document().library.len(), 2, "the existing box stays");
+    assert_eq!(model.document().library[0], kept);
+    let key = InputKey::new(STICK, InputType::JoystickButton, 8, "Default");
+    let start = &model.input(&key).unwrap().bindings[0];
+    assert_ne!(start.id, SPELLED_START);
+    let new_box = model.document().library[1]
+        .attribute("id")
+        .unwrap()
+        .to_owned();
+    assert_ne!(new_box, SPELLED_BOX);
+    assert_eq!(start.connections[0].to, new_box);
+}
+
+#[test]
+fn a_remapped_add_of_hyphenless_ids_leaves_the_existing_box_and_start() {
+    let bare = SPELLED_BOX.replace('-', "");
+    let start = SPELLED_START.replace('-', "");
+    assert_remap_keeps_existing(&bare, &start, &bare);
+}
+
+#[test]
+fn a_remapped_add_of_braced_and_urn_ids_leaves_the_existing_box_and_start() {
+    let braced = format!("{{{}}}", SPELLED_BOX.to_uppercase());
+    let start = format!("{{{}}}", SPELLED_START.to_uppercase());
+    let urn = format!("urn:uuid:{}", SPELLED_BOX.to_uppercase());
+    assert_remap_keeps_existing(&braced, &start, &urn);
+}
+
+/// An id that is no UUID and is already taken gets a fresh one too, so the box there is not dropped.
+#[test]
+fn a_remapped_add_of_a_taken_plain_id_gets_a_fresh_id() {
+    let existing = a_box("plain", "test-holder", "");
+    let first = button(7, "Default", "<connect id=\"c7\" to=\"plain\"/>");
+    let mut model = load(&profile(&first, &existing));
+    let input = button(8, "Default", "<connect id=\"c8\" to=\"plain\"/>");
+    let input = input
+        .split_once("<input>")
+        .map(|(_, r)| format!("<input>{}", r.split_once("</inputs>").map_or(r, |p| p.0)))
+        .unwrap();
+    model
+        .add_inputs(STICK, &[input], &[a_box("plain", "test-holder", "")], true)
+        .unwrap();
+    assert_eq!(model.document().library.len(), 2);
+    assert_eq!(model.document().library[0].attribute("id"), Some("plain"));
+    let key = InputKey::new(STICK, InputType::JoystickButton, 8, "Default");
+    let to = model.input(&key).unwrap().bindings[0].connections[0]
+        .to
+        .clone();
+    assert_ne!(to, "plain");
+    assert_eq!(
+        model.document().library[1].attribute("id"),
+        Some(to.as_str())
+    );
+}

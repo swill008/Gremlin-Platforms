@@ -137,7 +137,11 @@ impl ProfileModel {
         self.note_edit();
         let device = normalize_uuid(device_id);
         let (action_xml, input_xml) = if remap {
-            self.remap_action_ids(action_xml, input_xml)
+            // RF-5: canonical first, so an id written without hyphens (or in braces) is found by
+            // the remap and can never become one the profile already has.
+            let action_xml = canonical_blocks(action_xml)?;
+            let input_xml = canonical_blocks(input_xml)?;
+            self.remap_action_ids(&action_xml, &input_xml)
         } else {
             (action_xml.to_vec(), input_xml.to_vec())
         };
@@ -213,10 +217,69 @@ impl ProfileModel {
                 }
             }
         }
-        let swap = |text: &String| swap_uuids(text, &mapping);
+        // An id that is no UUID (written by hand) and is taken gets a fresh one the same way;
+        // the blocks are canonical text, so its attribute value is quoted exactly.
+        for block in action_xml.iter().chain(input_xml) {
+            for old in plain_ids_in(block) {
+                if taken.contains(&old.to_ascii_lowercase()) && !mapping.contains_key(&old) {
+                    let new = (self.new_id)();
+                    mapping.insert(old, new);
+                }
+            }
+        }
+        let swap = |text: &String| swap_plain_ids(&swap_uuids(text, &mapping), &mapping);
         (
             action_xml.iter().map(swap).collect(),
             input_xml.iter().map(swap).collect(),
         )
     }
+}
+
+/// The blocks with every id made canonical ([`crate::profile_xml::canonical_ids`], RF-5).
+fn canonical_blocks(blocks: &[String]) -> Result<Vec<String>> {
+    blocks
+        .iter()
+        .map(|block| {
+            let mut node = parse_element(block)?;
+            crate::profile_xml::canonical_ids(&mut node);
+            Ok(actions::et_tostring(&node))
+        })
+        .collect()
+}
+
+fn id_attributes(node: &Element, out: &mut Vec<String>) {
+    let named = match node.tag.as_str() {
+        "action" | "binding" => Some("id"),
+        "connect" => Some("to"),
+        "lane" => Some("binding"),
+        _ => None,
+    };
+    if let Some(id) = named.and_then(|n| node.attribute(n)) {
+        out.push(id.to_owned());
+    }
+    for child in node.elements() {
+        id_attributes(child, out);
+    }
+}
+
+/// Box and start ids of a block that are not UUID-shaped (as written).
+fn plain_ids_in(block: &str) -> Vec<String> {
+    let Ok(node) = parse_element(block) else {
+        return Vec::new();
+    };
+    let mut ids = Vec::new();
+    id_attributes(&node, &mut ids);
+    ids.retain(|id| uuids_in(id).is_empty());
+    ids
+}
+
+/// `text` with each plain id of `new_ids` replaced where it is a whole quoted attribute value.
+fn swap_plain_ids(text: &str, new_ids: &HashMap<String, String>) -> String {
+    let mut out = text.to_owned();
+    for (old, new) in new_ids {
+        if uuids_in(old).is_empty() {
+            out = out.replace(&format!("=\"{old}\""), &format!("=\"{new}\""));
+        }
+    }
+    out
 }
