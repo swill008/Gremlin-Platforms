@@ -30,9 +30,8 @@ Item {
     property string note: ""
     // The canvas zoom: a chip's words keep a readable size on screen (16 S102).
     property real zoom: 1
-    // The lane's window this gate is clipped to (flow_cull.js windows(), in the
-    // lane's chart places; null: none of the lane is in view). A dashed frame
-    // wholly outside it is not shown (flow_cull.js meets()).
+    // The part of the world in view, in chart places (null: none). A dashed
+    // frame wholly outside it is not shown (flow_cull.js meets()).
     property var window: undefined
 
     readonly property bool folded: !!gate && gate.gate === "folded"
@@ -44,7 +43,7 @@ Item {
         return n === "claim" ? qsTr("Claim") : n === "pause" ? qsTr("Pause") : qsTr("Mode")
     }).join(" · ") : (gate ? gate.text : "")
     readonly property bool _muted: !!gate && gate.state === "not active"
-    // How far below the row's top the lane draws this gate: a folded chip sits
+    // How far below the row's top FlowItems.qml draws this gate: a folded chip sits
     // in the middle of the two gates' row.
     readonly property real rowOffset: folded && layout ? layout.box.h * 0.2 : 0
     // The row's band under the boxes, in this gate's places.
@@ -54,7 +53,7 @@ Item {
     readonly property real wordsWidth: note !== "" ? _noteText.x + _noteText.contentWidth : 0
 
     width: gate ? gate.w : 0
-    // Placed by the lane; a folded chip sits in the middle of the two gates' row.
+    // Placed by FlowItems.qml; a folded chip sits in the middle of the two gates' row.
     height: layout ? (folded ? layout.box.h * 0.6 : layout.box.h) : 0
 
     function _inView(dy, h) {

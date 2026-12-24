@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // The Binding Flow Editor chart's marks (16 S68, S70, S71, S81), through the real
-// qml/FlowCanvas.qml, FlowLane.qml, FlowGate.qml and FlowConnection.qml over a stand-in for the
+// qml/FlowCanvas.qml, FlowItems.qml, FlowGate.qml and FlowConnection.qml over a stand-in for the
 // window's FlowEditor (as tst_flow_canvas.qml does). Any QML warning fails the case.
 import QtQuick
 import QtQuick.Controls
@@ -57,7 +57,7 @@ TestCase {
 
     property var win: null
 
-    // One lane: s1 (T.16000M · Button 3), its Mode and Claim gates, a Tempo b1 in the row with
+    // One mode: s1 (T.16000M · Button 3), its Mode and Claim gates, a Tempo b1 in the row with
     // two named points (short -> b2 and b3, so the point shows the order numbers 1 and 2) and b2,
     // b3 moved off the row (the first box of a binding that has a place of its own, as an
     // unknown kind in the profile file has).
@@ -65,26 +65,25 @@ TestCase {
         return JSON.stringify({
             layout: layout,
             bounds: { x: 0, y: 0, w: 1200, h: 300 },
-            lanes: [
-                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 300 },
-                  bindings: [{ start: "s1", n: 0, placed: false,
-                               control: { device: "dev", device_name: "T.16000M", control: "button 3",
-                                          label: "Button 3" },
-                               place: { x: 24, y: 40 },
-                               gates: { mode: { text: "active", state: "active" },
-                                        claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
-                               gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] }
-            ],
+            modes: [{ mode: "Default", parent: "" }],
+            bindings: [{ mode: 0, tag: "", start: "s1", n: 0, placed: false,
+                         control: { device: "dev", device_name: "T.16000M", control: "button 3",
+                                    label: "Button 3" },
+                         place: { x: 24, y: 40 },
+                         gates: { mode: { text: "active", state: "active" },
+                                  claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                         gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }],
+            central: [],
             boxes: [
-                { id: "b1", kind: "tempo", name: "Tempo", line: "300 ms", lane: 0, binding: "s1",
+                { id: "b1", kind: "tempo", name: "Tempo", line: "300 ms", mode: 0, binding: "s1",
                   place: { x: 624, y: 40 }, placed: false,
                   keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true },
                            { name: "long", label: "long", number_shown: false }] },
-                { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
+                { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "", mode: 0,
                   place: { x: 824, y: 40 }, placed: false,
                   keeps_running_while_paused: false, points: [] },
-                { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
+                { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "", mode: 0,
                   place: { x: 824, y: 140 }, placed: false,
                   keeps_running_while_paused: false, points: [] }
             ],

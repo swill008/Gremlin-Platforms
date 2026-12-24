@@ -452,7 +452,7 @@ TestCase {
     // ---- A box with value lines, and the points a taller box keeps --------------------------
 
     function oscBox(h, x, y) {
-        return { id: "b1", kind: "box", x: x, y: y, lane: 0, box: {
+        return { id: "b1", kind: "box", x: x, y: y, mode: 0, box: {
             id: "b1", name: "Send OSC", line: "", h: h, points: [{ name: "out", label: "", number_shown: false }],
             lines: [[{ text: "Mixer", key: "target" }, { text: " · " }, { text: "192.168.1.20:9000", key: "target_address" }],
                     [{ text: "/mixer/fader1", key: "address" }],
@@ -510,7 +510,7 @@ TestCase {
     function test_a_taller_box_keeps_its_points() {
         // A control box of 88 units (a Note and a virtual button's value lines): its out point is
         // still the middle of the first 56, and gates and saved places don't move.
-        var start = { id: "s1", kind: "start", lane: 0, x: 24, y: 40, binding: { control: { h: 88,
+        var start = { id: "s1", kind: "start", mode: 0, x: 24, y: 40, binding: { control: { h: 88,
             lines: [[{ text: "Treat as", key: "" }], [{ text: "Button", key: "treat_as" }]],
             device_name: "T.16000M", label: "X Axis" } } }
         var out = Hit.outPoints(start, layout)

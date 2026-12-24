@@ -18,8 +18,8 @@ import "flow_world.js" as Wld
 // (D-16-WORLD-CANVAS): not shared, so the Flow Editor can change on its own.
 //
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203,
-// S338): the rulers, the mode bands, the boxes, gates and connections on one
-// world, the right-click menu, the wheel, a middle-drag or Space + left-drag
+// S338): the rulers, the boxes, gates and connections on one blank world with
+// no mode bands (FlowItems.qml; D-16-NO-BANDS), the right-click menu, the wheel, a middle-drag or Space + left-drag
 // that pans, the drags, Esc and Enter; press to find and the live lights are
 // FlowLive.qml's, the tips at the pointer FlowCanvasTips.qml's.
 // Hosted by WindowBindingFlowEditor.qml (EDFRAME), which gives it:
@@ -64,13 +64,7 @@ Item {
         var s = editor && editor.statusJson ? JSON.parse(editor.statusJson) : null
         return s ? (s.shown || "") : ""
     }
-    // A band title's size, chart units: 12, and below 60% zoom kept readable on
-    // screen up to what the band's head holds (flow_layout LANE_HEAD 40).
-    readonly property int titlePx: chips ? Math.min(24, Math.round(12 / zoom)) : 12
-    // A band's title row, in chart units: its text and padding (FlowLane).
-    readonly property real titleRow: _titleProbe.implicitHeight + 8
-    readonly property var frames: Cull.laneFrames(chart)
-    // The world's bottom edge, chart units (chart_json's `bounds`: every band and item).
+    // The world's bottom edge, chart units (chart_json's `bounds`: every item).
     readonly property real stackHeight: Cull.boundsBottom(chart)
     // How far the chart scrolls across: as far as anything drawn reaches
     // (flow_cull.js chartRight(): the boxes, the live words, a found frame, a
@@ -83,11 +77,10 @@ Item {
     // assignment) and read through the readonly ones beside them.
     property var _setDrag
     // The grown view what is made was made for (set by _recull), and what is
-    // made now per lane (flow_cull.js visible()): it follows the chart and the
-    // zoom, and is made again only when the view leaves the grown one (16 S103).
+    // made now (flow_cull.js visible()): it follows the chart and the zoom, and
+    // is made again only when the view leaves the grown one (16 S103).
     property var _madeFor: null
-    readonly property var made: _madeFor ? Cull.visible(chart, nodes, _madeFor, layout, chips) : []
-    readonly property var crossed: Cull.crossings(chart, nodes, _madeFor, layout)
+    readonly property var made: _madeFor ? Cull.visible(chart, nodes, _madeFor, layout, chips) : Cull.nothingMade()
     readonly property var drag: _setDrag || FlowDrag.idle()
     // The view in chart units of the world: what a Shape is clipped to
     // (flow_cull.js meets()).
@@ -115,13 +108,13 @@ Item {
     // (D-16-LIGHTS-PER-CONTROL).
     readonly property var litControls: _live.litKeys
     // The live words' drawn widths, chart units, by box id or "<start>/<gate>"
-    // (the lane's boxes and gates set them, setWords()), and where they are
+    // (FlowItems.qml's boxes and gates set them, setWords()), and where they are
     // drawn (flow_cull.js wordRects(): a found frame and a loop's uprights keep
     // clear of them, 16 S79, S105, S109).
     property var _setWords
     readonly property var liveWords: _setWords || ({})
     readonly property var wordRects: Cull.wordRects(made, liveWords, layout)
-    // The found control's paths (16 S105): [{start, lane, x, y, w, h}], chart
+    // The found control's paths (16 S105): [{start, x, y, w, h}], chart
     // places, each the outside of its frame at this zoom; flow_cull.js
     // pathRect() owns the room round the boxes and their words and the border
     // inside it.
@@ -232,8 +225,9 @@ Item {
 
     // Scrolls the chart so the rectangle `r` is in view: each way, where it is
     // in view already the view stays; else it comes to the middle when it fits,
-    // or from its start, with a band title's room, when it does not (a new view
-    // of everything then starts at the first band's title).
+    // or from its start, with the gap a row leaves above it (its mode tag, a
+    // found frame's edge), when it does not (a new view of everything then starts
+    // at the top left).
     function _bring(r) {
         if (!r)
             return null
@@ -249,7 +243,7 @@ Item {
             return viewStart
         if (size <= viewSize)
             return start + size / 2 - viewSize / 2
-        return start - 2 * titleRow
+        return start - Cull.UNDER_ROW
     }
 
     // chartWidth at zoom `z`; what a zoom change reads before the binding has
@@ -302,16 +296,11 @@ Item {
             Qt.callLater(_showFound)
     }
 
-    // ---- reads for the bands -------------------------------------------------
+    // ---- reads for the items -------------------------------------------------
 
     function run(id, args) {
         if (act)
             act(id, args)
-    }
-
-    function laneTitle(i) {
-        var lane = chart.lanes[i]
-        return lane ? lane.title : ""
     }
 
     function isBoxSelected(id) { return Select.hasBox(selection, id) }
@@ -342,15 +331,14 @@ Item {
     function valueHit(hit, wx, wy) {
         if (!hit || !hit.node || (hit.kind !== "box" && hit.kind !== "start") || !layout || chips)
             return null
-        var d = Cull.toDrawn(frames, wx, wy)
-        return Values.valueAt(hit.node, d.x, d.y, layout, _measureValue)
+        return Values.valueAt(hit.node, wx, wy, layout, _measureValue)
     }
     // A value's place in this item's pixels (the in-place editor sits there, in screen pixels,
     // so it follows scroll and zoom); the box's own place for a value it doesn't draw (an empty
     // text); null when the box isn't drawn.
     function valueRect(box, key) {
         var n = nodes[box]
-        if (!n || !layout || n.lane === undefined || !frames[n.lane])
+        if (!n || !layout)
             return null
         var parts = Values.partRects(n, layout, _measureValue)
         var r = { x: 0, y: 0, w: layout.box.w, h: layout.box.h }
@@ -419,14 +407,14 @@ Item {
     // ---- hits and gestures (chart units; `x, y` of a hit are world places) ---
 
     function hitAt(wx, wy) {
-        return Cull.hitAt(made, crossed, frames, layout, zoom, wx, wy)
+        return Cull.hitAt(made, layout, zoom, wx, wy)
     }
 
     function pressAt(wx, wy, add) {
         var hit = hitAt(wx, wy)
         _pressHit = hit
         _pressAdd = add
-        var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.lanes, add, wx, wy, zoom)
+        var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.modes, add, wx, wy, zoom)
         _setDrag = p.drag
         _runCall(p.call)
         // A press on a value while stopped edits it in place, after the select (16 S83).
@@ -438,10 +426,7 @@ Item {
     function dragTo(wx, wy) {
         if (drag.kind === "connect") {
             var s = FlowDrag.pointer(drag, wx, wy)
-            var hit = hitAt(wx, wy)
-            if (hit.lane >= 0)
-                hit.mode = chart.lanes[hit.lane].mode
-            var cand = FlowDrag.candidate(drag, hit, layout)
+            var cand = FlowDrag.candidate(drag, hitAt(wx, wy), layout, chart.modes)
             if ((cand ? cand.to : "") !== drag.to || (cand && cand.point !== drag.point)) {
                 var a = FlowDrag.checkArgs(drag, cand)
                 var refused = a && editor ? editor.checkConnection(a[0], a[1], a[2]) : ""
@@ -466,8 +451,8 @@ Item {
     function release() {
         var d = drag
         _setDrag = FlowDrag.idle()
-        var top = d.kind === "band" ? Cull.toDrawn(frames, Math.min(d.x0, d.x), Math.min(d.y0, d.y)) : null
-        var bottom = d.kind === "band" ? Cull.toDrawn(frames, Math.max(d.x0, d.x), Math.max(d.y0, d.y)) : null
+        var top = d.kind === "band" ? { x: Math.min(d.x0, d.x), y: Math.min(d.y0, d.y) } : null
+        var bottom = d.kind === "band" ? { x: Math.max(d.x0, d.x), y: Math.max(d.y0, d.y) } : null
         // The item pressed: a box, or a gate or inherited chip (D-16-MOVE-ANY).
         var item = !_pressHit ? null : _pressHit.node || _pressHit.gate || _pressHit.chip || null
         var pressed = item ? item.id : ""
@@ -492,21 +477,11 @@ Item {
         _runCall(FlowDrag.doubleClick(hit))
     }
 
-    // The chart's own menu works anywhere in the view (16 S15, D-16-NO-EMPTY-MENU):
-    // a place outside every lane takes the lane nearest by height, so Insert is
-    // offered there too.
-    function _menuHit(wx, wy) {
-        var hit = hitAt(wx, wy)
-        if (hit.kind !== "chart" || hit.lane >= 0 || frames.length === 0)
-            return hit
-        var li = wy < frames[0].top ? 0 : frames.length - 1
-        var f = frames[li]
-        var inside = Math.max(f.top, Math.min(wy, f.top + f.height - 1))
-        return { kind: "chart", lane: li, x: wx, y: inside }
-    }
-
+    // The chart's own menu works anywhere in the view (16 S15, S337,
+    // D-16-NO-EMPTY-MENU): any empty point is empty chart, so Insert is offered
+    // there too.
     function menuAt(wx, wy, item, ix, iy) {
-        var ctx = FlowDrag.menuContext(_menuHit(wx, wy))
+        var ctx = FlowDrag.menuContext(hitAt(wx, wy))
         return ctx ? _menu.openFor(ctx, item, ix, iy) : false
     }
 
@@ -582,14 +557,15 @@ Item {
         return source && source.flowControl !== undefined ? String(source.flowControl) : ""
     }
 
-    // A control can be let go on empty chart while the profile is stopped.
+    // A control can be let go on empty chart, anywhere, while the profile is stopped.
     function controlCheck(vx, vy) {
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        return !(editor && editor.running) && hit.kind === "chart" && hit.lane >= 0
+        return !(editor && editor.running) && hit.kind === "chart"
     }
 
-    // Its free control box goes where it was let go, its middle under the pointer.
+    // Its free control box goes where it was let go, its middle under the pointer,
+    // in the mode the status bar shows (Rust's, answer 13 a).
     function controlDropAt(row, vx, vy) {
         if (row === "")
             return false
@@ -651,8 +627,8 @@ Item {
     }
 
     // The wheel (16 S336, D-16-WHEEL-ZOOM): plain zooms at the pointer; Shift scrolls
-    // across; Ctrl scrolls up and down (the canvas only: a band has no scroll of
-    // its own, 16 S104 is gone). A touchpad's sideways-only event scrolls across.
+    // across; Ctrl scrolls up and down (the canvas is one plane, 16 S104). A
+    // touchpad's sideways-only event scrolls across.
     function _wheel(wheel) {
         var sideways = !wheel.angleDelta.y && wheel.angleDelta.x
         if (!(wheel.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) && !sideways) {
@@ -696,14 +672,6 @@ Item {
             spaceHeld = false
             event.accepted = true
         }
-    }
-
-    Text {
-        id: _titleProbe
-        renderType: Text.QtRendering
-        visible: false
-        text: "Mode"
-        font.pixelSize: _canvas.titlePx
     }
 
     FlowLive {
@@ -805,37 +773,15 @@ Item {
             scale: _canvas.zoom
             transformOrigin: Item.TopLeft
 
-            // By count: a change of `frames` is not a change of the bands.
-            Repeater {
-                model: _canvas.frames.length
-                delegate: FlowLane {
-                    canvas: _canvas
-                    frame: _canvas.frames[index]
-                    lane: _canvas.chart.lanes[index]
-                    made: _canvas.made[index] || ({ nodes: [], gates: [], connections: [], central: [], pieces: [] })
-                    title: _canvas.laneTitle(index)
-                    layout: _canvas.layout
-                    chips: _canvas.chips
-                    window: _canvas.viewRect
-                }
-            }
-
-            // Connections that cross into another lane (a shared box, 16 S69).
-            Repeater {
-                model: _canvas.crossed
-                delegate: FlowConnection {
-                    required property var modelData
-                    connectionId: modelData.id
-                    pts: modelData.pts
-                    loopBack: !!modelData.c.loop_back
-                    selected: _canvas.isConnectionSelected(modelData.id)
-                    lit: _canvas.connectionLight(modelData.id).lit
-                    value: _canvas.connectionLight(modelData.id).value
-                    number: _canvas.numberOf(modelData.c)
-                    pointLabel: _canvas.pointLabelOf(modelData.c)
-                    shown: Cull.meets(_canvas.viewRect, Cull.lineBounds(modelData.pts))
-                    chip: _canvas.chips
-                }
+            // Every item, at its world point (FlowItems.qml). A layer drawn under
+            // the items goes before it.
+            FlowItems {
+                canvas: _canvas
+                modes: _canvas.chart.modes
+                made: _canvas.made
+                layout: _canvas.layout
+                chips: _canvas.chips
+                window: _canvas.viewRect
             }
 
             // The line a connection drag draws, red over a refused target (16 S79).

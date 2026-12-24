@@ -19,11 +19,11 @@ import "flow_cull.js" as Cull
 // in its place, with the points (16 S102).
 Item {
     id: _gate
-    objectName: "flowCentralGate:" + laneIndex + ":" + (gate ? gate.kind + ":" + (gate.device || "") : "")
+    // Named by its mode (chart_json's gate `mode`, an index into `modes`), kind and device.
+    objectName: "flowCentralGate:" + (gate ? gate.mode + ":" + gate.kind + ":" + (gate.device || "") : "")
 
     // flow_central.js gatesOf(): chart_json's gate with x, y, w, h and rows.
     property var gate: null
-    property int laneIndex: 0
     // The canvas zoom: the title keeps a readable size on screen below 60%.
     property real zoom: 1
     // Below 60% zoom (16 S102).
@@ -34,7 +34,8 @@ Item {
     // / string. Called inside a binding, so a new record redraws the points.
     property var lit: function(start) { return false }
     property var note: function(start) { return "" }
-    // The lane's window this gate is clipped to (flow_cull.js windows()).
+    // The part of the world in view: the frame, a Shape, is shown only where it
+    // meets it (flow_cull.js meets(), 01 S223).
     property var window: undefined
 
     readonly property var rows: gate ? gate.rows : []

@@ -30,14 +30,14 @@ _MAP_TEXT = {
 
 
 # File -> how many Text items it draws inside the scaled chart (16 S335,
-# D-16-SHARP-TEXT). FlowCanvas.qml's two are its hidden measuring items.
+# D-16-SHARP-TEXT). FlowModeTag.qml's is the mode tag a control box and an
+# inherited chip carry (D-16-NO-BANDS); the band title is gone with the bands.
 _CHART_TEXT = {
-    "FlowBox.qml": 8,
+    "FlowBox.qml": 9,
     "FlowConnection.qml": 4,
-    "FlowGate.qml": 4,
-    "FlowLane.qml": 1,
+    "FlowGate.qml": 3,
     "FlowInheritedChip.qml": 2,
-    "FlowCanvas.qml": 1,
+    "FlowModeTag.qml": 1,
 }
 
 
@@ -67,10 +67,3 @@ def test_chart_text_uses_qt_rendering(name: str) -> None:
     assert len(texts) == _CHART_TEXT[name], (name, len(texts))
     assert found == ["QtRendering"] * len(texts), f"{name}: {found}"
 
-
-def test_chart_measuring_items_use_qt_rendering() -> None:
-    source = (_QML / "FlowCanvas.qml").read_text(encoding="utf-8")
-    for probe in ("_titleProbe",):
-        block = re.search(r"Text\s*\{[^{}]*id:\s*%s[^{}]*\}" % probe, source)
-        assert block, probe
-        assert render_types(block.group(0)) == ["QtRendering"], probe

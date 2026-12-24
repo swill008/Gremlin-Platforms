@@ -8,7 +8,7 @@
 // connection points are (16 S68, S78). Pure: everything comes in as arguments,
 // every place is in chart units (the editor's drawn places, R4), and the box
 // size is chart_json's `layout.box` (no copy of it here). A "node" is one drawn
-// box of flow_cull.js `nodes()`: {id, kind: "start" | "pending" | "box", lane,
+// box of flow_cull.js `nodes()`: {id, kind: "start" | "pending" | "box", mode,
 // x, y, box?, binding?}. Copied from the Device Mapping Editor's rig_hit.js
 // (rectHitsBand) and written again for boxes; rig_*.js is never imported.
 

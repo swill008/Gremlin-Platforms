@@ -78,8 +78,8 @@ TestCase {
         return JSON.stringify({ status: record.status || "", controls: [entry] })
     }
 
-    function binding(start, control, top) {
-        return { start: start, n: 0, placed: false,
+    function binding(start, control, top, mode) {
+        return { mode: mode || 0, tag: "", start: start, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
                  place: { x: 24, y: top },
@@ -101,14 +101,13 @@ TestCase {
     function pausedChart() {
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 1000, h: 200 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1000, h: 160 },
-                      bindings: [pausedBinding("sP", "button 5", 40)] }],
+            modes: [{ mode: "Default", parent: "" }], bindings: [pausedBinding("sP", "button 5", 40)], central: [],
             boxes: [], connections: []
         })
     }
 
     function box(id, kind, name, start, x, y, points) {
-        return { id: id, kind: kind, name: name, line: "", lane: 0, binding: start,
+        return { id: id, kind: kind, name: name, line: "", mode: 0, binding: start,
                  place: { x: x, y: y }, placed: false,
                  keeps_running_while_paused: false, points: points }
     }
@@ -130,7 +129,7 @@ TestCase {
         return w
     }
 
-    // Two rows of one lane, as flow_layout places them (LEFT 24, COLUMN 200,
+    // Two rows of one mode, as flow_layout places them (LEFT 24, COLUMN 200,
     // ROW): Button 1 -> Map to Keyboard -> Wait, the Wait box looping back
     // under the row (16 S79), and below it Button 3 -> Map to vJoy, whose
     // found frame runs where that loop's note runs (the trial's picture). With
@@ -156,8 +155,7 @@ TestCase {
         var bindings = [binding("sB", "button 1", 40), binding("sA", "button 3", top2)]
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true,
-                      rect: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 }, bindings: bindings }],
+            modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: [],
             boxes: boxes,
             connections: connections
         })
@@ -177,8 +175,7 @@ TestCase {
                      box("m", "map-to-vjoy", "Map to vJoy", "sA", 824 + on, 40, [])]
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true,
-                      rect: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 }, bindings: [b] }],
+            modes: [{ mode: "Default", parent: "" }], bindings: [b], central: [],
             boxes: boxes,
             connections: [{ id: "c1", from: "sA", point: "", to: "c", order: 0, loop_back: false },
                           { id: "c2", from: "c", point: "true", to: "m", order: 0, loop_back: false }]
@@ -186,23 +183,19 @@ TestCase {
     }
 
     // Mode Default with Button 1; Mode Combat (inherits from Default) with the
-    // inherited chip on its first row and its own Button 40 on the next, as
-    // flow_layout places them (LANE_HEAD 40, LANE_GAP 24), rows 80 apart: the
-    // chip's cases need no more room under a row than that.
+    // inherited chip first in its rows and its own Button 40 on the next, below
+    // Default's (no bands, D-16-NO-BANDS), rows 80 apart: the chip's cases need no
+    // more room under a row than that.
     function inheritedChart() {
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 784, h: 376 },
-            lanes: [
-                { mode: "Default", parent: "", title: "Mode Default", active: true,
-                  rect: { x: 0, y: 0, w: 784, h: 136 }, bindings: [binding("s0", "button 1", 40)] },
-                { mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
-                  active: false, rect: { x: 0, y: 160, w: 784, h: 216 },
-                  inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
-                               sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 200 } },
-                  bindings: [binding("s1", "button 40", 280)] }
-            ],
-            boxes: [], connections: []
+            modes: [{ mode: "Default", parent: "" },
+                    { mode: "Combat", parent: "Default",
+                      inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
+                                   sub: "they run Default's paths above",
+                                   id: "inherited/Combat", place: { x: 24, y: 200 }, tag: "" } }],
+            bindings: [binding("s0", "button 1", 40), binding("s1", "button 40", 280, 1)],
+            central: [], boxes: [], connections: []
         })
     }
 
@@ -700,8 +693,7 @@ TestCase {
         win.ed.chartJson = inheritedChart()
         win.ed.zoomPercent = 35
         verify(win.canvas.chips)
-        var combat = find("flowLane:Combat")
-        var chip = find("flowInheritedChip", combat)
+        var chip = find("flowInheritedChip")
         verify(chip.visible)
         var text = find("flowInheritedText", chip)
         verify(text.visible)
@@ -711,29 +703,29 @@ TestCase {
         verify(!text.truncated, "the whole of the inherited chip's words show")
         verify(!find("flowInheritedSub", chip).visible)
         // It stays on its own row, above the mode's own first binding.
-        verify(chip.y + chip.height <= find("flowBox:s1", combat).y,
-               "chip bottom " + (chip.y + chip.height) + ", next row " + find("flowBox:s1", combat).y)
+        verify(chip.y + chip.height <= find("flowBox:s1").y,
+               "chip bottom " + (chip.y + chip.height) + ", next row " + find("flowBox:s1").y)
     }
 
     // A guard on the fix: at every chip zoom the chip keeps one box's height on
-    // its row, its words inside it; at 60% and above it is as before (12 px,
-    // three boxes wide, the second line shown).
+    // its row, its words inside it and the chip inside the world; at 60% and
+    // above it is as before (12 px, three boxes wide, the second line shown).
     function test_the_inherited_chip_keeps_its_row_at_every_zoom() {
         win.ed.chartJson = inheritedChart()
-        var combat = find("flowLane:Combat")
         var zooms = [10, 20, 35, 59]
         for (var i = 0; i < zooms.length; i++) {
             win.ed.zoomPercent = zooms[i]
-            var chip = find("flowInheritedChip", combat)
+            var chip = find("flowInheritedChip")
             var text = find("flowInheritedText", chip)
-            verify(chip.y + chip.height <= find("flowBox:s1", combat).y, zooms[i] + "%: the chip reaches the next row")
+            verify(chip.y + chip.height <= find("flowBox:s1").y, zooms[i] + "%: the chip reaches the next row")
             verify(text.contentHeight <= text.height + 0.5
                    && text.mapToItem(chip, 0, 0).y + text.height <= chip.height + 0.5,
                    zooms[i] + "%: words " + text.contentHeight + " high in a chip " + chip.height + " high")
-            verify(chip.x + chip.width <= combat.width + 0.5, zooms[i] + "%: the chip runs past the lane")
+            verify(chip.x + chip.width <= win.canvas._spanW(win.canvas.zoom) + 0.5,
+                   zooms[i] + "%: the chip runs past the world")
         }
         win.ed.zoomPercent = 100
-        chip = find("flowInheritedChip", combat)
+        chip = find("flowInheritedChip")
         compare(find("flowInheritedText", chip).font.pixelSize, 12)
         compare(chip.width, layout.box.w * 3)
         verify(find("flowInheritedSub", chip).visible)
@@ -742,7 +734,7 @@ TestCase {
 
     // ---- the Pause gate (16 S75, S109; D-8) ------------------------------------
 
-    // A one-path lane while paused draws its Pause gate as a gate of its own in
+    // One path while paused draws its Pause gate as a gate of its own in
     // the column after Claim, titled "Pause", and no small chip under the last
     // gate; the reason "not run: paused" is the Pause gate's note, not the Mode
     // gate's (16 S109). Fails on the old code: `gates.pause` was a truth value
@@ -767,7 +759,7 @@ TestCase {
         win.ed.lightsJson = ""
     }
 
-    // At 35% the lane's gates fold into one chip over the three columns.
+    // At 35% the path's gates fold into one chip over the three columns.
     function test_the_folded_chip_names_the_pause_gate_while_paused() {
         win.ed.paused = true
         win.ed.chartJson = pausedChart()

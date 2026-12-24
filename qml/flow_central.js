@@ -5,7 +5,7 @@
 .import "flow_hit.js" as Hit
 
 // A gate that several paths pass, drawn once (16 S70-S73, S75, S102; the
-// central box, D-6). Pure: chart_json's lane `central` list and each binding's
+// central box, D-6). Pure: chart_json's `central` list and each binding's
 // `through` list come in as arguments, every place is in chart units and every
 // word is Rust's. A path's line is drawn in pieces that each end at a point, so
 // no line enters the box (2.4):
@@ -15,10 +15,12 @@
 //      flow_cull.js pathOf() starts at outOf().
 // Pieces 1-2 are drawn lines, not connections: a click there selects nothing.
 
-// The lane's gates drawn once, as made: each gate of chart_json's `central`
-// with `x`, `y`, `w`, `h`, `index` (its place in the list) and `chip` added.
-function gatesOf(lane, layout, chips) {
-    var list = lane && lane.central ? lane.central : []
+// The gates drawn once, as made: each gate of chart_json's `central` (one flat
+// list, every mode's; `mode` its mode's index in `modes`) with `x`, `y`, `w`,
+// `h`, `index` (its place in the list, which a path's `through` names) and
+// `chip` added.
+function gatesOf(central, layout, chips) {
+    var list = central || []
     var out = []
     for (var i = 0; i < list.length; i++) {
         var g = list[i]

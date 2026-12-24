@@ -100,40 +100,41 @@ TestCase {
         return JSON.stringify({ status: record.status || "", controls: [entry] })
     }
 
-    // One lane, a binding s1 (T.16000M · Button 3) -> Tempo b1; Tempo's short
-    // point -> Smart Toggle b2 (1) and Map to vJoy b3 (2); b2 -> b3; Wait b4
-    // loops back to b2. A second lane, Combat, with an inherited chip.
+    // A binding s1 (T.16000M · Button 3) -> Tempo b1; Tempo's short point ->
+    // Smart Toggle b2 (1) and Map to vJoy b3 (2); b2 -> b3; Wait b4 loops back to
+    // b2. A second mode, Combat, with an inherited chip. No bands (D-16-NO-BANDS):
+    // `modes`, one top-level `bindings` and `central` (the box's nobands-json.md).
+    // `tag` "": the tags are their own case.
     function smallChart() {
         return JSON.stringify({
             layout: layout,
             bounds: { x: 0, y: 0, w: 1200, h: 520 },
-            lanes: [
-                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
-                  bindings: [{ start: "s1", n: 0, placed: false,
-                               control: { device: "dev", device_name: "T.16000M", control: "button 3",
-                                          label: "Button 3" },
-                               place: { x: 24, y: 40 },
-                               gates: { mode: { text: "Mode: Default · active", state: "active" },
-                                        claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
-                               gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] },
-                { mode: "Combat", title: "Mode Combat · inherits from Default", active: false,
-                  rect: { x: 0, y: 400, w: 1200, h: 120 },
+            modes: [
+                { mode: "Default", parent: "" },
+                { mode: "Combat", parent: "Default",
                   inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 440 } },
-                  bindings: [] }
+                               id: "inherited/Combat", place: { x: 24, y: 440 }, tag: "" } }
             ],
+            bindings: [{ mode: 0, tag: "", start: "s1", n: 0, placed: false,
+                         control: { device: "dev", device_name: "T.16000M", control: "button 3",
+                                    label: "Button 3" },
+                         place: { x: 24, y: 40 },
+                         gates: { mode: { text: "Mode: Default · active", state: "active" },
+                                  claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                         gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }],
+            central: [],
             boxes: [
-                { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
+                { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", mode: 0, binding: "s1",
                   place: { x: 624, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true },
                            { name: "long", label: "long", number_shown: false }] },
-                { id: "b2", kind: "smart-toggle", name: "Smart Toggle", line: "one memory", lane: 0,
+                { id: "b2", kind: "smart-toggle", name: "Smart Toggle", line: "one memory", mode: 0,
                   place: { x: 824, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "out", number_shown: false }] },
-                { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 5", lane: 0,
+                { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 5", mode: 0,
                   place: { x: 824, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [] },
-                { id: "b4", kind: "wait", name: "Wait", line: "200 ms", lane: 0,
+                { id: "b4", kind: "wait", name: "Wait", line: "200 ms", mode: 0,
                   place: { x: 1024, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
@@ -147,25 +148,24 @@ TestCase {
         })
     }
 
-    // 500 bindings in one lane, each a start and one box, 80 units apart.
+    // 500 bindings in one mode, each a start and one box, 80 units apart.
     function bigChart() {
         var bindings = []
         var boxes = []
         for (var i = 0; i < 500; i++) {
-            bindings.push({ start: "s" + i, n: 0, placed: false,
+            bindings.push({ mode: 0, tag: "", start: "s" + i, n: 0, placed: false,
                             control: { device: "dev", device_name: "Stick", control: "button " + (i + 1),
                                        label: "Button " + (i + 1) },
                             place: { x: 24, y: 40 + 80 * i },
                             gates: { mode: { text: "Mode: Default · active", state: "active" }, pause: false },
                             gate_places: { mode: { x: 224, y: 40 + 80 * i } } })
-            boxes.push({ id: "x" + i, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
+            boxes.push({ id: "x" + i, kind: "map-to-vjoy", name: "Map to vJoy", line: "", mode: 0,
                          place: { x: 424, y: 40 + 80 * i }, placed: false, points: [],
                          keeps_running_while_paused: false })
         }
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true,
-                      rect: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 }, bindings: bindings }],
+            modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: [],
             boxes: boxes, connections: []
         })
     }
@@ -376,7 +376,7 @@ TestCase {
         compare(opens[0].args, { start: "s1", gate: "claim" })
     }
 
-    // D-16-MOVE-ANY (16 S72, S74, S96): a gate and a lane's inherited chip take a
+    // D-16-MOVE-ANY (16 S72, S74, S96): a gate and a mode's inherited chip take a
     // click selection and a drag moves them, one box.move on release in saved
     // units (a gate's from its control's box, the chip's its world point,
     // D-16-WORLD-CANVAS). Fails on the old code: a press on a gate or a chip ran
@@ -395,7 +395,7 @@ TestCase {
     }
 
     function test_the_inherited_chip_takes_a_click_selection_and_a_drag_moves_it() {
-        var chip = find("flowInheritedChip", find("flowLane:Combat"))
+        var chip = find("flowInheritedChip")
         verify(chip.visible)
         var p = chip.mapToItem(mouse(), 40, chip.height / 2)
         mouseClick(mouse(), p.x, p.y)
@@ -409,7 +409,7 @@ TestCase {
         compare(moves[0].args, { box: "inherited/Combat", x: 64, y: 452 })
     }
 
-    // ---- zoom and lanes (16 S102-S104) -----------------------------------------
+    // ---- zoom and the one plane (16 S102-S104) ----------------------------------
 
     function test_below_60_percent_boxes_draw_as_chips() {
         win.ed.zoomPercent = 59
@@ -418,10 +418,10 @@ TestCase {
         verify(find("flowGate:s1/folded") !== null)
         compare(find("flowGateText", find("flowGate:s1/folded")).text, "Mode · Claim")
         verify(find("flowGate:s1/mode") === null)
-        var combat = find("flowLane:Combat")
-        verify(find("flowInheritedChip", combat).visible)
+        var combat = find("flowInheritedChip")
+        verify(combat.visible)
         verify(!find("flowInheritedSub", combat).visible)
-        verify(!find("flowInheritedChip", find("flowLane:Default")).visible)
+        compare(countPrefix("flowInheritedChip"), 1, "Default inherits nothing: one chip")
         win.ed.zoomPercent = 60
         verify(!win.canvas.chips)
         verify(find("flowBoxLine", find("flowBox:b1")).visible)
@@ -520,19 +520,19 @@ TestCase {
         win.ed.chartJson = bigChart()
         var view = find("flowCanvasView")
         var box = find("flowBox:s2")
-        var lane = find("flowLane:Default")
+        var items = find("flowItems")
         verify(box !== null)
         view.contentY = 40
         verify(find("flowBox:s2") === box)
         win.height = 660
-        verify(find("flowLane:Default") === lane)
+        verify(find("flowItems") === items)
         verify(find("flowBox:s2") === box)
         // Far away, what is made follows.
         view.contentY = 20000
         verify(find("flowBox:s2") === null)
     }
 
-    // A new view (status_json.shown) brings each lane's first binding into view (2.3).
+    // A new view (status_json.shown) brings each mode's first binding into view (2.3).
     function test_a_new_view_brings_its_bindings_into_view() {
         win.ed.chartJson = bigChart()
         var view = find("flowCanvasView")
@@ -543,16 +543,83 @@ TestCase {
         compare(view.contentY, 0)
     }
 
-    // 16 S104 is removed (D-16-WORLD-CANVAS): a band has no count of what it
-    // shows and no scroll of its own. Fails on the old code: a tall lane's title
-    // was the editor's "<n> shown" text and the lane had a scroll bar.
-    function test_a_band_title_is_its_own_with_no_count_and_no_scroll() {
-        compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
+    // D-16-NO-BANDS (the user, 2026-12-24: "... with no bands"): the chart is one
+    // blank plane. No band rectangle, band title or lane is drawn; every item of
+    // every mode, the Combat chip too, is in the one layer of items, at its world
+    // point. Fails on the old code: each mode's band was a FlowLane with its
+    // titled rectangle ("Mode Default") and its own items.
+    function test_no_band_is_drawn_and_every_item_is_in_one_layer() {
+        compare(countPrefix("flowLane"), 0)
+        verify(!hasText(win.contentItem, "Mode Default"), "no band title")
+        var items = find("flowItems")
+        verify(items !== null)
+        compare(items.x, 0)
+        compare(items.y, 0)
+        verify(find("flowBox:s1", items) !== null)
+        verify(find("flowBox:b4", items) !== null)
+        var chip = find("flowInheritedChip", items)
+        compare(chip.x, 24)
+        compare(chip.y, 440)
+        // The world's first child draws the items (a layer under them goes first).
+        verify(find("flowCanvasWorld").children[0] === items)
+    }
+
+    // 16 S69 (D-16-NO-BANDS question 3, the approved picture 1): with two or more
+    // modes each control box and inherited chip shows its mode's name in a small
+    // tag above its top left; Rust gives `tag` "" with one mode and then none is
+    // drawn. Fails on the old code: no tag existed.
+    function test_the_mode_tag_shows_only_when_chart_json_gives_one() {
+        var c = JSON.parse(smallChart())
+        c.bindings[0].tag = "Default"
+        c.modes[1].inherited.tag = "Combat"
+        win.ed.chartJson = JSON.stringify(c)
+        var tag = find("flowModeTag", find("flowBox:s1"))
+        verify(tag.visible)
+        compare(find("flowModeTagText", tag).text, "Default")
+        verify(tag.y + tag.height <= 0, "above the box: " + tag.y)
+        verify(tag.y >= -Cull.TAG_ROOM)
+        var chipTag = find("flowModeTag", find("flowInheritedChip"))
+        verify(chipTag.visible)
+        compare(find("flowModeTagText", chipTag).text, "Combat")
+        // An action box has no tag.
+        verify(!find("flowModeTag", find("flowBox:b1")) || !find("flowModeTag", find("flowBox:b1")).visible)
+        // One mode: `tag` "", nothing drawn.
         win.ed.chartJson = bigChart()
-        compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
-        compare(find("flowLaneScroll"), null)
-        compare(win.canvas.scrollOf, undefined)
-        compare(win.canvas.setLaneScroll, undefined)
+        verify(!find("flowModeTag", find("flowBox:s0")).visible)
+    }
+
+    // A control dropped from Setup on empty chart (16 S63, answer 13 a) is placed
+    // where it was let go, anywhere on the plane: below every item and left of the
+    // origin too; it sends the point only (the mode is the one the status bar shows,
+    // Rust's). Fails on the old code: below the last band there was no lane under
+    // the point and nothing was sent, and a point left of the origin was moved to 0.
+    function test_a_control_dropped_anywhere_on_empty_chart_is_placed_at_its_point() {
+        var source = { flowControl: "dev/button 7" }
+        verify(win.canvas.controlCheck(300, 640))
+        verify(win.canvas.controlDropAt(win.canvas.controlName({ source: source }), 300, 640))
+        verify(win.canvas.controlDropAt("dev/button 8", 40, 300))
+        var placed = callsOf("control.place")
+        compare(placed.length, 2)
+        compare(placed[0].args, { device: "dev", control: "button 7", x: 220, y: 612 })
+        compare(placed[1].args, { device: "dev", control: "button 8", x: -40, y: 272 })
+    }
+
+    // A line drawn from a picked control's box (16 S63) adds its binding in that
+    // box's own mode (chart_json's `mode` index into `modes`), wherever the box is.
+    // Fails on the old code: the mode came from `chart.lanes`, which is gone.
+    function test_a_line_from_a_picked_control_adds_its_binding_in_its_own_mode() {
+        var c = JSON.parse(smallChart())
+        c.bindings.push({ mode: 1, tag: "", start: "", n: 0, pending: true, placed: false,
+                          control: { device: "dev", device_name: "T.16000M", control: "button 9",
+                                     label: "Button 9" },
+                          place: { x: 24, y: 240 } })
+        win.ed.chartJson = JSON.stringify(c)
+        verify(find("flowBox:pending:1:1") !== null)
+        // Its out point is the middle of its right edge; b3's body is at (824, 140).
+        dragPath(24 + 160, 240 + 28, 900, 168, true)
+        var adds = callsOf("binding.add")
+        compare(adds.length, 1)
+        compare(adds[0].args, { device: "dev", control: "button 9", mode: "Combat", to: "b3" })
     }
 
     // The world is one plane: after a pan the places sent are world places
@@ -814,7 +881,7 @@ TestCase {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
         verify(find("flowBox:s1").found)
-        var path = find("flowFoundPath:s1", find("flowLane:Default"))
+        var path = find("flowFoundPath:s1", find("flowItems"))
         verify(path !== null)
         verify(find("flowFoundOutline", path).visible)
         verify(find("flowBoxFound", path) === null, "no found words item")
@@ -979,21 +1046,22 @@ TestCase {
 
     // D-16-NO-EMPTY-MENU: a menu with no rows never opens (the Insert row is
     // left out when no kind fits), and the chart menu opens right of the last
-    // box and below the last lane. On the old code both opened or lacked Insert.
+    // box and below every item (16 S337: any empty point is empty chart). On
+    // the old code both opened or lacked Insert.
     function test_a_menu_with_no_rows_never_opens_and_the_chart_menu_works_right_of_the_boxes() {
         var m = win.canvas.menu
         win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
         compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
         win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
-        // Right of the last box, inside the first lane's height.
+        // Right of the last box.
         compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
         m.close()
-        // Below the last lane (the chart is 520 units tall): the nearest lane.
+        // Below every item (the chart is 520 units tall): empty chart, at its point.
         compare(win.canvas.menuAt(300, 600, win.contentItem, 200, 200), true)
         m.close()
-        var hit = win.canvas._menuHit(300, 600)
+        var hit = win.canvas.hitAt(300, 600)
         compare(hit.kind, "chart")
-        compare(hit.lane, 1)
+        compare(hit.y, 600)
         win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
         compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
     }
@@ -1010,7 +1078,7 @@ TestCase {
         compare(m.opened, false)
         compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
         compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), false)
-        var node = { binding: { control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, lane: 0 }
+        var node = { binding: { mode: 0, control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, mode: 0 }
         compare(m.openFor({ kind: "pending", node: node }, win.contentItem, 200, 200), false)
         compare(m.opened, false)
         // Stopped, the same menus have rows and open.
@@ -1021,8 +1089,8 @@ TestCase {
     }
 
     // The chart menu really opens (not only returns true) right of the last
-    // box and below the last lane, with Insert enabled.
-    function test_the_chart_menu_is_open_right_of_the_boxes_and_below_the_last_lane() {
+    // box and below every item, with Insert enabled.
+    function test_the_chart_menu_is_open_right_of_the_boxes_and_below_every_item() {
         var m = win.canvas.menu
         win.ed.running = false
         win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
@@ -1122,7 +1190,7 @@ TestCase {
         compare(areas[0].args.x, (x - 200) / 2)
     }
 
-    // A right-click in the margin, past every item and the last lane, opens the
+    // A right-click in the margin, past every item, opens the
     // chart's menu (a pin: the old canvas took right-clicks over its whole view too).
     function test_a_right_click_in_the_margin_opens_the_chart_menu() {
         var view = zoomed200()
@@ -1136,15 +1204,14 @@ TestCase {
     }
 
     // 16 S104 is removed: Ctrl+wheel scrolls the canvas up and down only, also
-    // over a lane taller than the view. On the old code the lane scrolled and
-    // the canvas stayed.
-    function test_ctrl_wheel_scrolls_the_canvas_over_a_tall_lane() {
+    // over a mode's items taller than the view. On the old code the lane
+    // scrolled and the canvas stayed.
+    function test_ctrl_wheel_scrolls_the_canvas_over_a_tall_column_of_items() {
         win.ed.chartJson = bigChart()
         var view = find("flowCanvasView")
         var y0 = view.contentY
         wheel(Qt.ControlModifier, 0, -120)
         verify(view.contentY > y0, "the canvas scrolled: " + view.contentY)
-        compare(find("flowLaneScroll"), null)
     }
 
     // 16 S21 (FIX-LIST 67): a right-click on a connection's line, or within the line's reach,

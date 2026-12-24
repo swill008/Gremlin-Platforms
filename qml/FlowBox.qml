@@ -16,9 +16,12 @@ import "flow_values.js" as Values
 // selected (16 S68, S107, S109); a lit control's box and a lit output box are
 // solid bright green with dark text, so the two ends of the path stand out,
 // and a lit box between them is green (D-16-LIGHTS-PER-CONTROL). The words
-// come from chart_json and lights_json, but a control's box line, which the
-// lane gives ("your control", "Combat's own"; picture 03); the place is set by
-// the lane, which also draws the found outline round the path (16 S105).
+// come from chart_json and lights_json, but a control's box line, which
+// FlowItems.qml gives ("your control", "Combat's own"; picture 03); the place
+// is set by FlowItems.qml, which also draws the found outline round the path
+// (16 S105). A control's box (a binding's, a free one or a picked control's)
+// carries its mode's tag above its top left when chart_json gives one: only
+// when the profile has two or more modes (FlowModeTag.qml, D-16-NO-BANDS).
 //
 // Edit on the chart (16 S67, S83-S92, S324-S328): an action box shows its main values as
 // text lines (`node.box.lines`, the box as tall as `node.box.h` says); a control box keeps its
@@ -45,9 +48,9 @@ Item {
     property real zoom: 1
     // A control's box line when it has no "as" tag (16 S67; picture 03).
     property string ownLine: ""
-    // The profile is stopped, so a value can be edited (the lane gives !editor.running).
+    // The profile is stopped, so a value can be edited (FlowItems.qml gives !editor.running).
     property bool editable: false
-    // The value open in place now, "<box id>:<key>" (the lane gives the canvas's), or "".
+    // The value open in place now, "<box id>:<key>" (FlowItems.qml gives the canvas's), or "".
     property string valueOpen: ""
     // The pointer is over this control's path (a central gate's point or piece, 16 S102): its
     // out point is drawn in the selection colour.
@@ -64,6 +67,8 @@ Item {
     readonly property var parts: layout && node ? Values.partRects(node, layout, _measure) : []
     readonly property real bodyHeight: layout ? Hit.nodeHeight(node, layout) : 0
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
+    // chart_json's `tag` of a control's box: its mode's name, or "" (one mode).
+    readonly property string modeTag: node && !isBox ? (node.binding.tag || "") : ""
     readonly property bool _lit: light === "lit" || light === "output"
     // An end of a lit path: the control's own box or an output box (D-16-LIGHTS-PER-CONTROL).
     readonly property bool bright: light === "output" || (light === "lit" && !isBox)
@@ -122,6 +127,11 @@ Item {
                     : _box.light === "stop" ? Style.danger
                     : _box._lit ? Style.okBright
                     : Style.lineStrong
+    }
+
+    FlowModeTag {
+        x: _title.x
+        text: _box.modeTag
     }
 
     Text {
@@ -188,6 +198,7 @@ Item {
             width: modelData.w
             height: modelData.h
             Text {
+                renderType: Text.QtRendering
                 objectName: "flowValue:" + _part.modelData.key
                 visible: _part.modelData.text !== ""
                 width: parent.width

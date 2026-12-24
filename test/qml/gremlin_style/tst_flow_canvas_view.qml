@@ -90,59 +90,57 @@ TestCase {
 
     property var win: null
 
-    function binding(lane, i, top, control) {
-        return { start: "s" + lane + "_" + i, n: 0, placed: false,
+    function binding(m, i, top, control) {
+        return { mode: m, tag: "", start: "s" + m + "_" + i, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
                  place: { x: 24, y: top },
-                 gates: { mode: { text: lane === 0 ? "active" : "not active",
-                                  state: lane === 0 ? "active" : "not active" },
+                 gates: { mode: { text: m === 0 ? "active" : "not active",
+                                  state: m === 0 ? "active" : "not active" },
                           claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                  gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
     }
 
     // Mode Default with `n0` bindings (Button 1..n0), each a control, two gates
     // and Map to vJoy; Mode Combat (inherits from Default) with an inherited
-    // chip and `n1` bindings of its own (Button 40, then Button 101...). Box
-    // places as flow_layout's (LEFT 24, COLUMN 200, LANE_HEAD 40), rows 80 apart:
-    // the view's cases need no more room under a row than that.
+    // chip and `n1` bindings of its own (Button 40, then Button 101...), below
+    // Default's (no bands, D-16-NO-BANDS). Box places from LEFT 24, COLUMN 200,
+    // rows 80 apart from y 40: the view's cases need no more room under a row
+    // than that.
     function chart(n0, n1, wide) {
-        var lanes = []
+        var bindings = []
         var boxes = []
         var connections = []
-        var add = function(lane, i, top, control) {
-            var b = binding(lane, i, top, control)
-            var id = "x" + lane + "_" + i
+        var add = function(m, i, top, control) {
+            var b = binding(m, i, top, control)
+            var id = "x" + m + "_" + i
             boxes.push({ id: id, kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button " + (i + 1),
-                         lane: lane, binding: b.start, place: { x: 624, y: top },
+                         mode: m, binding: b.start, place: { x: 624, y: top },
                          placed: false, points: [], keeps_running_while_paused: false })
             connections.push({ id: "c" + id, from: b.start, point: "", to: id, order: 0, loop_back: false })
             return b
         }
-        var first = []
         for (var i = 0; i < n0; i++)
-            first.push(add(0, i, 40 + 80 * i, "button " + (i + 1)))
+            bindings.push(add(0, i, 40 + 80 * i, "button " + (i + 1)))
         var h0 = 40 + 80 * n0 + 16
         var w = wide ? 3160 : 784
-        lanes.push({ mode: "Default", parent: "", title: "Mode Default", active: true,
-                     rect: { x: 0, y: 0, w: w, h: h0 }, bindings: first })
         var top1 = h0 + 24
-        var second = []
         for (var j = 0; j < n1; j++)
-            second.push(add(1, j, top1 + 120 + 80 * j, j === 0 ? "button 40" : "button " + (101 + j)))
+            bindings.push(add(1, j, top1 + 120 + 80 * j, j === 0 ? "button 40" : "button " + (101 + j)))
         var h1 = 120 + 80 * n1 + 16
-        lanes.push({ mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
-                     active: false, rect: { x: 0, y: top1, w: w, h: h1 },
-                     inherited: { text: "Button 1, Button 2 · inherited from Default",
-                                  sub: "they run Default's paths above" },
-                     bindings: second })
+        var modes = [{ mode: "Default", parent: "" },
+                     { mode: "Combat", parent: "Default",
+                       inherited: { text: "Button 1, Button 2 · inherited from Default",
+                                    sub: "they run Default's paths above", id: "inherited/Combat",
+                                    place: { x: 24, y: top1 + 40 }, tag: "" } }]
         if (wide)
-            boxes.push({ id: "far", kind: "wait", name: "Wait", line: "200 ms · Hold", lane: 0,
+            boxes.push({ id: "far", kind: "wait", name: "Wait", line: "200 ms · Hold", mode: 0,
                          place: { x: 3000, y: 40 }, placed: false,
                          points: [{ name: "out", label: "", number_shown: false }],
                          keeps_running_while_paused: false })
         return JSON.stringify({ layout: layout, bounds: { x: 0, y: 0, w: w, h: top1 + h1 },
-                                lanes: lanes, boxes: boxes, connections: connections })
+                                modes: modes, bindings: bindings, central: [], boxes: boxes,
+                                connections: connections })
     }
 
     // One binding: Tempo, its long point -> Map to Keyboard -> Wait, and the
@@ -151,17 +149,16 @@ TestCase {
         var b = binding(0, 0, 40, "button 3")
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 1200, h: 400 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
-                      bindings: [b] }],
+            modes: [{ mode: "Default", parent: "" }], bindings: [b], central: [],
             boxes: [
-                { id: "t", kind: "tempo", name: "Tempo", line: "", lane: 0, binding: "s0_0",
+                { id: "t", kind: "tempo", name: "Tempo", line: "", mode: 0, binding: "s0_0",
                   place: { x: 624, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: false },
                            { name: "long", label: "long", number_shown: false }] },
-                { id: "k", kind: "map-to-keyboard", name: "Map to Keyboard", line: "F24", lane: 0, binding: "s0_0",
+                { id: "k", kind: "map-to-keyboard", name: "Map to Keyboard", line: "F24", mode: 0, binding: "s0_0",
                   place: { x: 824, y: 120 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] },
-                { id: "w", kind: "wait", name: "Wait", line: "200 ms · Hold", lane: 0, binding: "s0_0",
+                { id: "w", kind: "wait", name: "Wait", line: "200 ms · Hold", mode: 0, binding: "s0_0",
                   place: { x: 1024, y: 120 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
@@ -230,7 +227,7 @@ TestCase {
         var claim = find("flowGate:s0_0/claim")
         compare(find("flowGateTitle", claim).text, "Claim")
         compare(find("flowGateText", claim).text, "claimed: T.16000M")
-        // A path in Combat's lane is titled by its own mode.
+        // A path of Combat is titled by its own mode.
         compare(find("flowGateTitle", find("flowGate:s1_0/mode")).text, "Mode: Combat")
         compare(find("flowGateText", find("flowGate:s1_0/mode")).text, "not active")
         // Below 60% the two fold into one chip with no title (16 S102).
@@ -246,17 +243,17 @@ TestCase {
         var line = function(id) { return find("flowBoxLine", find("flowBox:" + id)) }
         verify(line("s0_0").visible)
         compare(line("s0_0").text, "your control")
-        // In a child mode's lane (it has a parent), its own are the mode's own.
+        // In a child mode (it has a parent), its own are the mode's own.
         compare(line("s1_0").text, "Combat's own")
         // An action box keeps its settings line; a control's "as" tag wins.
         compare(line("x0_0").text, "vJoy 1 · Button 1")
         var c = JSON.parse(win.ed.chartJson)
-        c.lanes[0].bindings[1].control.treat_as = "axis as button"
+        c.bindings[1].control.treat_as = "axis as button"
         win.ed.chartJson = JSON.stringify(c)
         compare(line("s0_1").text, "axis as button")
         // A child mode's own control stays its own when it shows no inherited chip (every
         // parent binding overridden): the line keys on the mode's parent (PF2-CC).
-        delete c.lanes[1].inherited
+        delete c.modes[1].inherited
         win.ed.chartJson = JSON.stringify(c)
         compare(line("s1_0").text, "Combat's own")
         compare(line("s0_0").text, "your control")
@@ -301,12 +298,9 @@ TestCase {
         compare(gate.text, "Mode · Claim")
         verify(!gate.truncated)
         verify(gate.contentHeight * z >= 8, "the gate chip's words are " + gate.contentHeight * z + " px")
-        var lane = find("flowLaneTitle", find("flowLane:Default"))
-        verify(lane.contentHeight * z >= 8, "the lane title is " + lane.contentHeight * z + " px")
         // At 100% the sizes are as before.
         win.ed.zoomPercent = 100
         compare(find("flowBoxTitle", find("flowBox:s0_2")).font.pixelSize, 13)
-        compare(find("flowLaneTitle", find("flowLane:Default")).font.pixelSize, 12)
     }
 
     // ---- fault 11: found at 35% (16 S105; picture 07 legend 4) ----------------
@@ -327,7 +321,7 @@ TestCase {
         verify(find("flowFoundOutline", path).visible)
     }
 
-    // 16 S105 (D-16-WORLD-CANVAS): paths in two bands farther apart than the view
+    // 16 S105 (D-16-WORLD-CANVAS): paths of two modes farther apart than the view
     // zoom out just enough to show both, and stay there. Fails on the old code:
     // the zoom stayed 35 and the second path was below the view.
     function test_paths_farther_apart_than_the_view_zoom_out_to_show_both() {
@@ -353,8 +347,8 @@ TestCase {
         compare(win.ed.zoomPercent, 30)
     }
 
-    // 16 S105: "in every lane that has one".
-    function test_a_control_found_in_two_lanes_shows_both_paths() {
+    // 16 S105: "in every mode that has one".
+    function test_a_control_found_in_two_modes_shows_both_paths() {
         win.ed.chartJson = chart(60, 4, false)
         win.ed.zoomPercent = 30
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40" })
@@ -365,16 +359,18 @@ TestCase {
         verify(wholeInView(find("flowFoundPath:s1_0")), JSON.stringify(inView(find("flowFoundPath:s1_0"))))
     }
 
-    // A new view of everything starts at the first lane's title (2.3), and a
+    // A new view of everything starts at the top left (2.3, D-16-NO-BANDS), and a
     // zoom from outside (the menu, another program) keeps the view inside the
     // chart: in the trial the 35% overview kept the 100% scroll and hid the
-    // first lane's title and rows.
-    function test_a_new_view_and_a_zoom_from_outside_keep_the_first_lane_in_view() {
+    // first rows.
+    function test_a_new_view_and_a_zoom_from_outside_keep_the_top_left_in_view() {
         win.ed.chartJson = chart(60, 10, false)
+        view().contentY = 900
         win.ed.statusJson = JSON.stringify({ shown: "Showing: everything (1 device, 2 modes, 70 bindings)" })
         wait(50)
+        compare(view().contentX, 0)
         compare(view().contentY, 0)
-        verify(wholeInView(find("flowLaneTitle", find("flowLane:Default"))))
+        verify(wholeInView(find("flowBox:s0_0")))
         view().contentY = view().contentHeight - view().height
         verify(view().contentY > 100)
         win.ed.zoomPercent = 35
@@ -415,7 +411,7 @@ TestCase {
         win.ed.chartJson = chart(60, 10, false)
         win.canvas._scrollTo(0, 2000)
         wait(50)
-        // Made but out of view: rows above and below the lane's window.
+        // Made but out of view: rows above and below the view.
         verify(find("flowGate:s0_20/mode") !== null)
         verify(!wholeInView(find("flowGate:s0_20/mode")))
         var bad = bandsClean(grabImage(win.contentItem))

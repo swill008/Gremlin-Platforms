@@ -151,21 +151,18 @@ Item {
             editor.pressFound(t.hit.device, t.hit.control)
     }
 
-    // Outlines the found control's boxes in every lane and brings them into view.
+    // Outlines the found control's boxes in every mode and brings them into view.
     function showFound() {
         var f = editor && editor.foundJson ? JSON.parse(editor.foundJson) : null
-        var lanes = canvas.chart.lanes
+        var list = canvas.chart.bindings
         var ids = []
         var found = {}
-        for (var i = 0; f && i < lanes.length; i++) {
-            var list = lanes[i].bindings || []
-            for (var j = 0; j < list.length; j++) {
-                var b = list[j]
-                if (b.control.device === f.device && b.control.control === f.control) {
-                    var id = b.pending ? Cull.pendingId(i, j) : b.start
-                    ids.push(id)
-                    found[id] = true
-                }
+        for (var j = 0; f && j < list.length; j++) {
+            var b = list[j]
+            if (b.control.device === f.device && b.control.control === f.control) {
+                var id = b.free ? b.free : b.pending ? Cull.pendingId(b.mode, j) : b.start
+                ids.push(id)
+                found[id] = true
             }
         }
         _setFound = found

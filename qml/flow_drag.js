@@ -45,8 +45,9 @@ function pointer(state, x, y) {
 // The other end under `hit` (flow_cull.js hitAt): {to, from, point, pending}
 // with `to` the box to highlight, or null. One way the end is another action
 // box; the other way a box or control's box with an out point, at the point
-// nearest the pointer.
-function candidate(state, hit, layout) {
+// nearest the pointer. `modes` are chart_json's: a picked control's binding
+// goes in its own box's mode.
+function candidate(state, hit, layout, modes) {
     var n = hit.node
     if (!n)
         return null
@@ -60,9 +61,7 @@ function candidate(state, hit, layout) {
     var out = Hit.nearestOut(n, hit.x, hit.y, layout)
     if (!out)
         return null
-    var pending = n.kind === "pending"
-        ? { device: n.binding.control.device, control: n.binding.control.control, mode: hit.mode }
-        : null
+    var pending = n.kind === "pending" ? pendingOf(n, modes) : null
     return { to: n.id, from: pending ? "" : n.id, point: out.name, pending: pending }
 }
 
@@ -192,19 +191,23 @@ function dropTarget(name, hit, running, checkInsert) {
 }
 
 // A control dragged from the Setup tree (its row id "<device>/<control>"), let go
-// over `hit`: on empty chart it places its free control box with its top left at
-// (x, y) (16 S63, D-16-FREE-CONTROL); anywhere else nothing (an open end is 16 S204,
-// stage 2).
+// over `hit`: on empty chart, anywhere on the world (a point left of or above the
+// origin too, D-16-NO-BANDS), it places its free control box with its top left at
+// (x, y) (16 S63, D-16-FREE-CONTROL), in the mode the status bar shows (Rust's
+// edits.rs, answer 13 a: the chart has no band to take a mode from); anywhere else
+// nothing (an open end is 16 S204, stage 2).
 function finishControlDrop(row, hit, x, y) {
     var at = row ? row.indexOf("/") : -1
-    if (at <= 0 || !hit || hit.kind !== "chart" || hit.lane < 0)
+    if (at <= 0 || !hit || hit.kind !== "chart")
         return null
     return { id: "control.place", args: { device: row.slice(0, at), control: row.slice(at + 1),
-                                          x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) } }
+                                          x: Math.round(x), y: Math.round(y) } }
 }
 
 // The id a drop runs: `flow.insert` on a target, nothing elsewhere (16 S200).
-// (x, y) is where the dropped box's top left goes on empty chart (16 S99).
+// (x, y) is where the dropped box's top left goes on empty chart (16 S99); its
+// mode is the one the status bar shows (answer 13 a, Rust's). Kept at 0 or more:
+// (-1, -1) asks Rust to lay the box out (13 S174).
 function finishDrop(name, target, x, y) {
     if (!target || !target.ok)
         return null
@@ -246,23 +249,20 @@ function handsOver(state, selected, outside) {
 // connection (greyed while the profile runs, 16 S92); on a box or a control's
 // box it selects it (unless Ctrl is held: that waits for the release) and
 // moves it with the selection; on a connection it selects it; on empty chart
-// it starts a band. `lanes` are chart_json's.
-function press(hit, running, selection, lanes, add, wx, wy, scale) {
+// it starts a band. `modes` are chart_json's.
+function press(hit, running, selection, modes, add, wx, wy, scale) {
     if (hit.kind === "point") {
         if (running)
             return { drag: idle(), call: null }
         var n = hit.node
-        var pending = n.kind === "pending"
-            ? { device: n.binding.control.device, control: n.binding.control.control,
-                mode: lanes[n.lane].mode }
-            : null
+        var pending = n.kind === "pending" ? pendingOf(n, modes) : null
         return { drag: startConnect(pending ? "" : n.id, hit.point, pending, wx, wy), call: null }
     }
     if (hit.kind === "inpoint")
         return { drag: running ? idle() : startReverse(hit.node.id, wx, wy), call: null }
     var free = hit.kind === "pending" && !!hit.node.binding.free
     if (hit.kind === "box" || hit.kind === "start" || hit.kind === "gate" || hit.kind === "chip" || free) {
-        // A gate and a lane's inherited chip are selected and moved as a box is
+        // A gate and a mode's inherited chip are selected and moved as a box is
         // (D-16-MOVE-ANY); a folded gate chip is its Mode gate.
         var item = hit.kind === "gate" ? hit.gate : hit.kind === "chip" ? hit.chip : hit.node
         var id = item.id
@@ -338,6 +338,14 @@ function menuContext(hit) {
     if (hit.kind === "chart")
         return { kind: "chart", x: hit.x, y: hit.y }
     return null
+}
+
+// A picked control's box (16 S63) as the binding a connection from it adds:
+// {device, control, mode}, `mode` the name of its own mode (`n.mode`, an index
+// into chart_json's `modes`).
+function pendingOf(n, modes) {
+    var m = modes ? modes[n.mode] : null
+    return { device: n.binding.control.device, control: n.binding.control.control, mode: m ? m.mode : "" }
 }
 
 function _copy(state) {
