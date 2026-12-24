@@ -70,6 +70,30 @@ TestCase {
         }
     }
 
+    Component {
+        id: setupHarness
+        ApplicationWindow {
+            id: _win
+            width: 300
+            height: 320
+            visible: true
+            property var calls: []
+            property var canvas: QtObject {
+                property var litControls: ({})
+            }
+            property var editor: QtObject {
+                property string setupJson: ""
+                property string foundJson: "{}"
+                property bool running: false
+                signal found()
+            }
+            function act(id, args) { calls.push({ id: id, args: args }); return "" }
+            FlowSetupPanel {
+                anchors.fill: parent
+            }
+        }
+    }
+
     property var win: null
 
     // One lane: a binding s1 at (24, 40) and a Tempo b1 at (624, 40), off every grid line of 16;
@@ -172,6 +196,41 @@ TestCase {
         win.canvas.snapOn = false
         verify(win.canvas.dropAt("plain/macro", 503, 333))
         compare(callsOf("flow.insert")[1].args, { item: "plain/macro", x: 423, y: 305, onto: "" })
+    }
+
+    // 07 S142 (the lead: a drop ends a drag): a control let go on empty chart with Ctrl held is not
+    // snapped; the drop reads Ctrl from the drag's source (Qt's drop event has no keys).
+    function test_a_control_dropped_with_ctrl_held_lands_off_the_grid() {
+        win.canvas.snapOn = true
+        verify(win.canvas.controlDropAt("dev/button 5", 503, 333, true))
+        compare(callsOf("control.place")[0].args, { device: "dev", control: "button 5", x: 423, y: 305 })
+        verify(win.canvas.controlDropAt("dev/button 5", 503, 333, false))
+        compare(callsOf("control.place")[1].args, { device: "dev", control: "button 5", x: 416, y: 304 })
+        verify(win.canvas.guides.offAtDrop({ source: { snapOff: true } }))
+        verify(!win.canvas.guides.offAtDrop({ source: { snapOff: false } }))
+        verify(!win.canvas.guides.offAtDrop({ source: null }), "a drag not of ours (the Action Library)")
+    }
+
+    // The Setup tree's row says whether Ctrl is held while it is dragged (its `snapOff`).
+    function test_a_setup_row_dragged_with_ctrl_held_says_so() {
+        var w = createTemporaryObject(setupHarness, testCase)
+        verify(w !== null)
+        var rows = [{ id: "dev/button 1", device: "dev", control: "button 1", label: "Button 1", bound: true,
+                      kind: "button", index: 1 }]
+        w.editor.setupJson = JSON.stringify({ filter: "all", find: "", selected: "",
+                                              devices: [{ id: "dev/", name: "Stick", plugged: true,
+                                                          groups: [{ title: "Buttons", rows: rows }] }] })
+        var item = null
+        tryVerify(function() { item = findChild(w.contentItem, "flowSetupItem:dev/button 1"); return item !== null })
+        var payload = findChild(item, "flowSetupDrag")
+        verify(payload !== null)
+        compare(payload.snapOff, false)
+        mousePress(item, item.width / 2, item.height / 2)
+        mouseMove(item, item.width / 2 + 30, item.height / 2 + 10, 0, Qt.LeftButton, Qt.ControlModifier)
+        verify(payload.snapOff, "Ctrl held while dragging")
+        mouseMove(item, item.width / 2 + 40, item.height / 2 + 20, 0, Qt.LeftButton, Qt.NoModifier)
+        verify(!payload.snapOff, "let go of Ctrl")
+        mouseRelease(item, item.width / 2 + 40, item.height / 2 + 20)
     }
 
     function test_a_guide_dragged_out_of_the_top_ruler_is_added_where_it_is_let_go() {

@@ -9,3 +9,7 @@ section: 11
 page: 13
 section: 11
 - Covered from 2026-12-24 (D-16-NO-BANDS, S169, S171): the grid and guide ids `flowEditor.grid.show`, `grid.size`, `snap.grid`, `snap.entities`, `guides.show`, `guides.clear`, `guide.add`, `guide.move`, `guide.remove` in `test_flow_editor_ids.py` and `action_ids.txt`.
+
+page: 16
+section: 10
+- **GRID-DROP-CTRL** (2026-12-24, known limit; S340, 07 S142): Ctrl held at a drop skips the grid snap only for a control dragged from **Setup** (the row's own mouse events give the keys); a row dragged from the Action Library always snaps, because its drag is a system drag and Qt's drop event (DragEvent, Qt 6.11.2) has no keyboard modifiers.

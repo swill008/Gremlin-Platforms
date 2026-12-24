@@ -578,13 +578,14 @@ Item {
     }
 
     // Its free control box goes where it was let go, its middle under the pointer.
-    function controlDropAt(row, vx, vy) {
+    function controlDropAt(row, vx, vy, snapOff) {
         if (row === "")
             return false
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        // GRID hook (D-16-NO-BANDS): its top left on the grid while Snap to Grid is on.
-        var top = _guides.dropPlace(hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
+        // GRID hook (D-16-NO-BANDS): its top left on the grid while Snap to Grid is on, unless Ctrl
+        // was held at the drop (`snapOff`).
+        var top = _guides.dropPlace(hit.x - layout.box.w / 2, hit.y - layout.box.h / 2, !!snapOff)
         var call = editor && editor.running ? null : FlowDrag.finishControlDrop(row, hit, top.x, top.y)
         _runCall(call)
         return call !== null
@@ -949,7 +950,8 @@ Item {
         onExited: _canvas.dropLeave()
         onDropped: function(drop) {
             if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y)
-                    || _canvas.controlDropAt(_canvas.controlName(drop), drop.x, drop.y))
+                    || _canvas.controlDropAt(_canvas.controlName(drop), drop.x, drop.y,
+                                             _guides.offAtDrop(drop)))  // GRID hook (D-16-NO-BANDS): Ctrl at the drop
                 drop.accept()
         }
     }
