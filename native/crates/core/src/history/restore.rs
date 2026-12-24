@@ -34,6 +34,17 @@ impl History {
             Ok(text) => text,
             Err(why) => return (false, format!("It couldn't be restored: {why}")),
         };
+        // Post-C batch 2 (the lead): "A whole-profile copy the program can't open is not
+        // written. Restore refuses with the reason, instead of writing it and telling the user
+        // to open it." The reason is the one File › Load Profile gives, from the program's own
+        // reader.
+        if let Err(why) = crate::profile_model::ProfileModel::load_python(
+            &text,
+            None,
+            &crate::profile_model::LoadContext::default(),
+        ) {
+            return (false, format!("It couldn't be restored: {why}"));
+        }
         let original = Self::profile_path(entry);
         let at = at_of(entry);
         let stamp = civil(at, self.host.local_offset(at))

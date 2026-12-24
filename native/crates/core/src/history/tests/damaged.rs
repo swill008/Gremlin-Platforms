@@ -197,3 +197,54 @@ fn a_kept_copy_only_an_unread_line_names_stays() {
     );
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A whole-profile entry whose "after" side holds `text`, for the profile `profiles/seed.xml`.
+fn whole_profile_entry(h: &History, text: &str) -> String {
+    h.record(
+        "profile",
+        "Saved seed.xml",
+        serde_json::json!({"profile": "profiles/seed.xml", "profileName": "seed.xml"}),
+        Value::Null,
+        serde_json::json!({"packed": crate::stores::history_pack_text(text)}),
+        "save",
+    )
+}
+
+/// Post-C batch 2 (Q3c's HP2 and HP3; the lead: "A whole-profile copy the program can't open is
+/// not written. Restore refuses with the reason, instead of writing it and telling the user to
+/// open it."): a kept profile cut short, and one marked version "17.0", are not written, and the
+/// Restore says why in the words File › Load Profile uses. Old code: both were written as
+/// "Written as ... Open it with File › Load Profile.", and neither opened.
+#[test]
+fn a_whole_profile_copy_the_program_cant_open_is_not_written() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    for text in [
+        include_str!("../testdata/q3c_hp2_snapshot_cut_short.xml"),
+        include_str!("../testdata/q3c_hp3_snapshot_version_17_0.xml"),
+    ] {
+        let reason =
+            crate::profile_model::ProfileModel::load_python(text, None, &Default::default())
+                .expect_err("the kept text doesn't open")
+                .to_string();
+        let id = whole_profile_entry(&h, text);
+        let r = h.restore(&id, "after", false);
+        assert!(!r.ok, "{r:?}");
+        assert_eq!(r.message, format!("It couldn't be restored: {reason}"));
+        assert!(lock(&host.written).is_empty(), "nothing is written");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The control: a kept profile that opens is written, as before.
+#[test]
+fn a_whole_profile_copy_that_opens_is_written() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let text = include_str!("../testdata/q3c_h_open_profile.xml");
+    let id = whole_profile_entry(&h, text);
+    let r = h.restore(&id, "after", false);
+    assert!(r.ok, "{r:?}");
+    assert!(r.message.starts_with("Written as "), "{}", r.message);
+    assert_eq!(lock(&host.written).len(), 1);
+    assert_eq!(lock(&host.written)[0].1, text);
+    let _ = std::fs::remove_dir_all(dir);
+}
