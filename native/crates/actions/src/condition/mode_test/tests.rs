@@ -299,6 +299,7 @@ fn mode_only(modes: &[&str], false_connected: bool) -> Condition {
         osc: None,
         false_connected,
         cache: None,
+        stopped: None,
     }
 }
 
@@ -307,8 +308,12 @@ fn mode_only(modes: &[&str], false_connected: bool) -> Condition {
 fn the_mode_test_reads_the_mode_and_no_input() {
     let cond = mode_only(&["Combat"], true);
     let press = Value::new(InputValue::Button(true), ModeType::Native);
-    assert_eq!(cond.select(&press, &NoInputs, "Combat"), Ok(Branch::True));
-    assert_eq!(cond.select(&press, &NoInputs, "Default"), Ok(Branch::False));
+    let point = |mode| {
+        cond.select(&press, &NoInputs, mode)
+            .map(|(branch, _)| branch)
+    };
+    assert_eq!(point("Combat"), Ok(Branch::True));
+    assert_eq!(point("Default"), Ok(Branch::False));
 }
 
 /// 13 S147: `binding.explain` asks the test in the mode it is given: the point a press would

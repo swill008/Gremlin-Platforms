@@ -35,10 +35,10 @@ Item {
     // windows()), or null: what is drawn with a Shape shows only where it meets
     // it (flow_cull.js meets()).
     property var window: null
-    // A control's box line (picture 03): "<mode>'s own" in a lane that shows a
-    // parent's bindings as its inherited chip, else "your control".
+    // A control's box line (picture 03): "<mode>'s own" in the lane of a mode
+    // that inherits from another (chart_json's `parent`), else "your control".
     readonly property string ownLine: !lane ? ""
-                                      : lane.inherited ? qsTr("%1's own").arg(lane.mode) : qsTr("your control")
+                                      : lane.parent ? qsTr("%1's own").arg(lane.mode) : qsTr("your control")
 
     y: frame ? frame.screenTop : 0
     height: frame ? frame.drawnHeight : 0

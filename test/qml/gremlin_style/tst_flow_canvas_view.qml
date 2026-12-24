@@ -123,14 +123,15 @@ TestCase {
         for (var i = 0; i < n0; i++)
             first.push(add(0, i, 40 + 80 * i, "button " + (i + 1)))
         var h0 = 40 + 80 * n0 + 16
-        lanes.push({ mode: "Default", title: "Mode Default", active: true, total: n0, top: 0, height: h0,
-                     rest_top: h0 - 16, bindings: first })
+        lanes.push({ mode: "Default", parent: "", title: "Mode Default", active: true, total: n0, top: 0,
+                     height: h0, rest_top: h0 - 16, bindings: first })
         var top1 = h0 + 24
         var second = []
         for (var j = 0; j < n1; j++)
             second.push(add(1, j, top1 + 120 + 80 * j, j === 0 ? "button 40" : "button " + (101 + j)))
         var h1 = 120 + 80 * n1 + 16
-        lanes.push({ mode: "Combat", title: "Mode Combat · inherits from Default", active: false, total: n1,
+        lanes.push({ mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
+                     active: false, total: n1,
                      top: top1, height: h1, rest_top: top1 + h1 - 16, inherited_top: top1 + 40,
                      inherited: { text: "Button 1, Button 2 · inherited from Default",
                                   sub: "they run Default's paths above" },
@@ -245,7 +246,7 @@ TestCase {
         var line = function(id) { return find("flowBoxLine", find("flowBox:" + id)) }
         verify(line("s0_0").visible)
         compare(line("s0_0").text, "your control")
-        // In a lane that shows inherited bindings, its own are the mode's own.
+        // In a child mode's lane (it has a parent), its own are the mode's own.
         compare(line("s1_0").text, "Combat's own")
         // An action box keeps its settings line; a control's "as" tag wins.
         compare(line("x0_0").text, "vJoy 1 · Button 1")
@@ -253,6 +254,12 @@ TestCase {
         c.lanes[0].bindings[1].control.treat_as = "axis as button"
         win.ed.chartJson = JSON.stringify(c)
         compare(line("s0_1").text, "axis as button")
+        // A child mode's own control stays its own when it shows no inherited chip (every
+        // parent binding overridden): the line keys on the mode's parent (PF2-CC).
+        delete c.lanes[1].inherited
+        win.ed.chartJson = JSON.stringify(c)
+        compare(line("s1_0").text, "Combat's own")
+        compare(line("s0_0").text, "your control")
         win.ed.zoomPercent = 50
         verify(!line("s0_0").visible)
     }
