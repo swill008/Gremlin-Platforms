@@ -344,6 +344,18 @@ mod tests {
         use gremlin_core::clock::VirtualClock;
         use gremlin_core::config::Value;
         use gremlin_core::log_file::{copies, numbered};
+        // `open` sets the program-wide settings: hold the lock the `previous_run::at_start`
+        // tests hold, and put back what was there, so no test depends on the order they run in.
+        struct Restore(Option<Arc<Config>>);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                crate::log_settings::restore(self.0.take());
+            }
+        }
+        let _global = crate::previous_run::GLOBAL_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _restore = Restore(crate::log_settings::take());
         let dir = std::env::temp_dir().join(format!("logs-follow-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -450,7 +462,10 @@ mod tests {
         );
         let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
         assert!(size(&system) <= 2 * MB);
-        assert!(size(&numbered(&system, 3)) > MB, "rotated at 2 MB, not 1 MB");
+        assert!(
+            size(&numbered(&system, 3)) > MB,
+            "rotated at 2 MB, not 1 MB"
+        );
         drop(logs);
         let _ = std::fs::remove_dir_all(&dir);
     }

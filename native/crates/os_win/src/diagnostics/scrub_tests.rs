@@ -122,7 +122,10 @@ fn windows_known_folders_are_read_and_marked() {
             "<Links>"
         ]
     );
-    for (path, mark) in &known_folders() {
+    let found = known_folders();
+    // Windows always names some known folders, for any account.
+    assert!(!found.is_empty());
+    for (path, mark) in &found {
         assert!(marks.contains(mark), "{mark}");
         assert!(!path.trim().is_empty());
     }
