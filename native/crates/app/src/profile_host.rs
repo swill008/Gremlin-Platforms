@@ -880,6 +880,7 @@ impl ProfileHost {
 
     /// The same boxes named with their controls and modes, for the control API's
     /// `profile.save` and `program.exit {save}` (13 S61; 04 S11).
+    #[cfg(feature = "qt")]
     pub fn unfinished_boxes(&self) -> Vec<String> {
         self.with_open(|open| open.unfinished_boxes())
     }
