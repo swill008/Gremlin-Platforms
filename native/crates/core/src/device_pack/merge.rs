@@ -151,6 +151,7 @@ impl<'a> PackImport<'a> {
         claim.insert("axes".into(), ids_value(&axes));
         claim.insert("hats".into(), ids_value(&hats));
         let incoming_names = dict_of(dict_of(incoming.get("claim")).get("friendly"));
+        notes.extend(old_button_names_line(&incoming_names));
         if has("names") {
             let mut written = 0;
             let mut skipped = 0;
@@ -414,4 +415,27 @@ impl<'a> PackImport<'a> {
 /// that reason, not "you didn't select" (the lead, Q3b's misleading reason).
 fn picture_name_refused(src: &str) -> bool {
     src.starts_with("pictures/") && crate::stores::pack_safe_member(src).is_empty()
+}
+
+/// The report's line for names under the old `btn:N` keys (only hand-made files have them; the
+/// program writes `button:N`), which the import doesn't read (the lead's words): "2 buttons named
+/// in an older way weren't brought in." / "1 button named in an older way wasn't brought in."
+/// None when the file has none.
+fn old_button_names_line(names: &Doc) -> Option<String> {
+    let count = names
+        .iter()
+        .filter(|(key, label)| {
+            key.strip_prefix("btn:")
+                .is_some_and(|n| py_int(&Value::String(n.to_owned())).is_some())
+                && truthy(label)
+                && !py_str(label).trim().is_empty()
+        })
+        .count();
+    match count {
+        0 => None,
+        1 => Some("1 button named in an older way wasn't brought in.".to_owned()),
+        n => Some(format!(
+            "{n} buttons named in an older way weren't brought in."
+        )),
+    }
 }

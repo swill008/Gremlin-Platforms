@@ -195,3 +195,47 @@ fn a_picture_under_a_name_the_reader_refuses_gets_the_true_reason() {
     );
     assert!(!out.report.contains("you didn't select"), "{}", out.report);
 }
+
+/// Names under old `btn:N` keys (the lead: "names under old btn:N keys are named in the import
+/// report ('N buttons named in an older way weren't brought in')"): the store sample whose
+/// friendly names are `btn:1` and `btn:2` imports, and the report says the 2 names weren't
+/// brought in. Old code: "Friendly names" was never offered and nothing said so.
+#[test]
+fn names_under_old_btn_keys_are_said_in_the_report() {
+    let file =
+        include_bytes!("../../../../../../test/golden_files/stores/samples/library/setup1.gmap");
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let out = imp.apply_zip(
+        file,
+        "Right stick",
+        &selection(&["in.checks"]),
+        None,
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(
+        out.report
+            .matches("2 buttons named in an older way weren't brought in.")
+            .count(),
+        1,
+        "{}",
+        out.report
+    );
+    // A file with none: no such line.
+    let out = imp.apply_zip(
+        P0,
+        "Right stick",
+        &selection(&["in.checks"]),
+        None,
+        false,
+        RIGHT,
+    );
+    assert!(
+        !out.report.contains("named in an older way"),
+        "{}",
+        out.report
+    );
+}
