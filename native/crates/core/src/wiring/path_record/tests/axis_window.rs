@@ -8,10 +8,13 @@ use std::time::{Duration, SystemTime};
 use super::{action, axis, factory, profile, Watch, OWN};
 use crate::clock::{Clock, VirtualClock};
 use crate::event::normalize_guid;
+use crate::modules::TraceTap;
 use crate::profile_xml::Profile;
 use crate::run_scope::{AtStop, HostTimer, TimerHost};
 use crate::sync::lock;
-use crate::wiring::observe::Observers;
+use crate::trace::{self, Row, Tracer};
+use crate::wiring::observe::{ObserverId, Observers};
+use crate::wiring::path_record::records_built;
 use crate::wiring::{LogicalDevice, ObserverSet, RunObserver, Wiring};
 
 /// What a host timer calls when it is due.
@@ -111,9 +114,19 @@ fn move_axis(w: &Mutex<Wiring>, host: &HandTimers, mut value: f64, n: u32) -> f6
     value
 }
 
+/// A watched axis: its wiring, its Run timers fired by hand, the path observer, and the list
+/// the observer is in with its id, to take it away (the editor closed).
+struct Watched {
+    w: Arc<Mutex<Wiring>>,
+    host: Arc<HandTimers>,
+    watch: Arc<Watch>,
+    own: Arc<Observers>,
+    id: ObserverId,
+}
+
 /// Axis 1 of `OWN` into a Map to Xbox, watched by a path observer at 10 a second (a window of
-/// 0.1 s), with the Run timers fired by hand.
-fn watched_axis() -> (Arc<Mutex<Wiring>>, Arc<HandTimers>, Arc<Watch>) {
+/// 0.1 s, as the Binding Flow Editor's live layer is), with the Run timers fired by hand.
+fn watched_axis() -> Watched {
     let p = profile(
         OWN,
         &[("axis", "Default", 1, &[("s1", &[("c1", "x1")])])],
@@ -131,9 +144,15 @@ fn watched_axis() -> (Arc<Mutex<Wiring>>, Arc<HandTimers>, Arc<Watch>) {
         rate: Some(10.0),
         ..Watch::default()
     });
-    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let id = own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
     let (w, host) = on_hand_timers(&p, &own);
-    (w, host, watch)
+    Watched {
+        w,
+        host,
+        watch,
+        own,
+        id,
+    }
 }
 
 /// 06 S203 (E3-3): a path observer's axis rate window keeps one Run timer for its end however
@@ -144,7 +163,7 @@ fn watched_axis() -> (Arc<Mutex<Wiring>>, Arc<HandTimers>, Arc<Watch>) {
 /// itself again, so a moving axis kept one more timer for each such race.
 #[test]
 fn an_axis_rate_window_keeps_one_timer_for_its_end() {
-    let (w, host, watch) = watched_axis();
+    let Watched { w, host, watch, .. } = watched_axis();
     // Its first move gets a record, the 19 after it in the window are pending.
     lock(&w).process_event(axis(OWN, 1, 0.0));
     let value = move_axis(&w, &host, 0.0, 19);
@@ -180,7 +199,7 @@ fn an_axis_rate_window_keeps_one_timer_for_its_end() {
 /// pending move at once.
 #[test]
 fn an_old_windows_timer_in_the_same_round_leaves_the_new_window_to_its_own() {
-    let (w, host, watch) = watched_axis();
+    let Watched { w, host, watch, .. } = watched_axis();
     let scope = lock(&w).run_scope().clone();
     // The due timers run when the test says, all in one round.
     scope.set_runner(Arc::new(|| {}));
@@ -209,5 +228,83 @@ fn an_old_windows_timer_in_the_same_round_leaves_the_new_window_to_its_own() {
     let records = watch.records();
     assert_eq!(records.len(), 3, "{records:?}");
     assert!((records[2].raw - 0.6).abs() < 1e-9, "{}", records[2].raw);
+    assert_eq!(window_timers(&w), 0);
+}
+
+/// 06 S203, 16 S110, S112: while a path observer with an axis rate is added (the Binding Flow
+/// Editor open), each move inside a rate window builds its record, and the one sent when the
+/// window ends is the newest move's own run: the Map to Xbox box's value out and the run's
+/// times. Fails on 57bf3de75: a move inside the window built no record, and the window's end
+/// sent `binding.explain`'s record, which runs nothing (no value out, no times).
+#[test]
+fn inside_an_axis_window_each_move_builds_its_record_and_the_newest_is_sent() {
+    let Watched { w, host, watch, .. } = watched_axis();
+    lock(&w).process_event(axis(OWN, 1, 0.0));
+    let before = records_built();
+    let last = move_axis(&w, &host, 0.0, 19);
+    assert_eq!(
+        records_built(),
+        before + 19,
+        "a move inside the window built no record"
+    );
+    assert_eq!(watch.records().len(), 1);
+    host.clock.step(Duration::from_millis(10));
+    host.fire_due();
+    let records = watch.records();
+    assert_eq!(records.len(), 2, "{records:?}");
+    let newest = &records[1];
+    assert!((newest.raw - last).abs() < 1e-9, "{} != {last}", newest.raw);
+    let step = &newest.steps[0];
+    assert_eq!(step.box_id, "x1");
+    let out = step.value_out.expect("the box's value out");
+    assert!((out - last).abs() < 1e-9, "{out} != {last}");
+    assert!(
+        newest.steps_us.iter().any(|(name, _)| name == "total"),
+        "no run time: {:?}",
+        newest.steps_us
+    );
+    assert_eq!(window_timers(&w), 0);
+}
+
+/// 06 S202, S203: with the path observer taken away (the Binding Flow Editor closed) an axis
+/// moving fast builds no record; with only the Trace tab's Path row selected for it, one per
+/// Path row window (01 S148), never one for each move. A guard: it passes on 57bf3de75 too.
+#[test]
+fn with_the_editor_closed_no_record_is_built_beyond_the_rate() {
+    let Watched {
+        w,
+        host,
+        watch,
+        own,
+        id,
+    } = watched_axis();
+    own.remove(id);
+    let before = records_built();
+    let value = move_axis(&w, &host, 0.0, 20);
+    assert_eq!(
+        records_built(),
+        before,
+        "a record was built with no observer"
+    );
+    // The Path row, at its own rate of 10 a second, with axis 1 selected.
+    let tracer = Tracer::new(Arc::new(host.clock.clone()), None);
+    let device = trace::parse_uuid(OWN).unwrap();
+    tracer.set_tick(device, trace::Kind::Axis, 1, true);
+    tracer.set_enabled(true);
+    tracer.set_row(Row::Path, true);
+    let tap = TraceTap::default();
+    tap.set_tracer(tracer);
+    lock(&w).set_trace_tap(tap);
+    let before = records_built();
+    let _ = move_axis(&w, &host, value, 19);
+    assert_eq!(
+        records_built(),
+        before + 1,
+        "the Path row built beyond its rate"
+    );
+    host.clock.step(Duration::from_millis(500));
+    host.fire_due();
+    assert_eq!(records_built(), before + 1);
+    assert!(watch.records().is_empty());
     assert_eq!(window_timers(&w), 0);
 }

@@ -40,9 +40,9 @@ pub trait RunObserver: Send + Sync {
         false
     }
     /// Records a second at most for an axis, read for every axis event by an observer that
-    /// wants paths (06 S203: the live layer gives Trace's axis rate). The wiring builds this
-    /// observer no record inside the rate window, and one for the last value when the window
-    /// ends; a button or hat event is never held back. None: every axis event.
+    /// wants paths (06 S203: the live layer gives Trace's axis rate). Inside the rate window the
+    /// wiring builds each event's record and keeps only the newest, which this observer gets
+    /// when the window ends; a button or hat event is never held back. None: every axis event.
     fn axis_rate(&self) -> Option<f64> {
         None
     }

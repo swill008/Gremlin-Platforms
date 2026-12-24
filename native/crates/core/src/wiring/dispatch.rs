@@ -13,7 +13,7 @@ use super::callbacks::{plain_texts, CallbackKind, MonitorBinding};
 use super::context::{ActionContext, ModeChange};
 use super::modes::Mode;
 use super::observe::RunObserver;
-use super::path_record::{self, control_text, raw_of, PathBuilder};
+use super::path_record::{self, PathBuilder, PathRecord};
 use super::runtime::Dispatch;
 use super::state::{ControlId, InputState};
 use super::MAX_HOPS;
@@ -306,8 +306,8 @@ impl Dispatch {
         let before = std::mem::replace(&mut self.recording, path.is_some());
         self.run_callbacks(outputs, &event, &natives, path.as_mut().map(|(b, _)| b));
         self.recording = before;
-        if let Some((builder, skip)) = path {
-            self.path_end(builder, &event, &skip);
+        if let Some((builder, held)) = path {
+            self.path_end(builder, &event, &held);
         }
         if traced.is_some() {
             trace::end_input();
@@ -315,9 +315,12 @@ impl Dispatch {
     }
 
     /// A reason record for this input: while the Path row and the control are selected (axes
-    /// at the axis rate limit), or while an observer wants every record; with the observers an
-    /// axis event is inside the rate window of (06 S203: they get no record of it now, and the
-    /// last value when the window ends).
+    /// at the axis rate limit), or while an observer wants every record. With the observers an
+    /// axis event is inside the rate window of (`held`), the record is built too but kept as
+    /// that window's newest, and given to them when the window ends (06 S203), so the last one
+    /// carries the values each box passed on and its time (16 S110, S112). With no observer
+    /// that wants records (the Binding Flow Editor closed, S202) nothing changes: only the Path
+    /// row's own rate check.
     pub(super) fn path_begin(
         &mut self,
         traced: Option<(trace::DeviceKey, trace::Kind, u32)>,
@@ -329,64 +332,54 @@ impl Dispatch {
         if !line && !wanted {
             return None;
         }
-        let mut skip = Vec::new();
-        let mut any = false;
-        // Each window that now holds its first pending event, and the time left in it: its end
-        // gets one Run timer, so the last value is sent even if nothing else runs (06 S203).
+        let mut held = Vec::new();
+        // Each window that now holds its first event, and the time left in it: its end gets one
+        // Run timer, so the newest record is sent even if nothing else runs (06 S203).
         let mut arm: Vec<(WindowKey, Duration)> = Vec::new();
-        if wanted {
-            match (event.event_type, event.identifier) {
-                (InputType::JoystickAxis, InputId::Index(axis)) => {
-                    let now = self.run_scope.clock().monotonic();
-                    let windows = &mut self.axis_windows;
-                    self.observers.get().each(|o| {
-                        if !o.wants_path() {
-                            return;
+        if let (true, InputType::JoystickAxis, InputId::Index(axis)) =
+            (wanted, event.event_type, event.identifier)
+        {
+            let now = self.run_scope.clock().monotonic();
+            let windows = &mut self.axis_windows;
+            self.observers.get().each(|o| {
+                let Some(rate) = o.axis_rate().filter(|_| o.wants_path()) else {
+                    return;
+                };
+                let key = (observer_key(o), event.device_guid.clone(), axis);
+                let window = windows.entry(key.clone()).or_insert(AxisWindow {
+                    last: None,
+                    every: interval(rate),
+                    held: false,
+                    newest: None,
+                    end: None,
+                });
+                window.every = interval(rate);
+                match window.last {
+                    Some(last) if now.saturating_sub(last) < window.every => {
+                        // Its end is armed already when an event was held: this event's
+                        // record replaces that one's.
+                        if !std::mem::replace(&mut window.held, true) {
+                            arm.push((key, window.every - now.saturating_sub(last)));
                         }
-                        let Some(rate) = o.axis_rate() else {
-                            any = true;
-                            return;
-                        };
-                        let key = (observer_key(o), event.device_guid.clone(), axis);
-                        let window = windows.entry(key.clone()).or_insert(AxisWindow {
-                            last: None,
-                            every: interval(rate),
-                            pending: None,
-                            end: None,
-                        });
-                        window.every = interval(rate);
-                        match window.last {
-                            Some(last) if now.saturating_sub(last) < window.every => {
-                                // Its end is armed already when a value was pending: this
-                                // value replaces that one.
-                                if window.pending.replace(event.clone()).is_none() {
-                                    arm.push((key, window.every - now.saturating_sub(last)));
-                                }
-                                skip.push(observer_key(o));
-                            }
-                            _ => {
-                                // A new window. The last one's end goes with it: its timer may
-                                // be due and not run yet, as this event was handled first.
-                                if let Some(end) = window.end.take() {
-                                    end.cancel();
-                                }
-                                window.last = Some(now);
-                                window.pending = None;
-                                any = true;
-                            }
+                        held.push(observer_key(o));
+                    }
+                    _ => {
+                        // A new window. The last one's end goes with it: its timer may be due
+                        // and not run yet, as this event was handled first.
+                        if let Some(end) = window.end.take() {
+                            end.cancel();
                         }
-                    });
+                        window.last = Some(now);
+                        window.held = false;
+                        window.newest = None;
+                    }
                 }
-                _ => any = true,
-            }
+            });
         }
         for (key, left) in arm {
             self.arm_axis_window(key, left);
         }
-        if !line && !any {
-            return None;
-        }
-        Some((PathBuilder::new(self.run_scope.clock(), line), skip))
+        Some((PathBuilder::new(self.run_scope.clock(), line), held))
     }
 
     /// The record of a Wait box's later send (06 S196), when one is wanted: its event's PATH
@@ -427,19 +420,35 @@ impl Dispatch {
         }
     }
 
-    /// The record built: its PATH line (when the row asked for it), then the observers but
-    /// those it is inside the rate window of (`skip`).
-    pub(in crate::wiring) fn path_end(&self, builder: PathBuilder, event: &Event, skip: &[usize]) {
+    /// The record built: its PATH line (when the row asked for it), then the observers. Those
+    /// it is inside the axis rate window of (`held`) get it when the window ends, unless a
+    /// newer event's record replaces it first (06 S203).
+    pub(in crate::wiring) fn path_end(
+        &mut self,
+        builder: PathBuilder,
+        event: &Event,
+        held: &[usize],
+    ) {
         let line = builder.line();
         let record = builder.finish(self, event);
         if line {
             path_record::write_line(&self.trace_tap.tracer(), &record);
         }
         self.observers.get().each(|o| {
-            if !skip.contains(&observer_key(o)) {
+            if !held.contains(&observer_key(o)) {
                 o.path(&record);
             }
         });
+        let InputId::Index(axis) = event.identifier else {
+            return;
+        };
+        for &observer in held {
+            let key = (observer, event.device_guid.clone(), axis);
+            // A window that a later event started anew meanwhile sent a newer record already.
+            if let Some(window) = self.axis_windows.get_mut(&key).filter(|w| w.held) {
+                window.newest = Some(record.clone());
+            }
+        }
     }
 
     /// The one Run timer for the end of the axis rate window `key`, `left` from now (06 S203).
@@ -456,8 +465,8 @@ impl Dispatch {
     }
 
     /// The end of a path observer's axis rate window (06 S203), from its Run timer on the
-    /// input thread: an axis that moved inside it, and not since, gets one record of its last
-    /// value, made running nothing, and the next window starts now.
+    /// input thread: an axis that moved inside it, and not since, gets the record its newest
+    /// move built when it ran (16 S110, S112), and the next window starts now.
     fn flush_axis_window(&mut self, key: &WindowKey) {
         let now = self.run_scope.clock().monotonic();
         let Some(window) = self.axis_windows.get_mut(key) else {
@@ -469,15 +478,11 @@ impl Dispatch {
             return;
         }
         window.end = None;
-        let Some(event) = window.pending.take() else {
+        window.held = false;
+        let Some(record) = window.newest.take() else {
             return;
         };
         window.last = Some(now);
-        let control = control_text(event.event_type, event.identifier);
-        let Ok(record) = self.explain(&event.device_guid, &control, Some(raw_of(event.value)))
-        else {
-            return;
-        };
         self.observers.get().each(|o| {
             if observer_key(o) == key.0 {
                 o.path(&record);
@@ -689,9 +694,12 @@ pub(super) struct AxisWindow {
     /// When it last got a record of this axis.
     last: Option<Duration>,
     every: Duration,
-    /// The last event inside the window, not yet given.
-    pending: Option<Event>,
-    /// The Run timer for the window's end, set while an event is pending: one for each window,
+    /// An event inside the window is held for its end (its record is built as it runs).
+    held: bool,
+    /// The record of the newest event held, not yet given: a real run's, with each box's
+    /// values and times (16 S110, S112).
+    newest: Option<PathRecord>,
+    /// The Run timer for the window's end, set while an event is held: one for each window,
     /// however many events come inside it.
     end: Option<ActionTimer>,
 }
