@@ -3530,3 +3530,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | LIVEFIX round 1 + CHECK | agent fix + check | 20-25 min | 14 min + 6 min | 07:27-07:48 |
 | 2026-12-24 | Compile check of pf/trial2 800314790 (fmt + 4 clippy, pf-text, a new worktree path) | lead compile check | 8 min | 7.5 min | 08:03-08:10 |
 | 2026-12-24 | Trial build 6 (release, warm j3, pf/trial2 e4d511223) | lead build | 3-6 min | 5 min | 08:13-08:18 |
+| 2026-12-24 | Dry run 6 on a copy of the user's data (trial build 6; waited for a quiet minute, run 11 s, compare 2 s) | lead dry run | 5-10 min | 1 min after the wait (08:18 build end -> 08:19:53) | 08:18-08:20 |
