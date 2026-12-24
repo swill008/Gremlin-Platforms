@@ -37,3 +37,6 @@ Asked in the chat by pc-lead. Answers in the user's words, with the clock.
 9. (asked ~15:46) Without bands, how is a binding's mode shown? a) (recommended) a small mode-name tag on each control
    box when the profile has more than one mode; b) a colour per mode with a key. OPEN.
 (Chat numbering: these were asked as questions 7 and 8; item 59's wording question is queued as the next number.)
+APPROVED ~15:48: "approved as recommended" = the no-bands plan above as written, question 8 (chat 7) a) top left,
+new rows go down below the lowest item from the left edge; question 9 (chat 8) a) a mode-name tag on each control box
+when the profile has more than one mode. Questions 4, 5 and item 59's wording stay open (approval scope).
