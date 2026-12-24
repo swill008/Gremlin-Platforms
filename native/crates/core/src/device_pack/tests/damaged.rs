@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The damaged-file study's device file faults (findings/q3b-damaged-files.md P1, the JSON
+//! nesting limit, the picture's reason, `btn:N` names), each from its smallest file
+//! (testdata/q3b_p*.gmap).
+use super::*;
+
+const P0: &[u8] = include_bytes!("../testdata/q3b_p0_one_box_control.gmap");
+const P1: &[u8] = include_bytes!("../testdata/q3b_p1_two_boxes_one_id.gmap");
+
+/// The study's file imported as Right stick, its Default mode, into an empty profile.
+fn import(file: &[u8], profile: &mut ProfileModel) -> ApplyOutcome {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    imp.apply_zip(
+        file,
+        "Right stick",
+        &selection(&["wire:Default"]),
+        Some(profile),
+        false,
+        RIGHT,
+    )
+}
+
+/// The vJoy numbers of the profile's Map to vJoy boxes, in library order, with whether a lane
+/// holds each (a box nothing reaches).
+fn vjoy_boxes(profile: &ProfileModel) -> Vec<(String, bool)> {
+    profile
+        .library()
+        .iter()
+        .filter(|a| a.attribute("type") == Some("map-to-vjoy"))
+        .map(|a| {
+            let number = a
+                .elements()
+                .find(|p| {
+                    p.child("name").and_then(Element::text).as_deref() == Some("vjoy-device-id")
+                })
+                .and_then(|p| p.child("value"))
+                .and_then(Element::text)
+                .unwrap_or_default();
+            (number, a.child("lane").is_some())
+        })
+        .collect()
+}
+
+/// P1 (the lead: "the same fresh-id rule as W1, and the import report names the box it kept
+/// ('2 actions from the file; 1 had the same id as another and was given a new one:
+/// <name>')"): two boxes with one id in the file are both imported; the first keeps the id (the
+/// binding reaches it), the second gets a new one and is kept as a box nothing reaches, in the
+/// mode's lane, and the report names it. Old code: the second replaced the first and nothing
+/// said so.
+#[test]
+fn two_boxes_with_one_id_are_both_imported_and_the_report_names_the_one_given_a_new_id() {
+    let mut profile = empty_profile();
+    let out = import(P1, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    assert!(
+        out.report.contains(
+            "2 actions from the file; 1 had the same id as another and was given a new one: Map \
+             to vJoy."
+        ),
+        "{}",
+        out.report
+    );
+    assert_eq!(
+        vjoy_boxes(&profile),
+        [("2".to_owned(), false), ("3".to_owned(), true)]
+    );
+    let start = &profile.inputs().next().unwrap().bindings[0];
+    let reached = crate::flow::FlowGraph::of(profile.document()).reach(&[start.id.as_str()]);
+    assert_eq!(reached.len(), 1);
+    let first = profile
+        .library()
+        .iter()
+        .find(|a| a.child("lane").is_none())
+        .unwrap();
+    assert_eq!(first.attribute("id"), Some(reached[0].as_str()));
+    // A Save keeps both, and the file opens again with no warning.
+    let saved = String::from_utf8(saved_bytes(&mut profile)).unwrap();
+    let again = load_profile(saved.as_bytes(), counter().1);
+    assert_eq!(vjoy_boxes(&again).len(), 2);
+    assert!(
+        again.load_warnings().is_empty(),
+        "{:?}",
+        again.load_warnings()
+    );
+    // The control: one box, no such line.
+    let mut profile = empty_profile();
+    let out = import(P0, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    assert!(!out.report.contains("had the same id"), "{}", out.report);
+    assert_eq!(vjoy_boxes(&profile).len(), 1);
+}

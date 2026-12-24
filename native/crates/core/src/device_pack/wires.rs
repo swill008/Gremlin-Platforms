@@ -91,23 +91,28 @@ impl<'a> PackImport<'a> {
             .flatten()
         {
             let text = py_str(block);
-            let Ok(node) = parse_element(&text) else {
+            let Ok(mut node) = parse_element(&text) else {
                 continue;
             };
             if let Some(aid) = node.attribute("id").filter(|a| !a.is_empty()) {
-                let key = id_key(aid);
-                match at.get(&key) {
-                    Some(n) => by_id[*n].1 = text,
-                    None => {
-                        at.insert(key.clone(), by_id.len());
-                        by_id.push((key, text));
-                    }
+                plan.file_boxes += 1;
+                let mut key = id_key(aid);
+                let mut text = text;
+                if at.contains_key(&key) {
+                    // P1: a later box with a box's id is kept, under a fresh id.
+                    key = fresh_box_id(&mut node);
+                    text = et_tostring(&node);
+                    plan.fresh_boxes.push((key.clone(), box_name(&node)));
                 }
+                at.insert(key.clone(), by_id.len());
+                by_id.push((key, text));
             }
         }
         // The boxes the inputs reach, through the one list of ids (RF-5).
         let mut reach: HashSet<String> = HashSet::new();
         let mut pending: Vec<String> = plan.inputs.iter().flat_map(|b| ids_in(b)).collect();
+        // A box given a fresh id is reached by nothing: it is kept, with what it reaches (P1).
+        pending.extend(plan.fresh_boxes.iter().map(|(key, _)| key.clone()));
         while let Some(aid) = pending.pop() {
             if reach.contains(&aid) {
                 continue;
@@ -245,6 +250,7 @@ impl<'a> PackImport<'a> {
             return not_done("The actions weren't imported because this device has no device id.");
         };
         let (plan, tree) = match_modes(profile, plan, tree);
+        let plan = lane_fresh_boxes(plan);
         let mut undo = WiresUndo {
             uid,
             ..WiresUndo::default()
@@ -428,6 +434,7 @@ impl<'a> PackImport<'a> {
             let noun = if count == 1 { "action" } else { "actions" };
             notes.push(format!("{mode}: {count} {noun} from the file."));
         }
+        notes.extend(fresh_boxes_line(plan));
         notes.extend(later);
         if !plan.left_out.is_empty() {
             notes.push(format!(
@@ -718,4 +725,84 @@ pub(super) fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<
         }
     }
     Ok(())
+}
+
+// ---- P1: boxes with one id ---------------------------------------------------------
+
+/// P1 (the lead: "the same fresh-id rule as W1"): a box with the id of a box before it in the
+/// file is given a fresh id, so both are kept (the first keeps the id; what reaches it reaches
+/// that one). W1's one owner ([`crate::flow::fresh_duplicate_ids`]) leaves two boxes with one
+/// id to each way in, so this is the import's. Returns the fresh id as [`id_key`] gives it.
+fn fresh_box_id(action: &mut Element) -> String {
+    let fresh = crate::profile_model::random_uuid();
+    action.set_attribute("id", &fresh);
+    id_key(&fresh)
+}
+
+/// A box's name in the import's report: its own label, else its kind's shown name.
+fn box_name(action: &Element) -> String {
+    let own = crate::usages::actions::action_label(action);
+    if own.is_empty() {
+        crate::usages::actions::label_of(action)
+    } else {
+        own
+    }
+}
+
+/// The plan with each box [`fresh_box_id`] moved kept as a box nothing reaches, like the
+/// converter's (16 S316) and W1's F4: in the lane of the plan's first mode (as the profile names
+/// it, after `match_modes`), with no binding, so a Save writes it (04 S14).
+pub(super) fn lane_fresh_boxes(mut plan: Plan) -> Plan {
+    let Some(mode) = plan.modes.first().cloned() else {
+        return plan;
+    };
+    if plan.fresh_boxes.is_empty() {
+        return plan;
+    }
+    let fresh: HashSet<&str> = plan.fresh_boxes.iter().map(|(k, _)| k.as_str()).collect();
+    let actions = plan
+        .actions
+        .iter()
+        .map(|block| match parse_element(block) {
+            Ok(mut node)
+                if node
+                    .attribute("id")
+                    .is_some_and(|id| fresh.contains(id_key(id).as_str())) =>
+            {
+                crate::flow::set_lane(
+                    &mut node,
+                    Some(crate::flow::Lane {
+                        mode: mode.clone(),
+                        binding: None,
+                    }),
+                );
+                et_tostring(&node)
+            }
+            _ => block.clone(),
+        })
+        .collect();
+    plan.actions = actions;
+    plan
+}
+
+/// The report's line for the boxes [`fresh_box_id`] moved (the lead's words): "2 actions from
+/// the file; 1 had the same id as another and was given a new one: Map to vJoy."; with more
+/// than one, "N actions from the file; M had the same id as others and were given new ones:
+/// A, B.". None when there were none.
+fn fresh_boxes_line(plan: &Plan) -> Option<String> {
+    let names: Vec<&str> = plan.fresh_boxes.iter().map(|(_, n)| n.as_str()).collect();
+    let all = plan.file_boxes;
+    match names.len() {
+        0 => None,
+        1 => Some(format!(
+            "{all} actions from the file; 1 had the same id as another and was given a new one: \
+             {}.",
+            names[0]
+        )),
+        n => Some(format!(
+            "{all} actions from the file; {n} had the same id as others and were given new ones: \
+             {}.",
+            names.join(", ")
+        )),
+    }
 }

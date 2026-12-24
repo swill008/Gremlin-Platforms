@@ -711,6 +711,7 @@ const ALL_ITEMS: [&str; 13] = [
 ];
 
 mod connections;
+mod damaged;
 mod flow_import;
 mod golden;
 mod import_core_fixes;
