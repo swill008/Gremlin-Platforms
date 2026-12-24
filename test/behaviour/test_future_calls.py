@@ -461,6 +461,23 @@ def test_window_open_takes_a_page_id_and_shows_the_page(program: Program) -> Non
         program.call("window.close_all")
 
 
+def test_window_open_finds_a_device_page_by_the_devices_id_or_its_shown_name(
+    program: Program,
+) -> None:
+    # 13 S124, S143: a device is named by its key (the guid, as bindings.list and
+    # the Binding Flow Editor's open take it) or its shown name without case. Fails
+    # on the old code: open_ids.js matched the shown name only, so the guid
+    # answered not_ready "isn't showing; it can't be shown now".
+    try:
+        for device in (STICK_ID, STICK_ID.upper(), STICK.lower()):
+            answer = program.call(
+                "window.open", id="page.deviceBindings", args={"device": device}
+            )
+            assert answer == {"opened": "page.deviceBindings", "kind": "page"}, device
+    finally:
+        program.call("window.close_all")
+
+
 def test_window_open_refuses_an_unknown_id_naming_both_lists(program: Program) -> None:
     text = _refused(program, "not_found", "window.open", id="no.such.page")
     ids = program.call("commands")["open_ids"]

@@ -23,13 +23,20 @@ function _onTab(tab) {
     return !!uiState && uiState.currentRoom === "configuration" && uiState.currentTab === tab
 }
 
-// A device's card by its shown name, among the source cards or the destination cards.
-function _deviceCard(direction, name) {
+// A device's card among the source cards or the destination cards, by its id (guid, any case,
+// braces or not) or its shown name without case (13 S124: the key first, then the name), as
+// bindings.list and the Binding Flow Editor's open take the device.
+function _deviceCard(direction, device) {
     var list = _mainDevices.deviceStepList(direction)
-    var want = String(name || "").toLowerCase()
+    var guid = _mainDevices.plainGuid(device)
     for (var i = 0; i < list.length; ++i) {
-        if (String(list[i].label).toLowerCase() === want)
+        if (guid.length && _mainDevices.plainGuid(list[i].card.guid) === guid)
             return list[i].card
+    }
+    var want = String(device || "").toLowerCase()
+    for (var j = 0; j < list.length; ++j) {
+        if (String(list[j].label).toLowerCase() === want)
+            return list[j].card
     }
     return null
 }
