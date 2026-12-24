@@ -19,7 +19,7 @@ use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner, OscFilesOwner};
 use gremlin_core::wiring::KeyService;
 
-use crate::editor_world::{EditorSources, LaterFn, QtEditorUi, SoundKeeper};
+use crate::editor_world::{EditorSources, SoundKeeper};
 use crate::editor_worlds::claims::{AppOutputClaims, EngineClaims};
 use crate::editor_worlds::condition_world::InputNamesPort;
 use crate::editor_worlds::creation::AppCreation;
@@ -50,15 +50,6 @@ pub(crate) struct EditorInstallParts<'a> {
 
 /// What [`install_program`] keeps for [`close`].
 static INSTALLED: Mutex<Option<InstalledEditors>> = Mutex::new(None);
-
-/// `QTimer.singleShot(0, ...)` then the signal's emit. No editor asks for one now (a box draft
-/// has no input row to redraw, so `inputItemChanged` is gone, 05 S21): a name that arrives is
-/// logged.
-fn later(_hub: Arc<dyn NoticeHub>) -> LaterFn {
-    Arc::new(move |name, _arg| {
-        ::log::error!(target: "system", "An editor asked for the unknown signal '{name}'");
-    })
-}
 
 /// `tts.TTSManager().speech_available()` for the editors' warnings: asked of the speech host
 /// each time (it caches its first answer).
@@ -141,9 +132,6 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
         facts: engine.program_facts(),
         keys: Arc::new(KeyService::new(Arc::clone(&owners.key_layout))),
         logical: Arc::clone(&owners.logical),
-        ui: Arc::new(QtEditorUi {
-            later: later(Arc::clone(&notices)),
-        }),
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
         speech: speech_source(engine.host()),
         plugins_dir,

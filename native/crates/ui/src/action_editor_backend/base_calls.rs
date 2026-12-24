@@ -355,11 +355,4 @@ impl RustEditorBackend {
         self.port.send(Notice::Plain(topic));
         Ok(())
     }
-
-    /// The notice `name(arg)` once the current slot has returned.
-    pub fn later(&self, handle: Handle, name: &str, arg: i64) {
-        if self.notices_reach(handle) {
-            self.world.later(name, arg);
-        }
-    }
 }

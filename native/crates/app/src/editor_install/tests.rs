@@ -94,12 +94,6 @@ fn the_real_qt_objects_hold_an_identifier_the_editors_wrote() {
 const ACTIONS_ALL: &str = include_str!("../../../../../test/golden_files/profile/actions_all.xml");
 const TTS_ACTION: &str = "2b6fb713-54d1-50b8-bdf0-da0c0b102b32";
 
-struct NoUi;
-
-impl crate::editor_world::EditorUi for NoUi {
-    fn later(&self, _: &str, _: i64) {}
-}
-
 /// The editors' warning of the library's Text to Speech action, with the speech answer the
 /// given host gives (what `install_program` wires through [`speech_source`]).
 fn tts_warnings(host: Host) -> Vec<serde_json::Value> {
@@ -116,7 +110,6 @@ fn tts_warnings(host: Host) -> Vec<serde_json::Value> {
         facts: engine.program_facts(),
         keys: Arc::new(KeyService::new(Arc::clone(&kit.owners.key_layout))),
         logical: Arc::clone(&kit.owners.logical),
-        ui: Arc::new(NoUi),
         claims: Arc::new(AppOutputClaims::new(Arc::new(EngineClaims::new(engine)))),
         speech: speech_source(host),
         plugins_dir: kit.dir.join("action_plugins"),

@@ -43,8 +43,6 @@ pub enum Effect {
     Trace(&'static str, String),
     /// A program-wide signal other than `actionsChanged` (`signal.reloadCurrentInputItem`).
     Program(&'static str),
-    /// A signal emitted after the slot returns (`QTimer.singleShot(0)`): name, argument.
-    Later(&'static str, i64),
     /// A call into a backend the model uses (`library.release`, `binding.sync_data`): its
     /// name, then its argument as text.
     Backend(&'static str, String),
@@ -63,7 +61,6 @@ impl Effect {
             Effect::EditNoted => "edit_noted".to_owned(),
             Effect::Trace(control, text) => format!("trace:{control}:{text}"),
             Effect::Program(name) => format!("program:{name}"),
-            Effect::Later(name, arg) => format!("later:{name}:{arg}"),
             Effect::Backend(name, arg) => format!("backend:{name}:{arg}"),
             Effect::Log(level, text) => format!("log:{level}:{text}"),
         }

@@ -119,10 +119,6 @@ impl EditorWorld for FakeWorld {
         *self.trace_on.lock().unwrap()
     }
 
-    fn later(&self, name: &str, arg: i64) {
-        self.port.note(format!("later:{name}[{arg}]"));
-    }
-
     fn keep_sound(&self, device: &str, source: &std::path::Path) -> Result<String, String> {
         self.port
             .note(format!("keep_sound:{device}|{}", source.display()));
@@ -251,10 +247,6 @@ pub(crate) fn golden_call(
         "program" => backend
             .program_notice(handle, arg_str(&args, 0)?)
             .map(|()| json!(true)),
-        "later" => {
-            backend.later(handle, arg_str(&args, 0)?, arg_i64(&args, 1)?);
-            Ok(Value::Null)
-        }
         "xboxTarget" => on(backend, handle, |cx| {
             Ok(json!(cx.backend.xbox()?.target(cx)?))
         }),

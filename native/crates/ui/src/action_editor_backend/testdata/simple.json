@@ -1687,33 +1687,6 @@
       }
      },
      "box": "0cc10f87-1b31-5ea8-b192-176a1a13b743"
-    },
-    {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#1",
-     "name": "later",
-     "args": [
-      "inputItemChanged",
-      5
-     ],
-     "answer": null,
-     "log": [],
-     "props": {
-      "0cc10f87-1b31-5ea8-b192-176a1a13b743": {
-       "description": [
-        "string",
-        "Edited <text> & more"
-       ],
-       "action-label": [
-        "string",
-        "New & <label>"
-       ],
-       "activation-mode": [
-        "activation-mode",
-        "press"
-       ]
-      }
-     },
-     "box": "0cc10f87-1b31-5ea8-b192-176a1a13b743"
     }
    ]
   },
