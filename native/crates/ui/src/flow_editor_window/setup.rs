@@ -1,0 +1,419 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Setup panel (16 S62, S63; 13 S169): the tree of every device with its controls, the
+//! Keyboard's bound keys (USER 11 a), the Logical Device, the modes and the outputs, with the
+//! filters **All**, **Bound** and **Not bound** and the Find box; and the one reading of a
+//! control's text (R5): `"<InputType::name()> <profile file id>"`, a key's id `extended << 8 |
+//! scan code`, the device its `normalize_uuid` guid.
+
+use std::collections::HashSet;
+
+use gremlin_core::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::InputType;
+use gremlin_core::health::Facts;
+use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
+use gremlin_core::profile_xml::Profile;
+use gremlin_core::pytext;
+use gremlin_core::references::{input_label, input_to_ui_string, IdKey};
+use serde_json::{json, Value};
+
+use crate::backends::flow_editor::{SetupControl, SetupSource};
+
+/// The Setup tree's filters (13 S169: `all`, `bound`, `notBound`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Filter {
+    #[default]
+    All,
+    Bound,
+    NotBound,
+}
+
+impl Filter {
+    pub fn named(name: &str) -> Option<Self> {
+        match name {
+            "all" => Some(Self::All),
+            "bound" => Some(Self::Bound),
+            "notBound" => Some(Self::NotBound),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Bound => "bound",
+            Self::NotBound => "notBound",
+        }
+    }
+}
+
+/// What the Setup panel shows.
+#[derive(Clone, Debug, Default)]
+pub struct SetupState {
+    pub filter: Filter,
+    pub find: String,
+    /// The selected row's id.
+    pub selected: String,
+}
+
+/// R5: a control's text read back: its type and its profile file id.
+pub fn parse_control(text: &str) -> Option<(InputType, i64)> {
+    let (word, id) = text.trim().rsplit_once(' ')?;
+    let kind = InputType::from_name(word.trim()).ok()?;
+    if kind == InputType::Invalid {
+        return None;
+    }
+    Some((kind, id.trim().parse().ok()?))
+}
+
+/// R5: a control's text.
+pub fn control_text(kind: InputType, id: i64) -> String {
+    format!("{} {id}", kind.name())
+}
+
+/// A control as it is shown, by the one rule the forms use (`EditorWorld::input_label`, the
+/// lead's choice, 21:59): `references::input_label` ("Button 3", "X Axis", a key's name), for
+/// the Setup tree, the status bar, the titles, Fits and `show_control`'s match by name alike;
+/// "Key 30" for a key the keyboard layout has no name for. `device` is not part of the rule.
+pub fn control_label(facts: &dyn Facts, _device: &str, kind: InputType, id: i64) -> String {
+    let key = if kind == InputType::Keyboard {
+        IdKey::Key(id & 0xFF, (id >> 8) & 1 == 1)
+    } else {
+        IdKey::Num(id)
+    };
+    match input_to_ui_string(facts, kind, &key) {
+        Some(label) => label,
+        None if kind == InputType::Keyboard => format!("Key {id}"),
+        None => input_label(facts, kind, &key),
+    }
+}
+
+/// A device's shown name by the one rule (02 S151); the Keyboard and the Logical Device by
+/// their own names.
+pub fn device_name(facts: &dyn Facts, guid: &str, held: &str) -> String {
+    let guid = normalize_uuid(guid);
+    if guid == UUID_KEYBOARD {
+        return "Keyboard".to_owned();
+    }
+    if guid == UUID_LOGICAL_DEVICE {
+        return "Logical Device".to_owned();
+    }
+    let name = facts.device_name(&guid, held);
+    if !name.trim().is_empty() {
+        name
+    } else if !held.trim().is_empty() {
+        held.to_owned()
+    } else {
+        guid
+    }
+}
+
+/// The name the profile keeps for a device ("" when none).
+pub fn held_name(profile: &Profile, guid: &str) -> String {
+    let guid = normalize_uuid(guid);
+    profile
+        .devices
+        .iter()
+        .find(|d| normalize_uuid(&d.device_id) == guid)
+        .map(|d| d.device_name.clone())
+        .unwrap_or_default()
+}
+
+/// The controls of the profile that have a binding: (device, control text).
+pub fn bound_controls(profile: &Profile) -> HashSet<(String, String)> {
+    profile
+        .inputs
+        .iter()
+        .filter(|input| !input.bindings.is_empty())
+        .filter_map(|input| {
+            let kind = InputType::from_name(&input.input_type).ok()?;
+            let id = input.input_id.trim().parse().ok()?;
+            Some((normalize_uuid(&input.device_id), control_text(kind, id)))
+        })
+        .collect()
+}
+
+/// One device's controls as the tree lists them.
+pub struct TreeDevice {
+    pub guid: String,
+    pub name: String,
+    pub plugged: bool,
+    pub controls: Vec<SetupControl>,
+    /// The Keyboard: only its bound keys are listed, and never as not bound.
+    pub keyboard: bool,
+}
+
+/// Every device of the tree: the program's devices, then the profile's devices that aren't
+/// plugged in (their bound controls), then the Keyboard's bound keys (USER 11 a).
+pub fn tree_devices(
+    source: &SetupSource,
+    model: &ProfileModel,
+    facts: &dyn Facts,
+) -> Vec<TreeDevice> {
+    let profile = model.document();
+    let mut out: Vec<TreeDevice> = source
+        .devices
+        .iter()
+        .map(|d| TreeDevice {
+            guid: normalize_uuid(&d.guid),
+            name: d.name.clone(),
+            plugged: d.plugged,
+            controls: d.controls.clone(),
+            keyboard: false,
+        })
+        .collect();
+    let mut keys = Vec::new();
+    for input in profile.inputs.iter().filter(|i| !i.bindings.is_empty()) {
+        let guid = normalize_uuid(&input.device_id);
+        let (Ok(kind), Ok(id)) = (
+            InputType::from_name(&input.input_type),
+            input.input_id.trim().parse::<i64>(),
+        ) else {
+            continue;
+        };
+        if guid == UUID_LOGICAL_DEVICE {
+            continue;
+        }
+        let control = SetupControl {
+            input_type: kind,
+            index: u32::try_from(id).unwrap_or(0),
+            label: control_label(facts, &guid, kind, id),
+        };
+        if guid == UUID_KEYBOARD {
+            if !keys.iter().any(|k: &SetupControl| k.index == control.index) {
+                keys.push(control);
+            }
+            continue;
+        }
+        let at = match out.iter().position(|d| d.guid == guid) {
+            Some(at) => at,
+            None => {
+                out.push(TreeDevice {
+                    name: device_name(facts, &guid, &held_name(profile, &guid)),
+                    guid,
+                    plugged: false,
+                    controls: Vec::new(),
+                    keyboard: false,
+                });
+                out.len() - 1
+            }
+        };
+        let device = &mut out[at];
+        if !device
+            .controls
+            .iter()
+            .any(|c| c.input_type == kind && c.index == control.index)
+        {
+            device.controls.push(control);
+        }
+    }
+    keys.sort_by_key(|k| k.index);
+    out.push(TreeDevice {
+        guid: UUID_KEYBOARD.to_owned(),
+        name: "Keyboard".to_owned(),
+        plugged: true,
+        controls: keys,
+        keyboard: true,
+    });
+    out
+}
+
+fn kind_word(kind: InputType) -> &'static str {
+    match kind {
+        InputType::JoystickAxis => "axis",
+        InputType::JoystickHat => "hat",
+        InputType::Keyboard => "key",
+        _ => "button",
+    }
+}
+
+/// The group a control is listed under, with the order of the groups.
+fn group_of(kind: InputType) -> (usize, &'static str) {
+    match kind {
+        InputType::JoystickAxis => (0, "Axes"),
+        InputType::JoystickButton => (1, "Buttons"),
+        InputType::JoystickHat => (2, "Hats"),
+        InputType::Keyboard => (3, "Keys"),
+        _ => (4, "Other"),
+    }
+}
+
+fn matches(find: &str, texts: &[&str]) -> bool {
+    let find = pytext::casefold(find.trim());
+    find.is_empty() || texts.iter().any(|t| pytext::casefold(t).contains(&find))
+}
+
+/// A device's (or the Logical Device's) groups of rows, after the filter and Find.
+fn groups(
+    state: &SetupState,
+    guid: &str,
+    device_name: &str,
+    controls: &[SetupControl],
+    keyboard: bool,
+    bound: &HashSet<(String, String)>,
+) -> Vec<Value> {
+    let mut rows: Vec<(usize, &'static str, Value)> = Vec::new();
+    for c in controls {
+        let control = control_text(c.input_type, i64::from(c.index));
+        let is_bound = keyboard || bound.contains(&(guid.to_owned(), control.clone()));
+        let shown = match state.filter {
+            Filter::All => true,
+            Filter::Bound => is_bound,
+            Filter::NotBound => !is_bound && !keyboard,
+        };
+        if !shown || !matches(&state.find, &[&c.label, &control, device_name]) {
+            continue;
+        }
+        let (order, title) = group_of(c.input_type);
+        rows.push((
+            order,
+            title,
+            json!({
+                "id": format!("{guid}/{control}"),
+                "device": guid,
+                "control": control,
+                "label": c.label,
+                "bound": is_bound,
+                "kind": kind_word(c.input_type),
+                "index": c.index,
+            }),
+        ));
+    }
+    rows.sort_by_key(|(order, _, row)| (*order, row["index"].as_u64().unwrap_or(0)));
+    let mut out: Vec<Value> = Vec::new();
+    let mut at = 0;
+    while at < rows.len() {
+        let title = rows[at].1;
+        let group: Vec<Value> = rows[at..]
+            .iter()
+            .take_while(|(_, t, _)| *t == title)
+            .map(|(_, _, row)| row.clone())
+            .collect();
+        at += group.len();
+        out.push(json!({"title": format!("{title} ({})", group.len()), "rows": group}));
+    }
+    out
+}
+
+/// `setup_json` (2.1).
+pub fn setup_json(
+    state: &SetupState,
+    source: &SetupSource,
+    model: &ProfileModel,
+    facts: &dyn Facts,
+) -> Value {
+    let profile = model.document();
+    let bound = bound_controls(profile);
+    let devices: Vec<Value> = tree_devices(source, model, facts)
+        .iter()
+        .filter_map(|d| {
+            let groups = groups(state, &d.guid, &d.name, &d.controls, d.keyboard, &bound);
+            (!groups.is_empty()).then(|| {
+                json!({
+                    "id": format!("{}/", d.guid),
+                    "device": d.guid,
+                    "name": d.name,
+                    "plugged": d.plugged,
+                    "groups": groups,
+                })
+            })
+        })
+        .collect();
+    let logical_name = "Logical Device";
+    let logical = json!({
+        "id": format!("{UUID_LOGICAL_DEVICE}/"),
+        "name": logical_name,
+        "groups": groups(state, UUID_LOGICAL_DEVICE, logical_name, &source.logical, false, &bound),
+    });
+    let modes: Vec<Value> = model
+        .mode_list()
+        .iter()
+        .filter(|m| matches(&state.find, &[&m.name]))
+        .map(|m| {
+            json!({
+                "id": format!("mode/{}", m.name),
+                "name": m.name,
+                "label": super::chart::lane_heading(model, &m.name),
+            })
+        })
+        .collect();
+    let outputs: Vec<Value> = source
+        .outputs
+        .iter()
+        .filter(|o| matches(&state.find, &[&o.name, &o.id]))
+        .map(|o| json!({"id": format!("output/{}", o.id), "name": o.name}))
+        .collect();
+    json!({
+        "filter": state.filter.name(),
+        "find": state.find,
+        "selected": state.selected,
+        "devices": devices,
+        "logical": logical,
+        "modes": modes,
+        "outputs": outputs,
+    })
+}
+
+/// What `show_control` found for a device and a control (R5's text or its shown name).
+pub enum Lookup {
+    One(String),
+    Missing(String),
+    Several(String),
+}
+
+/// `show_control`'s look-up (13 S124, S162): the control text when it names one control of
+/// the device, else the sentence and its code.
+pub fn find_control(
+    source: &SetupSource,
+    model: &ProfileModel,
+    facts: &dyn Facts,
+    device: &str,
+    control: &str,
+) -> Lookup {
+    let guid = normalize_uuid(device);
+    let devices = tree_devices(source, model, facts);
+    let found = devices.iter().find(|d| d.guid == guid);
+    let name = found.map_or_else(
+        || device_name(facts, &guid, &held_name(model.document(), &guid)),
+        |d| d.name.clone(),
+    );
+    let not_found = || Lookup::Missing(format!("No control {control} on {name}."));
+    if let Some((kind, id)) = parse_control(control) {
+        let text = control_text(kind, id);
+        let listed = found.is_some_and(|d| {
+            d.controls
+                .iter()
+                .any(|c| c.input_type == kind && i64::from(c.index) == id)
+        });
+        let logical = guid == UUID_LOGICAL_DEVICE;
+        // Every key can be shown (the tree lists only the bound ones, USER 11 a).
+        if listed || guid == UUID_KEYBOARD || logical {
+            return Lookup::One(text);
+        }
+        return not_found();
+    }
+    let Some(device) = found else {
+        return not_found();
+    };
+    let wanted = pytext::casefold(control.trim());
+    let named: Vec<&SetupControl> = device
+        .controls
+        .iter()
+        .filter(|c| pytext::casefold(c.label.trim()) == wanted)
+        .collect();
+    match named.as_slice() {
+        [] => not_found(),
+        [one] => Lookup::One(control_text(one.input_type, i64::from(one.index))),
+        several => {
+            let texts: Vec<String> = several
+                .iter()
+                .map(|c| control_text(c.input_type, i64::from(c.index)))
+                .collect();
+            Lookup::Several(format!(
+                "{} controls on {name} are called {control}: {}.",
+                several.len(),
+                texts.join(", ")
+            ))
+        }
+    }
+}

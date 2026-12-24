@@ -1,0 +1,717 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `FlowEditor`: the Binding Flow Editor's Qt object (3.10, 2.1; `FlowEditor {}` in
+//! `qml/WindowBindingFlowEditor.qml`, `import Gremlin.Backend`). A thin shell: every rule is
+//! [`crate::flow_editor_window::FlowEditor`]'s, the program is the installed
+//! [`crate::backends::flow_editor::FlowEditorEnv`].
+//!
+//! While the object lives it follows the program's notices (16 S87; 05 S29, S30) and has one
+//! Run observer added for the lights (06 S202); both are handed to this thread through
+//! `qt_thread().queue` and never wait for it. Dropping the object removes both and closes an
+//! open settings dialog as Cancel does.
+
+// cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
+// this file has no hand-written unsafe.
+#![allow(unsafe_code)]
+
+#[cxx_qt::bridge]
+pub mod qobject {
+    unsafe extern "C++" {
+        include!("cxx-qt-lib/qstring.h");
+        type QString = cxx_qt_lib::QString;
+    }
+
+    #[auto_cxx_name]
+    extern "RustQt" {
+        #[qobject]
+        #[qml_element]
+        #[qproperty(QString, title, READ = get_title, NOTIFY = changed)]
+        #[qproperty(QString, chart_json, READ = get_chart_json, NOTIFY = changed)]
+        #[qproperty(QString, selection_json, READ = get_selection_json, NOTIFY = changed)]
+        #[qproperty(QString, setup_json, READ = get_setup_json, NOTIFY = changed)]
+        #[qproperty(QString, library_json, READ = get_library_json, NOTIFY = changed)]
+        #[qproperty(QString, status_json, READ = get_status_json, NOTIFY = changed)]
+        #[qproperty(QString, lights_json, READ = get_lights_json, NOTIFY = lights_changed)]
+        #[qproperty(QString, found_json, READ = get_found_json, NOTIFY = found)]
+        #[qproperty(QString, refusal, READ = get_refusal, NOTIFY = changed)]
+        #[qproperty(bool, running, READ = get_running, NOTIFY = changed)]
+        #[qproperty(bool, paused, READ = get_paused, NOTIFY = changed)]
+        #[qproperty(bool, settings_open, READ = get_settings_open, NOTIFY = changed)]
+        #[qproperty(bool, can_undo, READ = get_can_undo, NOTIFY = changed)]
+        #[qproperty(bool, can_redo, READ = get_can_redo, NOTIFY = changed)]
+        #[qproperty(bool, follow_presses, READ = get_follow_presses, NOTIFY = changed)]
+        #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
+        #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
+        #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
+        type FlowEditor = super::FlowEditorRust;
+
+        fn get_title(self: &FlowEditor) -> QString;
+        fn get_chart_json(self: &FlowEditor) -> QString;
+        fn get_selection_json(self: &FlowEditor) -> QString;
+        fn get_setup_json(self: &FlowEditor) -> QString;
+        fn get_library_json(self: &FlowEditor) -> QString;
+        fn get_status_json(self: &FlowEditor) -> QString;
+        fn get_lights_json(self: &FlowEditor) -> QString;
+        fn get_found_json(self: &FlowEditor) -> QString;
+        fn get_refusal(self: &FlowEditor) -> QString;
+        fn get_running(self: &FlowEditor) -> bool;
+        fn get_paused(self: &FlowEditor) -> bool;
+        fn get_settings_open(self: &FlowEditor) -> bool;
+        fn get_can_undo(self: &FlowEditor) -> bool;
+        fn get_can_redo(self: &FlowEditor) -> bool;
+        fn get_follow_presses(self: &FlowEditor) -> bool;
+        fn get_undo_text(self: &FlowEditor) -> QString;
+        fn get_redo_text(self: &FlowEditor) -> QString;
+        fn get_zoom_percent(self: &FlowEditor) -> i32;
+
+        /// The chart, the selection, a panel, the status bar or the Undo state changed.
+        #[qsignal]
+        fn changed(self: Pin<&mut FlowEditor>);
+        /// The lights of the newest event (16 S107), or none after a stop (16 S113).
+        #[qsignal]
+        fn lights_changed(self: Pin<&mut FlowEditor>);
+        /// Press to find found a control (16 S105).
+        #[qsignal]
+        fn found(self: Pin<&mut FlowEditor>);
+        /// A settings dialog opens (or is raised, USER 4 a): `edit_box`'s answer.
+        #[qsignal]
+        fn open_settings(self: Pin<&mut FlowEditor>, json: QString);
+        /// The open settings dialog closed (OK, Cancel, a deleted mode).
+        #[qsignal]
+        fn close_settings(self: Pin<&mut FlowEditor>);
+
+        #[qinvokable]
+        fn show_control(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+            mode: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn show_everything(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn setup_filter(self: Pin<&mut FlowEditor>, filter: &QString, find: &QString) -> QString;
+        #[qinvokable]
+        fn setup_select(self: Pin<&mut FlowEditor>, row: &QString) -> QString;
+        #[qinvokable]
+        fn select_box(self: Pin<&mut FlowEditor>, id: &QString, add: bool) -> QString;
+        #[qinvokable]
+        fn select_connection(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn select_area(
+            self: Pin<&mut FlowEditor>,
+            x: i32,
+            y: i32,
+            width: i32,
+            height: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn select_all(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn select_none(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn box_named(self: &FlowEditor, name: &QString) -> QString;
+        #[qinvokable]
+        fn connect(
+            self: Pin<&mut FlowEditor>,
+            from: &QString,
+            point: &QString,
+            to: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn check_connection(
+            self: &FlowEditor,
+            from: &QString,
+            point: &QString,
+            to: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn delete_selection(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn delete_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn delete_connection(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn move_earlier(self: Pin<&mut FlowEditor>, connection: &QString) -> QString;
+        #[qinvokable]
+        fn move_later(self: Pin<&mut FlowEditor>, connection: &QString) -> QString;
+        #[qinvokable]
+        fn add_box(
+            self: Pin<&mut FlowEditor>,
+            kind: &QString,
+            x: i32,
+            y: i32,
+            after: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn duplicate_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn move_box(self: Pin<&mut FlowEditor>, id: &QString, x: i32, y: i32) -> QString;
+        #[qinvokable]
+        fn tidy_everything(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn tidy_selection(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn align(self: Pin<&mut FlowEditor>, how: &QString) -> QString;
+        #[qinvokable]
+        fn distribute(self: Pin<&mut FlowEditor>, how: &QString) -> QString;
+        #[qinvokable]
+        fn undo(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn redo(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn edit_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn box_ok(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
+        #[qinvokable]
+        fn box_cancel(self: Pin<&mut FlowEditor>, draft: i64) -> QString;
+        /// The control box dialog's binding model (CONTROLBOX's `new_binding`); null when the
+        /// open dialog is not the control box's.
+        #[qinvokable]
+        fn control_box_model(self: &FlowEditor) -> *mut QObject;
+        /// A settings dialog holds edits not applied yet (05 S26, the leave guard).
+        #[qinvokable]
+        fn settings_have_edits(self: &FlowEditor) -> bool;
+        #[qinvokable]
+        fn insert_menu(self: &FlowEditor, from: &QString, point: &QString) -> QString;
+        #[qinvokable]
+        fn library_filter(self: Pin<&mut FlowEditor>, find: &QString) -> QString;
+        #[qinvokable]
+        fn fits_toggle(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn insert_item(
+            self: Pin<&mut FlowEditor>,
+            name: &QString,
+            x: i32,
+            y: i32,
+            onto: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn check_insert(self: &FlowEditor, name: &QString, onto: &QString) -> QString;
+        #[qinvokable]
+        fn press_found(self: Pin<&mut FlowEditor>, device: &QString, control: &QString) -> QString;
+        #[qinvokable]
+        fn set_zoom(self: Pin<&mut FlowEditor>, percent: i32) -> QString;
+        #[qinvokable]
+        fn set_follow_presses(self: Pin<&mut FlowEditor>, on: bool) -> QString;
+        #[qinvokable]
+        fn panel_state(self: &FlowEditor, panel: &QString) -> QString;
+        #[qinvokable]
+        fn set_panel_state(self: Pin<&mut FlowEditor>, panel: &QString, json: &QString) -> QString;
+        #[qinvokable]
+        fn reset_panels(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn add_binding(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+            mode: &QString,
+            to: &QString,
+            kind: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn move_binding(self: Pin<&mut FlowEditor>, start: &QString, earlier: bool) -> QString;
+        #[qinvokable]
+        fn lane_title(self: &FlowEditor, mode: &QString, shown: i32) -> QString;
+        #[qinvokable]
+        fn gate_device(self: &FlowEditor, start: &QString) -> QString;
+    }
+
+    impl cxx_qt::Initialize for FlowEditor {}
+    impl cxx_qt::Threading for FlowEditor {}
+}
+
+use std::pin::Pin;
+use std::sync::Arc;
+
+use cxx_qt::{CxxQtType, Threading};
+use cxx_qt_lib::QString;
+use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
+use gremlin_core::profile_model::ItemRef;
+use gremlin_core::wiring::observe::ObserverId;
+
+use crate::backends::flow_editor::{self as env_mod, LiveNews};
+use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
+use crate::profile_qml::bindings::BindingAt;
+
+/// The notices the window follows (2.1's env).
+const TOPICS: [Topic; 10] = [
+    Topic::ProfileChanged,
+    Topic::BindingsChanged,
+    Topic::ActionsChanged,
+    Topic::ModesChanged,
+    Topic::ModeRenamed,
+    Topic::ModeDeleted,
+    Topic::RunStarted,
+    Topic::RunStopped,
+    Topic::DevicePlugged,
+    Topic::DeviceUnplugged,
+];
+
+/// Rust state behind `FlowEditor`: no rules without an installed env.
+#[derive(Default)]
+pub struct FlowEditorRust {
+    rules: Option<Rules>,
+    hub: Option<Arc<dyn NoticeHub>>,
+    subscriptions: Vec<SubscriptionId>,
+    watch: Option<ObserverId>,
+}
+
+impl Drop for FlowEditorRust {
+    fn drop(&mut self) {
+        if let Some(hub) = self.hub.take() {
+            for id in self.subscriptions.drain(..) {
+                hub.unsubscribe(id);
+            }
+        }
+        let Some(rules) = self.rules.as_mut() else {
+            return;
+        };
+        if let Some(id) = self.watch.take() {
+            rules.env().unwatch(id);
+        }
+        // A forced close: the open dialog closes as Cancel does (2.1).
+        rules.closing();
+        for out in rules.take_out() {
+            if let Out::FreeModel(address) = out {
+                crate::action_editor_models::delete_later(address);
+            }
+        }
+    }
+}
+
+impl cxx_qt::Initialize for qobject::FlowEditor {
+    fn initialize(mut self: Pin<&mut Self>) {
+        let Some(env) = env_mod::env() else {
+            return;
+        };
+        let hub = env.hub();
+        let mut subscriptions = Vec::new();
+        for topic in TOPICS {
+            let handle = self.qt_thread();
+            subscriptions.push(hub.subscribe(
+                topic,
+                Delivery::Direct,
+                Arc::new(move |notice: &Notice| {
+                    let notice = notice.clone();
+                    let _ = handle.queue(move |model| model.notice(notice));
+                }),
+            ));
+        }
+        let handle = self.qt_thread();
+        let watch = env.watch(Arc::new(move |news: LiveNews| {
+            let _ = handle.queue(move |model| model.live(news));
+        }));
+        let mut rust = self.as_mut().rust_mut();
+        rust.rules = Some(Rules::new(env));
+        rust.hub = Some(hub);
+        rust.subscriptions = subscriptions;
+        rust.watch = Some(watch);
+    }
+}
+
+fn qs(text: &str) -> QString {
+    QString::from(text)
+}
+
+impl qobject::FlowEditor {
+    fn read<T: Default>(&self, f: impl FnOnce(&Rules) -> T) -> T {
+        self.rules.as_ref().map(f).unwrap_or_default()
+    }
+
+    /// Runs a rule, plays what it asks for, and tells the window.
+    fn step(mut self: Pin<&mut Self>, f: impl FnOnce(&mut Rules) -> String) -> QString {
+        let answer = self
+            .as_mut()
+            .rust_mut()
+            .rules
+            .as_mut()
+            .map(f)
+            .unwrap_or_default();
+        self.as_mut().play();
+        self.changed();
+        qs(&answer)
+    }
+
+    /// Plays the rules' requests, oldest first.
+    fn play(mut self: Pin<&mut Self>) {
+        let outs = self
+            .as_mut()
+            .rust_mut()
+            .rules
+            .as_mut()
+            .map(Rules::take_out)
+            .unwrap_or_default();
+        for out in outs {
+            match out {
+                Out::OpenSettings(json) => self.as_mut().open_settings(qs(&json)),
+                Out::CloseSettings => self.as_mut().close_settings(),
+                Out::MakeControlModel => self.as_mut().make_control_model(),
+                Out::FreeModel(address) => crate::action_editor_models::delete_later(address),
+                Out::Lights => self.as_mut().lights_changed(),
+                Out::Found => self.as_mut().found(),
+            }
+        }
+    }
+
+    /// CONTROLBOX's binding model for the open control box dialog, a child of this object,
+    /// given this editor's held-edits flag (USER 1 a).
+    fn make_control_model(mut self: Pin<&mut Self>) {
+        let Some((key, start)) = self.rules.as_ref().and_then(Rules::control_binding) else {
+            return;
+        };
+        let me = std::ptr::from_ref(&*self).addr();
+        let at = BindingAt {
+            item: ItemRef::Input(key),
+            root: start,
+        };
+        let address = crate::profile_qml_model::new_binding(me, at, -1);
+        if let Some(rules) = self.as_mut().rust_mut().rules.as_mut() {
+            crate::profile_qml_model::set_edits_flag(address, rules.edits_flag());
+            rules.set_control_model(address);
+        }
+    }
+
+    fn notice(mut self: Pin<&mut Self>, notice: Notice) {
+        self.as_mut().step(|r| {
+            r.on_notice(&notice);
+            String::new()
+        });
+    }
+
+    /// A record asks only for the lights (`lightsChanged`); `changed` only when the rules say
+    /// the rest of the window moved too (a stop, a mode switch or Pause during a Run).
+    fn live(mut self: Pin<&mut Self>, news: LiveNews) {
+        let whole = self
+            .as_mut()
+            .rust_mut()
+            .rules
+            .as_mut()
+            .is_some_and(|rules| rules.live(news));
+        self.as_mut().play();
+        if whole {
+            self.changed();
+        }
+    }
+
+    fn get_title(&self) -> QString {
+        qs(&self.read(Rules::title))
+    }
+
+    fn get_chart_json(&self) -> QString {
+        qs(&self
+            .rules
+            .as_ref()
+            .map_or_else(|| "{}".to_owned(), Rules::chart_json))
+    }
+
+    fn get_selection_json(&self) -> QString {
+        qs(&self.read(Rules::selection_json))
+    }
+
+    fn get_setup_json(&self) -> QString {
+        qs(&self.read(Rules::setup_json))
+    }
+
+    fn get_library_json(&self) -> QString {
+        qs(&self.read(Rules::library_json))
+    }
+
+    fn get_status_json(&self) -> QString {
+        qs(&self.read(Rules::status_json))
+    }
+
+    fn get_lights_json(&self) -> QString {
+        qs(&self.read(Rules::lights_json))
+    }
+
+    fn get_found_json(&self) -> QString {
+        qs(&self.read(Rules::found_json))
+    }
+
+    fn get_refusal(&self) -> QString {
+        qs(&self.read(|r| r.refusal().to_owned()))
+    }
+
+    fn get_running(&self) -> bool {
+        self.read(Rules::running)
+    }
+
+    fn get_paused(&self) -> bool {
+        self.read(Rules::paused)
+    }
+
+    fn get_settings_open(&self) -> bool {
+        self.read(Rules::settings_open)
+    }
+
+    fn settings_have_edits(&self) -> bool {
+        self.read(Rules::settings_have_edits)
+    }
+
+    fn get_can_undo(&self) -> bool {
+        self.read(Rules::can_undo)
+    }
+
+    fn get_can_redo(&self) -> bool {
+        self.read(Rules::can_redo)
+    }
+
+    fn get_follow_presses(&self) -> bool {
+        self.read(Rules::follow_presses)
+    }
+
+    fn get_undo_text(&self) -> QString {
+        qs(&self.read(Rules::undo_text))
+    }
+
+    fn get_redo_text(&self) -> QString {
+        qs(&self.read(Rules::redo_text))
+    }
+
+    fn get_zoom_percent(&self) -> i32 {
+        self.read(Rules::zoom_percent)
+    }
+
+    fn show_control(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+        mode: &QString,
+    ) -> QString {
+        let (device, control, mode) = (device.to_string(), control.to_string(), mode.to_string());
+        self.step(|r| r.show_control(&device, &control, &mode))
+    }
+
+    fn show_everything(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::show_everything)
+    }
+
+    fn setup_filter(self: Pin<&mut Self>, filter: &QString, find: &QString) -> QString {
+        let (filter, find) = (filter.to_string(), find.to_string());
+        self.step(|r| r.setup_filter(&filter, &find))
+    }
+
+    fn setup_select(self: Pin<&mut Self>, row: &QString) -> QString {
+        let row = row.to_string();
+        self.step(|r| r.setup_select(&row))
+    }
+
+    fn select_box(self: Pin<&mut Self>, id: &QString, add: bool) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.select_box(&id, add))
+    }
+
+    fn select_connection(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.select_connection(&id))
+    }
+
+    fn select_area(self: Pin<&mut Self>, x: i32, y: i32, width: i32, height: i32) -> QString {
+        self.step(|r| r.select_area(x, y, width, height))
+    }
+
+    fn select_all(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::select_all)
+    }
+
+    fn select_none(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::select_none)
+    }
+
+    fn box_named(&self, name: &QString) -> QString {
+        let name = name.to_string();
+        qs(&self.read(|r| r.box_named(&name)))
+    }
+
+    fn connect(self: Pin<&mut Self>, from: &QString, point: &QString, to: &QString) -> QString {
+        let (from, point, to) = (from.to_string(), point.to_string(), to.to_string());
+        self.step(|r| r.connect(&from, &point, &to))
+    }
+
+    fn check_connection(&self, from: &QString, point: &QString, to: &QString) -> QString {
+        let (from, point, to) = (from.to_string(), point.to_string(), to.to_string());
+        qs(&self.read(|r| r.check_connection(&from, &point, &to)))
+    }
+
+    fn delete_selection(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::delete_selection)
+    }
+
+    fn delete_box(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.delete_box(&id))
+    }
+
+    fn delete_connection(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.delete_connection(&id))
+    }
+
+    fn move_earlier(self: Pin<&mut Self>, connection: &QString) -> QString {
+        let connection = connection.to_string();
+        self.step(|r| r.move_earlier(&connection))
+    }
+
+    fn move_later(self: Pin<&mut Self>, connection: &QString) -> QString {
+        let connection = connection.to_string();
+        self.step(|r| r.move_later(&connection))
+    }
+
+    fn add_box(self: Pin<&mut Self>, kind: &QString, x: i32, y: i32, after: &QString) -> QString {
+        let (kind, after) = (kind.to_string(), after.to_string());
+        self.step(|r| r.add_box(&kind, x, y, &after))
+    }
+
+    fn duplicate_box(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.duplicate_box(&id))
+    }
+
+    /// `flowEditor.box.move {box, x, y}`: saved-place units (USER 16 a).
+    fn move_box(self: Pin<&mut Self>, id: &QString, x: i32, y: i32) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.move_box(&id, x, y))
+    }
+
+    fn tidy_everything(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::tidy_everything)
+    }
+
+    fn tidy_selection(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::tidy_selection)
+    }
+
+    fn align(self: Pin<&mut Self>, how: &QString) -> QString {
+        let how = how.to_string();
+        self.step(|r| r.align(&how))
+    }
+
+    fn distribute(self: Pin<&mut Self>, how: &QString) -> QString {
+        let how = how.to_string();
+        self.step(|r| r.distribute(&how))
+    }
+
+    fn undo(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::undo)
+    }
+
+    fn redo(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::redo)
+    }
+
+    fn edit_box(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.edit_box(&id))
+    }
+
+    /// OK: a box's draft, or (`draft` 0) the control box model's held edits (USER 1 a).
+    fn box_ok(self: Pin<&mut Self>, draft: i64) -> QString {
+        let draft = u64::try_from(draft).unwrap_or(u64::MAX);
+        if draft != 0 {
+            return self.step(|r| r.box_ok(draft));
+        }
+        let model = self.read(Rules::control_box_model);
+        let edits = crate::profile_qml_model::held_binding_edits(model)
+            .map(|held| ControlEdits {
+                behavior: held.behavior,
+                virtual_button: held.virtual_button,
+                note: held.note,
+            })
+            .unwrap_or_default();
+        self.step(|r| r.box_ok_control(edits))
+    }
+
+    fn box_cancel(self: Pin<&mut Self>, draft: i64) -> QString {
+        let draft = u64::try_from(draft).unwrap_or(u64::MAX);
+        self.step(|r| r.box_cancel(draft))
+    }
+
+    fn control_box_model(&self) -> *mut cxx_qt::QObject {
+        self.read(Rules::control_box_model) as *mut cxx_qt::QObject
+    }
+
+    fn insert_menu(&self, from: &QString, point: &QString) -> QString {
+        let (from, point) = (from.to_string(), point.to_string());
+        qs(&self.read(|r| r.insert_menu(&from, &point)))
+    }
+
+    fn library_filter(self: Pin<&mut Self>, find: &QString) -> QString {
+        let find = find.to_string();
+        self.step(|r| r.library_filter(&find))
+    }
+
+    fn fits_toggle(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::fits_toggle)
+    }
+
+    fn insert_item(
+        self: Pin<&mut Self>,
+        name: &QString,
+        x: i32,
+        y: i32,
+        onto: &QString,
+    ) -> QString {
+        let (name, onto) = (name.to_string(), onto.to_string());
+        self.step(|r| r.insert_item(&name, x, y, &onto))
+    }
+
+    fn check_insert(&self, name: &QString, onto: &QString) -> QString {
+        let (name, onto) = (name.to_string(), onto.to_string());
+        qs(&self.read(|r| r.check_insert(&name, &onto)))
+    }
+
+    fn press_found(self: Pin<&mut Self>, device: &QString, control: &QString) -> QString {
+        let (device, control) = (device.to_string(), control.to_string());
+        self.step(|r| r.press_found(&device, &control))
+    }
+
+    fn set_zoom(self: Pin<&mut Self>, percent: i32) -> QString {
+        self.step(|r| r.set_zoom(percent))
+    }
+
+    fn set_follow_presses(self: Pin<&mut Self>, on: bool) -> QString {
+        self.step(|r| r.set_follow_presses(on))
+    }
+
+    fn panel_state(&self, panel: &QString) -> QString {
+        let panel = panel.to_string();
+        qs(&self.read(|r| r.panel_state(&panel)))
+    }
+
+    fn set_panel_state(self: Pin<&mut Self>, panel: &QString, json: &QString) -> QString {
+        let (panel, json) = (panel.to_string(), json.to_string());
+        self.step(|r| r.set_panel_state(&panel, &json))
+    }
+
+    fn reset_panels(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::reset_panels)
+    }
+
+    fn add_binding(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+        mode: &QString,
+        to: &QString,
+        kind: &QString,
+    ) -> QString {
+        let args = [device, control, mode, to, kind].map(QString::to_string);
+        self.step(|r| r.add_binding(&args[0], &args[1], &args[2], &args[3], &args[4]))
+    }
+
+    fn move_binding(self: Pin<&mut Self>, start: &QString, earlier: bool) -> QString {
+        let start = start.to_string();
+        self.step(|r| r.move_binding(&start, earlier))
+    }
+
+    fn lane_title(&self, mode: &QString, shown: i32) -> QString {
+        let mode = mode.to_string();
+        qs(&self.read(|r| r.lane_title(&mode, shown)))
+    }
+
+    fn gate_device(&self, start: &QString) -> QString {
+        let start = start.to_string();
+        qs(&self.read(|r| r.gate_device(&start)))
+    }
+}

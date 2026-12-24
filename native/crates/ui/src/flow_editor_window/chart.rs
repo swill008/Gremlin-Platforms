@@ -1,0 +1,734 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The chart (16 S67-S76, S99-S104): `chart_json`, made from LAYOUT's `lay_out` of the open
+//! profile, SUMMARY's gates and the registry. Every place is a drawn place in chart units (R4);
+//! every word is made here (the lane titles, the inherited chip, the points' labels, the
+//! marks), QML only lays them out.
+
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
+
+use gremlin_actions::condition::mode_test;
+use gremlin_core::action_registry;
+use gremlin_core::binding_summary::{self, gates_in};
+use gremlin_core::event::InputType;
+use gremlin_core::flow::{FlowGraph, Lane, Place, StartRef};
+use gremlin_core::flow_layout::{
+    self, Laid, LayoutInput, Shown, BOX, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX, ZOOM_MIN,
+};
+use gremlin_core::health::{self, Facts};
+use gremlin_core::modules::{Claim, Kind};
+use gremlin_core::profile_model::{box_name, normalize_uuid, ProfileModel};
+use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
+use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::LogicalDevice;
+use serde_json::{json, Map, Value};
+
+use super::setup::{control_label, device_name};
+use super::View;
+use crate::backends::flow_editor::FlowRunState;
+
+/// A box on a loop with no Wait box (3.14, 01 S270's hover).
+pub const LOOP_TEXT: &str = "These boxes loop without a Wait box, so the profile leaves them out.";
+/// The mark of a box reached from bindings of two modes (16 S69).
+pub const SHARED_TEXT: &str = "shared";
+
+/// What the chart reads besides the profile, asked before the profile's lock (R7).
+pub struct Known {
+    pub facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
+    pub run: FlowRunState,
+}
+
+impl Known {
+    /// The program's facts, or none known yet (no device is plugged in, nothing is claimed).
+    pub fn facts(&self) -> &dyn Facts {
+        match &self.facts {
+            Some(facts) => &**facts as &dyn Facts,
+            None => &NothingKnown,
+        }
+    }
+}
+
+/// The facts while the program has none to give (before its devices are read).
+struct NothingKnown;
+
+impl Facts for NothingKnown {
+    fn plugged(&self, _: &str, _: &str) -> bool {
+        false
+    }
+    fn device_name(&self, _: &str, held: &str) -> String {
+        held.to_owned()
+    }
+    fn vjoy_off(&self, _: u32) -> bool {
+        false
+    }
+    fn vjoy_claim(&self, _: u32) -> Claim {
+        Claim::default()
+    }
+    fn vjoy_driver_ids(&self, _: u32, _: Kind) -> BTreeSet<u32> {
+        BTreeSet::new()
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        0
+    }
+    fn xbox_pad_label(&self, _: u32) -> String {
+        String::new()
+    }
+    fn xbox_available(&self) -> bool {
+        false
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        false
+    }
+    fn osc_input(&self, _: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _: &str) -> bool {
+        false
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::new(Vec::new())
+    }
+    fn key_name(&self, _: u32, _: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for NothingKnown {}
+
+/// A built chart: its JSON, its layout (to turn drawn places into saved ones, R4) and what it
+/// draws.
+pub struct Chart {
+    pub json: Value,
+    pub laid: Laid,
+    /// Every drawn box and start.
+    pub drawn: HashSet<String>,
+    /// The drawn starts, in the profile's order.
+    pub starts: Vec<StartRef>,
+    /// Each lane's mode and its shown total (for `lane_title`).
+    pub lanes: Vec<(String, u32)>,
+    /// The Run's mode and pause its gates were made for (R8).
+    made_for: (String, bool),
+}
+
+impl Chart {
+    /// The gates were made for this run state.
+    pub fn made_for(&self, run: &FlowRunState) -> bool {
+        self.made_for.0 == run.mode && self.made_for.1 == run.paused
+    }
+}
+
+/// The start whose binding the view of one control shows in `mode`, by its device and
+/// control: the starts of that input in that mode.
+fn starts_of_control<'a>(
+    graph: &'a FlowGraph,
+    device: &str,
+    control: &str,
+    mode: &str,
+) -> Vec<&'a StartRef> {
+    graph
+        .starts()
+        .iter()
+        .filter(|s| {
+            normalize_uuid(&s.device) == device
+                && start_control(s) == control
+                && (mode.is_empty() || s.mode == mode)
+        })
+        .collect()
+}
+
+/// A start's control in R5's form ("button 3", "key 284").
+pub fn start_control(start: &StartRef) -> String {
+    format!("{} {}", start.input_type.trim(), start.input_id.trim())
+}
+
+/// The device as the profile spells it (LAYOUT compares the text as read).
+fn profile_spelling(profile: &Profile, device: &str) -> String {
+    profile
+        .inputs
+        .iter()
+        .map(|input| input.device_id.as_str())
+        .find(|id| normalize_uuid(id) == device)
+        .map_or_else(|| device.to_owned(), str::to_owned)
+}
+
+/// LAYOUT's view of what the window shows.
+pub fn shown_of(profile: &Profile, view: &View) -> Shown {
+    match view {
+        View::Everything => Shown::Everything,
+        View::Control { device, control } => Shown::Control {
+            device: profile_spelling(profile, device),
+            control: control.clone(),
+        },
+    }
+}
+
+/// The layout of what the window shows.
+pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
+    let doc = model.document();
+    let graph = FlowGraph::of(doc);
+    let placed = flow_layout::places_of(doc);
+    let lanes = flow_layout::lanes_of(doc);
+    let laid = flow_layout::lay_out(&LayoutInput {
+        graph: &graph,
+        modes: model.mode_list(),
+        shown: shown_of(doc, view),
+        placed: &placed,
+        lanes: &lanes,
+    });
+    (graph, laid)
+}
+
+/// A `<property>`'s value by its name.
+pub fn property(action: &Element, name: &str) -> Option<String> {
+    action
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
+}
+
+/// The box's settings line (16 S67): the Wait box's "200 ms · Hold" (glossary row 284), an
+/// output's destination, else nothing.
+fn box_line(facts: &dyn UsageFacts, action: &Element) -> String {
+    if action.attribute("type") == Some(action_registry::WAIT) {
+        let ms = property(action, "wait-ms").unwrap_or_default();
+        let repeat = property(action, "repeat-mode").unwrap_or_default();
+        let mut word: Vec<char> = repeat.trim().chars().collect();
+        if let Some(first) = word.first_mut() {
+            *first = first.to_ascii_uppercase();
+        }
+        let word: String = word.into_iter().collect();
+        return if word.is_empty() {
+            format!("{} ms", ms.trim())
+        } else {
+            format!("{} ms · {word}", ms.trim())
+        };
+    }
+    binding_summary::summarize_action(facts, action).1
+}
+
+/// The words of what a kind takes ("a button", "an axis", "a hat"), 16 S190 and 3.5.
+pub fn type_words(input: InputType) -> &'static str {
+    match input {
+        InputType::JoystickAxis => "an axis",
+        InputType::JoystickHat => "a hat",
+        _ => "a button",
+    }
+}
+
+/// Where each start of the profile is kept: its input and its binding.
+pub fn starts_by_id(profile: &Profile) -> HashMap<&str, (&Input, &Binding)> {
+    profile
+        .inputs
+        .iter()
+        .flat_map(|input| {
+            input
+                .bindings
+                .iter()
+                .map(move |b| (b.id.as_str(), (input, b)))
+        })
+        .collect()
+}
+
+/// The lane's title (16 S69): "Mode <name>", or "Mode <name> · inherits from <parent>".
+pub fn lane_heading(model: &ProfileModel, mode: &str) -> String {
+    let parent = model
+        .mode_list()
+        .iter()
+        .find(|m| m.name == mode)
+        .and_then(|m| m.parent.clone())
+        .filter(|p| !p.is_empty());
+    match parent {
+        Some(parent) => format!("Mode {mode} · inherits from {parent}"),
+        None => format!("Mode {mode}"),
+    }
+}
+
+/// A lane partly shown (16 S104): "Mode Default · 12 of 74 bindings shown (the lane scrolls)".
+pub fn partly_shown(heading: &str, shown: u32, total: u32) -> String {
+    if shown >= total {
+        return heading.to_owned();
+    }
+    format!("{heading} · {shown} of {total} bindings shown (the lane scrolls)")
+}
+
+/// The names of the boxes and starts of one profile, for labels and step names.
+pub struct Names<'a> {
+    pub profile: &'a Profile,
+    pub facts: &'a dyn Facts,
+    starts: HashMap<&'a str, (&'a Input, &'a Binding)>,
+}
+
+impl<'a> Names<'a> {
+    pub fn new(profile: &'a Profile, facts: &'a dyn Facts) -> Self {
+        Self {
+            profile,
+            facts,
+            starts: starts_by_id(profile),
+        }
+    }
+
+    /// The start's input and binding.
+    pub fn start(&self, id: &str) -> Option<(&'a Input, &'a Binding)> {
+        self.starts.get(id).copied()
+    }
+
+    /// A start's control as it is shown ("Button 3", "X Axis"); a box's name.
+    pub fn name(&self, id: &str) -> String {
+        if let Some((input, _)) = self.start(id) {
+            return self.input_label(input);
+        }
+        self.profile.action(id).map(box_name).unwrap_or_default()
+    }
+
+    /// An input's control as it is shown.
+    pub fn input_label(&self, input: &Input) -> String {
+        let kind = InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid);
+        let id = input.input_id.trim().parse::<i64>().unwrap_or(0);
+        control_label(self.facts, &input.device_id, kind, id)
+    }
+
+    /// A box or start with its point when it has several ("Tempo (short)").
+    pub fn with_point(&self, model: &ProfileModel, id: &str, point: &str) -> String {
+        let name = self.name(id);
+        if model.points_of(id).len() > 1 {
+            format!("{name} ({point})")
+        } else {
+            name
+        }
+    }
+}
+
+/// The JSON of a lane's gates (3.9's `Gates`, as serialised).
+fn gates_json(
+    graph: &FlowGraph,
+    profile: &Profile,
+    start: &StartRef,
+    known: &Known,
+) -> (Value, bool) {
+    let gates = gates_in(
+        graph,
+        profile,
+        start,
+        known.facts(),
+        &known.run.mode,
+        known.run.paused,
+    );
+    let claim = gates.claim.is_some();
+    (serde_json::to_value(&gates).unwrap_or(Value::Null), claim)
+}
+
+fn place_json(place: Place) -> Value {
+    json!({"x": place.x, "y": place.y})
+}
+
+/// The chart of `view` (2.1's `chart_json`). `picked` is the mode a picked control with no
+/// binding is drawn in (16 S63): its box with an empty out point, `pending`.
+pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
+    let doc = model.document();
+    let (graph, laid) = lay_out(model, view);
+    let names = Names::new(doc, known.facts());
+    let usage: &dyn UsageFacts = match &known.facts {
+        Some(facts) => &**facts,
+        None => &NothingKnown,
+    };
+    let saved = flow_layout::places_of(doc);
+    let loop_returns = graph.loop_returns();
+    let looped: HashSet<String> = graph.loops_without_wait().into_iter().flatten().collect();
+    let start_ids: HashSet<&str> = graph.starts().iter().map(|s| s.start.as_str()).collect();
+    let drawn: HashSet<String> = laid.members.keys().cloned().collect();
+
+    let mut lanes_json = Vec::new();
+    let mut lanes = Vec::new();
+    let mut starts = Vec::new();
+    for (index, lane) in laid.lanes.iter().enumerate() {
+        let mut bindings = Vec::new();
+        for start in graph.starts().iter().filter(|s| {
+            laid.members
+                .get(&s.start)
+                .is_some_and(|m| m.lane == index && m.binding.as_deref() == Some(s.start.as_str()))
+        }) {
+            starts.push(start.clone());
+            bindings.push(binding_json(
+                model, &graph, &laid, &names, known, &saved, start,
+            ));
+        }
+        if let Some(pending) = pending_json(model, &graph, lane, &names, view, picked) {
+            bindings.push(pending);
+        }
+        let heading = lane_heading(model, &lane.mode);
+        let mut entry = json!({
+            "mode": lane.mode,
+            "title": heading,
+            "active": lane.mode == known.run.mode,
+            "total": lane.bindings_total,
+            "top": lane.top,
+            "height": lane.height,
+            "rest_top": lane.rest_top,
+            "bindings": bindings,
+        });
+        if let Some(top) = lane.inherited_top {
+            entry["inherited_top"] = json!(top);
+        }
+        if !lane.inherited.is_empty() {
+            entry["inherited"] = inherited_json(&names, &lane.inherited);
+        }
+        lanes.push((lane.mode.clone(), lane.bindings_total));
+        lanes_json.push(entry);
+    }
+
+    let mut boxes = Vec::new();
+    for id in graph.boxes() {
+        let Some(member) = laid.members.get(id) else {
+            continue;
+        };
+        if start_ids.contains(id.as_str()) {
+            continue;
+        }
+        let Some(action) = doc.action(id) else {
+            continue;
+        };
+        boxes.push(box_json(BoxParts {
+            model,
+            graph: &graph,
+            names: &names,
+            facts: usage,
+            id,
+            action,
+            lane: member.lane,
+            binding: member.binding.as_deref(),
+            origin: Place {
+                x: 0,
+                y: member.band_top,
+            },
+            place: laid.places.get(id).copied(),
+            placed: saved.contains_key(id),
+            looped: looped.contains(id),
+        }));
+    }
+
+    let mut connections = Vec::new();
+    let sources = graph
+        .starts()
+        .iter()
+        .map(|s| s.start.clone())
+        .chain(graph.boxes().iter().cloned())
+        .filter(|id| drawn.contains(id));
+    for from in sources {
+        let outs = graph.outs(&from);
+        for c in &outs {
+            if !drawn.contains(&c.to) {
+                continue;
+            }
+            let on_point = outs.iter().filter(|o| o.point == c.point).count();
+            let mut entry = json!({
+                "id": c.id,
+                "from": c.from,
+                "point": c.point,
+                "to": c.to,
+                "order": c.order,
+                "loop_back": loop_returns.contains(&c.id),
+            });
+            if on_point >= 2 {
+                entry["number"] = json!(c.order);
+            }
+            connections.push(entry);
+        }
+    }
+
+    let json = json!({
+        "layout": {
+            "box": {"w": BOX.w, "h": BOX.h},
+            "chip_below": CHIP_BELOW_ZOOM,
+            "zoom": {"min": (ZOOM_MIN * 100.0).round() as i32, "max": (ZOOM_MAX * 100.0).round() as i32},
+        },
+        "size": size_json(&laid),
+        "lanes": lanes_json,
+        "boxes": boxes,
+        "connections": connections,
+    });
+    Chart {
+        json,
+        laid,
+        drawn,
+        starts,
+        lanes,
+        made_for: (known.run.mode.clone(), known.run.paused),
+    }
+}
+
+/// The whole chart's extent: every drawn place and gate, and the lanes' bottoms.
+fn size_json(laid: &Laid) -> Value {
+    let mut w = 0;
+    let mut h = 0;
+    let gates = laid.gates.values().flat_map(|(a, b)| [*a, *b]);
+    for place in laid.places.values().copied().chain(gates) {
+        w = w.max(place.x + BOX.w);
+        h = h.max(place.y + BOX.h);
+    }
+    for lane in &laid.lanes {
+        h = h.max(lane.top + lane.height);
+    }
+    json!({"w": w, "h": h})
+}
+
+/// The dashed chip of a child's inherited bindings (16 S74): "Button 2, Button 3, X Axis ·
+/// inherited from Default", "they run Default's paths above".
+fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
+    let mut controls: Vec<String> = Vec::new();
+    let mut parents: Vec<String> = Vec::new();
+    for start in inherited {
+        let label = names.name(&start.start);
+        if !controls.contains(&label) {
+            controls.push(label);
+        }
+        if !parents.contains(&start.mode) {
+            parents.push(start.mode.clone());
+        }
+    }
+    let parents = parents.join(", ");
+    json!({
+        "text": format!("{} · inherited from {parents}", controls.join(", ")),
+        "sub": format!("they run {parents}'s paths above"),
+    })
+}
+
+/// A control's shown parts: R5's device and control, the device's and control's names, and
+/// "axis as button" when its Treat as is not its own kind (16 S85).
+fn control_json(names: &Names, input: &Input, behavior: Option<&str>) -> Value {
+    let device = normalize_uuid(&input.device_id);
+    let held = names
+        .profile
+        .devices
+        .iter()
+        .find(|d| normalize_uuid(&d.device_id) == device)
+        .map(|d| d.device_name.as_str())
+        .unwrap_or_default();
+    let mut out = json!({
+        "device": device,
+        "device_name": device_name(names.facts, &device, held),
+        "control": format!("{} {}", input.input_type.trim(), input.input_id.trim()),
+        "label": names.input_label(input),
+    });
+    if let Some(behavior) = behavior.map(str::trim).filter(|b| !b.is_empty()) {
+        if behavior != input.input_type.trim() {
+            out["treat_as"] = json!(format!("{} as {behavior}", input.input_type.trim()));
+        }
+    }
+    out
+}
+
+fn binding_json(
+    model: &ProfileModel,
+    graph: &FlowGraph,
+    laid: &Laid,
+    names: &Names,
+    known: &Known,
+    saved: &HashMap<String, Place>,
+    start: &StartRef,
+) -> Value {
+    let doc = model.document();
+    let control = match names.start(&start.start) {
+        Some((input, binding)) => control_json(names, input, Some(&binding.behavior)),
+        None => Value::Null,
+    };
+    let (gates, has_claim) = gates_json(graph, doc, start, known);
+    let mut gate_places = Map::new();
+    if let Some((mode, claim)) = laid.gates.get(&start.start) {
+        gate_places.insert("mode".into(), place_json(*mode));
+        if has_claim {
+            gate_places.insert("claim".into(), place_json(*claim));
+        }
+    }
+    let place = laid
+        .places
+        .get(&start.start)
+        .copied()
+        .unwrap_or(Place { x: LEFT, y: 0 });
+    // USER 16 a): a start moves by `flowEditor.box.move` too, in saved units.
+    let origin = Place {
+        x: 0,
+        y: laid.members.get(&start.start).map_or(0, |m| m.band_top),
+    };
+    json!({
+        "start": start.start,
+        "n": start.n,
+        "control": control,
+        "place": place_json(place),
+        "placed": saved.contains_key(&start.start),
+        "origin": place_json(origin),
+        "gates": gates,
+        "gate_places": Value::Object(gate_places),
+    })
+}
+
+/// A picked control with no binding in the picked mode (16 S63): its box with an empty out
+/// point, in that mode's lane, below the lane's bindings.
+fn pending_json(
+    model: &ProfileModel,
+    graph: &FlowGraph,
+    lane: &flow_layout::LaneBox,
+    names: &Names,
+    view: &View,
+    picked: &str,
+) -> Option<Value> {
+    let View::Control { device, control } = view else {
+        return None;
+    };
+    if control.is_empty() || lane.mode != picked {
+        return None;
+    }
+    if !starts_of_control(graph, device, control, picked).is_empty() {
+        return None;
+    }
+    let (kind, id) = super::setup::parse_control(control)?;
+    let input = Input {
+        device_id: profile_spelling(model.document(), device),
+        input_type: kind.name().to_owned(),
+        mode: picked.to_owned(),
+        input_id: id.to_string(),
+        osc_uid: None,
+        bindings: Vec::new(),
+        action_name: String::new(),
+    };
+    Some(json!({
+        "start": "",
+        "n": 0,
+        "pending": true,
+        "control": control_json(names, &input, None),
+        "place": place_json(Place { x: LEFT, y: lane.rest_top }),
+        "placed": false,
+    }))
+}
+
+struct BoxParts<'a> {
+    model: &'a ProfileModel,
+    graph: &'a FlowGraph,
+    names: &'a Names<'a>,
+    facts: &'a dyn UsageFacts,
+    id: &'a str,
+    action: &'a Element,
+    lane: usize,
+    binding: Option<&'a str>,
+    /// The drawn point its saved place counts from (R4, USER 16 a).
+    origin: Place,
+    place: Option<Place>,
+    placed: bool,
+    looped: bool,
+}
+
+fn box_json(p: BoxParts) -> Value {
+    let kind = p.action.attribute("type").unwrap_or_default();
+    let points = p.model.points_of(p.id);
+    let one_point = points.len() == 1;
+    let points: Vec<Value> = points
+        .iter()
+        .map(|(name, count)| {
+            let label = if one_point {
+                String::new()
+            } else {
+                mode_test::point_label(p.action, name).unwrap_or_else(|| name.clone())
+            };
+            json!({"name": name, "label": label, "number_shown": *count >= 2})
+        })
+        .collect();
+    let mut entry = json!({
+        "id": p.id,
+        "kind": kind,
+        "name": p.names.name(p.id),
+        "line": box_line(p.facts, p.action),
+        "lane": p.lane,
+        "place": place_json(p.place.unwrap_or(Place { x: LEFT, y: 0 })),
+        "placed": p.placed,
+        "origin": place_json(p.origin),
+        "points": points,
+        "keeps_running_while_paused": action_registry::get(kind).is_some_and(|d| d.runs_while_paused),
+    });
+    if let Some(binding) = p.binding {
+        entry["binding"] = json!(binding);
+    }
+    let held = Some(p.names.profile);
+    let cant_send = health::declared(p.action, p.facts, held)
+        .into_iter()
+        .find(|r| r.role == "sends-output" && !r.why.is_empty())
+        .map(|r| r.why);
+    if let Some(text) = cant_send {
+        entry["mark"] = json!({"kind": "error", "text": text});
+    } else if p.looped {
+        entry["mark"] = json!({"kind": "warning", "text": LOOP_TEXT});
+    }
+    let modes: HashSet<String> = p
+        .graph
+        .starts_reaching(p.id)
+        .into_iter()
+        .map(|s| s.mode)
+        .collect();
+    if modes.len() > 1 {
+        entry["shared"] = json!(SHARED_TEXT);
+    }
+    entry
+}
+
+/// The band a drawn point falls in (R4, 04 S14): a shown binding's band (its lane with that
+/// binding, `y` from the band's top) or the lane's rest rows (`y` from `rest_top`). The lane
+/// nearest the point when it is above the first or below the last.
+pub fn band_at(laid: &Laid, drawn: Place) -> Option<(Lane, Place)> {
+    let index = laid
+        .lanes
+        .iter()
+        .position(|l| drawn.y < l.top + l.height)
+        .unwrap_or(laid.lanes.len().checked_sub(1)?);
+    let lane = &laid.lanes[index];
+    if drawn.y >= lane.rest_top {
+        return Some((
+            Lane {
+                mode: lane.mode.clone(),
+                binding: None,
+            },
+            Place {
+                x: drawn.x,
+                y: drawn.y - lane.rest_top,
+            },
+        ));
+    }
+    let band = laid
+        .members
+        .iter()
+        .filter(|(id, m)| m.lane == index && m.binding.as_deref() == Some(id.as_str()))
+        .filter(|(_, m)| m.band_top <= drawn.y)
+        .max_by_key(|(_, m)| m.band_top);
+    match band {
+        Some((start, member)) => Some((
+            Lane {
+                mode: lane.mode.clone(),
+                binding: Some(start.clone()),
+            },
+            Place {
+                x: drawn.x,
+                y: (drawn.y - member.band_top).max(0),
+            },
+        )),
+        None => Some((
+            Lane {
+                mode: lane.mode.clone(),
+                binding: None,
+            },
+            Place {
+                x: drawn.x,
+                y: (drawn.y - lane.rest_top).max(0),
+            },
+        )),
+    }
+}
+
+/// The starts of one control in one mode, in order (16 S21).
+pub fn control_starts(graph: &FlowGraph, device: &str, control: &str, mode: &str) -> Vec<StartRef> {
+    starts_of_control(graph, device, control, mode)
+        .into_iter()
+        .cloned()
+        .collect()
+}

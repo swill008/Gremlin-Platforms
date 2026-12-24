@@ -335,3 +335,74 @@ fn the_last_device_is_kept_and_read_back() {
     assert!(!snapshot(&cfg).keys().any(|k| k.contains("last-device")));
     drop(dir);
 }
+
+/// 2.1 (approved pictures 03, 04, 05, 07): the Binding Flow Editor's Setup and Action Library
+/// panels open pinned the first time; the Device Mapping Editor's keep their own defaults.
+/// Fails on the old code: every id but `chips` and `layers` read as closed and not pinned.
+#[test]
+fn the_flow_panels_open_pinned_the_first_time() {
+    let (dir, cfg) = temp_config();
+    let setup = side_panel_state(&cfg, "flow-setup").unwrap();
+    assert_eq!(
+        Json::Object(setup),
+        json!({"width": 260, "pinned": true, "open": true})
+    );
+    let library = side_panel_state(&cfg, "flow-library").unwrap();
+    assert_eq!(
+        Json::Object(library),
+        json!({"width": 300, "pinned": true, "open": true})
+    );
+    let layers = side_panel_state(&cfg, "layers").unwrap();
+    assert_eq!(
+        Json::Object(layers),
+        json!({"width": 300, "pinned": false, "open": false})
+    );
+    drop(dir);
+}
+
+/// 2.1, 16 S59: the Device Mapping Editor's Reset Panels leaves the Binding Flow Editor's
+/// panels alone, and the editor's Reset Panels (`reset_side_panels`) leaves the Device Mapping
+/// Editor's, nor the editor's Keyboard Shortcuts pin. Fails on the old code: Reset Panels dropped every id but `shortcuts` and
+/// `options`, and there was no `reset_side_panels`.
+#[test]
+fn each_editors_reset_panels_keeps_the_others() {
+    let (dir, cfg) = temp_config();
+    let narrow = json!({"width": 444, "pinned": false, "open": false});
+    for id in ["chips", "flow-setup", "flow-library", "flow-shortcuts"] {
+        assert!(set_side_panel_state(&cfg, id, &narrow).unwrap(), "{id}");
+    }
+    reset_panels(&cfg).unwrap();
+    let chips = side_panel_state(&cfg, "chips").unwrap();
+    assert_eq!(
+        chips["width"],
+        json!(260),
+        "the Mapping Editor's own panel is reset"
+    );
+    for id in ["flow-setup", "flow-library", "flow-shortcuts"] {
+        assert_eq!(
+            side_panel_state(&cfg, id).unwrap()["width"],
+            json!(444),
+            "{id}"
+        );
+    }
+    assert!(set_side_panel_state(&cfg, "chips", &narrow).unwrap());
+    // The editor's Reset Panels: its two panels; its Keyboard Shortcuts pin stays.
+    reset_side_panels(&cfg, &["flow-setup", "flow-library"]).unwrap();
+    assert_eq!(
+        side_panel_state(&cfg, "flow-shortcuts").unwrap()["width"],
+        json!(444)
+    );
+    assert_eq!(
+        side_panel_state(&cfg, "flow-setup").unwrap()["width"],
+        json!(260)
+    );
+    assert_eq!(
+        side_panel_state(&cfg, "flow-library").unwrap()["pinned"],
+        json!(true)
+    );
+    assert_eq!(
+        side_panel_state(&cfg, "chips").unwrap()["width"],
+        json!(444)
+    );
+    drop(dir);
+}
