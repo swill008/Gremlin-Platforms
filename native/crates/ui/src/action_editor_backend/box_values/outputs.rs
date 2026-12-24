@@ -172,6 +172,11 @@ fn control_key(row: &Row) -> (String, String, String) {
 /// The other controls that send to `target` in a mode this box runs in (inheritance counted: the rows hold a copy
 /// in each child mode that runs the binding), each once, in row order. Health's Used twice groups are the rule's one
 /// owner; this only reads them (6.2).
+/// A vJoy output as Health's Used twice names it (`health::declared`'s shape: the type by name).
+fn used_target(device: i64, input_type: InputType, id: i64) -> Target {
+    Target::Vjoy(device, references::type_name(references::type_number(input_type)), id)
+}
+
 pub(super) fn used_by(facts: &ValueFacts, box_id: &str, target: &Target) -> Vec<String> {
     let id = normalize_uuid(box_id);
     let own: Vec<&Row> = facts
@@ -251,7 +256,7 @@ fn vjoy_outputs(cx: &CallCx<'_>, facts: &ValueFacts) -> Result<Vec<Choice>, Edit
                 let users = used_by(
                     facts,
                     &cx.record.action,
-                    &references::vjoy(device, input_type, id),
+                    &used_target(device, input_type, id),
                 );
                 if !users.is_empty() {
                     let who = and_list(&users);

@@ -8,9 +8,7 @@ use std::sync::Arc;
 use serde_json::json;
 
 use gremlin_core::binding_summary::action_destination;
-use gremlin_core::event::InputType;
 use gremlin_core::health::used_twice::UsedTwice;
-use gremlin_core::references;
 
 use super::super::{Choice, ChoiceState, ValueFacts, JOINER};
 use super::{action, button_input, facts_of, profile_text, row, text_lines, vjoy, world, PAD, STICK};
@@ -43,7 +41,7 @@ fn sent(facts: &mut ValueFacts, button: i64, mode: &str, others: &[(&str, &str, 
     facts.rows = rows;
     facts.in_use = Arc::new(vec![UsedTwice {
         mode: mode.to_owned(),
-        target: references::vjoy(1, InputType::JoystickButton, button),
+        target: gremlin_core::health::Target::Vjoy(1, "button".to_owned(), button),
         shown: format!("vJoy 1 Button {button}"),
         rows: group,
     }]);
