@@ -159,6 +159,52 @@ impl Drop for Capturing {
     }
 }
 
+/// What a mode delete itself changed (04 S46): the boxes it took out or changed (the mode's lane,
+/// what only its inputs reached, the connections into those, its Conditions' mode tests) and the
+/// inputs it took out. A step's part on one of them can't be put back as it was.
+#[derive(Clone, Debug, Default)]
+pub(super) struct DeleteChanges {
+    pub(super) boxes: HashSet<String>,
+    pub(super) inputs: HashSet<InputKey>,
+}
+
+impl DeleteChanges {
+    /// What differs between the library and inputs before the delete and after it.
+    pub(super) fn between(
+        library_before: &[Element],
+        inputs_before: &[Input],
+        library_after: &[Element],
+        inputs_after: &[Input],
+    ) -> Self {
+        let boxes = changes(listed_boxes(library_before), listed_boxes(library_after));
+        fn keyed(inputs: &[Input]) -> Vec<(InputKey, usize, &Input)> {
+            inputs.iter().map(|i| (InputKey::of(i), 0, i)).collect()
+        }
+        let inputs = changes(keyed(inputs_before), keyed(inputs_after));
+        Self {
+            boxes: boxes.into_iter().map(|c| c.key).collect(),
+            inputs: inputs.into_iter().map(|c| c.key).collect(),
+        }
+    }
+}
+
+/// The box as `held` keeps it is in the lane of `mode`.
+fn in_lane(held: Option<&Held<Element>>, mode: &str) -> bool {
+    held.and_then(|h| lane_of(&h.item))
+        .is_some_and(|lane| lane.mode == mode)
+}
+
+/// The box as `held` keeps it names `mode`: its lane, or its settings (a Change Mode target, a
+/// Condition's **current mode is …** test: the kind's declared `modes`).
+fn names_mode(held: Option<&Held<Element>>, mode: &str) -> bool {
+    in_lane(held, mode)
+        || held.is_some_and(|h| {
+            action_registry::modes_named(&h.item)
+                .iter()
+                .any(|m| m == mode)
+        })
+}
+
 /// Why a change can't be played: the detail the log keeps, and what the person is told.
 pub(super) struct NotPlayed {
     pub(super) why: String,
@@ -422,53 +468,56 @@ impl ModelChange {
             })
     }
 
-    /// The mode `mode` was deleted (04 S46; U2-4): false when the change can't be played any more
-    /// because the delete took a box it changes (one on the side the profile is at, `now`, that
-    /// `exists` no longer finds). Otherwise its parts for the mode go (the inputs of the mode,
-    /// the boxes put in or taken from the mode's lane or whose settings name it, the mode among
-    /// those it names, then the parts whose play would connect to a dropped box or to one that
-    /// wouldn't be there, then the box parts it would put back where nothing would hold them)
-    /// and the rest stays; true when something is left. A change that doesn't name the mode
-    /// stays whole.
+    /// The mode `mode` was deleted (04 S46; 16 S91), judged against `met`: the profile this
+    /// change's play will meet (the profile now, with the Undo, or Redo, of every newer step that
+    /// stays played on it: the lead, review-c-cleanup SF1). `now`: the side of the change the
+    /// profile is at; the play puts back the other. False when the change can't be played any
+    /// more: the delete took a box it changes (on its `now` side, not in `met`). Otherwise the
+    /// parts the play can't put back go, the rest stays; true when something is left:
+    /// - when the change names the mode: a part whose side put back names the mode (an input of
+    ///   it, a box in its lane or whose settings name it), and a part the delete itself changed
+    ///   (`changed`; an input of the mode, a box of its lane: the delete takes them). The side the
+    ///   profile is at is only the profile (the lead, review-c-cleanup blocker 1);
+    /// - for every change: a part whose play would connect to a box that won't be there (SF2),
+    ///   then the box parts nothing would hold after the play.
     pub(super) fn forget_mode(
         &mut self,
         mode: &str,
         now: bool,
-        exists: &dyn Fn(&str) -> bool,
-        profile: &Profile,
+        met: &Profile,
+        changed: &DeleteChanges,
     ) -> bool {
-        if !self.modes.iter().any(|m| m == mode) {
-            return true;
-        }
-        let taken = self
-            .boxes
-            .iter()
-            .any(|c| c.side(now).is_some() && !exists(&c.key));
-        if taken {
-            return false;
-        }
-        self.inputs.retain(|c| {
-            c.key.mode != mode
-                && [&c.before, &c.after]
-                    .into_iter()
-                    .flatten()
-                    .all(|h| h.item.mode != mode)
-        });
+        let put = !now;
+        let exists = |id: &str| met.action(id).is_some();
+        let names = self.modes.iter().any(|m| m == mode);
+        let count = self.inputs.len() + self.boxes.len();
         let mut dropped: HashSet<String> = HashSet::new();
-        self.boxes.retain(|c| {
-            let keep = [&c.before, &c.after].into_iter().flatten().all(|h| {
-                lane_of(&h.item).is_none_or(|lane| lane.mode != mode)
-                    && !action_registry::modes_named(&h.item)
-                        .iter()
-                        .any(|m| m == mode)
-            });
-            if !keep {
-                dropped.insert(c.key.clone());
+        if names {
+            let taken = self
+                .boxes
+                .iter()
+                .any(|c| c.side(now).is_some() && !exists(&c.key));
+            if taken {
+                return false;
             }
-            keep
-        });
-        self.forget_loose_parts(now, exists, &mut dropped);
-        self.forget_unheld_boxes(now, exists, profile, &mut dropped);
+            let in_mode = |h: Option<&Held<Input>>| h.is_some_and(|h| h.item.mode == mode);
+            self.inputs.retain(|c| {
+                !in_mode(c.side(put)) && !in_mode(c.side(now)) && !changed.inputs.contains(&c.key)
+            });
+            self.boxes.retain(|c| {
+                let keep = !names_mode(c.side(put), mode)
+                    && !in_lane(c.side(now), mode)
+                    && !changed.boxes.contains(&c.key);
+                if !keep {
+                    dropped.insert(c.key.clone());
+                }
+                keep
+            });
+        }
+        self.forget_loose_parts(now, &exists, &mut dropped);
+        if names || self.inputs.len() + self.boxes.len() != count {
+            self.forget_unheld_boxes(now, &exists, met, &mut dropped);
+        }
         // The side tables of a box the step no longer puts back go with it (3.5: only the parts
         // that name the mode are dropped).
         let kept: HashSet<&str> = self.boxes.iter().map(|c| c.key.as_str()).collect();
@@ -508,33 +557,40 @@ impl ModelChange {
     }
 
     /// The boxes the file would hold ([`FlowGraph::held`]) once side `put` of the change is played
-    /// on `profile`: its inputs and boxes taken out, that side's put in.
+    /// on `profile`.
     fn held_after(&self, profile: &Profile, put: bool) -> HashSet<String> {
         let mut after = Profile {
             inputs: profile.inputs.clone(),
             library: profile.library.clone(),
             ..Profile::default()
         };
-        after
+        self.put_on(&mut after, put);
+        FlowGraph::of(&after).held().into_iter().collect()
+    }
+
+    /// Side `put` of the change played on `profile` (its inputs and library only): the inputs and
+    /// boxes it touched taken out, that side's put in. What a mode delete walks the list with
+    /// (the profile an older step's play will meet).
+    pub(super) fn put_on(&self, profile: &mut Profile, put: bool) {
+        profile
             .inputs
             .retain(|i| !self.inputs.iter().any(|c| c.key.matches(i)));
-        after.inputs.extend(
+        profile.inputs.extend(
             self.inputs
                 .iter()
                 .filter_map(|c| c.side(put))
                 .map(|h| h.item.clone()),
         );
-        after.library.retain(|b| {
+        profile.library.retain(|b| {
             b.attribute("id")
                 .is_none_or(|id| !self.boxes.iter().any(|c| c.key == id))
         });
-        after.library.extend(
+        profile.library.extend(
             self.boxes
                 .iter()
                 .filter_map(|c| c.side(put))
                 .map(|h| h.item.clone()),
         );
-        FlowGraph::of(&after).held().into_iter().collect()
     }
 
     /// Part by part, as [`forget_mode`](Self::forget_mode) keeps a step while every box it changes

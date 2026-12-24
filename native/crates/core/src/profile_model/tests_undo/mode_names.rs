@@ -191,3 +191,227 @@ fn a_lone_tempo_left_after_its_change_mode_and_input_go_takes_the_step_with_it()
         assert_eq!(m.binding_undo(), Ok(None));
     });
 }
+
+// ---- review-c-cleanup (P1): the side put back, and the profile each step will meet -----------
+// Each test but the first fails on the rules before this pass.
+
+/// The fact the review asked to settle (04 S46 names only the **current mode is …** tests;
+/// BF-G21 the rename): deleting a mode leaves a Change Mode box whose target is that mode as it
+/// is, when another mode's binding still reaches the box: its target still names the deleted
+/// mode. It pins today's behaviour (a separate finding for the lead), so an Undo step on such a
+/// box meets it unchanged.
+#[test]
+fn a_mode_delete_leaves_a_change_mode_target_to_it_as_it_is() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    m.doc.library.push(change_mode("Fight"));
+    let one = Input {
+        bindings: vec![a_start("s1", &["cm"])],
+        ..an_input(1, "Default", "one")
+    };
+    m.group_mut(STICK).push(one);
+    m.sync();
+    let deleted = m.delete_mode("Fight").unwrap();
+    assert_eq!(m.doc.action("cm").cloned(), Some(change_mode("Fight")));
+    assert!(deleted.boxes.is_empty());
+    assert!(deleted.tests.is_empty(), "the delete changed no box");
+}
+
+/// Blocker 1, shape (a): a Change Mode box a Default binding reaches is retargeted from Landing
+/// to Fight, then Fight is deleted. Only the side the Undo puts back counts: it targets Landing,
+/// which exists, and the delete didn't change the box, so the step stays and its Undo gives
+/// Landing back (the natural fix of the warning). Fails on the old rule: the after side named
+/// Fight, so the part and the step went.
+#[test]
+fn a_change_mode_retargeted_to_a_deleted_mode_keeps_its_undo() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Landing").unwrap();
+        m.add_mode("Fight").unwrap();
+        m.doc.library.push(change_mode("Landing"));
+        let one = Input {
+            bindings: vec![a_start("s1", &["cm"])],
+            ..an_input(1, "Default", "one")
+        };
+        m.group_mut(STICK).push(one);
+        m.sync();
+        m.record_step(StepPlace::FlowEditor, StepKind::Settings, "Retarget", |m| {
+            m.doc.library[0] = change_mode("Fight");
+            Ok(())
+        })
+        .unwrap();
+        m.delete_mode("Fight").unwrap();
+        assert_eq!(m.binding_undo_label().as_deref(), Some("Retarget"));
+        assert_eq!(m.binding_undo(), MODEL);
+        assert_eq!(m.doc.action("cm").cloned(), Some(change_mode("Landing")));
+    });
+}
+
+/// Blocker 1, shape (b): a Change Mode box targeting Fight is added after box d (d's connection
+/// to it in the same step), then Fight is deleted; the box stays (the Default binding reaches it
+/// through d). The Undo puts back nothing that names Fight, so the whole step stays and takes
+/// the box away with d's connection: no half step, no box left that nothing holds. Fails on the
+/// old rule: the Change Mode part went, and the Undo left it in the library with nothing
+/// holding it.
+#[test]
+fn an_added_change_mode_box_to_a_deleted_mode_is_taken_away_by_its_undo() {
+    with_mode_kinds(|| {
+        let mut m = ProfileModel::new();
+        m.add_mode("Fight").unwrap();
+        m.doc.library.push(a_box("d"));
+        let one = Input {
+            bindings: vec![a_start("s1", &["d"])],
+            ..an_input(1, "Default", "one")
+        };
+        m.group_mut(STICK).push(one);
+        m.sync();
+        m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Add cm", |m| {
+            m.doc.library.push(change_mode("Fight"));
+            add_connection(&mut m.doc.library[0], "d-cm", OUT, "cm", None);
+            Ok(())
+        })
+        .unwrap();
+        m.delete_mode("Fight").unwrap();
+        assert!(
+            m.doc.action("cm").is_some(),
+            "the Default binding reaches it"
+        );
+        assert_eq!(m.binding_undo_label().as_deref(), Some("Add cm"));
+        assert_eq!(m.binding_undo(), MODEL);
+        assert!(m.doc.action("cm").is_none());
+        assert!(connections_of(m.doc.action("d").unwrap()).is_empty());
+    });
+}
+
+/// SF1, the box-held rule: an older step is judged against the profile it will meet, the
+/// profile the newer steps' Undo leaves. P leads to T; Default I1 leads to P, Fight I2 to T.
+/// Step A deletes T; step N then disconnects I1 from P (P gets a Default lane). Fight is
+/// deleted: A loses its I2 part. Undo N puts I1's connection back, so when A is undone P and T
+/// are held again: A stays and plays. Fails on the old rule: A was judged against the profile
+/// now (I1 not connected), so P and T were "held by nothing" and A went.
+#[test]
+fn an_older_step_is_judged_against_the_profile_the_newer_undo_leaves() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    let mut p = a_box("p");
+    add_connection(&mut p, "p-t", OUT, "t", None);
+    m.doc.library.extend([p, a_box("t")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["p"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["t"])],
+        ..an_input(2, "Fight", "two")
+    };
+    m.group_mut(STICK).extend([one, two]);
+    m.sync();
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Delete t", |m| {
+        m.delete_action("t");
+        Ok(())
+    })
+    .unwrap();
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Disconnect p",
+        |m| {
+            m.group_mut(STICK)[0].bindings[0].connections.clear();
+            let lane = Lane {
+                mode: "Default".to_owned(),
+                binding: Some("s1".to_owned()),
+            };
+            set_lane(&mut m.doc.library[0], Some(lane));
+            Ok(())
+        },
+    )
+    .unwrap();
+    m.delete_mode("Fight").unwrap();
+    assert_eq!(m.binding_undo(), MODEL, "Disconnect p");
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Delete t"));
+    assert_eq!(m.binding_undo(), MODEL, "Delete t");
+    let to: Vec<String> = connections_of(m.doc.action("p").unwrap())
+        .into_iter()
+        .map(|c| c.to)
+        .collect();
+    assert_eq!(to, ["t"]);
+    assert!(m.doc.action("t").is_some());
+}
+
+/// SF1, the connection rule: Default I1 leads to Y, Y to X; Fight I2 leads to Y; Default I3 to
+/// X. Step A deletes Y; step N then deletes X. Fight is deleted: A loses its I2 part. Undo N
+/// puts X back, so A's Undo, which reconnects Y to X, meets X: A stays and plays. Fails on the
+/// old rule: X was not in the profile now, so Y's part, then I1's, then A went.
+#[test]
+fn an_older_step_meets_the_box_a_newer_undo_puts_back() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    let mut y = a_box("y");
+    add_connection(&mut y, "y-x", OUT, "x", None);
+    m.doc.library.extend([y, a_box("x")]);
+    let one = Input {
+        bindings: vec![a_start("s1", &["y"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["y"])],
+        ..an_input(2, "Fight", "two")
+    };
+    let three = Input {
+        bindings: vec![a_start("s3", &["x"])],
+        ..an_input(3, "Default", "three")
+    };
+    m.group_mut(STICK).extend([one, two, three]);
+    m.sync();
+    for (label, id) in [("Delete y", "y"), ("Delete x", "x")] {
+        m.record_step(StepPlace::FlowEditor, StepKind::Wiring, label, |m| {
+            m.delete_action(id);
+            Ok(())
+        })
+        .unwrap();
+    }
+    m.delete_mode("Fight").unwrap();
+    assert_eq!(m.binding_undo(), MODEL, "Delete x");
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Delete y"));
+    assert_eq!(m.binding_undo(), MODEL, "Delete y");
+    let to: Vec<String> = connections_of(m.doc.action("y").unwrap())
+        .into_iter()
+        .map(|c| c.to)
+        .collect();
+    assert_eq!(to, ["x"]);
+}
+
+/// SF2: a step that doesn't name the deleted mode loses a part whose Undo would connect to a
+/// box the delete took. Default I1 and Fight I2 both lead to S; step N (Default) disconnects I1
+/// from S; deleting Fight takes S. N's one part would put back I1's connection to S, so it goes,
+/// and N with it. Fails on the old rule: N named only Default and stayed whole, an Undo that is
+/// always refused.
+#[test]
+fn a_step_not_naming_the_mode_loses_a_connection_to_a_box_the_delete_took() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Fight").unwrap();
+    m.doc.library.push(a_box("s"));
+    let one = Input {
+        bindings: vec![a_start("s1", &["s"])],
+        ..an_input(1, "Default", "one")
+    };
+    let two = Input {
+        bindings: vec![a_start("s2", &["s"])],
+        ..an_input(2, "Fight", "two")
+    };
+    m.group_mut(STICK).extend([one, two]);
+    m.sync();
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Disconnect", |m| {
+        m.group_mut(STICK)[0].bindings[0].connections.clear();
+        m.sync();
+        Ok(())
+    })
+    .unwrap();
+    m.delete_mode("Fight").unwrap();
+    assert!(
+        m.doc.action("s").is_none(),
+        "only Fight's binding reached s"
+    );
+    assert!(!m.can_binding_undo(), "its one part would connect to s");
+    assert_eq!(m.binding_undo(), Ok(None));
+}

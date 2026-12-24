@@ -15,7 +15,7 @@
 //! `record_step` (or `record_step_with_page`), and a `record_step` inside another one (or inside
 //! the program-driven lists' `capture_change`) makes no step of its own (16 S89, S90).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
@@ -24,7 +24,7 @@ use serde_json::Value;
 use crate::profile_xml::{Element, Profile};
 
 use super::refusal::Refusal;
-use super::undo_record::{rename_in, ModelChange, NotPlayed, Play};
+use super::undo_record::{rename_in, DeleteChanges, ModelChange, NotPlayed, Play};
 use super::ProfileModel;
 
 /// Steps the list keeps (16 S91).
@@ -161,21 +161,19 @@ impl Step {
         mut self,
         mode: &str,
         now: bool,
-        exists: &dyn Fn(&str) -> bool,
-        profile: &Profile,
+        met: &Profile,
+        changed: &DeleteChanges,
     ) -> Option<Self> {
-        if !self.names(mode) {
-            return Some(self);
-        }
+        let names = self.names(mode);
         match self.change {
-            Change::Page { .. } => None,
+            Change::Page { .. } => (!names).then_some(self),
             Change::Model {
                 kind,
                 mut change,
                 page,
             } => {
                 let page = page.filter(|p| !p.modes.iter().any(|m| m == mode));
-                if change.forget_mode(mode, now, exists, profile) {
+                if change.forget_mode(mode, now, met, changed) {
                     self.change = Change::Model { kind, change, page };
                     return Some(self);
                 }
@@ -192,6 +190,14 @@ impl Step {
                     _ => None,
                 }
             }
+        }
+    }
+
+    /// This step's profile part played on `profile` (`back`: its Undo), for the steps older than
+    /// it on the list (they meet the profile it leaves).
+    fn play_on(&self, profile: &mut Profile, back: bool) {
+        if let Change::Model { change, .. } = &self.change {
+            change.put_on(profile, back);
         }
     }
 
@@ -490,45 +496,58 @@ impl ProfileModel {
 
     /// A mode was deleted (16 S91; 04 S46), called after the delete took its inputs and boxes: a
     /// step that names it stays while every box it changes is still there (04 S46 keeps a box
-    /// another mode's binding reaches), with only its parts for the mode dropped: the mode's
-    /// inputs, the boxes of its lane or whose settings name it (a Change Mode target, a Condition's
-    /// mode test), a part whose Undo or Redo would connect to one of those boxes or to a box that
-    /// wouldn't be there, a page part naming it. A step goes when the delete took a box it
-    /// changes, when nothing else is left of it, and a page step naming the mode goes. A box part
-    /// the step would put back where nothing would hold it after the play (no start or lane
-    /// reaches it, the step's own kept parts included) goes too.
+    /// another mode's binding reaches), with only the parts it can't put back dropped: a part
+    /// whose side put back names the mode (an input of it, a box in its lane or whose settings
+    /// name it: a Change Mode target, a Condition's mode test), a part the delete itself changed,
+    /// then, for every step, a part whose Undo or Redo would connect to a box that won't be there,
+    /// a box part nothing would hold after the play, and a page part naming the mode. A step goes
+    /// when the delete took a box it changes, when nothing else is left of it, and a page step
+    /// naming the mode goes. Each step is judged against the profile it will meet: the list is
+    /// walked newest first, with each kept newer step's Undo (or Redo) played on a copy of the
+    /// profile (the lead, review-c-cleanup SF1). Called on its own (no delete), nothing counts as
+    /// changed by a delete.
     pub fn forget_mode_in_binding_steps(&mut self, mode: &str) {
-        // The graph of what the play would leave reads the inputs, which follow the lists.
+        self.forget_mode_steps(mode, &DeleteChanges::default());
+    }
+
+    /// [`forget_mode_in_binding_steps`](Self::forget_mode_in_binding_steps) with what the delete
+    /// changed (`delete_mode`).
+    pub(super) fn forget_mode_steps(&mut self, mode: &str, changed: &DeleteChanges) {
+        // The graph of what a play would leave reads the inputs, which follow the lists.
         self.sync();
-        let library: HashSet<String> = self
-            .doc
-            .library
-            .iter()
-            .filter_map(|b| b.attribute("id").map(str::to_owned))
-            .collect();
-        let exists = |id: &str| library.contains(id);
-        let doc = &self.doc;
+        let start = Profile {
+            inputs: self.doc.inputs.clone(),
+            library: self.doc.library.clone(),
+            ..Profile::default()
+        };
         let list = &mut self.binding_undo;
-        // An Undo step's profile is at its `after`, a Redo step's at its `before`.
-        let undo: Vec<Step> = std::mem::take(&mut list.undo);
-        list.undo = undo
-            .into_iter()
-            .filter_map(|s| s.without_mode(mode, false, &exists, doc))
-            .collect();
-        let top = list.redo.len();
-        let redo: Vec<Step> = std::mem::take(&mut list.redo);
-        list.redo = redo
-            .into_iter()
-            .enumerate()
-            .filter_map(|(at, s)| {
-                let kept = s.without_mode(mode, true, &exists, doc);
-                if kept.is_none() && at + 1 == top {
-                    // "Undone: …" no longer names the step that was undone last once it goes.
-                    list.just_undid = false;
+        // An Undo step's profile is at its `after`, and its Undo puts back its `before`.
+        let mut met = start.clone();
+        let mut undo: Vec<Step> = Vec::new();
+        for step in std::mem::take(&mut list.undo).into_iter().rev() {
+            if let Some(step) = step.without_mode(mode, false, &met, changed) {
+                step.play_on(&mut met, true);
+                undo.push(step);
+            }
+        }
+        undo.reverse();
+        list.undo = undo;
+        // A Redo step's profile is at its `before`; the top meets the profile now.
+        let mut met = start;
+        let mut redo: Vec<Step> = Vec::new();
+        for (at, step) in std::mem::take(&mut list.redo).into_iter().rev().enumerate() {
+            match step.without_mode(mode, true, &met, changed) {
+                Some(step) => {
+                    step.play_on(&mut met, false);
+                    redo.push(step);
                 }
-                kept
-            })
-            .collect();
+                // "Undone: …" no longer names the step that was undone last once it goes.
+                None if at == 0 => list.just_undid = false,
+                None => {}
+            }
+        }
+        redo.reverse();
+        list.redo = redo;
     }
 
     /// A page's own steps go, from Undo and Redo: its Discard, and its file read again (Restore,
