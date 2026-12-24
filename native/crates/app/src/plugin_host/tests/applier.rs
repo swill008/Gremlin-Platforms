@@ -757,3 +757,35 @@ fn the_programs_applier_adds_into_the_mode_the_window_shows() {
     assert_eq!(model.input(&landing).map(|i| i.bindings.len()), Some(1));
     assert!(model.input(&key(5)).is_none_or(|i| i.bindings.is_empty()));
 }
+
+/// 05 S39 (review-undo-four S3): the plugin's Undo, refused because the person's own edit
+/// changed its box since ("That change couldn't be put back.", 16 S90), keeps the step, by the
+/// one rule of the lists (`api_journal::step_stays`); once the editor's Undo takes the edit back,
+/// the plugin's Undo plays and its box goes. Fails on the old code: the refused step was dropped.
+#[test]
+fn a_refused_undo_keeps_the_plugin_s_step() {
+    use gremlin_core::profile_model::{StepKind, StepPlace, UndoOutcome, CANT_PUT_BACK};
+    let desk = desk();
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(5, false, keyboard()))
+            .undo
+    );
+    {
+        let mut guard = lock(&desk.slot.profile);
+        let m = guard.as_mut().unwrap();
+        let made = m.library()[0].attribute("id").unwrap().to_owned();
+        m.record_step(StepPlace::FlowEditor, StepKind::Settings, "Edit", |m| {
+            let mut settings = gremlin_core::flow::settings_of(m.action(&made).unwrap());
+            crate::binding_builder::set_property(&mut settings, "action-label", "string", "hand");
+            m.set_box_settings(&made, &settings)
+        })
+        .unwrap();
+    }
+    assert_eq!(desk.applier.undo("elite-dangerous")["text"], CANT_PUT_BACK);
+    assert!(desk.applier.can_undo("elite-dangerous"), "it stays");
+    let editor = lock(&desk.slot.profile).as_mut().unwrap().binding_undo();
+    assert_eq!(editor, Ok(Some(UndoOutcome::Model)));
+    assert_eq!(desk.applier.undo("elite-dangerous")["ok"], true);
+    with_model(&desk, |m| assert!(m.library().is_empty(), "the box went"));
+}

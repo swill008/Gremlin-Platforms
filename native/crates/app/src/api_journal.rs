@@ -36,6 +36,16 @@ use gremlin_core::sync::lock;
 
 use crate::binding_builder::{NO_PROFILE, PANE_OPEN, RUNNING};
 
+/// 05 S39 for the lists kept outside the profile (this journal, the plugin Applier's Undo), the
+/// one rule with the person's own list (review-undo-four S3): a step that couldn't be played
+/// stays when the model refused its put-back (`refused`: "That change couldn't be put back.",
+/// 16 S90, or a mode that is gone) or when the profile runs or a dialog holds edits (it plays
+/// once that ends). The named drops: another profile open (the list forgets that profile's steps)
+/// and a step's own play-back (a script's) that failed.
+pub(crate) fn step_stays(text: &str, refused: bool) -> bool {
+    refused || text == RUNNING || text == PANE_OPEN
+}
+
 /// Steps kept.
 pub(crate) const STEPS: usize = 50;
 pub(crate) const NOTHING_TO_UNDO: &str = "There is no change made through the API to undo.";
@@ -203,12 +213,8 @@ impl Journal {
                 Ok(text)
             }
             Err(text) => {
-                // 05 S39: a step that can't be played stays and says "That change couldn't be
-                // put back." (16 S90), as the editor's list does; one refused while running or
-                // while a dialog holds edits stays too (the profile may stop, the dialog close).
-                // Another profile open drops it (forget_other_profiles), and so does a script
-                // play-back that failed after the profile part played (half played).
-                if text == RUNNING || text == PANE_OPEN || refused {
+                // 05 S39: the one rule of the lists (`step_stays`).
+                if step_stays(&text, refused) {
                     let mut stacks = lock(&self.stacks);
                     if back {
                         stacks.undo.push(step);
