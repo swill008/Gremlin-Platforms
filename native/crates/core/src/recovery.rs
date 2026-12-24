@@ -44,6 +44,9 @@ pub trait RecoveryFs: Send + Sync {
     /// Removes the file; one that isn't there is no error.
     fn remove(&self, path: &Path) -> io::Result<()>;
     fn is_file(&self, path: &Path) -> bool;
+    /// Renames the file `from` to `to` in the same folder; never over a file already at `to`
+    /// (an error then), so a copy kept aside is never written over (R2).
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
 }
 
 /// The real files.
@@ -70,6 +73,13 @@ impl RecoveryFs for StdFs {
 
     fn is_file(&self, path: &Path) -> bool {
         path.is_file()
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        if to.exists() {
+            return Err(io::Error::from(io::ErrorKind::AlreadyExists));
+        }
+        std::fs::rename(from, to)
     }
 }
 
@@ -112,6 +122,9 @@ pub struct ProfileRecovery {
     written: HashMap<PathBuf, String>,
     /// (profile, edit count) at the last tick that left nothing to do.
     seen: Option<(u64, u64)>,
+    /// What the start's recovery dialog says of the copies kept aside and not yet handed over
+    /// ([`Self::take_set_aside`], R2).
+    set_aside: Mutex<Vec<String>>,
 }
 
 impl ProfileRecovery {
@@ -130,6 +143,7 @@ impl ProfileRecovery {
             offset: UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC),
             written: HashMap::new(),
             seen: None,
+            set_aside: Mutex::new(Vec::new()),
         }
     }
 
@@ -229,6 +243,19 @@ impl ProfileRecovery {
     }
 
     fn write(&mut self, target: &Path, path: Option<&str>, text: String) -> bool {
+        // A copy this session didn't write is never written over unread (R2).
+        if !self.written.contains_key(target)
+            && self.fs.is_file(target)
+            && matches!(self.read_file(target), CopyRead::Unreadable)
+            && !self.keep_aside(target)
+        {
+            ::log::warn!(
+                target: "system",
+                "The profile's recovery copy could not be written to {}.",
+                target.display()
+            );
+            return false;
+        }
         let doc = RecoveryCopy {
             path: path.unwrap_or("").to_string(),
             saved_at: self.saved_at_text(),
@@ -281,22 +308,77 @@ impl ProfileRecovery {
 
     /// The copy's `(savedAt, xml)` and whether a byte that isn't UTF-8 had to be replaced to
     /// read it; None when there is none or it is damaged (not JSON, not an object, no `xml`
-    /// string). A BOM in front is read past (R1).
+    /// string). A BOM in front is read past (R1). A damaged one is kept aside (R2).
     fn read(&self, path: Option<&str>) -> Option<(String, String, bool)> {
-        let data = self.fs.read_bytes(&self.file_for(path)).ok()?;
+        let file = self.file_for(path);
+        match self.read_file(&file) {
+            CopyRead::Copy(copy) => Some(copy),
+            CopyRead::Missing => None,
+            CopyRead::Unreadable => {
+                self.keep_aside(&file);
+                None
+            }
+        }
+    }
+
+    /// The copy in `file`, as [`Self::read`] reads it.
+    fn read_file(&self, file: &Path) -> CopyRead {
+        let data = match self.fs.read_bytes(file) {
+            Ok(data) => data,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return CopyRead::Missing,
+            Err(_) => return CopyRead::Unreadable,
+        };
         let data = data.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&data);
         let text = String::from_utf8_lossy(data);
         let replaced = matches!(text, std::borrow::Cow::Owned(_));
-        let Value::Object(doc) = crate::pyjson::parse(&text).ok()? else {
-            return None;
+        let Ok(Value::Object(doc)) = crate::pyjson::parse(&text) else {
+            return CopyRead::Unreadable;
         };
-        let xml = doc.get("xml")?.as_str()?.to_string();
+        let Some(xml) = doc.get("xml").and_then(Value::as_str) else {
+            return CopyRead::Unreadable;
+        };
         let saved_at = doc
             .get("savedAt")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        Some((saved_at, xml, replaced))
+        CopyRead::Copy((saved_at, xml.to_string(), replaced))
+    }
+
+    /// R2 (the lead's words): an unreadable copy is kept aside, renamed "<name> (couldn't be
+    /// read <date time>).json" in the same folder (the date time as the Library's setups write
+    /// it, with no ':' a Windows name can't hold), named in a log line and, through
+    /// [`Self::take_set_aside`], in the start's recovery dialog: "A recovery copy couldn't be read
+    /// and was kept as <file>.". It is never written over: when that name is taken, nothing is
+    /// renamed. False when it wasn't moved.
+    fn keep_aside(&self, file: &Path) -> bool {
+        let stem = file
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let t = OffsetDateTime::from(self.clock.now()).to_offset(self.offset);
+        let stamp = t
+            .format(format_description!(
+                "[year]-[month]-[day] [hour][minute][second]"
+            ))
+            .unwrap_or_default();
+        let aside = file.with_file_name(format!("{stem} (couldn't be read {stamp}).json"));
+        if self.fs.is_file(&aside) || self.fs.rename(file, &aside).is_err() {
+            return false;
+        }
+        let said = format!(
+            "A recovery copy couldn't be read and was kept as {}.",
+            aside.display()
+        );
+        ::log::warn!(target: "system", "{said}");
+        lock(&self.set_aside).push(said);
+        true
+    }
+
+    /// What the start's recovery dialog says of the copies kept aside since the last call
+    /// (R2: "A recovery copy couldn't be read and was kept as <file>."), each once.
+    pub fn take_set_aside(&self) -> Vec<String> {
+        std::mem::take(&mut *lock(&self.set_aside))
     }
 
     /// The copy kept for this profile path, or None. A copy this session wrote is no crash's
@@ -380,6 +462,16 @@ impl ProfileRecovery {
         self.seen = None;
         Some(built)
     }
+}
+
+/// What a copy's file holds, as [`ProfileRecovery::read`] reads it.
+enum CopyRead {
+    /// No file.
+    Missing,
+    /// A file that holds no copy that can be read (R2).
+    Unreadable,
+    /// `(savedAt, xml, a byte was replaced)`.
+    Copy((String, String, bool)),
 }
 
 /// The two texts are the same, or differ only in boxes' places (04 S104, 16 S97).
@@ -512,6 +604,17 @@ mod tests {
         }
         fn is_file(&self, path: &Path) -> bool {
             lock(&self.files).contains_key(path)
+        }
+        fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+            let mut files = lock(&self.files);
+            if files.contains_key(to) {
+                return Err(io::Error::from(io::ErrorKind::AlreadyExists));
+            }
+            let data = files
+                .remove(from)
+                .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+            files.insert(to.to_path_buf(), data);
+            Ok(())
         }
     }
 

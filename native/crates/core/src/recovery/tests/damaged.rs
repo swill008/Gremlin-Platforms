@@ -67,3 +67,89 @@ fn a_copy_with_a_byte_that_isnt_utf8_is_offered_with_the_shared_warning() {
     assert!(restored.xml.contains("<mode>Default</mode>"));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+const R3: &[u8] = include_bytes!("../testdata/q3b_r3_copy_cut_short.json");
+
+fn logged(text: &str) -> bool {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .any(|l| l.contains(text))
+}
+
+/// Where R2 keeps an unreadable copy of SEED (the test clock: 2026-12-11 10:30:00 UTC).
+fn kept_aside(dir: &Path, keeper: &ProfileRecovery) -> PathBuf {
+    let key = keeper.file_for(Some(SEED));
+    let stem = key.file_stem().unwrap().to_string_lossy().into_owned();
+    dir.join(format!("{stem} (couldn't be read 2026-12-11 103000).json"))
+}
+
+/// R2 (the lead: "An unreadable copy is kept aside, renamed '<name> (couldn't be read <date
+/// time>).json' in the same folder, and named in a log line and in the start's recovery dialog
+/// ('A recovery copy couldn't be read and was kept as <file>.'). It is never written over."):
+/// the copy cut in half is not offered, is kept aside when the offer is asked for, said once,
+/// and the next keep writes a new copy beside it. Old code: no word, and the keep wrote over it.
+#[test]
+fn an_unreadable_copy_is_kept_aside_and_said() {
+    crate::log::tests::test_log();
+    let (dir, mut keeper) = on_disk();
+    let file = crashed_with(&keeper, R3);
+    assert!(keeper.offer_for(Some(SEED)).is_none());
+    let aside = kept_aside(&dir, &keeper);
+    assert_eq!(std::fs::read(&aside).unwrap(), R3);
+    assert!(!file.exists());
+    let said = format!(
+        "A recovery copy couldn't be read and was kept as {}.",
+        aside.display()
+    );
+    assert_eq!(keeper.take_set_aside(), std::slice::from_ref(&said));
+    assert!(keeper.take_set_aside().is_empty(), "said once");
+    assert!(logged(&said));
+    keeper.tick(
+        1,
+        1,
+        Some(SEED),
+        || "<profile>new</profile>".into(),
+        Some("<profile/>"),
+    );
+    assert!(std::fs::read_to_string(&file).unwrap().contains("new"));
+    assert_eq!(std::fs::read(&aside).unwrap(), R3, "never written over");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// R2 with no offer asked first: the keep itself keeps the unreadable copy aside before it
+/// writes. And when that name is taken, nothing is renamed and nothing is written over.
+#[test]
+fn the_keep_never_writes_over_an_unreadable_copy() {
+    let (dir, mut keeper) = on_disk();
+    let file = crashed_with(&keeper, R3);
+    keeper.tick(
+        1,
+        1,
+        Some(SEED),
+        || "<profile>new</profile>".into(),
+        Some("<profile/>"),
+    );
+    let aside = kept_aside(&dir, &keeper);
+    assert_eq!(std::fs::read(&aside).unwrap(), R3);
+    assert!(std::fs::read_to_string(&file).unwrap().contains("new"));
+    assert_eq!(keeper.take_set_aside().len(), 1);
+    // The name taken: the copy stays where it is, unwritten.
+    let (dir2, mut keeper2) = on_disk();
+    let file2 = crashed_with(&keeper2, R3);
+    let aside2 = kept_aside(&dir2, &keeper2);
+    std::fs::write(&aside2, b"taken").unwrap();
+    assert!(keeper2.offer_for(Some(SEED)).is_none());
+    keeper2.tick(
+        1,
+        1,
+        Some(SEED),
+        || "<profile>new</profile>".into(),
+        Some("<profile/>"),
+    );
+    assert_eq!(std::fs::read(&file2).unwrap(), R3);
+    assert_eq!(std::fs::read(&aside2).unwrap(), b"taken");
+    assert!(keeper2.take_set_aside().is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(dir2);
+}
