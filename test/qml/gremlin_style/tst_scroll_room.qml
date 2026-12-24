@@ -86,6 +86,20 @@ TestCase {
         compare(sv.availableWidth, 300)
     }
 
+    // 09 S195: a view that fits shows no bar, a tall one shows a bar sized to what is in view.
+    // Fails on the old style: a Connections on control.ScrollBar.vertical left the bar's size at 0,
+    // so it read as "more to scroll" and drew full height over every view that fits.
+    function test_the_bar_is_hidden_when_it_fits_and_sized_when_tall() {
+        var fits = createTemporaryObject(scrollMaker, testCase, { tall: 50 })
+        waitForRendering(fits)
+        tryCompare(fits.ScrollBar.vertical, "size", 1, 3000, "the bar sees that the view fits")
+        compare(fits.ScrollBar.vertical.visible, false)
+        var tall = createTemporaryObject(scrollMaker, testCase, { tall: 800 })
+        waitForRendering(tall)
+        tryCompare(tall.ScrollBar.vertical, "size", 0.25, 3000, "the bar shows a quarter in view")
+        compare(tall.ScrollBar.vertical.visible, true)
+    }
+
     Component {
         id: stackMaker
         StackLayout {

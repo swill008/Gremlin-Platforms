@@ -111,8 +111,9 @@ pub(crate) struct Record {
 
 static GLOBAL: Record = Record::new();
 
-/// The tests that use the process-wide record hold this, so they do not read each other's
-/// marker or previous-run answer (they run on parallel threads).
+/// The tests that use the process-wide record or the program's log settings
+/// (`log_settings`) hold this, so they do not read each other's marker, previous-run answer
+/// or settings (they run on parallel threads).
 #[cfg(test)]
 pub(crate) static GLOBAL_TEST_LOCK: Mutex<()> = Mutex::new(());
 

@@ -101,7 +101,8 @@ fn a_probe_left_by_an_earlier_run_is_swept_and_a_young_or_own_one_is_not() {
     for file in [&old, &young, &own] {
         std::fs::write(file, b"").unwrap();
     }
-    let hour_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    use gremlin_core::clock::{Clock, SystemClock};
+    let hour_ago = SystemClock.now() - std::time::Duration::from_secs(3600);
     for file in [&old, &own] {
         std::fs::File::options()
             .write(true)

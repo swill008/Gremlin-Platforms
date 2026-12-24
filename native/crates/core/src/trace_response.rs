@@ -255,7 +255,7 @@ mod steps;
 pub use steps::STEPS;
 
 /// The step [`startup_figure`] writes (no call site times it: it is one figure).
-const FIGURE_ID: &str = "startup.before_logs";
+pub(super) const FIGURE_ID: &str = "startup.before_logs";
 
 /// The step an id names.
 pub fn step_of(id: &str) -> Option<&'static Step> {

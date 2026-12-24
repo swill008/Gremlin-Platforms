@@ -31,10 +31,6 @@ T.ScrollView {
     onContentHeightChanged: Qt.callLater(_updateRoom)
     onAvailableHeightChanged: Qt.callLater(_updateRoom)
     Component.onCompleted: _updateRoom()
-    Connections {
-        target: control.ScrollBar.vertical
-        function onPolicyChanged() { Qt.callLater(control._updateRoom) }
-    }
     rightPadding: _room ? ScrollBar.vertical.implicitWidth : 0
 
     ScrollBar.vertical: ScrollBar {
@@ -43,6 +39,9 @@ T.ScrollView {
         y: control.topPadding
         height: control.availableHeight
         active: control.ScrollBar.horizontal.active
+        // Here, not in a Connections on control.ScrollBar.vertical: reading the attached bar
+        // from outside left its size at 0, so a view that fits drew a full-height bar.
+        onPolicyChanged: Qt.callLater(control._updateRoom)
     }
 
     ScrollBar.horizontal: ScrollBar {

@@ -56,7 +56,9 @@ const CURVE_MIN: i64 = i32::MIN as i64;
 const CURVE_MAX: i64 = i32::MAX as i64;
 
 mod hidhide;
-pub(crate) use hidhide::{hidhide_now, HidHideExclusive, RUNNING_NOW_BUSY};
+#[cfg(test)] // only the Running now tests read the busy text by name
+pub(crate) use hidhide::RUNNING_NOW_BUSY;
+pub(crate) use hidhide::{hidhide_now, HidHideExclusive};
 use hidhide::{hidhide_state, watch_lock, HIDHIDE_WAIT};
 
 pub(crate) struct Parts {
