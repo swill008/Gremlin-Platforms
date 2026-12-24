@@ -85,6 +85,8 @@ pub trait ProfileAccess {
     fn push_page_step(&mut self, place: StepPlace, label: &str, part: PagePart, passes_lock: bool);
     /// The page's restore on the open model (D3); called before every push_page_step and every
     /// edit_step with a page part.
+    /// The backend calls the real `set_page_restore(place, Some(restore))` (`undo_list.rs:213`,
+    /// which takes an Option); no second setter.
     fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore);
     fn undo(&mut self) -> Res<Option<UndoOutcome>>;
     fn redo(&mut self) -> Res<Option<UndoOutcome>>;
