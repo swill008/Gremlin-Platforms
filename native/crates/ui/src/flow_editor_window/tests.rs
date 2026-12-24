@@ -3,6 +3,8 @@
 //! The Binding Flow Editor's rules over a fake program side (no Qt). Every test fails on the
 //! code before stage 1's wave 2: there was no Binding Flow Editor window and no module.
 
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
@@ -10,6 +12,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, FlowGraph, Lane};
+use gremlin_core::modules::{Claim, Direction, GateSources, InputGate, Module};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::profile_model::{LoadContext, ProfileModel};
 use gremlin_core::usages::UsageFacts;
@@ -28,7 +31,7 @@ pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
 /// Button 1 (Default) → Tempo: short → Key A, long → Key A (two boxes of one name); X Axis
 /// (Default) → Response Curve; Button 2 (Combat, a child of Default) → Smart Toggle.
-const PROFILE: &str = r#"<?xml version="1.0" ?>
+pub(super) const PROFILE: &str = r#"<?xml version="1.0" ?>
 <profile version="17">
     <inputs>
         <input>
@@ -255,6 +258,50 @@ pub(super) fn fake_on(
     controls: Vec<SetupControl>,
     facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
 ) -> Arc<Fake> {
+    // The stick's input module claims exactly the controls it is given.
+    let source = SetupSource {
+        gate: gate_claiming(STICK, &controls),
+        devices: vec![SetupDevice {
+            guid: STICK.to_owned(),
+            name: "Stick".to_owned(),
+            plugged: true,
+            controls,
+        }],
+        logical: Vec::new(),
+        outputs: Vec::new(),
+    };
+    fake_from(profile, source, facts)
+}
+
+/// The input gate of one stick whose input module claims exactly `claimed` (03 S13).
+pub(super) fn gate_claiming(guid: &str, claimed: &[SetupControl]) -> InputGate {
+    let mut claim = Claim::default();
+    for c in claimed {
+        match c.input_type {
+            InputType::JoystickAxis => claim.axes.insert(c.index),
+            InputType::JoystickHat => claim.hats.insert(c.index),
+            _ => claim.buttons.insert(c.index),
+        };
+    }
+    let module = Module {
+        slug: "stick".to_owned(),
+        dir: PathBuf::new(),
+        name: "Stick".to_owned(),
+        bound_guid: guid.to_owned(),
+        direction: Direction::Source,
+        claim,
+        calibration: BTreeMap::new(),
+        folder_id: String::new(),
+    };
+    InputGate::build(&[module], &GateSources::default())
+}
+
+/// The program side with `profile` open, this Setup source and these facts.
+pub(super) fn fake_from(
+    profile: &str,
+    source: SetupSource,
+    facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
+) -> Arc<Fake> {
     crate::binding_pages::testkit::ensure_registry();
     let running = Arc::new(AtomicBool::new(false));
     let mut model = ProfileModel::load(profile, None, &LoadContext::default()).expect("loads");
@@ -265,16 +312,7 @@ pub(super) fn fake_on(
         model: Mutex::new(model),
         running,
         mode: Mutex::new(String::new()),
-        source: SetupSource {
-            devices: vec![SetupDevice {
-                guid: STICK.to_owned(),
-                name: "Stick".to_owned(),
-                plugged: true,
-                controls,
-            }],
-            logical: Vec::new(),
-            outputs: Vec::new(),
-        },
+        source,
         announced: AtomicU32::new(0),
         panels: Mutex::new(Map::new()),
         observers: Observers::new(),

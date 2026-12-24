@@ -10,7 +10,7 @@ use std::collections::HashSet;
 
 use gremlin_core::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::device_match::{self, Candidate};
-use gremlin_core::event::InputType;
+use gremlin_core::event::{InputId, InputType};
 use gremlin_core::health::Facts;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::Profile;
@@ -145,7 +145,10 @@ pub struct TreeDevice {
 }
 
 /// Every device of the tree: the program's devices, then the profile's devices that aren't
-/// plugged in (their bound controls), then the Keyboard's bound keys (USER 11 a).
+/// plugged in (their bound controls), then the Keyboard's bound keys (USER 11 a). A device
+/// lists only the controls its input module claims (03 S13, 16 S62: `source.gate`, the input
+/// gate's own check); a bound control the module doesn't claim is not listed, as the Device
+/// Bindings page lists claimed controls only.
 pub fn tree_devices(
     source: &SetupSource,
     model: &ProfileModel,
@@ -159,7 +162,12 @@ pub fn tree_devices(
             guid: normalize_uuid(&d.guid),
             name: d.name.clone(),
             plugged: d.plugged,
-            controls: d.controls.clone(),
+            controls: d
+                .controls
+                .iter()
+                .filter(|c| claimed(source, &d.guid, c.input_type, c.index))
+                .cloned()
+                .collect(),
             keyboard: false,
         })
         .collect();
@@ -180,6 +188,9 @@ pub fn tree_devices(
             index: u32::try_from(id).unwrap_or(0),
             label: control_label(facts, &guid, kind, id),
         };
+        if guid != UUID_KEYBOARD && !claimed(source, &guid, kind, control.index) {
+            continue;
+        }
         if guid == UUID_KEYBOARD {
             if !keys.iter().any(|k: &SetupControl| k.index == control.index) {
                 keys.push(control);
@@ -217,6 +228,11 @@ pub fn tree_devices(
         keyboard: true,
     });
     out
+}
+
+/// Whether the device's input module claims the control (03 S13).
+fn claimed(source: &SetupSource, guid: &str, kind: InputType, index: u32) -> bool {
+    source.gate.allows(guid, kind, &InputId::Index(index))
 }
 
 fn kind_word(kind: InputType) -> &'static str {

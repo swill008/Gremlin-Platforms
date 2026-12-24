@@ -22,6 +22,8 @@ mod status;
 mod tests;
 #[cfg(test)]
 mod tests_library;
+#[cfg(test)]
+mod tests_setup_claims;
 
 use std::cell::RefCell;
 use std::sync::Arc;
