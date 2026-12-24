@@ -61,10 +61,20 @@ STAGE1_IDS = {
 # Stage 2 ids (13 S172, S176): not declared before the Library and flows exist.
 STAGE2_IDS = {
     "flowEditor.connection.fromSetup",
-    "flowEditor.library.open",
     "flowEditor.flow.save",
     "flowEditor.flow.import",
     "flowEditor.flow.export",
+}
+
+# The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
+# qml/flow_library_actions.js beside the two Stage 1 ids it holds.
+LIBRARY_IDS = {
+    "flowEditor.library.open",
+    "flowEditor.library.duplicateToMine",
+    "flowEditor.library.rename",
+    "flowEditor.library.describe",
+    "flowEditor.library.delete",
+    "flowEditor.library.showInFolder",
 }
 
 # The menus (16 S58-S60, S101): (action id, text or None when the text is the editor's, key).
@@ -134,17 +144,24 @@ def _prop(block: str, name: str) -> str | None:
 
 
 def _declared() -> list[str]:
-    src = _code(_text("flow_actions.js"))
-    assert 'id: "flowEditor." + id' in src, "the helper a(id, ...) declares the window's ids"
-    return ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    """Every id declared in qml/flow_actions.js and in each qml/flow_*actions.js beside it."""
+    out: list[str] = []
+    files = sorted(p.name for p in QML.glob("flow_*actions.js"))
+    assert "flow_actions.js" in files and "flow_library_actions.js" in files
+    for name in files:
+        src = _code(_text(name))
+        assert 'id: "flowEditor." + id' in src, f"{name}: the helper a(id, ...) declares the window's ids"
+        out += ["flowEditor." + i for i in re.findall(r'\ba\("([A-Za-z.]+)"', src)]
+    return out
 
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
+    wanted = STAGE1_IDS | LIBRARY_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
-    assert set(declared) == STAGE1_IDS, (
-        f"missing: {sorted(STAGE1_IDS - set(declared))}, not in 3.11: "
-        f"{sorted(set(declared) - STAGE1_IDS)}"
+    assert set(declared) == wanted, (
+        f"missing: {sorted(wanted - set(declared))}, not in 3.11: "
+        f"{sorted(set(declared) - wanted)}"
     )
     assert not set(declared) & STAGE2_IDS
 

@@ -373,11 +373,7 @@ impl FlowEditor {
     }
 
     pub fn library_json(&self) -> String {
-        let known = self.known();
-        let fits = self.fits(&known);
-        let offered = edits::offered(fits.as_ref().map(|f| f.input));
-        library_panel::library_json(&self.library, fits.as_ref(), &offered, known.run.running)
-            .to_string()
+        self.library_value().to_string()
     }
 
     pub fn status_json(&self) -> String {
