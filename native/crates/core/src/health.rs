@@ -784,9 +784,10 @@ pub fn rows_of(
                 let Some(action) = boxes.get(id.as_str()) else {
                     continue;
                 };
-                if !seen.insert(id) {
+                if !seen.insert(id.clone()) {
                     continue;
                 }
+                let id_text = id;
                 let tag = action.attribute("type").unwrap_or("");
                 let declared = declared(action, facts, Some(profile));
                 rows.push(row_for(
@@ -796,7 +797,8 @@ pub fn rows_of(
                     (source, source_name, source_path),
                     index,
                     tag,
-                    &[],
+                    // A graph has no route of tags; the box's id keeps each row's key apart.
+                    std::slice::from_ref(&id_text),
                     &declared,
                     crate::usages::actions::unlinked(action),
                 ));

@@ -371,3 +371,56 @@ fn one_count_takes_one_snapshot_and_the_next_change_takes_a_fresh_one() {
     assert_eq!(made.count.count(), want, "the next count sees the change");
     assert_eq!(taken() - rebuilt, 1, "a fresh snapshot after the change");
 }
+
+// ---- the loop check in the toolbar's number (01 S269, S270) ----------------------------------
+
+struct FixedLoops(Vec<gremlin_core::health::loops::LoopLine>);
+
+impl gremlin_ui::backends::health::LoopSource for FixedLoops {
+    fn lines(&self) -> Vec<gremlin_core::health::loops::LoopLine> {
+        self.0.clone()
+    }
+}
+
+/// A profile with one control whose start fans out to the boxes `a` and `b` (the same kind, so
+/// the same shown name) that loop back to each other with no Wait box.
+fn looped_xml(input_type: &str, input_id: &str) -> String {
+    format!(
+        r#"<profile version="17"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id>
+<input-type>{input_type}</input-type><mode>Default</mode><input-id>{input_id}</input-id>
+<binding id="s1"><behavior>button</behavior><connect id="c1" to="a"/><connect id="c2" to="b"/></binding></input></inputs>
+<library>
+<action id="a" type="map-to-keyboard"><connect id="c3" point="out" to="b"/></action>
+<action id="b" type="map-to-keyboard"><connect id="c4" point="out" to="a"/></action>
+</library><modes><mode>Default</mode></modes></profile>"#
+    )
+}
+
+/// The toolbar's count and the control API's (`broken_count_of`) over one looped profile.
+fn loop_numbers(xml: &str) -> (i32, usize) {
+    let profile = gremlin_core::profile_xml::read(xml).expect("a looped profile");
+    let facts = FakeFacts::new(false);
+    let open = profile_rows(&profile, facts.as_ref(), "open", "Loops", "loops.xml", "");
+    let made = index_over(&facts, open, Vec::new());
+    made.results.set_loops(Arc::new(FixedLoops(
+        gremlin_core::health::loops::loop_lines_of(&profile),
+    )));
+    let api = gremlin_core::health::broken_count_of(&profile, facts.as_ref());
+    (made.count.count(), api)
+}
+
+/// H-3: two boxes of one name in one loop give one line, so the toolbar adds 1, as the API does.
+/// Fails on the first version: the finding was kept by row key, so both boxes carried it.
+#[test]
+fn a_loop_of_two_same_named_boxes_counts_once() {
+    assert_eq!(loop_numbers(&looped_xml("button", "5")), (1, 1));
+}
+
+/// H-1: a keyboard control's loop gets its row (the ids are compared by their stable keys, not
+/// by text), so the toolbar counts it as the API does. Fails on the first version: the key's id
+/// text "(46, True)" never equalled the file's "302".
+#[test]
+fn a_loop_on_a_keyboard_key_counts_in_the_toolbar_number() {
+    // 302 = scan code 46 with the extended bit (256).
+    assert_eq!(loop_numbers(&looped_xml("key", "302")), (1, 1));
+}

@@ -134,7 +134,7 @@ fn carries(row: &SearchRow, line: &LoopLine) -> bool {
         && row.inherited_from.is_empty()
         && row.mode == start.mode
         && row.binding_index + 1 == usize::try_from(start.n).unwrap_or(0)
-        && row.input_id.to_string() == start.input_id
+        && row.input_id == loops::id_key_of(start)
         && input_type_name(row.input_type).map_or_else(|| row.input_type.to_string(), str::to_owned)
             == start.input_type
         && gremlin_core::modules::guid_key(&row.device_guid)
@@ -143,14 +143,26 @@ fn carries(row: &SearchRow, line: &LoopLine) -> bool {
 
 // ---- the results (the one cached copy) ---------------------------------------
 
-type Found = Arc<HashMap<String, Vec<Finding>>>;
+/// What the rules found: the rows' findings by row key, and the loop lines by the identity of the
+/// row that carries each (two boxes of one name share a row key, but a loop is one line, 01 S269).
+#[derive(Default)]
+pub struct Worked {
+    by_key: HashMap<String, Vec<Finding>>,
+    /// The row's address (valid while the snapshot is held) -> the loop finding and the boxes.
+    loops: HashMap<usize, (Finding, String)>,
+}
+
+type Found = Arc<Worked>;
+
+/// A row's identity within one snapshot.
+fn identity(row: &SearchRow) -> usize {
+    std::ptr::from_ref(row) as usize
+}
 
 struct ResultsState {
     /// The snapshot the results were worked out for.
     rows: Option<Rows>,
     found: Found,
-    /// The boxes of each looped line, by the key of the row that carries it.
-    loop_text: Arc<HashMap<String, String>>,
     /// Counts the resets: results worked out before one are not kept after it.
     generation: u64,
 }
@@ -173,8 +185,7 @@ impl HealthResults {
             facts,
             state: Mutex::new(ResultsState {
                 rows: None,
-                found: Arc::new(HashMap::new()),
-                loop_text: Arc::new(HashMap::new()),
+                found: Arc::new(Worked::default()),
                 generation: 0,
             }),
             listeners: Mutex::new(Vec::new()),
@@ -200,8 +211,7 @@ impl HealthResults {
         {
             let mut state = lock(&self.state);
             state.rows = None;
-            state.found = Arc::new(HashMap::new());
-            state.loop_text = Arc::new(HashMap::new());
+            state.found = Arc::new(Worked::default());
             state.generation += 1;
         }
         self.notify();
@@ -247,24 +257,25 @@ impl HealthResults {
         let rows: Vec<Row> = snapshot.iter().map(|r| health_row(r)).collect();
         // One snapshot of the device answers for this work-out, thrown away after it.
         let ask = AskOnce::new(self.facts.as_ref());
-        let mut worked: HashMap<String, Vec<Finding>> = core_health::compute(&rows, &ask)
+        let by_key: HashMap<String, Vec<Finding>> = core_health::compute(&rows, &ask)
             .into_iter()
             .map(|found| (found.key, found.findings))
             .collect();
         // The loop lines, each on its binding's first row, after the row's other findings
         // (the loop check is last in `CHECKS`).
-        let mut loop_text: HashMap<String, String> = HashMap::new();
+        let mut loop_rows: HashMap<usize, (Finding, String)> = HashMap::new();
         let source = lock(&self.loops).clone();
         let lines = source.map(|s| s.lines()).unwrap_or_default();
         for (line, finding) in lines.iter().zip(core_health::loop_findings(&lines)) {
             let Some(row) = snapshot.iter().find(|r| carries(r, line)) else {
                 continue;
             };
-            let key = key_of(row);
-            worked.entry(key.clone()).or_default().push(finding);
-            loop_text.insert(key, line.names.join(", "));
+            loop_rows.insert(identity(row), (finding, line.names.join(", ")));
         }
-        let worked = Arc::new(worked);
+        let worked = Arc::new(Worked {
+            by_key,
+            loops: loop_rows,
+        });
         let mut state = lock(&self.state);
         // A reset while the rules ran (a device came or went) means what they read may be
         // old: the answer goes to this caller only, the next read works it out again.
@@ -272,23 +283,25 @@ impl HealthResults {
         if state.generation == generation {
             state.rows = Some(snapshot);
             state.found = Arc::clone(&worked);
-            state.loop_text = Arc::new(loop_text);
         }
         worked
     }
 
     /// The boxes a loop line names ("" for a row that carries no loop line).
     pub fn loop_boxes(&self, row: &SearchRow) -> String {
-        let text = Arc::clone(&lock(&self.state).loop_text);
-        text.get(&key_of(row)).cloned().unwrap_or_default()
+        self.results()
+            .loops
+            .get(&identity(row))
+            .map(|(_, boxes)| boxes.clone())
+            .unwrap_or_default()
     }
 
     /// A row's findings, in `CHECKS` order (none: empty).
     pub fn findings(&self, row: &SearchRow) -> Vec<Finding> {
-        self.results()
-            .get(&key_of(row))
-            .cloned()
-            .unwrap_or_default()
+        let found = self.results();
+        let mut own = found.by_key.get(&key_of(row)).cloned().unwrap_or_default();
+        own.extend(found.loops.get(&identity(row)).map(|(f, _)| f.clone()));
+        own
     }
 
     /// Rows with each check among `rows` (`health.counts(rows)`).
@@ -296,7 +309,11 @@ impl HealthResults {
         let found = self.results();
         let mut total: BTreeMap<&'static str, i64> = CHECKS.iter().map(|c| (*c, 0)).collect();
         for row in rows {
-            for finding in found.get(&key_of(row)).into_iter().flatten() {
+            for finding in found.by_key.get(&key_of(row)).into_iter().flatten() {
+                *total.entry(finding.check).or_default() += 1;
+            }
+            // A loop is one line, on one row (not on every row that shares its key).
+            if let Some((finding, _)) = found.loops.get(&identity(row)) {
                 *total.entry(finding.check).or_default() += 1;
             }
         }

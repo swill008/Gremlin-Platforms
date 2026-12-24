@@ -75,6 +75,8 @@ fn a_looped_file_gives_one_finding_and_counts_in_the_toolbar_number() {
     let facts = crate::health::tests::Fake::default();
     let rows = crate::health::rows_of(&file, "open", "p", "", &facts);
     assert_eq!(rows.len(), 3, "a, b once each, and k");
+    let keys: std::collections::HashSet<String> = rows.iter().map(crate::health::row_key).collect();
+    assert_eq!(keys.len(), 3, "each box's row has its own key (H-5)");
     assert_eq!(crate::health::broken_count_of(&file, &facts), 1);
     let fine = profile("wait");
     assert_eq!(crate::health::broken_count_of(&fine, &facts), 0);

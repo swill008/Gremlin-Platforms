@@ -36,10 +36,26 @@ def test_open_on_a_loop_line_calls_open_binding_flow_editor() -> None:
 
 def test_other_lines_still_open_their_binding_page() -> None:
     body = _open_function()
-    assert body.index("openBindingFlowEditor") < body.index("main.goToSearchRow(row)")
+    guard = body.index("if (_isLoopLine(index)) {")
+    block_end = body.index("return", guard)
+    # The loop branch returns before the page call; the page call is outside it.
+    assert guard < body.index("openBindingFlowEditor") < block_end
+    assert body.index("main.goToSearchRow(row)") > block_end
+
+
+def test_the_control_is_the_types_name_and_the_id() -> None:
+    """H-2: "button 5", never the numeric role ("3 5")."""
+    text = _QML.read_text(encoding="utf-8")
+    names = re.search(r"_typeNames: \[(.*?)\]", text, re.S)
+    assert names, "the type names"
+    listed = [n.strip().strip('"') for n in names.group(1).split(",")]
+    # core's InputType order, from 1 (ui search_window input_type_name).
+    assert listed[1:6] == ["key", "axis", "button", "hat", "mouse"]
+    assert 'name + " " + String(id)' in text
 
 
 def test_change_target_is_not_offered_on_a_loop_line() -> None:
     text = _QML.read_text(encoding="utf-8")
-    action = text[text.index('id: "health.changeTarget"') :][:400]
-    assert "_isLoopLine" in action
+    start = text.index('id: "health.changeTarget"')
+    end = text.index('reason:', start)
+    assert "enabled: () => !!_rowMenu.fixes.changeTarget && !self._isLoopLine(self.current)" in text[start:end]

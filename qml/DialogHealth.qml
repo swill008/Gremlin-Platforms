@@ -264,6 +264,19 @@ ApplicationWindow {
         return false
     }
 
+    // The control as the pages write it, "<input type name> <input id>" ("button 5"): the row's
+    // input type is the type's number (core's InputType order, from 1), and a key's id comes as
+    // [scan code, extended] where the file holds scan code + 256 when extended.
+    readonly property var _typeNames: [ "", "key", "axis", "button", "hat", "mouse",
+                                        "virtual-button", "invalid" ]
+    function _controlText(inputType, inputId) {
+        var name = _typeNames[Number(inputType)] || ""
+        var id = inputId
+        if (Array.isArray(id))
+            id = Number(id[0]) + (id[1] ? 256 : 0)
+        return name + " " + String(id)
+    }
+
     function open(index) {
         var row = rowOf(index)
         var main = Helpers.mainWindow()
@@ -273,7 +286,7 @@ ApplicationWindow {
         // (01 S272; 16 S148); every other line opens its binding page.
         if (_isLoopLine(index)) {
             main.openBindingFlowEditor(String(row.device_guid || ""),
-                                       String(row.input_type || "") + " " + String(row.input_id || ""),
+                                       _controlText(row.input_type, row.input_id),
                                        String(row.mode || ""))
             return
         }

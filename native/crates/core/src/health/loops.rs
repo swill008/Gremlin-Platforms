@@ -62,6 +62,12 @@ pub fn loop_lines(graph: &FlowGraph) -> Vec<LoopLine> {
         .collect()
 }
 
+/// The start's control id as the search rows keep it (a key's id is (scan code, extended)), so a
+/// row is matched by its stable keys, never by the id's text (01 S269).
+pub fn id_key_of(start: &StartRef) -> crate::references::IdKey {
+    crate::usages::id_key(&start.input_type, &start.input_id)
+}
+
 /// The loop lines of a profile.
 pub fn loop_lines_of(profile: &Profile) -> Vec<LoopLine> {
     loop_lines(&FlowGraph::of(profile))

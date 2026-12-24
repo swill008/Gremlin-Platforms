@@ -105,7 +105,6 @@ impl DeviceChanges for EngineDeviceChanges {
 
 // ---- the open profile -------------------------------------------------------------------------
 
-/// What an edit sees when the program has no facts to name things with: nothing is edited.
 /// The open profile's loops for Health's loop check (01 S269): read from its document.
 struct ProgramLoops(Arc<ProfileHost>);
 
@@ -115,6 +114,7 @@ impl LoopSource for ProgramLoops {
     }
 }
 
+/// What an edit sees when the program has no facts to name things with: nothing is edited.
 struct NoEnv;
 
 impl EditEnv for NoEnv {
