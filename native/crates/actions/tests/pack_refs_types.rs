@@ -9,7 +9,7 @@
 use std::fs;
 use std::path::Path;
 
-use gremlin_actions::gmap_write::TAGS;
+use gremlin_actions::gmap_write::tags;
 use gremlin_core::pack_refs::{refs_of, PackRef};
 use serde_json::Value;
 
@@ -30,7 +30,7 @@ const NAMES_SOMETHING: [&str; 13] = [
 ];
 
 /// Only the actions below them, keys, the mouse, or nothing.
-const NAMES_NOTHING: [&str; 15] = [
+const NAMES_NOTHING: [&str; 14] = [
     "axis-delta",
     "axis-sensitivity",
     "chain",
@@ -39,13 +39,12 @@ const NAMES_NOTHING: [&str; 15] = [
     "hat-buttons",
     "map-to-mouse",
     "pause-resume",
-    "reference",
     "response-curve",
-    "root",
     "smart-toggle",
     "split-axis",
     "tempo",
     "text-to-speech",
+    "wait",
 ];
 
 /// The blocks the write hook gives for the golden cases of a type.
@@ -77,7 +76,7 @@ fn written(tag: &str) -> Vec<String> {
 
 #[test]
 fn every_action_type_says_whether_it_names_something() {
-    for tag in TAGS {
+    for tag in tags() {
         let names = NAMES_SOMETHING.contains(&tag);
         assert!(
             names != NAMES_NOTHING.contains(&tag),

@@ -3,8 +3,8 @@
 //! Shared by `tests/registry.rs` and the tests in `src/validity.rs` (the latter includes this
 //! file with `#[path]`).
 
-/// The action types the old program had, as (tag, name) (frozen 2026-12-21); every one
-/// must have a Rust twin.
+/// The built-in action types, as (tag, name) (frozen 2026-12-21 from the old program; Reference and Root out and
+/// Wait in, 16 S47): the kinds the registry declares.
 pub const ACTION_TAGS: &[(&str, &str)] = &[
     ("axis-delta", "Axis Delta"),
     ("axis-sensitivity", "Axis Sensitivity"),
@@ -25,13 +25,12 @@ pub const ACTION_TAGS: &[(&str, &str)] = &[
     ("merge-axis", "Merge Axis"),
     ("pause-resume", "Pause and Resume"),
     ("play-sound", "Play Sound"),
-    ("reference", "Reference"),
     ("response-curve", "Response Curve"),
-    ("root", "Root"),
     ("run-command", "Run Command"),
     ("send-osc", "Send OSC"),
     ("smart-toggle", "Smart Toggle"),
     ("split-axis", "Split Axis"),
     ("tempo", "Tempo"),
     ("text-to-speech", "Text to Speech"),
+    ("wait", "Wait"),
 ];

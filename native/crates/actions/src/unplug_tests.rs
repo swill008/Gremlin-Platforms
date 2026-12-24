@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! List 5 (05 S105): a stick is unplugged and its axes read centred; a Merge Axis or Dual Axis
-//! Deadzone that reads it works its output out again, also inside a container, and nothing
+//! Deadzone that reads it works its output out again, wherever a connection leads to it, and nothing
 //! else in the binding runs.
 
-use crate::testkit::{action, axis, factory, ids, probe, prop, root, wiring, STICK};
+use crate::testkit::{action, axis, connects, factory, probe, profile, prop, root, wiring, STICK};
 use gremlin_core::output::{Recorder, VJoyWrite, Write};
-use gremlin_core::profile_xml::read;
 use gremlin_core::wiring::{ActionFactory, InputStateTable, LogicalDevice, Wiring};
 
 fn register(f: &mut ActionFactory) {
@@ -31,32 +30,23 @@ fn merge() -> Vec<String> {
                 prop("uuid", "axis2-guid", STICK),
                 prop("int", "axis2-axis", "2"),
                 prop("string", "operation", "sum"),
-                ids("actions", &["p1"]),
+                connects("m", "out", &["p1"]),
             ),
         ),
         probe("p1", 1, "both"),
-        // Beside the container: it must not run at the unplug.
+        // Beside the merge: it must not run at the unplug.
         probe("p2", 2, "both"),
     ]
 }
 
-/// A binding on the stick's axis 3 whose root holds `children`; the library is the merge, the
+/// A binding on the stick's axis 3 whose start connects to `children`; the library is the merge, the
 /// probes and `more`.
 fn rig(children: &[&str], more: Vec<String>) -> (Wiring, Recorder, InputStateTable) {
     let mut library = vec![root("r", children)];
     library.extend(merge());
     library.extend(more);
-    let mut xml = String::from("<profile version=\"16\"><inputs>");
-    xml.push_str(&format!(
-        "<input><device-id>{STICK}</device-id><input-type>axis</input-type><mode>Default</mode>\
-         <input-id>3</input-id><action-configuration><root-action>r</root-action>\
-         <behavior>axis</behavior></action-configuration></input>"
-    ));
-    xml.push_str("</inputs><library>");
-    library.iter().for_each(|a| xml.push_str(a));
-    xml.push_str("</library><modes><mode>Default</mode></modes></profile>");
     let (mut w, rec) = wiring(
-        &read(&xml).unwrap(),
+        &profile(&[(STICK, "axis", "3", "r")], &library),
         &factory(&[register]),
         LogicalDevice::default(),
     );
@@ -88,7 +78,7 @@ fn unplug(w: &mut Wiring, rec: &Recorder, table: &InputStateTable) -> Vec<(u32, 
     axes(rec)
 }
 
-/// The merge directly in the root: only it is worked out again, not its sibling.
+/// The merge directly after the start: only it is worked out again, not its sibling.
 #[test]
 fn only_the_reader_is_worked_out_not_its_siblings() {
     let (mut w, rec, table) = rig(&["m", "p2"], Vec::new());
@@ -99,7 +89,7 @@ fn only_the_reader_is_worked_out_not_its_siblings() {
 }
 
 #[test]
-fn a_merge_inside_a_chain_is_found_and_worked_out() {
+fn a_merge_after_a_chain_step_is_found_and_worked_out() {
     let chain = action(
         "c",
         "chain",
@@ -107,7 +97,8 @@ fn a_merge_inside_a_chain_is_found_and_worked_out() {
             "{}{}{}",
             prop("activation-mode", "activation-mode", "both"),
             prop("float", "timeout", "0"),
-            ids("chain-0", &["m", "p2"])
+            prop("int", "steps", "1"),
+            connects("c", "1", &["m", "p2"])
         ),
     );
     let (mut w, rec, table) = rig(&["c"], vec![chain]);
@@ -118,16 +109,15 @@ fn a_merge_inside_a_chain_is_found_and_worked_out() {
 }
 
 #[test]
-fn a_merge_inside_a_split_axis_is_found_and_worked_out() {
+fn a_merge_after_a_split_axis_point_is_found_and_worked_out() {
     let split = action(
         "s",
         "split-axis",
         &format!(
-            "{}{}{}{}",
+            "{}{}{}",
             prop("activation-mode", "activation-mode", "both"),
-            ids("lower-actions", &["m", "p2"]),
-            ids("upper-actions", &[]),
-            prop("float", "split-value", "0.5")
+            prop("float", "split-value", "0.5"),
+            connects("s", "lower", &["m", "p2"])
         ),
     );
     let (mut w, rec, table) = rig(&["s"], vec![split]);
@@ -136,7 +126,7 @@ fn a_merge_inside_a_split_axis_is_found_and_worked_out() {
     assert_eq!(got[0].0, 1, "{got:?}");
 }
 
-/// A Condition on stick button 1 pressed: true runs the merge, false the sibling probe.
+/// A Condition on stick button 1 pressed: its true point connects to the merge, its false point to the sibling probe.
 fn condition() -> String {
     let check = format!(
         "<condition>{}<comparator>{}{}</comparator><input>{}{}{}</input></condition>",
@@ -153,57 +143,24 @@ fn condition() -> String {
         &format!(
             "{}{check}{}{}{}",
             prop("string", "logical-operator", "all"),
-            ids("true-actions", &["m"]),
-            ids("false-actions", &["p2"]),
-            prop("activation-mode", "activation-mode", "both")
+            prop("activation-mode", "activation-mode", "both"),
+            connects("c", "true", &["m"]),
+            connects("c", "false", &["p2"])
         ),
     )
 }
 
-/// A Condition: only the list its test picks now has its reader worked out.
+/// A Condition: its reader is worked out whichever way its test goes, as a connection leads to it (05 S105; the old
+/// rule worked out only the list the test picked).
 #[test]
-fn a_merge_inside_a_condition_is_worked_out_only_in_the_picked_list() {
+fn a_merge_after_a_condition_is_worked_out_whatever_its_test_says() {
     let (mut w, rec, table) = rig(&["c"], vec![condition()]);
     table.set(&crate::testkit::button(STICK, 1, true));
     let got = unplug(&mut w, &rec, &table);
-    assert_eq!(got.len(), 1, "true list: {got:?}");
+    assert_eq!(got.len(), 1, "test true: {got:?}");
     assert_eq!(got[0].0, 1);
-    // Not pressed: the false list holds no reader, so nothing is written.
     let (mut w, rec, table) = rig(&["c"], vec![condition()]);
     let got = unplug(&mut w, &rec, &table);
-    assert!(got.is_empty(), "false list has no reader: {got:?}");
-}
-
-/// Every action file that builds child actions says whether they read a stick: a new
-/// container that doesn't forward `reads_axes_of` fails here, so a Merge Axis or Dual Axis
-/// Deadzone inside it can't be missed at the unplug.
-#[test]
-fn every_container_forwards_reads_axes_of() {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut missing = Vec::new();
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        if path.extension().is_none_or(|e| e != "rs") || name == "unplug_tests.rs" {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path).unwrap();
-        let code = text.split("#[cfg(test)]").next().unwrap();
-        let holds_children = [
-            "build_ids",
-            "Children",
-            "ActionSequence",
-            "Vec<Box<dyn Action>>",
-        ]
-        .iter()
-        .any(|marker| code.contains(marker));
-        if code.contains("impl Action for") && holds_children && !code.contains("fn reads_axes_of")
-        {
-            missing.push(name);
-        }
-    }
-    assert!(
-        missing.is_empty(),
-        "these actions hold child actions and don't forward reads_axes_of: {missing:?}"
-    );
+    assert_eq!(got.len(), 1, "test false: {got:?}");
+    assert_eq!(got[0].0, 1);
 }

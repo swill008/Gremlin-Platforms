@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
-use gremlin_actions::gmap_write::TAGS;
+use gremlin_actions::gmap_write::tags;
 use gremlin_core::device_zip::OscResolved;
 use gremlin_core::keys::{Key, KeyLayout, KeyTables};
 use gremlin_core::profile_model::{normalize_uuid, WriteCtx, WriteEnv, Written};
@@ -244,10 +244,12 @@ macro_rules! tags {
         #[test]
         fn every_tag_is_tested() {
             let tested = [$($tag),*];
-            for tag in TAGS {
-                assert!(tested.contains(&tag), "{tag} has no gmap write test");
+            // The kinds are the registry's (16 S47): a new kind without a golden case fails here.
+            let tags = tags();
+            for tag in &tags {
+                assert!(tested.contains(tag), "{tag} has no gmap write test");
             }
-            assert_eq!(tested.len(), TAGS.len());
+            assert_eq!(tested.len(), tags.len());
         }
     };
 }
@@ -272,13 +274,12 @@ tags! {
     merge_axis => "merge-axis",
     pause_resume => "pause-resume",
     play_sound => "play-sound",
-    reference => "reference",
     response_curve => "response-curve",
-    root => "root",
     run_command => "run-command",
     send_osc => "send-osc",
     smart_toggle => "smart-toggle",
     split_axis => "split-axis",
     tempo => "tempo",
     text_to_speech => "text-to-speech",
+    wait => "wait",
 }

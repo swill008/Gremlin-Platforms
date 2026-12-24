@@ -9,6 +9,7 @@
 //! An action's data is its XML, so "not set" is a missing or empty property (the file can't hold a
 //! `None`).
 
+use gremlin_core::action_registry::ActionDeclaration;
 use gremlin_core::event::InputType;
 use gremlin_core::osc;
 use gremlin_core::profile_model::{actions::property, ActionRules, CreateCtx};
@@ -52,6 +53,11 @@ pub(crate) fn condition_rule(action: &Element) -> Vec<String> {
         for child in node.elements() {
             if child.tag == "condition" {
                 let kind = text(child, "condition-type");
+                // 16 S44: the mode test has no comparator; its rule is the Condition's own file.
+                if kind == "current_mode" {
+                    errors.extend(crate::condition::mode_rule::finished(child));
+                    continue;
+                }
                 let name = match kind.as_str() {
                     "keyboard" => "Keyboard",
                     "joystick" => "Joystick",
@@ -138,11 +144,6 @@ pub(crate) fn play_sound(action: &Element) -> Vec<String> {
     }
 }
 
-/// Reference: always an error.
-fn reference(_: &Element) -> Vec<String> {
-    vec!["Always invalid, use to insert an existing action into the profile.".to_owned()]
-}
-
 /// Run Command's errors.
 pub(crate) fn run_command(action: &Element) -> Vec<String> {
     if text(action, "executable").trim().is_empty() {
@@ -171,13 +172,6 @@ pub(crate) fn text_to_speech(action: &Element) -> Vec<String> {
     } else {
         Vec::new()
     }
-}
-
-/// `root`: finished whatever it carries. The `plugin-command` property (the link to a program
-/// plugin's command, 15-plugins S10) is neutral data and never makes a root unfinished: a
-/// binding is not lost on a Save because a link looks odd.
-pub(crate) fn root(_: &Element) -> Vec<String> {
-    Vec::new()
 }
 
 /// The eight directions of a vJoy hat (`vjoy-hat-direction`).
@@ -245,17 +239,11 @@ fn add(action: &mut Element, kind: &str, name: &str, value: &str) {
         .push(Node::Element(property(kind, name, value)));
 }
 
-fn list(action: &mut Element, tag: &str) {
-    action.children.push(Node::Element(Element::new(tag)));
-}
-
 fn axis_delta(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "axis-delta", None, "disallowed", |a, c| {
         // `Configuration().value("action", "axis-delta", "threshold")`.
         let threshold = c.env.defaults.axis_delta_threshold.unwrap_or(0.1);
         add(a, "float", "threshold", &float_repr(threshold));
-        list(a, "positive-actions");
-        list(a, "negative-actions");
     })
 }
 
@@ -270,7 +258,8 @@ fn axis_sensitivity(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 
 fn chain(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "chain", None, "disallowed", |a, _| {
-        list(a, "chain-0");
+        // 16 S23: the number of steps is a setting; a new Chain has one.
+        add(a, "int", "steps", "1");
         add(a, "float", "timeout", "0.0");
     })
 }
@@ -289,8 +278,6 @@ fn change_mode(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 fn condition(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "condition", None, "both", |a, _| {
         add(a, "string", "logical-operator", "all");
-        list(a, "true-actions");
-        list(a, "false-actions");
     })
 }
 
@@ -302,8 +289,6 @@ fn description(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 
 fn double_tap(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "double-tap", None, "disallowed", |a, c| {
-        list(a, "single-actions");
-        list(a, "double-actions");
         // `Configuration().value("action", "double-tap", "duration")`.
         let duration = c.env.defaults.double_tap_duration.unwrap_or(0.5);
         add(a, "float", "threshold", &float_repr(duration));
@@ -321,17 +306,12 @@ fn dual_axis_deadzone_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
             add(a, "uuid", &format!("{prefix}-guid"), "");
             add(a, "int", &format!("{prefix}-axis"), "");
         }
-        list(a, "output1-actions");
-        list(a, "output2-actions");
     })
 }
 
 fn hat_buttons(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "hat-buttons", None, "disallowed", |a, _| {
         add(a, "int", "button-count", "4");
-        for direction in ["North", "East", "South", "West", "Center"] {
-            list(a, direction);
-        }
     })
 }
 
@@ -455,7 +435,6 @@ fn merge_axis_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
             add(a, "int", &format!("{prefix}-axis"), "");
         }
         add(a, "string", "operation", "average");
-        list(a, "actions");
     })
 }
 
@@ -470,11 +449,6 @@ fn play_sound_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
         add(a, "string", "filename", "");
         add(a, "int", "volume", "50");
     })
-}
-
-/// `ReferenceData`: a placeholder that has no file form; just its label and mode.
-fn reference_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
-    made(ctx, "reference", None, "disallowed", |_, _| {})
 }
 
 fn response_curve(ctx: &mut CreateCtx<'_>) -> Option<Element> {
@@ -500,11 +474,6 @@ fn response_curve(ctx: &mut CreateCtx<'_>) -> Option<Element> {
         add(a, "string", "curve-type", "PiecewiseLinear");
         add(a, "bool", "symmetric", "False");
     })
-}
-
-fn root_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
-    let id = ctx.next_id();
-    Some(gremlin_core::profile_model::actions::new_root(&id))
 }
 
 fn run_command_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
@@ -539,7 +508,6 @@ fn send_osc_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 
 fn smart_toggle(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "smart-toggle", None, "disallowed", |a, c| {
-        list(a, "actions");
         // `Configuration().value("action", "smart-toggle", "duration")`.
         let delay = c.env.defaults.smart_toggle_duration.unwrap_or(0.5);
         add(a, "float", "delay", &float_repr(delay));
@@ -549,15 +517,11 @@ fn smart_toggle(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 fn split_axis(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "split-axis", None, "disallowed", |a, _| {
         add(a, "float", "split-value", "0.0");
-        list(a, "lower-actions");
-        list(a, "upper-actions");
     })
 }
 
 fn tempo(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     made(ctx, "tempo", None, "disallowed", |a, c| {
-        list(a, "short-actions");
-        list(a, "long-actions");
         // `Configuration().value("action", "tempo", "duration")`.
         let duration = c.env.defaults.tempo_duration.unwrap_or(0.5);
         add(a, "float", "threshold", &float_repr(duration));
@@ -575,89 +539,70 @@ fn text_to_speech_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
     })
 }
 
-/// Registers the validity rule of every action type: its tag, the name shown for it
-/// and its errors. Types whose feedback is only warnings (or
-/// nothing) are registered with a rule that finds none, so their name is known.
-pub fn register_rules(rules: &mut ActionRules) {
-    for (tag, name) in [
-        ("axis-delta", "Axis Delta"),
-        ("axis-sensitivity", "Axis Sensitivity"),
-        ("chain", "Chain"),
-        ("change-mode", "Change Mode"),
-        ("description", "Description"),
-        ("double-tap", "Double Tap"),
-        ("hat-buttons", "Hat as Buttons"),
-        ("macro", "Macro"),
-        ("map-to-logical-device", "Map to Logical Device"),
-        ("map-to-mouse", "Map to Mouse"),
-        ("map-to-xbox", "Map to Xbox"),
-        ("pause-resume", "Pause and Resume"),
-        ("response-curve", "Response Curve"),
-        ("smart-toggle", "Smart Toggle"),
-        ("split-axis", "Split Axis"),
-        ("tempo", "Tempo"),
-    ] {
-        rules.register(tag, name, finished);
+/// The rule of a kind: the errors that make a box unfinished. A kind with no error to find has `finished`.
+fn rule_of(tag: &str) -> fn(&Element) -> Vec<String> {
+    match tag {
+        "condition" => condition_rule,
+        "dual-axis-deadzone" => dual_axis_deadzone,
+        "load-profile" => load_profile,
+        "map-to-keyboard" => map_to_keyboard,
+        "map-to-vjoy" => map_to_vjoy,
+        "merge-axis" => merge_axis,
+        "play-sound" => play_sound,
+        "run-command" => run_command,
+        "send-osc" => send_osc,
+        "text-to-speech" => text_to_speech,
+        "wait" => crate::wait::rule::finished,
+        _ => finished,
     }
-    rules.register("condition", "Condition", condition_rule);
-    rules.register("map-to-vjoy", "Map to vJoy", map_to_vjoy);
-    rules.register("root", "Root", root);
-    rules.register(
-        "dual-axis-deadzone",
-        "Dual Axis Deadzone",
-        dual_axis_deadzone,
-    );
-    rules.register("load-profile", "Load Profile", load_profile);
-    rules.register("map-to-keyboard", "Map to Keyboard", map_to_keyboard);
-    rules.register("merge-axis", "Merge Axis", merge_axis);
-    rules.register("play-sound", "Play Sound", play_sound);
-    rules.register("reference", "Reference", reference);
-    rules.register("run-command", "Run Command", run_command);
-    rules.register("send-osc", "Send OSC", send_osc);
-    rules.register("text-to-speech", "Text to Speech", text_to_speech);
-    register_templates(rules);
-    crate::gmap_write::register(rules);
 }
 
-/// How a new action of every type is made, with its defaults.
-fn register_templates(rules: &mut ActionRules) {
-    for (tag, template) in [
-        (
-            "axis-delta",
-            axis_delta as gremlin_core::profile_model::Template,
-        ),
-        ("axis-sensitivity", axis_sensitivity),
-        ("chain", chain),
-        ("change-mode", change_mode),
-        ("condition", condition),
-        ("description", description),
-        ("double-tap", double_tap),
-        ("dual-axis-deadzone", dual_axis_deadzone_new),
-        ("hat-buttons", hat_buttons),
-        ("load-profile", load_profile_new),
-        ("macro", macro_new),
-        ("map-to-keyboard", map_to_keyboard_new),
-        ("map-to-logical-device", map_to_logical_device_new),
-        ("map-to-mouse", map_to_mouse_new),
-        ("map-to-vjoy", map_to_vjoy_new),
-        ("map-to-xbox", map_to_xbox_new),
-        ("merge-axis", merge_axis_new),
-        ("pause-resume", pause_resume),
-        ("play-sound", play_sound_new),
-        ("reference", reference_new),
-        ("response-curve", response_curve),
-        ("root", root_new),
-        ("run-command", run_command_new),
-        ("send-osc", send_osc_new),
-        ("smart-toggle", smart_toggle),
-        ("split-axis", split_axis),
-        ("tempo", tempo),
-        ("text-to-speech", text_to_speech_new),
-    ] {
-        rules.register_template(tag, template);
+/// How a new box of a kind is made, with its defaults. Kinds with no entry here have no template and can't be
+/// created; the guard test in `validity/tests.rs` fails for a declared kind without one.
+fn template_of(tag: &str) -> Option<gremlin_core::profile_model::Template> {
+    Some(match tag {
+        "axis-delta" => axis_delta,
+        "axis-sensitivity" => axis_sensitivity,
+        "chain" => chain,
+        "change-mode" => change_mode,
+        "condition" => condition,
+        "description" => description,
+        "double-tap" => double_tap,
+        "dual-axis-deadzone" => dual_axis_deadzone_new,
+        "hat-buttons" => hat_buttons,
+        "load-profile" => load_profile_new,
+        "macro" => macro_new,
+        "map-to-keyboard" => map_to_keyboard_new,
+        "map-to-logical-device" => map_to_logical_device_new,
+        "map-to-mouse" => map_to_mouse_new,
+        "map-to-vjoy" => map_to_vjoy_new,
+        "map-to-xbox" => map_to_xbox_new,
+        "merge-axis" => merge_axis_new,
+        "pause-resume" => pause_resume,
+        "play-sound" => play_sound_new,
+        "response-curve" => response_curve,
+        "run-command" => run_command_new,
+        "send-osc" => send_osc_new,
+        "smart-toggle" => smart_toggle,
+        "split-axis" => split_axis,
+        "tempo" => tempo,
+        "text-to-speech" => text_to_speech_new,
+        "wait" => crate::wait::rule::template,
+        _ => return None,
+    })
+}
+
+/// Registers the validity rule and the new-box template of every declared kind (16 S47-S50): the name shown for
+/// it comes from its declaration, its errors from [`rule_of`]. Kinds whose feedback is only warnings (or nothing)
+/// are registered with a rule that finds no error, so their name is known.
+pub fn register_rules(rules: &mut ActionRules) {
+    for ActionDeclaration { tag, name, .. } in crate::registry::declarations() {
+        rules.register(tag, name, rule_of(tag));
+        if let Some(template) = template_of(tag) {
+            rules.register_template(tag, template);
+        }
     }
-    // `ActionProperty.ReuseByDefault`.
-    rules.register_reuse_by_default("merge-axis");
+    crate::gmap_write::register(rules);
 }
 
 /// The rules of every ported action type.
@@ -674,7 +619,7 @@ mod test_common;
 #[cfg(test)]
 mod tests;
 
-/// The root's link and Map to vJoy's two button properties (15-plugins S10; 05 S185, S186).
+/// Map to vJoy's two button properties (05 S185, S186).
 #[cfg(test)]
 mod link_and_vjoy_property_tests {
     use super::*;
@@ -699,19 +644,6 @@ mod link_and_vjoy_property_tests {
             prop("input_type", "vjoy-input-type", output)
         );
         errors_of("map-to-vjoy", &body)
-    }
-
-    #[test]
-    fn a_root_with_a_link_is_finished() {
-        let link = prop(
-            "string",
-            "plugin-command",
-            "elite-dangerous:LandingGearToggle",
-        );
-        assert!(errors_of("root", &link).is_empty());
-        // Even an odd value is only data: a Save never drops the binding for it.
-        assert!(errors_of("root", &prop("string", "plugin-command", "odd")).is_empty());
-        assert!(errors_of("root", "").is_empty());
     }
 
     #[test]

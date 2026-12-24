@@ -19,13 +19,14 @@
 //! | Macro | each step that can't be read (its problem text); no steps at all |
 //! | Map to Xbox | ViGEmBus or ViGEmClient.dll not available |
 //! | Text to Speech | Windows speech not available |
-//! | Chain, Double Tap, Smart Toggle, Split Axis, Tempo | nothing inside any container |
-//! | a type the program doesn't have | the "no such action" note |
+//! | Chain, Double Tap, Smart Toggle, Split Axis, Tempo | no connection leaves any of its points |
+//! | a type the program doesn't have | the "no such action" note (a kind the registry doesn't declare, 16 S5) |
 //!
-//! The 28 types' own errors are the rules' (`validity.rs`); the other types have no
+//! The 27 kinds' own errors are the rules' (`validity.rs`); the other kinds have no
 //! feedback (an empty list).
 
-use gremlin_core::action_tree::{container_ids, selectors, KNOWN_TAGS};
+use gremlin_core::action_registry;
+use gremlin_core::flow::xml::connections_of;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::KeyService;
@@ -88,12 +89,9 @@ pub fn unknown_note(tag: &str) -> String {
     )
 }
 
-/// A container with nothing in any of its slots would do nothing.
-fn empty_feedback(model: &ProfileModel, action: &Element) -> Vec<Feedback> {
-    let nothing = selectors(action)
-        .iter()
-        .all(|sel| container_ids(model, action, sel).is_none_or(|ids| ids.is_empty()));
-    if nothing {
+/// A box that passes on to others and has no connection out of any point would do nothing.
+fn empty_feedback(action: &Element) -> Vec<Feedback> {
+    if connections_of(action).is_empty() {
         vec![Feedback::warning(
             "There's nothing inside yet. Add an action, or this does nothing.",
         )]
@@ -151,9 +149,7 @@ fn missing_file(path: &str, facts: &dyn FeedbackFacts) -> bool {
 fn warnings(model: &ProfileModel, action: &Element, facts: &dyn FeedbackFacts) -> Vec<Feedback> {
     match action.attribute("type").unwrap_or_default() {
         "change-mode" => change_mode(model, action),
-        "chain" | "double-tap" | "smart-toggle" | "split-axis" | "tempo" => {
-            empty_feedback(model, action)
-        }
+        "chain" | "double-tap" | "smart-toggle" | "split-axis" | "tempo" => empty_feedback(action),
         "load-profile" => {
             let path = text(action, "load-profile");
             // 05 S184: waiting to be linked is no fault, the editor says so itself.
@@ -200,7 +196,7 @@ pub fn feedback(
     facts: &dyn FeedbackFacts,
 ) -> Vec<Feedback> {
     let tag = action.attribute("type").unwrap_or_default();
-    if !KNOWN_TAGS.contains(&tag) {
+    if action_registry::get(tag).is_none() {
         return vec![Feedback::warning(unknown_note(tag))];
     }
     let errors = model.rules().map(|r| r.errors(action)).unwrap_or_default();

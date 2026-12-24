@@ -583,15 +583,15 @@ fn an_inverted_action_holds_while_its_output_is_on() {
 /// A latched Smart Toggle holds the button over another input's press and release.
 #[test]
 fn a_latched_smart_toggle_holds_the_button() {
-    use crate::testkit::{action, ids, prop};
+    use crate::testkit::{action, connects, prop};
     let activation = prop("activation-mode", "activation-mode", "disallowed");
     let toggle = action(
         "t",
         "smart-toggle",
         &format!(
-            "{}{}{activation}",
-            ids("actions", &["own"]),
-            prop("float", "delay", "5.0")
+            "{}{activation}{}",
+            prop("float", "delay", "5.0"),
+            connects("t", "out", &["own"])
         ),
     );
     let library = [map("own", "False", "both"), toggle];
@@ -611,27 +611,28 @@ fn a_latched_smart_toggle_holds_the_button() {
 /// another input's tap afterwards leaves the button up.
 #[test]
 fn the_timed_containers_leave_no_hold_behind() {
-    use crate::testkit::{action, ids, prop};
+    use crate::testkit::{action, connects, prop};
     let activation = prop("activation-mode", "activation-mode", "disallowed");
     let tempo = format!(
         "{}{}{}{}",
-        ids("short-actions", &["own"]),
-        ids("long-actions", &["own2"]),
         prop("float", "threshold", "0.1"),
         prop("string", "activate-on", "press"),
+        connects("c", "short", &["own"]),
+        connects("c", "long", &["own2"]),
     );
     let double = format!(
         "{}{}{}{}",
-        ids("single-actions", &["own"]),
-        ids("double-actions", &["own2"]),
         prop("float", "threshold", "0.1"),
         prop("string", "activate-on", "combined"),
+        connects("c", "single", &["own"]),
+        connects("c", "double", &["own2"]),
     );
     let chain = format!(
-        "{}{}{}",
-        ids("chain-1", &["own"]),
-        ids("chain-2", &["own2"]),
+        "{}{}{}{}",
+        prop("int", "steps", "2"),
         prop("float", "timeout", "0.0"),
+        connects("c", "1", &["own"]),
+        connects("c", "2", &["own2"]),
     );
     for (tag, body) in [("tempo", tempo), ("double-tap", double), ("chain", chain)] {
         let library = [
@@ -662,16 +663,15 @@ fn the_timed_containers_leave_no_hold_behind() {
 /// press only) sets the button and holds nothing: another input's release lets go.
 #[test]
 fn a_press_only_action_sets_the_button_without_a_hold() {
-    use crate::testkit::{action, ids, prop};
+    use crate::testkit::{action, connects, prop};
     let condition = action(
         "c",
         "condition",
         &format!(
-            "{}{}{}{}",
+            "{}{}{}",
             prop("string", "logical-operator", "all"),
-            ids("true-actions", &["own"]),
-            ids("false-actions", &[]),
             prop("activation-mode", "activation-mode", "press"),
+            connects("c", "true", &["own"]),
         ),
     );
     for (first, library) in [
@@ -710,22 +710,22 @@ fn no_hold_outlives_a_pause_or_the_run() {
 
 /// The tempo and double tap bodies of the tests below, each with its own slots.
 fn with_timers(tag: &str) -> Vec<String> {
-    use crate::testkit::{action, ids, prop};
+    use crate::testkit::{action, connects, prop};
     let body = if tag == "tempo" {
         format!(
             "{}{}{}{}",
-            ids("short-actions", &["own"]),
-            ids("long-actions", &["own2"]),
             prop("float", "threshold", "0.1"),
             prop("string", "activate-on", "press"),
+            connects("c", "short", &["own"]),
+            connects("c", "long", &["own2"]),
         )
     } else {
         format!(
             "{}{}{}{}",
-            ids("single-actions", &["own"]),
-            ids("double-actions", &["own2"]),
             prop("float", "threshold", "0.1"),
             prop("string", "activate-on", "combined"),
+            connects("c", "single", &["own"]),
+            connects("c", "double", &["own2"]),
         )
     };
     let activation = prop("activation-mode", "activation-mode", "disallowed");
@@ -772,17 +772,16 @@ fn a_reset_after_a_dropped_release_holds_nothing() {
 /// A Tempo inside a press-only Condition: its timer's press is one-end too.
 #[test]
 fn a_timer_under_a_press_only_condition_holds_nothing() {
-    use crate::testkit::{action, ids, prop};
+    use crate::testkit::{action, connects, prop};
     let mut library = with_timers("tempo");
     library.push(action(
         "k",
         "condition",
         &format!(
-            "{}{}{}{}",
+            "{}{}{}",
             prop("string", "logical-operator", "all"),
-            ids("true-actions", &["c"]),
-            ids("false-actions", &[]),
             prop("activation-mode", "activation-mode", "press"),
+            connects("k", "true", &["c"]),
         ),
     ));
     let live = Live::new(&two_inputs("k", &library), register_containers);
@@ -824,27 +823,29 @@ fn axis_button_inputs() -> gremlin_core::profile_xml::Profile {
     use crate::props::testkit::{root, STICK};
     let vb = "<virtual-button><lower-limit>0.5</lower-limit><upper-limit>1.0</upper-limit>\
               <axis-button-direction>anywhere</axis-button-direction></virtual-button>";
-    let mut xml = String::from("<profile version=\"16\"><inputs>");
+    let library = vec![
+        root("r1", "plain"),
+        root("r2", "plain"),
+        root("r3", "plain"),
+        map("plain", "False", "both"),
+    ];
+    let mut used = Vec::new();
+    let mut xml = String::from("<profile version=\"17\"><inputs>");
     for (kind, id, rt, vb, behavior) in [
         ("axis", "1", "r1", vb, "button"),
         ("button", "2", "r2", "", "button"),
         ("button", "3", "r3", "", "button"),
     ] {
+        let head = format!("<behavior>{behavior}</behavior>{vb}");
         xml.push_str(&format!(
             "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
-             <mode>Default</mode><input-id>{id}</input-id><action-configuration>\
-             <root-action>{rt}</root-action><behavior>{behavior}</behavior>{vb}\
-             </action-configuration></input>"
+             <mode>Default</mode><input-id>{id}</input-id>{}</input>",
+            crate::testkit::binding_xml(&library, rt, &head, &mut used)
         ));
     }
     xml.push_str("</inputs><library>");
-    for a in [
-        root("r1", "plain"),
-        root("r2", "plain"),
-        root("r3", "plain"),
-        map("plain", "False", "both"),
-    ] {
-        xml.push_str(&a);
+    for a in library.iter().filter(|a| !crate::testkit::is_start(a)) {
+        xml.push_str(a);
     }
     xml.push_str("</library><modes><mode>Default</mode></modes></profile>");
     gremlin_core::profile_xml::read(&xml).unwrap()

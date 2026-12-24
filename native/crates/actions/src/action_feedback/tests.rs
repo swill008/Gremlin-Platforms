@@ -62,6 +62,7 @@ impl FeedbackFacts for Facts {
 }
 
 fn model(expected: &Value) -> ProfileModel {
+    crate::registry::install();
     let extras: String = expected["extra_actions"]
         .as_array()
         .unwrap()
@@ -126,11 +127,13 @@ fn every_action_type_is_in_the_golden() {
         .iter()
         .map(|c| c["tag"].as_str().unwrap())
         .collect();
-    for tag in KNOWN_TAGS {
-        // The root only has a rule-less "finished" answer and is not a library action.
-        if tag != "root" {
-            assert!(tags.contains(tag), "no case for {tag}");
-        }
+    crate::registry::install();
+    for declaration in action_registry::all() {
+        assert!(
+            tags.contains(declaration.tag),
+            "no case for {}",
+            declaration.tag
+        );
     }
 }
 
@@ -144,11 +147,12 @@ fn json_entries_carry_the_number_and_the_message() {
 /// file is not on this PC.
 #[test]
 fn an_unlinked_profile_has_no_warning() {
+    crate::registry::install();
     let prop = "<property type=\"string\"><name>load-profile</name><value>";
     let make = |path: &str| {
         let path = path.replace('<', "&lt;").replace('>', "&gt;");
         format!(
-            "<profile version=\"16\"><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"u\" type=\"load-profile\">{prop}{path}</value></property></action></library></profile>"
+            "<profile version=\"17\"><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"u\" type=\"load-profile\">{prop}{path}</value></property></action></library></profile>"
         )
     };
     let facts = Facts {
@@ -172,6 +176,7 @@ fn an_unlinked_profile_has_no_warning() {
 /// 03 S152: the warning for a kept sound that is gone names the file, never the device's id.
 #[test]
 fn a_missing_kept_sound_is_named_by_its_file() {
+    crate::registry::install();
     let path = gremlin_core::file_refs::Kept {
         device: "03357ca0-a6e3-11f1-8001-444553540000".into(),
         file: "beep.wav".into(),
@@ -179,7 +184,7 @@ fn a_missing_kept_sound_is_named_by_its_file() {
     .path();
     let id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     let xml = format!(
-        "<profile version=\"16\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{id}\" type=\"play-sound\">\
+        "<profile version=\"17\"><inputs></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library><action id=\"{id}\" type=\"play-sound\">\
          <property type=\"string\"><name>filename</name><value>{}</value></property>\
          <property type=\"int\"><name>volume</name><value>50</value></property></action>\
          </library><modes><mode>Default</mode></modes></profile>",

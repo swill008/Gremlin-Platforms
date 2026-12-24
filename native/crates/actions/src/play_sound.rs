@@ -139,8 +139,11 @@ mod tests {
 
     fn profile(body: &str) -> Result<Wiring> {
         let xml = format!(
-            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>             <action-configuration><root-action>r</root-action><behavior>button</behavior>             </action-configuration></input></inputs><library>             <action id=\"a\" type=\"play-sound\">{body}</action>             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>             </library><modes><mode>Default</mode></modes></profile>",
-            prop("string", "activation-mode", "disallowed"),
+            "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+             <binding id=\"r\"><behavior>button</behavior><connect id=\"c-r\" to=\"a\"/></binding></input></inputs>\
+             <library><action id=\"a\" type=\"play-sound\">{body}</action></library>\
+             <modes><mode>Default</mode></modes></profile>"
         );
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();
