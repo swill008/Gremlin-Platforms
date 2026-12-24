@@ -74,9 +74,10 @@ fn a_box_form_gives_the_drafts_model_and_lets_it_go() {
     // No draft (0) and a draft that is not open: no model.
     assert!(!form.open_for(0));
     assert!(!form.open_for(999));
+    assert!(!form.open_for(-1), "a negative number is no draft");
     assert!(form.open.is_none());
     // The draft's editor: a record over the draft, and a model for it.
-    let number = i32::try_from(draft.number()).unwrap();
+    let number = i64::try_from(draft.number()).unwrap();
     assert!(form.open_for(number));
     let (handle, address) = form.open.expect("an open editor");
     assert_ne!(address, 0, "the kind has a model");

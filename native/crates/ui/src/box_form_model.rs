@@ -32,12 +32,12 @@ pub mod qobject {
     extern "RustQt" {
         #[qobject]
         #[qml_element]
-        #[qproperty(i32, draft, READ = draft_get, WRITE = draft_set, NOTIFY = action_changed)]
+        #[qproperty(i64, draft, READ = draft_get, WRITE = draft_set, NOTIFY = action_changed)]
         #[qproperty(QVariant, action, READ = action_get, NOTIFY = action_changed)]
         type BoxForm = super::BoxFormRust;
 
-        fn draft_get(self: &BoxForm) -> i32;
-        fn draft_set(self: Pin<&mut BoxForm>, draft: i32);
+        fn draft_get(self: &BoxForm) -> i64;
+        fn draft_set(self: Pin<&mut BoxForm>, draft: i64);
         fn action_get(self: &BoxForm) -> QVariant;
 
         #[qsignal]
@@ -50,7 +50,7 @@ use cxx_qt_lib::QVariant;
 /// Rust state behind `BoxForm`: the draft number, and the editor open for it.
 #[derive(Default)]
 pub struct BoxFormRust {
-    draft: i32,
+    draft: i64,
     /// The editor's handle and its model's address, while one is open.
     open: Option<(Handle, usize)>,
 }
@@ -67,7 +67,7 @@ impl BoxFormRust {
     }
 
     /// Opens the editor of draft number `number` (0: none); true when one opened.
-    fn open_for(&mut self, number: i32) -> bool {
+    fn open_for(&mut self, number: i64) -> bool {
         let Ok(number) = u64::try_from(number) else {
             return false;
         };
@@ -98,11 +98,11 @@ impl Drop for BoxFormRust {
 }
 
 impl qobject::BoxForm {
-    fn draft_get(&self) -> i32 {
+    fn draft_get(&self) -> i64 {
         self.rust().draft
     }
 
-    fn draft_set(mut self: Pin<&mut Self>, draft: i32) {
+    fn draft_set(mut self: Pin<&mut Self>, draft: i64) {
         if self.rust().draft == draft && self.rust().open.is_some() {
             return;
         }

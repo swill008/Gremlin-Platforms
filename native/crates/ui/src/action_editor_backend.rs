@@ -261,7 +261,8 @@ impl CallCx<'_> {
         .unwrap_or_else(|| Err(EditorError::NoProfile))
     }
 
-    /// The box's input type name (L6): see [`RustEditorBackend::behavior_of`].
+    /// The box's input type name, the same text as `actionBehavior`
+    /// ([`RustEditorBackend::behavior_of`]).
     pub fn behavior(&self) -> Result<String, EditorError> {
         self.backend.behavior_of(&self.record)
     }
@@ -534,9 +535,20 @@ impl RustEditorBackend {
             .unwrap_or(InputType::JoystickButton)
     }
 
-    /// The box's input type name (`actionBehavior`): Axis Delta and Hat as Buttons answer
-    /// "button" whatever reaches them.
+    /// The box's input type name (`actionBehavior`): `""` for a box nothing reaches (no start
+    /// reaches it: stage 1 question 7 a), so its form shows every type part until a connection
+    /// gives it a type; else the name of what reaches it (`input_type_of`, 16 S6), and "button"
+    /// for Axis Delta and Hat as Buttons.
     pub fn behavior_of(&self, record: &Record) -> Result<String, EditorError> {
+        let reached = with_open(&*self.port, |m| {
+            !flow::FlowGraph::of(m.document())
+                .starts_reaching(&record.action)
+                .is_empty()
+        })
+        .unwrap_or(false);
+        if !reached {
+            return Ok(String::new());
+        }
         if matches!(record.tag.as_str(), "axis-delta" | "hat-buttons") {
             return Ok("button".to_owned());
         }

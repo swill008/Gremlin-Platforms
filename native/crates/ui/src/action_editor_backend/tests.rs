@@ -563,9 +563,14 @@ fn boxes_text() -> String {
 
 /// A backend over `boxes_text`.
 fn boxes() -> (Arc<FakePort>, RustEditorBackend) {
+    boxes_from(&boxes_text())
+}
+
+/// A backend over this profile text.
+fn boxes_from(text: &str) -> (Arc<FakePort>, RustEditorBackend) {
     gremlin_actions::registry::install();
     let model = ProfileModel::load(
-        &boxes_text(),
+        text,
         None,
         &gremlin_core::profile_model::LoadContext {
             rules: Some(Arc::new(gremlin_actions::validity::rules())),
@@ -828,4 +833,44 @@ fn offered_reads_the_persons_order_from_the_world() {
     assert!(all.iter().all(|t| *t != "reference" && *t != "root"));
     let every = backend.offered(None);
     assert!(!every.quick.is_empty());
+}
+
+/// Stage 1 question 7 a): a box nothing reaches has no behavior, so its form shows every type
+/// part; one a start reaches answers its type, and Axis Delta and Hat as Buttons answer "button".
+/// Fails today: it answered the kind's first input or a button.
+#[test]
+fn an_unreached_box_has_no_behavior() {
+    let lonely = "b0000000-0000-4000-8000-000000000006";
+    let text = boxes_text().replace(
+        "</library>",
+        &format!(
+            "<action id=\"{lonely}\" type=\"description\">\
+             <property type=\"string\"><name>description</name><value>x</value></property>\
+             </action></library>"
+        ),
+    );
+    let (port, backend) = boxes_from(&text);
+    let (_, alone) = editor(&port, &backend, lonely);
+    assert_eq!(
+        backend
+            .base_get(alone, base_calls::BaseProp::ActionBehavior)
+            .unwrap(),
+        Some(json!(""))
+    );
+    assert_eq!(
+        backend.on_editor(alone, |cx| cx.behavior()).unwrap(),
+        Some(String::new())
+    );
+    // The type for labels and offers still has an answer.
+    assert!(backend
+        .base_get(alone, base_calls::BaseProp::InputType)
+        .unwrap()
+        .is_some_and(|v| v.is_number()));
+    let (_, reached) = editor(&port, &backend, TEMPO);
+    assert_eq!(
+        backend
+            .base_get(reached, base_calls::BaseProp::ActionBehavior)
+            .unwrap(),
+        Some(json!("button"))
+    );
 }
