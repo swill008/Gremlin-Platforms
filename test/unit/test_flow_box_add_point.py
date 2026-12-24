@@ -15,9 +15,12 @@ import json
 import pathlib
 import re
 import shutil
-import subprocess
+import sys
 
 import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 
 JS = pathlib.Path(__file__).resolve().parents[2] / "qml" / "flow_actions.js"
 
@@ -43,7 +46,7 @@ def _run(cases: dict) -> dict:
         assert m, f"{name} is missing from flow_actions.js"
         funcs.append(m.group(0))
     code = HARNESS % ("\n".join(funcs), json.dumps(cases))
-    r = subprocess.run([node, "-e", code], capture_output=True, text=True, timeout=30)
+    r = proc_tree.run([node, "-e", code], timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

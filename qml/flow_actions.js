@@ -341,7 +341,8 @@ function list(w) {
         a("flow.insert", "Insert",
           function(args) {
               function put(onto) {
-                  return answer(w.editor.insertItem(String(args.item), _place(args.x), _place(args.y), onto))
+                  var at = _boxPoint(args)
+                  return answer(w.editor.insertItem(String(args.item), at[0], at[1], onto))
               }
               return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
           },

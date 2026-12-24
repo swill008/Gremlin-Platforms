@@ -9,3 +9,4 @@ section: 10
 page: 13
 section: 11
 - SAVE-2 (2026-12-24, S174): `rs:ui::flow_editor_window::tests::a_box_added_at_a_point_the_chart_cant_place_is_refused` (red on b17566b56: (-40, 100) in the view of Button 1 made a box connected after its binding, `{"box": ...}`); it also pins a point on Button 1's band (placed there, nothing connected) and no point (connected after the first binding).
+- SAVE-4 (2026-12-24, S174): `test/unit/test_flow_box_add_point.py` (node, through `proc_tree.run`): `_boxPoint` gives (-1, -1) for none or an explicit -1, the rounded point for both, and `bad_args` naming the missing one for x or y alone (red on adc729658: no `_boxPoint`). `flowEditor.flow.insert` uses `_boxPoint` too; `flowEditor.box.add` with `after` does not ask it (x and y are unused there).
