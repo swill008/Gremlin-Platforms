@@ -100,7 +100,7 @@ fn refusal(old: &str) -> String {
 }
 
 /// 16 S314 (user, 2026-12-24, question 11 a): the old Chain moved on by the value its step LEFT
-/// (`17603e9ab^:action_plugins/chain/__init__.py:78-83`); the new Chain decides before it,.
+/// (`17603e9ab^:action_plugins/chain/__init__.py:78-83`); the new Chain decides before it.
 /// `[Chain(1: Response Curve, 2: empty), Map]` is refused by the converter and by the check, with
 /// one reason; so is a Chain whose step holds a Sensitivity on an axis, but not on a button.
 #[test]
