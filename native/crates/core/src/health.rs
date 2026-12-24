@@ -1053,7 +1053,7 @@ pub fn broken_count_of(profile: &Profile, facts: &dyn Facts) -> usize {
 }
 
 pub mod loops;
-mod used_twice;
+pub mod used_twice;
 
 #[cfg(test)]
 mod tests;
