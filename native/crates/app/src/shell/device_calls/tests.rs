@@ -9,7 +9,7 @@ use std::fs;
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::{Config, PropertyType, Value as Setting};
 use gremlin_core::owners::FileOwner;
-use gremlin_drivers::hidhide::{FakeHidHide, HidDevice, HidHideState};
+use gremlin_drivers::hidhide::{FakeHidHide, HidDevice, HidHideState, ERROR_ACCESS_DENIED};
 use gremlin_drivers::source::JoystickSource;
 use gremlin_ui::calibration::{AxisInfo, DeviceInfo};
 
