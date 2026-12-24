@@ -23,6 +23,7 @@ use std::time::UNIX_EPOCH;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use serde_json::{json, Map, Value};
 
+use super::ctl_calls::MainWindowCalls;
 use crate::qml_debug::{self, QmlDebugStatus};
 use crate::start_flags::{NextStart, QmlDebugAsk, Services, Transport};
 
@@ -54,7 +55,7 @@ pub(crate) struct Now {
 
 impl Now {
     /// The program's own: `qml_debug`'s flag, state and start, its time from the API's clock.
-    fn program(api: &ControlApi, backend: usize) -> Self {
+    fn program(api: &ControlApi, window: Arc<dyn MainWindowCalls>) -> Self {
         let clock = api.clock();
         Self {
             ready: Arc::new(qml_debug::ready),
@@ -67,19 +68,21 @@ impl Now {
                 qml_debug::start_now(services, NOW_ASKED_BY, super::ctl_calls::iso_utc(since))
             }),
             changed: Arc::new(move || {
-                // No window yet (0): it reads the state when it is made.
-                if backend != 0 {
-                    let _ =
-                        super::ctl_calls::backend_call_at(backend, "qml_debug_changed", &json!([]));
-                }
+                // No window yet: it reads the state when it is made.
+                let _ = window.call("qml_debug_changed", &json!([]));
             }),
         }
     }
 }
 
 /// Registers both calls; `restart` is `program.restart`'s own path (ctl_calls).
-pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart, backend: usize) {
-    register_with(api, test_mode, restart, Now::program(api, backend));
+pub(crate) fn register(
+    api: &ControlApi,
+    test_mode: bool,
+    restart: Restart,
+    window: Arc<dyn MainWindowCalls>,
+) {
+    register_with(api, test_mode, restart, Now::program(api, window));
 }
 
 /// [`register`] with the running copy's start given (the tests' fakes).

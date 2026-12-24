@@ -86,10 +86,9 @@ pub(crate) struct Parts {
     pub history: Option<Arc<History>>,
     /// The logs folder (`log`).
     pub logs_dir: Option<PathBuf>,
-    /// The main window's `Backend` object (0 before `Main.qml` is up).
-    pub backend: usize,
     /// The main window's `Backend` rules by name, as the command and save calls reach them (the
-    /// program's: [`BackendAt`] `backend`).
+    /// program's: [`BackendAt`], the one place the `Backend` object's address lives; 0 before
+    /// `Main.qml` is up).
     pub window: Arc<dyn MainWindowCalls>,
     /// Test mode (`--test-api`): the `test.*` calls join.
     pub test_mode: bool,
@@ -118,7 +117,6 @@ impl Parts {
             config,
             history,
             logs_dir,
-            backend,
             window: Arc::new(BackendAt(backend)),
             test_mode,
             options: options::backend(),
@@ -426,7 +424,12 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             program_calls::restart_with(&parts, args, "qml.debug.start", next, &api)
         })
     };
-    super::qml_debug_calls::register(api, parts.test_mode, restart_with, parts.backend);
+    super::qml_debug_calls::register(
+        api,
+        parts.test_mode,
+        restart_with,
+        Arc::clone(&parts.window),
+    );
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")
@@ -1331,9 +1334,7 @@ mod waits;
 pub(crate) use events::{send_event, DeviceWatch, WindowWatch};
 pub(crate) use program_calls::{iso_utc, real_unsaved, ProgramParts};
 use save_calls::profile_save;
-pub(crate) use save_calls::{
-    save_checked, unfinished_text, without_unfinished_arg, WITHOUT_UNFINISHED,
-};
+pub(crate) use save_calls::{save_checked, without_unfinished_arg, WITHOUT_UNFINISHED};
 
 #[cfg(test)]
 mod tests;
