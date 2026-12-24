@@ -788,3 +788,19 @@ fn duplicate_and_export_of_a_file_no_longer_readable_say_its_no_longer_there() {
     assert_eq!(w.lib.skipped().len(), 1, "{:?}", w.lib.skipped());
     assert!(path.is_file(), "the file itself is kept");
 }
+
+#[test]
+fn a_flow_whose_stick_isnt_a_device_id_is_refused_before_anything_is_written() {
+    // Review s2 finding 5: Save must never answer Ok for a file its reader then refuses.
+    let w = World::new("odd-stick", vec![]);
+    let mut f = press("Odd stick");
+    f.stick = Some("not-a-device-id".to_owned());
+    let saved = w.lib.save_to_mine(f, NameClash::Ask);
+    assert_eq!(saved, Err(StoreError::Broken(FlowFault::Stick)));
+    assert_eq!(
+        saved.unwrap_err().to_string(),
+        "That flow can't be saved: its stick id isn't a device id."
+    );
+    assert!(w.files().is_empty(), "nothing is written");
+    assert!(w.lib.skipped().is_empty());
+}

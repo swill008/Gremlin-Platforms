@@ -12,11 +12,11 @@
 //! (built-ins only). `program` is information
 //! only, never checked.
 
-use crate::action_write::py_uuid;
 use crate::profile_xml::{document_text, parse_element, Element, Node};
 
 use super::flow::{
-    FlowFault, FlowLevel, FlowNote, FlowOscTarget, FlowTexts, NoteTarget, OpenEnd, SavedFlow,
+    stick_id, FlowFault, FlowLevel, FlowNote, FlowOscTarget, FlowTexts, NoteTarget, OpenEnd,
+    SavedFlow,
 };
 use super::store::{ItemOrigin, SavedAt};
 use super::{FLOW_FORMAT, READABLE_FLOW_FORMATS};
@@ -131,14 +131,10 @@ pub fn read_gflow(text: &str) -> Result<(SavedFlow, FolderFacts), FlowFileError>
             to: to.to_owned(),
         });
     }
-    let stick = match root.child("stick") {
-        None => None,
-        Some(node) => Some(
-            node.attribute("id")
-                .and_then(|id| py_uuid(id.trim()))
-                .ok_or_else(|| damaged("its stick id isn't a device id"))?,
-        ),
-    };
+    // In its one form; one that isn't a device id is refused by `check` (FlowFault::Stick).
+    let stick = root
+        .child("stick")
+        .map(|node| stick_id(node.attribute("id").unwrap_or_default()));
     let boxes_node = root
         .child("boxes")
         .ok_or_else(|| damaged("it has no <boxes>"))?;

@@ -152,6 +152,9 @@ pub enum FlowFault {
     OscTargetNoId,
     #[error("two OSC targets have the id {0}")]
     SameOscTarget(String),
+    /// Open end 1's stick isn't a device id ([`stick_id`]'s rule): the reader's own words.
+    #[error("its stick id isn't a device id")]
+    Stick,
 }
 
 /// The inputs a control can be, in the facts line's order (16 S167).
@@ -336,6 +339,14 @@ impl SavedFlow {
         }
         if !self.graph().loops_without_wait().is_empty() {
             return Err(FlowFault::LoopWithoutWait);
+        }
+        // One rule for the reader and every store write (review s2 finding 5).
+        if self
+            .stick
+            .as_deref()
+            .is_some_and(|s| py_uuid(s.trim()).is_none())
+        {
+            return Err(FlowFault::Stick);
         }
         let mut targets: HashSet<&str> = HashSet::new();
         for target in &self.osc_targets {

@@ -336,3 +336,26 @@ fn a_byte_order_mark_and_unknown_root_parts_are_accepted() {
         .replace("<boxes>", "<later-part a=\"1\"/><boxes>");
     assert!(read_gflow(&text).is_ok());
 }
+
+#[test]
+fn a_stick_id_that_isnt_a_device_id_is_one_rule_for_reader_and_writer() {
+    // Review s2 finding 5: the reader and the store's write keep one rule (SavedFlow::check).
+    let mut flow = press("Odd stick");
+    flow.stick = Some("not-a-device-id".to_owned());
+    assert_eq!(
+        flow.normalized(&places()).check(),
+        Err(crate::action_library::FlowFault::Stick)
+    );
+    assert_eq!(
+        crate::action_library::FlowFault::Stick.to_string(),
+        "its stick id isn't a device id"
+    );
+    let bad =
+        file_with("1", "", ONE_TEMPO).replace("<boxes>", r#"<stick id="not a stick"/><boxes>"#);
+    assert_eq!(
+        read_gflow(&bad),
+        Err(FlowFileError::Damaged(
+            "its stick id isn't a device id".to_owned()
+        ))
+    );
+}
