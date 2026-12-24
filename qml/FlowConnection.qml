@@ -10,8 +10,9 @@ import Gremlin.Style
 // only for state (lit, refused while being drawn, selected). A Wait box's loop
 // back is dashed and carries a loop mark and the note "loops through the Wait
 // box" (16 S79; contract 3.14); the order number shows on a point with two or
-// more connections (16 S81); a lit axis connection shows its value (16 S110).
-// Also the line a connection drag draws (`preview`).
+// more connections (16 S81); a lit axis connection shows its value as a framed
+// chip at the box it goes into (16 S110). Also the line a connection drag draws
+// (`preview`).
 Item {
     id: _line
     objectName: "flowConnection:" + connectionId
@@ -39,6 +40,8 @@ Item {
                                : preview ? Style.fg
                                : Style.fgSoft
     readonly property var _mid: pts.length >= 2 ? _middle(pts) : { x: 0, y: 0 }
+    // The in point: the line's last point, the middle of the target's left edge.
+    readonly property var _in: pts.length >= 2 ? pts[pts.length - 1] : { x: 0, y: 0 }
 
     function _middle(list) {
         if (loopBack && list.length >= 4)
@@ -110,14 +113,30 @@ Item {
         }
     }
 
-    // A lit axis connection's value (16 S110).
-    Text {
+    // A lit axis connection's value (16 S110): a framed chip on the line, just
+    // left of the in point, as picture 05 draws it. Not in the middle: a
+    // control's line runs under its Mode and Claim gates, drawn over it, so its
+    // middle is between the two gates; the room before the in point is clear.
+    Rectangle {
         objectName: "flowConnectionValue"
-        visible: _line.lit && _line.value !== ""
-        x: _line._mid.x + 3
-        y: _line._mid.y - height - 1
-        text: _line.value
-        color: Style.okText
-        font.pixelSize: 10
+        readonly property string text: _line.value
+        visible: _line.lit && _line.value !== "" && _line.pts.length >= 2
+        // Clear of the in point's dot (4 units each side of it, FlowBox.qml).
+        x: _line._in.x - width - 5
+        y: _line._in.y - height / 2
+        width: _value.implicitWidth + 6
+        height: _value.implicitHeight + 2
+        radius: height / 2
+        color: Style.okFillDeep
+        border.width: 1
+        border.color: _line.ink
+        Text {
+            id: _value
+            objectName: "flowConnectionValueText"
+            anchors.centerIn: parent
+            text: _line.value
+            color: Style.okText
+            font.pixelSize: 10
+        }
     }
 }
