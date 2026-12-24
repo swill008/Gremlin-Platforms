@@ -373,7 +373,7 @@ pub fn number_open_ends(spots: Vec<(BoxId, Place)>) -> Vec<OpenEnd> {
 
 /// The OSC target ids the boxes' Send OSC `target` settings name, in the order the boxes first
 /// name them, each once; "reply" (answer the sender) and an empty one name none.
-fn osc_targets_named(boxes: &[Element]) -> Vec<String> {
+pub(crate) fn osc_targets_named(boxes: &[Element]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     for b in boxes
         .iter()
