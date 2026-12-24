@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use crate::error::{GremlinError, Result};
-use crate::profile_xml::{parse_element, Element, Mode, Node};
+use crate::profile_xml::{Element, Mode, Node};
 
 use crate::flow::xml::lane_of;
 
@@ -135,19 +135,6 @@ pub fn list_order(a: &str, b: &str) -> Ordering {
 pub fn rename_mode_in_whole_box(element: &mut Element, old: &str, new: &str) -> bool {
     let target = actions::rename_target_modes(element, old, new);
     actions::rename_mode_in_box(element, old, new) | target
-}
-
-/// A box's XML with the mode renamed ([`rename_mode_in_whole_box`]); None when it doesn't name
-/// `old`. For copies kept outside the library (the API journal's steps, the pages' Undo steps).
-pub fn rename_mode_in_copy(action: &str, old: &str, new: &str) -> Option<String> {
-    if !["change-mode", "current_mode", "<lane"]
-        .iter()
-        .any(|word| action.contains(word))
-    {
-        return None;
-    }
-    let mut element = parse_element(action).ok()?;
-    rename_mode_in_whole_box(&mut element, old, new).then(|| actions::et_tostring(&element))
 }
 
 /// Renames the mode in a script's mode settings.
