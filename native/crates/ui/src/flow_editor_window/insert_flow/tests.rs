@@ -99,7 +99,7 @@ impl FlowInsertWorld for World {
                 .choices
                 .make_logical
                 .iter()
-                .map(|name| json!({"label": name}))
+                .map(|name| json!({"label": name, "uid": "uid-3"}))
                 .collect(),
             ..MadeOutside::default()
         };
@@ -655,7 +655,7 @@ fn a_created_input_rides_on_the_insert_step_as_its_page_part() {
     assert_eq!(
         *world.made.lock().unwrap(),
         [MadeOutside {
-            logical: vec![json!({"label": "Button 3"})],
+            logical: vec![json!({"label": "Button 3", "uid": "uid-3"})],
             ..MadeOutside::default()
         }]
     );
@@ -672,9 +672,13 @@ fn a_created_input_rides_on_the_insert_step_as_its_page_part() {
     assert_eq!(box_count(&env), before + 3);
     let restored = world.restored.lock().unwrap().clone();
     assert_eq!(restored.len(), 2, "{restored:?}");
-    assert_eq!(restored[0]["made"], false);
-    assert_eq!(restored[1]["made"], true);
-    assert_eq!(restored[1]["logical"], json!([{"label": "Button 3"}]));
+    // The page part's general shape (D-OWNERS v2, OutsideState): each made item by its uid, not
+    // there on Undo, as made on Redo.
+    assert_eq!(restored[0]["logical"], json!({"uid-3": null}));
+    assert_eq!(
+        restored[1]["logical"],
+        json!({"uid-3": {"label": "Button 3", "uid": "uid-3"}})
+    );
     assert_eq!(
         ed.refusal(),
         "Button 3 was taken, so the input came back as Button 4."
@@ -728,7 +732,7 @@ fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() 
     assert_eq!(
         *world.taken_back.lock().unwrap(),
         [MadeOutside {
-            logical: vec![json!({"label": "Button 3"})],
+            logical: vec![json!({"label": "Button 3", "uid": "uid-3"})],
             ..MadeOutside::default()
         }]
     );
