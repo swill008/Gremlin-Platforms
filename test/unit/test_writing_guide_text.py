@@ -238,3 +238,10 @@ def test_window_text_follows_guide() -> None:
     for where, text in _qml_sentences():
         fails += _check("qml", where, text, False)
     assert not fails, f"{len(fails)} window text problems:\n" + "\n".join(fails)
+
+
+def test_log_files_window_says_show_opens_file_explorer() -> None:
+    text = (_ROOT / "qml" / "WindowLogFiles.qml").read_text(encoding="utf-8")
+    text = text.replace("\r\n", "\n")
+    assert "Show opens File Explorer with the file selected." in text
+    assert "Show opens a file." not in text

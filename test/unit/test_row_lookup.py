@@ -459,23 +459,89 @@ def test_the_search_windows_clicks_pass_the_lines_key() -> None:
         assert engine.evaluate(f"_lineFor({asked!r})").toInt() == 2, handler
 
 
-# A call of a window's own action whose `row:` is a shown name. The call may run over
-# several lines (`_act("x", {` and `row:` on the next), so this is matched on the whole
-# text, with no parenthesis between the call's opening and `row:`.
-_CLICK_ROW_BY_NAME = re.compile(
-    r"(?:runOwn|_act|runAction|_do)\([^()]*?\brow:[ \t]*[^,}\n]*"
-    r"(?:_lineNames|\.label\b|\binfo\.name\b|\.title\b|\.device\.name\b"
-    r"|\b_\w+\.modelData\.name\b|\btitle\b\s*[,}]|\brow\.name\b)"
+# A call of a window's own action (`runOwn`, `_act`, `runAction`, `_do`). It may run over
+# several lines (`_act("x", {` and `row:` on the next), so it is read on the whole text.
+_CLICK_CALL = re.compile(r"(?:runOwn|_act|runAction|_do)\(")
+
+# What a click may pass as `row:` (an allow list, 13 S124): a call of a key function
+# (`_rowKey(x)`, `_lineKey(i)`, `_controlKey(i)`), or a plain field or variable that is not
+# a shown-text field, with or without `String(...)` around it (`row.instanceId`,
+# `info.pluginId`, `deviceGuid`, `modelData`). Anything else (a call such as `titleOf(row)`,
+# a shown-text field such as `.name`, `.label`, `.title`) is a shown name.
+_SHOWN_FIELDS = frozenset(
+    ("name", "label", "title", "text", "displayName", "description", "deviceName")
 )
+_KEY_CALL = re.compile(r"^[\w.]*\b\w*[kK]ey\([^()]*\)$")
+_FIELD = re.compile(r"^[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)*$")
+
+# Windows whose `name` field is the row's machine id (a separate `label` is what is shown),
+# so a click passes `modelData.name` as a key. Each is named here, not allowed everywhere.
+_NAME_IS_THE_KEY = {
+    "DialogHealth.qml": ("modelData.name",),
+    "search/SearchSidebar.qml": ("modelData.name",),
+}
 
 
-def _clicks_by_name(text: str) -> list[tuple[int, str]]:
-    """(line, text) of each click that passes a shown name as the row."""
+def _row_value_is_a_key(value: str, exempt: tuple[str, ...]) -> bool:
+    value = " ".join(value.split())
+    if value in exempt:
+        return True
+    inner = re.fullmatch(r"String\((.*)\)", value)
+    if inner:
+        value = inner.group(1).strip()
+        if value in exempt:
+            return True
+    if _KEY_CALL.match(value):
+        return True
+    return bool(_FIELD.match(value)) and value.rsplit(".", 1)[-1] not in _SHOWN_FIELDS
+
+
+def _call_end(code: str, start: int) -> int:
+    """Index after the parenthesis that closes the call whose `(` is before `start`."""
+    depth = 1
+    i = start
+    while depth and i < len(code):
+        depth += (code[i] == "(") - (code[i] == ")")
+        i += 1
+    return i
+
+
+def _row_values(call: str) -> list[tuple[int, str]]:
+    """(offset, text) of each `row:` value in a call: to the next `,` or `}` that is not
+    inside brackets."""
+    out = []
+    for m in re.finditer(r"\brow:", call):
+        depth = 0
+        i = m.end()
+        while i < len(call):
+            c = call[i]
+            if c in "([{":
+                depth += 1
+            elif c in ")]":
+                depth -= 1
+            elif c == "}" and depth == 0:
+                break
+            elif c == "}":
+                depth -= 1
+            elif c == "," and depth == 0:
+                break
+            i += 1
+        out.append((m.start(), call[m.end() : i].strip()))
+    return out
+
+
+def _clicks_by_name(text: str, name: str = "") -> list[tuple[int, str]]:
+    """(line, text) of each click that passes something other than a key as the row."""
     code = "\n".join(line.split("//")[0] for line in text.splitlines())
-    return [
-        (code.count("\n", 0, m.start()) + 1, " ".join(m.group(0).split()))
-        for m in _CLICK_ROW_BY_NAME.finditer(code)
-    ]
+    exempt = _NAME_IS_THE_KEY.get(name, ())
+    found = []
+    for m in _CLICK_CALL.finditer(code):
+        call = code[m.start() : _call_end(code, m.end())]
+        for offset, value in _row_values(call):
+            if not _row_value_is_a_key(value, exempt):
+                line = code.count("\n", 0, m.start() + offset) + 1
+                found.append((line, " ".join(call[offset:].split())[:80]))
+    return found
 
 
 @pytest.mark.parametrize(
@@ -495,6 +561,19 @@ def _clicks_by_name(text: str) -> list[tuple[int, str]]:
             False,
         ),
         ('// _act("a", { row: item.modelData.name })', False),
+        # The shapes the first matcher missed (RL-1).
+        ('onClicked: _act("a", { row: modelData.name })', True),
+        ('onClicked: _act("a", { row: c.name })', True),
+        ('onClicked: _act("a", { row: String(x.name) })', True),
+        ('onClicked: _act(f(), { row: x.label })', True),
+        ('onClicked: _win._act("a", { row: _win.titleOf(row) })', True),
+        ('onClicked: _win._act("a", { row: _win.titleOf(row), on: checked })', True),
+        # The key forms.
+        ('onClicked: _act("a", { row: String(row.instanceId) })', False),
+        ('onClicked: _act("a", { row: info.pluginId, on: x })', False),
+        ('onClicked: _act("a", { row: deviceGuid })', False),
+        ('onClicked: _act("a", { row: _root._lineKey(i) })', False),
+        ('onClicked: _act("a", { row: row.key })', False),
     ],
 )
 def test_the_click_matcher_reads_across_line_breaks(snippet: str, found: bool) -> None:
@@ -510,14 +589,24 @@ _CLICKS_BY_KEY = (
     "search/SearchSidebar.qml",
     "DialogConfigureModule.qml",
     "DialogHardwareHide.qml",
+    "WindowLogFiles.qml",
 )
 
 
 @pytest.mark.parametrize("name", _CLICKS_BY_KEY)
 def test_no_click_of_these_windows_passes_a_shown_name_as_the_row(name: str) -> None:
     text = (_QML / name).read_text(encoding="utf-8")
-    bad = [f"{name}:{n}: {call}" for n, call in _clicks_by_name(text)]
+    bad = [f"{name}:{n}: {call}" for n, call in _clicks_by_name(text, name)]
     assert not bad, "a click must pass the row's key: " + "; ".join(bad)
+
+
+def test_the_hide_dialog_finds_a_device_by_its_instance_id_before_its_title() -> None:
+    text = (_QML / "DialogHardwareHide.qml").read_text(encoding="utf-8")
+    text = text.replace("\r\n", "\n")
+    body = _block(text, "    function _device(", "    function _deviceNames(")
+    # Two sticks may share a title: the id is tried first, in a loop of its own.
+    assert body.index("instanceId") < body.index("titleOf(")
+    assert "titleOf(r).toLowerCase() === n ||" not in body
 
 
 def test_plugins_and_screen_saver_mode_let_an_ambiguous_name_reach_the_run() -> None:
@@ -662,3 +751,60 @@ def test_run_own_throws_on_any_other_exception() -> None:
     )
     assert got.toString() == "TypeError"
     assert engine.evaluate("warned.length").toInt() == 0
+
+
+def test_run_own_throws_a_failed_action_error() -> None:
+    engine = _run_own_engine("throw fail('failed', 'x');")
+    got = engine.evaluate(
+        "(function() { try { runOwn('t', 'a.b', {}); return 'none' }"
+        " catch (e) { return e && e.actionError ? e.code : String(e) }"
+        " })()"
+    )
+    assert got.toString() == "failed"
+    assert engine.evaluate("warned.length").toInt() == 0
+
+
+def test_run_own_answers_a_bad_args_action_error() -> None:
+    engine = _run_own_engine("throw fail('bad_args', 'x');")
+    got = _eval_json(engine, "[runOwn('t', 'a.b', {}), warned.length]")
+    assert isinstance(got, list)
+    assert got[0]["code"] == "bad_args"
+    assert got[1] == 1
+
+
+def test_choices_use_a_later_name_when_the_first_is_shared(js: QtQml.QJSEngine) -> None:
+    got = _eval_json(
+        js,
+        "choices([{name: ['A', 'B']}, {name: ['C', 'A']}], keyOf, nameOf)",
+    )
+    assert got == ["B", "C"]
+
+
+def test_an_undefined_key_is_not_the_text_undefined(js: QtQml.QJSEngine) -> None:
+    got = _eval_json(js, "lookup([{name: 'X'}], 'undefined', keyOf, nameOf).code")
+    assert got == "not_found"
+    got = _eval_json(js, "lookup([{name: 'X', key: null}], 'null', keyOf, nameOf).code")
+    assert got == "not_found"
+
+
+def test_a_null_name_is_not_a_blank_name(js: QtQml.QJSEngine) -> None:
+    got = _eval_json(js, "lookup([{name: null}], '', keyOf, nameOf).code")
+    assert got == "not_found"
+
+
+def test_duplicates_sees_a_name_called_constructor(js: QtQml.QJSEngine) -> None:
+    got = _eval_json(
+        js, "duplicates([{name: 'constructor'}, {name: 'constructor'}], nameOf)"
+    )
+    assert got == ["constructor"]
+    got = _eval_json(js, "duplicates([{name: '__proto__'}, {name: '__proto__'}], nameOf)")
+    assert got == ["__proto__"]
+
+
+def test_equal_keys_are_listed_once_in_the_refusal(js: QtQml.QJSEngine) -> None:
+    got = _eval_json(
+        js,
+        "lookup([{key: 'k', name: 'Same'}, {key: 'k', name: 'Same'}],"
+        " 'Same', keyOf, nameOf).error",
+    )
+    assert got == "Several rows are called 'Same': k."
