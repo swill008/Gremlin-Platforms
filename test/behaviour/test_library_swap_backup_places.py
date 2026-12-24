@@ -33,7 +33,7 @@ How the chart is read. Only the seam `chart()`, the same as in test_flow_no_band
 no window pixel. Snap to Grid is off in every test, so a place is exact.
 
 Needs:
-- NOT YET BUILT (nobands 36 a): a Swap's automatic backup keeps the places of its
+- NOT YET MERGED (nobands 7954723e5, built on box/nobands-core, ab37b1908): a Swap's automatic backup keeps the places of its
   boxes and Make Active of it puts them back (the places test); the block's landing
   below everything (`Laid::next_row`, `arrival_shift`; box/nobands-core).
 - NOT YET BUILT (box/flowread): `window.read` answering the chart JSON as its
@@ -342,11 +342,12 @@ def swap_with_other(ui: Ui, program: Program) -> None:
     lh.select_device(ui, STICK)
     lh.press_button(ui, "swap")
     lh.wait_page(ui, "swap")
-    target = [c for c in _choices(ui, "library.page.target") if OTHER in c]
+    # Exact (7954723e5): connected_sticks labels a stick by its name (no twin, no description).
+    target = [c for c in _choices(ui, "library.page.target") if c == OTHER]
     assert len(target) == 1, target
     ran = ui.act(lh.LIBRARY, "library.page.target", value=target[0])
     assert ran["ran"] is True, ran
-    parts = [c for c in _choices_part(ui) if "binding" in c.lower()]
+    parts = [c for c in _choices_part(ui) if c == "Bindings"]  # PART_LABELS (consts.rs)
     assert len(parts) == 1, parts
     ran = ui.act(lh.LIBRARY, "library.page.part", part=parts[0], checked=True)
     assert ran["ran"] is True, ran
@@ -494,7 +495,10 @@ def test_a_swap_backup_made_under_another_profile_lands_as_one_block(
     box far down) and the backup is made active there: the boxes land as one block
     below everything that stays, not at the main profile's places. Checked: the Swap
     ran and made one new backup; Make Active ran (Buttons 1 and 2 are in, 7 is out).
-    Fails on a build whose backup applies its places in any profile: the boxes land
+    EXPECTED TO FAIL on 7954723e5 (reported to main): `keep_places` there is
+    `setup.origin == "autosave"` (library_copy/active.rs, plan.rs), with no check of the
+    profile the backup was made under, so the old places are applied here. Fails on a
+    build whose backup applies its places in any profile: the boxes land
     at (600, 300) and (600, 500), which are not below the second stick's box."""
     title = open_editor(ui)
     with snapped_off(ui, title):
