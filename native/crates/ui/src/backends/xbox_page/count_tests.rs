@@ -10,7 +10,7 @@ use gremlin_core::sync::lock;
 use super::*;
 use crate::backends::device_map_pairing::count_facts::CountingFacts;
 
-/// An action id the profile reader accepts.
+/// An id the profile reader accepts.
 fn uid(n: usize) -> String {
     format!("00000000-0000-4000-8000-{n:012}")
 }
@@ -21,21 +21,21 @@ fn profile_text(buttons: usize) -> String {
     let mut inputs = String::new();
     let mut library = String::new();
     for n in 1..=buttons {
-        let (a, r) = (uid(n), uid(n + 100));
+        let (a, start, connection) = (uid(n), uid(n + 100), uid(n + 200));
         inputs.push_str(&format!(
             "<input><device-id>{DEVICE}</device-id><input-type>button</input-type><mode>Default</mode>\
-             <input-id>{n}</input-id><action-configuration><root-action>{r}</root-action>\
-             <behavior>button</behavior></action-configuration></input>"
+             <input-id>{n}</input-id><binding id=\"{start}\"><behavior>button</behavior>\
+             <connect id=\"{connection}\" to=\"{a}\"/></binding></input>"
         ));
         library.push_str(&format!(
             "<action id=\"{a}\" type=\"map-to-xbox\">\
              <property type=\"int\"><name>xbox-device-id</name><value>1</value></property>\
              <property type=\"string\"><name>xbox-target</name><value>a</value></property>\
-             </action><action id=\"{r}\" type=\"root\"><actions><action-id>{a}</action-id></actions></action>"
+             </action>"
         ));
     }
     format!(
-        "<profile version=\"16\"><inputs>{inputs}</inputs><library>{library}</library>\
+        "<profile version=\"17\"><inputs>{inputs}</inputs><library>{library}</library>\
          <modes><mode>Default</mode></modes></profile>"
     )
 }

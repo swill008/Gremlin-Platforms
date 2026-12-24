@@ -14,7 +14,7 @@ use super::tests::Files;
 use super::*;
 use crate::device_map::chips::{chips_for_guid, mapped_rows};
 
-/// An action id the profile reader accepts.
+/// An id the profile reader accepts.
 fn uid(n: usize) -> String {
     format!("00000000-0000-4000-8000-{n:012}")
 }
@@ -26,18 +26,18 @@ fn profile_text(buttons: usize) -> String {
     let mut inputs = String::new();
     let mut library = String::new();
     let mut add = |kind: &str, id: usize, n: usize| {
-        let (a, r) = (uid(n), uid(n + 100));
+        let (a, start, connection) = (uid(n), uid(n + 100), uid(n + 200));
         inputs.push_str(&format!(
             "<input><device-id>{DEVICE}</device-id><input-type>{kind}</input-type><mode>Default</mode>\
-             <input-id>{id}</input-id><action-configuration><root-action>{r}</root-action>\
-             <behavior>{kind}</behavior></action-configuration></input>"
+             <input-id>{id}</input-id><binding id=\"{start}\"><behavior>{kind}</behavior>\
+             <connect id=\"{connection}\" to=\"{a}\"/></binding></input>"
         ));
         library.push_str(&format!(
             "<action id=\"{a}\" type=\"map-to-vjoy\">\
              <property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
              <property type=\"int\"><name>vjoy-input-id</name><value>{id}</value></property>\
              <property type=\"input_type\"><name>vjoy-input-type</name><value>{kind}</value></property>\
-             </action><action id=\"{r}\" type=\"root\"><actions><action-id>{a}</action-id></actions></action>"
+             </action>"
         ));
     };
     for n in 1..=buttons {
@@ -45,7 +45,7 @@ fn profile_text(buttons: usize) -> String {
     }
     add("axis", 1, buttons + 1);
     format!(
-        "<profile version=\"16\"><inputs>{inputs}</inputs><library>{library}</library>\
+        "<profile version=\"17\"><inputs>{inputs}</inputs><library>{library}</library>\
          <modes><mode>Default</mode></modes></profile>"
     )
 }

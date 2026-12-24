@@ -3,7 +3,8 @@
 //! The Logical Device page's Rust backend: its store calls against what the old program's
 //! LogicalPageBackend answered (`test/golden_files/logical_page_backend_expected.json`, saved answers
 //! kept by hand), the page's rules over the real rows' owner
-//! (journey j11's random walk), and a race of the page's edits against the Run.
+//! (journey j11's random walk), the links as boxes of the profile, and a race of the page's edits
+//! against the Run.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -133,15 +134,6 @@ impl LogicalLinks for NoLinks {
     }
     fn link_record(&self, _: usize, _: &str) -> Value {
         Value::Null
-    }
-    fn add_link(&mut self, _: &Value) -> bool {
-        false
-    }
-    fn remove_link(&mut self, _: &Value) -> bool {
-        false
-    }
-    fn detach_links(&mut self, _: InputType, _: i64) -> Vec<Value> {
-        Vec::new()
     }
     fn action_exists(&self, _: &str) -> bool {
         false
@@ -369,23 +361,23 @@ fn random_walk_over_the_real_rows() {
     );
 }
 
-// -- the links against the old program ------------------------------------------------------------
+// -- the links over the profile's boxes --------------------------------------------------------------
 
-mod links_golden {
+mod links_boxes {
     use std::collections::HashMap;
 
-    use gremlin_core::profile_model::{LoadContext, ProfileModel};
+    use gremlin_core::flow::{lane_of, FlowGraph, OUT};
+    use gremlin_core::profile_model::{
+        CreateEnv, InputKey, LoadContext, ProfileModel, StepKind, StepPlace,
+    };
 
     use super::*;
 
-    fn golden() -> Value {
-        gremlin_core::pyjson::parse(include_str!(
-            "../../../../../../test/golden_files/logical_page_links_expected.json"
-        ))
-        .expect("the golden file reads")
-    }
+    const TAG: &str = "map-to-logical-device";
+    const STICK: &str = "11111111-2222-3333-4444-555555555555";
+    const LABEL: &str = "Assign Hardware to Button 2";
 
-    struct Open(RefCell<ProfileModel>);
+    pub(super) struct Open(pub(super) RefCell<ProfileModel>);
 
     impl ProfileModels for Open {
         fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
@@ -393,20 +385,352 @@ mod links_golden {
         }
     }
 
+    /// Assign Hardware's records added as one step, as the page's `edit_step` makes it.
+    pub(super) fn add_links(open: &Open, rows: &LogicalDeviceRows, label: &str, records: &[Value]) {
+        open.0
+            .borrow_mut()
+            .record_step(StepPlace::LogicalDevice, StepKind::Wiring, label, |m| {
+                super::links::add_logical_links(m, records, &CreateEnv::default(), &|k, i| {
+                    rows.uid_of(k, i)
+                })
+            })
+            .unwrap();
+    }
+
+    /// The records removed as one step.
+    fn remove_links(open: &Open, label: &str, records: &[Value]) {
+        open.0
+            .borrow_mut()
+            .record_step(StepPlace::LogicalDevice, StepKind::Wiring, label, |m| {
+                super::links::remove_logical_links(m, records)
+            })
+            .unwrap();
+    }
+
     struct NoOsc;
 
     impl OscRefs for NoOsc {
-        fn resolve(
-            &self,
-            _: Option<&str>,
-            _: InputType,
-            _: i64,
-        ) -> Option<(InputType, i64, String)> {
-            None
-        }
         fn uid_of(&self, _: InputType, _: i64) -> Option<String> {
             None
         }
+    }
+
+    /// A version 17 profile of these inputs and boxes.
+    pub(super) fn profile_17(inputs: &str, library: &str) -> String {
+        format!(
+            "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs><settings>\
+             <startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+             <macro-delay-source>options</macro-delay-source></settings><library>{library}</library>\
+             <modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+        )
+    }
+
+    /// A button of the stick with these starts: (start id, the boxes it connects to).
+    fn button(number: i64, starts: &[(&str, &[&str])]) -> String {
+        let starts: String = starts
+            .iter()
+            .map(|(id, to)| {
+                let connects: String = to
+                    .iter()
+                    .enumerate()
+                    .map(|(n, to)| format!("<connect id=\"{id}-c{n}\" to=\"{to}\"/>"))
+                    .collect();
+                format!("<binding id=\"{id}\"><behavior>button</behavior>{connects}</binding>")
+            })
+            .collect();
+        format!(
+            "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode>\
+             <input-id>{number}</input-id>{starts}</input>"
+        )
+    }
+
+    fn property(kind: &str, name: &str, value: &str) -> String {
+        format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
+    }
+
+    /// A Map to Logical Device box for the Logical Device's button `number`, connected on to `to`.
+    fn link_box(id: &str, number: i64, uid: &str, to: &[&str]) -> String {
+        let connects: String = to
+            .iter()
+            .enumerate()
+            .map(|(n, to)| format!("<connect id=\"{id}-c{n}\" point=\"out\" to=\"{to}\"/>"))
+            .collect();
+        format!(
+            "<action id=\"{id}\" type=\"map-to-logical-device\">{}{}{}{}{}{connects}</action>",
+            property("int", "logical-input-id", &number.to_string()),
+            property("input_type", "logical-input-type", "button"),
+            property("string", "logical-input-uid", uid),
+            property("bool", "button-inverted", "False"),
+            property("activation-mode", "activation-mode", "both"),
+        )
+    }
+
+    fn key_box(id: &str) -> String {
+        format!("<action id=\"{id}\" type=\"map-to-keyboard\"/>")
+    }
+
+    fn rules_context() -> LoadContext {
+        LoadContext {
+            rules: Some(Arc::new(gremlin_actions::validity::rules())),
+            ..LoadContext::default()
+        }
+    }
+
+    /// The model of `text`, its new ids `00000001-0000-4000-8000-000000000001`, ...
+    pub(super) fn model_of(text: &str) -> ProfileModel {
+        gremlin_actions::registry::install();
+        let mut model =
+            ProfileModel::load_python(text, None, &rules_context()).expect("the profile loads");
+        let n = Arc::new(AtomicU64::new(0));
+        model.set_id_source(move || {
+            let v = n.fetch_add(1, Ordering::SeqCst) + 1;
+            format!("{v:08x}-0000-4000-8000-{v:012x}")
+        });
+        model
+    }
+
+    /// The Logical Device with two buttons, and the links over `text`.
+    fn links_over(text: &str) -> (Rc<Open>, ProfileLinks, Arc<LogicalDeviceRows>) {
+        crate::test_log::capture_logs();
+        let hub: Arc<dyn NoticeHub> = Arc::new(CountHub::default());
+        let rows = owner(&hub);
+        rows.edit(|r| {
+            r.create_many(InputType::JoystickButton, 2, "", "").unwrap();
+        });
+        let open = Rc::new(Open(RefCell::new(model_of(text))));
+        let links = ProfileLinks::new(open.clone(), Arc::clone(&rows), Rc::new(NoOsc));
+        (open, links, rows)
+    }
+
+    /// Assign Hardware's record of the stick's button `number` for the Logical Device's button 2.
+    fn record(number: i64) -> Value {
+        json!({
+            "guid": STICK, "src_type": 3, "src_id": number, "mode": "Default",
+            "logical_type": 3, "logical_id": 2, "axis_mode": "absolute", "scale": 1.0,
+            "invert": true,
+        })
+    }
+
+    fn key(number: i64) -> InputKey {
+        InputKey::new(STICK, InputType::JoystickButton, number, "Default")
+    }
+
+    /// The boxes the start or box `from` connects to, in order.
+    fn outs(model: &ProfileModel, from: &str) -> Vec<String> {
+        FlowGraph::of(model.document())
+            .out(from, OUT)
+            .iter()
+            .map(|c| c.to.clone())
+            .collect()
+    }
+
+    fn setting(model: &ProfileModel, id: &str, name: &str) -> Option<String> {
+        gremlin_core::wiring::property_text(model.action(id)?, name)
+    }
+
+    fn library_ids(model: &ProfileModel) -> Vec<String> {
+        model
+            .library()
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect()
+    }
+
+    /// 16 S134, Q7: Assign Hardware adds a Map to Logical Device box connected from the control's
+    /// first start after that start's other connections, as one step on the one Undo list; Undo
+    /// takes back the box and its connection. Old code: `add_link` made its own step and put the
+    /// action into the binding's Root list (`outs` of the start stays empty).
+    #[test]
+    fn add_link_adds_a_logical_device_box_after_the_controls_first_binding() {
+        let text = profile_17(
+            &(button(3, &[("s1", &["k1"]), ("s2", &["k2"])])),
+            &(key_box("k1") + &key_box("k2")),
+        );
+        let (open, links, rows) = links_over(&text);
+        add_links(&open, &rows, LABEL, &[record(3)]);
+        let model = open.0.borrow();
+        assert_eq!(model.starts_of(&key(3)), ["s1", "s2"], "no start is made");
+        let after_k1 = outs(&model, "s1");
+        assert_eq!(after_k1.len(), 2, "{after_k1:?}");
+        assert_eq!(
+            after_k1[0], "k1",
+            "the start's other connection stays first"
+        );
+        let made = &after_k1[1];
+        assert_eq!(
+            outs(&model, "s2"),
+            ["k2"],
+            "the second start is not touched"
+        );
+        assert_eq!(model.action(made).unwrap().attribute("type"), Some(TAG));
+        assert_eq!(
+            setting(&model, made, "logical-input-id").as_deref(),
+            Some("2")
+        );
+        assert_eq!(
+            setting(&model, made, "logical-input-uid"),
+            rows.uid_of(InputType::JoystickButton, 2)
+        );
+        assert_eq!(
+            setting(&model, made, "button-inverted").as_deref(),
+            Some("True"),
+            "the record's setting"
+        );
+        assert_eq!(model.binding_undo_label().as_deref(), Some(LABEL));
+        assert_eq!(
+            model
+                .binding_undo_label_in(StepPlace::LogicalDevice)
+                .as_deref(),
+            Some(LABEL)
+        );
+        let made = made.clone();
+        drop(model);
+        let rows_now = links.links_for(InputType::JoystickButton, 2);
+        assert_eq!(rows_now.len(), 1);
+        assert_eq!(rows_now[0].action_id, made);
+        let undone = open.0.borrow_mut().binding_undo().unwrap();
+        assert!(undone.is_some(), "one step");
+        let model = open.0.borrow();
+        assert_eq!(outs(&model, "s1"), ["k1"], "Undo takes the connection back");
+        assert!(model.action(&made).is_none(), "and the box");
+    }
+
+    /// 16 S134: a control with no binding gets its first one when the link is added; it works as
+    /// the control's own type, and one Undo takes all of it back. Old code: the link went into a
+    /// new Root list (`library` holds an action, `starts_of` stays empty).
+    #[test]
+    fn add_link_makes_the_first_binding_when_the_control_has_none() {
+        let (open, _links, rows) = links_over(&profile_17("", ""));
+        add_links(&open, &rows, LABEL, &[record(7)]);
+        {
+            let model = open.0.borrow();
+            let starts = model.starts_of(&key(7));
+            assert_eq!(starts.len(), 1, "{starts:?}");
+            let input = model.input(&key(7)).unwrap();
+            assert_eq!(input.bindings[0].behavior, "button");
+            let made = outs(&model, &starts[0]);
+            assert_eq!(made.len(), 1);
+            assert_eq!(model.action(&made[0]).unwrap().attribute("type"), Some(TAG));
+        }
+        add_links(&open, &rows, LABEL, &[record(7)]);
+        assert_eq!(
+            open.0.borrow().library().len(),
+            1,
+            "a second add of the same link adds nothing"
+        );
+        open.0.borrow_mut().binding_undo().unwrap();
+        let model = open.0.borrow();
+        assert!(model.library().is_empty());
+        assert!(model.starts_of(&key(7)).is_empty());
+    }
+
+    /// One gesture over several controls is one call and one step: one Undo takes back every
+    /// box it added. Old code: one step (and one call) per control.
+    #[test]
+    fn several_links_of_one_gesture_are_one_step() {
+        let text = profile_17(
+            &(button(3, &[("s1", &["k1"])]) + &button(4, &[("s2", &[])])),
+            &key_box("k1"),
+        );
+        let (open, _links, rows) = links_over(&text);
+        add_links(&open, &rows, LABEL, &[record(3), record(4)]);
+        assert_eq!(open.0.borrow().library().len(), 3);
+        open.0.borrow_mut().binding_undo().unwrap();
+        let model = open.0.borrow();
+        assert_eq!(library_ids(&model), ["k1"], "one Undo took back both");
+        assert_eq!(outs(&model, "s1"), ["k1"]);
+        assert!(outs(&model, "s2").is_empty());
+    }
+
+    /// 16 S9, Q7: Remove deletes the link's box with its connections and leaves the boxes after
+    /// it, each with its lane; one step, and Undo puts the box and its connections back. Old
+    /// code: `remove_link` took an action out of a Root list and its tail with it.
+    #[test]
+    fn remove_link_leaves_the_boxes_after_it() {
+        let text = profile_17(
+            &button(3, &[("s1", &["k0", "lnk"])]),
+            &(key_box("k0") + &key_box("k1") + &link_box("lnk", 2, "u2", &["k1"])),
+        );
+        let (open, links, _rows) = links_over(&text);
+        let writers = links.links_for(InputType::JoystickButton, 2);
+        assert_eq!(writers.len(), 1);
+        let made = links.link_record(writers[0].handle, "remove");
+        assert_eq!(
+            (made["op"].as_str(), made["src_id"].as_i64()),
+            (Some("remove"), Some(3))
+        );
+        remove_links(&open, LABEL, &[made]);
+        {
+            let model = open.0.borrow();
+            assert_eq!(outs(&model, "s1"), ["k0"], "the box left the start");
+            assert!(model.action("lnk").is_none(), "the box is gone");
+            assert!(model.action("k1").is_some(), "the box after it stays");
+            let lane = lane_of(model.action("k1").unwrap()).expect("a lane");
+            assert_eq!(
+                (lane.mode.as_str(), lane.binding.as_deref()),
+                ("Default", Some("s1")),
+                "nothing reaches it now: it keeps its start's lane"
+            );
+            assert_eq!(model.binding_undo_label().as_deref(), Some(LABEL));
+        }
+        open.0.borrow_mut().binding_undo().unwrap();
+        let model = open.0.borrow();
+        assert_eq!(outs(&model, "s1"), ["k0", "lnk"]);
+        assert_eq!(outs(&model, "lnk"), ["k1"]);
+        assert!(lane_of(model.action("k1").unwrap()).is_none());
+    }
+
+    /// 09 S26: Delete of a Logical Device control deletes the boxes that write it, from every
+    /// hardware input, and leaves the boxes after them and the links to other controls.
+    /// Old code: `detach_links` returned page records and took actions out of Root lists.
+    #[test]
+    fn detach_links_for_a_deleted_control() {
+        let text = profile_17(
+            &(button(3, &[("s1", &["lnk-a", "k0"])])
+                + &button(4, &[("s2", &["lnk-b"])])
+                + &button(5, &[("s3", &["other"])])),
+            &(key_box("k0")
+                + &key_box("k1")
+                + &link_box("lnk-a", 2, "u2", &["k1"])
+                + &link_box("lnk-b", 2, "u2", &[])
+                + &link_box("other", 1, "u1", &[])),
+        );
+        let (open, _links, _rows) = links_over(&text);
+        {
+            let mut model = open.0.borrow_mut();
+            model
+                .record_step(StepPlace::LogicalDevice, StepKind::Wiring, "Delete", |m| {
+                    super::links::detach_logical_links(m, InputType::JoystickButton, 2)
+                })
+                .unwrap();
+        }
+        let model = open.0.borrow();
+        let mut library = library_ids(&model);
+        library.sort();
+        assert_eq!(
+            library,
+            ["k0", "k1", "other"],
+            "both writers went, k1 stays"
+        );
+        assert_eq!(outs(&model, "s1"), ["k0"]);
+        assert!(outs(&model, "s2").is_empty());
+        assert_eq!(
+            outs(&model, "s3"),
+            ["other"],
+            "a link to another control stays"
+        );
+        assert_eq!(
+            model.binding_undo_label().as_deref(),
+            Some("Delete"),
+            "one step"
+        );
+    }
+
+    fn golden() -> Value {
+        gremlin_core::pyjson::parse(include_str!(
+            "../../../../../../test/golden_files/logical_page_links_expected.json"
+        ))
+        .expect("the golden file reads")
     }
 
     const FIXED: [&str; 3] = [
@@ -442,15 +766,6 @@ mod links_golden {
         out
     }
 
-    /// A record with its action XML's ids made canonical.
-    fn canon_record(record: &Value) -> Value {
-        let mut r = record.clone();
-        if let Some(text) = r.get("action").and_then(Value::as_str) {
-            r["action"] = json!(canon(text));
-        }
-        r
-    }
-
     fn row_json(row: &LinkSource) -> Value {
         let (id, ext) = match row.id {
             SrcId::Num(n) => (json!(n), Value::Null),
@@ -470,50 +785,40 @@ mod links_golden {
         ])
     }
 
+    /// The calls of the old program's link test, replayed over a version 17 profile: the rows
+    /// each answers, whether it changed the profile, and the profile after it (the converted
+    /// text of the first, then the program's own saved answers; ids are compared by first
+    /// appearance).
     #[test]
-    fn every_link_call_gives_python_s_answer_and_profile() {
+    fn every_link_call_gives_the_saved_answer_and_profile() {
         crate::test_log::capture_logs();
         let golden = golden();
         let hub: Arc<dyn NoticeHub> = Arc::new(CountHub::default());
         let rows = owner(&hub);
         rows.edit(|r| r.load_dict(&golden["rows"], false));
-        let ctx = LoadContext {
-            rules: Some(Arc::new(gremlin_actions::validity::rules())),
-            ..LoadContext::default()
-        };
-        let mut model =
-            ProfileModel::load_python(golden["profile"].as_str().unwrap(), None, &ctx).unwrap();
-        let n = Arc::new(AtomicU64::new(0));
-        model.set_id_source(move || {
-            let v = n.fetch_add(1, Ordering::SeqCst) + 1;
-            format!("{v:08x}-0000-4000-8000-{v:012x}")
-        });
+        let model = model_of(golden["profile"].as_str().unwrap());
         let open = Rc::new(Open(RefCell::new(model)));
         let mut links = ProfileLinks::new(open.clone(), Arc::clone(&rows), Rc::new(NoOsc));
         assert_eq!(
             canon(&open.0.borrow().xml_text()),
             canon(golden["profile"].as_str().unwrap()),
-            "the profile reads back as Python wrote it"
+            "the profile reads back as it was written"
         );
         let mut ids: HashMap<String, String> = HashMap::new();
-        let mut records: HashMap<String, Value> = HashMap::new();
         for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
             let call = &step["call"];
             let name = call[0].as_str().unwrap();
             let at = format!("#{n} {name}");
+            let before = open.0.borrow().xml_text();
             let id_arg = |i: usize| {
-                let py = call[i].as_str().unwrap_or_default();
-                ids.get(py).cloned().unwrap_or_else(|| py.to_owned())
+                let saved = call[i].as_str().unwrap_or_default();
+                ids.get(saved).cloned().unwrap_or_else(|| saved.to_owned())
             };
-            let record_arg = |i: usize| {
-                let text = call[i].as_str().unwrap();
-                records
-                    .get(text)
-                    .cloned()
-                    .unwrap_or_else(|| gremlin_core::pyjson::parse(text).unwrap())
-            };
+            let record_arg =
+                |i: usize| gremlin_core::pyjson::parse(call[i].as_str().unwrap()).unwrap();
             let kind =
                 |i: usize| gremlin_core::logical_rows::kind_of(call[i].as_str().unwrap()).unwrap();
+            let changed = |open: &Open| open.0.borrow().xml_text() != before;
             match name {
                 "links_for" => {
                     let got = links.links_for(kind(1), call[2].as_i64().unwrap());
@@ -521,37 +826,29 @@ mod links_golden {
                     assert_eq!(got.len(), want.len(), "{at}: {got:?}");
                     for (row, want) in got.iter().zip(want) {
                         let mut row = row_json(row);
-                        let py_id = want[6].as_str().unwrap().to_owned();
-                        ids.insert(py_id.clone(), row[6].as_str().unwrap().to_owned());
-                        row[6] = json!(py_id);
+                        let saved_id = want[6].as_str().unwrap().to_owned();
+                        ids.insert(saved_id.clone(), row[6].as_str().unwrap().to_owned());
+                        row[6] = json!(saved_id);
                         assert_eq!(&row, want, "{at}");
                     }
                 }
-                "link_record" => {
-                    let got = links.link_record(
-                        call[1].as_u64().unwrap() as usize,
-                        call[2].as_str().unwrap(),
-                    );
-                    let want = gremlin_core::pyjson::parse(step["ok"].as_str().unwrap()).unwrap();
-                    assert_eq!(canon_record(&got), canon_record(&want), "{at}");
-                }
                 "detach_links" => {
-                    let got = links.detach_links(kind(1), call[2].as_i64().unwrap());
-                    let want = step["ok"].as_array().unwrap();
-                    assert_eq!(got.len(), want.len(), "{at}");
-                    for (record, text) in got.iter().zip(want) {
-                        let parsed = gremlin_core::pyjson::parse(text.as_str().unwrap()).unwrap();
-                        assert_eq!(canon_record(record), canon_record(&parsed), "{at}");
-                        records.insert(text.as_str().unwrap().to_owned(), record.clone());
-                    }
+                    let mut model = open.0.borrow_mut();
+                    let kind = kind(1);
+                    let id = call[2].as_i64().unwrap();
+                    model
+                        .record_step(StepPlace::LogicalDevice, StepKind::Wiring, "Delete", |m| {
+                            super::links::detach_logical_links(m, kind, id)
+                        })
+                        .unwrap();
                 }
                 "add_link" => {
-                    let got = links.add_link(&record_arg(1));
-                    assert_eq!(json!(got), step["ok"], "{at}");
+                    add_links(&open, &rows, "Assign Hardware", &[record_arg(1)]);
+                    assert_eq!(json!(changed(&open)), step["ok"], "{at}");
                 }
                 "remove_link" => {
-                    let got = links.remove_link(&record_arg(1));
-                    assert_eq!(json!(got), step["ok"], "{at}");
+                    remove_links(&open, "Assign Hardware", &[record_arg(1)]);
+                    assert_eq!(json!(changed(&open)), step["ok"], "{at}");
                 }
                 "action_exists" => {
                     assert_eq!(json!(links.action_exists(&id_arg(1))), step["ok"], "{at}");
@@ -589,59 +886,31 @@ mod links_golden {
     }
 }
 
-/// An Assign Hardware link from an OSC input sets the input's `osc_uid` at once, as the old program's
-/// add link did (`item.osc_uid = osc_uid`), not only when the profile is saved.
+/// An Assign Hardware link from an OSC input sets the input's `osc_uid` at once, not only
+/// when the profile is saved.
 #[test]
 fn a_link_from_an_osc_input_sets_its_uid_at_once() {
-    use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
-
-    struct Open(RefCell<ProfileModel>);
-    impl ProfileModels for Open {
-        fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
-            f(Some(&mut self.0.borrow_mut()));
-        }
-    }
-    struct Osc;
-    impl OscRefs for Osc {
-        fn resolve(
-            &self,
-            uid: Option<&str>,
-            kind: InputType,
-            id: i64,
-        ) -> Option<(InputType, i64, String)> {
-            Some((
-                kind,
-                id,
-                uid.unwrap_or("0123456789abcdef0123456789abcdef").to_owned(),
-            ))
-        }
-        fn uid_of(&self, _: InputType, _: i64) -> Option<String> {
-            None
-        }
-    }
     crate::test_log::capture_logs();
     let hub: Arc<dyn NoticeHub> = Arc::new(CountHub::default());
     let rows = owner(&hub);
     rows.edit(|r| {
         r.load_dict(&json!({}), false);
     });
-    let model = ProfileModel::load_python(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
-        None,
-        &LoadContext {
-            rules: Some(Arc::new(gremlin_actions::validity::rules())),
-            ..LoadContext::default()
-        },
-    )
-    .unwrap();
-    let open = Rc::new(Open(RefCell::new(model)));
-    let mut links = ProfileLinks::new(open.clone(), Arc::clone(&rows), Rc::new(Osc));
+    let open = links_boxes::Open(RefCell::new(links_boxes::model_of(
+        &links_boxes::profile_17("", ""),
+    )));
     let record = json!({
         "guid": OSC_GUID, "src_type": 3, "src_id": 4, "mode": "Default",
-        "logical_type": 3, "logical_id": 1, "behavior": 3,
+        "logical_type": 3, "logical_id": 1,
+        "osc_uid": "0123456789abcdef0123456789abcdef",
     });
-    let _ = links.add_link(&record);
-    let key = InputKey::new(OSC_GUID, InputType::JoystickButton, 4, "Default");
+    links_boxes::add_links(&open, &rows, "Assign Hardware", &[record]);
+    let key = gremlin_core::profile_model::InputKey::new(
+        OSC_GUID,
+        InputType::JoystickButton,
+        4,
+        "Default",
+    );
     let uid = open.0.borrow().input(&key).and_then(|i| i.osc_uid.clone());
     assert_eq!(uid.as_deref(), Some("0123456789abcdef0123456789abcdef"));
 }
