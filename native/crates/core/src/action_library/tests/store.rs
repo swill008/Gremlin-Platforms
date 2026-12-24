@@ -804,3 +804,36 @@ fn a_flow_whose_stick_isnt_a_device_id_is_refused_before_anything_is_written() {
     assert!(w.files().is_empty(), "nothing is written");
     assert!(w.lib.skipped().is_empty());
 }
+
+#[test]
+fn a_folder_file_with_a_bad_osc_target_port_is_kept_and_listed_as_damaged() {
+    // The lead: "A bad OSC target port refuses the file, which is kept and listed as Damaged".
+    let w = world_with("bad-port", vec![], &|folder| {
+        let mut f = press("Ported");
+        f.boxes.push(super::support::element(
+            r#"<action id="b4" type="send-osc"><property type="string"><name>target</name><value>t1</value></property></action>"#,
+        ));
+        f.osc_targets = vec![crate::action_library::FlowOscTarget {
+            id: "t1".to_owned(),
+            name: "Mixer".to_owned(),
+            host: "10.0.0.9".to_owned(),
+            port: 9000,
+        }];
+        let path = put(folder, "Ported.gflow", &f, ItemOrigin::Mine, START);
+        let text = fs::read_to_string(&path)
+            .unwrap()
+            .replace("port=\"9000\"", "port=\"70000\"");
+        fs::write(&path, text).unwrap();
+    });
+    assert!(w.names().is_empty(), "{:?}", w.names());
+    let skipped = w.lib.skipped();
+    assert_eq!(skipped.len(), 1, "{skipped:?}");
+    assert_eq!(
+        skipped[0].reason,
+        FlowFileError::Damaged("an OSC target's port isn't a port number".to_owned())
+    );
+    assert!(
+        w.folder().join("Ported.gflow").is_file(),
+        "the file is kept"
+    );
+}

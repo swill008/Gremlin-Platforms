@@ -240,7 +240,8 @@ fn osc_target_rows_round_trip_and_a_flow_with_none_writes_no_osc_targets_part() 
         read_gflow(&rows(r#"<osc-target name="Mixer" host="h" port="9000"/>"#)),
         Err(FlowFileError::Damaged(_))
     ));
-    let (sparse, _) = read_gflow(&rows(r#"<osc-target id="t1" port="no"/>"#)).unwrap();
+    // A missing port is OSC's 8001; a bad one makes the file damaged (the next test).
+    let (sparse, _) = read_gflow(&rows(r#"<osc-target id="t1"/>"#)).unwrap();
     assert_eq!(
         sparse.osc_targets,
         vec![FlowOscTarget {
@@ -335,6 +336,25 @@ fn a_byte_order_mark_and_unknown_root_parts_are_accepted() {
     let text = format!("\u{feff}{}", file_with("1", "", ONE_TEMPO))
         .replace("<boxes>", "<later-part a=\"1\"/><boxes>");
     assert!(read_gflow(&text).is_ok());
+}
+
+#[test]
+fn a_bad_osc_target_port_makes_the_file_damaged() {
+    // The lead's note (2026-12-24 ~07:05): "the reader refuses a port out of range". No silent
+    // 8001 (review s2 finding 6).
+    for port in ["70000", "-1", "no", ""] {
+        let file = file_with("1", "", ONE_TEMPO).replace(
+            "</boxes>",
+            &format!(r#"</boxes><osc-targets><osc-target id="t1" port="{port}"/></osc-targets>"#),
+        );
+        assert_eq!(
+            read_gflow(&file),
+            Err(FlowFileError::Damaged(
+                "an OSC target's port isn't a port number".to_owned()
+            )),
+            "port {port:?}"
+        );
+    }
 }
 
 #[test]

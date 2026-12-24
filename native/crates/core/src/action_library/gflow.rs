@@ -243,11 +243,11 @@ fn leaf(root: &Element, tag: &str) -> Result<Option<String>, FlowFileError> {
     }
 }
 
-/// OSC's default port, for a row whose port is missing or isn't a port number.
+/// OSC's default port, for a row with no port.
 const DEFAULT_OSC_PORT: u16 = 8001;
 
-/// The `<osc-target>` rows: one with no `id` is damaged; a missing `name` or `host` reads as "",
-/// a missing or bad `port` as 8001.
+/// The `<osc-target>` rows: one with no `id`, or a `port` that isn't 0..=65535, is damaged (the
+/// lead's note, ~07:05); a missing `name` or `host` reads as "", a missing `port` as 8001.
 fn read_osc_targets(node: &Element) -> Result<Vec<FlowOscTarget>, FlowFileError> {
     node.elements()
         .filter(|e| e.tag == "osc-target")
@@ -256,10 +256,13 @@ fn read_osc_targets(node: &Element) -> Result<Vec<FlowOscTarget>, FlowFileError>
             if text("id").trim().is_empty() {
                 return Err(damaged("an OSC target has no id"));
             }
-            let port = t
-                .attribute("port")
-                .and_then(|p| p.trim().parse::<u16>().ok())
-                .unwrap_or(DEFAULT_OSC_PORT);
+            let port = match t.attribute("port") {
+                None => DEFAULT_OSC_PORT,
+                Some(p) => p
+                    .trim()
+                    .parse::<u16>()
+                    .map_err(|_| damaged("an OSC target's port isn't a port number"))?,
+            };
             Ok(FlowOscTarget {
                 id: text("id"),
                 name: text("name"),
