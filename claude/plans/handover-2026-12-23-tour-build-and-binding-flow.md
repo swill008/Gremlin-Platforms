@@ -527,3 +527,50 @@ the helper box's Windows VM builds the whole program (cold 5 m, warm 1.5-2 m) an
 rules for this stretch: keep the box busy, use up to 20 agents when nothing heavy builds, status line with "agents N of
 20", real reasons in every recommendation, pictures are scope (variance and better designs welcome), upstream
 comparisons are left out for BINDING-FLOW (unique to us).
+
+## 14. State at 20:16: Stage 1 wave 1 written, merging
+
+**Read this first after a compaction.** Two worktrees matter: E:\RustBuild\wt\act-stage2 (branch mem/tools: records,
+spec, the after-checkpoint fixes; local only) and E:\RustBuild\wt\bf-stage1 (branch bf/stage1: the Stage 1
+integration branch). Lead records for Stage 1: E:\Claude\claude\s\386170182178\scratchpad\stage1\LEAD-CHECK.md
+(every lead decision, merge point and merge-time follow-up: read it before any merge), plus the box reports there
+(from-box-bf-*.md, BOX-REVIEW-WAVE1.md).
+
+Done since section 13:
+- The Stage 1 contract `claude/plans/2026-12-23-binding-flow-stage1-contract.md` (fix round 3, 5f9b230a8); the user
+  answered all 21 questions "a" (18 at 19:08, 19-21 at 19:53; in the spec, 2694dfe96 and earlier).
+- The 50 after-checkpoint questions (`claude/plans/2026-12-23-after-checkpoint-questions.md`) answered "all a" at
+  19:29; their fixes merged into mem/tools (crashes WCT-CRASH/WCT-CRASH2 proven, TRACE-FOLLOW, scroll bar, logs,
+  parity); MAP-KEEPER8 (cf54690a1) and TRACE-WORDS (459a6efb3) merged. Gate 46+47 (box) re-running on 717be42f4
+  after two lead compile fixes (TraceView Threading).
+- Wave 0 merged; checkpoint A green (tag bf-s1-a); UNDO-FIX, FLOWREG-FIX, FORMAT-FIX merged.
+- Wave 1 written: 14 PC groups (workflow wf_854f3345-63f, journal has every report) and 4 box groups, each fixed
+  after the box's Opus review (readers 3e5daeb6a, health 280642e7e, history 76f3d3001, library 0cc3b1a9e).
+
+Running now (do NOT start again):
+- WAVE1-MERGE (Opus), workflow task wpgzc2kxa, run wf_08ad792b-4f9: merges the 18 branches into bf/stage1 (HISTORY
+  after CONVERT), adds merge-only lines, FlowGraph::covered_by, the deleted-function callers, plugin_command literals,
+  the OT-8 lines. No cargo.
+- PC wave 2 prep (6 Sonnet, read only), task w7ypicu17, run wf_3d879621-a5d: files
+  E:\Claude\claude\s\386170182178\scratchpad\stage1\prep\<GROUP>.md for EDFRAME, EDCANVAS, FORMS-QML, SHELL,
+  ROWS-QML, ROWS-BRIDGE.
+- Box: job 48 review of the 14 PC wave 1 branches (findings\review-wave1-pc.md), job 49 wave 2 prep for its 10 groups
+  (EDBACK, CONTROLBOX, CONVWIN, FORMS-A, FORMS-B, ROWS-RUST, PAGEBACK, OSC, API, APPREAD; findings\w2prep-<group>.md),
+  gate 46+47 on 717be42f4.
+- SLOT-CHECK monitor (5 min; re-arm at each 30-min expiry).
+
+Next steps, in order:
+1. After WAVE1-MERGE: a compile fixer with cargo (one build folder, E:\RustBuild\j3) on bf/stage1 until core and
+   actions compile and their tests pass; fold in job 48's blockers; R-4 (08 S98 in core/profile_model/library_ops.rs)
+   to a fixer; then the fixture conversion (`cargo test -p gremlin_core --test convert_fixtures -- --ignored`) and
+   FIXTURES; then send bf/stage1 as a bundle for checkpoint B on the box.
+2. Wave 2: 16 code groups (box: the 10 above; PC: the 6 above) plus E2E, CARRY, PINS (already on bf/e2e, bf/carry,
+   bf/pins); briefs get the prep files and LEAD-CHECK decisions; then checkpoint C (whole workspace compiles).
+3. Wave 3 (REMOVE, FIXTURES, GUARDS, MAP), checkpoint D; then one build, every suite, window audit, picture compare
+   on a quiet VM.
+4. The user's word (19:31): install on their PC after the build (backup the data folder, silent install, wait for the
+   setup log), check every function against the spec, list faults, fix, rebuild, repeat.
+
+User rules added this stretch: status updates use the waves as parents with their groups as children (20:09); the box
+is not free; lead directs the PC/box split flexibly and keeps a load on the PC; a "yes" to the PC counts for the box's
+work too (quote the words when relaying).
