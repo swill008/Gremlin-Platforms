@@ -460,7 +460,8 @@ fn condition_entries(
 /// with every device named, and again with each device it reads left out. The Path row, the
 /// chart's stop reason and `binding.explain` name a false test with them (16 S109, 06 S196),
 /// picked by the binding that ran ([`ConditionWords::for_binding`]): one box can be reached by
-/// bindings of two devices.
+/// bindings of two devices. Which test types leave their own device out is `test_words`'s
+/// rule; this walk repeats only the joystick case, so a new type with that rule needs it here too.
 pub(crate) fn condition_words(
     facts: &dyn Facts,
     action: &Element,

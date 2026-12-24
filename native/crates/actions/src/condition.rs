@@ -673,7 +673,8 @@ impl Condition {
 
     /// The point the last press took, for its release (taken: the next press picks again). A
     /// press a false test stopped, with nothing on false, stops its release here too, with the
-    /// press's own reason (16 S107, S109); the release comes through the press's binding.
+    /// press's own reason (16 S107, S109). The press memory is shared by every binding that
+    /// reaches this box (06 S198), so the words are picked by the releasing binding's device.
     /// None: no press was seen.
     fn take_press(&mut self, ctx: &ActionContext<'_>) -> Option<Branch> {
         let stopped = self.stopped.take();
