@@ -7,7 +7,6 @@ pub const NAME: &str = "gremlin_core";
 
 pub mod action_analysis; // ACT-HOSTS part 3: a binding's sequence warnings (gremlin/action_analysis.py)
 pub mod action_registry; // 16 S47-S50: the one list of action kinds and their facts (BINDING-FLOW REG)
-pub mod action_tree; // ACT-HOSTS: a binding's action tree as the editors see it (gremlin/ui/profile.py)
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod auto_mapping; // J3 MAPPER: the Auto Mapping Tool's mapper (gremlin/auto_mapping_tool.py)
