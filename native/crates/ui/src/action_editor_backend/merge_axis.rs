@@ -14,7 +14,7 @@ use crate::editor_error::EditorError;
 
 use super::axis_pair::AxisPairCalls;
 use super::fields::{self, set_property};
-use super::rest_world::{action_of, SelectionLists};
+use super::rest_world::SelectionLists;
 use super::CallCx;
 
 /// `_NAMES`: the stored name and the shown name of each operation, in `MergeOperation`
@@ -79,8 +79,7 @@ pub(super) fn simple_write(
     let mut rest = values.clone();
     let operation = rest.shift_remove("operation");
     let hidden = cx.backend.hidden_of(&cx.record.action);
-    let (kept, error) = cx.with_action(|m, id| {
-        let action = action_of(m, id)?.clone();
+    let (kept, error) = cx.write_settings(|m, action| {
         let first_mode = m.first_mode();
         let ids: std::collections::HashSet<String> = m
             .library()
@@ -93,8 +92,8 @@ pub(super) fn simple_write(
             has_action: &has,
         };
         let (new, kept, _released, error) =
-            fields::write(m.rules(), "merge-axis", &action, &hidden, &rest, &wcx);
-        m.edit_action(id, |a| *a = new);
+            fields::write(m.rules(), "merge-axis", action, &hidden, &rest, &wcx);
+        *action = new;
         Ok((kept, error))
     })?;
     cx.backend.set_hidden(&cx.record.action, kept);

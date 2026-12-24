@@ -361,13 +361,12 @@ impl qobject::MapToXboxModel {
         let changed = editor_call(h, "setXboxTarget", |cx| {
             cx.backend.xbox()?.set_target(cx, &text)
         });
-        if let Some(Some(row)) = changed {
+        if changed == Some(true) {
             setter_changed(
                 h,
                 a,
                 "setXboxTarget",
                 &["xboxTargetChanged", "targetChoicesChanged"],
-                Some(row),
             );
         }
     }

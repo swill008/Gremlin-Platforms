@@ -46,12 +46,8 @@ pub mod qobject {
         #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
         #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
         #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
         #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
         #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
         #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
@@ -76,17 +72,9 @@ pub mod qobject {
 
         fn id_get(self: &MapToVjoyModel) -> QString;
 
-        fn sequence_index_get(self: &MapToVjoyModel) -> i32;
-
-        fn root_action_id_get(self: &MapToVjoyModel) -> QString;
-
-        fn last_in_container_get(self: &MapToVjoyModel) -> bool;
-
         fn can_change_activation_get(self: &MapToVjoyModel) -> bool;
 
         fn action_behavior_get(self: &MapToVjoyModel) -> QString;
-
-        fn compatible_actions_get(self: &MapToVjoyModel) -> QStringList;
 
         fn action_label_get(self: &MapToVjoyModel) -> QString;
         fn action_label_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
@@ -96,22 +84,6 @@ pub mod qobject {
 
         fn activate_on_release_get(self: &MapToVjoyModel) -> bool;
         fn activate_on_release_set(self: Pin<&mut MapToVjoyModel>, value: bool);
-
-        /// The child editors in the container `selector`.
-        #[qinvokable]
-        fn get_actions(self: &MapToVjoyModel, selector: &QString) -> QList_QVariant;
-
-        /// Adds a new action to the end of the container.
-        #[qinvokable]
-        fn append_action(self: Pin<&mut MapToVjoyModel>, action_name: &QString, selector: &QString);
-
-        /// Handles dropping an action on another.
-        #[qinvokable]
-        fn drop_action(self: Pin<&mut MapToVjoyModel>, source: i32, target: i32, method: &QString);
-
-        /// Removes the action with that sequence index.
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut MapToVjoyModel>, index: i32);
 
         /// The binding's `behaviorChanged`.
         #[qinvokable]
@@ -196,12 +168,8 @@ pub mod qobject {
         #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
         #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
         #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
         #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
         #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
         #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
@@ -226,17 +194,9 @@ pub mod qobject {
 
         fn id_get(self: &AxisSensitivityModel) -> QString;
 
-        fn sequence_index_get(self: &AxisSensitivityModel) -> i32;
-
-        fn root_action_id_get(self: &AxisSensitivityModel) -> QString;
-
-        fn last_in_container_get(self: &AxisSensitivityModel) -> bool;
-
         fn can_change_activation_get(self: &AxisSensitivityModel) -> bool;
 
         fn action_behavior_get(self: &AxisSensitivityModel) -> QString;
-
-        fn compatible_actions_get(self: &AxisSensitivityModel) -> QStringList;
 
         fn action_label_get(self: &AxisSensitivityModel) -> QString;
         fn action_label_set(self: Pin<&mut AxisSensitivityModel>, value: &QString);
@@ -246,31 +206,6 @@ pub mod qobject {
 
         fn activate_on_release_get(self: &AxisSensitivityModel) -> bool;
         fn activate_on_release_set(self: Pin<&mut AxisSensitivityModel>, value: bool);
-
-        /// The child editors in the container `selector`.
-        #[qinvokable]
-        fn get_actions(self: &AxisSensitivityModel, selector: &QString) -> QList_QVariant;
-
-        /// Adds a new action to the end of the container.
-        #[qinvokable]
-        fn append_action(
-            self: Pin<&mut AxisSensitivityModel>,
-            action_name: &QString,
-            selector: &QString,
-        );
-
-        /// Handles dropping an action on another.
-        #[qinvokable]
-        fn drop_action(
-            self: Pin<&mut AxisSensitivityModel>,
-            source: i32,
-            target: i32,
-            method: &QString,
-        );
-
-        /// Removes the action with that sequence index.
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut AxisSensitivityModel>, index: i32);
 
         /// The binding's `behaviorChanged`.
         #[qinvokable]
@@ -317,12 +252,8 @@ pub mod qobject {
         #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
         #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
         #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
         #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
         #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
         #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
@@ -347,17 +278,9 @@ pub mod qobject {
 
         fn id_get(self: &MapToMouseModel) -> QString;
 
-        fn sequence_index_get(self: &MapToMouseModel) -> i32;
-
-        fn root_action_id_get(self: &MapToMouseModel) -> QString;
-
-        fn last_in_container_get(self: &MapToMouseModel) -> bool;
-
         fn can_change_activation_get(self: &MapToMouseModel) -> bool;
 
         fn action_behavior_get(self: &MapToMouseModel) -> QString;
-
-        fn compatible_actions_get(self: &MapToMouseModel) -> QStringList;
 
         fn action_label_get(self: &MapToMouseModel) -> QString;
         fn action_label_set(self: Pin<&mut MapToMouseModel>, value: &QString);
@@ -367,26 +290,6 @@ pub mod qobject {
 
         fn activate_on_release_get(self: &MapToMouseModel) -> bool;
         fn activate_on_release_set(self: Pin<&mut MapToMouseModel>, value: bool);
-
-        /// The child editors in the container `selector`.
-        #[qinvokable]
-        fn get_actions(self: &MapToMouseModel, selector: &QString) -> QList_QVariant;
-
-        /// Adds a new action to the end of the container.
-        #[qinvokable]
-        fn append_action(
-            self: Pin<&mut MapToMouseModel>,
-            action_name: &QString,
-            selector: &QString,
-        );
-
-        /// Handles dropping an action on another.
-        #[qinvokable]
-        fn drop_action(self: Pin<&mut MapToMouseModel>, source: i32, target: i32, method: &QString);
-
-        /// Removes the action with that sequence index.
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut MapToMouseModel>, index: i32);
 
         /// The binding's `behaviorChanged`.
         #[qinvokable]
@@ -440,12 +343,8 @@ pub mod qobject {
         #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
         #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
         #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
         #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
         #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
         #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
@@ -470,17 +369,9 @@ pub mod qobject {
 
         fn id_get(self: &MapToLogicalDeviceModel) -> QString;
 
-        fn sequence_index_get(self: &MapToLogicalDeviceModel) -> i32;
-
-        fn root_action_id_get(self: &MapToLogicalDeviceModel) -> QString;
-
-        fn last_in_container_get(self: &MapToLogicalDeviceModel) -> bool;
-
         fn can_change_activation_get(self: &MapToLogicalDeviceModel) -> bool;
 
         fn action_behavior_get(self: &MapToLogicalDeviceModel) -> QString;
-
-        fn compatible_actions_get(self: &MapToLogicalDeviceModel) -> QStringList;
 
         fn action_label_get(self: &MapToLogicalDeviceModel) -> QString;
         fn action_label_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QString);
@@ -490,31 +381,6 @@ pub mod qobject {
 
         fn activate_on_release_get(self: &MapToLogicalDeviceModel) -> bool;
         fn activate_on_release_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
-
-        /// The child editors in the container `selector`.
-        #[qinvokable]
-        fn get_actions(self: &MapToLogicalDeviceModel, selector: &QString) -> QList_QVariant;
-
-        /// Adds a new action to the end of the container.
-        #[qinvokable]
-        fn append_action(
-            self: Pin<&mut MapToLogicalDeviceModel>,
-            action_name: &QString,
-            selector: &QString,
-        );
-
-        /// Handles dropping an action on another.
-        #[qinvokable]
-        fn drop_action(
-            self: Pin<&mut MapToLogicalDeviceModel>,
-            source: i32,
-            target: i32,
-            method: &QString,
-        );
-
-        /// Removes the action with that sequence index.
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut MapToLogicalDeviceModel>, index: i32);
 
         /// The binding's `behaviorChanged`.
         #[qinvokable]
@@ -578,12 +444,8 @@ pub mod qobject {
         #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
         #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
         #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
         #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
         #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
         #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
@@ -608,17 +470,9 @@ pub mod qobject {
 
         fn id_get(self: &MapToXboxModel) -> QString;
 
-        fn sequence_index_get(self: &MapToXboxModel) -> i32;
-
-        fn root_action_id_get(self: &MapToXboxModel) -> QString;
-
-        fn last_in_container_get(self: &MapToXboxModel) -> bool;
-
         fn can_change_activation_get(self: &MapToXboxModel) -> bool;
 
         fn action_behavior_get(self: &MapToXboxModel) -> QString;
-
-        fn compatible_actions_get(self: &MapToXboxModel) -> QStringList;
 
         fn action_label_get(self: &MapToXboxModel) -> QString;
         fn action_label_set(self: Pin<&mut MapToXboxModel>, value: &QString);
@@ -628,22 +482,6 @@ pub mod qobject {
 
         fn activate_on_release_get(self: &MapToXboxModel) -> bool;
         fn activate_on_release_set(self: Pin<&mut MapToXboxModel>, value: bool);
-
-        /// The child editors in the container `selector`.
-        #[qinvokable]
-        fn get_actions(self: &MapToXboxModel, selector: &QString) -> QList_QVariant;
-
-        /// Adds a new action to the end of the container.
-        #[qinvokable]
-        fn append_action(self: Pin<&mut MapToXboxModel>, action_name: &QString, selector: &QString);
-
-        /// Handles dropping an action on another.
-        #[qinvokable]
-        fn drop_action(self: Pin<&mut MapToXboxModel>, source: i32, target: i32, method: &QString);
-
-        /// Removes the action with that sequence index.
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut MapToXboxModel>, index: i32);
 
         /// The binding's `behaviorChanged`.
         #[qinvokable]

@@ -232,21 +232,6 @@ macro_rules! action_base {
                 text_of(&host::base_get(self.handle(), BaseProp::Id))
             }
 
-            fn sequence_index_get(&self) -> i32 {
-                let v = host::base_get(self.handle(), BaseProp::SequenceIndex);
-                i32::try_from(v.as_i64().unwrap_or(0)).unwrap_or(0)
-            }
-
-            fn root_action_id_get(&self) -> QString {
-                text_of(&host::base_get(self.handle(), BaseProp::RootActionId))
-            }
-
-            fn last_in_container_get(&self) -> bool {
-                host::base_get(self.handle(), BaseProp::LastInContainer)
-                    .as_bool()
-                    .unwrap_or(false)
-            }
-
             fn can_change_activation_get(&self) -> bool {
                 host::base_rules(self.handle(), "canChangeActivation")
                     .is_some_and(|b| b.can_change_activation())
@@ -254,14 +239,6 @@ macro_rules! action_base {
 
             fn action_behavior_get(&self) -> QString {
                 QString::from(self.rust().behavior(self.handle()).as_str())
-            }
-
-            fn compatible_actions_get(&self) -> QStringList {
-                let mut list = QList::<QString>::default();
-                for name in host::compatible_actions(self.handle()) {
-                    list.append(QString::from(name.as_str()));
-                }
-                QStringList::from(&list)
             }
 
             fn action_label_get(&self) -> QString {
@@ -293,45 +270,6 @@ macro_rules! action_base {
             fn activate_on_release_set(self: Pin<&mut Self>, value: bool) {
                 let handle = self.handle();
                 host::set_activation(handle, false, value, &mut self.sink());
-            }
-
-            fn get_actions(&self, selector: &QString) -> QList<QVariant> {
-                let found = host::get_actions(self.handle(), &selector.to_string());
-                let mut list = QList::<QVariant>::default();
-                for address in found {
-                    list.append(
-                        $crate::action_editor_models::qobject::editor_object_variant(
-                            usize::try_from(address).unwrap_or(0),
-                        ),
-                    );
-                }
-                list
-            }
-
-            fn append_action(self: Pin<&mut Self>, action_name: &QString, selector: &QString) {
-                let handle = self.handle();
-                host::append_action(
-                    handle,
-                    &action_name.to_string(),
-                    &selector.to_string(),
-                    &mut self.sink(),
-                );
-            }
-
-            fn drop_action(self: Pin<&mut Self>, source: i32, target: i32, method: &QString) {
-                let handle = self.handle();
-                host::drop_action(
-                    handle,
-                    i64::from(source),
-                    i64::from(target),
-                    &method.to_string(),
-                    &mut self.sink(),
-                );
-            }
-
-            fn remove_action(self: Pin<&mut Self>, index: i32) {
-                let handle = self.handle();
-                host::remove_action(handle, i64::from(index), &mut self.sink());
             }
 
             fn behavior_changed(self: Pin<&mut Self>) {

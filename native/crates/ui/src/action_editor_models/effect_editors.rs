@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The table-driven editors of the actions that run something or change what runs (Play
-// Sound, Run Command, Text to Speech, Root, Change Mode, Hat Buttons, Chain): each one's
+// Sound, Run Command, Text to Speech, Change Mode, Hat Buttons, Chain): each one's
 // bridge and its Rust impl (kept by hand; the rules are in `action_editors/simple.rs`).
 
 use super::*;
@@ -174,20 +174,6 @@ impl qobject::TextToSpeechModel {
     }
 }
 // END IMPL TextToSpeechModel
-// BEGIN IMPL RootModel
-/// Rust state behind `RootModel` (table-driven: action_editors/simple.rs).
-#[derive(Default)]
-pub struct RootModelRust {
-    handle: Handle,
-    address: usize,
-}
-
-impl Behavior for RootModelRust {}
-
-action_base!(RootModel);
-
-impl qobject::RootModel {}
-// END IMPL RootModel
 // BEGIN IMPL ChangeModeModel
 /// Rust state behind `ChangeModeModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
@@ -273,7 +259,7 @@ impl qobject::HatButtonsModel {
             crate::action_editor_backend::hat_set_button_count(cx, count)
         });
         if changed == Some(true) {
-            setter_changed(h, a, "setButtonCount", &["changed"], None);
+            setter_changed(h, a, "setButtonCount", &["changed"]);
         }
     }
     fn button_name(self: Pin<&mut Self>, a0: i32) -> QString {
@@ -286,10 +272,10 @@ impl qobject::HatButtonsModel {
             &[Val::I(i64::from(a0))],
         ))
     }
-    fn actions_dropped_by(self: Pin<&mut Self>, a0: i32) -> i32 {
+    fn connections_lost_by(self: Pin<&mut Self>, a0: i32) -> i32 {
         let (h, _a) = (self.handle(), self.rust().address);
-        editor_call(h, "actionsDroppedBy", |cx| {
-            crate::action_editor_backend::hat_actions_dropped_by(cx, i64::from(a0))
+        editor_call(h, "connectionsLostBy", |cx| {
+            crate::action_editor_backend::hat_connections_lost_by(cx, i64::from(a0))
         })
         .map_or(0, |n| i32::try_from(n).unwrap_or(0))
     }
@@ -308,9 +294,13 @@ impl Behavior for ChainModelRust {}
 action_base!(ChainModel);
 
 impl qobject::ChainModel {
-    fn chain_count_get(&self) -> i32 {
+    fn steps_get(&self) -> i32 {
         let (h, _a) = (self.handle(), self.rust().address);
-        val_i32(simple_get(h, "chain", "chainCount"))
+        val_i32(simple_get(h, "chain", "steps"))
+    }
+    fn steps_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "chain", "steps", Val::I(i64::from(value)));
     }
     fn timeout_get(&self) -> f64 {
         let (h, _a) = (self.handle(), self.rust().address);
@@ -320,13 +310,12 @@ impl qobject::ChainModel {
         let (h, a) = (self.handle(), self.rust().address);
         simple_set(h, a, "chain", "timeout", Val::F(value));
     }
-    fn add_sequence(self: Pin<&mut Self>) {
-        let (h, a) = (self.handle(), self.rust().address);
-        simple_call(h, a, "chain", "addSequence", &[]);
-    }
-    fn remove_sequence(self: Pin<&mut Self>, a0: i32) {
-        let (h, a) = (self.handle(), self.rust().address);
-        simple_call(h, a, "chain", "removeSequence", &[Val::I(i64::from(a0))]);
+    fn connections_lost_by(self: Pin<&mut Self>, a0: i32) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        editor_call(h, "connectionsLostBy", |cx| {
+            crate::action_editor_backend::chain_connections_lost_by(cx, i64::from(a0))
+        })
+        .map_or(0, |n| i32::try_from(n).unwrap_or(0))
     }
 }
 // END IMPL ChainModel
