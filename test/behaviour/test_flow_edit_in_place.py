@@ -396,7 +396,7 @@ def test_with_the_profile_running_every_set_is_refused(
         want = {"ran": False, "reason": RUNNING}
         assert set_value(ui, box, "address", "/x") == want
         assert run(ui, "box.value.edit", box=box, value="address") == want
-        assert run(ui, "boxes.edit", boxes=osc_boxes[:2]) == want
+        assert run(ui, "boxes.edit", boxes=",".join(osc_boxes[:2])) == want
         assert run(ui, "box.value.choices", box=box, value="target")["ran"] is True
     finally:
         need(program, "run.stop")
@@ -413,7 +413,7 @@ def test_edit_settings_of_three_boxes_is_one_undo_step(
     drafts; `boxes.set` changes the window's copy only; `box.ok` writes all three as ONE step;
     one Undo takes all three back; Cancel writes nothing. Fails today: no `boxes.edit`."""
     before = [shown(ui, b, "address") for b in osc_boxes]
-    opened = run(ui, "boxes.edit", boxes=osc_boxes)
+    opened = run(ui, "boxes.edit", boxes=",".join(osc_boxes))
     assert opened["ran"] is True, opened
     assert opened["result"]["form"] == "FlowBoxesSettings.qml", opened
     assert run(ui, "boxes.set", value="address", to="/bus/1")["ran"] is True
@@ -421,7 +421,7 @@ def test_edit_settings_of_three_boxes_is_one_undo_step(
     assert run(ui, "box.cancel")["ran"] is True
     assert [shown(ui, b, "address") for b in osc_boxes] == before, "Cancel writes nothing"
 
-    assert run(ui, "boxes.edit", boxes=osc_boxes)["ran"] is True
+    assert run(ui, "boxes.edit", boxes=",".join(osc_boxes))["ran"] is True
     assert run(ui, "boxes.set", value="address", to="/bus/1")["ran"] is True
     assert run(ui, "box.ok")["ran"] is True
     assert [shown(ui, b, "address") for b in osc_boxes] == ["/bus/1"] * 3
