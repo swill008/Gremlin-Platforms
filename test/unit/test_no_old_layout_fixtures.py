@@ -55,11 +55,11 @@ from __future__ import annotations
 import gzip
 import io
 import re
-import subprocess
 import tokenize
 import zipfile
 from pathlib import Path
 
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 
 from test.unit import source_scan as scan
@@ -164,6 +164,7 @@ OT8_TEST_FILES: dict[str, str] = {
 KEPT_OLD_ON_PURPOSE = (
     "native/crates/core/src/converter/",
     "native/crates/core/tests/convert_fixtures.rs",
+    "native/crates/actions/tests/converted_condition_run.rs",
     "native/crates/core/src/profile_model/tests_load.rs",
     "native/crates/core/src/stores/old_pack.rs",
     "native/crates/core/src/stores/tests/pack_layout.rs",
@@ -262,11 +263,12 @@ def _scan_file(path: Path) -> list[str]:
 
 
 def _tracked() -> list[Path]:
-    out = subprocess.run(
+    done = proc_tree.run(
         ["git", "-C", str(scan.ROOT), "ls-files", "-z", "--", *SCANNED_FOLDERS],
-        capture_output=True,
-        check=True,
-    ).stdout.decode("utf-8", errors="replace")
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr.decode("utf-8", errors="replace")
+    out = done.stdout.decode("utf-8", errors="replace")
     return [scan.ROOT / n for n in out.split("\0") if n]
 
 
