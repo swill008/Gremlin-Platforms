@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import Gremlin.Style
 
-// The details of the selected Action Library item (16 S162-S166, S172), the right side of
+// The details of the selected Action Library item (16 S162-S166, S172), the left side of
 // WindowActionLibrary.qml: the name (renamed in place in the one Rename box, 01 S135), the facts
 // line, a Plain action's lines and its box with its points (S166), the sections with How it
 // flows always there for a flow (LibraryFlowChart), and the buttons, each running its declared
@@ -78,7 +78,7 @@ Item {
                     width: parent.width
                     text: String(_pane.details.name || "")
                     elide: Text.ElideRight
-                    font.pixelSize: Style.dp(18)
+                    font.pixelSize: Style.libraryDetailsName
                     font.bold: true
                     color: Style.fg
                 }
@@ -100,7 +100,7 @@ Item {
                 Layout.fillWidth: true
                 text: String(_pane.details.facts || "")
                 wrapMode: Text.Wrap
-                font.pixelSize: Style.dp(12)
+                font.pixelSize: Style.libraryDetailsText
                 color: Style.fgMuted
             }
 
@@ -114,7 +114,7 @@ Item {
                     Layout.fillWidth: true
                     text: String(modelData)
                     wrapMode: Text.Wrap
-                    font.pixelSize: Style.dp(12)
+                    font.pixelSize: Style.libraryDetailsText
                     font.bold: index === 0
                     color: Style.fg
                 }
@@ -130,7 +130,7 @@ Item {
             Label {
                 visible: _pane.editable && _descriptionBox.visible
                 text: "What it does"
-                font.pixelSize: Style.dp(13)
+                font.pixelSize: Style.libraryDetailsHeading
                 font.bold: true
                 color: Style.fg
             }
@@ -185,16 +185,20 @@ Item {
                 model: _pane.details.sections || []
                 delegate: ColumnLayout {
                     required property var modelData
+                    required property int index
                     objectName: "actionLibrarySection"
                     visible: !(_pane.editable && modelData.title === "What it does")
                     Layout.fillWidth: true
+                    // More room above the section that follows the diagram (gripe G5).
+                    Layout.topMargin: index > 0 && !!(_pane.details.sections || [])[index - 1].chart
+                                      ? Style.libraryDetailsGap : 0
                     spacing: Style.dp(4)
                     Label {
                         objectName: "actionLibrarySectionTitle"
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: String(modelData.title)
-                        font.pixelSize: Style.dp(13)
+                        font.pixelSize: Style.libraryDetailsHeading
                         font.bold: true
                         color: Style.fg
                     }
@@ -204,12 +208,16 @@ Item {
                         Layout.fillWidth: true
                         text: _pane._sectionText(modelData)
                         wrapMode: Text.Wrap
-                        font.pixelSize: Style.dp(12)
+                        font.pixelSize: Style.libraryDetailsText
                         color: Style.fg
                     }
                     LibraryFlowChart {
+                        objectName: "actionLibraryFlowChart"
                         visible: !!modelData.chart
                         Layout.fillWidth: true
+                        // The diagram fills the details' width in its own shape (gripe G5).
+                        fillWidth: true
+                        textPx: Style.libraryDetailsText
                         chart: modelData.chart ? (_pane.details.chart || null) : null
                     }
                 }
@@ -253,7 +261,7 @@ Item {
                 Layout.fillWidth: true
                 text: _pane.lib ? String(_pane.lib.refusal || "") : ""
                 wrapMode: Text.Wrap
-                font.pixelSize: Style.dp(12)
+                font.pixelSize: Style.libraryDetailsText
                 color: Style.danger
             }
         }

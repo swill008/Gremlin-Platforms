@@ -11,9 +11,10 @@ import Gremlin.Style
 // shown in full on hover, as 09 S91), the Simple or Advanced tag (a Plain action has none) and,
 // when `showInfo`, the (i) button. Hovering shows the first sentence of what it does under the
 // name. A click selects (the owner's `selectActionId`), a right-click asks for the item menu
-// (`menuRequested`), a double-click is the owner's. The drag starts at the handle only (16 S202)
-// and is the one system drag of every library row (LibraryRowDrag.qml, D-Q3 a), carrying
-// `dragRow` (the row's key, name, kind and fits) under the program's own data type.
+// (`menuRequested`), a double-click is the owner's. The drag starts anywhere on the row
+// (16 S202; the dots only show it can be dragged) and is the one system drag of every library row (LibraryRowDrag.qml, D-Q3 a), carrying
+// `dragRow` (the row's key, name, kind and fits) under the program's own data type. A press that
+// moves less than the drag threshold is a click.
 Item {
     id: _row
     objectName: "libraryItemRow"
@@ -33,7 +34,9 @@ Item {
     // and whether it may start.
     property var dragRow: null
     property bool canDrag: usable
-    readonly property bool dragging: _handleArea.drag.active
+    readonly property bool dragging: _area.drag.active
+    // The one mouse area over the whole row (the tests press it).
+    readonly property alias area: _area
 
     signal clicked()
     signal doubleClicked()
@@ -48,7 +51,7 @@ Item {
         color: _row.selected ? Style.bgSelected : (_area.containsMouse ? Style.bgHover : Style.clear)
     }
 
-    // The drag handle: two columns of three dots.
+    // The drag mark: two columns of three dots (the whole row drags, not only these).
     Item {
         id: _handle
         objectName: "libraryItemHandle"
@@ -110,13 +113,21 @@ Item {
     }
 
     // The whole row: a click selects, a right-click asks for the menu (the row is selected
-    // first, 10 S43), a double-click is the owner's.
+    // first, 10 S43), a double-click is the owner's, and a press that moves past the threshold
+    // starts the drag (16 S202), with the left button only.
     MouseArea {
         id: _area
         property string actionId: _row.selectActionId
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: _row.canDrag ? Qt.OpenHandCursor : Qt.ArrowCursor
+        drag.target: _rowDrag.enabled && (pressedButtons & Qt.LeftButton) ? _rowDrag : null
+        drag.threshold: Style.dp(6)
+        onPressed: (mouse) => {
+            if (_rowDrag.enabled && mouse.button === Qt.LeftButton)
+                _rowDrag.grab()
+        }
         onClicked: (mouse) => {
             _row.clicked()
             if (mouse.button === Qt.RightButton)
@@ -145,18 +156,8 @@ Item {
         id: _rowDrag
         row: _row.dragRow
         picture: _row
-        active: _handleArea.drag.active
+        active: _area.drag.active
         enabled: _row.canDrag
-    }
-
-    MouseArea {
-        id: _handleArea
-        property string noAction: "Only starts the drag; the drop runs its action."
-        anchors.fill: _handle
-        cursorShape: _row.canDrag ? Qt.OpenHandCursor : Qt.ArrowCursor
-        drag.target: _rowDrag.enabled ? _rowDrag : null
-        drag.threshold: Style.dp(6)
-        onPressed: _rowDrag.grab()
     }
 
     // (i): more about the item in the Action Library window (16 S161).

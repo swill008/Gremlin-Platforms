@@ -15,9 +15,10 @@ import "action_library_actions.js" as LibraryActions
 
 // The Action Library window (16 S151-S175, S201, S210; 01 S262): one window for the whole program,
 // opened by MainWindows.openActionLibrary(row) (Tools › Mapping › Action Library, the palette,
-// the docked panel's Open Library and (i)); opening it again raises it. The list is on the left
-// (ActionLibraryList) under Find, Show, Level and Fits; the details of the selected item are on
-// the right (ActionLibraryDetails). It owns one ActionLibrary {} (every word is made in Rust;
+// the docked panel's Open Library and (i)); opening it again raises it. The details of the selected
+// item are on the left (ActionLibraryDetails, with How it flows at 1.3 times the small sizes); the
+// list is on the right at its own width (ActionLibraryList) under Find and Import Flow… (one
+// row), Show and Level (one row) and Fits. It owns one ActionLibrary {} (every word is made in Rust;
 // this file lays them out). Its key is `actionLibrary` (13 S179): every button, filter, row,
 // menu row and key runs a declared action of action_library_actions.js through act(id, args)
 // (R2). Show and Level are kept by the element (01 S262); Find starts empty and Fits starts as
@@ -34,7 +35,7 @@ ApplicationWindow {
     // ToolWindowMemory sets the saved or default size when the window opens.
     width: 1100
     height: 760
-    minimumWidth: Style.fitWidth(Style.dp(640), Screen)
+    minimumWidth: Style.fitWidth(Style.dp(800), Screen)
     minimumHeight: Style.fitHeight(Style.dp(420), Screen)
     color: Style.background
     U.Universal.theme: Style.theme
@@ -191,7 +192,7 @@ ApplicationWindow {
         run: function(id, args) { return _win.runAction(id, args, "menu-item") }
     }
 
-    // A choice row of small buttons (Show, Level; picture 11).
+    // A choice of small buttons with its label (Show, Level; picture G5-proposed-C2).
     component ChoiceRow: RowLayout {
         id: _choice
         property string label: ""
@@ -201,9 +202,6 @@ ApplicationWindow {
         spacing: Style.dp(4)
         Label {
             text: _choice.label
-            Layout.preferredWidth: Style.dp(44)
-            Layout.maximumWidth: Style.dp(44)
-            elide: Text.ElideRight
             font.pixelSize: Style.dp(12)
             color: Style.fgMuted
         }
@@ -224,44 +222,43 @@ ApplicationWindow {
                 }
             }
         }
-        Item { Layout.fillWidth: true }
     }
 
     readonly property var _fitsWords: ["any", "button", "axis", "hat"]
 
-    ColumnLayout {
+    // The details with How it flows on the left, the list with its filters on the right at its
+    // own width (16 S152; picture G5-proposed-C2, user 2026-12-24, questions 63 and 64 c).
+    RowLayout {
         anchors.fill: parent
         anchors.margins: Style.dp(10)
-        spacing: Style.dp(8)
+        spacing: Style.dp(12)
 
-        // The top row: Import Flow… at its right end (16 S152).
-        RowLayout {
-            id: _top
-            objectName: "actionLibraryTop"
-            Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
-            Button {
-                objectName: "actionLibraryImport"
-                actionId: "actionLibrary.importFlow"
-                text: "Import Flow…"
-                onClicked: _win.act("importFlow", {}, "button")
-            }
-        }
-
-        RowLayout {
+        ActionLibraryDetails {
+            id: _details
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Style.dp(12)
+            lib: _lib
+            row: _list.rowOf(_list.selected)
+            run: function(id, args) { return _win.runAction(id, args, "button") }
+        }
 
-            // The list with its filters above it (16 S152).
-            ColumnLayout {
-                Layout.preferredWidth: Style.dp(380)
-                // Its own width: the fill rows inside it must not make it share the details' room.
-                Layout.fillWidth: false
-                Layout.minimumWidth: Style.dp(280)
-                Layout.fillHeight: true
-                spacing: Style.dp(6)
+        // The list with its filters above it, the first row just under the title bar.
+        ColumnLayout {
+            id: _listColumn
+            objectName: "actionLibraryListColumn"
+            Layout.preferredWidth: Style.dp(460)
+            // Its own width: the fill rows inside it must not make it share the details' room.
+            Layout.fillWidth: false
+            Layout.minimumWidth: Style.dp(420)
+            Layout.fillHeight: true
+            spacing: Style.dp(6)
 
+            // Find, with Import Flow… at its right end (16 S152).
+            RowLayout {
+                id: _top
+                objectName: "actionLibraryTop"
+                Layout.fillWidth: true
+                spacing: Style.dp(8)
                 TextField {
                     id: _find
                     objectName: "actionLibraryFind"
@@ -271,64 +268,70 @@ ApplicationWindow {
                     selectByMouse: true
                     onTextEdited: _win.act("filter", { find: _find.text }, "typing")
                 }
+                Button {
+                    objectName: "actionLibraryImport"
+                    actionId: "actionLibrary.importFlow"
+                    text: "Import Flow…"
+                    onClicked: _win.act("importFlow", {}, "button")
+                }
+            }
+            // Show and Level on one row.
+            RowLayout {
+                objectName: "actionLibraryFilterRow"
+                Layout.fillWidth: true
+                spacing: Style.dp(12)
                 ChoiceRow {
-                    Layout.fillWidth: true
                     label: "Show"
                     part: "Show"
                     choices: [["all", "All"], ["actions", "Actions"], ["flows", "Flows"]]
                     current: String(_win.listData.show || "all")
                 }
                 ChoiceRow {
-                    Layout.fillWidth: true
                     label: "Level"
                     part: "Level"
                     choices: [["any", "Any"], ["simple", "Simple"], ["advanced", "Advanced"]]
                     current: String(_win.listData.level || "any")
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(4)
-                    Label {
-                        text: "Fits"
-                        Layout.preferredWidth: Style.dp(44)
-                        font.pixelSize: Style.dp(12)
-                        color: Style.fgMuted
-                    }
-                    ComboBox {
-                        id: _fits
-                        objectName: "actionLibraryFits"
-                        property string actionId: "actionLibrary.filter"
-                        Layout.preferredWidth: Style.dp(160)
-                        model: ["any control", "a button", "an axis", "a hat"]
-                        currentIndex: Math.max(0, _win._fitsWords.indexOf(String(_win.listData.fits || "any")))
-                        onActivated: (index) => {
-                            _win.act("filter", { fits: _win._fitsWords[index] }, "pick")
-                            currentIndex = Qt.binding(function() {
-                                return Math.max(0, _win._fitsWords.indexOf(String(_win.listData.fits || "any")))
-                            })
-                        }
-                    }
-                    Item { Layout.fillWidth: true }
+                Item { Layout.fillWidth: true }
+            }
+            // Fits under them at the full width.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Style.dp(4)
+                Label {
+                    text: "Fits"
+                    font.pixelSize: Style.dp(12)
+                    color: Style.fgMuted
                 }
-
-                ActionLibraryList {
-                    id: _list
+                ComboBox {
+                    id: _fits
+                    objectName: "actionLibraryFits"
+                    property string actionId: "actionLibrary.filter"
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    listData: _win.listData
-                    lib: _lib
-                    act: function(id, args, kind) { return _win.act(id, args, kind) }
-                    openMenu: function(row, item, x, y) { _win.openItemMenu(row, item, x, y) }
+                    model: ["any control", "a button", "an axis", "a hat"]
+                    currentIndex: Math.max(0, _win._fitsWords.indexOf(String(_win.listData.fits || "any")))
+                    onActivated: (index) => {
+                        _win.act("filter", { fits: _win._fitsWords[index] }, "pick")
+                        currentIndex = Qt.binding(function() {
+                            return Math.max(0, _win._fitsWords.indexOf(String(_win.listData.fits || "any")))
+                        })
+                    }
                 }
             }
 
-            ActionLibraryDetails {
-                id: _details
+            // The extra room above the list.
+            Item {
+                Layout.preferredHeight: Style.libraryDetailsGap - _listColumn.spacing
+            }
+
+            ActionLibraryList {
+                id: _list
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                listData: _win.listData
                 lib: _lib
-                row: _list.rowOf(_list.selected)
-                run: function(id, args) { return _win.runAction(id, args, "button") }
+                act: function(id, args, kind) { return _win.act(id, args, kind) }
+                openMenu: function(row, item, x, y) { _win.openItemMenu(row, item, x, y) }
             }
         }
     }
