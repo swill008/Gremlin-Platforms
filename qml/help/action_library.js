@@ -42,11 +42,11 @@ function topics() {
             + "</ul>",
             ["action-library-window", "action-library-find"]),
         t("action-library-window", window_, "What the window shows",
-            "<p>The list is on the left and the details of the selected item are on the right.</p>"
+            "<p>The details of the selected item are on the left and the list is on the right.</p>"
             + "<h4>What you see</h4>"
             + "<ul>"
-            + "<li>Above the list: <b>Find</b>, <b>Show</b>, <b>Level</b> and <b>Fits</b>. See <a href=\"topic:action-library-find\">Find an item</a>.</li>"
-            + "<li><b>Import Flow…</b> at the top right. See <a href=\"topic:action-library-share\">Share a flow</a>.</li>"
+            + "<li>At the top of the list: <b>Find</b> with <b>Import Flow…</b> beside it, then <b>Show</b> and <b>Level</b> on one row, then <b>Fits</b> across the full width. See <a href=\"topic:action-library-find\">Find an item</a>.</li>"
+            + "<li><b>Import Flow…</b> is beside <b>Find</b>. See <a href=\"topic:action-library-share\">Share a flow</a>.</li>"
             + "<li>Four folding groups, each with its count:<ul>"
             + "<li><b>Plain actions</b>: the kinds of action the program offers. This group starts closed.</li>"
             + "<li><b>Built-in flows</b>: flows that come with the program. You can use and copy them, but not change them.</li>"
