@@ -158,4 +158,4 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     (~19:05, the user: "I want to change this: ... I want the box to save profiles with errors etc. any that work, work. thoese that dont, dont. suggestons? thoughts?" then "lets discuss it, dont just change it or code it.")
 53. An unfinished box while the profile runs: a) (rec) does nothing and the path stops there / b) skipped, the press passes on. OPEN.
 54. Seeing unfinished boxes: a) (rec) the red error mark + its first problem in the tip + Health; Save says nothing / b) the same + a status bar note when the Run starts. OPEN.
-55. When: a) (rec) first job after the trial 9 build / b) in trial 9 (60-90 min rough guess, the build moves back as much). OPEN.
+55. When: a) (rec) first job after the trial 9 build / b) in trial 9 (60-90 min rough guess, the build moves back as much). PARKED with 53-54: "lets save it as a todo." (~19:08) -> to-do 271.
