@@ -51,3 +51,4 @@ Next batch questions (CONTRACT3), the user "approved." (all a): 73 a bands are o
 - parity_ui: only the 11 known errors (F8 old-layout fixture).
 - unit: NEW test_flow_make_flows_qml::test_the_menu_and_chart_rows_run_flow_save (the menu restructure moved rows), NEW test_writing_guide_text::test_help_text_follows_guide (new Help text), J3 gate (expected).
 - The three new small failures go into the catch-up merge with the box's batch.
+| LG17 | "lets add redo and undo to the right click context menu, also what else do you suggest we add?" then "ok" | 78 a: the map's right-click menu gets Undo / Redo (with the step name and shortcut, at the top), Cut / Copy / Paste Here / Duplicate, Select Same Kind, Show in Setup, Zoom to Selection; each only where it applies (abilities-based menu). Catch-up merge with the box's batch. Further suggestions asked (question 79). | Decided (78 a); 79 open |
