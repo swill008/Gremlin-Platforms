@@ -43,6 +43,7 @@ ShortcutsWindow {
         { group: "Mouse", text: "Add to the selection", keys: "Ctrl+click" },
         { group: "Mouse", text: "Select the boxes in an area", keys: "Drag on empty chart" },
         { group: "Mouse", text: "Move boxes", keys: "Drag a box" },
+        { group: "Mouse", text: "Skip snapping", keys: "Ctrl while dragging" },
         { group: "Mouse", text: "Open a box's settings", keys: "Double-click a box" },
         { group: "Mouse", text: "Open Module Setup", keys: "Double-click a Claim gate" },
         { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },

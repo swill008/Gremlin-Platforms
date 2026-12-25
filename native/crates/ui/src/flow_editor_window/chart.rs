@@ -542,6 +542,7 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   it lives in, wherever it is drawn; was `lane`), `binding` (the start whose block it was laid
 ///   out in), `place` (its drawn point).
 /// - `connections`: `{id, from, point, to, order, loop_back, number?}`. Unchanged.
+/// - `guides`: `{xs, ys}`, the ruler guides in world chart units (the grid's, 16 S339).
 ///
 /// Gone (D-16-NO-BANDS): `lanes` (now `modes`), a lane's `title`, `active` and `rect`, the
 /// per-lane `bindings` and `central` (now top level), `boxes[].lane` (now `mode`).
@@ -804,6 +805,8 @@ pub fn build_with(
         "central": central.all(),
         "boxes": boxes,
         "connections": connections,
+        // GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides, `{xs, ys}` world chart units.
+        "guides": doc.guides,
     });
     Chart {
         json,

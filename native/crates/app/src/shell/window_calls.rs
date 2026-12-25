@@ -364,7 +364,7 @@ pub(crate) fn register(
     api.register(
         "window.read",
         spec(
-            "A window's shown text, buttons, checks and fields {window}.",
+            "A window's shown text, buttons, checks and fields {window}; the Binding Flow Editor also gives its chart as flowEditor.",
             WINDOW_TIMEOUT,
         )
         .arg("window", window_arg())

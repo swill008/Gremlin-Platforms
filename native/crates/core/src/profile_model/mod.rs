@@ -18,7 +18,7 @@ mod central_boxes;
 mod devices;
 mod flow_edit;
 mod flow_insert;
-// GRID hook (D-16-NO-BANDS): the grid new items land on.
+// GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides, the grid new items land on.
 mod guides;
 mod inputs;
 mod library;
@@ -50,6 +50,8 @@ mod tests_damaged;
 mod tests_flow_edit;
 #[cfg(test)]
 mod tests_flow_insert;
+#[cfg(test)]
+mod tests_guides;
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]

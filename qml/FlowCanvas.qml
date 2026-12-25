@@ -49,6 +49,14 @@ Item {
     readonly property string setupKey: "application/x-gremlin-setup-control"
     // The selected boxes' system drag (16 S205), started when a box move leaves the chart.
     readonly property alias selectionDrag: _selectionDrag
+    // GRID hook (D-16-NO-BANDS, 16 S59): View › Grid, Snap to Grid and Snap to Entities (the
+    // window's, program-wide; off here until it sets them) and the snap and guides (FlowGuides).
+    property bool gridOn: false
+    property int gridSize: 8
+    property bool snapOn: false
+    property bool snapEntOn: false
+    property bool guidesOn: false
+    readonly property alias guides: _guides
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
     readonly property var layout: Cull.layoutOf(chart)
@@ -449,7 +457,9 @@ Item {
             }
             _setDrag = s
         } else if (drag.kind === "move") {
-            var moved = FlowDrag.moveTo(drag, wx, wy)
+            // GRID hook (D-16-NO-BANDS): the grabbed item's top left snaps; the selection keeps its shape.
+            var at = _guides.snapMove(drag, wx, wy)
+            var moved = FlowDrag.moveTo(drag, at.x, at.y)
             // Off the chart the selected boxes become a system drag for Mine's headings (16 S205):
             // no box.move runs, the canvas lets go of its own drag.
             if (FlowDrag.handsOver(moved, selection.boxIds.length, _outside(wx, wy))) {
@@ -464,7 +474,8 @@ Item {
     }
 
     function release() {
-        var d = drag
+        // GRID hook (D-16-NO-BANDS): on the guide line it showed, before FlowDrag.finishMove.
+        var d = _guides.finishMove(drag)
         _setDrag = FlowDrag.idle()
         var top = d.kind === "band" ? Cull.toDrawn(frames, Math.min(d.x0, d.x), Math.min(d.y0, d.y)) : null
         var bottom = d.kind === "band" ? Cull.toDrawn(frames, Math.max(d.x0, d.x), Math.max(d.y0, d.y)) : null
@@ -534,7 +545,9 @@ Item {
         var t = dropCheck(name, vx, vy)
         var hit = _dropAt
         dropLeave()
-        var call = FlowDrag.finishDrop(name, t, hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
+        // GRID hook (D-16-NO-BANDS): its top left on the grid while Snap to Grid is on.
+        var top = _guides.dropPlace(hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
+        var call = FlowDrag.finishDrop(name, t, top.x, top.y)
         _runCall(call)
         return call !== null
     }
@@ -590,13 +603,15 @@ Item {
     }
 
     // Its free control box goes where it was let go, its middle under the pointer.
-    function controlDropAt(row, vx, vy) {
+    function controlDropAt(row, vx, vy, snapOff) {
         if (row === "")
             return false
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        var call = editor && editor.running ? null
-                 : FlowDrag.finishControlDrop(row, hit, hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
+        // GRID hook (D-16-NO-BANDS): its top left on the grid while Snap to Grid is on, unless Ctrl
+        // was held at the drop (`snapOff`).
+        var top = _guides.dropPlace(hit.x - layout.box.w / 2, hit.y - layout.box.h / 2, !!snapOff)
+        var call = editor && editor.running ? null : FlowDrag.finishControlDrop(row, hit, top.x, top.y)
         _runCall(call)
         return call !== null
     }
@@ -771,6 +786,8 @@ Item {
                                 (mouse.modifiers & Qt.ControlModifier) !== 0)
             }
             onPositionChanged: function(mouse) {
+                // GRID hook (D-16-NO-BANDS): Ctrl held during a drag skips snapping (07 S142).
+                _guides.offHeld = (mouse.modifiers & Qt.ControlModifier) !== 0
                 if (_canvas.drag.kind !== "") {
                     _canvas.dragTo(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
                     _tips.leave()
@@ -804,6 +821,9 @@ Item {
             height: _canvas.stackHeight
             scale: _canvas.zoom
             transformOrigin: Item.TopLeft
+
+            // GRID hook (D-16-NO-BANDS): the grid, first, behind every item.
+            FlowGrid { canvas: _canvas }
 
             // By count: a change of `frames` is not a change of the bands.
             Repeater {
@@ -866,9 +886,12 @@ Item {
                 objectName: "flowDropGhost"
                 readonly property bool on: !!_canvas._dropTarget && _canvas._dropTarget.ok
                                            && _canvas._dropTarget.onto === "" && !!_canvas._dropAt
+                // GRID hook (D-16-NO-BANDS): where the drop lands, on the grid while Snap to Grid is on.
+                readonly property var landing: on ? _guides.dropPlace(_canvas._dropAt.x - width / 2, _canvas._dropAt.y - height / 2)
+                                              : ({ x: 0, y: 0 })
                 visible: on
-                x: on ? _canvas._dropAt.x - width / 2 : 0
-                y: on ? _canvas._dropAt.y - height / 2 : 0
+                x: landing.x
+                y: landing.y
                 width: _canvas.layout.box.w
                 height: _canvas.layout.box.h
                 radius: height / 2
@@ -877,6 +900,14 @@ Item {
                 border.width: 2
             }
         }
+    }
+
+    // GRID hook (D-16-NO-BANDS): the ruler guides, the move's guide lines and their gestures, over
+    // the rulers and the view (a press elsewhere goes on to the chart below).
+    FlowGuides {
+        id: _guides
+        canvas: _canvas
+        view: _view
     }
 
     // Panning (16 S338): a middle-drag anywhere, or Space + left-drag, moves the
@@ -944,7 +975,8 @@ Item {
         onExited: _canvas.dropLeave()
         onDropped: function(drop) {
             if (_canvas.setupDropAt(_canvas.setupControlOf(drop), drop.x, drop.y)
-                    || _canvas.controlDropAt(_canvas.controlName(drop), drop.x, drop.y))
+                    || _canvas.controlDropAt(_canvas.controlName(drop), drop.x, drop.y,
+                                             _guides.offAtDrop(drop)))  // GRID hook (D-16-NO-BANDS): Ctrl at the drop
                 drop.accept()
         }
     }

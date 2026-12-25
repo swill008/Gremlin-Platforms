@@ -240,6 +240,30 @@ pub(super) fn set_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<D
     done(json!({"value": now}), Some(log))
 }
 
+/// 13 S42 (D-13-FLOW-READ): `window.read` on the Binding Flow Editor (window key `flowEditor`)
+/// also answers `flowEditor`, the chart JSON parsed, read from the editor's one owner. Other
+/// windows' answers are unchanged.
+pub(super) fn add_flow_chart(
+    seam: &dyn Seam,
+    win: &super::seam::WinInfo,
+    result: &mut Value,
+) -> Result<(), CallError> {
+    if win.key != "flowEditor" {
+        return Ok(());
+    }
+    let chart = seam
+        .flow_chart_json(win.ptr)
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .ok_or_else(|| {
+            err(
+                format!("{} has no chart to read.", cw::q(&win.title)),
+                "failed",
+            )
+        })?;
+    result["flowEditor"] = chart;
+    Ok(())
+}
+
 pub(super) fn read_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
     let win = find(seam, args, "window.read", program)?;
     let tree = tree_of(seam, &win)?;
@@ -248,13 +272,12 @@ pub(super) fn read_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<
         .and_then(|id| tree.find(id).map(|(it, up)| label(it, &up)))
         .unwrap_or_default();
     let (x, y, width, height) = seam.geometry(win.ptr).unwrap_or((0, 0, 0, 0));
-    done(
-        json!({
-            "title": win.title,
-            "items": detail_rows(&tree),
-            "geometry": {"x": x, "y": y, "width": width, "height": height},
-            "focused": focused,
-        }),
-        None,
-    )
+    let mut result = json!({
+        "title": win.title,
+        "items": detail_rows(&tree),
+        "geometry": {"x": x, "y": y, "width": width, "height": height},
+        "focused": focused,
+    });
+    add_flow_chart(seam, &win, &mut result)?;
+    done(result, None)
 }

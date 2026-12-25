@@ -167,3 +167,55 @@ fn the_binding_flow_editor_opens_and_reads_clean() {
         a.guard.output(2000)
     );
 }
+
+/// 13 S42 (D-13-FLOW-READ): `window.read` on the Binding Flow Editor answers a top-level
+/// `flowEditor` key, the editor's chart JSON as an object (its lanes, boxes and connections;
+/// the bindings are in each lane); the main window's answer has no such key.
+#[test]
+fn window_read_answers_the_flow_editor_chart_and_only_for_that_window() {
+    let mut a = match start() {
+        Ok(a) => a,
+        Err(Skip(why)) => {
+            assert!(
+                !require(),
+                "{REQUIRE_ENV} is set but the editor's window audit cannot run: {why}"
+            );
+            eprintln!("SKIPPED: the editor's window audit cannot run here: {why}");
+            return;
+        }
+    };
+    let title = open_and_read(&mut a, "open for read", None).expect("the editor opened");
+    for details in [false, true] {
+        let read = a
+            .call("window.read", &json!({"window": title, "details": details}))
+            .unwrap_or_else(|e| panic!("window.read failed: {} ({})", e.text(), e.code()));
+        let chart = &read["flowEditor"];
+        assert!(
+            chart.is_object(),
+            "details {details}: flowEditor is not an object: {read}"
+        );
+        for key in ["layout", "bounds", "lanes", "boxes", "connections"] {
+            assert!(
+                chart.get(key).is_some(),
+                "details {details}: no {key} in the chart"
+            );
+        }
+        assert!(chart["lanes"].is_array());
+    }
+    // The key works as the window name too, and reads the same chart.
+    let by_key = a
+        .call("window.read", &json!({"window": "flowEditor"}))
+        .unwrap_or_else(|e| panic!("window.read by key failed: {} ({})", e.text(), e.code()));
+    assert!(by_key["flowEditor"].is_object());
+    // Another window has no flowEditor key.
+    let main = a
+        .visible()
+        .into_iter()
+        .find(|t| !t.starts_with(EDITOR))
+        .expect("the main window is shown");
+    let other = a.call("window.read", &json!({"window": main})).unwrap();
+    assert!(other.get("flowEditor").is_none(), "{other}");
+    a.close_window("close", &title);
+    let _ = a.call("command.run", &json!({"id": "file.exit"}));
+    // The clean-read audit is the other test's job; this one is about the answer only.
+}

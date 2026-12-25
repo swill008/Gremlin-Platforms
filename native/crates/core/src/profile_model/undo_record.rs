@@ -18,6 +18,7 @@ use std::sync::Arc;
 
 use crate::action_registry;
 use crate::event::InputType;
+use crate::flow::grid::Guides;
 use crate::flow::xml::{connections_of, lane_of};
 use crate::flow::{self, BoxConnection, FlowGraph, FreeControl, Place};
 use crate::profile_xml::{input_element, Element, Input, Mode, Profile};
@@ -66,6 +67,8 @@ pub struct ModelChange {
     lanes: Vec<Changed<String, Place>>,
     /// The free control boxes it put, moved or took away (16 S63, D-16-FREE-CONTROL), by id.
     free: Vec<Changed<String, FreeControl>>,
+    /// GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides before and after, when it changed them.
+    guides: Option<(Guides, Guides)>,
     modes: Vec<String>,
     /// The inputs it changed and those whose starts reach a box it changed, each once: what
     /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
@@ -135,6 +138,7 @@ struct Capture {
     library: Vec<Element>,
     lane_places: BTreeMap<String, Place>,
     free_controls: Vec<FreeControl>,
+    guides: Guides,
     obj_gen: HashMap<String, u64>,
     made_types: HashMap<String, InputType>,
     bound_types: HashMap<String, InputType>,
@@ -149,6 +153,7 @@ impl Capture {
             lane_places: model.doc.lane_places.clone(),
             free_controls: model.doc.free_controls.clone(),
             layout: model.doc.flow_layout.clone(),
+            guides: model.doc.guides.clone(),
             obj_gen: model.obj_gen.clone(),
             made_types: model.made_types.clone(),
             bound_types: model.bound_types.clone(),
@@ -448,6 +453,9 @@ impl ModelChange {
             listed_free(&before.free_controls),
             listed_free(&model.doc.free_controls),
         );
+        // GRID hook (D-16-NO-BANDS): the ruler guides, as one whole.
+        let guides = (before.guides != model.doc.guides)
+            .then(|| (before.guides.clone(), model.doc.guides.clone()));
         let mut found: Vec<String> = inputs
             .iter()
             .flat_map(|c| {
@@ -501,6 +509,7 @@ impl ModelChange {
             boxes,
             lanes,
             free,
+            guides,
             modes: each_once(found),
             marked: each_once(marked),
             tables,
@@ -526,6 +535,7 @@ impl ModelChange {
             && self.lanes.is_empty()
             && self.free.is_empty()
             && self.layout.is_none()
+            && self.guides.is_none()
     }
 
     /// `<flow-layout>` on one side (`back`: before), when the change changed it.
@@ -1064,6 +1074,14 @@ impl ProfileModel {
                 return Err(NotPlayed::mode_gone(&c.key));
             }
         }
+        // GRID hook (D-16-NO-BANDS): the ruler guides as the other side left them.
+        if let Some((before, after)) = &change.guides {
+            if &self.doc.guides != if back { after } else { before } {
+                return Err(NotPlayed::changed(
+                    "the ruler guides were moved since".to_owned(),
+                ));
+            }
+        }
         for c in &change.free {
             let now = self
                 .doc
@@ -1332,6 +1350,10 @@ impl ProfileModel {
                 Some(held) => self.doc.lane_places.insert(c.key.clone(), held.item),
                 None => self.doc.lane_places.remove(&c.key),
             };
+        }
+        // GRID hook (D-16-NO-BANDS): the ruler guides of the side played.
+        if let Some((before, after)) = &change.guides {
+            self.doc.guides = if back { before } else { after }.clone();
         }
         self.doc
             .free_controls
