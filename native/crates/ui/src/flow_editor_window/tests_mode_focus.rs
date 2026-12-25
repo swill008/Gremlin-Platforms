@@ -86,8 +86,17 @@ fn choosing_a_mode_dims_every_other_modes_items_and_nothing_else() {
     assert_eq!(dim_of(&chart, "boxes", "id"), set(&["t1", "k2", "rc1"]));
     assert_eq!(
         dim_of(&chart, "leaders", "id"),
-        set(&["c1", "c2", "c3", "c4"]),
-        "a line into a dim item is faint; Combat's lines and the line into the shared box are not"
+        set(&[
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "s1/into-mode",
+            "s1/into-claim",
+            "s2/into-mode",
+            "s2/into-claim"
+        ]),
+        "a line into a dim item is faint (the gate leaders of Default's paths too); Combat's lines and the line into the shared box are not"
     );
     assert!(
         chart["modes"][1]["inherited"].get("dim").is_none(),
@@ -106,7 +115,10 @@ fn the_other_mode_dims_its_chip_and_gates_and_the_shared_box_stays_normal() {
     let chart = chart(&ed);
     assert_eq!(dim_of(&chart, "bindings", "start"), set(&["s3"]));
     assert_eq!(dim_of(&chart, "boxes", "id"), set(&["st1"]));
-    assert_eq!(dim_of(&chart, "leaders", "id"), set(&["c5", "c9"]));
+    assert_eq!(
+        dim_of(&chart, "leaders", "id"),
+        set(&["c5", "c9", "s3/into-mode", "s3/into-claim"])
+    );
     assert_eq!(chart["modes"][1]["inherited"]["dim"], true, "{chart}");
     assert!(chart["modes"][0].get("dim").is_none());
     let dim = ed.with_chart(|c| c.dim.clone()).unwrap();

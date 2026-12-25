@@ -136,6 +136,19 @@ pub(super) fn bindings_get(w: &World, args: &Map<String, Value>) -> Result<Value
             .collect();
         row["boxes"] = Value::Array(boxes.iter().map(|b| box_json(model, b)).collect());
         row["connections"] = Value::Array(connections);
+        // The leaders into its gates (35 a): "whole" or "detached", the Claim one null while the
+        // path has no Claim gate.
+        let word = |gate: flow::Gate| {
+            if start.gate_leaders.is_whole(gate) {
+                "whole"
+            } else {
+                "detached"
+            }
+        };
+        row["gate_leaders"] = json!({
+            "mode": word(flow::Gate::Mode),
+            "claim": graph.has_claim_gate(&start.id).then(|| word(flow::Gate::Claim)),
+        });
         Ok(row)
     })?;
     name_inputs(w, std::iter::once(&mut row));

@@ -18,7 +18,7 @@
 use std::collections::HashMap;
 
 use gremlin_core::binding_summary::{self, central_words, gates_in, CentralWords, GateText, Gates};
-use gremlin_core::flow::{FlowGraph, StartRef};
+use gremlin_core::flow::{self, FlowGraph, Gate, SavedSize, StartRef};
 use gremlin_core::flow_layout::joined::joined_of;
 use gremlin_core::flow_layout::{self, CentralGate, GateKind, GateRow, Laid};
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
@@ -27,6 +27,7 @@ use serde_json::{json, Map, Value};
 
 use super::chart::{place_json, Known, Names};
 use super::setup::{device_name, held_name};
+use super::sizes;
 
 /// The gates drawn once of one chart, made with it (`chart::build_with`).
 pub struct CentralJson {
@@ -172,6 +173,7 @@ pub fn build(
             .collect(),
         joinable,
     };
+    let sizes_of = flow_layout::sizes_of(names.profile);
     for (gate, (top, words)) in laid.central.iter().zip(tops) {
         let index = out.gates.len();
         let words: HashMap<&str, &CentralWords> =
@@ -179,9 +181,15 @@ pub fn build(
         let mut rows = Vec::new();
         for row in &gate.rows {
             let said = words.get(row.start.as_str());
-            let label = said
-                .filter(|w| !w.label.is_empty())
-                .map_or_else(String::new, |w| format!("{} · {}", row.number, w.label));
+            // 44 a: a path whose leader into this gate (or one before it) is detached reads
+            // "4 · not connected".
+            let cut = cut_of(graph, &row.start, gate.kind);
+            let label = match cut {
+                Some(_) => format!("{} · {NOT_CONNECTED}", row.number),
+                None => said
+                    .filter(|w| !w.label.is_empty())
+                    .map_or_else(String::new, |w| format!("{} · {}", row.number, w.label)),
+            };
             let tip = match (starts.get(row.start.as_str()), own.get(row.start.as_str())) {
                 (Some(start), Some(gates)) => path_tip(
                     names,
@@ -200,6 +208,7 @@ pub fn build(
                 "right": place_json(row.right),
                 "state": said.map_or("", |w| w.state.state.as_str()),
                 "label": label,
+                "cut": cut,
                 "tip": tip,
             }));
             out.through.entry(row.start.clone()).or_default().push((
@@ -213,7 +222,10 @@ pub fn build(
                 }),
             ));
         }
-        out.gates.push(gate_json(gate, index, &top, rows));
+        let saved = sizes_of.get(&flow::central_id(&gate.id));
+        let head = sizes::head_rows(&known.wraps, &gate.id);
+        out.gates
+            .push(gate_json(gate, index, &top, rows, (saved, head)));
     }
     for passed in out.through.values_mut() {
         passed.sort_by_key(|(kind, _)| rank(*kind));
@@ -231,7 +243,10 @@ fn gate_json(
     index: usize,
     top: &binding_summary::CentralTop,
     rows: Vec<Value>,
+    (saved, head_rows): (Option<&SavedSize>, usize),
 ) -> Value {
+    // A Pause gate drawn once follows its Claim gate and has no size of its own.
+    let saved = saved.filter(|_| gate.kind != GateKind::Pause);
     json!({
         "id": gate.id,
         "kind": kind_word(gate.kind),
@@ -239,7 +254,10 @@ fn gate_json(
         "gate": index,
         "mode": gate.mode,
         "place": place_json(gate.place),
-        "size": {"w": gate.size.w, "h": gate.size.h},
+        "size": sizes::size_json(gate.size, saved),
+        "head_rows": head_rows,
+        // Where the paths' leaders gather on one line each side (G1); null: no room.
+        "trunk": {"left": gate.trunk_left, "right": gate.trunk_right},
         "title": top.title,
         "state": {"text": top.state.text, "state": top.state.state},
         "count": top.count,
@@ -302,6 +320,20 @@ fn own_text(gates: &Gates, kind: GateKind) -> Option<&GateText> {
         GateKind::Mode => Some(&gates.mode),
         GateKind::Claim => gates.claim.as_ref(),
         GateKind::Pause => gates.pause.as_ref(),
+    }
+}
+
+/// What a path says of a cut leader at a central box (44 a).
+pub const NOT_CONNECTED: &str = "not connected";
+
+/// The gate whose leader cuts `start` as this central box shows it: a Mode box shows its own
+/// gate's cut, a Claim box also one before it (the path is not connected there either); Pause
+/// stays a status drawing (42 a).
+fn cut_of(graph: &FlowGraph, start: &str, kind: GateKind) -> Option<&'static str> {
+    match (kind, graph.gate_cut(start)?) {
+        (GateKind::Mode | GateKind::Claim, Gate::Mode) => Some("mode"),
+        (GateKind::Claim, Gate::Claim) => Some("claim"),
+        _ => None,
     }
 }
 

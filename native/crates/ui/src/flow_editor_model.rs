@@ -161,6 +161,23 @@ pub mod qobject {
         fn duplicate_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
         #[qinvokable]
         fn move_box(self: Pin<&mut FlowEditor>, id: &QString, x: i32, y: i32) -> QString;
+        /// `flowEditor.box.resize {id, x, y, w?, h?}` (gates design pass, 31 a): the item drawn
+        /// at (x, y) with the sides given, -1 for a side not given; one Undo step.
+        #[qinvokable]
+        fn resize_item(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            x: i32,
+            y: i32,
+            w: i32,
+            h: i32,
+        ) -> QString;
+        /// `flowEditor.box.resetSize {ids?}`: a comma string; "" is the selection.
+        #[qinvokable]
+        fn reset_sizes(self: Pin<&mut FlowEditor>, ids: &QString) -> QString;
+        /// `flowEditor.size.resetAll {}`: every sized item of the profile.
+        #[qinvokable]
+        fn reset_all_sizes(self: Pin<&mut FlowEditor>) -> QString;
         /// `flowEditor.gate.joinCentral {start, gate}` (16 S70): `{central}` or the sentence.
         #[qinvokable]
         fn join_central(self: Pin<&mut FlowEditor>, start: &QString, gate: &QString) -> QString;
@@ -1020,6 +1037,20 @@ impl qobject::FlowEditor {
     fn move_box(self: Pin<&mut Self>, id: &QString, x: i32, y: i32) -> QString {
         let id = id.to_string();
         self.step(|r| r.move_box(&id, x, y))
+    }
+
+    fn resize_item(self: Pin<&mut Self>, id: &QString, x: i32, y: i32, w: i32, h: i32) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.resize_item(&id, x, y, w, h))
+    }
+
+    fn reset_sizes(self: Pin<&mut Self>, ids: &QString) -> QString {
+        let ids = ids.to_string();
+        self.step(|r| r.reset_sizes(&ids))
+    }
+
+    fn reset_all_sizes(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::reset_all_sizes)
     }
 
     fn join_central(self: Pin<&mut Self>, start: &QString, gate: &QString) -> QString {

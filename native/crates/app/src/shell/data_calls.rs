@@ -573,7 +573,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     );
     reg(
         "bindings.get",
-        CallSpec::new("One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?} and its connections {id, from {box, point}, to {box}, order}.")
+        CallSpec::new("One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?}, its connections {id, from {box, point}, to {box}, order} and gate_leaders {mode, claim}: \"whole\" or \"detached\" (claim null: no Claim gate).")
             .arg("id", str_arg("The binding's id.").required())
             .reads(),
         bindings_get,

@@ -1058,6 +1058,8 @@ impl FlowEditor {
             let lanes = flow_layout::lanes_of(doc);
             // The central boxes the person placed: Tidy keeps off them (LEAD ADDENDUM 3, 2 a).
             let central = flow_layout::central::joined_rects(&graph, doc);
+            // Tidy keeps every size and lays out by the drawn ones (33 a).
+            let sizes = flow_layout::sizes_of(doc);
             let input = LayoutInput {
                 graph: &graph,
                 modes: m.mode_list(),
@@ -1065,6 +1067,7 @@ impl FlowEditor {
                 placed: &placed,
                 lanes: &lanes,
                 heights: &heights,
+                sizes: &sizes,
                 central: &central,
                 grid: m.new_item_grid(),
             };

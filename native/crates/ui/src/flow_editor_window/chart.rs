@@ -14,7 +14,7 @@ use gremlin_actions::condition::mode_test;
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{self, gates_in};
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{self, FlowGraph, Gate, Place, StartRef};
+use gremlin_core::flow::{self, FlowGraph, Gate, Place, SavedSize, StartRef};
 use gremlin_core::flow_insert::lacks::lacks;
 use gremlin_core::flow_insert::plan_facts::PlanFacts;
 use gremlin_core::flow_layout::{
@@ -32,7 +32,7 @@ use super::box_lines::{self, UsedBy};
 use super::central_json;
 use super::setup::{control_label, device_name};
 use super::text_sizes::TextSizes;
-use super::View;
+use super::{gate_leaders, sizes, View};
 use crate::action_editor_backend::box_values::{self, ValueFacts};
 use crate::action_editors::curve;
 use crate::backends::flow_editor::FlowRunState;
@@ -213,8 +213,10 @@ pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
 }
 
 /// The layout of `graph`, each box as tall as `heights` says (16 S324; a box not named is
-/// `BOX.h`): a block's row step is its tallest box plus the gap. With it the view of everything
-/// it was made from, for another view (`flow_layout::lay_out_views`).
+/// `BOX.h`; a gate and a central box's head too, L24) and each item at the size the person gave
+/// it (`flow_layout::sizes_of`, 31 a): a block's row step is its tallest drawn item plus the gap.
+/// With it the view of everything it was made from, for another view
+/// (`flow_layout::lay_out_views`).
 fn lay_out_graph(
     model: &ProfileModel,
     view: &View,
@@ -225,6 +227,7 @@ fn lay_out_graph(
     let placed = kept_places(model);
     let lanes = flow_layout::lanes_of(doc);
     let central = flow_layout::central::joined_rects(graph, doc);
+    let sizes = flow_layout::sizes_of(doc);
     flow_layout::lay_out_views(&LayoutInput {
         graph,
         modes: model.mode_list(),
@@ -232,6 +235,7 @@ fn lay_out_graph(
         placed: &placed,
         lanes: &lanes,
         heights,
+        sizes: &sizes,
         central: &central,
         grid: model.new_item_grid(),
     })
@@ -565,6 +569,11 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   end), `spines` (`{x, y, shape}`, world chart units), `style` (`{weight, color, outline,
 ///   head_start, head_end}`). The connections between drawn boxes first, then the loose leaders
 ///   whose box ends are drawn (`leaders.rs`).
+///   Gates design pass (contract 2.5): the gate leaders (`gate_leaders.rs`) follow them, each also
+///   `{gate, start, cut}` with ids `<start>/into-mode`, `<start>/into-claim`; every leader has
+///   `elbow_x`. Every box, binding (the control box) and free control box has `size {w, h, saved}`
+///   and `chip`; a binding also `gate_sizes`, `gate_rows` and `gates_fold`; each `central` entry
+///   `size`, `head_rows`, `trunk {left, right}` and per-row `cut` (`sizes.rs`, `central_json.rs`).
 /// - `frames` (D-16-FRAMES): `{id, label, rect {x, y, w, h}, inside}` (`frames.rs`).
 /// - `guides`: `{xs, ys}`, the ruler guides in world chart units (the grid's, 16 S339).
 /// - `modeFocus` (text): the mode chosen in View > Show Only a Mode, "" for All Modes. With one
@@ -608,7 +617,11 @@ pub fn build_with(
     let first = model.first_places();
     let names = Names::new(doc, known.facts());
     let mut lines = lines_of_boxes(&graph, &names, known);
-    let heights: HashMap<String, i32> = lines.iter().map(|(id, (_, h))| (id.clone(), *h)).collect();
+    let mut heights: HashMap<String, i32> =
+        lines.iter().map(|(id, (_, h))| (id.clone(), *h)).collect();
+    // A gate and a central box's head wrap their text as the boxes do (L24).
+    sizes::add_item_heights(&mut heights, &graph, doc, &known.wraps, &known.text);
+    let saved_sizes = flow_layout::sizes_of(doc);
     let (mut laid, everything) = lay_out_graph(model, view, &graph, &heights);
     // 16 S70-S75 (the central box): the gates drawn once, and while paused the Pause column.
     let central = central_json::build(model, &graph, &mut laid, &names, known);
@@ -620,18 +633,17 @@ pub fn build_with(
     let mut drawn: HashSet<String> = laid.members.keys().cloned().collect();
     let mut items: Vec<(String, Place, Size)> = Vec::new();
     let mut fresh: Vec<(String, Place)> = Vec::new();
+    // The size an item is drawn at (contract 2.4): its saved sides, else the automatic ones.
+    let drawn_size = |id: &str| {
+        laid.sizes.get(id).copied().unwrap_or(Size {
+            w: BOX.w,
+            h: heights.get(id).copied().unwrap_or(BOX.h),
+        })
+    };
     let mut members: Vec<(&String, &Place)> = laid.places.iter().collect();
     members.sort_by(|a, b| a.0.cmp(b.0));
     for (id, place) in members {
-        let height = heights.get(id).copied().unwrap_or(BOX.h);
-        items.push((
-            id.clone(),
-            *place,
-            Size {
-                w: BOX.w,
-                h: height,
-            },
-        ));
+        items.push((id.clone(), *place, drawn_size(id)));
         if everything.is_none() && !saved.contains_key(id) && !first.contains_key(id) {
             if let Some(kept) = laid.saved_place(id, *place) {
                 fresh.push((id.clone(), kept));
@@ -700,7 +712,15 @@ pub fn build_with(
                 .is_some_and(|m| m.mode == index && m.binding.as_deref() == Some(s.start.as_str()))
         }) {
             starts.push(start.clone());
-            let mut entry = binding_json(model, &graph, &laid, &names, known, &saved, start);
+            let mut entry = binding_json(
+                model,
+                &graph,
+                &laid,
+                &names,
+                known,
+                (&saved, &saved_sizes),
+                start,
+            );
             entry["mode"] = json!(index);
             entry["tag"] = json!(tag);
             let through = entry
@@ -709,6 +729,16 @@ pub fn build_with(
                 .and_then(|places| central.binding(&start.start, places));
             if let Some(through) = through {
                 entry["through"] = through;
+            }
+            // 39 a: the gates fold into one chip only while they are plain (after the central
+            // box took the gates it joins out of `gate_places`).
+            if let Some((_, binding)) = names.start(&start.start) {
+                entry["gates_fold"] = json!(gate_leaders::gates_fold(
+                    &entry,
+                    &binding.gate_leaders,
+                    &saved,
+                    &saved_sizes
+                ));
             }
             // Its drawn gates are items too (D-16-MOVE-ANY): each only where it is drawn on this
             // binding (16 S71: the Claim gate only where the path has one). A gate joined into a
@@ -723,7 +753,8 @@ pub fn build_with(
                     if entry["gate_places"].get(key).is_some() {
                         let id = flow::gate_id(&start.start, gate);
                         drawn.insert(id.clone());
-                        items.push((id, at, BOX));
+                        let size = drawn_size(&id);
+                        items.push((id, at, size));
                     }
                 }
             }
@@ -741,11 +772,13 @@ pub fn build_with(
             .collect();
         free.sort_by(|a, b| a.0.cmp(b.0));
         for (id, place) in free {
+            let size = drawn_size(id);
             if let Some(mut entry) = free_json(&names, id, *place) {
                 entry["mode"] = json!(index);
                 entry["tag"] = json!(tag);
+                entry["size"] = sizes::size_json(size, saved_sizes.get(id));
                 drawn.insert(id.clone());
-                items.push((id.clone(), *place, BOX));
+                items.push((id.clone(), *place, size));
                 bindings.push(entry);
             }
         }
@@ -804,19 +837,24 @@ pub fn build_with(
             // Its drawn point (while paused one column right of its place, 16 S75).
             place: laid.places.get(id).copied(),
             placed: saved.contains_key(id),
+            size: drawn_size(id),
+            saved_size: saved_sizes.get(id),
             looped: looped.contains(id),
             lacks,
         }));
     }
 
     // Leaders (to-do 272): the connections between drawn boxes, then the loose leaders.
-    let leaders = super::leaders::chart_leaders(
+    let mut leaders = super::leaders::chart_leaders(
         &graph,
         doc,
         &drawn,
         loop_backs,
         matches!(view, View::Everything),
     );
+    // The gate leaders (35 a) are leaders like any other; every leader gets its `elbow_x`.
+    leaders.extend(gate_leaders::chart_gate_leaders(&graph, doc, &drawn));
+    gate_leaders::put_elbows(&mut leaders, &bindings, &central.all());
 
     // FRAMES hook (pf9/frames, D-16-FRAMES): the canvas holds every frame too.
     let bounds = super::frames::grow_bounds(bounds_of(&laid, &items), &doc.frames);
@@ -959,7 +997,7 @@ fn binding_json(
     laid: &Laid,
     names: &Names,
     known: &Known,
-    saved: &HashMap<String, Place>,
+    (saved, saved_sizes): (&HashMap<String, Place>, &HashMap<String, SavedSize>),
     start: &StartRef,
 ) -> Value {
     let doc = model.document();
@@ -983,14 +1021,36 @@ fn binding_json(
         .get(&start.start)
         .copied()
         .unwrap_or(Place { x: LEFT, y: 0 });
+    // The drawn sizes (contract 2.5): the control box's, each gate's with the rows its lines got.
+    let drawn = |id: &str| laid.sizes.get(id).copied().unwrap_or(BOX);
+    let mut gate_sizes = Map::new();
+    let mut gate_rows = Map::new();
+    for (gate, key) in [(Gate::Mode, "mode"), (Gate::Claim, "claim")] {
+        if gate == Gate::Claim && !has_claim {
+            continue;
+        }
+        let id = flow::gate_id(&start.start, gate);
+        gate_sizes.insert(
+            key.into(),
+            sizes::size_json(drawn(&id), saved_sizes.get(&id)),
+        );
+        gate_rows.insert(
+            key.into(),
+            json!(sizes::gate_rows(&known.wraps, &start.start, gate)),
+        );
+    }
     json!({
         "start": start.start,
         "n": start.n,
         "control": control,
         "place": place_json(place),
         "placed": saved.contains_key(&start.start),
+        "size": sizes::size_json(drawn(&start.start), saved_sizes.get(&start.start)),
+        "chip": names.name(&start.start),
         "gates": gates,
         "gate_places": Value::Object(gate_places),
+        "gate_sizes": Value::Object(gate_sizes),
+        "gate_rows": Value::Object(gate_rows),
     })
 }
 
@@ -1075,6 +1135,7 @@ fn free_json(names: &Names, id: &str, place: Place) -> Option<Value> {
         "n": 0,
         "pending": true,
         "free": id,
+        "chip": names.name(id),
         "control": control_json(names, &input, None),
         "place": place_json(place),
         "placed": true,
@@ -1094,6 +1155,9 @@ struct BoxParts<'a> {
     binding: Option<&'a str>,
     place: Option<Place>,
     placed: bool,
+    /// Its drawn size (contract 2.5) and the one the person gave it.
+    size: Size,
+    saved_size: Option<&'a SavedSize>,
     looped: bool,
     /// The facts for the red marks of 16 S197 (None: not known).
     lacks: Option<&'a PlanFacts>,
@@ -1121,6 +1185,9 @@ fn box_json(p: BoxParts) -> Value {
         "mode": p.mode,
         "place": place_json(p.place.unwrap_or(Place { x: LEFT, y: 0 })),
         "placed": p.placed,
+        "size": sizes::size_json(p.size, p.saved_size),
+        // LG5 (47 a): the chip's one line, never cut.
+        "chip": box_lines::chip_of(p.facts, p.action),
         "points": points,
         "keeps_running_while_paused": action_registry::get(kind).is_some_and(|d| d.runs_while_paused),
     });

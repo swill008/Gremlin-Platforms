@@ -17,8 +17,8 @@
 use std::collections::HashSet;
 
 use gremlin_core::flow::{
-    BoxConnection, End, FlowGraph, Head, InEnd, LeaderLook, LookChange, OutEnd, Outline, Place,
-    Shape,
+    self, BoxConnection, End, FlowGraph, Head, InEnd, LeaderLook, LookChange, OutEnd, Outline,
+    Place, Shape,
 };
 use gremlin_core::flow_layout::{self, BOX};
 use gremlin_core::profile_model::{ProfileModel, Refusal, StepKind};
@@ -185,11 +185,16 @@ impl Ends {
             .iter()
             .map(|(b, _)| b.clone())
             .chain(self.to.iter().cloned())
+            // A gate is drawn from the profile and has no saved place of its own to stamp here.
+            .filter(|b| !matches!(flow::item_of(b), flow::Item::Gate { .. }))
             .collect()
     }
 }
 
 pub(super) fn ends_of(m: &ProfileModel, id: &str) -> Option<Ends> {
+    if flow::gate_leader_of(id).is_some() {
+        return super::gate_leaders::ends_of(m, id);
+    }
     let doc = m.document();
     let graph = FlowGraph::of(doc);
     if let Some(c) = attached(&graph, id) {
@@ -487,7 +492,7 @@ fn place_json(at: Place) -> Value {
 }
 
 /// A look's `first`, `spines` and `style`.
-fn look_json(look: &LeaderLook, entry: &mut Value) {
+pub(super) fn look_json(look: &LeaderLook, entry: &mut Value) {
     entry["first"] = json!(shape_word(&look.first));
     entry["spines"] = look
         .spines
@@ -659,7 +664,7 @@ impl FlowEditor {
 
     /// One leader step: the end boxes with no saved place are kept where they are drawn (L1),
     /// then `f`, all as one step.
-    fn leader_edit<R>(
+    pub(super) fn leader_edit<R>(
         &mut self,
         kind: StepKind,
         label: &str,
@@ -679,7 +684,7 @@ impl FlowEditor {
 
     /// Where a detached end lands: `DETACH_OFF` right of the box's output side, or left of its
     /// input side, half way down the box.
-    fn off_point(&self, box_id: &str, output: bool) -> Option<Place> {
+    pub(super) fn off_point(&self, box_id: &str, output: bool) -> Option<Place> {
         let drawn = self.with_chart(|c| {
             c.items
                 .iter()
@@ -710,6 +715,11 @@ impl FlowEditor {
     pub fn draw_leader(&mut self, args: &str) -> String {
         let Ok(args) = serde_json::from_str::<Value>(args) else {
             return self.refuse("The leader's ends aren't JSON.".to_owned());
+        };
+        // A gate's own leader, or the path's last gate as the start of a connection (36 a, 37 a).
+        let args = match self.gate_draw(args) {
+            super::gate_leaders::Drawn::Done(answer) => return answer,
+            super::gate_leaders::Drawn::Go(args) => args,
         };
         let args = DrawArgs::of(&args);
         let plan = match self.named(|m, n| plan_draw(m, n, &args)) {
@@ -743,6 +753,9 @@ impl FlowEditor {
         let Some(end) = end_named(end) else {
             return self.refuse(no_end(end).0);
         };
+        if flow::gate_leader_of(id).is_some() {
+            return self.detach_gate_end(id, end);
+        }
         let ends = match self.ends(id) {
             Ok(ends) => ends,
             Err(refusal) => return self.refuse(refusal.0),
@@ -810,6 +823,9 @@ impl FlowEditor {
         point: &str,
         at: Option<Place>,
     ) -> String {
+        if flow::gate_leader_of(id).is_some() {
+            return self.reconnect_gate_end(id, end, box_id, at);
+        }
         let ends = match self.ends(id) {
             Ok(ends) => ends,
             Err(refusal) => return self.refuse(refusal.0),
@@ -860,6 +876,9 @@ impl FlowEditor {
         let Some(end) = end_named(end) else {
             return self.refuse(no_end(end).0);
         };
+        if flow::gate_leader_of(id).is_some() {
+            return self.move_gate_end(id, end, Place { x, y });
+        }
         let ends = match self.ends(id) {
             Ok(ends) => ends,
             Err(refusal) => return self.refuse(refusal.0),
@@ -914,6 +933,13 @@ impl FlowEditor {
             Err(refusal) => return self.refuse(refusal.0),
         };
         let at = Place { x, y };
+        if flow::gate_leader_of(id).is_some() {
+            return answer(self.spine_edit(id, "Add spine", move |look| {
+                look.add_spine(segment, at, shape)
+                    .map(|_| ())
+                    .ok_or_else(|| format!("That leader has no segment {segment}."))
+            }));
+        }
         answer(
             self.leader_edit(StepKind::Move, "Add spine", &ends.boxes(), move |m| {
                 m.add_spine(id, segment, at, shape)
@@ -929,6 +955,16 @@ impl FlowEditor {
             Err(refusal) => return self.refuse(refusal.0),
         };
         let at = Place { x, y };
+        if flow::gate_leader_of(id).is_some() {
+            return answer(self.spine_edit(id, "Move spine", move |look| {
+                let spine = look
+                    .spines
+                    .get_mut(index)
+                    .ok_or_else(|| format!("That leader has no spine {index}."))?;
+                (spine.x, spine.y) = (at.x, at.y);
+                Ok(())
+            }));
+        }
         answer(
             self.leader_edit(StepKind::Move, "Move spine", &ends.boxes(), move |m| {
                 m.move_spine(id, index, at)
@@ -942,9 +978,16 @@ impl FlowEditor {
             Ok(found) => found,
             Err(refusal) => return self.refuse(refusal.0),
         };
-        let result = self.leader_edit(StepKind::Move, "Delete spine", &ends.boxes(), move |m| {
-            m.delete_spine(id, index)
-        });
+        let result = if flow::gate_leader_of(id).is_some() {
+            self.spine_edit(id, "Delete spine", move |look| {
+                look.spines.remove(index);
+                Ok(())
+            })
+        } else {
+            self.leader_edit(StepKind::Move, "Delete spine", &ends.boxes(), move |m| {
+                m.delete_spine(id, index)
+            })
+        };
         if result.is_ok() {
             // The selected spine goes with it; one after it is one earlier now.
             self.selection.spine = match self.selection.spine.take() {
@@ -962,12 +1005,8 @@ impl FlowEditor {
             Ok(ids) => ids,
             Err(refusal) => return self.refuse(refusal.0),
         };
-        let boxes = self.boxes_of(&ids);
-        let refs: Vec<String> = ids.clone();
-        let result = self.leader_edit(StepKind::Move, "Clear all spines", &boxes, move |m| {
-            let refs: Vec<&str> = refs.iter().map(String::as_str).collect();
-            m.clear_spines(&refs)
-        });
+        let (gates, plain) = Self::split_gate_ids(&ids);
+        let result = self.clear_gate_spines(plain, &gates);
         if result.is_ok() {
             self.selection
                 .spine
@@ -977,7 +1016,7 @@ impl FlowEditor {
     }
 
     /// The end boxes of these leaders.
-    fn boxes_of(&self, ids: &[String]) -> Vec<String> {
+    pub(super) fn boxes_of(&self, ids: &[String]) -> Vec<String> {
         ids.iter()
             .filter_map(|id| self.ends(id).ok())
             .flat_map(|ends| ends.boxes())
@@ -986,11 +1025,8 @@ impl FlowEditor {
 
     /// One look change on these leaders, as the Move step `label`.
     fn look_step(&mut self, ids: Vec<String>, label: &str, change: LookChange) -> String {
-        let boxes = self.boxes_of(&ids);
-        answer(self.leader_edit(StepKind::Move, label, &boxes, move |m| {
-            let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
-            m.set_look(&refs, &change)
-        }))
+        let (gates, plain) = Self::split_gate_ids(&ids);
+        answer(self.look_edit(plain, &gates, label, &change))
     }
 
     /// `flowEditor.leader.segment {id, segment, shape}` (This Segment › and All Segments ›):
@@ -1112,11 +1148,16 @@ impl FlowEditor {
             1 => "Delete leader".to_owned(),
             n => format!("Delete {n} leaders"),
         };
-        let gone = ids.clone();
-        let result = self.edit(kind_of(any_attached, false), &label, move |m| {
-            let refs: Vec<&str> = gone.iter().map(String::as_str).collect();
-            m.delete_leaders(&refs)
-        });
+        // A gate leader goes to Gone (35 a): its step is Wiring too.
+        let (gates, plain) = Self::split_gate_ids(&ids);
+        let result = if gates.is_empty() {
+            self.edit(kind_of(any_attached, false), &label, move |m| {
+                let refs: Vec<&str> = plain.iter().map(String::as_str).collect();
+                m.delete_leaders(&refs)
+            })
+        } else {
+            self.delete_mixed(plain, gates, &label)
+        };
         if result.is_ok() {
             self.selection.leaders.retain(|id| !ids.contains(id));
             self.selection
