@@ -345,9 +345,7 @@ def test_a_dropped_flow_is_one_group_row_named_by_its_first_box_and_count(
     got = wait_texts(ui, lambda t: any(re.search(r"\(\d+ boxes\)$", x) for x in t))
     row = next(t for t in got if re.search(r"\(\d+ boxes\)$", t))
     n = int(re.search(r"\((\d+) boxes\)", row).group(1))  # type: ignore[union-attr]
-    # The header counts rows (the flow's one row and the unbound box d). Rows rather than boxes is
-    # N-UNBOUND's own call where the contract is silent, reported to the lead and still open for
-    # the user.
+    # The header counts rows (the flow's one row and the unbound box d): the user's answer 116 a.
     assert n >= 2 and "Unbound (2)" in got, (row, got)
 
 
