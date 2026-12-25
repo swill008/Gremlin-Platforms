@@ -35,12 +35,15 @@ _MAP_TEXT = {
 # FlowBox.qml's ninth is a value part's text (flowValue:<key>, edit on the
 # chart, 16 S83); FlowGate.qml has three since the small Pause chip under the
 # last gate went (fc68b8b95: the Pause gate is a gate of its own, 16 S75).
+# FlowFrame.qml's two are a labelled frame's label and the field it is typed
+# in (D-16-FRAMES); a text field counts as a Text here.
 _CHART_TEXT = {
     "FlowBox.qml": 9,
     "FlowConnection.qml": 4,
     "FlowGate.qml": 3,
     "FlowInheritedChip.qml": 2,
     "FlowModeTag.qml": 1,
+    "FlowFrame.qml": 2,
 }
 
 
@@ -65,7 +68,7 @@ def test_text_measuring_item_matches_text_boxes() -> None:
 @pytest.mark.parametrize("name", sorted(_CHART_TEXT))
 def test_chart_text_uses_qt_rendering(name: str) -> None:
     source = (_QML / name).read_text(encoding="utf-8")
-    texts = re.findall(r"^\s*Text\s*\{", source, re.M)
+    texts = re.findall(r"^\s*(?:Text|TextField)\s*\{", source, re.M)
     found = render_types(source)
     assert len(texts) == _CHART_TEXT[name], (name, len(texts))
     assert found == ["QtRendering"] * len(texts), f"{name}: {found}"

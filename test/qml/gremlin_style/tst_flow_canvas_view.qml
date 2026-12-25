@@ -131,7 +131,7 @@ TestCase {
         var modes = [{ mode: "Default", parent: "" },
                      { mode: "Combat", parent: "Default",
                        inherited: { text: "Button 1, Button 2 · inherited from Default",
-                                    sub: "they run Default's paths above", id: "inherited/Combat",
+                                    sub: "they run Default's paths", id: "inherited/Combat",
                                     place: { x: 24, y: top1 + 40 }, tag: "" } }]
         if (wide)
             boxes.push({ id: "far", kind: "wait", name: "Wait", line: "200 ms · Hold", mode: 0,

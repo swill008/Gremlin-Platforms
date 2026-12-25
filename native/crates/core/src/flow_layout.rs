@@ -260,7 +260,8 @@ pub fn gate_home(gate: Gate) -> Place {
 /// that height (a long name is elided, and a chip drawn below [`CHIP_BELOW_ZOOM`] sits inside
 /// the same footprint), so the layout needs no text sizes.
 pub const BOX: Size = Size { w: 160, h: 56 };
-/// A lane's inherited chip: three boxes wide (16 S74; `qml/FlowLane.qml`).
+/// A child mode's inherited chip: three boxes wide (16 S74; `qml/FlowInheritedChip.qml`, drawn
+/// by `qml/FlowItems.qml`).
 pub const CHIP: Size = Size {
     w: 3 * BOX.w,
     h: BOX.h,

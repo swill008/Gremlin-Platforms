@@ -6,7 +6,7 @@ import QtQuick.Shapes
 import Gremlin.Style
 
 // A child mode's inherited bindings as one dashed chip (16 S74): the controls
-// it names and "they run <parent>'s paths above", both from chart_json's
+// it names and "they run <parent>'s paths", both from chart_json's
 // `inherited`. It stays one chip at every zoom (16 S102): below 60% its first
 // line only, about 10 px on screen as a box's chip title is, smaller only to
 // fit the one box's height FlowItems.qml gives it (PF7 F4). Above it the mode's

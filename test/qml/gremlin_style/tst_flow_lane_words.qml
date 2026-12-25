@@ -194,7 +194,7 @@ TestCase {
             modes: [{ mode: "Default", parent: "" },
                     { mode: "Combat", parent: "Default",
                       inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
-                                   sub: "they run Default's paths above",
+                                   sub: "they run Default's paths",
                                    id: "inherited/Combat", place: { x: 24, y: 200 }, tag: "" } }],
             bindings: [binding("s0", "button 1", 40), binding("s1", "button 40", 280, 1)],
             central: [], boxes: [], connections: []
@@ -818,7 +818,7 @@ TestCase {
         compare(find("flowInheritedText", chip).font.pixelSize, 12)
         compare(chip.width, layout.box.w * 3)
         verify(find("flowInheritedSub", chip).visible)
-        compare(find("flowInheritedSub", chip).text, "they run Default's paths above")
+        compare(find("flowInheritedSub", chip).text, "they run Default's paths")
     }
 
     // ---- the Pause gate (16 S75, S109; D-8) ------------------------------------

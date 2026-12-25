@@ -93,7 +93,7 @@ TestCase {
             modes: [
                 { mode: "Default", parent: "" },
                 { mode: "Combat", parent: "Default",
-                  inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above",
+                  inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths",
                                id: "inherited/Combat", place: { x: 24, y: 580 }, tag: "Combat", dim: true } }
             ],
             bindings: [
