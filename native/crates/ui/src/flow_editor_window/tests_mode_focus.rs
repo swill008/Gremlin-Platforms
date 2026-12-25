@@ -85,7 +85,7 @@ fn choosing_a_mode_dims_every_other_modes_items_and_nothing_else() {
     assert_eq!(dim_of(&chart, "bindings", "start"), set(&["s1", "s2"]));
     assert_eq!(dim_of(&chart, "boxes", "id"), set(&["t1", "k2", "rc1"]));
     assert_eq!(
-        dim_of(&chart, "connections", "id"),
+        dim_of(&chart, "leaders", "id"),
         set(&["c1", "c2", "c3", "c4"]),
         "a line into a dim item is faint; Combat's lines and the line into the shared box are not"
     );
@@ -106,7 +106,7 @@ fn the_other_mode_dims_its_chip_and_gates_and_the_shared_box_stays_normal() {
     let chart = chart(&ed);
     assert_eq!(dim_of(&chart, "bindings", "start"), set(&["s3"]));
     assert_eq!(dim_of(&chart, "boxes", "id"), set(&["st1"]));
-    assert_eq!(dim_of(&chart, "connections", "id"), set(&["c5", "c9"]));
+    assert_eq!(dim_of(&chart, "leaders", "id"), set(&["c5", "c9"]));
     assert_eq!(chart["modes"][1]["inherited"]["dim"], true, "{chart}");
     assert!(chart["modes"][0].get("dim").is_none());
     let dim = ed.with_chart(|c| c.dim.clone()).unwrap();
@@ -277,7 +277,7 @@ fn select_all_and_area_skip_faint_items() {
         .boxes
         .iter()
         .all(|id| normal.contains(&id.as_str()) || id.starts_with("s3/")));
-    for id in &picked.connections {
+    for id in &picked.leaders {
         assert!(!["c1", "c2", "c3", "c4"].contains(&id.as_str()), "{id}");
     }
     assert_eq!(ed.select_none(), "");
@@ -371,10 +371,10 @@ fn show_everything_leaves_the_mode_choice() {
 fn a_faint_connection_can_be_selected_by_id_but_select_all_skips_it() {
     let (_env, mut ed) = shared();
     assert_eq!(ed.set_mode_focus("Combat"), "");
-    assert_eq!(ed.select_connection("c1"), "", "c1 (s1 to t1) is faint");
-    assert_eq!(ed.selection().connections, ["c1"]);
-    assert_eq!(ed.select_connection("nope"), "No connection nope.");
+    assert_eq!(ed.select_leader("c1", -1), "", "c1 (s1 to t1) is faint");
+    assert_eq!(ed.selection().leaders, ["c1"]);
+    assert_eq!(ed.select_leader("nope", -1), "No leader is named nope.");
     assert_eq!(ed.select_all(), "");
-    assert!(!ed.selection().connections.contains(&"c1".to_owned()));
-    assert!(ed.selection().connections.contains(&"c5".to_owned()));
+    assert!(!ed.selection().leaders.contains(&"c1".to_owned()));
+    assert!(ed.selection().leaders.contains(&"c5".to_owned()));
 }

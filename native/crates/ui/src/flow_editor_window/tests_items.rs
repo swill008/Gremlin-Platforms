@@ -161,7 +161,7 @@ fn adding_a_box_or_a_connection_moves_none_of_the_shown_ones() {
     assert_eq!(drawn(&ed, &three), first, "the insert moved a shown box");
     let beside = drawn(&ed, &[&new])[&new];
     assert_eq!(beside.x, first["t1"].x + gremlin_core::flow_layout::COLUMN);
-    assert_eq!(ed.connect("s3", "", &new), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "s3", "", &new), "");
     assert_eq!(
         drawn(&ed, &three),
         first,

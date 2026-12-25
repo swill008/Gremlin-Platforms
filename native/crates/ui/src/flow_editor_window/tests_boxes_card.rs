@@ -60,7 +60,7 @@ fn mixed_fields_stay_unless_changed() {
 fn boxes_behind_one_start_are_written_together() {
     let env = env();
     let mut ed = editor(&env);
-    assert_eq!(ed.connect("s1", "", "osc2"), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "s1", "", "osc2"), "");
     let two = vec!["osc1".to_owned(), "osc2".to_owned()];
     assert!(parsed(&ed.boxes_edit(&two))["fields"].is_array());
     assert_eq!(ed.boxes_set("max", &json!(2.0)), "");

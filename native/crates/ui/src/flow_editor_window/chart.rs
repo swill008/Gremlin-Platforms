@@ -550,12 +550,18 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   keeps_running_while_paused, mark?, shared?}`: `mode` (int, an index into `modes`: the mode
 ///   it lives in, wherever it is drawn; was `lane`), `binding` (the start whose block it was laid
 ///   out in), `place` (its drawn point).
-/// - `connections`: `{id, from, point, to, order, loop_back, number?}`. Unchanged.
+/// - `leaders` (to-do 272; was `connections`): `{id, from, to, loose, order, number?, loop_back,
+///   first, spines, style, dim?}`: `from` is `{box, point}` or a free end `{x, y}`, `to` is
+///   `{box}` or `{x, y}`; `loose` (a free end: layout only, the Run ignores it), `order` (its
+///   number on its point, null when loose), `first` (the shape of the segment leaving the output
+///   end), `spines` (`{x, y, shape}`, world chart units), `style` (`{weight, color, outline,
+///   head_start, head_end}`). The connections between drawn boxes first, then the loose leaders
+///   whose box ends are drawn (`leaders.rs`).
 /// - `frames` (D-16-FRAMES): `{id, label, rect {x, y, w, h}, inside}` (`frames.rs`).
 /// - `guides`: `{xs, ys}`, the ruler guides in world chart units (the grid's, 16 S339).
 /// - `modeFocus` (text): the mode chosen in View > Show Only a Mode, "" for All Modes. With one
 ///   chosen, `"dim": true` is on every `bindings[]`, `boxes[]`, `central[]`, `modes[i].inherited` and
-///   `connections[]` entry that belongs to no binding of that mode (`dim.rs`; D-16-MODE-DIM).
+///   `leaders[]` entry that belongs to no binding of that mode (`dim.rs`; D-16-MODE-DIM).
 ///
 /// Gone (D-16-NO-BANDS): `lanes` (now `modes`), a lane's `title`, `active` and `rect`, the
 /// per-lane `bindings` and `central` (now top level), `boxes[].lane` (now `mode`).
@@ -795,37 +801,19 @@ pub fn build_with(
         }));
     }
 
-    let mut connections = Vec::new();
-    let sources = graph
-        .starts()
-        .iter()
-        .map(|s| s.start.clone())
-        .chain(graph.boxes().iter().cloned())
-        .filter(|id| drawn.contains(id));
-    for from in sources {
-        let outs = graph.outs(&from);
-        for c in &outs {
-            if !drawn.contains(&c.to) {
-                continue;
-            }
-            let on_point = outs.iter().filter(|o| o.point == c.point).count();
-            let mut entry = json!({
-                "id": c.id,
-                "from": c.from,
-                "point": c.point,
-                "to": c.to,
-                "order": c.order,
-                "loop_back": loop_backs.contains(&c.id),
-            });
-            if on_point >= 2 {
-                entry["number"] = json!(c.order);
-            }
-            connections.push(entry);
-        }
-    }
+    // Leaders (to-do 272): the connections between drawn boxes, then the loose leaders.
+    let leaders = super::leaders::chart_leaders(
+        &graph,
+        doc,
+        &drawn,
+        loop_backs,
+        matches!(view, View::Everything),
+    );
 
     // FRAMES hook (pf9/frames, D-16-FRAMES): the canvas holds every frame too.
     let bounds = super::frames::grow_bounds(bounds_of(&laid, &items), &doc.frames);
+    // ... and every spine and free end of a leader.
+    let bounds = super::leaders::grow_bounds(bounds, &leaders);
     let mut json = json!({
         "layout": {
             "box": {"w": BOX.w, "h": BOX.h},
@@ -839,7 +827,7 @@ pub fn build_with(
         "bindings": bindings,
         "central": central.all(),
         "boxes": boxes,
-        "connections": connections,
+        "leaders": leaders,
         // FRAMES hook (pf9/frames): the labelled frames, drawn behind everything.
         "frames": super::frames::chart_frames(&doc.frames, &items),
         // GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides, `{xs, ys}` world chart units.

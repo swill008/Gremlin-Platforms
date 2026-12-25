@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The editor's changes to the profile (16 S77-S82, S96, S99-S101, S134, S189-S203; 13
-//! S170-S177): each one named step on the one Undo list ("Add connection Tempo (short) → Smart
-//! Toggle", "Tidy Everything", "Insert Macro"), refused with the model's sentence and no step.
+//! S170-S177): each one named step on the one Undo list ("Tidy Everything", "Insert Macro";
+//! the leaders' steps are `leaders.rs`'), refused with the model's sentence and no step.
 //! A new box gets its kind's template and its own start through FORMS-A's backend, asked
 //! before the profile's lock (`new_box_env`) and run inside the same step (`start_new_box`).
 
@@ -246,7 +246,7 @@ fn align_words(how: Align) -> &'static str {
 
 impl FlowEditor {
     /// Names for step labels, read before the step.
-    fn named<T>(&self, f: impl FnOnce(&ProfileModel, &Names) -> T) -> Option<T> {
+    pub(super) fn named<T>(&self, f: impl FnOnce(&ProfileModel, &Names) -> T) -> Option<T> {
         let known = self.known();
         self.read(|m| {
             let doc = m.document().clone();
@@ -255,45 +255,12 @@ impl FlowEditor {
         })
     }
 
-    // ---- connections (16 S77-S81; 13 S172, S173) --------------------------------------------
-
-    /// A connection drawn (16 S78): "" or the refusal sentence (16 S80).
-    pub fn connect(&mut self, from: &str, point: &str, to: &str) -> String {
-        let point = match self.read(|m| point_of(m, from, point)) {
-            Some(Ok(p)) => p,
-            Some(Err(r)) => return self.refuse(r.0),
-            None => return self.refuse(NO_PROFILE.to_owned()),
-        };
-        let label = self
-            .named(|m, n| {
-                format!(
-                    "Add connection {} → {}",
-                    n.with_point(m, from, &point),
-                    n.name(to)
-                )
-            })
-            .unwrap_or_default();
-        answer(
-            self.edit(StepKind::Wiring, &label, |m| m.connect(from, &point, to))
-                .map(|_| ()),
-        )
-    }
+    // ---- connections (16 S77-S81; 13 S172, S173; drawing and deleting: `leaders.rs`) ---------
 
     /// The drag's red preview (16 S79): pure, it sets no refusal (R3).
     pub fn check_connection(&self, from: &str, point: &str, to: &str) -> String {
         self.read(|m| point_of(m, from, point).and_then(|p| m.check_connection(from, &p, to)))
             .map_or_else(|| NO_PROFILE.to_owned(), answer)
-    }
-
-    pub fn delete_connection(&mut self, id: &str) -> String {
-        let label = self
-            .named(|m, n| connection_name(m, n, id))
-            .flatten()
-            .map_or_else(
-                || "Delete connection".to_owned(),
-                |c| format!("Delete connection {c}"),
-            );
-        answer(self.edit(StepKind::Wiring, &label, |m| m.disconnect(id)))
     }
 
     /// Why Move Earlier (or Move Later) can't move the connection (16 S21): it is already
@@ -369,8 +336,13 @@ impl FlowEditor {
     /// removes its binding (13 S72). A selected central box is split back into gates, as Split
     /// into Gates does, in the same step (16 S72, question 37 a); alone it is the step "Split
     /// into Gates", layout only, so it runs while the profile runs. A selected gate or inherited
-    /// chip can't be deleted (16 S72): the boxes and connections go, it stays selected.
+    /// chip can't be deleted (16 S72): the boxes and leaders go, it stays selected. A selected
+    /// spine is deleted alone, as Delete Spine (to-do 272 L15); selected leaders go with the
+    /// boxes in the same step, an attached one disconnected, a loose one removed (16 S8).
     pub fn delete_selection(&mut self) -> String {
+        if let Some((leader, index)) = self.selection.spine.clone() {
+            return self.delete_spine(&leader, i64::try_from(index).unwrap_or(i64::MAX));
+        }
         let mut selection = self.selection().clone();
         let kept: Vec<String> = selection
             .boxes
@@ -379,7 +351,7 @@ impl FlowEditor {
             .cloned()
             .collect();
         selection.boxes.retain(|id| !flow::is_drawn_only(id));
-        if selection.boxes.is_empty() && selection.connections.is_empty() {
+        if selection.boxes.is_empty() && selection.leaders.is_empty() {
             // FRAMES hook (pf9/frames, 16 S342): selected frames go, nothing inside them.
             return self.delete_selected_frames();
         }
@@ -393,27 +365,34 @@ impl FlowEditor {
             .filter_map(|id| central_of(id))
             .collect();
         selection.boxes.retain(|id| central_of(id).is_none());
-        let only_central = selection.boxes.is_empty() && selection.connections.is_empty();
+        let only_central = selection.boxes.is_empty() && selection.leaders.is_empty();
+        // Only loose leaders (and central boxes): layout only, a Move step (16 S93).
+        let attached_leader = self
+            .read(|m| {
+                selection
+                    .leaders
+                    .iter()
+                    .any(|id| super::leaders::ends_of(m, id).is_some_and(|ends| ends.attached()))
+            })
+            .unwrap_or(false);
         // A free control box goes by its own rule (16 S63, D-16-FREE-CONTROL).
         let is_free = |id: &str| matches!(flow::item_of(id), flow::Item::Free { .. });
         let label = self
-            .named(|m, n| {
+            .named(|_, n| {
                 match (
                     selection.boxes.as_slice(),
-                    selection.connections.as_slice(),
+                    selection.leaders.as_slice(),
                     central.len(),
                 ) {
                     ([], [], 1) => "Split into Gates".to_owned(),
                     ([one], [], 0) => format!("Delete {}", n.name(one)),
-                    ([], [one], 0) => connection_name(m, n, one).map_or_else(
-                        || "Delete connection".to_owned(),
-                        |c| format!("Delete connection {c}"),
-                    ),
+                    ([], [_], 0) => "Delete leader".to_owned(),
+                    ([], more, 0) => format!("Delete {} leaders", more.len()),
                     _ => "Delete selection".to_owned(),
                 }
             })
             .unwrap_or_default();
-        let kind = if only_central {
+        let kind = if selection.boxes.is_empty() && !attached_leader {
             StepKind::Move
         } else {
             StepKind::Wiring
@@ -438,13 +417,19 @@ impl FlowEditor {
                 .map(String::as_str)
                 .filter(|id| !starts.contains(id))
                 .collect();
-            let connections: Vec<&str> = selection.connections.iter().map(String::as_str).collect();
+            let leaders: Vec<&str> = selection.leaders.iter().map(String::as_str).collect();
             let (free, boxes): (Vec<&str>, Vec<&str>) =
                 boxes.into_iter().partition(|id| is_free(id));
             if !free.is_empty() {
                 m.remove_free_controls(&free)?;
             }
-            m.delete_boxes(&boxes, &connections)?;
+            if !leaders.is_empty() {
+                m.delete_leaders(&leaders)?;
+            }
+            // Loose leaders alone go while the profile runs (16 S93).
+            if !boxes.is_empty() {
+                m.delete_boxes(&boxes, &[])?;
+            }
             for start in starts {
                 m.remove_start(start)?;
             }

@@ -163,21 +163,28 @@ pub(super) fn saved(env: &dyn FlowEditorEnv) -> TextSizes {
 }
 
 impl FlowEditor {
-    /// `optionsJson`: each text size by its key, `{"flow-editor-text-title": 13, ...}`.
+    /// `optionsJson`: each text size by its key, `{"flow-editor-text-title": 13, ...}`, and the
+    /// six leader defaults (`leader_defaults.rs`, `{"flow-editor-leader-shape": "right-angle",
+    /// ...}`).
     pub fn options_json(&self) -> String {
         let mut out = Map::new();
         for kind in &KINDS {
             out.insert(kind.key.into(), json!(self.text_sizes.get(kind.name)));
         }
+        self.leader_options(&mut out);
         Value::Object(out).to_string()
     }
 
-    /// `flowEditor.option.textSize`: one text size by its key, `value` as JSON text (`12`). It
-    /// redraws the chart at once; nothing goes in the profile.
+    /// `flowEditor.option.textSize` and `flowEditor.option.leaderDefault`: one setting by its
+    /// key, `value` as JSON text (`12`, `"curved"`). A text size redraws the chart at once; a
+    /// leader default is the look of the next leader drawn. Nothing goes in the profile.
     pub fn set_option(&mut self, key: &str, value: &str) -> String {
         let Ok(value) = serde_json::from_str::<Value>(value) else {
             return self.refuse(format!("The value of {key} isn't JSON."));
         };
+        if super::leader_defaults::is_key(key) {
+            return self.set_leader_default(key, &value);
+        }
         let Some(kind) = KINDS.iter().find(|k| k.key == key) else {
             return self.refuse(format!("There's no Options setting {key}."));
         };

@@ -1718,6 +1718,93 @@
   "expose": false
  },
  {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-leader-shape",
+  "type": "selection",
+  "default": "right-angle",
+  "description": "Binding Flow Editor: Options › Leader Defaults › Shape, the shape of a new leader (right-angle is the default).",
+  "properties": {
+   "valid_options": [
+    "right-angle",
+    "straight",
+    "curved"
+   ]
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-leader-weight",
+  "type": "int",
+  "default": 15,
+  "description": "Binding Flow Editor: Options › Leader Defaults › Weight, a new leader's weight in tenths (15 is the default).",
+  "properties": {
+   "min": 8,
+   "max": 40
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-leader-color",
+  "type": "string",
+  "default": "",
+  "description": "Binding Flow Editor: Options › Leader Defaults › Color…, a new leader's colour as #rrggbb (empty is the theme's line colour, the default).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-leader-outline",
+  "type": "selection",
+  "default": "solid",
+  "description": "Binding Flow Editor: Options › Leader Defaults › Outline, a new leader's outline (solid is the default).",
+  "properties": {
+   "valid_options": [
+    "solid",
+    "dashed",
+    "dotted"
+   ]
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-leader-head-start",
+  "type": "selection",
+  "default": "none",
+  "description": "Binding Flow Editor: Options › Leader Defaults › Arrowheads › Start, the arrowhead at a new leader's output end (none is the default).",
+  "properties": {
+   "valid_options": [
+    "none",
+    "solid",
+    "hollow"
+   ]
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-leader-head-end",
+  "type": "selection",
+  "default": "none",
+  "description": "Binding Flow Editor: Options › Leader Defaults › Arrowheads › End, the arrowhead at a new leader's input end (none is the default).",
+  "properties": {
+   "valid_options": [
+    "none",
+    "solid",
+    "hollow"
+   ]
+  },
+  "expose": false
+ },
+ {
   "section": "device-mapping-editor",
   "group": "panels",
   "name": "side-panels",

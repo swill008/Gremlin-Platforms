@@ -49,6 +49,8 @@ pub mod qobject {
         #[qproperty(bool, value_editing, READ = get_value_editing, NOTIFY = changed)]
         // G10, question 68: the editor's Options menu settings by key (`text_sizes.rs`).
         #[qproperty(QString, options_json, READ = get_options_json, NOTIFY = changed)]
+        // Leaders (to-do 272 L13): Copy Format holds a format, so Paste Format is offered.
+        #[qproperty(bool, leader_format_held, READ = get_leader_format_held, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -74,6 +76,7 @@ pub mod qobject {
         fn get_save_flow_reason(self: &FlowEditor) -> QString;
         fn get_value_editing(self: &FlowEditor) -> bool;
         fn get_options_json(self: &FlowEditor) -> QString;
+        fn get_leader_format_held(self: &FlowEditor) -> bool;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -108,8 +111,6 @@ pub mod qobject {
         #[qinvokable]
         fn select_box(self: Pin<&mut FlowEditor>, id: &QString, add: bool) -> QString;
         #[qinvokable]
-        fn select_connection(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
-        #[qinvokable]
         fn select_area(
             self: Pin<&mut FlowEditor>,
             x: i32,
@@ -124,13 +125,6 @@ pub mod qobject {
         #[qinvokable]
         fn box_named(self: &FlowEditor, name: &QString) -> QString;
         #[qinvokable]
-        fn connect(
-            self: Pin<&mut FlowEditor>,
-            from: &QString,
-            point: &QString,
-            to: &QString,
-        ) -> QString;
-        #[qinvokable]
         fn check_connection(
             self: &FlowEditor,
             from: &QString,
@@ -141,8 +135,6 @@ pub mod qobject {
         fn delete_selection(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
         fn delete_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
-        #[qinvokable]
-        fn delete_connection(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
         #[qinvokable]
         fn move_earlier(self: Pin<&mut FlowEditor>, connection: &QString) -> QString;
         #[qinvokable]
@@ -351,6 +343,82 @@ pub mod qobject {
         /// The Save box's suggested file name (16 S184).
         #[qinvokable]
         fn export_name(self: &FlowEditor, key: &QString) -> QString;
+
+        // Leaders (to-do 272; `flow_editor_window/leaders.rs`): each answers "" or the sentence
+        // (also `refusal`). `ids_json` is "c1,c2" (a JSON list as text too); "" is the selected
+        // leaders (contract Addendum A).
+        #[qinvokable]
+        fn draw_leader(self: Pin<&mut FlowEditor>, args_json: &QString) -> QString;
+        #[qinvokable]
+        fn detach_leader_end(self: Pin<&mut FlowEditor>, id: &QString, end: &QString) -> QString;
+        /// `end` "" is the free end (Reconnect to This Box); `x`, `y` where a drag let go, NaN
+        /// (left out) for a menu row.
+        #[qinvokable]
+        fn reconnect_leader_end(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            end: &QString,
+            box_id: &QString,
+            point: &QString,
+            x: f64,
+            y: f64,
+        ) -> QString;
+        #[qinvokable]
+        fn move_leader_end(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            end: &QString,
+            x: i32,
+            y: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn add_spine(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            segment: i32,
+            shape: &QString,
+            x: i32,
+            y: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn move_spine(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            index: i32,
+            x: i32,
+            y: i32,
+        ) -> QString;
+        #[qinvokable]
+        fn delete_spine(self: Pin<&mut FlowEditor>, id: &QString, index: i32) -> QString;
+        #[qinvokable]
+        fn clear_spines(self: Pin<&mut FlowEditor>, ids_json: &QString) -> QString;
+        /// `segment` -1 is every segment.
+        #[qinvokable]
+        fn set_leader_shape(
+            self: Pin<&mut FlowEditor>,
+            id: &QString,
+            segment: i32,
+            shape: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn set_leader_style(
+            self: Pin<&mut FlowEditor>,
+            ids_json: &QString,
+            style_json: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn swap_leader_heads(self: Pin<&mut FlowEditor>, ids_json: &QString) -> QString;
+        #[qinvokable]
+        fn delete_leaders(self: Pin<&mut FlowEditor>, ids_json: &QString) -> QString;
+        /// `spine` -1 for none.
+        #[qinvokable]
+        fn select_leader(self: Pin<&mut FlowEditor>, id: &QString, spine: i32) -> QString;
+        #[qinvokable]
+        fn copy_leader_format(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn paste_leader_format(self: Pin<&mut FlowEditor>, ids_json: &QString) -> QString;
+        #[qinvokable]
+        fn reset_leader_defaults(self: Pin<&mut FlowEditor>) -> QString;
 
         // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames' declared actions
         // (`qml/flow_frames.js`); every rule is `flow_editor_window/frames.rs`'.
@@ -629,6 +697,122 @@ impl qobject::FlowEditor {
         qs(&self.read(Rules::options_json))
     }
 
+    fn get_leader_format_held(&self) -> bool {
+        self.read(Rules::leader_format_held)
+    }
+
+    // ---- leaders (to-do 272): the bodies are `flow_editor_window/leaders.rs`' ----------------
+
+    fn draw_leader(self: Pin<&mut Self>, args_json: &QString) -> QString {
+        let args = args_json.to_string();
+        self.step(|r| r.draw_leader(&args))
+    }
+
+    fn detach_leader_end(self: Pin<&mut Self>, id: &QString, end: &QString) -> QString {
+        let (id, end) = (id.to_string(), end.to_string());
+        self.step(|r| r.detach_leader_end(&id, &end))
+    }
+
+    fn reconnect_leader_end(
+        self: Pin<&mut Self>,
+        id: &QString,
+        end: &QString,
+        box_id: &QString,
+        point: &QString,
+        x: f64,
+        y: f64,
+    ) -> QString {
+        let (id, end) = (id.to_string(), end.to_string());
+        let (box_id, point) = (box_id.to_string(), point.to_string());
+        let at = (x.is_finite() && y.is_finite()).then(|| Place {
+            x: x.round() as i32,
+            y: y.round() as i32,
+        });
+        self.step(|r| r.reconnect_leader_end(&id, &end, &box_id, &point, at))
+    }
+
+    fn move_leader_end(
+        self: Pin<&mut Self>,
+        id: &QString,
+        end: &QString,
+        x: i32,
+        y: i32,
+    ) -> QString {
+        let (id, end) = (id.to_string(), end.to_string());
+        self.step(|r| r.move_leader_end(&id, &end, x, y))
+    }
+
+    fn add_spine(
+        self: Pin<&mut Self>,
+        id: &QString,
+        segment: i32,
+        shape: &QString,
+        x: i32,
+        y: i32,
+    ) -> QString {
+        let (id, shape) = (id.to_string(), shape.to_string());
+        self.step(|r| r.add_spine(&id, i64::from(segment), &shape, x, y))
+    }
+
+    fn move_spine(self: Pin<&mut Self>, id: &QString, index: i32, x: i32, y: i32) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.move_spine(&id, i64::from(index), x, y))
+    }
+
+    fn delete_spine(self: Pin<&mut Self>, id: &QString, index: i32) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.delete_spine(&id, i64::from(index)))
+    }
+
+    fn clear_spines(self: Pin<&mut Self>, ids_json: &QString) -> QString {
+        let ids = ids_json.to_string();
+        self.step(|r| r.clear_spines(&ids))
+    }
+
+    fn set_leader_shape(
+        self: Pin<&mut Self>,
+        id: &QString,
+        segment: i32,
+        shape: &QString,
+    ) -> QString {
+        let (id, shape) = (id.to_string(), shape.to_string());
+        self.step(|r| r.set_leader_shape(&id, i64::from(segment), &shape))
+    }
+
+    fn set_leader_style(self: Pin<&mut Self>, ids_json: &QString, style_json: &QString) -> QString {
+        let (ids, style) = (ids_json.to_string(), style_json.to_string());
+        self.step(|r| r.set_leader_style(&ids, &style))
+    }
+
+    fn swap_leader_heads(self: Pin<&mut Self>, ids_json: &QString) -> QString {
+        let ids = ids_json.to_string();
+        self.step(|r| r.swap_leader_heads(&ids))
+    }
+
+    fn delete_leaders(self: Pin<&mut Self>, ids_json: &QString) -> QString {
+        let ids = ids_json.to_string();
+        self.step(|r| r.delete_leaders(&ids))
+    }
+
+    fn select_leader(self: Pin<&mut Self>, id: &QString, spine: i32) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.select_leader(&id, i64::from(spine)))
+    }
+
+    fn copy_leader_format(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.copy_leader_format(&id))
+    }
+
+    fn paste_leader_format(self: Pin<&mut Self>, ids_json: &QString) -> QString {
+        let ids = ids_json.to_string();
+        self.step(|r| r.paste_leader_format(&ids))
+    }
+
+    fn reset_leader_defaults(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::reset_leader_defaults)
+    }
+
     fn get_lights_json(&self) -> QString {
         qs(&self.read(Rules::lights_json))
     }
@@ -767,11 +951,6 @@ impl qobject::FlowEditor {
         self.step(|r| r.select_box(&id, add))
     }
 
-    fn select_connection(self: Pin<&mut Self>, id: &QString) -> QString {
-        let id = id.to_string();
-        self.step(|r| r.select_connection(&id))
-    }
-
     fn select_area(self: Pin<&mut Self>, x: i32, y: i32, width: i32, height: i32) -> QString {
         self.step(|r| r.select_area(x, y, width, height))
     }
@@ -789,11 +968,6 @@ impl qobject::FlowEditor {
         qs(&self.read(|r| r.box_named(&name)))
     }
 
-    fn connect(self: Pin<&mut Self>, from: &QString, point: &QString, to: &QString) -> QString {
-        let (from, point, to) = (from.to_string(), point.to_string(), to.to_string());
-        self.step(|r| r.connect(&from, &point, &to))
-    }
-
     fn check_connection(&self, from: &QString, point: &QString, to: &QString) -> QString {
         let (from, point, to) = (from.to_string(), point.to_string(), to.to_string());
         qs(&self.read(|r| r.check_connection(&from, &point, &to)))
@@ -806,11 +980,6 @@ impl qobject::FlowEditor {
     fn delete_box(self: Pin<&mut Self>, id: &QString) -> QString {
         let id = id.to_string();
         self.step(|r| r.delete_box(&id))
-    }
-
-    fn delete_connection(self: Pin<&mut Self>, id: &QString) -> QString {
-        let id = id.to_string();
-        self.step(|r| r.delete_connection(&id))
     }
 
     fn move_earlier(self: Pin<&mut Self>, connection: &QString) -> QString {

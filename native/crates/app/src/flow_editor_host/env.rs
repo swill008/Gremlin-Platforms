@@ -295,10 +295,12 @@ impl FlowEditorEnv for ProgramFlowEnv {
     }
 
     fn option(&self, name: &str) -> Option<Value> {
-        // The Options menu's settings are on/off and sizes (`text_sizes.rs`).
+        // The Options menu's settings are on/off, sizes (`text_sizes.rs`) and the leader
+        // defaults' words (`leader_defaults.rs`).
         match self.config.value(OPTIONS.0, OPTIONS.1, name) {
             Ok(config::Value::Bool(on)) => Some(Value::Bool(on)),
             Ok(config::Value::Int(n)) => Some(Value::from(n)),
+            Ok(config::Value::Text(text)) => Some(Value::String(text)),
             Ok(_) => None,
             Err(e) => {
                 ::log::warn!(target: "system", "Binding Flow Editor: option {name} not read: {e}");
@@ -314,6 +316,7 @@ impl FlowEditorEnv for ProgramFlowEnv {
                 Some(n) => config::Value::Int(n),
                 None => return false,
             },
+            Value::String(text) => config::Value::Text(text.clone()),
             _ => return false,
         };
         self.config
