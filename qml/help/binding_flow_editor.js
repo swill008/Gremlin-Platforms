@@ -75,7 +75,7 @@ function topics() {
             title: "Menus, keys and the status bar",
             body: "<p>The Binding Flow Editor has the Device Mapping Editor's frame. It has a menu bar, side panels, a chart with rulers and a status bar. Each menu row has a declared action, so an agent can do what you do.</p>"
                 + _table(["Menu", "What it holds"], [
-                    ["<b>File</b>", "<b>Save as Flow…</b> (grayed until a box is selected) and <b>Close</b> (Ctrl+W)"],
+                    ["<b>File</b>", "<b>Save Profile</b> (Ctrl+S; the same save as the main window's, so renames are saved too), <b>Save as Flow…</b> (grayed until a box is selected) and <b>Close</b> (Ctrl+W). Closing with unsaved changes in the profile asks Save, Don't Save or Cancel; Don't Save keeps the changes in the open profile."],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
                     ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
