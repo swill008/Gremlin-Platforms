@@ -73,6 +73,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_value_drag.qml": 4,
     "gremlin_style/tst_flow_value_editor.qml": 31,
     "gremlin_style/tst_flow_lane_words.qml": 14,
+    "gremlin_style/tst_flow_layout_menu.qml": 5,
     "gremlin_style/tst_flow_leaders.qml": 15,
     "gremlin_style/tst_flow_gate_leaders.qml": 9,
     "gremlin_style/tst_flow_resize.qml": 9,

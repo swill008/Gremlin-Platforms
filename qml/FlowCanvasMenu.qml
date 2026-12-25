@@ -9,6 +9,7 @@ import "flow_actions.js" as FlowActions
 import "flow_cull.js" as Cull
 import "flow_leader_menu.js" as LeaderMenu
 import "flow_leader_actions.js" as LeaderActions
+import "flow_layout_menu.js" as LayoutMenu
 
 // The right-click menu of the Binding Flow Editor's chart, on the program's
 // shared ContextMenu. Each row runs a declared id through the canvas's `act`
@@ -152,6 +153,21 @@ ContextMenu {
                                   actionId: "flowEditor.box.resetSize" })
     }
 
+    // Layout › and Reset Layout (62 a, 63 a): they act on what was clicked, as the editor's scope text: on
+    // empty map everything, on a box (or a start or gate) its control's paths, on a selection of two or
+    // more that holds the clicked item the selection. A layout is layout: it works while the profile runs.
+    function _layoutScope(id) {
+        var picked = _selection().boxes || []
+        if (id === null)
+            return picked.length >= 2 ? "" : JSON.stringify({ all: true })
+        return picked.length >= 2 && picked.indexOf(id) >= 0 ? "" : JSON.stringify({ box: id })
+    }
+    function _layoutRows(id) {
+        return [MenuModel.separator()].concat(LayoutMenu.menuRows(_host(), _layoutScope(id), function(call, args) {
+            _menu.canvas.act(call, args)
+        }))
+    }
+
     // What the right-clicked item can do (55 a, LG9; the Binding Flow Editor only): {resize, remove}.
     // `resize` the item id Reset Size acts on, "" for an item that is never resized (a leader, a
     // picked control, a Pause gate, empty chart); `remove` the call Delete runs, null for an item
@@ -210,7 +226,7 @@ ContextMenu {
             return _menuOf("flow-gate", "", can, [
                 MenuModel.action(qsTr("Make a Central Box"), _run("gate.joinCentral", { start: g.start, gate: g.gate }),
                                  !!g.joinable, { shownOff: true, tip: why, actionId: "flowEditor.gate.joinCentral" })
-            ])
+            ].concat(_layoutRows(g.start)))
         }
         if (ctx.kind === "central") {
             return _menuOf("flow-central", "", can, [
@@ -268,7 +284,7 @@ ContextMenu {
                 point !== null ? insertRows(b.id, point, function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: b.id, point: point } } }
                 }) : null
-            ])
+            ].concat(_layoutRows(b.id)))
         }
         if (ctx.kind === "start") {
             var s = ctx.node.binding
@@ -288,7 +304,7 @@ ContextMenu {
                 insertRows(s.start, "", function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: s.start } } }
                 })
-            ])
+            ].concat(_layoutRows(s.start)))
         }
         if (ctx.kind === "pending") {
             var p = ctx.node.binding
@@ -303,7 +319,7 @@ ContextMenu {
             var at = insertRows("", "", function(tag) {
                 return { id: "box.add", args: { kind: tag, x: Math.round(ctx.x), y: Math.round(ctx.y) } }
             })
-            return _menuOf("flow-chart", "", can, [at, _saveFlowRow()])
+            return _menuOf("flow-chart", "", can, [at, _saveFlowRow()].concat(_layoutRows(null)))
         }
         return null
     }
