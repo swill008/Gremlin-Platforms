@@ -60,6 +60,73 @@ function controlLine(node, own) {
     return [c.device_name || "", tag].filter(function(t) { return t !== "" }).join(" · ")
 }
 
+// The drawn size chart_json gives an item (contract 2.5 `size` {w, h, saved}): a box's, a control
+// box's (its binding's), a gate's or a central box's own; null when it gives none.
+function sizeOf(node) {
+    if (!node)
+        return null
+    // A gate (flow_cull.js gateNode()) and a central box carry their own (null: none given).
+    if (node.size !== undefined)
+        return node.size
+    if (node.kind === "box")
+        return (node.box && node.box.size) || null
+    return (node.binding && node.binding.size) || null
+}
+
+// Whether the person gave the item a size (16 S96; Reset Size is offered).
+function isSized(node) {
+    var s = sizeOf(node)
+    return !!s && !!s.saved
+}
+
+// The item's drawn width, chart units: chart_json's `size.w`, else the layout's box width.
+function widthOf(node, layout) {
+    var s = sizeOf(node)
+    return s && s.w > 0 ? s.w : layout.box.w
+}
+
+// The height a sized item's points spread along (16 S68, 2.8): its drawn height when the person
+// sized it, else the layout's box height, so an item never sized keeps today's spots.
+function pointsHeight(node, layout) {
+    var s = sizeOf(node)
+    return s && s.saved && s.h > 0 ? s.h : layout.box.h
+}
+
+// The layout with the item's drawn width as the box width: what its text wraps to (16 S324,
+// S371). The layout itself when the item is drawn at the box width (no copy, no new binding).
+function layoutFor(node, layout) {
+    if (!layout || !node)
+        return layout
+    var w = widthOf(node, layout)
+    if (w === layout.box.w)
+        return layout
+    var out = {}
+    for (var k in layout)
+        out[k] = layout[k]
+    out.box = { w: w, h: layout.box.h }
+    return out
+}
+
+// The smallest size a handle drag gives an item (16 S-resize, 2.8): its title on one line (its
+// width and the padding each side) and one title row; a central box keeps 8 units per point too.
+// `title` the item's title, `measure` the drawing's text width at FONT.
+function minSize(title, layout, measure, points) {
+    // The title is bold: a tenth wider than `measure`'s regular text.
+    var w = Math.ceil(measure(String(title || "")) * 1.1 * Sizes.size(layout, "title") / FONT + 2 * leftX(layout))
+    var h = Math.ceil(Sizes.titleH(layout) + Sizes.PAD)
+    return { w: Math.max(40, w), h: Math.max(24, h + 8 * (points || 0)) }
+}
+
+// The rows a gate's or a central box's line takes at its drawn width (L24, 16 S371): two when it
+// passes the room between the frame's insets (10 each side), else one; none for no line. The
+// line is drawn at the Small Notes size (FlowGate.qml, FlowCentralGate.qml).
+function lineRows(text, w, layout, measure) {
+    var t = String(text || "")
+    if (t === "")
+        return 0
+    return Math.ceil(measure(t) * Sizes.px(layout, "note", 11) / FONT) > w - 20 ? WRAP_ROWS : 1
+}
+
 // A text's width at the Box Details size, in chart units, as a part is drawn.
 function _width(text, layout, measure) {
     return Math.ceil(measure(text) * Sizes.size(layout, "detail") / FONT)
@@ -137,7 +204,7 @@ function wrapLine(parts, layout, measure) {
 function firstRow(node, layout, measure, own) {
     if (!node || node.kind === "box")
         return 0
-    return layout && measure ? textRows(controlLine(node, own), layout, measure) : 1
+    return layout && measure ? textRows(controlLine(node, own), layoutFor(node, layout), measure) : 1
 }
 
 // The rows of a box with one row per line, as Rust counts them before the screen measures
@@ -161,6 +228,7 @@ function givenRows(node) {
 // what the canvas tells the editor (`flowEditor.measuredRows`), so the layout gives the box
 // their height and the rows below keep clear of it.
 function neededRows(node, layout, measure, own) {
+    layout = layoutFor(node, layout)
     var lines = boxLines(node)
     if (node && node.kind === "box" && !lines.length)
         return node.box && node.box.line ? textRows(node.box.line, layout, measure) : 0
@@ -194,6 +262,11 @@ function rowsHeight(node, layout, measure, own) {
 // A box's own height: chart_json's `h` (a box with value lines is taller, 16 S67), else the
 // layout's, and never less than its rows need (rowsHeight).
 function drawnHeight(node, layout, measure, own) {
+    // A height the person gave (16 S96): kept even when the lines need more; the last shown
+    // line is cut ("…", partRects()).
+    var s = sizeOf(node)
+    if (s && s.saved && s.h > 0)
+        return s.h
     var given = layout.box.h
     if (node && node.h)
         given = node.h
@@ -207,6 +280,9 @@ function drawnHeight(node, layout, measure, own) {
 // The title's top: the text block in the middle of the box (question 70 a).
 function titleY(node, layout, measure, own) {
     var rows = shownRows(node, layout, measure, own)
+    // A height the person gave: the block in its middle, its title never above the top padding.
+    if (isSized(node) && sizeOf(node).h > 0)
+        return Math.max(Sizes.PAD / 2 - 2, Sizes.blockTop(layout, rows, sizeOf(node).h))
     return Sizes.blockTop(layout, rows, Math.max(drawnHeight(node, layout), Sizes.boxHeight(layout, rows)))
 }
 
@@ -225,6 +301,8 @@ function partRects(node, layout, measure, own) {
     var out = []
     if (!layout)
         return out
+    var bottom = drawnHeight(node, layout, measure, own)
+    layout = layoutFor(node, layout)
     var edge = layout.box.w - leftX(layout)
     var row = firstRow(node, layout, measure, own)
     var rowH = Sizes.rowH(layout)
@@ -235,6 +313,10 @@ function partRects(node, layout, measure, own) {
         for (var r = 0; r < rows.length; r++) {
             var x = leftX(layout)
             var y = top + row * Sizes.step(layout)
+            // A height the person gave that is less than the lines need: the rows past the
+            // bottom are left out (the box's tool tip holds them whole).
+            if (y + rowH > bottom)
+                return out
             for (var j = 0; j < rows[r].length; j++) {
                 var piece = rows[r][j]
                 var p = parts[piece.index]

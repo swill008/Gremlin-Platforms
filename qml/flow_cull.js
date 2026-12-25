@@ -5,6 +5,7 @@
 .import "flow_hit.js" as Hit
 .import "flow_central.js" as Central
 .import "flow_zoom.js" as Zoom
+.import "flow_values.js" as Values
 
 // Which parts of the Binding Flow Editor's chart are made (16 S103, S338).
 // Pure: the chart (chart_json parsed) and the view come in as arguments.
@@ -107,22 +108,44 @@ function firstBindings(chart) {
     return out
 }
 
-// Where a binding's last gate lets its leaders out (the middle of its right
-// edge), or null when it has no gates drawn (a pending control, no places);
-// flow_leaders.js outPointOf() starts a control's leaders there.
+// Where a binding's last gate lets its own connections out (the out point of its Claim gate, else
+// of its Mode gate: a gate node's, 2.8), or null when it draws no gate of its own (a pending
+// control, no places, gates drawn once); flow_leaders.js outPointOf() starts a control's
+// connections there (contract 2.5). The Pause gate is a status drawing with no leaders (42 a):
+// the connections pass under it.
 function lastGateOut(b, layout) {
-    if (!b || b.pending || !b.gates || !b.gate_places)
+    var g = gateNode(b, "claim", layout) || gateNode(b, "mode", layout)
+    if (!g)
         return null
-    // The last of Mode, Claim and Pause the path draws itself (a place and a gate, as gatesOf).
-    var last = null
-    var order = ["mode", "claim", "pause"]
-    for (var i = 0; i < order.length; i++) {
-        if (b.gate_places[order[i]] && b.gates[order[i]])
-            last = b.gate_places[order[i]]
-    }
-    if (!last)
+    var o = Hit.outPoints(g, layout)[0]
+    return { name: "", label: "", numberShown: false, x: o.x, y: o.y }
+}
+
+// A path's own gate as a node (contract 2.1, 2.8): {id "<start>/<gate>", kind: "gate", gate,
+// start, x, y, w, h, size, binding, dim}, at chart_json's `gate_places` and drawn at its
+// `gate_sizes` (null: the box size); null when the path does not draw that gate itself. It has
+// an in point (left middle) and an out point "out" (right middle, flow_hit.js outPoints()): what
+// a gate leader's ends are on.
+function gateNode(b, kind, layout) {
+    if (!b || b.pending || !b.gates || !b.gate_places || !b.gates[kind] || !b.gate_places[kind])
         return null
-    return { name: "", label: "", numberShown: false, x: last.x + layout.box.w, y: last.y + layout.box.h / 2 }
+    var s = (b.gate_sizes && b.gate_sizes[kind]) || null
+    var pl = b.gate_places[kind]
+    return { id: b.start + "/" + kind, kind: "gate", gate: kind, start: b.start, x: pl.x, y: pl.y,
+             w: s && s.w > 0 ? s.w : layout.box.w, h: s && s.h > 0 ? s.h : layout.box.h, size: s,
+             binding: b, mode: b.mode, dim: dimOf(b) }
+}
+
+// The node a leader end's box id names: a drawn box or control box of `all` (nodes()), else a
+// control box's own Mode or Claim gate ("<start>/mode", "<start>/claim"); null for neither (a
+// gate drawn once has no node: its row lines draw that part, flow_central.js).
+function endNode(all, id, layout) {
+    if (all[id])
+        return all[id]
+    var m = /^(.*)\/(mode|claim)$/.exec(String(id))
+    if (!m || !all[m[1]] || all[m[1]].kind !== "start")
+        return null
+    return gateNode(all[m[1]].binding, m[2], layout)
 }
 
 // The rectangle round a line's points, at least one unit each way.
@@ -147,55 +170,53 @@ function _bounds(pts) {
     return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) }
 }
 
-// The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
-// "pause" | "folded", mode, text, state, names?, x, y, w, legX, joinable}] (16 S70-S72,
-// S75, S102). Only the gates chart_json gives a place in `gate_places` (the
-// ones the path does not pass once with other paths, 3.3): Mode, Claim, and
-// Pause while paused. `mode` is the binding's mode's name (chart_json's
-// `modes`): the Mode gate is titled by it. Folded, they are one
-// chip over the gates' columns, `names` listing them in order. `legX`: where
-// the short line into the gate starts, the right edge of the control's box or
-// of the gate before it, so every gate sits on a line whatever the first box's
-// place is. `joinable`: Make a Central Box can join it (chart_json's binding
-// `joinable`, 16 S70).
+// The gates of one binding as drawn: [{id, ids, origin, start, gate: "mode" | "claim" | "pause"
+// | "folded", mode, text, state, names?, x, y, w, h, chip, node, joinable, dim}] (16 S70-S72,
+// S75, S102). Only the gates chart_json gives a place in `gate_places` (the ones the path does
+// not pass once with other paths, 3.3): Mode, Claim, and Pause while paused, each at its drawn
+// size (`gate_sizes`). `mode` is the binding's mode's name (chart_json's `modes`): the Mode gate
+// is titled by it. No gate draws a leg: the gate leaders join them (flow_leaders.js, 2.8).
+// Below the chip zoom (`chips`) they fold into one chip over the gates' columns, `names`
+// listing them in order, only while chart_json's `gates_fold` says so (39 a: both gates at home,
+// unsized, not joined, both gate leaders whole); else each gate is its own chip (`chip`).
+// `node`: gateNode(), what a gate's points are on. `joinable`: Make a Central Box can join it
+// (chart_json's binding `joinable`, 16 S70).
 function gatesOf(b, mode, layout, chips) {
     if (b.pending || !b.gates || !b.gate_places)
         return []
-    var w = layout.box.w
-    var pl = b.gate_places
     var kinds = []
     var order = ["mode", "claim", "pause"]
     for (var i = 0; i < order.length; i++) {
-        if (pl[order[i]] && b.gates[order[i]])
+        if (b.gate_places[order[i]] && b.gates[order[i]])
             kinds.push(order[i])
     }
     if (!kinds.length)
         return []
-    var boxRight = b.place ? b.place.x + w : pl[kinds[0]].x
     // A gate is an item (D-16-MOVE-ANY): `id` "<start>/<gate>" selects and moves it, and its
     // saved place counts from its control's box (`origin`, the start's drawn place). The
     // Pause gate (16 S75) is drawn but is not an item: it has no id.
     var origin = b.place || { x: 0, y: 0 }
-    var items = kinds.filter(function(kind) { return kind !== "pause" })
-    if (chips) {
-        var first = pl[kinds[0]]
-        var last = pl[kinds[kinds.length - 1]]
+    var nodes = kinds.map(function(kind) { return gateNode(b, kind, layout) })
+    if (chips && b.gates_fold) {
+        var first = nodes[0]
+        var last = nodes[nodes.length - 1]
         // The folded chip is drawn selected when either gate is; it moves as its first gate.
-        var ids = items.map(function(kind) { return b.start + "/" + kind })
+        var ids = kinds.filter(function(kind) { return kind !== "pause" })
+                       .map(function(kind) { return b.start + "/" + kind })
         return [{ id: ids.length ? ids[0] : "", ids: ids, origin: origin, start: b.start, gate: "folded",
                   mode: mode, text: "", state: b.gates[kinds[0]].state, names: kinds,
-                  x: first.x, y: first.y, w: last.x + w - first.x, legX: boxRight, dim: dimOf(b) }]
+                  x: first.x, y: first.y, w: last.x + last.w - first.x, h: layout.box.h, chip: true,
+                  node: null, dim: dimOf(b) }]
     }
     var out = []
-    var legX = boxRight
     for (var k = 0; k < kinds.length; k++) {
         var g = b.gates[kinds[k]]
-        var own = kinds[k] === "pause" ? "" : b.start + "/" + kinds[k]
-        // `joinable`: Make a Central Box can join it (chart_json's binding `joinable`, 16 S70).
+        var n = nodes[k]
+        var own = kinds[k] === "pause" ? "" : n.id
         out.push({ id: own, ids: own ? [own] : [], origin: origin, start: b.start, gate: kinds[k], mode: mode,
-                   text: g.text, state: g.state, x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w, legX: legX,
+                   text: g.text, state: g.state, x: n.x, y: n.y, w: n.w, h: n.h, chip: !!chips,
+                   rows: (b.gate_rows && b.gate_rows[kinds[k]]) || 0, node: own ? n : null,
                    joinable: (b.joinable || []).indexOf(kinds[k]) >= 0, dim: dimOf(b) })
-        legX = pl[kinds[k]].x + w
     }
     return out
 }
@@ -250,7 +271,7 @@ function visible(chart, all, rect, layout, chips) {
     }
     var list = chart.bindings
     for (var j = 0; j < list.length; j++) {
-        var ps = Central.rowPieces(list[j], all[list[j].start], layout)
+        var ps = Central.rowPieces(list[j], all[list[j].start], layout, chart.central)
         var round = ps.length ? notPassed(central, list[j]) : []
         for (var pi = 0; pi < ps.length; pi++) {
             ps[pi].pts = Central.routeRound(ps[pi].pts, round)
@@ -262,7 +283,7 @@ function visible(chart, all, rect, layout, chips) {
         }
         var gs = gatesOf(list[j], modeName(chart, list[j].mode), layout, chips)
         for (var g = 0; g < gs.length; g++) {
-            if (Hit.intersects(rect, { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh })) {
+            if (Hit.intersects(rect, { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: gs[g].h || bh })) {
                 made.gates.push(gs[g])
                 keys.push("g" + j + "." + g)
             }
@@ -277,7 +298,8 @@ function visible(chart, all, rect, layout, chips) {
         var l = chart.leaders[k]
         var fb = _endBox(l.from)
         var tb = _endBox(l.to)
-        if ((fb && !all[fb]) || (tb && !all[tb]))
+        // A gate leader's ends are on the path's own gates (endNode()).
+        if ((fb && !endNode(all, fb, layout)) || (tb && !endNode(all, tb, layout)))
             continue
         if ((fb && seen[fb]) || (tb && seen[tb]) || Hit.intersects(rect, _leaderRoom(l, all, layout))) {
             made.leaders.push(l)
@@ -299,8 +321,9 @@ function _leaderRoom(l, all, layout) {
     var ends = [l.from, l.to]
     for (var i = 0; i < ends.length; i++) {
         var id = _endBox(ends[i])
-        if (id)
-            rects.push({ x: all[id].x, y: all[id].y, w: layout.box.w, h: layout.box.h })
+        var n = id ? endNode(all, id, layout) : null
+        if (n)
+            rects.push({ x: n.x, y: n.y, w: Values.widthOf(n, layout), h: layout.box.h })
         else if (ends[i])
             rects.push({ x: ends[i].x, y: ends[i].y, w: 1, h: 1 })
     }
@@ -375,6 +398,11 @@ function _hitAt(made, layout, zoom, wx, wy) {
     var into = Hit.inPointAt(made.nodes, wx, wy, layout, 8 / zoom)
     if (into)
         return { kind: "inpoint", node: into, x: wx, y: wy }
+    // A path's own Mode and Claim gates have an in point and an out point (2.8); a chip none.
+    var gp = Hit.gatePointAt(gateNodes(made.gates), wx, wy, layout, 8 / zoom)
+    if (gp)
+        return gp.into ? { kind: "inpoint", node: gp.node, x: wx, y: wy }
+                       : { kind: "point", node: gp.node, point: gp.point, x: wx, y: wy }
     var n = Hit.nodeAt(made.nodes, wx, wy, layout)
     if (n)
         return { kind: n.kind, node: n, x: wx, y: wy }
@@ -396,6 +424,17 @@ function _hitAt(made, layout, zoom, wx, wy) {
     if (chip)
         return { kind: "chip", chip: chip, x: wx, y: wy }
     return { kind: "chart", x: wx, y: wy }
+}
+
+// The gate nodes of made gates (gatesOf() `node`) that take points: a path's own Mode and Claim
+// gates drawn whole, not as chips.
+function gateNodes(gates) {
+    var out = []
+    for (var i = 0; i < (gates || []).length; i++) {
+        if (gates[i].node && !gates[i].chip)
+            out.push(gates[i].node)
+    }
+    return out
 }
 
 // The order number drawn on leader `l` (chart_json's): only when its point has

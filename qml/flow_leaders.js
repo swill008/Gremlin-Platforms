@@ -52,6 +52,9 @@ function freeOf(end) {
 // edge; a control's box lets them out of its last gate (each gate draws its own line in), or of
 // the last central gate its path passes (flow_central.js outOf()). null when it has none.
 function outPointOf(node, name, layout) {
+    // A gate's one out point (2.8).
+    if (node && node.kind === "gate")
+        return Hit.outPoints(node, layout)[0]
     var pts = Hit.outPoints(node, layout)
     var p = pts[0]
     for (var i = 0; i < pts.length; i++) {
@@ -67,12 +70,21 @@ function outPointOf(node, name, layout) {
     return o ? { x: o.x, y: o.y } : { x: p.x, y: p.y }
 }
 
+// A gate leader's output end (contract 2.1): into Mode it leaves the control's own out point
+// (the right edge of its box, not its last gate); into Claim the Mode gate's out point.
+function gateOutOf(node, layout) {
+    var pts = Hit.outPoints(node, layout)
+    return pts.length ? { x: pts[0].x, y: pts[0].y } : null
+}
+
 // The right-angle line from p to q (16 S68): level to the middle, upright, level; one straight
-// line when level already or when q is not right of p.
-function rightAngle(p, q) {
+// line when level already or when q is not right of p. `elbowX` (chart_json's `elbow_x`, 2.5):
+// the upright at that x instead of the middle, so a central box's leaders gather on its trunk
+// (G1), when it lies between p and q.
+function rightAngle(p, q, elbowX) {
     if (Math.abs(p.y - q.y) < 1 || q.x <= p.x)
         return [{ x: p.x, y: p.y }, { x: q.x, y: q.y }]
-    var mid = (p.x + q.x) / 2
+    var mid = elbowX !== undefined && elbowX !== null && elbowX > p.x && elbowX < q.x ? elbowX : (p.x + q.x) / 2
     return [{ x: p.x, y: p.y }, { x: mid, y: p.y }, { x: mid, y: q.y }, { x: q.x, y: q.y }]
 }
 
@@ -96,15 +108,16 @@ function pathOf(c, from, to, layout) {
     return c.loop_back ? loopRoute(p, q, from, to, layout) : rightAngle(p, q)
 }
 
-// The drawn points of segment k through `knots` ([output end, spines…, input end]).
-function segmentPoints(knots, k, shape) {
+// The drawn points of segment k through `knots` ([output end, spines…, input end]); `elbowX`
+// the trunk's x for a right-angle segment with no spines (rightAngle()).
+function segmentPoints(knots, k, shape, elbowX) {
     var p = knots[k]
     var q = knots[k + 1]
     if (shape === "straight")
         return [{ x: p.x, y: p.y }, { x: q.x, y: q.y }]
     if (shape === "curved")
         return _curve(knots, k)
-    return rightAngle(p, q)
+    return rightAngle(p, q, elbowX)
 }
 
 // A curved segment: the Device Mapping Editor's curve through the spines (rig_leaders.js
@@ -129,7 +142,7 @@ function _curve(knots, k) {
 
 // The segments from `a` through `spines` to `b`: [{shape, pts}], `first` the shape of segment 0
 // and each spine's `shape` the one of the segment leaving it.
-function segmentsOf(a, b, first, spines) {
+function segmentsOf(a, b, first, spines, elbowX) {
     var knots = [a]
     var shapes = [first || "right-angle"]
     for (var i = 0; i < spines.length; i++) {
@@ -139,7 +152,7 @@ function segmentsOf(a, b, first, spines) {
     knots.push(b)
     var out = []
     for (var k = 0; k + 1 < knots.length; k++)
-        out.push({ shape: shapes[k], pts: segmentPoints(knots, k, shapes[k]) })
+        out.push({ shape: shapes[k], pts: segmentPoints(knots, k, shapes[k], spines.length ? null : elbowX) })
     return out
 }
 
@@ -177,11 +190,12 @@ function _moved(node, place) {
 function lineOf(l, nodes, layout, place, round, drag) {
     var fromBox = boxOf(l.from)
     var toBox = boxOf(l.to)
-    var from = fromBox ? _moved(nodes[fromBox], place) : null
-    var to = toBox ? _moved(nodes[toBox], place) : null
+    // A gate leader's ends are on the path's own gates (flow_cull.js endNode(), 2.1).
+    var from = fromBox ? _moved(Cull.endNode(nodes, fromBox, layout), place) : null
+    var to = toBox ? _moved(Cull.endNode(nodes, toBox, layout), place) : null
     if ((fromBox && !from) || (toBox && !to))
         return null
-    var a = from ? outPointOf(from, l.from.point, layout) : freeOf(l.from)
+    var a = !from ? freeOf(l.from) : l.gate ? gateOutOf(from, layout) : outPointOf(from, l.from.point, layout)
     var b = to ? Hit.inPoint(to, layout) : freeOf(l.to)
     var spines = (l.spines || []).map(function(s) { return { x: s.x, y: s.y, shape: s.shape || "right-angle" } })
     var dragged = !!drag && drag.leader === l.id && drag.started
@@ -197,9 +211,9 @@ function lineOf(l, nodes, layout, place, round, drag) {
         return null
     var loopBack = !!l.loop_back && !spines.length && !!from && !!to && !(dragged && drag.kind === "end")
     var segs = loopBack ? [{ shape: "loop", pts: loopRoute(a, b, from, to, layout) }]
-                        : segmentsOf(a, b, l.first, spines)
+                        : segmentsOf(a, b, l.first, spines, l.elbow_x)
     // A control's line with no spines goes round the gates drawn once its path does not pass.
-    if (!loopBack && !spines.length && from && from.kind === "start" && segs[0].shape === "right-angle" && round)
+    if (!loopBack && !spines.length && from && from.kind === "start" && !l.gate && segs[0].shape === "right-angle" && round)
         segs[0] = { shape: "right-angle", pts: Central.routeRound(segs[0].pts, round(from.binding)) }
     return { id: l.id, l: l, a: a, b: b, spines: spines, segs: segs, pts: _joined(segs),
              loose: !!l.loose || !from || !to, faint: Cull.dimOf(l), loopBack: loopBack, fromBox: fromBox, toBox: toBox }
@@ -234,7 +248,7 @@ function previewOf(drag, nodes, layout) {
     var ring = drag.to ? drag.ring : null
     if (!drag.reverse)
         return rightAngle({ x: drag.x0, y: drag.y0 }, ring || at)
-    var into = nodes[drag.into]
+    var into = Cull.endNode(nodes, drag.into, layout)
     var q = into ? Hit.inPoint(into, layout) : { x: drag.x0, y: drag.y0 }
     return rightAngle(ring || at, q)
 }
@@ -292,13 +306,32 @@ function hitOver(base, lines, sel, zoom, wx, wy) {
     var h = handleAt(lines, sel, wx, wy, reach)
     if (h && h.kind === "leaderEnd" && h.attached)
         return h
-    if (base.kind === "point" || base.kind === "inpoint")
+    if (base.kind === "point")
+        return gateLeaderEndAt(base, lines, wx, wy) || base
+    if (base.kind === "inpoint")
         return base
     if (h)
         return h
     if (base.kind !== "chart")
         return base
     return lineAt(lines, wx, wy, LINE_PX / zoom) || base
+}
+
+// A press on a control's out point while its Mode leader is whole takes that leader's output end
+// (36 a), and on a Mode gate's out point its Claim leader's (2.6): the leaderEnd hit for it, or
+// null (no such leader drawn, or its output end is free: the press draws a new one).
+function gateLeaderEndAt(base, lines, wx, wy) {
+    var n = base.node
+    if (!n || (n.kind !== "start" && !(n.kind === "gate" && n.gate === "mode")))
+        return null
+    var id = n.kind === "start" ? n.id + "/into-mode" : n.start + "/into-claim"
+    for (var i = 0; i < lines.length; i++) {
+        var m = lines[i]
+        if (m.id === id && m.fromBox === n.id && !m.faint)
+            return { kind: "leaderEnd", leader: m.id, end: "output", attached: true,
+                     other: { box: m.toBox, point: "" }, x: wx, y: wy }
+    }
+    return null
 }
 
 // The leader a hit is on ("" for none): what hover highlights (L15).

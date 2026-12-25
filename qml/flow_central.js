@@ -30,8 +30,8 @@ function gatesOf(central, layout, chips) {
         d.index = i
         d.x = g.place.x
         d.y = g.place.y
-        d.w = g.size ? g.size.w : layout.box.w
-        d.h = g.size.h
+        d.w = g.size && g.size.w > 0 ? g.size.w : layout.box.w
+        d.h = g.size && g.size.h > 0 ? g.size.h : layout.box.h
         d.rows = g.rows || []
         d.chip = !!chips
         out.push(d)
@@ -52,19 +52,23 @@ function outOf(binding) {
     return t.length ? t[t.length - 1].right : null
 }
 
-// The two-bend line of the canvas, from p to q.
-function line(p, q) {
+// The two-bend line of the canvas, from p to q; its upright at `elbowX` (a central box's trunk,
+// G1) when that lies between them, else in the middle.
+function line(p, q, elbowX) {
     if (Math.abs(p.y - q.y) < 1 || q.x <= p.x)
         return [{ x: p.x, y: p.y }, { x: q.x, y: q.y }]
-    var mid = (p.x + q.x) / 2
+    var mid = elbowX !== undefined && elbowX !== null && elbowX > p.x && elbowX < q.x ? elbowX : (p.x + q.x) / 2
     return [{ x: p.x, y: p.y }, { x: mid, y: p.y }, { x: mid, y: q.y }, { x: q.x, y: q.y }]
 }
 
 // Pieces 1-2 of one path: [{start, index, prev, next, pts}]. `prev` is the kind
 // of the gate the piece leaves ("" for the control's box), `next` the kind of
 // the gate it enters; the light of a piece is its `prev`'s (the box's own when
-// ""), as the path lights green up to the gate that held it (2.6).
-function rowPieces(binding, startNode, layout) {
+// ""), as the path lights green up to the gate that held it (2.6). `central` chart_json's list:
+// the piece into the first gate drawn once turns on that gate's left trunk (`trunk.left`, G1),
+// and a piece into a gate whose row says the path is cut there (row `cut`, 2.5) is `cut`: drawn
+// dashed, as a loose leader.
+function rowPieces(binding, startNode, layout, central) {
     var t = throughOf(binding)
     if (!t.length || !startNode)
         return []
@@ -74,13 +78,26 @@ function rowPieces(binding, startNode, layout) {
     var out = []
     for (var i = 0; i < t.length; i++) {
         var from = i === 0 ? outs[0] : t[i - 1].right
+        var g = (central || [])[t[i].gate] || null
+        var trunk = i === 0 && g && g.trunk ? g.trunk.left : null
         out.push({ start: binding.start, index: i, prev: i === 0 ? "" : t[i - 1].kind, next: t[i].kind,
-                   pts: line(from, t[i].left) })
+                   cut: cutInto(g, binding.start, t[i].kind), pts: line(from, t[i].left, trunk) })
     }
     return out
 }
 
 // The rectangle of a gate, {x, y, w, h}.
+// Whether path `start`'s leader into central box `g` (of kind `kind`) is cut: its row there says
+// so (chart_json's row `cut`, 2.5).
+function cutInto(g, start, kind) {
+    var rows = (g && g.rows) || []
+    for (var i = 0; i < rows.length; i++) {
+        if (rows[i].start === start && rows[i].cut === kind)
+            return true
+    }
+    return false
+}
+
 function rectOf(g) {
     return { x: g.x, y: g.y, w: g.w, h: g.h }
 }

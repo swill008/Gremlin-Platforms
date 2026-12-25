@@ -13,8 +13,10 @@ import "flow_values.js" as Values
 // start, or a picked control with no binding yet, 16 S63) or an action box.
 // Drawn like the Device Mapping Editor's chips: dark, fully rounded, a light
 // outline, the name on top and the settings line under it; below 60% zoom a
-// chip with the title only, inside the same footprint, its words kept readable
-// on screen (16 S102). Green, red and blue only for state: lit, stopped,
+// chip with chart_json's `chip` words (a control's full name, a box's kind and
+// key detail, 47 a) on one line, never cut, readable on screen (16 S102): the
+// chip keeps the box's left edge and middle and is just wide enough for them.
+// A box is drawn at chart_json's `size` (the width the person gave it, 16 S96). Green, red and blue only for state: lit, stopped,
 // selected (16 S68, S107, S109); a lit control's box and a lit output box are
 // solid bright green with dark text, so the two ends of the path stand out,
 // and a lit box between them is green (D-16-LIGHTS-PER-CONTROL). The words
@@ -107,7 +109,11 @@ Item {
         return pts
     }
 
-    width: layout ? layout.box.w : 0
+    // The words a chip shows (47 a): chart_json's `chip`, else the title.
+    readonly property string chipText: !node ? "" : isBox ? (node.box.chip || title)
+                                      : (node.binding.chip || title)
+
+    width: layout && node ? Values.widthOf(node, layout) : 0
     height: bodyHeight
 
     FontMetrics {
@@ -148,7 +154,10 @@ Item {
         id: _body
         objectName: "flowBoxBody"
         x: 0
-        width: parent.width
+        // A chip is just wide enough for its words (laid out once, drawn at 1/zoom: a zoom step
+        // changes this figure only); it may be wider or narrower than the box (47 a).
+        readonly property real chipPad: Math.max(8 / Math.max(0.01, _box.zoom), radius * 0.6)
+        width: _box.chip ? _chipTitle.implicitWidth / Math.max(0.01, _box.zoom) + 2 * chipPad : parent.width
         height: parent.height
         y: 0
         radius: Math.min(height, layout ? layout.box.h : height) / 2
@@ -188,33 +197,25 @@ Item {
         elide: Text.ElideRight
     }
 
-    // A chip's title (16 S102): 10 px on screen at any zoom, on two lines when it needs them
-    // and the box is two lines tall on screen. Its font size never changes (L20): while it is a
-    // chip, its own scale undoes the zoom and it keeps the width its words need, in the middle
-    // of the box, so a zoom step lays it out again only while its words are cut short ("…").
+    // A chip's words (16 S102, 47 a): chart_json's `chip`, one line at 10 px on screen at any
+    // zoom, never cut. Its font size and width never change (L20): its own scale undoes the zoom,
+    // from the box's left edge (the chip's padding), in the middle of the box.
     Text {
         id: _chipTitle
         renderType: Text.QtRendering
         objectName: "flowBoxChipTitle"
         visible: _box.chip
         readonly property real unzoom: _box.chip ? Math.max(0.01, _box.zoom) : 1
-        x: _title.x + (_title.width - width / unzoom) / 2
-        y: (parent.height - height / unzoom) / 2
-        width: Math.min(Math.ceil(_chipLine.advanceWidth(text)) + 1, _title.width * unzoom)
+        x: _body.chipPad
+        y: (parent.height - implicitHeight / unzoom) / 2
         scale: 1 / unzoom
         transformOrigin: Item.TopLeft
-        text: _box.chip ? _box.title : ""
+        text: _box.chip ? _box.chipText : ""
         color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
         font.pixelSize: 10
-        wrapMode: Text.Wrap
-        maximumLineCount: parent.height * unzoom >= 2 * _chipLine.height ? 2 : 1
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
-        FontMetrics {
-            id: _chipLine
-            font: _chipTitle.font
-        }
+        wrapMode: Text.NoWrap
+        maximumLineCount: 1
     }
 
     Text {
@@ -227,7 +228,7 @@ Item {
         width: _title.width
         y: _title.y + _title.height + 2
         // Two rows when it passes the edge (16 S371, L24 a); the second ends in "…" if it needs more.
-        readonly property int rows: _box.layout ? Values.textRows(_box.line, _box.layout, _box._measure) : 1
+        readonly property int rows: _box.layout ? Values.textRows(_box.line, Values.layoutFor(_box.node, _box.layout), _box._measure) : 1
         height: Sizes.rowH(_box.layout) + (rows - 1) * Sizes.step(_box.layout)
         text: _box.line
         color: _box.bright ? Style.okBrightText : Style.fgSoft
@@ -286,7 +287,7 @@ Item {
     Rectangle {
         visible: _box.isBox
         width: 8; height: 8; radius: 4
-        x: -4; y: (layout ? layout.box.h : parent.height) / 2 - 4
+        x: -4; y: (layout && node ? Values.pointsHeight(node, layout) : parent.height) / 2 - 4
         color: Style.fgMuted
         border.color: Style.lineStrong
     }

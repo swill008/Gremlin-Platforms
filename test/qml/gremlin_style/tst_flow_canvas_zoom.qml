@@ -82,7 +82,8 @@ TestCase {
                  place: { x: 24, y: top },
                  gates: { mode: { text: "active", state: "active" },
                           claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
-                 gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
+                 gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } },
+                 gates_fold: true }
     }
 
     // 130 rows of Default and one of Combat (which inherits from Default: its inherited chip).

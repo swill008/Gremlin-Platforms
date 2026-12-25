@@ -9,20 +9,26 @@ import "flow_text.js" as Sizes
 
 // One gate on a path (16 S70-S72, S75, S102): read-only and drawn dashed, the
 // Mode gate, then the Claim gate, then (while the profile is paused) the Pause
-// gate after the control's box; below 60% zoom they fold into one dashed chip,
-// "Mode · Claim · Pause" (the gates the path has). Each gate is titled like a
-// box: "Mode: <name>" (the path's mode), "Claim" or "Pause" on top, and its line
+// gate after the control's box. No leg: the gate leaders join a control to its
+// gates (flow_leaders.js, contract 2.8). Below 60% zoom each gate is a chip with
+// its title, or the path's gates fold into one chip, "Mode · Claim · Pause",
+// while chart_json's `gates_fold` says so (39 a). A chip's words are one line at
+// 10 px on screen, never cut, laid out once (L20); the chip keeps the gate's left
+// edge and is just wide enough for them (47 a). Each gate is titled like a box:
+// "Mode: <name>" (the path's mode), "Claim" or "Pause" on top, and its line
 // under it, chart_json's (`gates`: "active", "claimed: T.16000M", "paused";
-// contract 3.14). The note is lights_json's ("not run: …", 16 S109), under the
-// gate that held the path: one line in the band under the row that flow_cull.js
-// keeps for live words (NOTE_TOP, NOTE_H), as long as its words (never cut). A gate that several paths pass is drawn once by
-// FlowCentralGate.qml instead; this one is a path's own.
+// contract 3.14), wrapped to the gate's drawn width on up to two rows (L24, 16
+// S371). The note is lights_json's ("not run: …", 16 S109), under the gate that
+// held the path: one line in the band under the row that flow_cull.js keeps for
+// live words (NOTE_TOP, NOTE_H), as long as its words (never cut). A gate that
+// several paths pass is drawn once by FlowCentralGate.qml instead; this one is a
+// path's own.
 Item {
     id: _gate
     objectName: "flowGate:" + (gate ? gate.start + "/" + gate.gate : "")
 
-    // flow_cull.js gatesOf(): {start, gate, mode, text, state, names?, x, y, w,
-    // legX}.
+    // flow_cull.js gatesOf(): {start, gate, mode, text, state, names?, x, y, w, h,
+    // chip}.
     property var gate: null
     property var layout: null
     property bool lit: false
@@ -36,43 +42,35 @@ Item {
     property var window: undefined
 
     readonly property bool folded: !!gate && gate.gate === "folded"
+    // Drawn as a chip (below 60%): the folded chip, or one gate's own.
+    readonly property bool asChip: !!gate && (folded || !!gate.chip)
     readonly property string title: !gate || folded ? ""
                                    : gate.gate === "mode" ? qsTr("Mode: %1").arg(gate.mode || "")
                                    : gate.gate === "pause" ? qsTr("Pause") : qsTr("Claim")
-    // The folded chip names the gates the path has, in their order.
+    // The folded chip names the gates the path has, in their order; a gate's own chip its title.
     readonly property string shownText: folded ? (gate.names || []).map(function(n) {
         return n === "claim" ? qsTr("Claim") : n === "pause" ? qsTr("Pause") : qsTr("Mode")
-    }).join(" · ") : (gate ? gate.text : "")
+    }).join(" · ") : asChip ? title : (gate ? gate.text : "")
     readonly property bool _muted: !!gate && gate.state === "not active"
-    // How far below the row's top FlowItems.qml draws this gate: a folded chip sits
-    // in the middle of the two gates' row.
-    readonly property real rowOffset: folded && layout ? layout.box.h * 0.2 : 0
+    // How far below the row's top FlowItems.qml draws this gate: a chip sits in the
+    // middle of the row.
+    readonly property real rowOffset: asChip && layout ? layout.box.h * 0.2 : 0
+    // A chip's padding each side, chart units: 8 px on screen.
+    readonly property real _chipPad: 8 / Math.max(0.01, zoom)
     // The row's band under the boxes, in this gate's places.
     readonly property real _bandTop: layout ? layout.box.h - rowOffset : 0
     // How wide the live words are drawn (0: none), chart units from the gate's
     // left edge: flow_cull.js keeps a found frame and a loop clear of them.
     readonly property real wordsWidth: note !== "" ? _noteText.x + _noteText.contentWidth : 0
 
-    width: gate ? gate.w : 0
-    // Placed by FlowItems.qml; a folded chip sits in the middle of the two gates' row.
-    height: layout ? (folded ? layout.box.h * 0.6 : layout.box.h) : 0
+    // A chip is just wide enough for its words (laid out once at 10 px, drawn at 1/zoom: a zoom
+    // step changes this figure only); a gate its drawn width.
+    width: !gate ? 0 : asChip ? _text.implicitWidth / Math.max(0.01, zoom) + 2 * _chipPad : gate.w
+    // Placed by FlowItems.qml; a chip sits in the middle of the row; a gate is its drawn height.
+    height: !layout ? 0 : asChip ? layout.box.h * 0.6 : (gate && gate.h ? gate.h : layout.box.h)
 
     function _inView(dy, h) {
         return window === undefined || Cull.meets(window, { x: x, y: y + dy, w: width, h: h })
-    }
-
-    // The short line into the gate from the control's box or the gate before
-    // it (flow_cull.js gatesOf() `legX`), so the gate is on a line whatever
-    // the first box's place is (16 S68, S70, S71). Under the frame, as a
-    // connection passes under it.
-    Rectangle {
-        objectName: "flowGateLeg"
-        visible: !!_gate.gate && _gate.gate.legX !== undefined && _gate.gate.legX < _gate.gate.x
-        x: !!_gate.gate && _gate.gate.legX !== undefined ? _gate.gate.legX - _gate.gate.x : 0
-        width: -x
-        height: Cull.LINE_W * 0.75
-        y: _gate.height / 2 - height / 2
-        color: _gate.lit ? Style.okBright : Style.fgSoft
     }
 
     Shape {
@@ -96,15 +94,18 @@ Item {
         }
     }
 
-    // The title on top, as a box's name (16 S67, S70, S71).
+    // The title on top, as a box's name (16 S67, S70, S71): one line.
     Text {
         renderType: Text.QtRendering
         id: _title
         objectName: "flowGateTitle"
-        visible: !_gate.folded
+        visible: !_gate.asChip
         x: 10
-        width: parent.width - 20
-        y: parent.height * 0.18
+        // No room while a chip: a chip's width follows the zoom, the hidden title is not laid
+        // out again for it (L20).
+        width: _gate.asChip ? 0 : parent.width - 20
+        // Where it always was on a gate of the box's height; a taller gate keeps it there.
+        y: (_gate.layout ? _gate.layout.box.h : parent.height) * 0.18
         text: _gate.title
         color: _gate._muted ? Style.fgSoft : Style.fgStrong
         font.bold: true
@@ -112,35 +113,29 @@ Item {
         elide: Text.ElideRight
     }
 
-    // The gate's line under the title, smaller only to fit; the folded chip's
-    // words alone, about 10 px on screen at any zoom (16 S102), smaller only to fit the
-    // chip (down to 6 px). A gate is made folded or not (flow_cull.js gatesOf()) and stays
-    // so. Folded, the words are laid out once at 10 px and their own scale draws them on
-    // screen (L20): a zoom step changes the scale and the place only, and lays them out again
-    // only while they don't fit the chip even at 6 px (then they end in "…").
+    // The gate's line under the title at the Small Notes size, wrapped to the gate's drawn
+    // width on up to two rows (L24, 16 S371; a longer one ends in "…"); a chip's words alone,
+    // one line at 10 px laid out once, drawn at 1/zoom (L20), never cut (47 a).
     Text {
+        id: _text
         renderType: Text.QtRendering
         objectName: "flowGateText"
-        readonly property real unzoom: _gate.folded ? Math.max(0.01, _gate.zoom) : 1
-        // Folded: the chip's room on screen, and the share of 10 px the words are drawn at.
-        readonly property real roomW: (parent.width - 8) * unzoom
-        readonly property real fit: !_gate.folded ? 1
-            : Math.max(0.6, Math.min(1, roomW / Math.max(1, implicitWidth),
-                                     parent.height * unzoom / Math.max(1, implicitHeight)))
-        x: _gate.folded ? 4 + (parent.width - 8 - width * scale) / 2 : _title.x
-        width: !_gate.folded ? parent.width - 2 * x : implicitWidth * fit <= roomW ? implicitWidth : roomW / fit
-        y: _gate.folded ? (parent.height - height * scale) / 2 : _title.y + _title.height + 2
-        // A small note ("claimed: ..."): the Small Notes size (G10; 11 at the default).
-        height: _gate.folded ? implicitHeight : Math.ceil(Sizes.px(_gate.layout, "note", 16))
-        scale: fit / unzoom
+        readonly property real unzoom: _gate.asChip ? Math.max(0.01, _gate.zoom) : 1
+        x: _gate.asChip ? _gate._chipPad : _title.x
+        width: _gate.asChip ? implicitWidth : parent.width - 2 * x
+        y: _gate.asChip ? (parent.height - implicitHeight / unzoom) / 2 : _title.y + _title.height + 2
+        // One row keeps today's row height, its words in the middle of it.
+        height: _gate.asChip ? implicitHeight : Math.max(implicitHeight, Math.ceil(Sizes.px(_gate.layout, "note", 16)))
+        scale: 1 / unzoom
         transformOrigin: Item.TopLeft
         text: _gate.shownText
-        color: _gate._muted ? Style.fgMuted : _gate.folded ? Style.fg : Style.fgSoft
-        font.pixelSize: _gate.folded ? 10 : Sizes.px(_gate.layout, "note", 11)
-        fontSizeMode: _gate.folded ? Text.FixedSize : Text.HorizontalFit
-        minimumPixelSize: 9
-        verticalAlignment: _gate.folded ? Text.AlignTop : Text.AlignVCenter
-        elide: Text.ElideRight
+        color: _gate._muted ? Style.fgMuted : _gate.asChip ? Style.fg : Style.fgSoft
+        // A small note ("claimed: ..."): the Small Notes size (G10; 11 at the default).
+        font.pixelSize: _gate.asChip ? 10 : Sizes.px(_gate.layout, "note", 11)
+        wrapMode: _gate.asChip ? Text.NoWrap : Text.Wrap
+        maximumLineCount: _gate.asChip ? 1 : 2
+        verticalAlignment: _gate.asChip ? Text.AlignTop : Text.AlignVCenter
+        elide: _gate.asChip ? Text.ElideNone : Text.ElideRight
     }
 
     // Why the binding didn't run (16 S109): one line in the row's band.

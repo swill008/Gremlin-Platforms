@@ -100,7 +100,9 @@ TestCase {
                  gates: { mode: { text: m === 0 ? "active" : "not active",
                                   state: m === 0 ? "active" : "not active" },
                           claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
-                 gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
+                 gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } },
+                 // Both gates at home and both gate leaders whole: they fold below 60% (39 a).
+                 gates_fold: true }
     }
 
     // Mode Default with `n0` bindings (Button 1..n0), each a control, two gates
