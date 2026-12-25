@@ -37,7 +37,8 @@ function topics() {
             + "<ul>"
             + "<li>There is one Action Library window. Opening it again raises it.</li>"
             + "<li>The window keeps its size and place, and it stays open while you work elsewhere.</li>"
-            + "<li>The Binding Flow Editor's docked list shows the same items. The window adds the details and the item menu.</li>"
+            + "<li>The Binding Flow Editor's docked list shows the same items, and its item menu has one more row, <b>Use in Flow Editor</b>. The window adds the details.</li>"
+            + "<li>To use an item, go to the docked list. Drag the row onto the chart or onto a control's box, or right-click it and choose <b>Use in Flow Editor</b>. The window has no <b>Use in Flow Editor</b> button.</li>"
             + "</ul>",
             ["action-library-window", "action-library-find"]),
         t("action-library-window", window_, "What the window shows",
@@ -108,7 +109,7 @@ function topics() {
             + "</ol>"
             + "<h4>Good to know</h4>"
             + "<ul>"
-            + "<li>A built-in flow only offers <b>Duplicate to Mine</b> and <b>Export Flow…</b>. It is part of the program, so it has no file and can't change.</li>"
+            + "<li>In the window, a built-in flow only offers <b>Duplicate to Mine</b> and <b>Export Flow…</b>. The editor's docked list also offers <b>Use in Flow Editor</b>. A built-in flow is part of the program, so it has no file and can't change.</li>"
             + "<li>A plain action is part of the program too, so the window has nothing to change on it.</li>"
             + "<li><b>Delete…</b> can't be undone, and it adds nothing to the History.</li>"
             + "<li>You can do all of this while a profile is running.</li>"
