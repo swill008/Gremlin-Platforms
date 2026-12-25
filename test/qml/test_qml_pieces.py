@@ -53,7 +53,7 @@ _AT_LEAST = {
     "gremlin_style/tst_float_spin_box_format.qml": 4,
     "gremlin_style/tst_flow_canvas.qml": 58,
     "gremlin_style/tst_flow_central_gates.qml": 13,
-    "gremlin_style/tst_flow_central_optin.qml": 5,
+    "gremlin_style/tst_flow_central_optin.qml": 7,
     "gremlin_style/tst_flow_connection_value.qml": 3,
     "gremlin_style/tst_flow_insert_before.qml": 7,
     "gremlin_style/tst_flow_library_panel.qml": 19,

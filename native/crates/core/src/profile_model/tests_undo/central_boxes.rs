@@ -131,3 +131,33 @@ fn a_mode_rename_takes_its_central_boxes_along_and_its_undo_still_plays() {
     assert_eq!(m.binding_redo(), MODEL);
     assert_eq!(m.joined_gates()[0].mode, "Fight");
 }
+
+/// 16 S72 (question 37 a: "a move of the selection moves it"): `move_boxes` takes a central box
+/// by its item id `central/<id>` with the other items, as one step, while the profile runs
+/// (layout only), and Undo puts both back; an id no central box has changes nothing. Fails on
+/// a7e14ab94: `central/j1` was a box's id there, so the box moved and the central box stayed.
+#[test]
+fn a_central_box_moves_with_the_selection_in_one_step() {
+    let mut m = model();
+    add(&mut m, a_box("k1"));
+    let at = Place { x: 200, y: -14 };
+    m.join_gate("Default", GateKind::Mode, None, at).unwrap();
+    let running = lock_of(&mut m);
+    running.store(true, Ordering::SeqCst);
+    let (box_to, central_to) = (Place { x: 40, y: 60 }, Place { x: 240, y: 26 });
+    let central = crate::flow::central_id("j1");
+    m.record_step(StepPlace::FlowEditor, StepKind::Move, "Move 2 boxes", |m| {
+        m.move_boxes(&[("k1", box_to), (central.as_str(), central_to)])
+    })
+    .unwrap();
+    assert_eq!(m.joined_gates()[0].place, Some(central_to));
+    assert_eq!(crate::flow::place_of(&m.doc.library[0]), Some(box_to));
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Move 2 boxes"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.joined_gates()[0].place, Some(at));
+    assert_eq!(crate::flow::place_of(&m.doc.library[0]), None);
+    let edits = m.edits;
+    m.move_boxes(&[("central/nope", central_to)]).unwrap();
+    assert_eq!(m.edits, edits);
+    assert_eq!(m.joined_gates()[0].place, Some(at));
+}

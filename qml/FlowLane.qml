@@ -121,9 +121,11 @@ Item {
                 delegate: FlowCentralGate {
                     required property var modelData
                     gate: modelData
-                    // A central box being moved is drawn where the pointer takes it (16 S70).
-                    readonly property var place: FlowDrag.movedPlace(_lane.canvas.drag, "central:" + modelData.id,
-                                                                     modelData.x, modelData.y)
+                    // A central box is an item (16 S72, question 37 a): selected and moved as a
+                    // box is, by its id "central/<id>"; its Pause box follows its Claim box.
+                    readonly property string itemId: "central/" + modelData.id
+                    readonly property var place: _lane.canvas.movedPlace(itemId, modelData.x, modelData.y)
+                    selected: modelData.kind !== "pause" && _lane.canvas.isBoxSelected(itemId)
                     x: place.x
                     y: place.y
                     laneIndex: _lane.index

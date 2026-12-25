@@ -422,8 +422,9 @@ impl ProfileModel {
     }
 
     /// Gives the chart's items their places (a drag let go, Tidy, Align, Distribute: 16 S96;
-    /// D-16-MOVE-ANY): boxes, starts, free control boxes and a lane's inherited chip (by
-    /// [`flow::chip_id`]), each a point on the chart's world plane (D-16-WORLD-CANVAS), and a
+    /// D-16-MOVE-ANY): boxes, starts, free control boxes, a lane's inherited chip (by
+    /// [`flow::chip_id`]) and a central box (by [`flow::central_id`], its `<central-box x y>`,
+    /// 16 S72), each a point on the chart's world plane (D-16-WORLD-CANVAS), and a
     /// start's gates (by [`flow::gate_id`]), saved from the start's place. A gate put back at its
     /// home ([`flow_layout::gate_home`]) keeps no place, so the file holds only the gates that
     /// were moved. It works while the profile is running (04 S49): a place is not part of what
@@ -468,6 +469,9 @@ impl ProfileModel {
                         changed |= lanes.get(mode) != Some(place);
                         lanes.insert(mode.to_owned(), *place);
                     }
+                }
+                Item::Central { id } => {
+                    changed |= flow_layout::joined::set_joined_place(&mut self.doc, id, *place);
                 }
             }
         }

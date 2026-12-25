@@ -5,18 +5,24 @@
 // Right-clicking the central box offers Split into Gates"): the right-click
 // contexts (flow_drag.js menuContext), the menu rows and their ids
 // (FlowCanvasMenu.qml), a path's own gate's `joinable` (flow_cull.js gatesOf),
-// and a central box's move, which takes the editor's own move rules
-// (flow_drag.js startMove / moveTo / finishMove: the same start distance and
-// rounding; its drawn place is its world point, D-16-WORLD-CANVAS) and never
-// selects or hands over.
+// and a central box selected and moved like any box (16 S72; the user,
+// 2026-12-24: "approved as recommended", question 37 a): a press selects
+// "central/<id>" and moves it with the selection by the editor's own move
+// rules (flow_drag.js startMove / moveTo / finishMove: the same start distance
+// and rounding; its drawn place is its world point, D-16-WORLD-CANVAS), the
+// frame is drawn in the selection colour, and Delete of central boxes alone
+// runs while the profile runs (flow_actions.js canDelete).
 // Every case fails on the code before this change: menuContext gave no
-// context for a gate or a central box, gatesOf had no `joinable`, and a press
-// on a central box started no move.
+// context for a gate or a central box, gatesOf had no `joinable`, a press on a
+// central box selected nothing and sent central.move, FlowCentralGate had no
+// `selected`, and Delete was greyed whenever the profile ran.
 import QtQuick
 import QtTest
+import Gremlin.Style
 import "../../../qml"
 import "../../../qml/flow_cull.js" as Cull
 import "../../../qml/flow_drag.js" as FlowDrag
+import "../../../qml/flow_actions.js" as FlowActions
 
 TestCase {
     id: testCase
@@ -117,26 +123,81 @@ TestCase {
         fakeCanvas.editor.running = false
     }
 
-    function test_a_central_box_moves_like_a_box_and_sends_its_world_point() {
+    // A selection as flow_select.js parse() reads selection_json.
+    function sel(ids) {
+        var boxes = {}
+        for (var i = 0; i < ids.length; i++)
+            boxes[ids[i]] = true
+        return { boxIds: ids, boxes: boxes, connectionIds: [], connections: {} }
+    }
+
+    function test_a_central_box_is_selected_and_moved_like_a_box() {
         var c = central("mode")
-        var p = FlowDrag.press({ kind: "central", gate: c }, false, { boxIds: [] }, [], false, 300, 200, 1)
-        compare(p.call, null, "a press selects nothing")
+        var p = FlowDrag.press({ kind: "central", gate: c }, false, sel([]), [], false, 300, 200, 1)
+        compare(p.call, { id: "select.box", args: { box: "central/j1", add: false } }, "a press selects it")
         compare(p.drag.kind, "move")
-        compare(p.drag.ids, ["central:j1"])
-        // Under the start distance it is a click: nothing runs, nothing is selected.
-        var small = FlowDrag.moveTo(p.drag, 302, 201)
-        verify(!small.started)
-        compare(FlowDrag.release(small, "", false, 3, null, null), null)
-        var moved = FlowDrag.moveTo(p.drag, 340.4, 219.6)
+        compare(p.drag.ids, ["central/j1"])
+        // Ctrl+press waits for the release, which adds it (a click).
+        var ctrl = FlowDrag.press({ kind: "central", gate: c }, false, sel(["s1"]), [], true, 300, 200, 1)
+        compare(ctrl.call, null)
+        var click = FlowDrag.moveTo(ctrl.drag, 302, 201)
+        verify(!click.started)
+        compare(FlowDrag.release(click, "j1", true, 1, null, null),
+                { id: "select.box", args: { box: "central/j1", add: true } })
+        // Selected with a box, a press moves both and selects nothing new.
+        var held = FlowDrag.press({ kind: "central", gate: c }, false, sel(["central/j1", "s1"]), [], false,
+                                  300, 200, 1)
+        compare(held.call, null)
+        compare(held.drag.ids, ["central/j1", "s1"])
+        var moved = FlowDrag.moveTo(held.drag, 340.4, 219.6)
         verify(moved.started)
-        compare(FlowDrag.movedPlace(moved, "central:j1", c.x, c.y), { x: c.x + 40.4, y: c.y + 19.6 })
-        compare(FlowDrag.movedPlace(moved, "s1", 24, 40), { x: 24, y: 40 }, "no box moves with it")
-        verify(!FlowDrag.handsOver(moved, 2, true), "a central box never hands the selection over")
-        var call = FlowDrag.release(moved, "", false, 2, null, null)
-        compare(call.id, "central.move")
-        compare(call.args, { central: "j1", x: 224 + 40, y: 132 + 20 })
+        compare(FlowDrag.movedPlace(moved, "central/j1", c.x, c.y), { x: c.x + 40.4, y: c.y + 19.6 })
+        compare(FlowDrag.movedPlace(moved, "s1", 24, 40), { x: 24 + 40.4, y: 40 + 19.6 }, "the box moves with it")
+        verify(FlowDrag.handsOver(moved, 2, true), "off the chart the selection is handed over, as a box's")
+        var call = FlowDrag.release(moved, "j1", false, 2, null, null)
+        compare(call.id, "box.move")
+        compare(call.args, { box: "central/j1", x: 224 + 40, y: 132 + 20 })
         // A Pause central box doesn't move: it follows its Claim box.
-        var pause = FlowDrag.press({ kind: "central", gate: central("pause") }, false, { boxIds: [] }, [], false, 0, 0, 1)
+        var pause = FlowDrag.press({ kind: "central", gate: central("pause") }, false, sel([]), [], false, 0, 0, 1)
         compare(pause.drag.kind, "")
+        compare(pause.call, null)
+    }
+
+    Component {
+        id: gateComponent
+        FlowCentralGate {}
+    }
+
+    function test_a_selected_central_box_is_drawn_in_the_selection_colour() {
+        var c = central("mode")
+        c.title = "Mode: Default"
+        var g = createTemporaryObject(gateComponent, testCase, { gate: c })
+        verify(g !== null)
+        var frame = null
+        for (var i = 0; i < g.children.length; i++)
+            if (g.children[i].objectName === "flowCentralFrame")
+                frame = g.children[i]
+        verify(frame !== null)
+        var path = null
+        for (var d = 0; d < frame.data.length; d++)
+            if (frame.data[d].strokeColor !== undefined)
+                path = frame.data[d]
+        verify(path !== null)
+        compare(path.strokeWidth, 1)
+        verify(Qt.colorEqual(path.strokeColor, Style.lineStrong))
+        g.selected = true
+        compare(path.strokeWidth, 2)
+        verify(Qt.colorEqual(path.strokeColor, Style.accent))
+    }
+
+    function test_delete_of_central_boxes_alone_runs_while_the_profile_runs() {
+        function win(running, boxes) {
+            return { editor: { running: running, selectionJson: JSON.stringify({ boxes: boxes, connections: [] }) } }
+        }
+        verify(FlowActions.canDelete(win(true, ["central/j1"])))
+        verify(FlowActions.canDelete(win(true, ["central/j1", "central/j2"])))
+        verify(!FlowActions.canDelete(win(true, ["central/j1", "k1"])), "a box is not layout")
+        verify(FlowActions.canDelete(win(false, ["central/j1", "k1"])))
+        verify(!FlowActions.canDelete(win(true, [])))
     }
 }
