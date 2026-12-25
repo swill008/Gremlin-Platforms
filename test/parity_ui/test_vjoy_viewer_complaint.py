@@ -45,7 +45,7 @@ from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import window_tools as wt
 from . import wtools
-from .harness import Item, Ui, exit_program, named, texts
+from .harness import Item, Ui, exit_program, named, need, texts
 
 # His exports, kept for this test on the user's word (2026-12-20); never committed.
 TMP = Path("E:/RustBuild/testdata/vjoy-complaint-2026-12-20")
@@ -96,7 +96,7 @@ class Rig:
         self.program = program
         self.sticks: dict[str, tuple[str, str]] = {}
         self.vjoys_present = False
-        self.profile = program.home / "profiles" / "complaint.xml"
+        self.profile = program.home / "Gremlin Platforms" / "profiles" / "complaint.xml"
 
 
 def _set_ids(text: str, ids: dict[str, str]) -> str:
@@ -120,6 +120,30 @@ def _plug_all(program: Program) -> dict[str, tuple[str, str]]:
 VJOYS_ENV = "1:8:128:1,2:8:52:1,3:8:53:1,4:8:66:1"
 
 
+UPDATE_TITLE = "Update your files for the Binding Flow Editor"
+
+
+def _update_files(program: Program) -> None:
+    """Answers the program's Update Files window over the private home: the zip of the
+    originals goes inside the home, the file is converted and checked, the new files are
+    kept (the actions of test/behaviour/test_binding_flow.py)."""
+    view = Ui(program)
+    title = next(
+        (
+            str(w["title"])
+            for w in need(program, "window.list")
+            if UPDATE_TITLE in str(w["title"]) and w.get("visible")
+        ),
+        None,
+    )
+    assert title is not None, "no Update Files window at the start"
+    view.act(title, "convert.chooseZip", path=str(program.home / "originals.zip"))
+    view.act(title, "convert.saveZipAndConvert")
+    view.wait_for(title, text="converted and checked", timeout_s=60.0)
+    view.act(title, "convert.keepThem")
+    view.wait_for(title, gone=True)
+
+
 @pytest.fixture(scope="module")
 def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
     """This file's program only: started with his four vJoys (the other files keep
@@ -128,10 +152,19 @@ def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
         patch.setenv("GREMLIN_TEST_VJOYS", VJOYS_ENV)
         started = Program(tmp_path_factory.mktemp("complaint-home"))
         try:
+            # His profile is in the old file layout, which the program refuses
+            # ("This file uses the old layout. Update it to open it."). The copy goes into
+            # this private home before the start, so the program's own Update Files window
+            # shows at the start; it is answered with the window's own declared actions.
+            # The originals under TMP are only read.
+            found = started.home / "Gremlin Platforms" / "profiles"
+            found.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(PROFILE, found / "complaint.xml")
             try:
                 started.start()
             except AnotherCopyOpen as e:
                 pytest.skip(str(e))
+            _update_files(started)
             yield started
         finally:
             if started.client is not None:
@@ -168,9 +201,9 @@ def rig(program: Program) -> Iterator[Rig]:
     program.call("devices.rescan")
     names = [str(d.get("name", "")) for d in program.call("devices.info")["devices"]]
     made.vjoys_present = sum("vJoy" in n for n in names) >= 4
-    made.profile.parent.mkdir(exist_ok=True)
+    # The private copy, already converted by the Update Files window (see `program`).
     made.profile.write_text(
-        _set_ids(PROFILE.read_text(encoding="utf-8"), ids), encoding="utf-8"
+        _set_ids(made.profile.read_text(encoding="utf-8"), ids), encoding="utf-8"
     )
     if made.vjoys_present:
         program.call("profile.load", path=str(made.profile))
