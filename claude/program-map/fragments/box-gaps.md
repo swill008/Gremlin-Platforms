@@ -24,10 +24,6 @@ section: 10
 
 page: 16
 section: 10
-- **FRAMES-ABOVE-ORIGIN** (open, 2026-12-24, box/gaps; 16 S104, S341): `qml/FlowFrames.qml`'s Insert › Frame drawing area (`flowFrameDraw`) fills the frames layer, whose top left is the world's (0, 0), so a frame can't be started left of or above the origin, now that the content reaches there. For the frames hook (pf9/frames, the PC): the drawing area from the content's start (FlowCanvas.qml `originX`, `originY`).
-
-page: 16
-section: 10
 - **GRID-ORIGIN** (open, 2026-12-24, box/gaps; 16 S104): the grid (`FlowGuides.qml`, branch pf9/t9g) is not on this branch; when it merges, its rulers and guides take world places through `flow_world.js` `toWorld` / `toContent` with FlowCanvas.qml's `originX`, `originY` (as `FlowRulers`' `offset` here), not `contentX / zoom`.
 
 page: 16

@@ -27,8 +27,11 @@ Item {
     // Insert › Frame was chosen: the next drag on the chart draws a frame (Esc drops it).
     property bool drawing: false
     // Where that drag may start, chart units: the canvas's whole area that takes clicks
-    // (FlowCanvas.qml clickWidth, clickHeight; 16 S338), which reaches past this layer (the world
-    // ends at the lowest item).
+    // (FlowCanvas.qml clickWidth, clickHeight; 16 S338) from the content's start (areaX, areaY:
+    // the bounds' top left, at or left of and above this layer's (0, 0), 16 S104), which reaches
+    // past this layer (the world ends at the lowest item).
+    property real areaX: 0
+    property real areaY: 0
     property real areaWidth: 0
     property real areaHeight: 0
     // The frame whose label is being typed ("" for none).
@@ -177,27 +180,32 @@ Item {
     }
 
     // Insert › Frame: the drag that draws the new frame, over the whole chart until it is let go
-    // (below the lowest item too, and on an empty chart).
+    // (below the lowest item too, left of and above the origin, and on an empty chart).
     MouseArea {
         id: _draw
         objectName: "flowFrameDraw"
         property string noAction: "Draws the new frame; letting go runs flowEditor.frame.add."
-        width: Math.max(_layer.width, _layer.areaWidth)
-        height: Math.max(_layer.height, _layer.areaHeight)
+        x: _layer.areaX
+        y: _layer.areaY
+        width: Math.max(_layer.width - _layer.areaX, _layer.areaWidth)
+        height: Math.max(_layer.height - _layer.areaY, _layer.areaHeight)
         visible: _layer.drawing
         enabled: _layer.drawing
         preventStealing: true
         cursorShape: Qt.CrossCursor
+        // The pointer's world point: this area starts at (areaX, areaY) on the world.
+        function _at(mouse) {
+            return { x: mouse.x + _draw.x, y: mouse.y + _draw.y }
+        }
         onPressed: function(mouse) {
-            var x = mouse.x
-            var y = mouse.y
-            _layer._setDrag = { kind: "draw", x0: x, y0: y, x: x, y: y }
+            var p = _at(mouse)
+            _layer._setDrag = { kind: "draw", x0: p.x, y0: p.y, x: p.x, y: p.y }
         }
         onPositionChanged: function(mouse) {
             var d = _layer.drag
+            var p = _at(mouse)
             if (d && d.kind === "draw")
-                _layer._setDrag = { kind: "draw", x0: d.x0, y0: d.y0,
-                                    x: mouse.x, y: mouse.y }
+                _layer._setDrag = { kind: "draw", x0: d.x0, y0: d.y0, x: p.x, y: p.y }
         }
         onReleased: {
             var d = _layer.drag

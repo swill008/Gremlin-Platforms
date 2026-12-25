@@ -314,6 +314,38 @@ TestCase {
         verify(!find("flowBand").visible, "no selection band")
     }
 
+    // 16 S341 with S104 (the canvas grows to wherever its items are; flow_world.js origin()):
+    // with a box left of and above the origin the content starts at the bounds' top left, and
+    // Insert › Frame's drag may start there; frame.add gets the press's world point, left of and
+    // above the origin. Old code (pf9/t9c with box/gaps merged): the drawing started at the
+    // world's (0, 0), so a press in the content's top-left strip went to the chart's own mouse
+    // area, which started a selection band and ran no frame.add.
+    function test_insert_frame_draws_left_of_and_above_the_origin() {
+        var c = JSON.parse(carriedChart())
+        c.boxes[1].place = { x: -360, y: -260 }
+        c.bounds = { x: -400, y: -300, w: 1600, h: 600 }
+        win.ed.chartJson = JSON.stringify(c)
+        var world = find("flowCanvasWorld")
+        var view = find("flowCanvasView")
+        tryCompare(world, "x", 400)
+        tryCompare(world, "y", 300)
+        view.contentX = 0
+        view.contentY = 0
+        win.canvas.startFrame()
+        var draw = find("flowFrameDraw")
+        tryVerify(function() { return draw.visible })
+        var at = { x: 20, y: 20 }
+        var p = view.mapToItem(world, at.x, at.y)
+        verify(p.x < -300 && p.y < -200, "the press is left of and above the origin")
+        mouseDrag(view, at.x, at.y, 200, 80)
+        var adds = callsOf("frame.add")
+        compare(adds.length, 1)
+        verify(Math.abs(adds[0].args.x - p.x) <= 1 && Math.abs(adds[0].args.y - p.y) <= 1)
+        verify(adds[0].args.width >= 200 && adds[0].args.height >= 80)
+        verify(!draw.visible, "one frame per Insert › Frame")
+        verify(!find("flowBand").visible, "no selection band")
+    }
+
     // 16 S342 (the approved picture: dragging the frame carries the boxes): while a frame is
     // dragged, every item it carries is drawn moved with it before anything runs, the control
     // box and the box inside as well as the gate; a box outside it stays. Old code: the lane

@@ -846,6 +846,10 @@ Item {
                 selectedIds: Frames.selectedOf(_canvas.editor ? _canvas.editor.selectionJson : "")
                 zoom: _canvas.zoom
                 minSize: _canvas.layout.box
+                // The area that takes clicks on the world: from the content's start
+                // (flow_world.js toWorld, the bounds' top left), as wide and tall as it is.
+                areaX: Wld.toWorld(0, _canvas.originX, _canvas.zoom)
+                areaY: Wld.toWorld(0, _canvas.originY, _canvas.zoom)
                 areaWidth: _canvas.clickWidth / _canvas.zoom
                 areaHeight: _canvas.clickHeight / _canvas.zoom
             }
