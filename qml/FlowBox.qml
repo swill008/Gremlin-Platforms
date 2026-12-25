@@ -188,17 +188,19 @@ Item {
         elide: Text.ElideRight
     }
 
-    // A chip's title (16 S102): 10 px on screen at any zoom, on two lines when it needs them.
-    // Its font size never changes (L20): while it is a chip, its own scale undoes the zoom; the
-    // zoom is read only then, so a zoom step above the chip size touches no text.
+    // A chip's title (16 S102): 10 px on screen at any zoom, on two lines when it needs them
+    // and the box is two lines tall on screen. Its font size never changes (L20): while it is a
+    // chip, its own scale undoes the zoom and it keeps the width its words need, in the middle
+    // of the box, so a zoom step lays it out again only while its words are cut short ("…").
     Text {
+        id: _chipTitle
         renderType: Text.QtRendering
         objectName: "flowBoxChipTitle"
         visible: _box.chip
         readonly property real unzoom: _box.chip ? Math.max(0.01, _box.zoom) : 1
-        x: _title.x
-        width: _title.width * unzoom
-        height: parent.height * unzoom
+        x: _title.x + (_title.width - width / unzoom) / 2
+        y: (parent.height - height / unzoom) / 2
+        width: Math.min(Math.ceil(_chipLine.advanceWidth(text)) + 1, _title.width * unzoom)
         scale: 1 / unzoom
         transformOrigin: Item.TopLeft
         text: _box.chip ? _box.title : ""
@@ -206,10 +208,13 @@ Item {
         font.bold: true
         font.pixelSize: 10
         wrapMode: Text.Wrap
-        maximumLineCount: 2
-        verticalAlignment: Text.AlignVCenter
+        maximumLineCount: parent.height * unzoom >= 2 * _chipLine.height ? 2 : 1
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
+        FontMetrics {
+            id: _chipLine
+            font: _chipTitle.font
+        }
     }
 
     Text {

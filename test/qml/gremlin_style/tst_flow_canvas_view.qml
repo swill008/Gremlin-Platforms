@@ -311,7 +311,9 @@ TestCase {
         var gate = find("flowGateText", find("flowGate:s0_2/folded"))
         compare(gate.text, "Mode · Claim")
         verify(!gate.truncated)
-        verify(gate.contentHeight * z >= 8, "the gate chip's words are " + gate.contentHeight * z + " px")
+        // L20: laid out at one size, drawn by its own scale.
+        verify(gate.contentHeight * gate.scale * z >= 8,
+               "the gate chip's words are " + gate.contentHeight * gate.scale * z + " px")
         // At 100% the sizes are as before.
         win.ed.zoomPercent = 100
         compare(find("flowBoxTitle", find("flowBox:s0_2")).font.pixelSize, 13)

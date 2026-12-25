@@ -22,26 +22,15 @@ Item {
     property bool selected: false
     // The canvas zoom: a chip's words keep a readable size on screen (16 S102).
     property real zoom: 1
-    // A chip's words: 10 px on screen, or what a line in the chip's height holds.
-    readonly property int _chipPx: Math.max(1, Math.floor(Math.min(10 / Math.max(0.01, zoom),
-                                                                   (height - 12) * 100 / Math.max(1, _line.height))))
+    // A chip's words are laid out once at 10 px (L20); their scale, chart units for each of
+    // their pixels, draws them 10 px on screen, or as big as a line in the chip's height holds.
+    readonly property real _chipScale: Math.min(1 / Math.max(0.01, zoom),
+                                                Math.max(0.01, height - 12) / Math.max(1, _text.implicitHeight))
 
     // A chip takes the height FlowItems.qml gives it (one box); else its two lines.
     implicitHeight: chip ? 0 : _col.implicitHeight + 12
     // What its words need on one line: FlowItems.qml widens a chip to this.
-    implicitWidth: Math.ceil(_measure.advanceWidth) + 24
-
-    // A line's height for a 100 px font of the words' family.
-    FontMetrics {
-        id: _line
-        font.family: _text.font.family
-        font.pixelSize: 100
-    }
-    TextMetrics {
-        id: _measure
-        font: _text.font
-        text: _text.text
-    }
+    implicitWidth: Math.ceil(_text.implicitWidth * (chip ? _chipScale : 1)) + 24
 
     Shape {
         anchors.fill: parent
@@ -63,18 +52,20 @@ Item {
     Column {
         id: _col
         x: 10
-        y: 6
+        // A chip's one line sits in the middle of its height.
+        y: _chip.chip ? (_chip.height - _text.implicitHeight * _chip._chipScale) / 2 : 6
         width: parent.width - 20
         Text {
             renderType: Text.QtRendering
             id: _text
             objectName: "flowInheritedText"
-            width: parent.width
-            height: _chip.chip ? _chip.height - 12 : implicitHeight
+            // A chip is as wide as its words (FlowItems.qml), so they keep their one width.
+            width: _chip.chip ? implicitWidth : parent.width
+            scale: _chip.chip ? _chip._chipScale : 1
+            transformOrigin: Item.TopLeft
             text: _chip.inherited ? _chip.inherited.text : ""
             color: Style.fg
-            font.pixelSize: _chip.chip ? _chip._chipPx : 12
-            verticalAlignment: Text.AlignVCenter
+            font.pixelSize: _chip.chip ? 10 : 12
             elide: Text.ElideRight
         }
         Text {

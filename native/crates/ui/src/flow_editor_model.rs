@@ -30,7 +30,7 @@ pub mod qobject {
         #[qproperty(QString, selection_json, READ = get_selection_json, NOTIFY = changed)]
         #[qproperty(QString, setup_json, READ = get_setup_json, NOTIFY = changed)]
         #[qproperty(QString, library_json, READ = get_library_json, NOTIFY = changed)]
-        #[qproperty(QString, status_json, READ = get_status_json, NOTIFY = changed)]
+        #[qproperty(QString, status_json, READ = get_status_json, NOTIFY = view_changed)]
         #[qproperty(QString, lights_json, READ = get_lights_json, NOTIFY = lights_changed)]
         #[qproperty(QString, found_json, READ = get_found_json, NOTIFY = found)]
         #[qproperty(QString, refusal, READ = get_refusal, NOTIFY = changed)]
@@ -44,7 +44,7 @@ pub mod qobject {
         #[qproperty(QString, mode_focus, READ = get_mode_focus, NOTIFY = changed)]
         #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
-        #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
+        #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = view_changed)]
         #[qproperty(QString, save_flow_reason, READ = get_save_flow_reason, NOTIFY = changed)]
         #[qproperty(bool, value_editing, READ = get_value_editing, NOTIFY = changed)]
         // G10, question 68: the editor's Options menu settings by key (`text_sizes.rs`).
@@ -81,6 +81,10 @@ pub mod qobject {
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
         fn changed(self: Pin<&mut FlowEditor>);
+        /// The zoom or the status bar changed (L20): `changed` sends this too, and a zoom step
+        /// sends only this, so it re-reads no chart, selection or panel.
+        #[qsignal]
+        fn view_changed(self: Pin<&mut FlowEditor>);
         /// A control's lights changed (16 S107, D-16-LIGHTS-PER-CONTROL), or none after a stop
         /// (16 S113).
         #[qsignal]
@@ -602,7 +606,8 @@ impl qobject::FlowEditor {
             .map(f)
             .unwrap_or_default();
         self.as_mut().play();
-        self.changed();
+        self.as_mut().changed();
+        self.view_changed();
         qs(&answer)
     }
 
@@ -662,7 +667,8 @@ impl qobject::FlowEditor {
             .is_some_and(|rules| rules.live(news, at));
         self.as_mut().play();
         if whole {
-            self.changed();
+            self.as_mut().changed();
+            self.view_changed();
         }
     }
 
@@ -1182,8 +1188,18 @@ impl qobject::FlowEditor {
         self.step(|r| r.press_found(&device, &control))
     }
 
-    fn set_zoom(self: Pin<&mut Self>, percent: i32) -> QString {
-        self.step(|r| r.set_zoom(percent))
+    /// A zoom step tells only the zoom and the status bar (L20): `changed` would make the window
+    /// read and parse the chart, the selection and every panel again.
+    fn set_zoom(mut self: Pin<&mut Self>, percent: i32) -> QString {
+        let answer = self
+            .as_mut()
+            .rust_mut()
+            .rules
+            .as_mut()
+            .map(|r| r.set_zoom(percent))
+            .unwrap_or_default();
+        self.view_changed();
+        qs(&answer)
     }
 
     fn set_follow_presses(self: Pin<&mut Self>, on: bool) -> QString {

@@ -113,24 +113,34 @@ Item {
     }
 
     // The gate's line under the title, smaller only to fit; the folded chip's
-    // words alone, about 10 px on screen at any zoom (16 S102). A gate is made
-    // folded or not (flow_cull.js gatesOf()) and stays so.
+    // words alone, about 10 px on screen at any zoom (16 S102), smaller only to fit the
+    // chip (down to 6 px). A gate is made folded or not (flow_cull.js gatesOf()) and stays
+    // so. Folded, the words are laid out once at 10 px and their own scale draws them on
+    // screen (L20): a zoom step changes the scale and the place only, and lays them out again
+    // only while they don't fit the chip even at 6 px (then they end in "…").
     Text {
         renderType: Text.QtRendering
         objectName: "flowGateText"
-        x: _gate.folded ? 4 : _title.x
-        width: parent.width - 2 * x
-        y: _gate.folded ? 0 : _title.y + _title.height + 2
+        readonly property real unzoom: _gate.folded ? Math.max(0.01, _gate.zoom) : 1
+        // Folded: the chip's room on screen, and the share of 10 px the words are drawn at.
+        readonly property real roomW: (parent.width - 8) * unzoom
+        readonly property real fit: !_gate.folded ? 1
+            : Math.max(0.6, Math.min(1, roomW / Math.max(1, implicitWidth),
+                                     parent.height * unzoom / Math.max(1, implicitHeight)))
+        x: _gate.folded ? 4 + (parent.width - 8 - width * scale) / 2 : _title.x
+        width: !_gate.folded ? parent.width - 2 * x : implicitWidth * fit <= roomW ? implicitWidth : roomW / fit
+        y: _gate.folded ? (parent.height - height * scale) / 2 : _title.y + _title.height + 2
         // A small note ("claimed: ..."): the Small Notes size (G10; 11 at the default).
-        height: _gate.folded ? parent.height : Math.ceil(Sizes.px(_gate.layout, "note", 16))
+        height: _gate.folded ? implicitHeight : Math.ceil(Sizes.px(_gate.layout, "note", 16))
+        scale: fit / unzoom
+        transformOrigin: Item.TopLeft
         text: _gate.shownText
         color: _gate._muted ? Style.fgMuted : _gate.folded ? Style.fg : Style.fgSoft
-        font.pixelSize: _gate.folded ? 10 / Math.max(0.01, _gate.zoom) : Sizes.px(_gate.layout, "note", 11)
-        fontSizeMode: _gate.folded ? Text.Fit : Text.HorizontalFit
-        minimumPixelSize: _gate.folded ? 6 / Math.max(0.01, _gate.zoom) : 9
-        verticalAlignment: Text.AlignVCenter
+        font.pixelSize: _gate.folded ? 10 : Sizes.px(_gate.layout, "note", 11)
+        fontSizeMode: _gate.folded ? Text.FixedSize : Text.HorizontalFit
+        minimumPixelSize: 9
+        verticalAlignment: _gate.folded ? Text.AlignTop : Text.AlignVCenter
         elide: Text.ElideRight
-        horizontalAlignment: _gate.folded ? Text.AlignHCenter : Text.AlignLeft
     }
 
     // Why the binding didn't run (16 S109): one line in the row's band.

@@ -489,7 +489,9 @@ TestCase {
         win.hoverStart = "s2"
         same(find("flowCentralPoint:s2:mode:left", mode).color, Style.accent)
         // The title keeps a readable size on screen: about 10 px at 35%.
-        verify(find("flowCentralTitle", mode).font.pixelSize * 0.35 >= 9)
+        // L20: laid out at one size, its own scale undoing the zoom.
+        var title = find("flowCentralTitle", mode)
+        verify(title.font.pixelSize * title.scale * 0.35 >= 9)
     }
 
     // ---- paused (2.9, D-8) ---------------------------------------------------------

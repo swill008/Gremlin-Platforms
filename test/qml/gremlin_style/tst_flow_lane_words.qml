@@ -790,7 +790,8 @@ TestCase {
         var text = find("flowInheritedText", chip)
         verify(text.visible)
         compare(text.text, "Button 1, Button 2, X Axis · inherited from Default")
-        var px = text.contentHeight * 0.35
+        // L20: laid out at one size, drawn by its own scale.
+        var px = text.contentHeight * text.scale * 0.35
         verify(px >= 8, "the inherited chip's words are " + px + " px on screen")
         verify(!text.truncated, "the whole of the inherited chip's words show")
         verify(!find("flowInheritedSub", chip).visible)
@@ -811,7 +812,7 @@ TestCase {
             var text = find("flowInheritedText", chip)
             verify(chip.y + chip.height <= find("flowBox:s1").y, zooms[i] + "%: the chip reaches the next row")
             verify(text.contentHeight <= text.height + 0.5
-                   && text.mapToItem(chip, 0, 0).y + text.height <= chip.height + 0.5,
+                   && text.mapToItem(chip, 0, 0).y + text.height * text.scale <= chip.height + 0.5,
                    zooms[i] + "%: words " + text.contentHeight + " high in a chip " + chip.height + " high")
             verify(chip.x + chip.width <= win.canvas.chartWidth + 0.5,
                    zooms[i] + "%: the chip runs past the chart's reach")
