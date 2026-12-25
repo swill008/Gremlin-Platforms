@@ -121,7 +121,12 @@ function list(w) {
         a("box.value.check", "Check a Typed Value",
           function(args) {
               return FlowActions._withBox(w, args.box, function(id) {
-                  var reason = Values.refusalOf(w.editor.valueCheck(id, String(args.value), String(args.text)))
+                  var answer = w.editor.valueCheck(id, String(args.value), String(args.text))
+                  // A box or value that isn't there: the program's {error, code}, as is (contract 4).
+                  var o = _object(answer)
+                  if (o.value !== undefined && typeof o.value.error === "string")
+                      return o.value
+                  var reason = Values.refusalOf(answer)
                   return reason === "" ? { ok: true } : { ok: false, reason: reason }
               })
           },
