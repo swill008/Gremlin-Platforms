@@ -428,7 +428,8 @@ fn status_texts_of_3_14() {
         parsed(&ed.status_json())["shown"],
         "Showing: Stick · Button 1"
     );
-    assert_eq!(ed.setup_select(&format!("{STICK}/")), "");
+    // 93 a: a device row opens its device view (a click only selects, 92 a).
+    assert_eq!(ed.open_view(&format!("{STICK}/"), (0, 0)), "");
     assert_eq!(
         parsed(&ed.status_json())["shown"],
         "Showing: Stick (3 controls)"

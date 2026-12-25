@@ -103,7 +103,7 @@ impl FlowEditor {
     /// `f` over the chart of everything: the one shown when it is shown, else one made now (a
     /// frame carries the same items in every view).
     fn on_world_chart<T>(&self, f: impl FnOnce(&Chart) -> T) -> Option<T> {
-        if self.view == View::Everything {
+        if self.view.is_everything() {
             return self.with_chart(f);
         }
         let known = self.known();
@@ -111,7 +111,7 @@ impl FlowEditor {
             f(&chart::build_with(
                 m,
                 &known,
-                &View::Everything,
+                &View::everything(),
                 "",
                 None,
                 "",

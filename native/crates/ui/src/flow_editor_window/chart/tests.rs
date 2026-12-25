@@ -133,7 +133,7 @@ fn chart_of(xml: &str) -> Value {
         text: Default::default(),
         wraps: Default::default(),
     };
-    build(&model, &known, &View::Everything, "").json
+    build(&model, &known, &View::everything(), "").json
 }
 
 fn line(chart: &Value, id: &str) -> String {

@@ -174,7 +174,7 @@ fn show_on_map_switches_to_show_everything_when_the_view_does_not_draw_the_item(
     assert_eq!(ed.show_control(STICK, "button 1", "Default"), "");
     assert!(matches!(ed.view(), View::Control { .. }));
     assert_eq!(ed.show_unbound_item("unbound/lone"), "");
-    assert!(matches!(ed.view(), View::Everything));
+    assert!(ed.view().is_everything());
     assert_eq!(ed.selection().boxes, ["lone"]);
 }
 
