@@ -8,6 +8,8 @@
 .import "flow_snap.js" as Snap
 .import "flow_text.js" as Sizes
 .import "flow_leader_actions.js" as LeaderActions
+.import "flow_layout_actions.js" as LayoutActions
+.import "flow_unbound_actions.js" as UnboundActions
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -620,4 +622,8 @@ function list(w) {
         .concat(FlowFrames.actions(w, answer))
         // LEADERS (to-dos 272, 271): the leaders' actions (flow_leader_actions.js).
         .concat(LeaderActions.actions(w, arg, edit, answer, _withBox))
+        // LAYOUT (62 a, 63 a, 65 a): Layout, Reset Layout and Default Layout (flow_layout_actions.js).
+        .concat(LayoutActions.actions(w, arg, answer))
+        // UNBOUND (64 a, 69 a, 70 a): Show Unbound Items and Show on Map (flow_unbound_actions.js).
+        .concat(UnboundActions.actions(w, arg, answer))
 }
