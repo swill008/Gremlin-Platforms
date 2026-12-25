@@ -215,9 +215,18 @@ def declared(ui: Ui, action_id: str) -> dict[str, Any]:
 LOOP_REFUSED = "Not connected: that would make a loop without a Wait box."
 
 
-def zoom(ui: Ui, percent: int) -> None:
+def zoom(ui: Ui, percent: int, focus: tuple[str, ...] = ()) -> None:
+    """Zoom to `percent` with the boxes `focus` in view: zoom is about the view's middle, so after a
+    Zoom to Fit the top-left boxes can sit outside the view (the rig puts a box far off at
+    1400, 700); Zoom to Selection on them first puts the middle there."""
     ok(act(ui, "zoom", percent=percent))
     ok(act(ui, "zoomFit"))  # brings everything in view; the percent is then read back
+    if focus:
+        ok(act(ui, "select.none"))
+        for index, box in enumerate(focus):
+            ok(act(ui, "select.box", box=box, add=index > 0))
+        ok(act(ui, "zoomToSelection"))
+        ok(act(ui, "select.none"))
     ok(act(ui, "zoom", percent=percent))
 
 
@@ -245,12 +254,22 @@ def points_in(ui: Ui, box: dict[str, Any]) -> list[dict[str, Any]]:
     return inside
 
 
+def drawn_chip(ui: Ui, box: str) -> dict[str, Any]:
+    """The chip as drawn (`flowBoxBody`): the box's item is as wide as the box at this zoom, the chip
+    only as wide as its words (a box's chip keeps its left edge, 47 a)."""
+    delegate = item(ui, f"flowBox:{box}")
+    for i in wtools.read(ui, title_of(ui)):
+        if i.get("name") == "flowBoxBody" and i["x"] == delegate["x"] and i["y"] == delegate["y"]:
+            return dict(i)
+    raise AssertionError(f"no drawn chip for {box}")
+
+
 def test_a_press_on_the_edge_of_a_chip_selects_it(ui: Ui, rig: Rig) -> None:
     """68 a: at 40% every part of the drawn chip takes the press: near each corner as well as the
     middle. Fails on the base: the hit rectangle is not the drawn one, so an edge press lands on
     empty map or a connection point."""
-    zoom(ui, 40)
-    chip = item(ui, f"flowBox:{rig.a}")
+    zoom(ui, 40, (rig.a, rig.b, rig.c))
+    chip = drawn_chip(ui, rig.a)
     for dx, dy in ((3, 3), (chip["width"] - 4, chip["height"] - 4), (chip["width"] // 2, chip["height"] // 2)):
         ok(act(ui, "select.none"))
         assert not enabled(ui, "flowEditor.delete")
@@ -264,9 +283,9 @@ def test_a_press_on_the_edge_of_a_chip_selects_it(ui: Ui, rig: Rig) -> None:
 def test_a_drag_from_a_chip_moves_it(ui: Ui, rig: Rig) -> None:
     """68 a: a press and drag on a chip moves the box. Fails on the base when the press lands on
     a point or leader instead."""
-    zoom(ui, 40)
+    zoom(ui, 40, (rig.a, rig.b, rig.c))
     before = places(ui)[rig.a]
-    chip = item(ui, f"flowBox:{rig.a}")
+    chip = drawn_chip(ui, rig.a)
     start = [chip["x"] + chip["width"] - 4, chip["y"] + chip["height"] // 2]
     wtools.drag(ui, title_of(ui), start, [start[0] + 60, start[1] + 40])
     after = wait_places(ui, lambda got: got[rig.a] != before)[rig.a]
@@ -275,7 +294,7 @@ def test_a_drag_from_a_chip_moves_it(ui: Ui, rig: Rig) -> None:
 
 def test_a_press_on_a_chip_under_a_leader_selects_the_box_not_the_leader(ui: Ui, rig: Rig) -> None:
     """Contract 2.6 `hitOver`: no end handle, spine handle or line takes a press over a chip."""
-    zoom(ui, 40)
+    zoom(ui, 40, (rig.a, rig.b, rig.c))
     ok(act(ui, "select.none"))
     chip = item(ui, f"flowBox:{rig.b}")
     wtools.click(ui, title_of(ui), wtools.centre(chip))
@@ -292,7 +311,7 @@ def test_a_press_on_a_chip_under_a_leader_selects_the_box_not_the_leader(ui: Ui,
 
 def test_a_band_around_chips_selects_them_and_they_move_together(ui: Ui, rig: Rig) -> None:
     """67 a: below 60% one can multi-select (a band over empty map) and move the selection."""
-    zoom(ui, 40)
+    zoom(ui, 40, (rig.a, rig.b, rig.c))
     ok(act(ui, "select.none"))
     b, c = item(ui, f"flowBox:{rig.b}"), item(ui, f"flowBox:{rig.c}")
     x0 = min(b["x"], c["x"]) - 6
@@ -315,7 +334,7 @@ def test_connection_points_are_drawn_only_at_60_percent_and_above(ui: Ui, rig: R
     """68 a: at 100% a Tempo box shows its points; at 40% it shows none."""
     zoom(ui, 100)
     assert points_in(ui, item(ui, f"flowBox:{rig.a}")), "no point drawn at 100%"
-    zoom(ui, 40)
+    zoom(ui, 40, (rig.a, rig.b, rig.c))
     assert points_in(ui, item(ui, f"flowBox:{rig.a}")) == [], "a point is drawn at 40%"
     zoom(ui, 60)
     assert points_in(ui, item(ui, f"flowBox:{rig.a}")), "no point drawn at 60%"
@@ -326,7 +345,7 @@ def test_a_failed_gesture_says_why_on_the_status_bar(ui: Ui, rig: Rig) -> None:
     today's sentence, and the status bar says it. (The QML half is tst_flow_drop_message.qml.)"""
     zoom(ui, 100)
     t2 = _box(ui, "tempo", after={"box": rig.a, "point": "short"})
-    zoom(ui, 100)
+    zoom(ui, 100, (rig.a, t2))
     box = item(ui, f"flowBox:{t2}")
     point = points_in(ui, box)
     assert point, "no output point on the second Tempo"

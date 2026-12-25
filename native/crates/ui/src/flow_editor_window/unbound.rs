@@ -20,6 +20,9 @@ use super::{FlowEditor, Selection};
 /// The program option's key (`optionsJson`, `setOption`).
 pub const SHOW_UNBOUND: &str = "flow-editor-show-unbound";
 
+/// The status bar's note for a drop that is made but not drawn (question 5 a).
+pub const ADDED_UNBOUND: &str = "Added as an unbound item; Options › Show Unbound Items shows it.";
+
 /// One row of the Unbound group: what the tree lists and `show_unbound_item` selects.
 struct Row {
     id: String,
