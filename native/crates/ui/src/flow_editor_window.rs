@@ -890,7 +890,10 @@ impl FlowEditor {
             boxes.sort();
             Selection {
                 boxes,
-                connections: connection_ids(chart),
+                connections: connection_ids(chart)
+                    .into_iter()
+                    .filter(|id| !chart.dim.contains(id))
+                    .collect(),
             }
         });
         if let Some(selection) = all {
@@ -1375,7 +1378,6 @@ fn connection_ids(chart: &Chart) -> Vec<String> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|c| c["dim"] != true)
         .filter_map(|c| c["id"].as_str().map(str::to_owned))
         .collect()
 }

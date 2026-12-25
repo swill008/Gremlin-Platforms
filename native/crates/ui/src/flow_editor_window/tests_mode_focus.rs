@@ -318,3 +318,17 @@ fn show_everything_leaves_the_mode_choice() {
     assert_eq!(ed.mode_focus(), "Combat");
     assert_eq!(chart(&ed)["modeFocus"], "Combat");
 }
+
+/// The control API still acts on a faint item (user 26 a): a faint line is selected by its id like
+/// a faint box is, and Select All afterwards still skips it.
+#[test]
+fn a_faint_connection_can_be_selected_by_id_but_select_all_skips_it() {
+    let (_env, mut ed) = shared();
+    assert_eq!(ed.set_mode_focus("Combat"), "");
+    assert_eq!(ed.select_connection("c1"), "", "c1 (s1 to t1) is faint");
+    assert_eq!(ed.selection().connections, ["c1"]);
+    assert_eq!(ed.select_connection("nope"), "No connection nope.");
+    assert_eq!(ed.select_all(), "");
+    assert!(!ed.selection().connections.contains(&"c1".to_owned()));
+    assert!(ed.selection().connections.contains(&"c5".to_owned()));
+}
