@@ -15,7 +15,7 @@ use std::time::{Duration, SystemTime};
 use gremlin_core::action_library::{ActionLibrary, FlowLevel, OpenEnd, SavedFlow};
 use gremlin_core::clock::VirtualClock;
 use gremlin_core::file_refs::Places;
-use gremlin_core::flow::FlowGraph;
+use gremlin_core::flow::{FlowGraph, Place};
 use gremlin_core::flow_insert::outside::MadeOutside;
 use gremlin_core::flow_insert::plan::FlowPlan;
 use gremlin_core::flow_insert::plan_facts::PlanFacts;
@@ -307,7 +307,7 @@ fn a_flow_with_nothing_to_ask_is_one_step_and_one_undo_takes_it_back() {
     let world = world();
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
-    let answer = parsed(&ed.insert_item("Short / long press", -1, -1, "s1"));
+    let answer = parsed(&ed.insert_item("Short / long press", None, "s1"));
     let boxes: Vec<String> = serde_json::from_value(answer["boxes"].clone()).unwrap();
     assert_eq!(boxes.len(), 3, "{answer}");
     assert_eq!(answer["box"], json!(boxes[0]));
@@ -337,7 +337,7 @@ fn insert_answers_asked_when_a_choice_is_needed() {
     let world = world();
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
-    let answer = parsed(&ed.insert_item("Toggle by mode", -1, -1, "s1"));
+    let answer = parsed(&ed.insert_item("Toggle by mode", None, "s1"));
     assert_eq!(
         answer,
         json!({"asked": "Before you insert \"Toggle by mode\""})
@@ -358,7 +358,7 @@ fn insert_answers_asked_when_a_choice_is_needed() {
     );
     assert_eq!(parsed(&ed.insert_before_json())["title"], shown[0]["title"]);
     // Detail 3.10 d: another insert while the box is open answers the open box again.
-    let again = parsed(&ed.insert_item("Short / long press", -1, -1, "s1"));
+    let again = parsed(&ed.insert_item("Short / long press", None, "s1"));
     assert_eq!(again, answer);
     assert_eq!(box_count(&env), before);
 }
@@ -372,7 +372,7 @@ fn send_to_and_create_insert_at_once() {
         let world = world();
         let mut ed = insert_editor(&env, &world);
         let answer =
-            parsed(&ed.insert_library_item("Toggle by mode", -1, -1, "s1", None, Some(create)));
+            parsed(&ed.insert_library_item("Toggle by mode", None, "s1", None, Some(create)));
         assert!(answer["box"].is_string(), "{create}: {answer}");
         assert!(!ed.insert_open());
         assert_eq!(on_model(&env, |m| m.mode_exists("Landing")), create);
@@ -382,7 +382,7 @@ fn send_to_and_create_insert_at_once() {
     let world = world();
     let mut ed = insert_editor(&env, &world);
     let answer =
-        parsed(&ed.insert_library_item("Far vJoy", -1, -1, "s1", Some("vJoy 4=vJoy 2"), None));
+        parsed(&ed.insert_library_item("Far vJoy", None, "s1", Some("vJoy 4=vJoy 2"), None));
     let id = answer["box"].as_str().unwrap().to_owned();
     let device = on_model(&env, |m| {
         gremlin_core::action_write::read_text_of(
@@ -394,7 +394,7 @@ fn send_to_and_create_insert_at_once() {
     assert_eq!(device.as_deref(), Some("2"));
     // A sendTo that isn't "from=to" pairs is bad_args (W3).
     assert_eq!(
-        parsed(&ed.insert_library_item("Far vJoy", -1, -1, "s1", Some("vJoy 2"), None)),
+        parsed(&ed.insert_library_item("Far vJoy", None, "s1", Some("vJoy 2"), None)),
         json!({"error": "sendTo takes pairs like vJoy 4=vJoy 1, joined by commas.", "code": "bad_args"})
     );
 }
@@ -407,7 +407,7 @@ fn cancel_changes_nothing_and_ok_inserts_with_the_choices() {
     let world = world();
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
-    ed.insert_item("Toggle by mode", -1, -1, "s1");
+    ed.insert_item("Toggle by mode", None, "s1");
     assert_eq!(ed.insert_cancel(), "");
     assert!(ed.take_out().contains(&Out::CloseInsertBefore));
     assert_eq!(box_count(&env), before);
@@ -421,7 +421,7 @@ fn cancel_changes_nothing_and_ok_inserts_with_the_choices() {
         assert_eq!(answer, none);
     }
 
-    ed.insert_item("Toggle by mode", -1, -1, "s1");
+    ed.insert_item("Toggle by mode", None, "s1");
     assert_eq!(ed.insert_set_create("Landing", false), "");
     assert_eq!(opened(&mut ed)[1]["testsModes"][0]["create"], false);
     assert_eq!(
@@ -443,7 +443,7 @@ fn a_vjoy_this_pc_lacks_is_asked_and_send_them_to_moves_it() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    let answer = parsed(&ed.insert_item("Far vJoy", -1, -1, "s1"));
+    let answer = parsed(&ed.insert_item("Far vJoy", None, "s1"));
     assert_eq!(answer["asked"], "Before you insert \"Far vJoy\"");
     let shown = opened(&mut ed);
     assert_eq!(shown[0]["outputs"][0]["name"], "vJoy 4");
@@ -475,7 +475,7 @@ fn use_in_flow_editor_connects_the_shown_control_else_uses_the_current_modes_lan
     let world = world();
     let mut ed = insert_editor(&env, &world);
     assert_eq!(ed.show_control(STICK, "button 3", ""), "");
-    let first = parsed(&ed.insert_item("Short / long press", -1, -1, ""))["box"]
+    let first = parsed(&ed.insert_item("Short / long press", None, ""))["box"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -489,7 +489,7 @@ fn use_in_flow_editor_connects_the_shown_control_else_uses_the_current_modes_lan
     // vJoy 1's buttons 1 and 2 are now used by the first copy: the box asks (S195), and Insert
     // keeps the flow's vJoy.
     assert_eq!(
-        parsed(&ed.insert_item("Short / long press", -1, -1, ""))["asked"],
+        parsed(&ed.insert_item("Short / long press", None, ""))["asked"],
         "Before you insert \"Short / long press\""
     );
     assert_eq!(opened(&mut ed)[0]["outputs"][0]["inUse"], 2);
@@ -521,7 +521,7 @@ fn a_flow_that_doesnt_fit_is_refused_by_the_check_and_the_insert() {
     assert_eq!(ed.check_insert("Axis curve (gentle center)", ""), "");
     let before = box_count(&env);
     assert_eq!(
-        parsed(&ed.insert_item("Axis curve (gentle center)", -1, -1, "s1")),
+        parsed(&ed.insert_item("Axis curve (gentle center)", None, "s1")),
         json!({"refused": sentence})
     );
     assert_eq!(ed.refusal(), sentence);
@@ -542,11 +542,11 @@ fn keys_names_and_names_that_match_nothing_or_several() {
         "code": "bad_args",
     });
     assert_eq!(
-        parsed(&ed.insert_item("Short / long press", -1, -1, "s1")),
+        parsed(&ed.insert_item("Short / long press", None, "s1")),
         several
     );
-    assert!(parsed(&ed.insert_item("builtIn:1", -1, -1, "s1"))["box"].is_string());
-    let plain = parsed(&ed.insert_item("plain:map-to-keyboard", -1, -1, "s1"));
+    assert!(parsed(&ed.insert_item("builtIn:1", None, "s1"))["box"].is_string());
+    let plain = parsed(&ed.insert_item("plain:map-to-keyboard", None, "s1"));
     let id = plain["box"].as_str().unwrap().to_owned();
     assert_eq!(
         on_model(&env, |m| m
@@ -557,7 +557,7 @@ fn keys_names_and_names_that_match_nothing_or_several() {
     );
     let missing = "Nothing in the Action Library is called Nothing here.";
     assert_eq!(
-        parsed(&ed.insert_item("Nothing here", -1, -1, "")),
+        parsed(&ed.insert_item("Nothing here", None, "")),
         json!({"error": missing, "code": "not_found"})
     );
     assert_eq!(ed.check_insert("Nothing here", ""), missing);
@@ -571,7 +571,8 @@ fn from_setup_connects_a_control_and_refuses_one_that_doesnt_fit() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    let tempo = parsed(&ed.insert_item("Short / long press", 700, 300, ""))["box"]
+    let tempo = parsed(&ed.insert_item("Short / long press", Some(Place { x: 700, y: 300 }), ""))
+        ["box"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -608,7 +609,7 @@ fn insert_and_from_setup_are_refused_while_running() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    ed.insert_item("Toggle by mode", -1, -1, "s1");
+    ed.insert_item("Toggle by mode", None, "s1");
     assert!(ed.insert_open());
     set_running(&env, true);
     ed.on_notice(&Notice::Plain(Topic::RunStarted));
@@ -617,7 +618,7 @@ fn insert_and_from_setup_are_refused_while_running() {
     let running = json!({"refused": "The profile is running."});
     let before = box_count(&env);
     assert_eq!(
-        parsed(&ed.insert_item("Short / long press", -1, -1, "s1")),
+        parsed(&ed.insert_item("Short / long press", None, "s1")),
         running
     );
     assert_eq!(
@@ -636,7 +637,7 @@ fn a_test_of_a_missing_mode_is_marked_red() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    let id = parsed(&ed.insert_library_item("Toggle by mode", -1, -1, "s1", None, Some(false)))
+    let id = parsed(&ed.insert_library_item("Toggle by mode", None, "s1", None, Some(false)))
         ["box"]
         .as_str()
         .unwrap()
@@ -667,7 +668,7 @@ fn a_missing_mode_is_its_own_reason_not_an_unreadable_box() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    let id = parsed(&ed.insert_library_item("Toggle by mode", -1, -1, "s1", None, Some(false)))
+    let id = parsed(&ed.insert_library_item("Toggle by mode", None, "s1", None, Some(false)))
         ["box"]
         .as_str()
         .unwrap()
@@ -693,8 +694,7 @@ fn a_truly_unreadable_box_is_still_marked_unreadable() {
     let mut ed = insert_editor(&env, &world);
     let answer = parsed(&ed.insert_library_item(
         "Toggle by mode, no operator",
-        -1,
-        -1,
+        None,
         "s1",
         None,
         Some(false),
@@ -723,7 +723,7 @@ fn a_created_input_rides_on_the_insert_step_as_its_page_part() {
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
     assert_eq!(
-        parsed(&ed.insert_item("Short / long press", -1, -1, "s1"))["asked"],
+        parsed(&ed.insert_item("Short / long press", None, "s1"))["asked"],
         "Before you insert \"Short / long press\""
     );
     let shown = opened(&mut ed);
@@ -776,7 +776,7 @@ fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() 
         .unwrap()
         .push(("button".to_owned(), 3, "uid-3".to_owned()));
     let mut ed = insert_editor(&env, &world);
-    ed.insert_item("Short / long press", -1, -1, "s1");
+    ed.insert_item("Short / long press", None, "s1");
     assert_eq!(ed.insert_set_create("Button 3", false), "");
     assert!(parsed(&ed.insert_ok())["box"].is_string());
     assert_eq!(*world.made.lock().unwrap(), [MadeOutside::default()]);
@@ -785,7 +785,7 @@ fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() 
 
     *world.refuse.lock().unwrap() = Some("OSC's file couldn't be read.".to_owned());
     let before = box_count(&env);
-    ed.insert_item("Short / long press", -1, -1, "s1");
+    ed.insert_item("Short / long press", None, "s1");
     assert_eq!(
         parsed(&ed.insert_ok()),
         json!({"refused": "OSC's file couldn't be read."})
@@ -801,7 +801,7 @@ fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() 
     *world.refuse.lock().unwrap() = None;
     let running = Arc::clone(&env);
     *world.on_make.lock().unwrap() = Some(Box::new(move || set_running(&running, true)));
-    ed.insert_item("Short / long press", -1, -1, "s1");
+    ed.insert_item("Short / long press", None, "s1");
     assert_eq!(
         parsed(&ed.insert_ok()),
         json!({"refused": "The profile is running."})

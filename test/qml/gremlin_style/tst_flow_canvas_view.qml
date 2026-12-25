@@ -531,6 +531,20 @@ TestCase {
         compare(placed[0].args, { device: "dev", control: "button 8", x: -156, y: 12 })
     }
 
+    // NOBANDS-NEG-DROP (13 S174; user 2026-12-24 19:50: "A box dropped above or left of the map's
+    // start goes to the next free row instead of where you dropped it. Everything else lands where
+    // you drop it."): a library row let go left of and above the origin sends its negative world
+    // point, not a clamp at 0 and not "no point". Fails on 0013c4124: finishDrop clamped both to 0.
+    function test_a_library_drop_left_of_and_above_the_origin_sends_its_negative_point() {
+        win.ed.chartJson = negativeChart()
+        win.canvas._scrollTo(0, 0)
+        wait(50)
+        verify(win.canvas.dropAt("Map to vJoy", 300, 200))
+        var ins = win.calls.filter(function(c) { return c.id === "flow.insert" })
+        compare(ins.length, 1)
+        compare(ins[0].args, { item: "Map to vJoy", x: -156, y: -88, onto: "" })
+    }
+
     // The wheel zooms at the pointer with the content offset: the world point under it stays
     // under it. Fails on 4107ded5a: the box was not under the pointer to begin with.
     function test_the_wheel_keeps_the_point_under_the_pointer_left_of_the_origin() {

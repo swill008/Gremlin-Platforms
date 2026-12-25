@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 
 use gremlin_core::action_library::SavedFlow;
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{FlowGraph, Lane, OUT};
+use gremlin_core::flow::{FlowGraph, Lane, Place, OUT};
 use gremlin_core::flow_insert::outside::MadeOutside;
 use gremlin_core::flow_insert::plan::{plan_flow, FlowPlan};
 use gremlin_core::flow_insert::plan_facts::PlanFacts;
@@ -111,7 +111,7 @@ impl FlowEditor {
     /// under the point (with no point, the lane of the box, else the status bar's mode); with
     /// no point and one control shown, it connects to that control; else the current mode's
     /// lane.
-    fn insert_at(&mut self, x: i32, y: i32, onto: &str) -> Result<InsertAt, Refusal> {
+    fn insert_at(&mut self, at: Option<Place>, onto: &str) -> Result<InsertAt, Refusal> {
         if !onto.is_empty() {
             let known = self.known();
             let found = self.read(|m| {
@@ -129,7 +129,7 @@ impl FlowEditor {
             });
             match found.flatten() {
                 Some(Ok(key)) => return Ok(InsertAt::Control { key }),
-                Some(Err(mode)) if x < 0 || y < 0 => {
+                Some(Err(mode)) if at.is_none() => {
                     let mode = if mode.is_empty() {
                         self.status_mode(&self.env.run_state())
                     } else {
@@ -146,7 +146,7 @@ impl FlowEditor {
                 None => return Err(Refusal(format!("No box is named {onto}."))),
             }
         }
-        Ok(match self.target(x, y, None, "")? {
+        Ok(match self.target(at, None, "")? {
             Target::Control { key } => InsertAt::Control { key },
             Target::Lane {
                 lane,
@@ -254,8 +254,7 @@ impl FlowEditor {
     pub fn insert_library_item(
         &mut self,
         item: &str,
-        x: i32,
-        y: i32,
+        at: Option<Place>,
         onto: &str,
         send_to: Option<&str>,
         create: Option<bool>,
@@ -269,7 +268,7 @@ impl FlowEditor {
         }
         let flow = match self.named_item(item) {
             Ok(Named::Flow(flow)) => *flow,
-            Ok(Named::Plain(tag)) => return self.insert_plain(tag, x, y, onto),
+            Ok(Named::Plain(tag)) => return self.insert_plain(tag, at, onto),
             Err(answer) => {
                 if let Ok(v) = serde_json::from_str::<Value>(&answer) {
                     self.refuse(v["error"].as_str().unwrap_or_default().to_owned());
@@ -290,7 +289,7 @@ impl FlowEditor {
             Some(Some(pairs)) => Some(pairs),
             None => None,
         };
-        let at = match self.insert_at(x, y, onto) {
+        let at = match self.insert_at(at, onto) {
             Ok(at) => at,
             Err(r) => return refused(&self.refuse(r.0)),
         };

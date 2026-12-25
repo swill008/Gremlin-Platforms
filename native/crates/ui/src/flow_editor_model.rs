@@ -161,8 +161,7 @@ pub mod qobject {
         fn add_box(
             self: Pin<&mut FlowEditor>,
             kind: &QString,
-            x: i32,
-            y: i32,
+            at: &QString,
             after: &QString,
         ) -> QString;
         #[qinvokable]
@@ -259,8 +258,7 @@ pub mod qobject {
         fn insert_item(
             self: Pin<&mut FlowEditor>,
             name: &QString,
-            x: i32,
-            y: i32,
+            at: &QString,
             onto: &QString,
         ) -> QString;
         #[qinvokable]
@@ -271,8 +269,7 @@ pub mod qobject {
         fn insert_with(
             self: Pin<&mut FlowEditor>,
             item: &QString,
-            x: i32,
-            y: i32,
+            at: &QString,
             onto: &QString,
             send_to: &QString,
             create: i32,
@@ -408,6 +405,7 @@ use std::sync::Arc;
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
+use gremlin_core::flow::Place;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::profile_model::ItemRef;
 use gremlin_core::wiring::observe::ObserverId;
@@ -512,6 +510,21 @@ fn json_of(text: &QString) -> serde_json::Value {
 
 fn qs(text: &str) -> QString {
     QString::from(text)
+}
+
+/// The point a call carries: "" is no point (laid out), else `{"x": n, "y": n}`, a world point,
+/// a negative one too (13 S174, NOBANDS-NEG-DROP).
+fn place_of(at: &QString) -> Option<Place> {
+    place_from(&at.to_string())
+}
+
+/// [`place_of`] on the text.
+fn place_from(text: &str) -> Option<Place> {
+    let v: serde_json::Value = serde_json::from_str(text).ok()?;
+    Some(Place {
+        x: i32::try_from(v["x"].as_i64()?).ok()?,
+        y: i32::try_from(v["y"].as_i64()?).ok()?,
+    })
 }
 
 impl qobject::FlowEditor {
@@ -821,9 +834,10 @@ impl qobject::FlowEditor {
         qs(&self.read(|r| r.connection_move_reason(&connection, earlier)))
     }
 
-    fn add_box(self: Pin<&mut Self>, kind: &QString, x: i32, y: i32, after: &QString) -> QString {
+    fn add_box(self: Pin<&mut Self>, kind: &QString, at: &QString, after: &QString) -> QString {
         let (kind, after) = (kind.to_string(), after.to_string());
-        self.step(|r| r.add_box(&kind, x, y, &after))
+        let at = place_of(at);
+        self.step(|r| r.add_box(&kind, at, &after))
     }
 
     fn duplicate_box(self: Pin<&mut Self>, id: &QString) -> QString {
@@ -953,15 +967,10 @@ impl qobject::FlowEditor {
         self.step(Rules::fits_toggle)
     }
 
-    fn insert_item(
-        self: Pin<&mut Self>,
-        name: &QString,
-        x: i32,
-        y: i32,
-        onto: &QString,
-    ) -> QString {
+    fn insert_item(self: Pin<&mut Self>, name: &QString, at: &QString, onto: &QString) -> QString {
         let (name, onto) = (name.to_string(), onto.to_string());
-        self.step(|r| r.insert_item(&name, x, y, &onto))
+        let at = place_of(at);
+        self.step(|r| r.insert_item(&name, at, &onto))
     }
 
     fn check_insert(&self, name: &QString, onto: &QString) -> QString {
@@ -972,8 +981,7 @@ impl qobject::FlowEditor {
     fn insert_with(
         self: Pin<&mut Self>,
         item: &QString,
-        x: i32,
-        y: i32,
+        at: &QString,
         onto: &QString,
         send_to: &QString,
         create: i32,
@@ -985,7 +993,8 @@ impl qobject::FlowEditor {
             1 => Some(true),
             _ => None,
         };
-        self.step(|r| r.insert_library_item(&item, x, y, &onto, send_to.as_deref(), create))
+        let at = place_of(at);
+        self.step(|r| r.insert_library_item(&item, at, &onto, send_to.as_deref(), create))
     }
 
     fn insert_before_json(&self) -> QString {
@@ -1159,6 +1168,23 @@ mod tests {
     #[test]
     fn the_window_follows_the_options() {
         assert!(super::TOPICS.contains(&Topic::ConfigChanged));
+    }
+
+    /// NOBANDS-NEG-DROP (13 S174): the bridge says no point with "" and nothing else; a pair below
+    /// 0, even (-1, -1), is a point. Fails on 0013c4124: the call took x and y as numbers and
+    /// read a pair below 0 as no point.
+    #[test]
+    fn only_empty_text_is_no_point() {
+        use gremlin_core::flow::Place;
+        assert_eq!(super::place_from(""), None);
+        assert_eq!(
+            super::place_from(r#"{"x": -120, "y": -80}"#),
+            Some(Place { x: -120, y: -80 })
+        );
+        assert_eq!(
+            super::place_from(r#"{"x": -1, "y": -1}"#),
+            Some(Place { x: -1, y: -1 })
+        );
     }
 
     /// S157 (S2-B-PANEL-CHANGES-LIST): a change made in the Action Library window shows in

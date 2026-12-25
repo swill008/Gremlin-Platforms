@@ -471,8 +471,7 @@ impl FlowEditor {
     /// Where a new box goes, from the gesture's arguments.
     pub(super) fn target(
         &mut self,
-        x: i32,
-        y: i32,
+        at: Option<Place>,
         after: Option<(String, String)>,
         onto: &str,
     ) -> Result<Target, Refusal> {
@@ -492,10 +491,10 @@ impl FlowEditor {
             });
         }
         let run = self.env.run_state();
-        // A point is given unless both are below 0 (-1, -1: none, laid out, 13 S174). Any other
-        // point is a world point (D-16-NO-BANDS): the box goes there, in the status bar's mode
+        // `at` is None for no point (13 S174: laid out); any given point is a world point, a
+        // negative one too (D-16-NO-BANDS): the box goes there, in the status bar's mode
         // (16 S66, answer 13 a), in no binding until it is connected.
-        if x >= 0 || y >= 0 {
+        if let Some(place) = at {
             if self.with_chart(|_| ()).is_none() {
                 return Err(Refusal(NO_PROFILE.to_owned()));
             }
@@ -504,7 +503,7 @@ impl FlowEditor {
                     mode: self.status_mode(&run),
                     binding: None,
                 },
-                place: Some(Place { x, y }),
+                place: Some(place),
             });
         }
         if let View::Control { device, control } = &self.view {
@@ -623,10 +622,10 @@ impl FlowEditor {
     }
 
     /// Insert › Action… and the canvas menu's Insert (13 S174; USER 12 a): `after` is "" or
-    /// `{"box": id, "point": name}`; no point (`x` and `y` below 0) lays the box out (connected
+    /// `{"box": id, "point": name}`; no point (`None`: the call left `x` and `y` out) lays the box out (connected
     /// after the shown control's first binding when one control is shown, else in the current
     /// mode on the next free row); a given point is a world point, in the status bar's mode.
-    pub fn add_box(&mut self, kind: &str, x: i32, y: i32, after: &str) -> String {
+    pub fn add_box(&mut self, kind: &str, at: Option<Place>, after: &str) -> String {
         let after = serde_json::from_str::<Value>(after).ok().and_then(|v| {
             let from = v["box"].as_str()?.to_owned();
             let point = v["point"].as_str().unwrap_or_default().to_owned();
@@ -637,31 +636,36 @@ impl FlowEditor {
         }
         let verb = if after.is_some() { "Insert" } else { "Add" };
         let label = format!("{verb} {}", action_registry::shown_name(kind));
-        match self.target(x, y, after, "") {
+        match self.target(at, after, "") {
             Ok(target) => self.make_box(kind, target, &label),
             Err(r) => refused(&self.refuse(r.0)),
         }
     }
 
     /// An Action Library item put in (16 S189, S202, S203; 13 S177): dropped on empty chart
-    /// (`x`, `y`), on a control's box (`onto`), or Enter on a panel row (`x` and `y` below 0). A
+    /// (`at`), on a control's box (`onto`), or Enter on a panel row (no point). A
     /// Plain action (its shown name or tag first, risk 8) is one step "Insert <name>" and never
     /// opens the box (S194); any other item is the library's ([`Self::insert_library_item`]).
-    pub fn insert_item(&mut self, name: &str, x: i32, y: i32, onto: &str) -> String {
+    pub fn insert_item(&mut self, name: &str, at: Option<Place>, onto: &str) -> String {
         match tag_of_name(name) {
-            Some(tag) => self.insert_plain(tag, x, y, onto),
-            None => self.insert_library_item(name, x, y, onto, None, None),
+            Some(tag) => self.insert_plain(tag, at, onto),
+            None => self.insert_library_item(name, at, onto, None, None),
         }
     }
 
     /// A Plain action put in: the stage 1 path.
-    pub(super) fn insert_plain(&mut self, tag: &'static str, x: i32, y: i32, onto: &str) -> String {
+    pub(super) fn insert_plain(
+        &mut self,
+        tag: &'static str,
+        at: Option<Place>,
+        onto: &str,
+    ) -> String {
         if self.env.run_state().running {
             // 16 S199: refused with no new text.
             return refused(&self.refuse(Refusal::running().0));
         }
         let label = format!("Insert {}", action_registry::shown_name(tag));
-        match self.target(x, y, None, onto) {
+        match self.target(at, None, onto) {
             Ok(target) => self.make_box(tag, target, &label),
             Err(r) => refused(&self.refuse(r.0)),
         }
