@@ -75,10 +75,10 @@ function topics() {
             title: "Menus, keys and the status bar",
             body: "<p>The Binding Flow Editor has the Device Mapping Editor's frame. It has a menu bar, side panels, a chart with rulers and a status bar. Each menu row has a declared action, so an agent can do what you do.</p>"
                 + _table(["Menu", "What it holds"], [
-                    ["<b>File</b>", "<b>Close</b> (Ctrl+W)"],
+                    ["<b>File</b>", "<b>Save as Flow…</b> (grayed until a box is selected) and <b>Close</b> (Ctrl+W)"],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
-                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0). <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>. <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
-                    ["<b>Insert</b>", "<b>Action…</b>"],
+                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
+                    ["<b>Insert</b>", "<b>Action…</b> and <b>Frame</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
@@ -91,8 +91,9 @@ function topics() {
                 + _good([
                     "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
                     "<b>Show Only a Mode</b> opens a list of the modes. See " + _link("show-mode", "Show only one mode") + ".",
+                    "The guide, grid and snap rows work as in the Device Mapping Editor. See " + _link("grid", "Use the grid, snapping and guides") + ".",
                     "<b>Fade Highlights</b> is a checkbox, selected at first. Clear it to keep each control's lights on until that control's next event.",
-                    "<b>Insert</b> is grayed while the profile is running.",
+                    "While the profile is running, <b>Insert › Action…</b> is grayed, but <b>Insert › Frame</b> still works. See " + _link("frames", "Frames") + ".",
                     "The two side panels can be pinned and folded, and you can drag their inner edge to resize them. In a narrow window they give way to the chart."
                 ]),
             related: ["binding-flow-editor-about", "binding-flow-editor-undo", "binding-flow-editor-live"]
@@ -380,7 +381,7 @@ function topics() {
             body: "<p>While the profile is running, the Binding Flow Editor is for looking. You can't change what the profile does, but you can move boxes and tidy them.</p>"
                 + _see([
                     "You can pick a control, filter, scroll, zoom, select, press a control to find it, and open a box's settings to read them.",
-                    "Drawing, deleting, dropping, <b>OK</b> in a settings form and <b>Insert</b> are grayed out or do nothing.",
+                    "Drawing, deleting, dropping, <b>OK</b> in a settings form and <b>Insert › Action…</b> are grayed out or do nothing.",
                     "The Action Library rows in the docked panel are grayed. The running note reads \"The profile is running.\""
                 ])
                 + _good([
