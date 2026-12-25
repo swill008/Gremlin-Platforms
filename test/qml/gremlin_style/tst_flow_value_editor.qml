@@ -274,12 +274,12 @@ TestCase {
     // ---- The list ---------------------------------------------------------------------------
 
     readonly property var vjoyRows: [
-        { value: 1, text: "Button 1", note: "", state: "normal", tip: "", ticked: true },
+        { value: 1, text: "Button 1", note: "", state: "normal", tip: "", selected: true },
         { value: 2, text: "Button 2", note: "used by Test Stick · Button 3", state: "used",
           tip: "vJoy 1 Button 2 is used by Test Stick · Button 3. Two controls may overwrite each other.",
-          ticked: false },
+          selected: false },
         { value: 9, text: "Button 9", note: "", state: "notClaimed",
-          tip: "vJoy 1 Button 9 isn't claimed. Claim it in Output Module Setup first.", ticked: false }]
+          tip: "vJoy 1 Button 9 isn't claimed. Claim it in Output Module Setup first.", selected: false }]
 
     function openList(h, rows) {
         var all = rows || vjoyRows
@@ -370,7 +370,7 @@ TestCase {
         var h = make()
         var rows = []
         for (var i = 1; i <= 40; i++)
-            rows.push({ value: i, text: "Button " + i, note: "", state: "normal", tip: "", ticked: i === 3 })
+            rows.push({ value: i, text: "Button " + i, note: "", state: "normal", tip: "", selected: i === 3 })
         var l = openList(h, rows)
         verify(l.hasFind)
         verify(l.findField.visible)
@@ -385,9 +385,9 @@ TestCase {
 
     function test_new_mode_turns_into_a_name_field_and_a_taken_name_is_refused() {
         var h = make()
-        var rows = [{ value: "Default", text: "Default", note: "", state: "normal", tip: "", ticked: true },
-                    { value: "Combat", text: "Combat", note: "", state: "normal", tip: "", ticked: false },
-                    { value: { "new": true }, text: "New Mode...", note: "", state: "new", tip: "", ticked: false }]
+        var rows = [{ value: "Default", text: "Default", note: "", state: "normal", tip: "", selected: true },
+                    { value: "Combat", text: "Combat", note: "", state: "normal", tip: "", selected: false },
+                    { value: { "new": true }, text: "New Mode...", note: "", state: "new", tip: "", selected: false }]
         var l = openList(h, rows)
         compare(l.pick(2), false)
         verify(l.naming)
@@ -411,8 +411,8 @@ TestCase {
 
     function test_treat_as_with_connections_sends_confirm_only_on_yes() {
         var h = make()
-        var rows = [{ value: "axis", text: "Axis", note: "", state: "normal", tip: "", ticked: true },
-                    { value: "button", text: "Button", note: "", state: "normal", tip: "", ticked: false }]
+        var rows = [{ value: "axis", text: "Axis", note: "", state: "normal", tip: "", selected: true },
+                    { value: "button", text: "Button", note: "", state: "normal", tip: "", selected: false }]
         var l = openList(h, rows)
         l.key = "treat_as"
         h.edObj.setAnswer = removes
