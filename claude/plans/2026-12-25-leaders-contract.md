@@ -223,3 +223,8 @@ leaves spines out; Tidy keeps spines; loose leaders don't travel in a Device Pac
 ## Addendum A (05:40, the lead's decisions on two seams the box's MENUS raised)
 1. `ids` arguments (leader.style, leader.delete, leader.swapHeads, leader.spine.clear, leader.pasteFormat): declared as a STRING, comma-separated "c1,c2" (a JSON array text is also accepted and parsed). TESTS send it that way; EDITOR's invokables take the string and split it. commands.js is not changed.
 2. The right-click context CANVAS gives the menus (FlowDrag.menuContext / the canvas's menu call): `{kind: "leader", leader: <id>, segment: <int, optional>, spine: <int, optional>, x: <world x>, y: <world y>}` for a leader (kind "connection" is gone: every line is a leader). EDITOR's select_leader(id, spine) takes -1 for no spine. CANVAS produces exactly this shape; MENUS reads it.
+
+## Addendum B (the lead, on the box's SPEC questions)
+1. Copy Format (Ctrl+Alt+C) and Paste Format (Ctrl+Alt+V) are rows at the end of the Leader section in the menu bar Leader menu and the leader right-click menu, as the Mapping Editor shows them (L13: same names and keys; the user: "we dont want users to learn two menus").
+2. The Options menu already exists on the base (pf9/t9gripe, the gripe pass; pf9/breaks is cut from it). Menu bar order: File, Edit, View, Insert, Arrange, Leader, Options, Help.
+3. MENUS owns test/unit/test_help_binding_flow.py's menu-count update.
