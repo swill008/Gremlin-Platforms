@@ -241,11 +241,13 @@ def test_reset_size_puts_one_box_back_and_says_so_when_it_has_its_normal_size(
 
 
 def test_reset_all_sizes_clears_every_size(ui: Ui, program: Program, rig: Rig) -> None:
-    """S374 (33 a): Arrange › Reset All Sizes is the row after Tidy Selection, greyed while no
-    item has a size; the call puts every item back in one step "Reset All Sizes" and, called
+    """S374 (33 a): Arrange › Reset All Sizes comes after Tidy Selection (the next batch put Reset
+    Layout and Layout between them, 62 a, 63 a: the divider, Reset Layout, Layout, then this row),
+    greyed while no item has a size; the call puts every item back in one step "Reset All Sizes" and, called
     again, says "Every box already has its normal size."."""
     rows = [r["text"] for r in arrange_rows(program, ui)]
-    assert rows[rows.index("Tidy Selection") + 1] == "Reset All Sizes", rows
+    assert rows.index("Tidy Selection") < rows.index("Layout") < rows.index("Reset All Sizes"), rows
+    assert rows[rows.index("Layout") + 1] == "Reset All Sizes", rows
     assert row(arrange_rows(program, ui), "Reset All Sizes")["enabled"] is False
     ok(resize(ui, rig.b, w=240))
     ok(resize(ui, rig.c, h=70))

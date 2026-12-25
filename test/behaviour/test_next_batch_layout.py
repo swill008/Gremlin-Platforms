@@ -266,7 +266,7 @@ def test_bands_by_mode_makes_one_marked_frame_per_mode_and_a_second_run_replaces
     assert "Default" in labels and "Combat" in labels, labels
     p = places(ui)
     first = next(f for f in bands(ui) if "Default" in str(f.get("label", "")))
-    x, y, w, h = first["rect"]
+    x, y, w, h = (int(first["rect"][side]) for side in ("x", "y", "w", "h"))
     for key in (rig.start, rig.a, rig.b, rig.c):
         assert x <= p[key][0] <= x + w and y <= p[key][1] <= y + h, (key, p[key], first["rect"])
     apply(ui, "bands-by-mode", scope='{"all":true}')
@@ -299,11 +299,13 @@ def test_a_layout_is_one_undo_step_with_its_label(program: Program, ui: Ui, rig:
 
 
 def test_a_scope_of_ids_moves_only_those_boxes(ui: Ui, rig: Rig) -> None:
-    """Contract 2.3: `{"ids":[...]}` is exactly those boxes; the others stay put."""
+    """Contract 2.3: `{"ids":[...]}` is exactly those boxes; the others stay put. The scope is the
+    whole path (control and its boxes): Top to Bottom turns a block only when none of its boxes
+    has a place left (63 a), so b and c alone, under a control that stays, keep their shape."""
     before = places(ui)
-    apply(ui, "top-to-bottom", scope=json.dumps({"ids": [rig.b, rig.c]}))
+    apply(ui, "top-to-bottom", scope=json.dumps({"ids": [rig.start, rig.a, rig.b, rig.c]}))
     after = wait_places(ui, lambda got: got[rig.b] != before[rig.b] or got[rig.c] != before[rig.c])
-    for key in (rig.start, rig.a, rig.other, rig.d):
+    for key in (rig.other, rig.d):
         assert after[key] == before[key], key
 
 

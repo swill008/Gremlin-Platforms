@@ -306,9 +306,22 @@ def test_show_everything_shows_the_unbound_item_with_the_option_off(ui: Ui, rig:
         time.sleep(POLL_S)
 
 
+def setup_short(ui: Ui) -> None:
+    """The Setup tree lists every control of the stick (Buttons (64) open) before the Unbound group,
+    which is drawn last (64 a): the Bound filter keeps the rows to the bound controls, so the group
+    is among the rows the window draws; the window is wide enough to show the Setup panel at all
+    (a narrow one folds it away)."""
+    wtools.resize(ui, title_of(ui), 1500, 1100)
+    ok(act(ui, "setup.filter", filter="bound"))
+
+
 def test_the_setup_tree_lists_unbound_items_last_with_a_count(ui: Ui, rig: Rig) -> None:
     """64 a: an `Unbound (N)` group after Outputs, a `<mode> (N)` row and the item's row. One
     unbound box (d) so N is 1; the mode is the one the item belongs to."""
+    setup_short(ui)
+    # The group is drawn folded until a row in it is picked (as Modes and Outputs are): Show on Map
+    # picks the item's row.
+    ok(act(ui, "unbound.show", id=rig.d))
     got = wait_texts(ui, lambda t: "Unbound (1)" in t)
     assert got.index("Unbound (1)") > max(
         (i for i, t in enumerate(got) if t.startswith("Outputs")), default=-1
@@ -321,15 +334,26 @@ def test_a_dropped_flow_is_one_group_row_named_by_its_first_box_and_count(
 ) -> None:
     """Question 3 a, 64 a: dropping the built-in flow Short / long press on the map makes one row
     for its connected boxes, `<first box's name> (N boxes)`; the count is the group's."""
+    setup_short(ui)
+    already = boxes_drawn(ui)
     ok(act(ui, "flow.insert", item="Short / long press", x=1400, y=1000))
+    deadline = time.monotonic() + WAIT_S
+    while not boxes_drawn(ui) - already:
+        assert time.monotonic() < deadline, "the dropped flow is not drawn"
+        time.sleep(POLL_S)
+    ok(act(ui, "unbound.show", id=sorted(boxes_drawn(ui) - already)[0]))  # picks its row: the group opens
     got = wait_texts(ui, lambda t: any(re.search(r"\(\d+ boxes\)$", x) for x in t))
     row = next(t for t in got if re.search(r"\(\d+ boxes\)$", t))
     n = int(re.search(r"\((\d+) boxes\)", row).group(1))  # type: ignore[union-attr]
-    assert n >= 2 and f"Unbound ({n + 1})" in got, (row, got)
+    # The header counts rows (the flow's one row and the unbound box d). Rows rather than boxes is
+    # N-UNBOUND's own call where the contract is silent, reported to the lead and still open for
+    # the user.
+    assert n >= 2 and "Unbound (2)" in got, (row, got)
 
 
 def test_the_group_goes_when_nothing_is_unbound(ui: Ui, rig: Rig) -> None:
     """64 a: left out when nothing is unbound."""
+    setup_short(ui)
     wait_texts(ui, lambda t: "Unbound (1)" in t)
     ok(act(ui, "box.delete", box=rig.d))
     wait_texts(ui, lambda t: not any(x.startswith("Unbound (") for x in t))
