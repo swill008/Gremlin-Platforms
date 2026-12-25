@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{LayoutInput, Shown};
+use super::{LayoutInput, Picked, Shown};
 use crate::flow::StartRef;
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::Mode;
@@ -22,10 +22,11 @@ pub(super) struct ShownMode {
 }
 
 /// The modes `input.shown` walks, in Manage Modes' order (16 S69): every mode, in every view
-/// (each view is the view of everything with the rest left out, `keep_shown`). A mode a shown
-/// binding lives in that the mode list doesn't name comes after the listed ones, as does, in the
-/// view of everything, the `<lane mode>` of a lane box (a box with a `<lane>`, reached by a
-/// connection or not). Each mode's bindings are grouped by device, the devices in the order of
+/// (each view is the view of everything with the rest left out, `keep_shown`), but the Overview
+/// with parts unticked ([`Shown::Picked`]) walks the view of everything's modes less the unticked
+/// ones. A mode a shown binding lives in that the mode list doesn't name comes after the listed
+/// ones, as does, in the view of everything and the Overview, the `<lane mode>` of a lane box (a
+/// box with a `<lane>`, reached by a connection or not). Each mode's bindings are grouped by device, the devices in the order of
 /// their first binding in the profile (lead's call L1), so a gate drawn once for a device's
 /// paths holds them together; a mode whose bindings already come device by device keeps the
 /// profile's order.
@@ -48,16 +49,25 @@ pub(super) fn shown_modes(input: &LayoutInput) -> Vec<ShownMode> {
     for mode in input.modes {
         add_mode(&mut modes, &mode.name);
     }
-    for start in &starts {
+    let overview = matches!(input.shown, Shown::Everything | Shown::Picked(_));
+    // The Overview's modes are the view of everything's: a mode whose bindings are all unticked
+    // is still walked (its unbound items may be shown).
+    let moded: &[StartRef] = if overview {
+        input.graph.starts()
+    } else {
+        &starts
+    };
+    for start in moded {
         add_mode(&mut modes, &start.mode);
     }
-    if input.shown == Shown::Everything {
+    if overview {
         for id in input.graph.boxes() {
             if let Some(lane) = input.lanes.get(id) {
                 add_mode(&mut modes, &lane.mode);
             }
         }
     }
+    modes.retain(|mode| !hides_mode(&input.shown, mode));
     modes
         .into_iter()
         .map(|mode| ShownMode {
@@ -80,7 +90,31 @@ pub(super) fn shows(shown: &Shown, start: &StartRef) -> bool {
             start.device == *device && (control.is_empty() || control_text(start) == *control)
         }
         Shown::Binding { start: id } => start.start == *id,
+        Shown::Picked(picked) => {
+            picked_shows(picked, &start.device, &control_text(start), &start.mode)
+        }
     }
+}
+
+/// True when the Overview with parts unticked draws this control's items in `mode` (the View
+/// pass, 2026-12-25): its device, the control and the mode are all ticked. Devices are compared
+/// with `normalize_uuid`; `control` is as the `BindingId` writes it.
+pub(super) fn picked_shows(picked: &Picked, device: &str, control: &str, mode: &str) -> bool {
+    let device = normalize_uuid(device);
+    !picked
+        .devices
+        .iter()
+        .any(|hidden| normalize_uuid(hidden) == device)
+        && !picked
+            .controls
+            .iter()
+            .any(|(of, hidden)| hidden == control && normalize_uuid(of) == device)
+        && !picked.modes.iter().any(|hidden| hidden == mode)
+}
+
+/// True when the view leaves `mode` out whole: an unticked mode of the Overview.
+pub(super) fn hides_mode(shown: &Shown, mode: &str) -> bool {
+    matches!(shown, Shown::Picked(picked) if picked.modes.iter().any(|hidden| hidden == mode))
 }
 
 /// A start's control as the `BindingId` writes it: "button 3", "axis 1", "key 285".

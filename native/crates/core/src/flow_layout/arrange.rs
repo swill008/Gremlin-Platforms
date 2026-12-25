@@ -846,7 +846,8 @@ fn start_rect(input: &LayoutInput, start: &str, at: Place) -> Rect {
 
 /// The free control boxes of `mode` the view shows (16 S63, D-16-FREE-CONTROL), by id, with
 /// their saved places, in id order: the views of everything and of their control (or of their
-/// device) draw them; a row's hover picture doesn't.
+/// device) draw them, and the Overview while their device, control and mode are ticked; a row's
+/// hover picture doesn't.
 fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
     let mut out: Vec<(String, Place)> = input
         .placed
@@ -857,7 +858,7 @@ fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
                 input_type,
                 input_id,
                 mode: of,
-            } if of == mode && shows_free(&input.shown, device, input_type, input_id) => {
+            } if of == mode && shows_free(&input.shown, device, input_type, input_id, of) => {
                 Some((id.clone(), near(*place)))
             }
             _ => None,
@@ -867,11 +868,14 @@ fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
     out
 }
 
+/// Whether the view `shown` draws the free control box of this control in `mode` by the view's
+/// own rule (Show Unbound Items aside: `unbound::keeps_free`).
 pub(super) fn shows_free(
     shown: &super::Shown,
     device: &str,
     input_type: &str,
     input_id: &str,
+    mode: &str,
 ) -> bool {
     use crate::profile_model::normalize_uuid;
     match shown {
@@ -884,6 +888,9 @@ pub(super) fn shows_free(
                 && (control.is_empty() || *control == control_text_of(input_type, input_id))
         }
         super::Shown::Binding { .. } => false,
+        super::Shown::Picked(picked) => {
+            super::lanes::picked_shows(picked, device, &control_text_of(input_type, input_id), mode)
+        }
     }
 }
 

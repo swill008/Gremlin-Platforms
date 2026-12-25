@@ -113,8 +113,10 @@ pub struct LayoutInput<'a> {
     /// The shape items with no place are laid out in (N-LAYOUT, 63 a): Tidy and the first layout
     /// follow it ([`Preset`]).
     pub preset: Preset,
-    /// Show Unbound Items (69 a), read only when `shown` is [`Shown::Control`]: the view of one
-    /// control and the device view also keep every item no binding reaches (`unbound::keeps_free`).
+    /// Show Unbound Items (69 a), read only when `shown` is [`Shown::Control`] or
+    /// [`Shown::Picked`]: the view of one control and the device view also keep every item no
+    /// binding reaches, and the Overview keeps them while its Unbound tick is on (the View pass,
+    /// 2026-12-25), each mode group of Unbound by its own tick (`unbound::keeps_free`).
     pub unbound: bool,
 }
 
@@ -129,6 +131,23 @@ pub enum Shown {
     Control { device: String, control: String },
     /// One binding, where the view of everything draws it: a row's hover picture (16 S121).
     Binding { start: BoxId },
+    /// The Overview with some parts unticked (16 S62, S63; the View pass, 2026-12-25): the view
+    /// of everything less what [`Picked`] hides.
+    Picked(Picked),
+}
+
+/// The Overview with some parts unticked: what is HIDDEN (95 a: new parts arrive ticked, so a
+/// part no list names is shown).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Picked {
+    /// Device ids (profile spelling; compared with `normalize_uuid`).
+    pub devices: Vec<String>,
+    /// (device, "<input type> <input id>"), the control as the `BindingId` writes it.
+    pub controls: Vec<(String, String)>,
+    /// Mode names: the mode's bindings, boxes and chip are left out.
+    pub modes: Vec<String>,
+    /// Unbound's mode groups unticked: the unbound items of these modes are left out.
+    pub unbound_modes: Vec<String>,
 }
 
 /// A laid-out chart.
@@ -498,8 +517,8 @@ pub fn keep_shown(laid: &mut Laid, input: &LayoutInput) {
             device,
             input_type,
             input_id,
-            ..
-        } => unbound::keeps_free(input, device, input_type, input_id),
+            mode,
+        } => unbound::keeps_free(input, device, input_type, input_id, mode),
         _ => false,
     });
     let free = laid.free.clone();
@@ -509,6 +528,11 @@ pub fn keep_shown(laid: &mut Laid, input: &LayoutInput) {
         _ => kept.contains(id.as_str()),
     });
     for group in &mut laid.modes {
+        // An unticked mode keeps its place in the list (`Member::mode` indexes it) but draws
+        // nothing, its chip included.
+        if lanes::hides_mode(&input.shown, &group.mode) {
+            group.inherited.clear();
+        }
         group
             .inherited
             .retain(|start| lanes::shows(&input.shown, start));
@@ -564,6 +588,8 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
             kept.entry(chip).or_insert(at);
         }
     }
+    // The Overview with parts unticked (`Shown::Picked`) starts where its items are drawn, as
+    // the view of one control does.
     let anchor = if which.is_none() && input.shown == Shown::Everything {
         Place { x: LEFT, y: TOP }
     } else {
@@ -791,6 +817,8 @@ mod tests_items;
 mod tests_joined;
 #[cfg(test)]
 mod tests_loop_backs;
+#[cfg(test)]
+mod tests_picked;
 #[cfg(test)]
 mod tests_presets;
 #[cfg(test)]

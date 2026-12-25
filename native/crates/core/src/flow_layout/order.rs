@@ -123,8 +123,38 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
     // mode isn't shown): the heads (nothing leads into them) first, each with what it reaches, then
     // the rest (a loop with no way in). With it off nothing is added: only the control's paths and
     // the boxes its bindings keep (`<lane binding>`). The one rule of unbound is `unbound.rs`.
-    if input.unbound && matches!(input.shown, Shown::Control { .. }) && !plans.is_empty() {
-        let unbound = unbound::unbound_boxes(graph);
+    // The Overview with parts unticked (the View pass, 2026-12-25) draws them the same way while
+    // its Unbound tick is on, but only the groups (`unbound::groups`) whose mode, the one Setup's
+    // Unbound group lists them under (`unbound::mode_of`), is ticked both as a mode and as a
+    // group of Unbound.
+    let unbound: Vec<BoxId> = match &input.shown {
+        Shown::Control { .. } if input.unbound => unbound::unbound_boxes(graph),
+        Shown::Picked(picked) if input.unbound => {
+            let found = unbound::Unbound {
+                boxes: unbound::unbound_boxes(graph),
+                free: Vec::new(),
+            };
+            let ticked: HashSet<BoxId> = unbound::groups(graph, &found)
+                .into_iter()
+                .filter(|group| {
+                    let mode = unbound::mode_of(input, &group[0]);
+                    !picked
+                        .modes
+                        .iter()
+                        .chain(&picked.unbound_modes)
+                        .any(|hidden| hidden == mode)
+                })
+                .flatten()
+                .collect();
+            found
+                .boxes
+                .into_iter()
+                .filter(|id| ticked.contains(id))
+                .collect()
+        }
+        _ => Vec::new(),
+    };
+    if !unbound.is_empty() && !plans.is_empty() {
         let heads = unbound.iter().filter(|id| graph.ins(id).is_empty());
         let rest = unbound.iter().filter(|id| !graph.ins(id).is_empty());
         for id in heads.chain(rest) {
