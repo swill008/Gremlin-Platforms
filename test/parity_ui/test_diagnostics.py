@@ -229,7 +229,9 @@ def test_the_files_and_the_privacy_check_sit_as_the_picture(
             str(x.get("text", "")).startswith("Privacy check: ")
             and not str(x.get("text", "")).startswith("Privacy check: 0 ")
             for x in i
-        ),
+        )
+        # All three found lines drawn: under load the first showed alone for a moment.
+        and sum("someone" in str(x.get("text", "")) for x in i) >= 3,
         "a privacy check that found lines",
     )
     first_part = _named(items, "diagPart_report")

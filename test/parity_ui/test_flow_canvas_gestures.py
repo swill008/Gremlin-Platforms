@@ -136,7 +136,7 @@ def test_a_box_drag_is_one_move_step(program: Program, ui: Ui) -> None:
     # A screen-cut editor is narrow, and the chart view clips the laid-out box
     # (it sits right of the view). Make the editor as wide as it asks for, take
     # hold of the box where the view shows it, and move it left and down.
-    wtools.resize(ui, title, 1280, 860)
+    wtools.resize(ui, title, 1500, 860)
     start = _item(ui, title, f"flowBox:{box['id']}")
     view = wtools.first(wtools.read(ui, title), "flowCanvasView")
     shown = min(start["x"] + start["width"], view["x"] + view["width"])
