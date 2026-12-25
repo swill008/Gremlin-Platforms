@@ -102,3 +102,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - 2026-12-25-leaders/ - leaders pictures (L1-L5, sheets) and the user's gripe pictures LG1-LG4
 - 2026-12-25-gates/ - gates design pass pictures (G1-G4, G1 v2 at 100%) and gripe pictures LG6, LG7, LG9
 - 2026-12-25-layout/ - layout preset pictures (L1 presets, L2 Setup menu, L3 map/Arrange/Options menus)
+- [2026-12-25-not-built-audit.md](2026-12-25-not-built-audit.md): every "not built yet" spec statement checked against the installed build: only Stage 3 is missing (Preview 57 statements, logic checker 20, 5 partly); 543 tags out of date.
