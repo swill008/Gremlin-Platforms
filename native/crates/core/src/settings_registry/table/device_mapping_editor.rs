@@ -269,6 +269,16 @@ pub(super) const DEVICE_MAPPING_EDITOR: &[Spec] = &[
     Spec {
         section: "global",
         group: "internal",
+        name: "flow-editor-auto-adjust",
+        kind: PropertyType::Bool,
+        default: Def::Bool(true),
+        description: "Binding Flow Editor: Options › Auto-Adjust Items While Resizing (making an item bigger moves what it would overlap; Alt while dragging does the opposite).",
+        properties: "",
+        expose: false,
+    },
+    Spec {
+        section: "global",
+        group: "internal",
         name: "flow-editor-text-title",
         kind: PropertyType::Int,
         default: Def::Int(13),
