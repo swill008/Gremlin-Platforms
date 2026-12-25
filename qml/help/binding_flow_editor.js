@@ -77,9 +77,10 @@ function topics() {
                 + _table(["Menu", "What it holds"], [
                     ["<b>File</b>", "<b>Save as Flow…</b> (grayed until a box is selected) and <b>Close</b> (Ctrl+W)"],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
-                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
+                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
+                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> (a checkbox), <b>Text Size</b> (<b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b>, <b>Small Notes</b>) and <b>Reset Text Sizes</b>"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
                 + _see([
@@ -89,7 +90,9 @@ function topics() {
                     "While the profile is running it shows the last event and its whole time instead, for example \"Last press: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\"."
                 ])
                 + _good([
-                    "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
+                    "<b>Switch the Map to the Control You Move</b> in the <b>Options</b> menu is a checkbox, selected at first. See " + _link("live", "Watch a press") + ".",
+                    "<b>Text Size</b> opens four lists of sizes, one for each kind of text on the chart: box titles, box details, point labels and small notes. Each list marks the size the editor started with as \"(default)\". A change redraws the chart at once and changes nothing in the profile. <b>Reset Text Sizes</b> puts every kind back. A box grows to fit larger text, and the lines in a box sit in the middle of it from top to bottom.",
+                    "The options in the <b>Options</b> menu are the same for every profile.",
                     "<b>Show Only a Mode</b> opens a list of the modes. See " + _link("show-mode", "Show only one mode") + ".",
                     "The guide, grid and snap rows work as in the Device Mapping Editor. See " + _link("grid", "Use the grid, snapping and guides") + ".",
                     "<b>Fade Highlights</b> is a checkbox, selected at first. Clear it to keep each control's lights on until that control's next event.",
@@ -296,7 +299,7 @@ function topics() {
                     "A box that the picked mode also reaches is drawn at full strength, even if another mode's binding reaches it too.",
                     "Tidy Everything still tidies the dimmed boxes. A frame you drag carries every box inside it, dimmed or not.",
                     "It works while the profile is running, and the lights on dimmed boxes are dimmed too.",
-                    "The picked mode is kept for the whole program, like Follow Presses and Fade Highlights. A profile that has no such mode shows all modes. It is cleared when the profile no longer has that mode, deleted or renamed.",
+                    "The picked mode is kept for the whole program, like Fade Highlights. A profile that has no such mode shows all modes. It is cleared when the profile no longer has that mode, deleted or renamed.",
                     "<b>Show Only the Picked Control</b> is a separate choice: it narrows the chart to one control's paths. You can use both."
                 ]),
             related: ["binding-flow-editor-lanes", "binding-flow-editor-setup", "modes-modes"]
@@ -423,8 +426,9 @@ function topics() {
                 + _good([
                     "If its paths don't fit the view, the editor zooms out until they all show, and stays there.",
                     "A found path comes into view whole, with its control box's mode tag.",
-                    "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
-                    "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."
+                    "While <b>Options › Switch the Map to the Control You Move</b> is selected, which it is at first, the map switches to that control. If you are looking at one control, the map shows the control you moved. If the map shows everything, the control is found where it is.",
+                    "With it clear, the map stays as it is. The control's row is still found in <b>Setup</b>, and the status bar says \"Pressed: &lt;control&gt; (not shown)\".",
+                    "A control the map doesn't show is found in <b>Setup</b> only while <b>Options › Input highlighting</b> is on and nothing holds it (Calibration, Listen, a running profile), as on the Device Bindings page. A control the map shows is found whether or not the profile is running."
                 ]),
             related: ["binding-flow-editor-running", "tools-trace", "binding-flow-editor-lanes"]
         },
@@ -454,14 +458,14 @@ function topics() {
                 + _see([
                     "<b>Open Library</b> at the top.",
                     "A box <b>Find an action or a flow…</b>. Type in it and the list narrows as you type.",
-                    "The <b>Show</b> and <b>Level</b> rows under the find box.",
-                    "One line, <b>Fits</b>, that follows the control you picked. It reads \"Fits: &lt;control&gt; (a button / an axis / a hat)\", or \"Fits: any control\" when several controls are shown or none is picked.",
+                    "<b>Show</b> and <b>Level</b> as boxed buttons under the find box, on one row when the panel is wide enough. If you drag the panel narrower, <b>Level</b> wraps to its own line.",
+                    "A boxed <b>Fits</b> list at the panel's full width, that follows the control you picked. It reads \"Fits: &lt;control&gt; (a button / an axis / a hat)\", or \"Fits: any control\" when several controls are shown or none is picked.",
                     "Four groups with their counts: <b>Plain actions</b>, <b>Built-in flows</b>, <b>Mine</b> and <b>Imported</b>. <b>Plain actions</b> holds every action your Add Action Menu in Options offers, in its order."
                 ])
                 + _good([
-                    "Click the <b>Fits</b> line to switch the filter off, and click it again to follow the picked control.",
+                    "Choose <b>Any control</b> in the <b>Fits</b> list to switch the filter off, and the picked control to follow it again.",
                     "Options › Actions › Add Action Menu keeps ordering and hiding the actions here, in the <b>Insert</b> menus and in the row menu's <b>Insert</b>.",
-                    "The panel can be pinned and folded like the Device Mapping Editor's panels, and it remembers its width.",
+                    "The panel can be pinned and folded like the Device Mapping Editor's panels, and it remembers its width. The list has its own scroll bar strip at the right, so no row is covered.",
                     "While the profile is running, the rows are grayed.",
                     "Inserting a flow needs no question. It goes in at once, wherever you drop it or however you choose Insert.",
                     "A mode the flow tests that the profile doesn't have is made, under Default. So is a Logical Device input, OSC input or OSC target the flow names and the profile doesn't have.",
