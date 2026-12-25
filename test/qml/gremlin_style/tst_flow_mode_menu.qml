@@ -7,7 +7,7 @@
 // chosen one checked and no key; it is greyed, with "The profile has one mode.", while the
 // profile has one mode. Its rows run the declared flowEditor.show.mode {mode} and
 // flowEditor.show.allModes (qml/flow_actions.js), which call the editor's setModeFocus and keep
-// the view; qml/flow_view_memory.js keeps the choice with Follow Presses and puts it back (a mode
+// the view; qml/flow_view_memory.js keeps the choice with the view and puts it back (a mode
 // the profile lacks is refused, so All Modes stays). The FlowMenuBar is the real file, over a
 // stand-in window (`_win`, the names the bar uses) and a stand-in FlowEditor. Fails on the code
 // before D-16-MODE-DIM: there was no submenu, no such ids and no flow_view_memory.js.
@@ -248,7 +248,7 @@ TestCase {
         view.close()
     }
 
-    // ---- the view kept with Follow Presses (flow_view_memory.js) ---------------
+    // ---- the view kept (flow_view_memory.js) -----------------------------------
 
     function test_the_mode_choice_is_kept_with_the_view() {
         var ed = win.editor
@@ -256,16 +256,17 @@ TestCase {
         ed.setModeFocus("Combat")
         ed.followPresses = true
         var k = ViewMemory.kept(ed, { device: "dev", control: "button 3", mode: "" })
-        compare(k, { filter: "all", followPresses: true, fadeHighlights: true, modeFocus: "Combat",
+        // The map switching (16 S106) is a program option, not kept with the window's view.
+        // Fails on the code before G7: the view kept followPresses.
+        compare(k, { filter: "all", fadeHighlights: true, modeFocus: "Combat",
                      shown: { device: "dev", control: "button 3", mode: "" } })
     }
 
     function test_a_kept_mode_is_put_back_and_a_lost_one_is_all_modes() {
         var ed = createTemporaryObject(editorComp, testCase)
-        var shown = ViewMemory.restore(ed, { filter: "bound", followPresses: true, fadeHighlights: false,
+        var shown = ViewMemory.restore(ed, { filter: "bound", fadeHighlights: false,
                                              modeFocus: "Combat", shown: { device: "dev", control: "button 3" } })
         compare(ed.modeFocus, "Combat")
-        compare(ed.followPresses, true)
         compare(ed.fadeHighlights, false)
         compare(JSON.parse(ed.setupJson).filter, "bound")
         compare(shown, { device: "dev", control: "button 3" })

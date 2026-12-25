@@ -169,6 +169,17 @@ impl FlowEditorEnv for Env {
             mode: self.mode.lock().unwrap().clone(),
         }
     }
+    fn follow_state(&self) -> crate::binding_pages::live_follow::FollowState {
+        crate::binding_pages::live_follow::FollowState {
+            input_highlighting: true,
+            suspended: false,
+            runtime_active: false,
+        }
+    }
+    fn follow_switch(&self) -> bool {
+        true
+    }
+    fn set_follow_switch(&self, _: bool) {}
     fn setup_source(&self) -> SetupSource {
         SetupSource::default()
     }

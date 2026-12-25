@@ -18,7 +18,8 @@ import "flow_find.js" as Find
 // a button or hat event moves a reader's stamp, so a tap shorter than one read
 // is still seen pressed; a new press calls `editor.pressFound(device, control)`,
 // and the editor's `found` outlines the control's boxes and brings them into
-// view). Nothing here changes the profile.
+// view, once the chart a press switched to is drawn, 16 S106). Nothing here
+// changes the profile.
 Item {
     id: _live
 
@@ -192,9 +193,11 @@ Item {
         onTriggered: _live.tick()
     }
 
+    // The editor sends `found` before its `changed`: a press that switched the map (16 S106)
+    // is outlined on the chart it switched to, read on the next pass of the event loop.
     Connections {
         target: _live.editor
         ignoreUnknownSignals: true
-        function onFound() { _live.showFound() }
+        function onFound() { Qt.callLater(_live.showFound) }
     }
 }

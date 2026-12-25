@@ -356,6 +356,20 @@ TestCase {
         compare(win.ed.zoomPercent, 30)
     }
 
+    // 16 S106 (G7, question 68 a): a moved control the map switched to is outlined on the
+    // chart it switched to. The editor sends `found` before `changed`, so the new chart
+    // arrives after the found control. Fails on the old code: the canvas looked for the
+    // found control's boxes at `found`, in the old chart, found none and outlined nothing.
+    function test_a_control_the_map_switched_to_is_outlined_on_the_new_chart() {
+        win.ed.chartJson = chart(3, 0, false)
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40", switched: true })
+        win.ed.found()
+        win.ed.chartJson = chart(0, 1, false)
+        tryVerify(function() { return find("flowFoundPath:s1_0") !== null })
+        wait(50)
+        verify(wholeInView(find("flowFoundPath:s1_0")), JSON.stringify(inView(find("flowFoundPath:s1_0"))))
+    }
+
     // 16 S105: "in every mode that has one".
     function test_a_control_found_in_two_modes_shows_both_paths() {
         win.ed.chartJson = chart(60, 4, false)

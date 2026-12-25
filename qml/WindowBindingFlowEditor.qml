@@ -25,8 +25,8 @@ import "flow_view_memory.js" as ViewMemory
 // is `flowEditor` (13 S161): every menu row, key, panel row and chart gesture runs a declared
 // action of flow_actions.js through act(id, args) (R2). A box's settings open in a floating,
 // non-modal dialog inside the window (FlowBoxSettings, 05 S194). The window keeps its size
-// and place (ToolWindowMemory), and the Setup filter, Follow Presses, Fade Highlights, Show Only
-// a Mode, the grid rows and the control it showed (WindowPlacement's tool row `binding-flow-editor`,
+// and place (ToolWindowMemory), and the Setup filter, Fade Highlights, Show Only a Mode, the
+// grid rows and the control it showed (WindowPlacement's tool row `binding-flow-editor`,
 // flow_view_memory.js), so it opens again as it was left.
 //
 // SHELL's MainWindows.openBindingFlowEditor and HEALTH call showControl / showEverything; the
@@ -250,13 +250,13 @@ ApplicationWindow {
         return act("box.add", { kind: tag }, "menu-item")
     }
 
-    // ---- the window memory: filter, Follow Presses, Fade Highlights, Show Only a Mode, the ----
-    // control shown (16 S55, S141; D-16-MODE-DIM)
+    // ---- the window memory: filter, Fade Highlights, Show Only a Mode, the control shown ----
+    // (16 S55, S141; D-16-MODE-DIM)
 
     property var _shown: null
 
     // View › Grid, Snap to Grid and Snap to Entities (16 S59, D-16-NO-BANDS): the Flow Editor's
-    // own, program-wide (answer 16 a), kept with the view as Follow Presses is; the defaults are
+    // own, program-wide (answer 16 a), kept with the view as Fade Highlights is; the defaults are
     // the Device Mapping Editor's (all on, Size 8; one place: here).
     property bool gridOn: true
     property int gridSize: 8
@@ -339,14 +339,11 @@ ApplicationWindow {
             _boxDialog.closeNow()
             _boxesDialog.closeNow()
         }
-        // With Follow Presses on, a press shows its control (16 S106): kept as shown.
+        // A moved control the map switched to (16 S106, `switched`) is kept as shown.
         function onFound() {
             var f = _win._parse(_editor.foundJson)
-            var s = _win._shown
-            if (!f || !_editor.followPresses
-                    || (s && s.device === String(f.device) && s.control === String(f.control)))
-                return
-            _win.rememberShown({ device: String(f.device), control: String(f.control), mode: "" })
+            if (f && f.switched)
+                _win.rememberShown({ device: String(f.device), control: String(f.control), mode: "" })
         }
     }
 

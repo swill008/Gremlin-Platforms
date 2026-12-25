@@ -958,7 +958,7 @@ TestCase {
     function test_found_outlines_the_control_with_no_words() {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
-        verify(find("flowBox:s1").found)
+        tryVerify(function() { return find("flowBox:s1").found })
         var path = find("flowFoundPath:s1", find("flowItems"))
         verify(path !== null)
         verify(find("flowFoundOutline", path).visible)

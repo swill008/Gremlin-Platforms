@@ -166,6 +166,15 @@ impl FlowEditorEnv for Env {
             mode: String::new(),
         }
     }
+    fn follow_state(&self) -> crate::binding_pages::live_follow::FollowState {
+        self.base.follow_state()
+    }
+    fn follow_switch(&self) -> bool {
+        self.base.follow_switch()
+    }
+    fn set_follow_switch(&self, on: bool) {
+        self.base.set_follow_switch(on);
+    }
     fn setup_source(&self) -> SetupSource {
         self.base.setup_source()
     }
